@@ -1,0 +1,28 @@
+{
+  "schema": "pr158-memory-only-archive-acquisition-r1",
+  "artifact": {
+    "id": 16573443540,
+    "name": "pr158-o3-lua-cache-key-e08-default-lru-48882262835",
+    "size_in_bytes": 200720040,
+    "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16573443540",
+    "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16573443540/zip",
+    "expired": false,
+    "created_at": "2026-12-11T22:10:21Z",
+    "expires_at": "2027-01-10T22:10:19Z",
+    "updated_at": "2026-12-11T22:10:21Z",
+    "digest": "sha256:a817a3939d004050ed5003b8ca2837cc59749fa646bb8d2bf3a05c62e4e582c9",
+    "workflow_run": {
+      "id": 48882262835,
+      "repository_id": 1475592348,
+      "head_repository_id": 1475592348,
+      "head_branch": "research/pr158-lua-cache-key-service-artifacts-r1",
+      "head_sha": "65291a00cc1f9d865ebe71762386af2c78e32c7b"
+    }
+  },
+  "zip_bytes": 200720040,
+  "zip_sha256": "a817a3939d004050ed5003b8ca2837cc59749fa646bb8d2bf3a05c62e4e582c9",
+  "complete": true,
+  "archive_materialized": false,
+  "archive_retention": "Exact original GitHub Actions artifact at the recorded ID and expiration; no additional local copy. Full original ZIP and every nested body are read and hashed in this acquisition. Small evidence and immutable body identities remain local.",
+  "elapsed_download_seconds": 16.101324710998597
+}

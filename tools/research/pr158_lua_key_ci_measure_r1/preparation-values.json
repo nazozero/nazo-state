@@ -1,0 +1,97 @@
+{
+  "artifact_pin_values": {
+    "lru": {
+      "archive_bytes": 200712088,
+      "archive_sha256": "60ebdbd9e56689d2ed92912373d89458d9584014b4f6da30c72a3bf7ae1e4ffd",
+      "artifact_id": 16573443540,
+      "manifest_sha256": "7c21793574cdb888b1f9279d70402cd6c28f2963be93c6677377c62ce1ba320f",
+      "ordinary_manifest_sha256": "9e969acaf0d1cf7f740a44032992ff43043a13511e25a7dc70f3a907dcef2bd5",
+      "zip_bytes": 200720040,
+      "zip_sha256": "a817a3939d004050ed5003b8ca2837cc59749fa646bb8d2bf3a05c62e4e582c9"
+    },
+    "parent": {
+      "archive_bytes": 200705142,
+      "archive_sha256": "c65d6103ff926a8489f26d8b90dd258b60a203523c829208ae9067739ca80a65",
+      "artifact_id": 16573482729,
+      "manifest_sha256": "d4eb854a14b0b53db4ba352f0ed03453bd1bd43676875272ce57cbe85f56c164",
+      "ordinary_manifest_sha256": "6e2559c885fb286b1eec6e34b0be70ba8f4ab35abc86b8bcb2b942c464d8e80d",
+      "zip_bytes": 200713117,
+      "zip_sha256": "07156a1b7db3388773135b77a9ca24e332dcc239e4681ecbf8bd9a7c483b0ab7"
+    }
+  },
+  "builder": "lua-cache-key-service-build-r1",
+  "description": "Lua source-cache key reuse",
+  "label": "lru",
+  "package": "pr158_lua_key_ci_measure_r1",
+  "roles": {
+    "lru": {
+      "archive_role": "lru",
+      "artifact": "pr158-o3-lua-cache-key-e08-default-lru-48882262835",
+      "builder_kind": "single-normal-cargo-lua-cache-key-e08-default-r1",
+      "ci_wrapper_sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a",
+      "harness": "65291a00cc1f9d865ebe71762386af2c78e32c7b",
+      "native_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "run_id": 48882262835,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "source": "b32d5ce9f945f6544689d9c1a1a4482606b23478",
+      "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+    },
+    "parent": {
+      "archive_role": "parent",
+      "artifact": "pr158-o3-lua-cache-key-e08-default-parent-48882262835",
+      "builder_kind": "single-normal-cargo-lua-cache-key-e08-default-r1",
+      "ci_wrapper_sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a",
+      "harness": "65291a00cc1f9d865ebe71762386af2c78e32c7b",
+      "native_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "run_id": 48882262835,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "source": "327449d6b4a1966014c897ca0876494b349e7af4",
+      "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+    }
+  },
+  "root_review": "lua-key-default-pair-root-review-r1.json",
+  "tag": "lua-key",
+  "workflow": "pr158-lua-key-measure-r1.yml"
+}

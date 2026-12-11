@@ -1,0 +1,400 @@
+--- worker-r1/artifact_import.py
++++ lua-key-r1/artifact_import.py
+@@ -1,4 +1,4 @@
+-"""Exact default-CGU1 common/worker-affinity artifacts; no legacy or feature normalization."""
++"""Exact default-CGU1 common/lua-key artifacts; no legacy or feature normalization."""
+ import copy
+ import hashlib
+ import json
+@@ -121,7 +121,7 @@
+     pins = read(path)
+     fixed = read(HERE / 'products.json')
+     require(set(pins) == {'schema', 'complete', 'source_pins_sha256', 'products'}
+-            and pins['schema'] == 'pr158-worker-default-artifact-pins-r1'
++            and pins['schema'] == 'pr158-lua-key-default-artifact-pins-r1'
+             and pins['complete'] is True
+             and pins['source_pins_sha256'] == sha(HERE / 'source-pins.json')
+             and set(pins['products']) == set(fixed), 'incomplete or incompatible source/artifact binding')
+@@ -203,7 +203,7 @@
+     ci = read(base_dir / 'ci-execution.json')
+     require(ci == read(container / ('artifact-' + role) / 'ci-execution.json'),
+             'inner/outer CI records differ')
+-    require(ci['schema'] == 'pr158-ci-worker-affinity-default-service-build-r1' and ci['role'] == role
++    require(ci['schema'] == 'pr158-ci-lua-cache-key-default-service-build-r1' and ci['role'] == role
+             and ci['actual_head'] == ci['expected_head'] == contract['source']
+             and ci['actual_tree'] == contract['tree'] and ci['harness_head'] == contract['harness']
+             and ci['ci_wrapper_sha256'] == contract['ci_wrapper_sha256']
+--- worker-r1/ci-measure.py
++++ lua-key-r1/ci-measure.py
+@@ -1,4 +1,4 @@
+-"""One independent CI host, exact default-CGU1 worker-affinity R3 pair, no compilation."""
++"""One independent CI host, exact default-CGU1 Lua source-cache key reuse pair, no compilation."""
+ import argparse
+ import copy
+ import json
+@@ -128,10 +128,10 @@
+     repo, artifacts, private, public = (getattr(args, key).resolve() for key in
+                                         ('repo', 'artifacts', 'private', 'output'))
+     public.mkdir(parents=True, exist_ok=False)
+-    execution = dict(schema='pr158-worker-default-measure-execution-r1', job=args.job,
++    execution = dict(schema='pr158-lua-key-default-measure-execution-r1', job=args.job,
+                      complete=False, failure=None, runner=None, started_unix=time.time(),
+                      product_builds_executed=False, performance_accepted=False,
+-                     product_pair='f602aeb3 common parent / 80aaf7fc lazy worker with runtime-affinity capture; R3 oracle correction',
++                     product_pair='327449d6 common parent / b32d5ce9 Lua cache-key String ownership leaf; independent e08 source pair',
+                      ci=dict(run_id=os.environ.get('GITHUB_RUN_ID'), job=os.environ.get('GITHUB_JOB'),
+                              attempt=os.environ.get('GITHUB_RUN_ATTEMPT'), workflow=os.environ.get('GITHUB_WORKFLOW')))
+     private_owned = False
+@@ -141,7 +141,7 @@
+         save(public / 'execution.json', execution)
+ 
+     def interrupted(number, _frame):
+-        raise InterruptedError('worker measurement wrapper received signal ' + str(number))
++        raise InterruptedError('lua-key measurement wrapper received signal ' + str(number))
+ 
+     signal.signal(signal.SIGINT, interrupted)
+     signal.signal(signal.SIGTERM, interrupted)
+@@ -157,7 +157,7 @@
+         source_pins = read(HERE / 'source-pins.json')
+         require(all(sha(HERE / name) == row['sha256'] and (HERE / name).stat().st_size == row['bytes']
+                     for name, row in source_pins.items()), 'frozen measurement input changed')
+-        active_workflow = repo / '.github/workflows/pr158-worker-measure-r1.yml'
++        active_workflow = repo / '.github/workflows/pr158-lua-key-measure-r1.yml'
+         require(sha(active_workflow) == sha(HERE / active_workflow.name), 'active/helper workflow copies differ')
+         execution['source_pins'] = identity(HERE / 'source-pins.json')
+         execution['artifact_binding'] = identity(args.artifact_pins)
+@@ -167,7 +167,7 @@
+         specifications = read(HERE / 'plan.json')
+         selected = specifications['jobs'][args.job]
+         roles = {role: specifications['roles'][role] for role in specifications['role_order']}
+-        require(list(roles) == ['p0', 'c0', 'p1'] and roles == {'p0': 'parent', 'c0': 'worker', 'p1': 'parent'},
++        require(list(roles) == ['p0', 'c0', 'p1'] and roles == {'p0': 'parent', 'c0': 'lru', 'p1': 'parent'},
+                 'role order or exact-parent AA relationship changed')
+         params = selected['parameters']
+         imported = {label: import_product(label, contract, artifacts, private)
+@@ -222,7 +222,7 @@
+         order = planned_order(family, selected['cases'], list(roles), params['blocks'], params['seed'])
+         require(len(order) == selected['expected_cells'] and order == read(HERE / 'expected-orders.json')[args.job],
+                 'predeclared complete cell schedule differs')
+-        plan = dict(schema='pr158-worker-default-job-plan-r1', job=args.job, family=family,
++        plan = dict(schema='pr158-lua-key-default-job-plan-r1', job=args.job, family=family,
+                     command=command, order=order, expected_cells=selected['expected_cells'],
+                     cases=selected['cases'], parameters=params, roles=roles, host=execution['host'],
+                     measurement_sources=read(HERE / 'measurement-sources.json')[family],
+@@ -234,7 +234,7 @@
+                     cpu_scope='TCP service process only; embedded Commands/request includes its driver process',
+                     durability_scope='Ordinary Write/Sync, original four-client group variants; all replies/final state and normal-exit or service-SIGKILL reopen required. No power-loss claim',
+                     affinity_scope='Actual coordinator allowed mask and observed server leader mask; unchanged driver preexec applies its declared mask. No new independent per-thread affinity sampling',
+-                    source_profile='Exact fresh default-CGU1 full-service Worker R3 pair; no Completion, CGU128 or old-D inheritance',
++                    source_profile='Exact fresh default-CGU1 full-service Lua source-cache key reuse pair; independent e08 candidate, no stacked Worker/Completion/CGU128 inheritance',
+                     performance_accepted=False)
+         if family == 'ordinary':
+             plan.update(surfaces=selected['surfaces'], modes=selected['modes'], workloads=selected['workloads'])
+--- worker-r1/lua/run.py
++++ lua-key-r1/lua/run.py
+@@ -405,7 +405,7 @@
+         contract='See PLAN.md. Full-capability matched builds; preparation, first use, warm interval and reopen are distinct. Batch latency includes reply checks. No power-loss claim.',
+         p99_note='Nearest-rank pooled histogram upper bounds. At least 1000 batches per client is a minimum reporting condition, not a confidence guarantee. No cold P99 from one fresh cell.')
+     metadata['measurement_adapter'] = dict(
+-        schema='pr158-worker-default-lua-explicit-connection-runner-r1', sources=measurement_hashes(),
++        schema='pr158-lua-key-default-lua-explicit-connection-runner-r1', sources=measurement_hashes(),
+         original_r3_runner_sha256='3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b',
+         connection_limit='max(measured_clients + 1, len(service_cpus))',
+         driver_and_timed_loop_unchanged=True)
+--- worker-r1/verify_lua.py
++++ lua-key-r1/verify_lua.py
+@@ -14,7 +14,7 @@
+             and [[r['block'], r['role'], r['case']['id']] for r in rows] == plan['order'],
+             'Lua panel is partial or its actual order differs; no retry stitching')
+     require(metadata['source_hashes'] == builder_common.hashes()
+-            and metadata['measurement_adapter']['schema'] == 'pr158-worker-default-lua-explicit-connection-runner-r1'
++            and metadata['measurement_adapter']['schema'] == 'pr158-lua-key-default-lua-explicit-connection-runner-r1'
+             and metadata['measurement_adapter']['sources'] == plan['measurement_sources']
+             and metadata['measurement_adapter']['connection_limit'] == 'max(measured_clients + 1, len(service_cpus))'
+             and metadata['measurement_adapter']['driver_and_timed_loop_unchanged'] is True
+--- worker-r1/products.json
++++ lua-key-r1/products.json
+@@ -1,10 +1,10 @@
+ {
+-  "parent": {
+-    "archive_role": "parent",
+-    "artifact": "pr158-o3-worker-affinity-d349-default-parent-48870209774",
+-    "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+-    "ci_wrapper_sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69",
+-    "harness": "bd6f1282a288c2b462e8b11db740664d2504517c",
++  "lru": {
++    "archive_role": "lru",
++    "artifact": "pr158-o3-lua-cache-key-e08-default-lru-48882262835",
++    "builder_kind": "single-normal-cargo-lua-cache-key-e08-default-r1",
++    "ci_wrapper_sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a",
++    "harness": "65291a00cc1f9d865ebe71762386af2c78e32c7b",
+     "native_features": [
+       "fixed-clock",
+       "json",
+@@ -16,7 +16,7 @@
+       "timeseries",
+       "vector"
+     ],
+-    "run_id": 48870209774,
++    "run_id": 48882262835,
+     "server_features": [
+       "cluster",
+       "default",
+@@ -29,15 +29,15 @@
+       "timeseries",
+       "vector"
+     ],
+-    "source": "f602aeb3c2bc69f830d1f97d5749468acfe7d145",
+-    "tree": "e424e5167752dbf1cd9c52a4c3486b8412f90a76"
++    "source": "b32d5ce9f945f6544689d9c1a1a4482606b23478",
++    "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+   },
+-  "worker": {
+-    "archive_role": "worker",
+-    "artifact": "pr158-o3-worker-affinity-d349-default-worker-48870209774",
+-    "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+-    "ci_wrapper_sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69",
+-    "harness": "bd6f1282a288c2b462e8b11db740664d2504517c",
++  "parent": {
++    "archive_role": "parent",
++    "artifact": "pr158-o3-lua-cache-key-e08-default-parent-48882262835",
++    "builder_kind": "single-normal-cargo-lua-cache-key-e08-default-r1",
++    "ci_wrapper_sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a",
++    "harness": "65291a00cc1f9d865ebe71762386af2c78e32c7b",
+     "native_features": [
+       "fixed-clock",
+       "json",
+@@ -49,7 +49,7 @@
+       "timeseries",
+       "vector"
+     ],
+-    "run_id": 48870209774,
++    "run_id": 48882262835,
+     "server_features": [
+       "cluster",
+       "default",
+@@ -62,7 +62,7 @@
+       "timeseries",
+       "vector"
+     ],
+-    "source": "80aaf7fcd61883f492adff2f0c9855a806c61883",
+-    "tree": "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27"
++    "source": "327449d6b4a1966014c897ca0876494b349e7af4",
++    "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+   }
+ }
+--- worker-r1/plan.json
++++ lua-key-r1/plan.json
+@@ -1323,12 +1323,12 @@
+     "p1"
+   ],
+   "roles": {
+-    "c0": "worker",
++    "c0": "lru",
+     "p0": "parent",
+     "p1": "parent"
+   },
+-  "schema": "pr158-worker-default-measure-plan-r1",
+-  "source_scope": "f602aeb3 common parent versus 80aaf7fc Worker R3 lazy-start/runtime-affinity candidate, based on d349; exact default-CGU1 normal full-service closure only. Completion candidate is not included.",
++  "schema": "pr158-lua-key-default-measure-plan-r1",
++  "source_scope": "327449d6 common parent versus b32d5ce9 Lua cache-key String ownership leaf on e08; exact default-CGU1 normal full-service closure. No Worker, Completion, Admission or compiled-body candidate is stacked.",
+   "storage_preflight": {
+     "durable_live_and_failure_copy_wal_multiplicity": 2,
+     "evidence_reserve_bytes": 2147483648,
+--- worker-r1/builder/PLAN.md
++++ lua-key-r1/builder/PLAN.md
+@@ -1,76 +1,65 @@
+-# Worker affinity R3: default CGU1 artifacts and paired lifecycle oracles
++# Lua LRU cache-key String reuse: normal checked-in O3 / CGU1 service artifacts
+ 
+-This source-only kit prepares two independent normal release artifact jobs and two independent focused correctness jobs. Root publishes and executes them. No helper, compiler, test ELF, service, observer or benchmark was executed during this kit's preparation. Successful build or oracle results alone will not establish performance acceptance.
++This source-only kit prepares two independent artifact-build jobs for one exact source pair. Root reviews and publishes it. This workflow runs no test ELF, server, driver, allocation observer, or timed workload. A successful artifact build is not performance acceptance and does not update or merge PR #158.
+ 
+-## Fixed source pair
++## Exact source pair
+ 
+-| Role | Published commit | Exact Git tree | Equivalent local source |
+-| --- | --- | --- | --- |
+-| parent | `f602aeb3c2bc69f830d1f97d5749468acfe7d145` | `e424e5167752dbf1cd9c52a4c3486b8412f90a76` | `707b3fca999d010e88a96c850365e837eb3d83da` |
+-| worker | `80aaf7fcd61883f492adff2f0c9855a806c61883` | `eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27` | `fd328e86c985a24f2c8643a207704b070cf18f3e` |
++| Role | Public source commit | Exact Git tree | Locally checked equivalent |
++|---|---|---|---|
++| parent | `327449d6b4a1966014c897ca0876494b349e7af4` | `459f0c94056dc91fcb0b3f5e5400090c6c4646eb` | `6bbc7f8137646596faa7bab8489a6422187c403d` |
++| lru | `b32d5ce9f945f6544689d9c1a1a4482606b23478` | `2aa25f81beaa0d249e4a6be864ac228e15838d68` | `c972d7a0c0eaa1216eef550324b0eb0bb28f2bb5` |
+ 
+-The pair stays on product base `d34931731a2aeb5585c93c7d323a76c079c8ea8c`. It does not silently use later PR heads. Both arms have the same five Linux common oracles. The candidate adds the separately frozen affinity-preserving lazy worker and five private oracles; it does not contain the independent lazy-completion candidate. Source manifests are part of the pinned trees. The public identities come from root's R3 publication receipt; the equivalent local immutable trees were independently checked during source preparation. CI checks its actual source HEAD and tree again.
++The historical starting PR source is `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`. The common arm is identified by its own commit and tree; it is not relabelled as that PR source. The common arm contains the two frozen cache-lifecycle and admission-error tests and their cfg(test) registration. The candidate contains the two minimal cache-key ownership replacements in script.rs plus source-manifest metadata. It reuses owned String keys during existing recency updates; it is not the independent fresh-VM or compiled-byte cache experiment.
+ 
+-The actual R2 failure remains in its original record: run 48859413400, correctness job 150245931407, 223 passed / 1 failed / 1 ignored. `already_inherited_mask_serves_first_lua_without_an_affinity_set_attempt` immediately asserted zero active permits after joining only the reactor and observed one. R3 changes four test retirement waits, preserving the original three-second deadlines, all assertions and every production byte. Worker Task/completion ownership can survive reactor join; busy release alone is not a destructor barrier. The R3 source correction does not itself prove eventual cleanup. This kit runs the corrected resource conditions on the real test ELF, retaining any repeated failure.
++No bounded-turn admission, worker-affinity, accounting, completion, zero-generation, or bytecode-cache candidate is stacked. The other new independent service-build kit is not an accepted source in this kit. No third role or placeholder is permitted.
+ 
+-## Normal default release build
++The public IDs and trees come from root's frozen publication receipt, copied into `product-publication.json`. Those public commit objects were not in the local repository during preparation; this author independently verified the listed local Git objects have exactly those trees. CI must independently verify its actual public HEAD, tree, and clean status before building. This is not a fresh remote-object audit by this author.
+ 
+-The normal artifact portion is a narrow derivative of `completion-service-build-r1`. Only exact source identities, role/provenance labels, helper deployment paths and this plan change. The one normal Cargo command, compiler contract checker, dependency capture, child ownership, five driver links and original measurement bytes remain unchanged.
++Root reports that each pair's Engine CI completed all 16 jobs successfully. That is separate reported correctness evidence, not a result produced by this helper or a substitute for this pair's fresh normal-release build. This kit does not reinterpret the previous failed R1/R2 admission common tests or the old Worker oracle gate. It contains no Worker-specific oracle selector.
+ 
+-The normal profile is the checked-in profile: Rust 1.100.0 / commit `0ef1bc386059596dada8fb65b50425aab2ea637a`, O3, ThinLTO, debuginfo1, Native CGU1 and service CGU1, Cargo jobs1. There is no service128 override, target-CPU specialization or weaker fallback. Each arm uses the same `source` checkout path, `build-target` path and helper path on a separate Ubuntu24.04 hosted job. The wrapper verifies Ubuntu24.04/glibc2.39, exact helper pins and both workflow copies.
++## Normal release and actual compiler contract
+ 
+-The normal build command remains:
++The exact reviewed normal builder comes from `completion-service-build-r1`; it is also the normal-build basis of `worker-affinity-service-build-r1`. Only source identities, role/path labels, and explanatory plan text change. The fourteen source names remain identical. Eleven driver, script, runner, panel, smoke and original-pin files remain byte for byte identical. `build.py`, `common.py`, and outer `ci-build.py` invert exactly to the template after undoing the recorded identity/label replacements. The workflow likewise inverts to the template after its explicit role/ref/name/path/cache labels are restored.
++
++The checked-in release contract is Rust 1.100.0, compiler `0ef1bc386059596dada8fb65b50425aab2ea637a`, O3, ThinLTO, debuginfo 1, codegen-units 1 for both Native and service. Cargo jobs remain 1. There is no service CGU override, CPU target specialization, panic-abort change, or enabled release-check override. Builder kind: `single-normal-cargo-lua-cache-key-e08-default-r1`.
++
++Each role runs exactly one normal Cargo service closure:
+ 
+ ```text
+-cargo build --release --offline --locked --message-format=json-render-diagnostics \
+-  -p nazo-state-server --lib --bin nazo-state-server -vv
++cargo build --release --offline --locked --message-format=json-render-diagnostics   -p nazo-state-server --lib --bin nazo-state-server -vv
+ ```
+ 
+-Repository-local packages are explicitly cleaned in the owned target and every actual local artifact must be fresh. The three actual first-party rustc commands must show O3 / CGU1 / debug1; libraries use the recorded ThinLTO bitcode contract and the final server uses ThinLTO. Actual Cargo profile and complete exact feature markers are checked independently of source declarations:
++The inherited builder records and validates the actual three fresh first-party rustc invocations: Native lib, service lib, service bin. Each must carry O3/CGU1/debug1. Libraries may use Cargo's link-time bitcode command; the service binary must use ThinLTO. Actual argv, complete stderr and SHA, and the original normal compiler-artifact stream are retained. Test artifacts, stale local producers, different source/features/profile, or unknown identities reject the build.
++
++The Cargo.toml, service Cargo.toml and Cargo.lock bytes are unchanged from e08 in both local source trees. The exact normal full-service feature closure is unchanged:
+ 
+ - Native: `fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector`.
+-- Service lib/bin: `cluster,default,json,lua,probabilistic,replication,search,sentinel,timeseries,vector`.
++- Service: `cluster,default,json,lua,probabilistic,replication,search,sentinel,timeseries,vector`.
+ 
+-Native does not acquire an artificial default marker. Source, manifests, Cargo.lock and profile remain exactly pinned. These features are not reconstructed from a workspace development build.
++Native has no artificial default marker in this dependency closure. Feature markers and dependency multiplicity are preserved; no normalization hides a capability difference.
+ 
+-After this single successful normal lib+bin build, the captured exact rlibs link the same five drivers, in the same order: ordinary Native, ordinary wire, ordinary Commands/request, Lua wire, Lua Commands/request. Direct links retain O3 / CGU1 / ThinLTO / debug1 and the same check-cfg flags. Every captured rlib/shared library identity is checked before and after every link. There is no failed-build inheritance or additional normal service build. No linked executable is run by this artifact job.
++## Original five links and future measurements
+ 
+-Eleven of the established fourteen source files are byte-identical to the completion kit: `frozen-originals.json`, `run.py`, `summary.py`, `driver.rs`, all five Lua script files, `panel.json`, and `smoke.json`. Original ordinary driver SHA256 remains `3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6`; Lua driver remains `9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66`. New manifest builder kind is `single-normal-cargo-worker-affinity-d349-default-r1`; the reader accepts only these two published sources and this exact new source set. Historical artifacts are not relabelled.
++Before normal Cargo build, the helper obtains locked offline metadata, cleans every repository-local producer in its owned target, and requires every such producer to be fresh. A dependency cache is permitted, but cannot substitute stale local source artifacts. Both matrix jobs use the same `source` checkout path, `build-target` path, helper path and flags, on separate Ubuntu24.04 runners.
+ 
+-## Independent same-ELF oracle jobs
++After Cargo succeeds and its normal closure is captured, the same five driver links run in the same order:
+ 
+-Each role has a separate Linux job and a newly created empty `oracle-target`, with no restored target cache. It selects only `nazo-state-server --lib` with the package's default full features. It does not pass `--all-features`, avoiding unrelated `research-uring` union changes. This is an explicitly separate O0 / debuginfo1 / debug-assertions-on / overflow-checks-on correctness build, not the O3 performance artifact. The actual test profile and full Native/service feature lists are checked in the Cargo compiler-artifact stream. This distinction remains in every receipt.
++1. Original ordinary Native driver.
++2. Original ordinary wire driver.
++3. Original ordinary Commands/request driver.
++4. Existing Lua wire driver.
++5. Existing Lua Commands/request driver.
+ 
+-`oracle-gate.py` performs exactly these owned stages:
++The ordinary source is SHA256 `3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6`; the Lua driver is SHA256 `9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66`. All script bodies, digests, drivers, flags, workload definitions and link selection remain exact. The core and service rlibs and full captured normal dependency identities are checked before and after every link. No binary is executed.
+ 
+-1. Capture and verify the exact Rust compiler version.
+-2. Run the existing complete source-manifest check on the fully materialized source checkout.
+-3. Run `cargo test --offline --locked -p nazo-state-server --lib --no-run --message-format=json-render-diagnostics` with debug1 and incremental disabled.
+-4. Freeze the actual server library test ELF, record all test-build dependency identities, and run the copied same ELF with `--list`.
+-5. Run that exact ELF with `script::work:: --show-output --test-threads=1`.
++Raw stage logs, compiler commands, normal/preclean/control/top-level manifests, dependency identities and all six executables (one server, five drivers) are retained. The original `run.py` remains one of the frozen fourteen sources but this workflow never invokes it. Later timing must use a separately frozen artifact-bound plan and the already reviewed explicit connection-budget adapter; this kit supplies no throughput, P99, CPU, RSS, allocation, pause-latency or lifecycle result.
+ 
+-The parser requires the exact selected roster, no missing/extra/duplicate/ignored or failed selected tests, and final pass/filter totals derived from the actual whole-ELF list. The parent must execute five common tests. The candidate must execute those five plus all five private tests. It does not infer these passes from a generic Engine green status.
++## Process ownership and publication
+ 
+-The common tests cover worker panic/receiver close ordering; claimed dispatch cleanup without fake completions; failed dispatch preserving unrelated reactor connections; duplicate installation preserving the store and runtime lifetime; and real same-process affinity before/after narrowing, concurrent first and warm Lua calls, ordinary KV and teardown. The four first INCR calls and four warm calls must retain the source oracle's atomic results.
++All process-launch, timeout, signal, after-reap absence, nested-cleanup and failure-archival logic is unchanged from the template. A stage only signals its still-unreaped owned leader/group. The outer wrapper requires successful wait and group-absence proof before traversing, hashing or archiving build output. Unknown ownership retains only the top-level failure receipt. No global PID scan, retry with different flags, or claimed success after a failed build is added.
+ 
+-The private tests cover an unused worker source serving ordinary requests without entering a worker view; startup failure and retry on the same reactor while KV stays available; terminal shutdown rejecting a cold handoff; capture failure preserving runtime bind/KV/Lua/release; and an already inherited mask serving first/warm Lua without any set attempt. Original assertions retain source/view/probe counts, active permits, prefix ACK/EOF, Weak release and the bounded ownership-retirement checks. The last two Linux probes must emit their exact success reports. The injected failures remain cfg(test) faults, not proof of an actual restricted kernel or OS resource outage.
++Ubuntu24.04 and GLIBC2.39 assertions, compiler identity, 70-minute outer / 60-minute stage / 90-minute job limits, separate locked fetch step, jobs1, normal Cargo profile and five links remain unchanged. No build or workflow helper has been imported or executed by the source-kit author.
+ 
+-The job requires at least two available logical CPUs and records the actual helper affinity without pinning it. The common oracle itself captures runtime, narrowed reactor and worker masks inside one process. Its output must show `multiple_cpus=true`, the reactor on one allowed CPU and the worker restored to the complete original runtime mask. A single-CPU run is rejected as insufficient widening evidence, rather than passed without that part of the contract. This is a logical-mask proof; it is not a claim of physical-core isolation or exclusive host capacity.
++The identical workflow is published at the helper path and `.github/workflows/pr158-lua-cache-key-service-artifacts-r1.yml`; the wrapper verifies both copies plus all source pins before starting. `deployment.json` and `publication-files.json` give exact root-owned publication mapping. The only Engine CI workflow change excludes this kit's own research branch from its push trigger; pull_request/workflow_dispatch and every Engine job remain byte-identical. Product source is never modified by these publication rows.
+ 
+-The test ELF and dependency identities are rechecked after the actual run. Raw list/output/error streams, actual Cargo rows, source/compiler/profile/features, masks, counters implied by the executed exact source assertions, and the frozen test ELF are archived. The helper records test elapsed time only as operational evidence and does not treat these few correctness calls as latency samples.
+-
+-## Resource exception and complete cost boundaries
+-
+-A successful initial affinity observation permits delayed worker startup. If the initial observation fails, compatibility requires the candidate to start the worker eagerly at the original unpublished runtime-bind point, inheriting the kernel's actual mask. That fallback retains the eager thread, channel and source-owner costs. It is explicitly covered and labelled, never counted as an unused-feature zero-thread result.
+-
+-For normal lazy startup, the first call retains thread creation, channel/readiness handshakes, current-mask reading, required restoration/readback, engine-view entry and claim/permit ownership. Already-equal masks must avoid an unnecessary set; a genuinely failed restore remains a local failed attempt that is joined before retry. Warm requests retain the existing sender path. The inline affinity state and retained cold source/context also have a construction/lifetime cost; no inline-versus-Box win is assumed.
+-
+-These jobs do not measure memory, CPU efficiency, throughput or P99. Normal paired O3 artifacts will feed the already reviewed full Lua/ordinary panel machinery, including controls, AA repetitions, first activation, warm execution and shutdown/resource observations. No existing workload, threshold, budget, histogram or pipeline is changed here. Completion polling overhead remains outside this candidate and must not be presented as removed by a lazy thread alone.
+-
+-## Supervision and failure evidence
+-
+-The normal build wrapper retains its original 70-minute outer / 60-minute inner-stage limits within a 90-minute job. Its cleanup and quiescent-only archival are unchanged. The oracle job allows 30 minutes for its fresh debug compile and five minutes for the complete selected test process; individual source assertions still retain their original three-second deadlines. Test iteration count and semantic thresholds are not widened.
+-
+-Every oracle subprocess is owned from Popen through all subsequent record/save/wait operations. On an interruption or timeout, only a still-unreaped live child's owned process group may be killed; it is waited and its group must become absent before output is hashed or archived. No signal is sent to a reaped process-group number. An interrupted Popen assignment, surviving group, uncertain cleanup or failed save is not converted into a no-child proof. Unknown ownership permits only the top-level failure receipt to be archived, preventing live Cargo/test output from being packaged as stable evidence.
+-
+-All failed runs, timeouts, absent markers, insufficient CPU masks, library changes and source/feature/profile mismatches remain failures with raw receipts. The same workflow bytes are deployed both under the helper directory and `.github/workflows/pr158-worker-affinity-service-artifacts-r1.yml`; source pins bind both execution entry points. Parent and worker are separate matrix arms with fail-fast disabled. This kit neither updates PR #158 nor merges anything; root owns publication and final acceptance.
++All source review is static. Actual build manifests, profile/closure validation, independent correctness evidence and full adverse-case end-to-end measurements are still separate gates. A build success must not be presented as accepting either candidate.
+--- worker-r1/builder/build.py
++++ lua-key-r1/builder/build.py
+@@ -19,7 +19,7 @@
+                     frozen, hashes, write_json)
+ 
+ EXPECTED_FEATURES = {'nazo_state_server': ['cluster', 'default', 'json', 'lua', 'probabilistic', 'replication', 'search', 'sentinel', 'timeseries', 'vector'], 'nazo_state': ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector']}
+-EXPECTED_SOURCES = {'f602aeb3c2bc69f830d1f97d5749468acfe7d145': 'e424e5167752dbf1cd9c52a4c3486b8412f90a76', '80aaf7fcd61883f492adff2f0c9855a806c61883': 'eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27'}
++EXPECTED_SOURCES = {'327449d6b4a1966014c897ca0876494b349e7af4': '459f0c94056dc91fcb0b3f5e5400090c6c4646eb', 'b32d5ce9f945f6544689d9c1a1a4482606b23478': '2aa25f81beaa0d249e4a6be864ac228e15838d68'}
+ DRIVER_FLAGS = ['-C', 'opt-level=3', '-C', 'codegen-units=1', '-C', 'lto=thin',
+                 '-C', 'debuginfo=1', '--edition=2024']
+ 
+@@ -186,7 +186,7 @@
+             parser.error('compile CPUs must be nonempty and within current affinity')
+     before = original.identity(repo)
+     if before['head'] not in EXPECTED_SOURCES or before['head_tree'] != EXPECTED_SOURCES[before['head']]:
+-        parser.error('expected exact d349-common or worker-affinity product head/tree')
++        parser.error('expected exact e08-common or lua-cache-key product head/tree')
+     if before['dirty']:
+         parser.error('commit the measured source first; dirty source is not accepted')
+     release = tomllib.loads((repo / 'Cargo.toml').read_text())['profile']['release']
+@@ -203,7 +203,7 @@
+             environment.pop(name)
+     cargo, rustc = environment.get('CARGO', 'cargo'), environment.get('RUSTC', 'rustc')
+     source_hashes = hashes()
+-    receipt = dict(version=VERSION, builder_kind='single-normal-cargo-worker-affinity-d349-default-r1',
++    receipt = dict(version=VERSION, builder_kind='single-normal-cargo-lua-cache-key-e08-default-r1',
+                    complete=False, source=before, source_hashes=source_hashes,
+                    repository=str(repo), target_dir=str(target),
+                    compile_affinity=pins, affinity_is_scheduling_only=True,
+@@ -357,7 +357,7 @@
+                                 'RUSTC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER',
+                                 'CARGO_BUILD_TARGET', 'CARGO_TARGET_DIR', 'CARGO_BUILD_JOBS',
+                                 'CARGO_INCREMENTAL')}
+-            base = dict(complete=True, builder_kind='single-normal-cargo-worker-affinity-d349-default-r1',
++            base = dict(complete=True, builder_kind='single-normal-cargo-lua-cache-key-e08-default-r1',
+                         original_builder_executed=False, source=before, repository=str(repo),
+                         profile='release', checked_in_release_profile=release,
+                         service_codegen_units=1, service_codegen_override_applied=False, native_only=False,
+@@ -417,7 +417,7 @@
+                                            if Path(command[-1]).name.startswith('control-')])
+             write_json(output / 'controls-manifest.json', base_controls)
+             manifest = dict(version=VERSION, complete=True,
+-                            builder_kind='single-normal-cargo-worker-affinity-d349-default-r1',
++                            builder_kind='single-normal-cargo-lua-cache-key-e08-default-r1',
+                             base=base, base_manifest_path=str(output / 'normal-build.json'),
+                             base_manifest_sha256=digest(output / 'normal-build.json'),
+                             preclean_receipt_path=str(output / 'preclean.json'),
+--- worker-r1/builder/common.py
++++ lua-key-r1/builder/common.py
+@@ -11,9 +11,9 @@
+            'summary.py', 'driver.rs', 'read.lua', 'write_read.lua', 'set_value.lua', 'compute.lua', 'library.lua',
+            'panel.json', 'smoke.json')
+ 
+-CURRENT_BUILDER = 'single-normal-cargo-worker-affinity-d349-default-r1'
+-CURRENT_SOURCES = {'f602aeb3c2bc69f830d1f97d5749468acfe7d145': 'e424e5167752dbf1cd9c52a4c3486b8412f90a76', '80aaf7fcd61883f492adff2f0c9855a806c61883': 'eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27'}
+-COMPATIBILITY_POLICY = 'exact-worker-affinity-d349-default-pair-no-feature-normalization-r1'
++CURRENT_BUILDER = 'single-normal-cargo-lua-cache-key-e08-default-r1'
++CURRENT_SOURCES = {'327449d6b4a1966014c897ca0876494b349e7af4': '459f0c94056dc91fcb0b3f5e5400090c6c4646eb', 'b32d5ce9f945f6544689d9c1a1a4482606b23478': '2aa25f81beaa0d249e4a6be864ac228e15838d68'}
++COMPATIBILITY_POLICY = 'exact-lua-cache-key-e08-default-pair-no-feature-normalization-r1'
+ SERVER_FEATURES = ['cluster', 'default', 'json', 'lua', 'probabilistic', 'replication', 'search', 'sentinel', 'timeseries', 'vector']
+ NATIVE_FEATURES = ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector']
+ NORMAL_PROFILE = dict(opt_level='3', debuginfo=1, debug_assertions=False,
+@@ -60,7 +60,7 @@
+ def source_contract(manifest):
+     kind = manifest.get('builder_kind')
+     if kind != CURRENT_BUILDER:
+-        raise ValueError('only this exact d349-common/worker-affinity normal builder is accepted')
++        raise ValueError('only this exact e08-common/lua-cache-key normal builder is accepted')
+     if manifest['source_hashes'] != hashes():
+         raise ValueError('unrecognized or changed exact helper source set')
+     base = manifest['base']
+@@ -72,7 +72,7 @@
+             or base['checked_in_release_profile'] != {'debug': 1, 'lto': 'thin', 'codegen-units': 1}
+             or base['service_codegen_units'] != 1
+             or base['service_codegen_override_applied'] is not False):
+-        raise ValueError('d349-common/worker-affinity normal full build identity/profile contract differs')
++        raise ValueError('e08-common/lua-cache-key normal full build identity/profile contract differs')
+     return kind, SERVER_FEATURES
+ 
+ 

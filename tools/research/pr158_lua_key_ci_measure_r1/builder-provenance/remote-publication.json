@@ -1,0 +1,10 @@
+{
+  "schema": "pr158-root-remote-publication",
+  "repository": "nazozero/nazo-state",
+  "branch": "research/pr158-lua-cache-key-service-artifacts-r1",
+  "commit": "65291a00cc1f9d865ebe71762386af2c78e32c7b",
+  "tree": "64159eb37104fb2a534812fe4b56f0f97738ee5c",
+  "parent": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "run_id": 48882262835,
+  "production_adopted": false
+}

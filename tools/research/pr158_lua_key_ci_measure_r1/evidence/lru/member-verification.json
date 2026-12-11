@@ -1,0 +1,286 @@
+{
+  "schema": "pr158-nested-service-archive-stream-integrity-r1",
+  "complete": true,
+  "outer": [
+    {
+      "path": "artifact-lru.tar.gz",
+      "bytes": 200712088,
+      "sha256": "60ebdbd9e56689d2ed92912373d89458d9584014b4f6da30c72a3bf7ae1e4ffd",
+      "crc32": 2230045233,
+      "crc_verified": true
+    },
+    {
+      "path": "artifact-lru.archive.json",
+      "bytes": 190,
+      "sha256": "12abc9f11d0fe78adc10fb840724987a7cdcf3b34349c22a3d8a281f181ec4e0",
+      "crc32": 168091768,
+      "crc_verified": true
+    },
+    {
+      "path": "artifact-lru/ci-execution.json",
+      "bytes": 7316,
+      "sha256": "7a383e4da5010149df7dc0d608103975e99e87bee69327332273f1bc6a1fa4f6",
+      "crc32": 1498831978,
+      "crc_verified": true
+    }
+  ],
+  "inner": [
+    {
+      "path": "lru/build/cargo-metadata.json",
+      "bytes": 727840,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/cargo-version.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/cargo-version.stdout",
+      "bytes": 37,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/commands-driver",
+      "bytes": 254409528,
+      "sha256": "cf6109a320eb76f058c2b9ae811984ae36d26e4f398f79325179087c5adbfff3",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "lru/build/commands-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/commands-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/control-commands-driver",
+      "bytes": 254510904,
+      "sha256": "7885b16a1da11fe0d63bd0a0021a0481555fddd625ad428b5656becd41608c42",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "lru/build/control-commands-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/control-commands-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/control-native-driver",
+      "bytes": 51112560,
+      "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "lru/build/control-native-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/control-native-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/control-wire-driver",
+      "bytes": 2639368,
+      "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "lru/build/control-wire-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/control-wire-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/controls-manifest.json",
+      "bytes": 356111,
+      "sha256": "9e969acaf0d1cf7f740a44032992ff43043a13511e25a7dc70f3a907dcef2bd5",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/execution.json",
+      "bytes": 69753,
+      "sha256": "c45a023c5ff76c5fb6298863282810e04f143940827742b6224298da17f382ac",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/local-preclean.stderr",
+      "bytes": 5075,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/local-preclean.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/manifest.json",
+      "bytes": 472989,
+      "sha256": "7c21793574cdb888b1f9279d70402cd6c28f2963be93c6677377c62ce1ba320f",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/metadata.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/normal-build.json",
+      "bytes": 317198,
+      "sha256": "dbfa03a9aa5606ec1eb257878ff8e719d24c95dd2878573371f7ebf19bf491b6",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/normal-rustc-contract.json",
+      "bytes": 58177,
+      "sha256": "0d3bd56ff2127a4675f9554da31d4b59cba9c1112178a227b4d91883030b5260",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/normal.jsonl",
+      "bytes": 162905,
+      "sha256": "e7b9d8c5d7ff30d8393e35354b5c724657f84deffff5badf95d9d396ea9c317f",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/normal.stderr",
+      "bytes": 1186786,
+      "sha256": "d2b2ab415427b00f1371f41e1c7c72f57f87a54e0005a8a5821d7f5b9dcf8270",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/preclean.json",
+      "bytes": 5862,
+      "sha256": "bfe283eb23d8fc61e898df30b78dfdcef14cdbf39cf9f95c2e6777064f989cae",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/rustc-version.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/rustc-version.stdout",
+      "bytes": 198,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/server",
+      "bytes": 355532104,
+      "sha256": "fb1274c6c4a84b1104faaefe1f57b95c2a7e5a18b4368bf0e7a69e9deae2dcef",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "lru/build/wire-driver",
+      "bytes": 2640960,
+      "sha256": "79b779b206c3dc7ccc8a81146ac849afb1d62b06270b759835bfd84f08e448c1",
+      "kind": "ELF",
+      "materialized": false
+    },
+    {
+      "path": "lru/build/wire-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build/wire-driver.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build-driver.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/build-driver.stdout",
+      "bytes": 73,
+      "sha256": "aa17a313a34d008b345d9c450819164e4f768872e61c35c5ba29d5006eb8e325",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/ci-execution.json",
+      "bytes": 7316,
+      "sha256": "7a383e4da5010149df7dc0d608103975e99e87bee69327332273f1bc6a1fa4f6",
+      "kind": "evidence",
+      "materialized": true
+    },
+    {
+      "path": "lru/inventory.json",
+      "bytes": 5696,
+      "sha256": "c36c7dc8592ad8a2addd3405afcdb8c207af03796cda62a854ab52df2f61a65b",
+      "kind": "evidence",
+      "materialized": true
+    }
+  ],
+  "elapsed_seconds": 3.36756637399958,
+  "elf_members": 6,
+  "materialized_inner_bytes": 3376016,
+  "total_inner_bytes": 924221440,
+  "scope": "All ZIP CRCs, outer member SHA256, tar paths and complete inner bodies verified. ELF/ar bodies hashed without materialization. Build/profile/source/performance validation is separate. No product executed."
+}

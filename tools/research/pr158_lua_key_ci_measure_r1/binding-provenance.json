@@ -1,0 +1,56 @@
+{
+  "measured_samples": 0,
+  "not_a_new_body_rehash": true,
+  "products": {
+    "lru": {
+      "acquisition": {
+        "bytes": 1387,
+        "sha256": "f7ed1eb4fca4c2d589984b92027db25d4611e37d656c9c84215c5798e693e3c6"
+      },
+      "actual_body_verifier": "root acquisition; this author rechecked only small identity records against the frozen builder sources and root review",
+      "archive_receipt": {
+        "bytes": 190,
+        "sha256": "12abc9f11d0fe78adc10fb840724987a7cdcf3b34349c22a3d8a281f181ec4e0"
+      },
+      "ci_execution": {
+        "bytes": 7316,
+        "sha256": "7a383e4da5010149df7dc0d608103975e99e87bee69327332273f1bc6a1fa4f6"
+      },
+      "expires_at": "2027-01-10T22:10:19Z",
+      "original_zip_materialized_locally": false,
+      "records_directory": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-key-default-candidate-artifact-r1",
+      "stream_member_verification": {
+        "bytes": 8923,
+        "sha256": "b42042d469fc5e6037ed3977c870afbd02ce42bc5f0ce5c3e6758425e4efae9c"
+      }
+    },
+    "parent": {
+      "acquisition": {
+        "bytes": 1390,
+        "sha256": "b2987c651f8f3ccc9057e666820efdb4a190774c1e883a6237f14fe01cbd34d6"
+      },
+      "actual_body_verifier": "root acquisition; this author rechecked only small identity records against the frozen builder sources and root review",
+      "archive_receipt": {
+        "bytes": 193,
+        "sha256": "63b2d5e67d05decd19f77864c3e35b3f44a230bb4f1c6e41ca44dc652d5ce74d"
+      },
+      "ci_execution": {
+        "bytes": 7318,
+        "sha256": "807e2e4b5e646ef430fc1895c87bda57c0a2c86162be18d90ac2a4afbbdc37b5"
+      },
+      "expires_at": "2027-01-10T22:06:00Z",
+      "original_zip_materialized_locally": false,
+      "records_directory": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-key-default-parent-artifact-r1",
+      "stream_member_verification": {
+        "bytes": 9043,
+        "sha256": "143b9049c289dcd6abfafd14ef1b028ffd611dcdd1f10977b3d935f8ad0dcda4"
+      }
+    }
+  },
+  "root_review": {
+    "bytes": 7580,
+    "sha256": "c97badb146361f1b740cac8211665900c905ca7bc9c6f7656a74614d2533fa4e",
+    "source_path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-key-default-pair-root-review-r1.json"
+  },
+  "schema": "pr158-lua-key-measurement-binding-provenance-r1"
+}

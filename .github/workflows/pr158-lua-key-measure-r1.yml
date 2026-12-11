@@ -1,0 +1,91 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-lua-key-default-measure-r1"
+  },
+  "jobs": {
+    "measure": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen source-only measurement kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_lua_key_ci_measure_r1\n.github/workflows",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Require separately frozen actual artifact binding",
+          "run": "test -f harness/tools/research/pr158_lua_key_ci_measure_r1/artifact-pins.json"
+        },
+        {
+          "name": "Download exact default-CGU1 parent artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "name": "pr158-o3-lua-cache-key-e08-default-parent-48882262835",
+            "path": "artifacts/parent",
+            "run-id": 48882262835
+          }
+        },
+        {
+          "name": "Download exact default-CGU1 lru artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "name": "pr158-o3-lua-cache-key-e08-default-lru-48882262835",
+            "path": "artifacts/lru",
+            "run-id": 48882262835
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Verify normal closure and run one complete paired panel",
+          "run": "python3 harness/tools/research/pr158_lua_key_ci_measure_r1/ci-measure.py --repo harness --artifacts artifacts --artifact-pins harness/tools/research/pr158_lua_key_ci_measure_r1/artifact-pins.json --private work/${{ matrix.job }} --output output/${{ matrix.job }} --job ${{ matrix.job }}"
+        },
+        {
+          "if": "always()",
+          "name": "Retain all successful and failed raw records",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 1,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-key-default-r1-${{ matrix.job }}-${{ github.run_id }}",
+            "path": "output/${{ matrix.job }}",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "job": [
+            "lua-memory",
+            "lua-write",
+            "lua-sync",
+            "ordinary-memory",
+            "ordinary-write",
+            "ordinary-sync"
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 Lua source-cache key reuse default-CGU1 six independent paired panels r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-key-default-measure-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  }
+}

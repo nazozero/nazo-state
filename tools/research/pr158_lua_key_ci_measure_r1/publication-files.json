@@ -1,0 +1,394 @@
+{
+  "actual_artifact_binding_complete": true,
+  "binding_source_pins_sha256": "a574e444f836c7770336b484ff3271357ab44cb8930a914a2c9f177c88e5b160",
+  "publication_manifest_self_destination": "tools/research/pr158_lua_key_ci_measure_r1/publication-files.json",
+  "remote_operations_performed": false,
+  "schema": "pr158-lua-key-measure-publication-files-r1",
+  "source_files": [
+    {
+      "bytes": 8087,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/PLAN.md",
+      "local_path": "PLAN.md",
+      "sha256": "856bf69b79695f67c8c4ea287e5e7def19d421cff5fcb610c045a5925ccae368"
+    },
+    {
+      "bytes": 1176,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/artifact-pins.json",
+      "local_path": "artifact-pins.json",
+      "sha256": "87aa7cb1f05ce3819c4d554501b1bb04ca21b0cae373504e240f6430b581f0af"
+    },
+    {
+      "bytes": 19946,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/artifact_import.py",
+      "local_path": "artifact_import.py",
+      "sha256": "2946869d2722775585888ae04a908b19776b9e06fa121b850169c8931d6ed71f"
+    },
+    {
+      "bytes": 2320,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/binding-provenance.json",
+      "local_path": "binding-provenance.json",
+      "sha256": "c104fea113093fbf86e9d016ee392ec36ecf218224ffd6a05b9adda5e9351b4e"
+    },
+    {
+      "bytes": 7901,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/PLAN.md",
+      "local_path": "builder/PLAN.md",
+      "sha256": "ddf9003c6ca7c7b87e1262dfe9dc05dab1f521205400b15261ef03c886c70b07"
+    },
+    {
+      "bytes": 26188,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/build.py",
+      "local_path": "builder/build.py",
+      "sha256": "02440b1edd6735f8d7463049aa9a9e999d806978f53bac9d3cb92e42d2df0800"
+    },
+    {
+      "bytes": 10630,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/common.py",
+      "local_path": "builder/common.py",
+      "sha256": "e0b2a5cc7e0eafbb692172e9aa11d71aa97c287aed3343c3617b3ac0be995723"
+    },
+    {
+      "bytes": 69,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/compute.lua",
+      "local_path": "builder/compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    {
+      "bytes": 22218,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/driver.rs",
+      "local_path": "builder/driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    {
+      "bytes": 422,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/frozen-originals.json",
+      "local_path": "builder/frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    {
+      "bytes": 713,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/library.lua",
+      "local_path": "builder/library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    {
+      "bytes": 10458,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/panel.json",
+      "local_path": "builder/panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    {
+      "bytes": 40,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/read.lua",
+      "local_path": "builder/read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    {
+      "bytes": 25071,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/run.py",
+      "local_path": "builder/run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    {
+      "bytes": 51,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/set_value.lua",
+      "local_path": "builder/set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    {
+      "bytes": 37186,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/smoke.json",
+      "local_path": "builder/smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    {
+      "bytes": 5784,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/summary.py",
+      "local_path": "builder/summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    {
+      "bytes": 165,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder/write_read.lua",
+      "local_path": "builder/write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    },
+    {
+      "bytes": 14044,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder-provenance/ci-build.py",
+      "local_path": "builder-provenance/ci-build.py",
+      "sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a"
+    },
+    {
+      "bytes": 783,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder-provenance/products.json",
+      "local_path": "builder-provenance/products.json",
+      "sha256": "a5118079b6b991228baa093ac00481e2bcba2d6f851b714e8633733c49ef86c9"
+    },
+    {
+      "bytes": 374,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder-provenance/remote-publication.json",
+      "local_path": "builder-provenance/remote-publication.json",
+      "sha256": "928290bdd111936b3d3ba9ba848bf216bfdd004d9da4e06442ea172a61c5ad58"
+    },
+    {
+      "bytes": 2944,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder-provenance/source-pins.json",
+      "local_path": "builder-provenance/source-pins.json",
+      "sha256": "ca8cbe401bda1e55523ed8cb3f803d31a1cf910ef8f6c12ca8ddcf2fd5f3679e"
+    },
+    {
+      "bytes": 5242,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder-provenance/source-receipt.json",
+      "local_path": "builder-provenance/source-receipt.json",
+      "sha256": "9b50d509ccf8904f1a638b06edc3e289b8bae2ed15d062deda4108e051297ccb"
+    },
+    {
+      "bytes": 1186,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/builder-sources.json",
+      "local_path": "builder-sources.json",
+      "sha256": "0a4f55afcb6002ba05b1ee946498ee39e8fb27814540cf1eea3256653bea38a1"
+    },
+    {
+      "bytes": 54088,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/case-budgets.json",
+      "local_path": "case-budgets.json",
+      "sha256": "03f23edf7119c25585f12bf6e65c7b05210f6b4ac76c8ceadae0b938a081c5d2"
+    },
+    {
+      "bytes": 5126,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/cases/lua-memory.json",
+      "local_path": "cases/lua-memory.json",
+      "sha256": "f8da09da00a982d3fe6c0c0cf67d25b8249fda93ec6b6741b3d414e675c78bb4"
+    },
+    {
+      "bytes": 5046,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/cases/lua-sync.json",
+      "local_path": "cases/lua-sync.json",
+      "sha256": "3ff603f3523fcbaa7cfaf256ee8a90e9434a2e7228729b8007ee318ad6ffe53b"
+    },
+    {
+      "bytes": 5086,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/cases/lua-write.json",
+      "local_path": "cases/lua-write.json",
+      "sha256": "735ea640b04a619caa60bba0112a4e5b6c81759f85adb0adae3e0a0783f744b9"
+    },
+    {
+      "bytes": 18189,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/ci-measure.py",
+      "local_path": "ci-measure.py",
+      "sha256": "a98104cf06bfc790c364abb26c0928311df325b14e4609d55b763987118fabb0"
+    },
+    {
+      "bytes": 3674,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/derivation.json",
+      "local_path": "derivation.json",
+      "sha256": "7b1db26944ab4cc07097e0a0470a7b0da1d0b18290d1d1bdf9f6b94726c72c0e"
+    },
+    {
+      "bytes": 1387,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/lru/acquisition.json",
+      "local_path": "evidence/lru/acquisition.json",
+      "sha256": "f7ed1eb4fca4c2d589984b92027db25d4611e37d656c9c84215c5798e693e3c6"
+    },
+    {
+      "bytes": 190,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/lru/archive.json",
+      "local_path": "evidence/lru/archive.json",
+      "sha256": "12abc9f11d0fe78adc10fb840724987a7cdcf3b34349c22a3d8a281f181ec4e0"
+    },
+    {
+      "bytes": 7316,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/lru/ci-execution.json",
+      "local_path": "evidence/lru/ci-execution.json",
+      "sha256": "7a383e4da5010149df7dc0d608103975e99e87bee69327332273f1bc6a1fa4f6"
+    },
+    {
+      "bytes": 8923,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/lru/member-verification.json",
+      "local_path": "evidence/lru/member-verification.json",
+      "sha256": "b42042d469fc5e6037ed3977c870afbd02ce42bc5f0ce5c3e6758425e4efae9c"
+    },
+    {
+      "bytes": 1390,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/parent/acquisition.json",
+      "local_path": "evidence/parent/acquisition.json",
+      "sha256": "b2987c651f8f3ccc9057e666820efdb4a190774c1e883a6237f14fe01cbd34d6"
+    },
+    {
+      "bytes": 193,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/parent/archive.json",
+      "local_path": "evidence/parent/archive.json",
+      "sha256": "63b2d5e67d05decd19f77864c3e35b3f44a230bb4f1c6e41ca44dc652d5ce74d"
+    },
+    {
+      "bytes": 7318,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/parent/ci-execution.json",
+      "local_path": "evidence/parent/ci-execution.json",
+      "sha256": "807e2e4b5e646ef430fc1895c87bda57c0a2c86162be18d90ac2a4afbbdc37b5"
+    },
+    {
+      "bytes": 9043,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/parent/member-verification.json",
+      "local_path": "evidence/parent/member-verification.json",
+      "sha256": "143b9049c289dcd6abfafd14ef1b028ffd611dcdd1f10977b3d935f8ad0dcda4"
+    },
+    {
+      "bytes": 7580,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/evidence/root-normal-pair-review.json",
+      "local_path": "evidence/root-normal-pair-review.json",
+      "sha256": "c97badb146361f1b740cac8211665900c905ca7bc9c6f7656a74614d2533fa4e"
+    },
+    {
+      "bytes": 108360,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/expected-orders.json",
+      "local_path": "expected-orders.json",
+      "sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8"
+    },
+    {
+      "bytes": 37314,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/from-worker-r1.patch",
+      "local_path": "from-worker-r1.patch",
+      "sha256": "03be4ccef53cd804c89b0d00c97798e9614720b4424d4ad3ad5a4893df485e7c"
+    },
+    {
+      "bytes": 305,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/frozen-original/bounded_rustc.sh",
+      "local_path": "frozen-original/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+    },
+    {
+      "bytes": 9426,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/frozen-original/build.py",
+      "local_path": "frozen-original/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+    },
+    {
+      "bytes": 19037,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/frozen-original/driver.rs",
+      "local_path": "frozen-original/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    {
+      "bytes": 19703,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/frozen-original/run.py",
+      "local_path": "frozen-original/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    {
+      "bytes": 3669,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/frozen-original/summary.py",
+      "local_path": "frozen-original/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    {
+      "bytes": 26774,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/lua/run.py",
+      "local_path": "lua/run.py",
+      "sha256": "df12098a9dbbbb7ccc78cc26e8f3bead9bf633a50e989031e19bfe4628b58f14"
+    },
+    {
+      "bytes": 5743,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/lua/service_launch.py",
+      "local_path": "lua/service_launch.py",
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    {
+      "bytes": 388,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/measurement-sources.json",
+      "local_path": "measurement-sources.json",
+      "sha256": "e64c9730542405ba253e19b1922211499663157630858e9b8363553a85edebe3"
+    },
+    {
+      "bytes": 19037,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/ordinary/driver.rs",
+      "local_path": "ordinary/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    {
+      "bytes": 23191,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/ordinary/run.py",
+      "local_path": "ordinary/run.py",
+      "sha256": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd"
+    },
+    {
+      "bytes": 5743,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/ordinary/service_launch.py",
+      "local_path": "ordinary/service_launch.py",
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    {
+      "bytes": 3669,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/ordinary/summary.py",
+      "local_path": "ordinary/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    {
+      "bytes": 3433,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/owned_runner.py",
+      "local_path": "owned_runner.py",
+      "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+    },
+    {
+      "bytes": 30389,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/plan.json",
+      "local_path": "plan.json",
+      "sha256": "3e414e227e704d6c9d38bd01c8118831abe8750eb177735515d32f423bd6c579"
+    },
+    {
+      "bytes": 3021,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/pr158-lua-key-measure-r1.yml",
+      "local_path": "pr158-lua-key-measure-r1.yml",
+      "sha256": "5f735b4fe29075fca5cfb166b1ca6753fbea8bc743c03a31b1a7a82bcd1a9ebb"
+    },
+    {
+      "bytes": 3232,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/preparation-values.json",
+      "local_path": "preparation-values.json",
+      "sha256": "121bcc57bd6e19ede74bbc240f6553eea7135fe3a132e32524d00a2f85dbfa04"
+    },
+    {
+      "bytes": 1782,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/products.json",
+      "local_path": "products.json",
+      "sha256": "51b452392c653a9d0bdc8091fb42d798b3b0c51a34647cf2a764efc55734f190"
+    },
+    {
+      "bytes": 8135,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/source-pins.json",
+      "local_path": "source-pins.json",
+      "sha256": "a574e444f836c7770336b484ff3271357ab44cb8930a914a2c9f177c88e5b160"
+    },
+    {
+      "bytes": 10762,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/source-receipt.json",
+      "local_path": "source-receipt.json",
+      "sha256": "97ee981291f49fae74d34c5c8714727554c67fa3799b9ca73dbf4a5e876fe6d5"
+    },
+    {
+      "bytes": 2080,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/source-static-checks.json",
+      "local_path": "source-static-checks.json",
+      "sha256": "7509c10eb9c0fa70361283c1d3beaba92fe4d187ef47a8cc11185184e4074932"
+    },
+    {
+      "bytes": 12523,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/verify_lua.py",
+      "local_path": "verify_lua.py",
+      "sha256": "c64488e9ffbc3efa0bb0c17854863796c78b74ee97304277ec0844d6add931b7"
+    },
+    {
+      "bytes": 12319,
+      "destination": "tools/research/pr158_lua_key_ci_measure_r1/verify_ordinary.py",
+      "local_path": "verify_ordinary.py",
+      "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+    },
+    {
+      "bytes": 3021,
+      "destination": ".github/workflows/pr158-lua-key-measure-r1.yml",
+      "local_path": "pr158-lua-key-measure-r1.yml",
+      "sha256": "5f735b4fe29075fca5cfb166b1ca6753fbea8bc743c03a31b1a7a82bcd1a9ebb"
+    }
+  ],
+  "workflow_both_copies_required": true
+}

@@ -1,0 +1,26 @@
+{
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "full_profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "independent_pair": true,
+  "roles": {
+    "lru": {
+      "head": "b32d5ce9f945f6544689d9c1a1a4482606b23478",
+      "local_equivalent": "c972d7a0c0eaa1216eef550324b0eb0bb28f2bb5",
+      "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+    },
+    "parent": {
+      "head": "327449d6b4a1966014c897ca0876494b349e7af4",
+      "local_equivalent": "6bbc7f8137646596faa7bab8489a6422187c403d",
+      "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+    }
+  },
+  "source_packet": "lua-cache-key-e08-source-r1",
+  "stacked_candidates": false
+}

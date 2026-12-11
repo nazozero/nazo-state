@@ -1,0 +1,146 @@
+{
+  "actual_builds": 0,
+  "actual_products_or_measurements": 0,
+  "actual_tests": 0,
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "builder_kind": "single-normal-cargo-lua-cache-key-e08-default-r1",
+  "deployment_sha256": "0d619652864d61528bd450da2e00c6c2dc94b3357a6971fccb28d90f70eba251",
+  "eleven_driver_workload_files_byte_identical": true,
+  "limitations": [
+    "Public commits checked from root publication receipt and exact equivalent local trees; CI must verify live checked-out HEAD/tree.",
+    "Reported Engine CI success is separate; this kit has not built or executed either product.",
+    "Normal artifact generation alone proves no throughput, P99, pause latency, memory, CPU or lifecycle benefit.",
+    "Each candidate is independent; no combined candidate is permitted by the source allowlist."
+  ],
+  "original_fourteen_files_changed": [
+    "PLAN.md",
+    "build.py",
+    "common.py"
+  ],
+  "peer_status": "Root independent source review pending; no performance acceptance.",
+  "planned_driver_links_per_build": 5,
+  "planned_normal_Cargo_builds": 2,
+  "profile": {
+    "core_codegen_units": 1,
+    "debug": 1,
+    "lto": "thin",
+    "opt_level": 3,
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1
+  },
+  "roles": {
+    "lru": {
+      "head": "b32d5ce9f945f6544689d9c1a1a4482606b23478",
+      "local_equivalent": "c972d7a0c0eaa1216eef550324b0eb0bb28f2bb5",
+      "tree": "2aa25f81beaa0d249e4a6be864ac228e15838d68"
+    },
+    "parent": {
+      "head": "327449d6b4a1966014c897ca0876494b349e7af4",
+      "local_equivalent": "6bbc7f8137646596faa7bab8489a6422187c403d",
+      "tree": "459f0c94056dc91fcb0b3f5e5400090c6c4646eb"
+    }
+  },
+  "root_only_execution": true,
+  "same_original_fourteen_source_names": true,
+  "schema": "pr158-lua-cache-key-default-service-source-r1",
+  "source_files": {
+    "PLAN.md": {
+      "bytes": 7901,
+      "sha256": "ddf9003c6ca7c7b87e1262dfe9dc05dab1f521205400b15261ef03c886c70b07"
+    },
+    "author-static-proof.json": {
+      "bytes": 8950,
+      "sha256": "90ac3da051410d35e55ffaaf44e69f9dcf06766a90d71858f6942c428ffd2a05"
+    },
+    "build.py": {
+      "bytes": 26188,
+      "sha256": "02440b1edd6735f8d7463049aa9a9e999d806978f53bac9d3cb92e42d2df0800"
+    },
+    "ci-build.py": {
+      "bytes": 14044,
+      "sha256": "ac5824c4cf2e085a7b5f9d4cb479fa222187b2c0c6c01695cd9e4453ce872b0a"
+    },
+    "common.py": {
+      "bytes": 10630,
+      "sha256": "e0b2a5cc7e0eafbb692172e9aa11d71aa97c287aed3343c3617b3ac0be995723"
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "deployment.json": {
+      "bytes": 4093,
+      "sha256": "0d619652864d61528bd450da2e00c6c2dc94b3357a6971fccb28d90f70eba251"
+    },
+    "derivation.json": {
+      "bytes": 3275,
+      "sha256": "dade846af997687c7321defcc66f0aab6498af4cf7dfdfbbec66265c3497cbec"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "engine-ci.yml": {
+      "bytes": 15286,
+      "sha256": "fbf03b46feb0412d77feea5cba2309519e39f73fef8fa2b872813575c4e975fb"
+    },
+    "from-completion-service-build-r1.patch": {
+      "bytes": 14398,
+      "sha256": "d843f6308947a652cb5228310ed6d56316702545140a337464740647bbeb2430"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "pr158-lua-cache-key-service-artifacts-r1.yml": {
+      "bytes": 2990,
+      "sha256": "a1f51fc277068e47c64758e766a4e732ae728fd8df08762e3f4e382fac01930c"
+    },
+    "product-publication.json": {
+      "bytes": 550,
+      "sha256": "fceb4995142923b85a49ed82bfecb5b87287b98d75e34f71dab8eb642bc10472"
+    },
+    "products.json": {
+      "bytes": 783,
+      "sha256": "a5118079b6b991228baa093ac00481e2bcba2d6f851b714e8633733c49ef86c9"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "source-pins.json": {
+      "bytes": 2944,
+      "sha256": "ca8cbe401bda1e55523ed8cb3f803d31a1cf910ef8f6c12ca8ddcf2fd5f3679e"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "source_pin_sha256": "ca8cbe401bda1e55523ed8cb3f803d31a1cf910ef8f6c12ca8ddcf2fd5f3679e",
+  "state": "source-only-frozen"
+}
