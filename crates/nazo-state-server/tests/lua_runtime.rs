@@ -187,9 +187,11 @@ fn lua_command_arguments_preserve_binary_aliases_numbers_and_atomic_errors() {
                 .unwrap(),
             b"+OK\r\n"
         );
+        // Argument conversion fails before redis.pcall can protect a native
+        // command reply. Catch the Lua error and still verify no partial MSET.
         let reply = connection.command(&[
             b"EVAL",
-            b"local reply=redis.pcall('MSET',KEYS[1],'after',KEYS[2],{});assert(reply.err);collectgarbage();return redis.call('GET',KEYS[1])",
+            b"local ok,err=pcall(redis.pcall,'MSET',KEYS[1],'after',KEYS[2],{});assert(not ok and type(err)=='string' and string.find(err,'ERR Lua redis lib command arguments must be strings or integers',1,true));collectgarbage();return redis.call('GET',KEYS[1])",
             b"2", b"argument-keep", b"argument-invalid",
         ]).unwrap();
         assert_eq!(reply, b"$6\r\nbefore\r\n");

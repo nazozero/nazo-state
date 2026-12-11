@@ -18,8 +18,8 @@
       "sha256": "d4a4b14510da2f0c399c99642017d60a089c7cf92d6d4857b2b4fb94878988a3"
     },
     ".github/workflows/lua-borrowed-gates-d.yml": {
-      "bytes": 1776,
-      "sha256": "9a897b33f4a246baaac1da8b1025ebb1b1d613bb06cc5218e14da8b86cb7c385"
+      "bytes": 1771,
+      "sha256": "75b68dea1e61d9401d11303050db5e59228fd97bbdaba07c5be539c82c7b9ccb"
     },
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
@@ -1434,8 +1434,8 @@
       "sha256": "781692e9e5cbfbbbe92b59b066afe9effec30f2a2a93b151c9ed3a220906b2ad"
     },
     "crates/nazo-state-server/tests/lua_runtime.rs": {
-      "bytes": 9050,
-      "sha256": "933084c54778597c46f5b61b98cc78a138c89c066f2b094d55c687c94e0362e4"
+      "bytes": 9329,
+      "sha256": "58c1e73b45dda3f77401174754e42d87a169861b7a3e6d40d97976e78d1fa808"
     },
     "crates/nazo-state-server/tests/protocol/lua_bootstrap.rs": {
       "bytes": 8301,
@@ -7130,8 +7130,12 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-d-borrowed/README.md": {
-      "bytes": 5714,
-      "sha256": "9d3aeff6a9b69acc759090fe0d793e5a0272ebebf67661d5abf5cda41dde9624"
+      "bytes": 6158,
+      "sha256": "a70fd6cc533006e11355526b89eba623ae255baa0f06b13cfb042fbbfca1fa3c"
+    },
+    "research/pr158-session-d-borrowed/oracle-revision-20261211.md": {
+      "bytes": 2724,
+      "sha256": "8bb980f6937e5e4880d9c52e15475b39f4f1c9652e595de7b212df19cda38afc"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
@@ -8930,8 +8934,8 @@
       "sha256": "b24cf9fd09dd6103eab8d7f1901db733b016f2effb528e5e75217ed3da419c58"
     },
     "tools/redis_compat/borrowed_gate/README.md": {
-      "bytes": 4756,
-      "sha256": "0a4de8c5ef61a74797ba804a6ce536d135a029b2ec71fd3f1fafe228cc842b1e"
+      "bytes": 4838,
+      "sha256": "1571860725d01e648c359923c9d372694da55b6cbde741a4cf7c6d3abaefabc7"
     },
     "tools/redis_compat/borrowed_gate/lua_runtime_oracle.lock": {
       "bytes": 1222,
@@ -8943,7 +8947,7 @@
     },
     "tools/redis_compat/borrowed_gate/run_borrowed_gates.py": {
       "bytes": 15352,
-      "sha256": "12810d5639bddaf1e88241bb6f45f4242e37285dad4efc0fff4c6919ddba23d9"
+      "sha256": "6b88ce8351b6b5e5d655f1a4c93e9687a4c7ea97134f2e9dd6e04f86adba9454"
     },
     "tools/redis_compat/catalog_cases.py": {
       "bytes": 2102,

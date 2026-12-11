@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      # Published identity of the frozen common public oracle (local 044ef3b3).
-      PARENT_SHA: a6fc6a162af3360e3ffa1af51d4d8ab959d6ecf7
+      # Revised common oracle after the retained parent assertion failure.
+      PARENT_SHA: c626b99265f885f7b102d467f12f667b49a18876
       CANDIDATE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4

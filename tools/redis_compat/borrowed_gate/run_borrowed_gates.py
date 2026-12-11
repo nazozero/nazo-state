@@ -24,7 +24,7 @@ PRIVATE = [
     'string_view_tests::string_view_restores_heap_and_root_after_host_unwind',
 ]
 TEST_SOURCE = 'crates/nazo-state-server/tests/lua_runtime.rs'
-TEST_SHA256 = '933084c54778597c46f5b61b98cc78a138c89c066f2b094d55c687c94e0362e4'
+TEST_SHA256 = '58c1e73b45dda3f77401174754e42d87a169861b7a3e6d40d97976e78d1fa808'
 STRING_TEST_SHA256 = '68fe9c8652e6db93e1db3b73509364be318901cb9e33f6c020e18b2b8be017e7'
 
 

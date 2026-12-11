@@ -1,6 +1,13 @@
 # Session D: rooted argument bytes on the bounded-bootstrap baseline
 
-## Frozen sources and current status
+> Status update: the first parent exact gate and candidate workspace run
+> both actually failed the same inherited oracle assumption. The revised
+> common parent is `c626b99265f885f7b102d467f12f667b49a18876`. See
+> [oracle-revision-20261211.md](oracle-revision-20261211.md) for the retained
+> failure and unchanged production factor. The preparation narrative below
+> is historical and does not override those actual observations.
+
+## Frozen sources and initial preparation status
 
 - Product baseline: `1f3b0a9b364a73c8e0af93e94f136ab02427d8b7`.
 - Common public oracle parent: `044ef3b3ceec17774543358dbef4efd11d0f1c2f`.

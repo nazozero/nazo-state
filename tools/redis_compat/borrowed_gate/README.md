@@ -1,12 +1,13 @@
 # Exact borrowed-argument correctness protocol
 
-Prepared by session D on 2026-12-11. No build or test was executed during
-preparation. The workflow and helper are a gate definition, not a passing result.
+Prepared by session D on 2026-12-11. The first execution failed an actual parent
+assertion; see `research/pr158-session-d-borrowed/oracle-revision-20261211.md`.
+This revised workflow and helper define the next gate, not a passing result.
 
 ## Frozen comparison and execution order
 
 The common public parent is published commit
-`a6fc6a162af3360e3ffa1af51d4d8ab959d6ecf7`, tree-equivalent to local `044ef3b3`.
+`c626b99265f885f7b102d467f12f667b49a18876`, tree-equivalent to local `cdc11cf4`.
 The candidate is the invoking workflow's complete `github.sha`, checked against
 the candidate checkout. Parent source is an independent worktree created from
 the already fetched and verified object database. The helper does not rewrite
@@ -29,7 +30,7 @@ The root's excluded runtime crate is not silently counted as covered by the
 service build.
 
 The helper freezes the full service test file to SHA-256
-`933084c54778597c46f5b61b98cc78a138c89c066f2b094d55c687c94e0362e4`
+`58c1e73b45dda3f77401174754e42d87a169861b7a3e6d40d97976e78d1fa808`
 in both arms. It freezes the original private test module to
 `68fe9c8652e6db93e1db3b73509364be318901cb9e33f6c020e18b2b8be017e7`.
 The two public and three private names are literal constants in the helper.
