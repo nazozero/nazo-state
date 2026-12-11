@@ -624,6 +624,29 @@ impl RejectedDocument {
     }
 }
 
+struct RefreshPending {
+    shard: usize,
+    source: Vec<u8>,
+    display: Vec<u8>,
+    projection: Arc<[u8]>,
+    sequence: u64,
+    legacy: bool,
+}
+struct RefreshSource {
+    shard: usize,
+    deadline: Option<Instant>,
+    field_deadline: Option<u64>,
+    legacy_raw: Option<Arc<[u8]>>,
+}
+struct RefreshBatch {
+    now: u64,
+    changes: BTreeMap<Vec<u8>, RefreshPending>,
+    sources: BTreeMap<Vec<u8>, RefreshSource>,
+    seen: BTreeSet<Vec<u8>>,
+    shards: BTreeSet<usize>,
+    stamps: Vec<ShardStamp>,
+}
+
 pub struct SearchIndex {
     schema: Schema,
     data: Data,
@@ -1687,20 +1710,6 @@ impl SearchIndex {
         &mut self,
         snapshot: impl FnOnce(&[ShardStamp], &mut ShardVisit<'_>) -> io::Result<Vec<ShardStamp>>,
     ) -> io::Result<()> {
-        struct Pending {
-            shard: usize,
-            source: Vec<u8>,
-            display: Vec<u8>,
-            projection: Arc<[u8]>,
-            sequence: u64,
-            legacy: bool,
-        }
-        struct Source {
-            shard: usize,
-            deadline: Option<Instant>,
-            field_deadline: Option<u64>,
-            legacy_raw: Option<Arc<[u8]>>,
-        }
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
@@ -1709,8 +1718,8 @@ impl SearchIndex {
         let legacy = self.data.stamps.is_empty()
             || self.data.docs.values().any(|doc| doc.legacy)
             || self.data.rejected.values().any(|doc| doc.legacy);
-        let mut changes = BTreeMap::<Vec<u8>, Pending>::new();
-        let mut sources = BTreeMap::<Vec<u8>, Source>::new();
+        let mut changes = BTreeMap::<Vec<u8>, RefreshPending>::new();
+        let mut sources = BTreeMap::<Vec<u8>, RefreshSource>::new();
         let mut seen = BTreeSet::new();
         let mut shards = BTreeSet::new();
         let mut charged = 0usize;
@@ -1724,7 +1733,7 @@ impl SearchIndex {
                 seen.insert(source.clone());
                 changes.insert(
                     source.clone(),
-                    Pending {
+                    RefreshPending {
                         shard: id,
                         source,
                         display: record.display.to_vec(),
@@ -1768,7 +1777,7 @@ impl SearchIndex {
             };
             sources.insert(
                 row.key.to_vec(),
-                Source {
+                RefreshSource {
                     shard: id,
                     deadline: row.deadline,
                     field_deadline: row.field_deadline,
@@ -1780,6 +1789,28 @@ impl SearchIndex {
         if shards.is_empty() {
             return Ok(());
         }
+        self.apply_refresh(RefreshBatch {
+            now,
+            changes,
+            sources,
+            seen,
+            shards,
+            stamps,
+        })
+    }
+
+    // Index updates share one body regardless of the snapshot provider's type.
+    // The provider and its borrowed row visitor have already finished here.
+    #[inline(never)]
+    fn apply_refresh(&mut self, batch: RefreshBatch) -> io::Result<()> {
+        let RefreshBatch {
+            now,
+            mut changes,
+            sources,
+            seen,
+            shards,
+            stamps,
+        } = batch;
         let mut deletes: Vec<_> = self
             .data
             .docs
@@ -1806,28 +1837,32 @@ impl SearchIndex {
             if sources.contains_key(source)
                 && (doc.legacy || doc.field_deadline.is_some_and(|at| at < now))
             {
-                changes.entry(source.clone()).or_insert_with(|| Pending {
-                    shard: doc.shard,
-                    source: source.clone(),
-                    display: doc.name.clone(),
-                    projection: Arc::clone(&doc.raw),
-                    sequence: doc.order,
-                    legacy: doc.legacy,
-                });
+                changes
+                    .entry(source.clone())
+                    .or_insert_with(|| RefreshPending {
+                        shard: doc.shard,
+                        source: source.clone(),
+                        display: doc.name.clone(),
+                        projection: Arc::clone(&doc.raw),
+                        sequence: doc.order,
+                        legacy: doc.legacy,
+                    });
             }
         }
         for (source, doc) in &self.data.rejected {
             if sources.contains_key(source)
                 && (doc.legacy || doc.field_deadline.is_some_and(|at| at < now))
             {
-                changes.entry(source.clone()).or_insert_with(|| Pending {
-                    shard: doc.shard,
-                    source: source.clone(),
-                    display: doc.display.clone(),
-                    projection: Arc::clone(&doc.raw),
-                    sequence: doc.sequence,
-                    legacy: doc.legacy,
-                });
+                changes
+                    .entry(source.clone())
+                    .or_insert_with(|| RefreshPending {
+                        shard: doc.shard,
+                        source: source.clone(),
+                        display: doc.display.clone(),
+                        projection: Arc::clone(&doc.raw),
+                        sequence: doc.sequence,
+                        legacy: doc.legacy,
+                    });
             }
         }
         let failed: BTreeSet<_> = self
