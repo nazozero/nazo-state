@@ -7113,6 +7113,10 @@
       "bytes": 2336,
       "sha256": "578c9dadf21c479b084b7ee99e76cf4167efa218dd0289bc311106c3611223b7"
     },
+    "research/pr158-session-e-cosine-norm-20261211/README.md": {
+      "bytes": 6420,
+      "sha256": "038885576e847edbf777adf7e6c53c213d6347c99c83b2567049fdba35f904f6"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -8298,8 +8302,12 @@
       "sha256": "751e8a698c2e771ae4f27ebdd69efb931f211de0507ad43c0288cb8551d4e8c7"
     },
     "src/native/search.rs": {
-      "bytes": 93058,
-      "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+      "bytes": 95400,
+      "sha256": "4b837b9b03bc548f2f5e25ee274eda2ea8613e237ea80ca5cd24c96883752120"
+    },
+    "src/native/search/cosine_query_tests.rs": {
+      "bytes": 17348,
+      "sha256": "413b59b4872ee0dd9ed9e29f270ea66547c8839f7ab80b038538f4ed1a25c46a"
     },
     "src/native/search/expression.rs": {
       "bytes": 29474,

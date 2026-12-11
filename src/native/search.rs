@@ -10,6 +10,8 @@ mod schema;
 pub use schema::{Filter, IndexOptions};
 mod quantized;
 pub use quantized::Calibration;
+#[cfg(test)]
+mod cosine_query_tests;
 mod scoring;
 mod selection;
 mod statistics;
@@ -478,6 +480,13 @@ fn json_vector_path_validates_and_charges_every_non_null_row() {
     );
 }
 
+#[derive(Clone, Copy)]
+enum QueryNorm {
+    Legacy,
+    Float32(f32),
+    Float64(f64),
+}
+
 impl Metric {
     fn distance(self, precision: Precision, a: &[f64], b: &[f64]) -> f64 {
         if precision != Precision::Float64 {
@@ -499,6 +508,56 @@ impl Metric {
             Self::Ip => 1.0 - a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>(),
             Self::Cosine => {
                 let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
+                let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
+                1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
+            }
+        }
+    }
+
+    fn distance_with_query_norm(
+        self,
+        precision: Precision,
+        a: &[f64],
+        b: &[f64],
+        query_norm: &mut Option<QueryNorm>,
+    ) -> f64 {
+        if self != Self::Cosine {
+            return self.distance(precision, a, b);
+        }
+        // One query owns this scalar. Prepare it only when a matching FLAT
+        // document supplies a point; empty and filtered scans do no norm work.
+        let norm = *query_norm.get_or_insert_with(|| {
+            if precision == Precision::Float64 {
+                let x = a.iter().map(|a| a * a).sum::<f64>().sqrt();
+                if x.is_finite() && x > 0. {
+                    QueryNorm::Float64(x)
+                } else {
+                    QueryNorm::Legacy
+                }
+            } else {
+                let x = precision.norm_f32(a.iter().map(|&value| value as f32));
+                if x.is_finite() && x > 0. {
+                    QueryNorm::Float32(x)
+                } else {
+                    QueryNorm::Legacy
+                }
+            }
+        });
+        match norm {
+            QueryNorm::Legacy => self.distance(precision, a, b),
+            QueryNorm::Float32(x) => {
+                let y = precision.norm_f32(b.iter().map(|&value| value as f32));
+                f64::from(
+                    1. - a
+                        .iter()
+                        .zip(b)
+                        .map(|(&a, &b)| {
+                            precision.normalized(a as f32 / x) * precision.normalized(b as f32 / y)
+                        })
+                        .sum::<f32>(),
+                )
+            }
+            QueryNorm::Float64(x) => {
                 let y = b.iter().map(|b| b * b).sum::<f64>().sqrt();
                 1. - a.iter().zip(b).map(|(a, b)| (a / x) * (b / y)).sum::<f64>()
             }
@@ -2350,6 +2409,7 @@ impl SearchIndex {
                         .then_some((name, document, distance))
                 }));
             } else if v.algorithm == Algorithm::Flat {
+                let mut query_norm = None;
                 for (ordinal, (name, document)) in self.data.docs.iter().enumerate() {
                     if ordinal & 255 == 0 {
                         options.check_deadline()?;
@@ -2361,12 +2421,22 @@ impl SearchIndex {
                         continue;
                     };
                     let mut rows = coordinates.chunks_exact(v.dim);
-                    let mut distance = v.metric.distance(v.precision, &q, rows.next().unwrap());
+                    let mut distance = v.metric.distance_with_query_norm(
+                        v.precision,
+                        &q,
+                        rows.next().unwrap(),
+                        &mut query_norm,
+                    );
                     for (index, row) in rows.enumerate() {
                         if index & 255 == 0 {
                             options.check_deadline()?;
                         }
-                        let next = v.metric.distance(v.precision, &q, row);
+                        let next = v.metric.distance_with_query_norm(
+                            v.precision,
+                            &q,
+                            row,
+                            &mut query_norm,
+                        );
                         if next.total_cmp(&distance).is_lt() {
                             distance = next;
                         }
