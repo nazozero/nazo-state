@@ -279,3 +279,189 @@ fn configure_keeps_the_previous_metadata_visible_until_storage_role_changes() {
     assert_eq!(follower.role_view().upstream(), None);
     assert!(!follower.active());
 }
+
+fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'static str> {
+    use crate::{client::pause::Admission, transaction::test_support};
+
+    let db = Arc::new(Memory::new(1));
+    let shared = Arc::new(Waiters::default());
+    let order = Arc::new(Mutex::new(Vec::new()));
+    assert!(shared.follower.start.set(Box::new(|_, _| Ok(()))).is_ok());
+    let role_db = db.clone();
+    let role_order = order.clone();
+    assert!(
+        shared
+            .follower
+            .set_role
+            .set(Box::new(move |replica| {
+                Engine::set_replica_mode(&*role_db, replica);
+                if replica {
+                    role_order.lock().unwrap().push("role");
+                }
+            }))
+            .is_ok()
+    );
+
+    let writer = test_support::session(&shared);
+    let writing = Args::from_spans(b"SETkeyvalue", &[(0, 3), (3, 6), (6, 11)]);
+    let activity =
+        shared
+            .clients
+            .admit_command(&writer.record, writer.pause_barrier(writing), false, || {
+                writer.pause_classification(writing)
+            });
+    assert!(matches!(activity, Admission::Active { .. }));
+    assert!(!shared.follower.active());
+
+    let role_db = db.clone();
+    let role_waiters = shared.clone();
+    let (completed, completion) = mpsc::channel();
+    let role_worker = thread::spawn(move || {
+        let mut session = test_support::session(&role_waiters);
+        if transaction {
+            let mut queued = Vec::new();
+            test_support::command(
+                &*role_db,
+                &mut session,
+                &role_waiters,
+                &[b"MULTI"],
+                &mut queued,
+            )
+            .unwrap();
+            assert_eq!(queued, b"+OK\r\n");
+            queued.clear();
+            test_support::command(
+                &*role_db,
+                &mut session,
+                &role_waiters,
+                &[verb, b"127.0.0.1", b"1"],
+                &mut queued,
+            )
+            .unwrap();
+            assert_eq!(queued, b"+QUEUED\r\n");
+        }
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        let role_words = [verb, b"127.0.0.1".as_slice(), b"1".as_slice()];
+        let exec_words = [b"EXEC".as_slice()];
+        let words = if transaction {
+            &exec_words[..]
+        } else {
+            &role_words[..]
+        };
+        for word in words {
+            let start = bytes.len();
+            bytes.extend_from_slice(word);
+            spans.push((start, bytes.len()));
+        }
+        let args = Args::from_spans(&bytes, &spans);
+        let record = session.record.clone();
+        let _admission = role_waiters.clients.admit_command(
+            &record,
+            session.pause_barrier(args),
+            crate::client::pause::interrupt(args),
+            || session.pause_classification(args),
+        );
+        assert!(matches!(
+            _admission,
+            Admission::Active { .. } | Admission::Exclusive { .. }
+        ));
+        let mut reply = Vec::new();
+        if transaction {
+            test_support::command(
+                &*role_db,
+                &mut session,
+                &role_waiters,
+                &[b"EXEC"],
+                &mut reply,
+            )
+            .unwrap();
+        } else {
+            assert!(role_waiters.follower.command(args, &mut reply));
+        }
+        completed.send(reply).unwrap();
+    });
+
+    // Wait for an actual closed admission boundary, or for the old code to
+    // finish the role command while this admitted writer still owns activity.
+    // Neither branch uses elapsed time as evidence of the ordering.
+    let until = Instant::now() + Duration::from_secs(5);
+    let early = loop {
+        match completion.try_recv() {
+            Ok(reply) => break Some(Ok(reply)),
+            Err(mpsc::TryRecvError::Disconnected) => break Some(Err(())),
+            Err(mpsc::TryRecvError::Empty) => {}
+        }
+        if shared.clients.pause_active() || Instant::now() >= until {
+            break None;
+        }
+        thread::yield_now();
+    };
+    let boundary_observed = early.is_some() || shared.clients.pause_active();
+    let write = Engine::put(
+        &*db,
+        b"key",
+        &nazo_state::native::encode_string(b"value"),
+        None,
+    );
+    order.lock().unwrap().push("write");
+    drop(activity);
+    let reply = early.unwrap_or_else(|| {
+        completion
+            .recv_timeout(Duration::from_secs(5))
+            .map_err(|_| ())
+    });
+    role_worker.join().unwrap();
+    write.unwrap();
+    let role = shared.follower.role_view();
+    shared.follower.configure(None).unwrap();
+    assert!(
+        boundary_observed,
+        "role worker never reached admission or completion"
+    );
+    assert_eq!(
+        reply.unwrap(),
+        if transaction {
+            b"*1\r\n+OK\r\n".as_slice()
+        } else {
+            b"+OK\r\n"
+        },
+    );
+    assert_eq!(role.upstream(), Some(([127, 0, 0, 1], 1).into()));
+    let observed = order.lock().unwrap().clone();
+    observed
+}
+
+#[test]
+fn direct_role_changes_wait_for_an_admitted_write_to_publish() {
+    let orders =
+        [b"REPLICAOF".as_slice(), b"SLAVEOF"].map(|verb| admitted_write_role_order(verb, false));
+    assert!(
+        orders.iter().all(|order| order == &["write", "role"]),
+        "role publication overtook an admitted native write: {orders:?}"
+    );
+}
+
+#[test]
+fn exec_role_changes_wait_for_an_admitted_write_to_publish() {
+    let orders =
+        [b"REPLICAOF".as_slice(), b"SLAVEOF"].map(|verb| admitted_write_role_order(verb, true));
+    assert!(
+        orders.iter().all(|order| order == &["write", "role"]),
+        "EXEC role publication overtook an admitted native write: {orders:?}"
+    );
+}
+
+#[test]
+fn ordinary_reads_keep_nonexclusive_replication_admission() {
+    let session = Session::default();
+    for args in [
+        Args::from_spans(b"GETkey", &[(0, 3), (3, 6)]),
+        Args::from_spans(b"INFOreplication", &[(0, 4), (4, 15)]),
+    ] {
+        assert!(matches!(
+            session.pause_barrier(args),
+            crate::client::pause::Barrier::None
+        ));
+    }
+}

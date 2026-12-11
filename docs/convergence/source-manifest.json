@@ -1038,8 +1038,8 @@
       "sha256": "d53c2f90cc60c3fb01be37236a1c1d9e2039aebfc36468a21d2ed274f99d6110"
     },
     "crates/nazo-state-server/src/replication.rs": {
-      "bytes": 3664,
-      "sha256": "cf92d97346eb64077cab5f65392b51a35bf0feaa33f541252de420d87485e631"
+      "bytes": 3801,
+      "sha256": "e1d0c7a716c0051d1a248e5c896e6e7d46b9f78227b7549a978f89fbe272acf3"
     },
     "crates/nazo-state-server/src/replication/effects.rs": {
       "bytes": 16771,
@@ -1058,8 +1058,8 @@
       "sha256": "ce8b7230294745fd9263f8c15604ae4c05fa155b7b21446f8538f8d76d615c2c"
     },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
-      "bytes": 10263,
-      "sha256": "e8a7bef0158c2ce6ed6f8c5f23bf07ab551d71f0efe490843053d56eaf692ba0"
+      "bytes": 16433,
+      "sha256": "1dd770a32aacdaa5db88577834fcee49ecc884ab6b8156126ddcf0e5655fb684"
     },
     "crates/nazo-state-server/src/replication/primary.rs": {
       "bytes": 41516,
@@ -1322,8 +1322,8 @@
       "sha256": "573055846cbbf44ccffea85fa3de6bcc5c11c3775d27dbcf920e66434e21ff09"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 59245,
-      "sha256": "cdfca711688403fd686eba219f3c7370e2128d5f47662bddf1fc1d95ac5cf67e"
+      "bytes": 59305,
+      "sha256": "ed2472b9f5d5e1194056045cf300a6c1fb9c8461f23bd9b3f81ae4a4d24c8771"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 10320,
@@ -1362,8 +1362,8 @@
       "sha256": "e808a592578d9a037cc8ac12a79e416b4a8392bf98fb9ff9575c6b61f90d55ee"
     },
     "crates/nazo-state-server/src/transaction.rs": {
-      "bytes": 69071,
-      "sha256": "e3bf891f3ee084b1a7c4bd4340fe148e4d41df37ea8781b829a356dfe6cee1ad"
+      "bytes": 69145,
+      "sha256": "9b14467fd12f1b2c0028606cf6062ea90888ec6121a99105d9db87c155d110c9"
     },
     "crates/nazo-state-server/src/transaction/scope.rs": {
       "bytes": 30578,
@@ -7248,6 +7248,46 @@
     "research/pr158-session-f/20261211/primary-owner/published-files.json": {
       "bytes": 259,
       "sha256": "c5304d61013c6d91bf784cb76bd14e0ef3386874aa20c5c16409f1d82a3d4661"
+    },
+    "research/pr158-session-f/20261211/role-admission/README.md": {
+      "bytes": 630,
+      "sha256": "ddddfb4f8612c3589fc73330735d1c94341ecac7e24b2da63085a93f2addce68"
+    },
+    "research/pr158-session-f/20261211/role-admission/candidate/replication__follower__tests__direct_role_changes_wait_for_an_admitted_write_to_publish.log": {
+      "bytes": 214,
+      "sha256": "87652e00c99fa86b59b1c80da400cfb8aa6893b379d03b1bf9e4c3a2becae30f"
+    },
+    "research/pr158-session-f/20261211/role-admission/candidate/replication__follower__tests__exec_role_changes_wait_for_an_admitted_write_to_publish.log": {
+      "bytes": 212,
+      "sha256": "17710d8fedc3ff58401a3eac8b656c65376accd4a71d2627a8552b56825eac57"
+    },
+    "research/pr158-session-f/20261211/role-admission/candidate/replication__follower__tests__ordinary_reads_keep_nonexclusive_replication_admission.log": {
+      "bytes": 211,
+      "sha256": "4df12174a26e876c0a91a192fc5a7ec8b151a0c4180ab0af854d6ee648e1d510"
+    },
+    "research/pr158-session-f/20261211/role-admission/candidate/results.json": {
+      "bytes": 2558,
+      "sha256": "3a6f3a6024ad248e3ee3b6b7be9e29da5747e10921ae2c02265ca014b172b7ac"
+    },
+    "research/pr158-session-f/20261211/role-admission/parent/replication__follower__tests__direct_role_changes_wait_for_an_admitted_write_to_publish.log": {
+      "bytes": 686,
+      "sha256": "3d8abcf75a7a8c762d220076510d5d05bb093f3dfcc50304f7537755465dc705"
+    },
+    "research/pr158-session-f/20261211/role-admission/parent/replication__follower__tests__exec_role_changes_wait_for_an_admitted_write_to_publish.log": {
+      "bytes": 685,
+      "sha256": "0798541197225c2bbe653ea5dca97294f9f464c78b2552631836e4d58d3d0043"
+    },
+    "research/pr158-session-f/20261211/role-admission/parent/replication__follower__tests__ordinary_reads_keep_nonexclusive_replication_admission.log": {
+      "bytes": 211,
+      "sha256": "c517b3958a2385e5ae9f3d814f9b6a3e40abcaaa9763263d1d2e27f5bb5931d3"
+    },
+    "research/pr158-session-f/20261211/role-admission/parent/results.json": {
+      "bytes": 2552,
+      "sha256": "35080907c361c894ecbe5143fe4cf149603960d9f59139aa45c8ca98489c7d61"
+    },
+    "research/pr158-session-f/20261211/role-admission/published-files.json": {
+      "bytes": 482,
+      "sha256": "e5eb12ee89809aee9b523f1fa6d70d8df647b2a19b9c6a91c647afc236056c9e"
     },
     "research/pr158-session-f/20261211/sentinel-timeout/README.md": {
       "bytes": 731,

@@ -795,6 +795,7 @@ impl Session {
             Barrier::Script
         } else if crate::client::pause::control(args)
             || crate::cluster::changes_slots(args)
+            || crate::replication::changes_role(args.at(0))
             || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
         {
             Barrier::Pause

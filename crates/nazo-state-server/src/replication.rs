@@ -61,6 +61,9 @@ impl Wait {
 pub(super) fn is_wait(word: &[u8]) -> bool {
     word.eq_ignore_ascii_case(b"WAIT") || word.eq_ignore_ascii_case(b"WAITAOF")
 }
+pub(super) fn changes_role(word: &[u8]) -> bool {
+    word.eq_ignore_ascii_case(b"REPLICAOF") || word.eq_ignore_ascii_case(b"SLAVEOF")
+}
 pub(super) fn wait(
     a: Args<'_>,
     allow_block: bool,
