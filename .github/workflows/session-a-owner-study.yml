@@ -1,0 +1,50 @@
+name: Session A full-feature owner study
+
+on:
+  push:
+    branches: [work/pr158-a-study-20261211]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-a-owner-study-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check the study infrastructure
+        run: python3 -m unittest discover -s research/pr158-session-a/owner-study-20261211 -p test_study.py
+      - name: Build exact sources and collect the preregistered study
+        env:
+          RUSTUP_TOOLCHAIN: '1.100.0'
+          CARGO_BUILD_JOBS: '2'
+          CARGO_INCREMENTAL: '0'
+        run: >-
+          python3 research/pr158-session-a/owner-study-20261211/study.py
+          --work "$RUNNER_TEMP/session-a-owner-work"
+          --output "$RUNNER_TEMP/session-a-owner-results"
+          --budget-seconds 3120
+          --extra-parent-arm clock=2b6909b6942e676e6f8538bd3007794dc4deb1fd
+      - name: Keep original evidence even when a stage fails or AA is inconclusive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-a-owner-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/session-a-owner-results/
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

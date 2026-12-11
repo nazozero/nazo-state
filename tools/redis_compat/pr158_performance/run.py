@@ -14,6 +14,7 @@ import socket
 import subprocess
 import tempfile
 import time
+import traceback
 
 HERE = Path(__file__).resolve().parent
 
@@ -56,24 +57,116 @@ def sample(pid):
     return row
 
 
-def read_result(child, timeout):
+def read_result(child, timeout, transcript=None):
     with selectors.DefaultSelector() as selector:
         selector.register(child.stdout, selectors.EVENT_READ)
         if not selector.select(timeout):
             raise TimeoutError('driver barrier timed out')
     line = child.stdout.readline()
+    if transcript is not None:
+        transcript.append(line)
     if not line:
         raise RuntimeError(f'driver exited at a barrier: {child.poll()}')
     return json.loads(line)
 
 
+DRIVER_ENV = ('OWNER', 'VALUE_BYTES', 'KEYS', 'RESIDENT_KEYS', 'KEY_BYTES', 'PIPELINE',
+              'BATCH_LIMIT', 'MIN_BATCHES', 'MAX_MS', 'COMMAND_API', 'HISTOGRAM',
+              'REQUEST_BYTE_LIMIT')
+
+
+def record_process(directory, stage, command, cores, env=None):
+    with (directory/'processes.jsonl').open('a') as log:
+        print(json.dumps(dict(stage=stage, command=command, cpus=list(cores),
+                              driver_environment={key: (env or os.environ).get(key)
+                                                  for key in DRIVER_ENV})), file=log)
+
+
+def archive_cell(directory, destination, failed):
+    destination.mkdir(parents=True, exist_ok=False)
+    inventory = dict(failed=failed, complete=False, files={}, retention_errors={})
+    files = [source for source in sorted(directory.rglob('*')) if source.is_file()]
+    compact = [source for source in files if source.relative_to(directory).parts[0] == 'hist'
+               or source.suffix in ('.log', '.txt', '.json', '.jsonl')]
+
+    def save():
+        (destination/'files.json').write_text(json.dumps(inventory, indent=2)+'\n')
+
+    def small_files():
+        for source in compact:
+            relative = source.relative_to(directory)
+            try:
+                target = destination/relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+                stat = source.stat()
+                inventory['files'][str(relative)] = dict(bytes=stat.st_size,
+                    allocated_bytes=stat.st_blocks*512, sha256=digest(target), payload_retained=True)
+            except OSError as error:
+                inventory['retention_errors'][str(relative)] = repr(error)
+
+    save()
+    interrupted = None
+    try:
+        # Freeze all small raw output before potentially long WAL hashing. If a
+        # deadline interrupts hashing, it cannot erase the measured evidence.
+        small_files()
+        save()
+        for source in files:
+            if source in compact:
+                continue
+            relative = str(source.relative_to(directory))
+            try:
+                stat = source.stat()
+                record = dict(bytes=stat.st_size, allocated_bytes=stat.st_blocks*512,
+                              sha256=None, payload_retained=False)
+                inventory['files'][relative] = record
+                record['sha256'] = digest(source)
+            except OSError as error:
+                inventory['retention_errors'][relative] = repr(error)
+        inventory['complete'] = not inventory['retention_errors']
+    except BaseException as error:
+        interrupted = error
+        inventory['archive_interrupted'] = repr(error)
+        # The one-shot study deadline may also arrive during the first compact
+        # copy. Finish only the compact evidence before TemporaryDirectory exits.
+        small_files()
+    finally:
+        save()
+    if not failed:
+        if interrupted is not None:
+            raise interrupted
+        if inventory['retention_errors']:
+            raise RuntimeError('cell raw retention incomplete: '+str(destination))
+
+
+@contextlib.contextmanager
+def cell_directory(a, output, label):
+    """Keep compact evidence for every phase, including successful/reopen runs."""
+    with tempfile.TemporaryDirectory(dir=a.storage) as path:
+        directory = Path(path)
+        failed = False
+        try:
+            yield directory
+        except BaseException:
+            failed = True
+            (directory/'failure.txt').write_text(traceback.format_exc())
+            raise
+        finally:
+            if getattr(a, 'retain_raw', False):
+                archive_cell(directory, output/'raw'/label, failed)
+
+
 @contextlib.contextmanager
 def server(binary, mode, cores, directory, clients):
     effective = mode if mode == 'memory' or clients == 1 else mode+'-group'
-    cmd = [str(binary), '127.0.0.1:0', str(len(cores))]
+    # This positional argument is a connection limit, not a worker/CPU count.
+    cmd = [str(binary), '127.0.0.1:0', str(max(8, clients+1, len(cores)))]
     if mode != 'memory':
         cmd += [str(directory), effective]
-    with (directory/'server.log').open('w') as log:
+    label = 'server-'+str(len(list(directory.glob('server-*.log'))))
+    record_process(directory, label, cmd, cores)
+    with (directory/(label+'.log')).open('w') as log:
         child = subprocess.Popen(cmd, cwd=directory, stdout=subprocess.PIPE, stderr=log,
                                  text=True, preexec_fn=lambda: os.sched_setaffinity(0, cores))
         try:
@@ -82,8 +175,9 @@ def server(binary, mode, cores, directory, clients):
                 if not selector.select(90):
                     raise TimeoutError('server startup')
             line = child.stdout.readline().strip()
+            (directory/(label+'-startup.txt')).write_text(line+'\n')
             if child.poll() is not None:
-                raise RuntimeError('server failed: '+(directory/'server.log').read_text()[-2000:])
+                raise RuntimeError('server failed: '+(directory/(label+'.log')).read_text()[-2000:])
             port = int(line.rsplit(':', 1)[1])
             with socket.create_connection(('127.0.0.1', port), timeout=5):
                 pass
@@ -150,8 +244,7 @@ def run_cell(a, manifest, shared_wire, case, role, block, output):
            min(a.max_batches, max(1, (budget//clients-setup_bytes)//estimated-4)))
     if mode != 'memory' and shutil.disk_usage(a.storage).free < budget+64*1024*1024:
         raise RuntimeError('not enough free storage for the selected WAL budget')
-    with tempfile.TemporaryDirectory(dir=a.storage) as path:
-        directory = Path(path)
+    with cell_directory(a, output, f'{block}-{role}-{surface}-{mode}-{workload}') as directory:
         rows, envs, cmds = [], [], []
         hist = directory/'hist'; hist.mkdir()
         for i in range(clients):
@@ -164,44 +257,71 @@ def run_cell(a, manifest, shared_wire, case, role, block, output):
               if tcp else contextlib.nullcontext((None, None, mode))) as (port, pid, effective):
             children = []
             logs = []
+            transcripts = [[] for _ in range(clients)]
+            operation_failed = False
             try:
                 for i in range(clients):
                     cmd = [str(binary), 'tcp' if tcp else mode, str(port) if tcp else str(directory), workload, str(a.ms)]
                     cmds.append(cmd)
                     log = (directory/f'driver-{i}.log').open('w'); logs.append(log)
                     pins = [a.client_cpus[i % len(a.client_cpus)]] if tcp else a.server_cpus
+                    record_process(directory, f'driver-{i}', cmd, pins, envs[i])
                     children.append(subprocess.Popen(cmd, env=envs[i], stdin=subprocess.PIPE,
                         stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1,
                         preexec_fn=lambda pins=pins: os.sched_setaffinity(0, pins)))
-                for child in children:
-                    assert read_result(child, a.timeout) == {'phase': 'ready'}
+                for i, child in enumerate(children):
+                    assert read_result(child, a.timeout, transcripts[i]) == {'phase': 'ready'}
                 before = sample(pid or children[0].pid)
                 start = time.monotonic_ns()
                 for child in children:
                     child.stdin.write('run\n'); child.stdin.flush()
-                for child in children:
-                    assert read_result(child, a.timeout) == {'phase': 'measured'}
+                for i, child in enumerate(children):
+                    assert read_result(child, a.timeout, transcripts[i]) == {'phase': 'measured'}
                 wall = (time.monotonic_ns()-start)/1e9
                 after = sample(pid or children[0].pid)
+                (directory/'measurement.json').write_text(json.dumps(dict(
+                    before=before, after=after, controller_wall_seconds=wall,
+                    requested_ms=a.ms, max_ms=a.max_ms, min_batches=a.min_batches,
+                    batch_cap_per_client=cap, wal_budget_bytes=budget), indent=2)+'\n')
                 for child in children:
                     child.stdin.write('finish\n'); child.stdin.flush()
-                for child in children:
-                    row = read_result(child, a.timeout)
+                for i, child in enumerate(children):
+                    row = read_result(child, a.timeout, transcripts[i])
                     assert child.wait(timeout=a.timeout) == 0
                     assert row['batches'] > 0 and row['final_state_verified'] and not row['debug_assertions']
                     rows.append(row)
             except BaseException:
+                operation_failed = True
                 # Save evidence before the temporary directory is cleaned.
-                dest = output/f'failed-{block}-{role}-{surface}-{mode}-{workload}'
-                shutil.copytree(directory, dest, dirs_exist_ok=True)
+                if not getattr(a, 'retain_raw', False):
+                    dest = output/f'failed-{block}-{role}-{surface}-{mode}-{workload}'
+                    shutil.copytree(directory, dest, dirs_exist_ok=True)
                 raise
             finally:
+                cleanup_errors = []
+                # Retire every child before any pipe close can raise BrokenPipe.
                 for child in children:
                     if child.poll() is None:
-                        child.kill()
-                    child.wait(); child.stdin.close(); child.stdout.close()
+                        try:
+                            child.kill()
+                        except OSError as error:
+                            cleanup_errors.append(repr(error))
+                for child in children:
+                    try:
+                        child.wait(timeout=5)
+                    except subprocess.TimeoutExpired as error:
+                        cleanup_errors.append(repr(error))
+                    for pipe in (child.stdin, child.stdout):
+                        with contextlib.suppress(OSError):
+                            pipe.close()
                 for log in logs:
                     log.close()
+                for i, transcript in enumerate(transcripts):
+                    (directory/f'driver-{i}-stdout.jsonl').write_text(''.join(transcript))
+                if cleanup_errors:
+                    (directory/'cleanup-errors.json').write_text(json.dumps(cleanup_errors)+'\n')
+                    if not operation_failed:
+                        raise RuntimeError('driver cleanup did not complete')
         sizes = file_bytes(directory)
         wal = directory/'state.wal'
         wal_size = wal.stat().st_size if wal.exists() else None
@@ -214,8 +334,13 @@ def run_cell(a, manifest, shared_wire, case, role, block, output):
                     cmd = [str(binary), 'tcp' if tcp else mode, str(port) if tcp else str(directory),
                            workload, '1', str(row['phase'])]
                     pins = a.client_cpus if tcp else a.server_cpus
-                    got = json.loads(subprocess.check_output(cmd, env=envs[i], timeout=a.timeout,
-                                    preexec_fn=lambda: os.sched_setaffinity(0, pins), stderr=subprocess.STDOUT))
+                    record_process(directory, f'reopen-{i}', cmd, pins, envs[i])
+                    log_path = directory/f'reopen-{i}.log'
+                    with log_path.open('w') as log:
+                        subprocess.run(cmd, env=envs[i], timeout=a.timeout, check=True,
+                                       preexec_fn=lambda: os.sched_setaffinity(0, pins),
+                                       stdout=log, stderr=subprocess.STDOUT)
+                    got = json.loads(log_path.read_text())
                     assert got == {'reopen_verified': True}
             reopened = True
         histogram = Counter()
@@ -243,6 +368,7 @@ def run_cell(a, manifest, shared_wire, case, role, block, output):
                       wal_setup_bound_per_client=setup_bytes,
                       # Keep all per-client counts and percentiles. The pooled P99 is above.
                       samples=rows)
+        (directory/'result.json').write_text(json.dumps(result, indent=2)+'\n')
         return result
 
 
@@ -272,6 +398,7 @@ def main():
     p.add_argument('--pipeline', type=int, default=16)
     p.add_argument('--shared-reads', action='store_true')
     p.add_argument('--seed', type=int, default=158)
+    p.add_argument('--retain-raw', action='store_true', help='retain all cell logs/histograms and storage hashes, including reopen failures')
     a = p.parse_args()
     if (a.server_cpus is None) != (a.client_cpus is None):
         p.error('set both CPU masks, or leave both automatic')

@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-a-owner-study.yml": {
+      "bytes": 1620,
+      "sha256": "64f4836cd4f9e0720975f955335c75524ecf21580089d8f7f11e1e295594f7cd"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -7133,6 +7137,22 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-a/owner-study-20261211/README.md": {
+      "bytes": 11422,
+      "sha256": "50a15b6797890184c24bcce2f0abc175cc1c907e51cbb1c2b1054ab9698459ba"
+    },
+    "research/pr158-session-a/owner-study-20261211/infrastructure-validation.json": {
+      "bytes": 2162,
+      "sha256": "06ea60af54331a1b891fc9870b320c1eb0a4039c2a0f2af4735e2647f5ec6115"
+    },
+    "research/pr158-session-a/owner-study-20261211/study.py": {
+      "bytes": 41010,
+      "sha256": "71367f5a9475c6ad0d4d669c56b07034f80fab722b35e154226d1d500c0e87f3"
+    },
+    "research/pr158-session-a/owner-study-20261211/test_study.py": {
+      "bytes": 11807,
+      "sha256": "9770d2ec6e7e09afb153b66f00cdd5de8623216dd8835b66b54ad675e5af7d04"
+    },
     "research/pr158-session-a/recovered-handoffs-20261211/README.addition.md": {
       "bytes": 1375,
       "sha256": "4cceaf2fafa0212a3c51c09bb50fbc341f98a1d2e2741b6676e9c97eef49253e"
@@ -9342,8 +9362,8 @@
       "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
     },
     "tools/redis_compat/pr158_performance/run.py": {
-      "bytes": 19703,
-      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+      "bytes": 26009,
+      "sha256": "e0e6be25e79569d9b584ee09a609114b5d9783782f4095f4755c6f3e7d15bb4d"
     },
     "tools/redis_compat/pr158_performance/summary.py": {
       "bytes": 3669,

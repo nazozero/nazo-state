@@ -1,0 +1,25 @@
+{
+  "kind": "infrastructure-only",
+  "started_utc": "2026-12-11T10:53:36.369379+00:00",
+  "finished_utc": "2026-12-11T10:53:36.510691+00:00",
+  "parent_sha": "65b93f999e632c67441a6aae459b8aa79e144e9a",
+  "python": "3.12.16",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "research/pr158-session-a/owner-study-20261211",
+    "-p",
+    "test_study.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "test_broken_pipe_cleanup_retires_all_four_mock_clients (test_study.RawRetention.test_broken_pipe_cleanup_retires_all_four_mock_clients) ... ok\ntest_deadline_during_wal_hash_keeps_logs_and_incomplete_identity (test_study.RawRetention.test_deadline_during_wal_hash_keeps_logs_and_incomplete_identity) ... ok\ntest_failed_process_group_leader_does_not_leave_a_live_descendant (test_study.RawRetention.test_failed_process_group_leader_does_not_leave_a_live_descendant) ... ok\ntest_success_and_post_measurement_failure_keep_compact_raw (test_study.RawRetention.test_success_and_post_measurement_failure_keep_compact_raw) ... ok\ntest_tcp4_connection_limit_is_independent_of_two_cpu_mask (test_study.RawRetention.test_tcp4_connection_limit_is_independent_of_two_cpu_mask) ... ok\ntest_balanced_predeclared_pairs_and_size_identity (test_study.SchedulingAndInterpretation.test_balanced_predeclared_pairs_and_size_identity) ... ok\ntest_incomplete_time_and_individual_client_floor_are_inconclusive (test_study.SchedulingAndInterpretation.test_incomplete_time_and_individual_client_floor_are_inconclusive) ... ok\ntest_real_retained_oracle_log_and_pretty_prefix (test_study.SchedulingAndInterpretation.test_real_retained_oracle_log_and_pretty_prefix) ... ok\ntest_same_binary_aa_and_adverse_pair_not_hidden_by_median (test_study.SchedulingAndInterpretation.test_same_binary_aa_and_adverse_pair_not_hidden_by_median) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.045s\n\nOK\n",
+  "nazo_built": false,
+  "nazo_service_started": false,
+  "performance_measured": false,
+  "heavy_lock_acquired": false
+}
