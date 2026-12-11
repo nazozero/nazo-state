@@ -1,0 +1,50 @@
+{
+  "recovered_from_published_commit": "f1fbfb28",
+  "restored_adaptations": {
+    "verify_scalar_archive.py": {
+      "bytes": 25833,
+      "sha256": "aac5522b31c4e8b65738ee5dedd4455c97e5c46aed1b522a388f7faa8b38b5e6",
+      "matches_pre_recovery_source": true,
+      "unchanged_numeric_functions": [
+        "stream_digest",
+        "receipt",
+        "observation"
+      ],
+      "original_sha256": "4f1b7801fe8ce4f14e71e87a59c8262c786a4ad4a04e0e4ac68c19d1eb745908"
+    },
+    "verify_scalar_cluster_correctness.py": {
+      "bytes": 9023,
+      "sha256": "0f7fabdadb7ebd86b66ec5329626ee1ff323c11b5e126566df40048412087274",
+      "matches_pre_recovery_source": true,
+      "unchanged_numeric_functions": [
+        "oracle",
+        "blob",
+        "frame"
+      ],
+      "original_sha256": "efd8bf158e64c69f05fe89aa9b63c902eceb4c3cb641027a4ba3f955d19babbd"
+    },
+    "independent_base.py": {
+      "bytes": 13981,
+      "sha256": "a336089a64f747768b855fdb48572cef1b6aae37a60782a5372ac40cae3c2bee",
+      "matches_pre_recovery_source": true,
+      "unchanged_numeric_functions": [
+        "load",
+        "digest",
+        "mapped",
+        "verify_receipt",
+        "close",
+        "p99",
+        "observation",
+        "panel",
+        "main"
+      ],
+      "original_sha256": "a336089a64f747768b855fdb48572cef1b6aae37a60782a5372ac40cae3c2bee"
+    },
+    "verify_cluster_archive.py": {
+      "bytes": 28236,
+      "sha256": "16265bea40ec8517e9ff1db196f616dbdab03e2826783a1704839f981d9b77b9",
+      "matches_pre_recovery_source": true
+    }
+  },
+  "product_execution": false
+}

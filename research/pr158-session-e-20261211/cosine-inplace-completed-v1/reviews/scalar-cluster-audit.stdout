@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "run": 48802012398,
+  "job": 150044787176,
+  "artifact": 16535493688,
+  "finite_correctness_only": true,
+  "actual_observations_recomputed": 64,
+  "fresh_cluster_lifetimes_verified": 4,
+  "process_exits_verified": 12,
+  "model": "Independent integer disagreement, JSON point minima, local distance/sequence/key prefix then global distance/key order, range and pagination",
+  "raw_typed_response_frames_verified": 64,
+  "source_pair_response_equality": true,
+  "product_execution": false,
+  "archived_harness_execution": false,
+  "ELF_scope": "Running process identities checked against build receipts; this finite model verifier reads no ELF bytes."
+}

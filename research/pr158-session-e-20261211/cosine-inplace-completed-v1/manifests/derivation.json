@@ -1,0 +1,68 @@
+{
+  "schema": "e-cosine-inplace-single-preserved-member-evidence-v1",
+  "run": 48802012398,
+  "job": 150044787176,
+  "original_artifact": {
+    "id": 16535493688,
+    "name": "session-e-cosine-inplace-study-48802012398-1",
+    "archive_bytes": 67401501,
+    "archive_sha256": "e8e34a04c829e35c86ff931ab5785e277c948636961a6cd36e13e3a022b73d5c",
+    "members": 1152,
+    "uncompressed_member_bytes": 336296281
+  },
+  "derived_archive": {
+    "path": "members-nonelf.zip",
+    "bytes": 3259444,
+    "sha256": "bc7d4636e9bf42f1d9ece3817b9f700e2d15ec5afd20dc3f94578e7393e0f5a6",
+    "retained_members": 1146,
+    "retained_uncompressed_bytes": 19180337
+  },
+  "omitted_elf_members": [
+    {
+      "name": "builds/baseline/drivers/native-driver",
+      "bytes": 15906608,
+      "compressed_bytes": 4952740,
+      "crc32": "a10cd16c",
+      "sha256": "d0ca02c7853248a31819b7a2743bcec0bc722103573ede004a75cef2efa6b1c8"
+    },
+    {
+      "name": "builds/baseline/drivers/service-driver",
+      "bytes": 66871128,
+      "compressed_bytes": 13220307,
+      "crc32": "4e43a7c6",
+      "sha256": "4ef3edd83907f2de4af1ca324859bf1bb81bb411694991b2b8a85b85743edfdb"
+    },
+    {
+      "name": "builds/baseline/server",
+      "bytes": 75779784,
+      "compressed_bytes": 13921535,
+      "crc32": "10c5a080",
+      "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e"
+    },
+    {
+      "name": "builds/cosine/drivers/native-driver",
+      "bytes": 15906888,
+      "compressed_bytes": 4952875,
+      "crc32": "c86602e4",
+      "sha256": "241faea992c691f4abd71494a66d29f5e940ec78c3d2769201888807942a8027"
+    },
+    {
+      "name": "builds/cosine/drivers/service-driver",
+      "bytes": 66871472,
+      "compressed_bytes": 13221741,
+      "crc32": "721f5f7e",
+      "sha256": "cb8c3616a29d1a95d8a6013300a93851bf993bc34de94f1c14591099d9fb34fa"
+    },
+    {
+      "name": "builds/cosine/server",
+      "bytes": 75780064,
+      "compressed_bytes": 13921683,
+      "crc32": "26ce99c0",
+      "sha256": "ccf46900ca81a72a2b83712aeea9a31d0a7496310049a4037248597c8fb4cbbb"
+    }
+  ],
+  "original_zip_container_included": false,
+  "preservation": "All 1,146 retained original member bytes are lossless. The ZIP container is newly encoded. Six excluded ELF bodies are represented only by prior complete stream SHA/CRC/byte receipts; offline verification must report zero excluded-ELF rehashes.",
+  "reviewer_execution": "Independent Python raw evidence/model review only; no Rust build, archived harness execution or product execution",
+  "recovery": "Temporary executor scratch was replaced while the workflow ran; completed evidence was recovered from canonical f1fbfb28. The current ZIP was downloaded once after recovery. Auditor hashes were restored exactly to their pre-recovery versions before reading this result; no experiment rerun."
+}

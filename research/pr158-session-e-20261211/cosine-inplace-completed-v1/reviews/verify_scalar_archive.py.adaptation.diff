@@ -1,0 +1,154 @@
+--- original-reviewers/verify_scalar_archive.py
++++ verify_scalar_archive.py
+@@ -9,12 +9,14 @@
+ import shlex
+ import sys
+ import zipfile
++from verify_cluster_archive import EXPECTED_HARNESS, REFS, REQUIRED
+ 
+ sys.dont_write_bytecode = True
+ parser = argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('archive', type=Path)
+ parser.add_argument('--output', type=Path, required=True)
+ parser.add_argument('--inspection', type=Path, required=True)
++parser.add_argument('--artifact-id', type=int, required=True)
+ args = parser.parse_args()
+ assert not sys.flags.optimize
+ helper = Path(__file__).with_name('independent_base.py')
+@@ -22,13 +24,12 @@
+ m = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(m)
+ inspection = json.loads(args.inspection.read_text())
+-assert inspection['artifact_id'] == 16532840121
+-assert inspection['archive_sha256'] == 'ac4857263cd9ff740bb2f92fca85ad5fdb5e45278e2ebf5d682ee3617e91bd65'
+-assert args.archive.stat().st_size == inspection['archive_bytes'] == 67358969
++assert inspection['artifact_id'] == args.artifact_id
++assert args.archive.stat().st_size == inspection['archive_bytes']
+ with args.archive.open('rb') as stream:
+     assert hashlib.file_digest(stream, 'sha256').hexdigest() == inspection['archive_sha256']
+ z = zipfile.ZipFile(args.archive)
+-assert set(z.namelist()) == set(inspection['members']) and len(z.namelist()) == 1152
++assert set(z.namelist()) == set(inspection['members'])
+ elf_receipts = []
+ for info in z.infolist():
+     with z.open(info) as stream:
+@@ -135,15 +136,19 @@
+ 
+ m.observation=observation
+ native_identities = {}
+-expected_refs = {
+-    'baseline': ('1395340ae7d4c9235f27a489a42c68c9feec4766','1560c8fd012ad41a0f1f6000dc2d154400af66f4'),
+-    'cosine': ('5699fc94e7710cb2545d1ae94d2f4383583ff3f3','d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79'),
+-}
+-assert result['status'] == 'completed' and result['independent_failures'] == []
+-assert result['performance_acceptance'] is None
++expected_refs = REFS
++assert result['status'] in ('completed', 'failed') and result['independent_failures'] == []
++if result['status'] == 'completed':
++    assert result['performance_acceptance'] is None
+ assert set(declaration['refs']) == set(expected_refs)
+ assert len(declaration['case_order']) == len(set(declaration['case_order'])) == 22
+ assert set(declaration['case_order']) == set(declaration['cases'])
++expected_labels=[f'cosine-{source}-d{dimension}-{surface}' for dimension in (16,256)
++                 for source in ('hash','json') for surface in ('native','embedded','tcp')]
++expected_labels += ['cosine-singleton-native','cosine-empty-native','control-l2-native',
++                    'control-ip-native','control-update-native','plain-kv-native',
++                    'plain-kv-embedded','plain-kv-tcp','cosine-zero-singleton-native','cosine-zero-many-native']
++assert declaration['case_order'] == expected_labels
+ assert declaration['profile'] == dict(opt_level=3,lto='off',debug=0,codegen_units=128,jobs=2)
+ assert declaration['core_features_exact'] == ['fixed-clock','json','key-watch','persistence','probabilistic','search','timeseries','vector']
+ assert declaration['server_features_exact'] == ['default','probabilistic','sentinel','timeseries','vector']
+@@ -154,6 +159,23 @@
+ assert declaration['p99_sample_floor'] == 10000
+ receipt(result['declaration'])
+ for r in m.load(m.BASE/'harness-manifest.json'): receipt(r)
++for name, digest in EXPECTED_HARNESS.items():
++    if name in ('cosine_cluster_perf.py', 'cosine_cluster_perf_checks.py'):
++        continue
++    assert inspection['members']['harness/' + name]['sha256'] == digest, name
++assert inspection['members']['harness/native_driver.rs']['sha256'] == EXPECTED_HARNESS['cosine_native_driver.rs']
++pins=m.load(m.BASE/'harness/frozen-helper-receipts.json')['files']
++assert len(pins) == 16
++for pin in pins:
++    member=inspection['members']['harness/'+pin['destination']]
++    assert member['sha256'] == pin['sha256'] and member['bytes'] == pin['bytes']
++assert declaration['refs']['cosine']['expected_parent'] == expected_refs['baseline'][0]
++gate=m.load(m.BASE/'semantic-gate-used.json')['result']
++assert gate['passed'] and (gate['commit'],gate['tree']) == expected_refs['cosine']
++assert gate['core_features'] == declaration['core_features_exact'] and gate['profile'] == declaration['profile']
++assert gate['test_mode'] is True and gate['required_tests_ok'] == REQUIRED
++assert 'release: 1.100.0' in result['toolchain']['rustc'].splitlines()
++assert 'host: x86_64-unknown-linux-gnu' in result['toolchain']['rustc'].splitlines()
+ builds={}
+ for name, ref in declaration['refs'].items():
+     assert (ref['commit'],ref['tree']) == expected_refs[name]
+@@ -203,6 +225,7 @@
+         assert artifact['profile']==dict(opt_level='3',debuginfo=0,debug_assertions=False,overflow_checks=False,test=False)
+         words,=[words for words in commands if words[words.index('--crate-name')+1]==target.replace('-','_') and words[words.index('--crate-type')+1]==kind]
+         assert result['toolchain']['rustc_executable']['path'] in words and '--test' not in words
++        assert '--target' not in words or words[words.index('--target')+1] == 'x86_64-unknown-linux-gnu'
+         codegen={}
+         for i,word in enumerate(words[:-1]):
+             if word=='-C':
+@@ -217,7 +240,9 @@
+ candidate,=set(builds)-{'baseline'}
+ reports,counts,summary_matches={}, {}, 0
+ cluster_report = None
+-assert [stage['name'] for stage in result['stages']] == ['baseline-preflight','cosine-preflight','cosine-three-primary','cosine-aa','cosine-ab']
++expected_stages=['baseline-preflight','cosine-preflight','cosine-three-primary','cosine-aa','cosine-ab']
++assert len(result['stages']) in (4,5), 'Interrupted or incomplete study requires raw-failure attribution'
++assert [stage['name'] for stage in result['stages']] == expected_stages[:len(result['stages'])]
+ for stage in result['stages']:
+     assert stage['complete']
+     name=stage['name']
+@@ -240,6 +265,14 @@
+     for key in ('identity','runs','config'):receipt(stage[key])
+     identity=m.load(m.BASE/'runs'/name/'identity.json')
+     config=m.load(m.BASE/'configs'/(name+'.json'))
++    if stage['functional_only']:
++        assert name in ('baseline-preflight','cosine-preflight')
++        assert list(config['roles']) == ['same_binary_a','same_binary_b']
++        assert stage['repetitions'] == 1 and stage['milliseconds'] == 1 and stage['aa_gate'] is False
++    else:
++        assert list(config['roles']) == (['baseline_a','baseline_b'] if name=='cosine-aa' else ['baseline','candidate'])
++        assert stage['repetitions'] == 4 and stage['milliseconds'] == 5000
++        assert stage['aa_gate'] == (name=='cosine-aa')
+     assert identity['config']==config and identity['config_sha256']==m.digest(m.BASE/'configs'/(name+'.json'))
+     assert identity['script_sha256']==m.digest(m.BASE/'harness'/'run.py')
+     for path,digest in identity['plans'].items():assert m.digest(m.mapped(path))==digest
+@@ -276,6 +309,14 @@
+     assert len(stored['cases'])==len(report['cases'])
+     for case in stored['cases']:
+         own=report['cases'][case['label']]
++        is_tcp=next(item for item in config['cases'] if item['label']==case['label']).get('surface')=='tcp'
++        expected_gates=set(declaration['aa']['bounds']) if name=='cosine-aa' else set()
++        if name=='cosine-aa' and is_tcp:expected_gates.add('combined_cpu_ns_per_op')
++        assert set(case['gates']) == expected_gates
++        for metric,gate in case['gates'].items():
++            expected_bounds=(declaration['aa']['additional_tcp_combined_cpu_bounds']
++                             if metric=='combined_cpu_ns_per_op' else declaration['aa']['bounds'][metric])
++            assert gate['inclusive_bounds'] == expected_bounds
+         for metric,value in case['median_ratios'].items():assert m.close(own['median_ratios'][metric],value)
+         combined=case['combined_cpu']
+         assert m.close(own['median_ratios']['total_cpu_ns_per_op'],combined['median_ratio'])
+@@ -311,9 +352,17 @@
+         summary_matches+=1
+     assert stored['passed'] == all(case['passed'] for case in stored['cases'])
+     reports[name]=report
+-assert counts == {'baseline-preflight':44,'cosine-preflight':44,'cosine-aa':176,'cosine-ab':176}
+-assert all(all(case['aa_gates'].values()) for case in reports['cosine-aa']['cases'].values())
+-output=dict(run=48795292195,job=150020518584,artifact=16532840121,cluster_correctness=cluster_report,elf_members_stream_rehashed=elf_receipts,archive=str(args.archive),zip_sha256=hashlib.file_digest(args.archive.open('rb'),'sha256').hexdigest(),
++expected_counts={'baseline-preflight':44,'cosine-preflight':44,'cosine-aa':176}
++aa_passed=all(all(case['aa_gates'].values()) for case in reports['cosine-aa']['cases'].values())
++if aa_passed:
++    expected_counts['cosine-ab']=176
++    assert 'cosine-ab' in reports and result['status']=='completed'
++else:
++    assert 'cosine-ab' not in reports and result['status']=='failed'
++    assert 'A/A validity gate failed: cosine-aa' in result['failure']['message']
++    assert not any(name.startswith(('runs/cosine-ab/', 'configs/cosine-ab.json')) for name in z.namelist())
++assert counts == expected_counts
++output=dict(run=48802012398,job=150044787176,artifact=inspection['artifact_id'],cluster_correctness=cluster_report,elf_members_stream_rehashed=elf_receipts,archive=str(args.archive),zip_sha256=hashlib.file_digest(args.archive.open('rb'),'sha256').hexdigest(),
+             reviewer_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),helper_sha256=hashlib.sha256(helper.read_bytes()).hexdigest(),
+             original_status=result['status'],original_failure=result.get('failure'),
+             checks='All archive members, source snapshots, actual product rustc flags/Cargo features/profile, driver flags/hashes, binary and running identity, every raw histogram/tick/stdout/schedule/duration, update completion, combined CPU, untrimmed paired medians and gates; no archived harness executed.',

@@ -1,0 +1,530 @@
+{
+  "passed": true,
+  "run": 48802012398,
+  "job": 150044787176,
+  "artifact": 16535493688,
+  "finite_correctness_only": true,
+  "actual_observations_recomputed": 64,
+  "fresh_cluster_lifetimes_verified": 4,
+  "process_exits_verified": 12,
+  "model": "Independent integer disagreement, JSON point minima, local distance/sequence/key prefix then global distance/key order, range and pagination",
+  "raw_typed_response_frames_verified": 64,
+  "source_pair_response_equality": true,
+  "product_execution": false,
+  "archived_harness_execution": false,
+  "ELF_scope": "Running process identities checked against build receipts; this finite model verifier reads no ELF bytes.",
+  "observations": [
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "hash",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "baseline",
+      "protocol": 2,
+      "source": "json",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "hash",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "baseline",
+      "protocol": 3,
+      "source": "json",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "hash",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "candidate",
+      "protocol": 2,
+      "source": "json",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "hash",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "local-prefix-tie-k1",
+      "total": 1,
+      "hits": 1
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "global-tie-k3",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "large-k",
+      "total": 9,
+      "hits": 9
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "filtered-keep",
+      "total": 3,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "empty-filter",
+      "total": 0,
+      "hits": 0
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "pagination",
+      "total": 7,
+      "hits": 3
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "alternate-query",
+      "total": 4,
+      "hits": 4
+    },
+    {
+      "role": "candidate",
+      "protocol": 3,
+      "source": "json",
+      "case": "inclusive-range",
+      "total": 9,
+      "hits": 9
+    }
+  ]
+}

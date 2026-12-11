@@ -1,0 +1,83 @@
+--- verify_scalar_archive.py
++++ verify_scalar_nonelf.py
+@@ -24,27 +24,43 @@
+ m = importlib.util.module_from_spec(spec)
+ spec.loader.exec_module(m)
+ inspection = json.loads(args.inspection.read_text())
+-assert inspection['artifact_id'] == args.artifact_id
+-assert args.archive.stat().st_size == inspection['archive_bytes']
++assert inspection['artifact_id'] == args.artifact_id == 16535493688
++assert inspection['archive_sha256'] == 'e8e34a04c829e35c86ff931ab5785e277c948636961a6cd36e13e3a022b73d5c'
++assert inspection['archive_bytes'] == 67401501
++root=Path(__file__).resolve().parent.parent
++derivation=json.loads((root/'manifests/derivation.json').read_text())
++assert args.archive.resolve() == (root/derivation['derived_archive']['path']).resolve()
++assert args.archive.stat().st_size == derivation['derived_archive']['bytes']
+ with args.archive.open('rb') as stream:
+-    assert hashlib.file_digest(stream, 'sha256').hexdigest() == inspection['archive_sha256']
+-z = zipfile.ZipFile(args.archive)
+-assert set(z.namelist()) == set(inspection['members'])
+-elf_receipts = []
++    assert hashlib.file_digest(stream,'sha256').hexdigest()==derivation['derived_archive']['sha256']
++elf_receipts=derivation['omitted_elf_members']
++excluded={row['name']:row for row in elf_receipts}
++prior=json.loads((root/'reviews/scalar-independent-review.json').read_text())
++assert elf_receipts==prior['elf_members_stream_rehashed']
++assert len(excluded)==6
++assert set(excluded)=={f'builds/{role}/{name}' for role in ('baseline','cosine')
++                      for name in ('server','drivers/native-driver','drivers/service-driver')}
++for name,record in excluded.items():
++    assert {k:v for k,v in record.items() if k!='name'}==inspection['members'][name]
++z=zipfile.ZipFile(args.archive)
++assert set(z.namelist())==set(inspection['members'])-set(excluded)
++assert len(z.namelist())==1146 and len(inspection['members'])==1152
++preserved_bytes=0
+ for info in z.infolist():
+     with z.open(info) as stream:
+-        assert hashlib.file_digest(stream, 'sha256').hexdigest() == inspection['members'][info.filename]['sha256']
+-    assert info.file_size == inspection['members'][info.filename]['bytes']
+-    with z.open(info) as stream:
+-        if stream.read(4) == b'\x7fELF':
+-            elf_receipts.append(dict(name=info.filename, **inspection['members'][info.filename]))
+-assert len(elf_receipts) == 6
++        assert hashlib.file_digest(stream,'sha256').hexdigest()==inspection['members'][info.filename]['sha256']
++    assert info.file_size==inspection['members'][info.filename]['bytes']
++    preserved_bytes+=info.file_size
++assert preserved_bytes==19180337
++
+ 
+ assert len(z.namelist()) == len(set(z.namelist()))
+ assert all(not p.startswith('/') and '..' not in p.split('/') for p in z.namelist())
+ m.BASE = zipfile.Path(z)
+ m.load = lambda p: json.loads(p.read_text())
+ def stream_digest(path):
++    if path.at in excluded:
++        return excluded[path.at]['sha256']  # Prior receipt only; no absent-body rehash.
+     with path.open('rb') as stream:
+         return hashlib.file_digest(stream, 'sha256').hexdigest()
+ m.digest = stream_digest
+@@ -57,7 +73,8 @@
+     p = m.mapped(r['path'])
+     assert stream_digest(p) == r['sha256'], p.at
+     if 'bytes' in r:
+-        assert z.getinfo(p.at).file_size == r['bytes'], p.at
++        actual_size=excluded[p.at]['bytes'] if p.at in excluded else z.getinfo(p.at).file_size
++        assert actual_size == r['bytes'], p.at
+     checked.append(p.at)
+ 
+ def observation(row, ticks):
+@@ -362,11 +379,11 @@
+     assert 'A/A validity gate failed: cosine-aa' in result['failure']['message']
+     assert not any(name.startswith(('runs/cosine-ab/', 'configs/cosine-ab.json')) for name in z.namelist())
+ assert counts == expected_counts
+-output=dict(run=48802012398,job=150044787176,artifact=inspection['artifact_id'],cluster_correctness=cluster_report,elf_members_stream_rehashed=elf_receipts,archive=str(args.archive),zip_sha256=hashlib.file_digest(args.archive.open('rb'),'sha256').hexdigest(),
++output=dict(run=48802012398,job=150044787176,artifact=inspection['artifact_id'],cluster_correctness=cluster_report,elf_members_stream_rehashed=[],excluded_elf_prior_receipts_bound=elf_receipts,archive_scope='Derived non-ELF ZIP; original ZIP container and six ELF bodies absent',original_zip_sha256=inspection['archive_sha256'],archive=str(args.archive),zip_sha256=hashlib.file_digest(args.archive.open('rb'),'sha256').hexdigest(),
+             reviewer_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),helper_sha256=hashlib.sha256(helper.read_bytes()).hexdigest(),
+             original_status=result['status'],original_failure=result.get('failure'),
+-            checks='All archive members, source snapshots, actual product rustc flags/Cargo features/profile, driver flags/hashes, binary and running identity, every raw histogram/tick/stdout/schedule/duration, update completion, combined CPU, untrimmed paired medians and gates; no archived harness executed.',
+-            binary_limit='All six ELF members were stream rehashed from original ZIP without extraction or execution; running cluster process identities agree.',
++            checks='All retained non-ELF members and six prior excluded-ELF receipts, source snapshots, actual product rustc flags/Cargo features/profile, driver flags/hashes, binary and running identity, every raw histogram/tick/stdout/schedule/duration, update completion, combined CPU, untrimmed paired medians and gates; no archived harness executed.',
++            binary_limit='Six excluded ELF identities are bound to prior full-stream receipts; zero excluded ELF bodies were rehashed offline. Running cluster process receipts agree with those identities.',
+             stage_runs=counts,total_runs=sum(counts.values()),summary_cases_checked=summary_matches,
+             builds=builds,checked_receipts=checked,panels=reports)
+ args.output.write_text(json.dumps(output,indent=2)+'\n')

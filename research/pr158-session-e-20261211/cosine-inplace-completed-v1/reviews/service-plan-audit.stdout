@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "run": 48802012398,
+  "product_source_pair": {
+    "baseline": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+    "cosine": "8aa3052c902ba23257fcc59b21bb217742c8c6cc"
+  },
+  "planned_schemas_reconstructed": 4,
+  "source_write_commands_reconstructed": 3328,
+  "finite_query_responses_reconstructed": 32,
+  "postcheck_responses_bound": 4,
+  "archive_read_mode": "ZIP reads only, original or compact; no extraction or archived imports",
+  "product_execution": false,
+  "archived_harness_execution": false,
+  "limits": [
+    "Only four finite FLOAT32 signed-unit service plans; no native, zero, update or graph oracle claim.",
+    "Reconstructs saved expected RESP2 bytes from saved writes/queries; does not replay unlogged timed responses.",
+    "No performance, compiler-profile, running-process or ELF-byte audit; those remain separate."
+  ]
+}

@@ -1,0 +1,2319 @@
+{
+  "run": 48802012398,
+  "job": 150044787176,
+  "artifact": 16535493688,
+  "source_pair": {
+    "baseline": {
+      "commit": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+      "tree": "d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79"
+    },
+    "cosine": {
+      "commit": "8aa3052c902ba23257fcc59b21bb217742c8c6cc",
+      "tree": "5da5ff82ad607e01e3f4b5200bdfd93af3a2825f",
+      "expected_parent": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3"
+    }
+  },
+  "archive_sha256": "e8e34a04c829e35c86ff931ab5785e277c948636961a6cd36e13e3a022b73d5c",
+  "archive_bytes": 67401501,
+  "member_count": 1152,
+  "members_bytes": 336296281,
+  "elf_members": [
+    {
+      "name": "builds/baseline/drivers/native-driver",
+      "bytes": 15906608,
+      "compressed_bytes": 4952740,
+      "crc32": "a10cd16c",
+      "sha256": "d0ca02c7853248a31819b7a2743bcec0bc722103573ede004a75cef2efa6b1c8"
+    },
+    {
+      "name": "builds/baseline/drivers/service-driver",
+      "bytes": 66871128,
+      "compressed_bytes": 13220307,
+      "crc32": "4e43a7c6",
+      "sha256": "4ef3edd83907f2de4af1ca324859bf1bb81bb411694991b2b8a85b85743edfdb"
+    },
+    {
+      "name": "builds/baseline/server",
+      "bytes": 75779784,
+      "compressed_bytes": 13921535,
+      "crc32": "10c5a080",
+      "sha256": "b0583bce56610c2ec5de225dc2a6d4caf4a8455791c08bb1b187ffda30ea792e"
+    },
+    {
+      "name": "builds/cosine/drivers/native-driver",
+      "bytes": 15906888,
+      "compressed_bytes": 4952875,
+      "crc32": "c86602e4",
+      "sha256": "241faea992c691f4abd71494a66d29f5e940ec78c3d2769201888807942a8027"
+    },
+    {
+      "name": "builds/cosine/drivers/service-driver",
+      "bytes": 66871472,
+      "compressed_bytes": 13221741,
+      "crc32": "721f5f7e",
+      "sha256": "cb8c3616a29d1a95d8a6013300a93851bf993bc34de94f1c14591099d9fb34fa"
+    },
+    {
+      "name": "builds/cosine/server",
+      "bytes": 75780064,
+      "compressed_bytes": 13921683,
+      "crc32": "26ce99c0",
+      "sha256": "ccf46900ca81a72a2b83712aeea9a31d0a7496310049a4037248597c8fb4cbbb"
+    }
+  ],
+  "source_profile_numeric_audit_passed": true,
+  "stage_runs": {
+    "baseline-preflight": 44,
+    "cosine-preflight": 44,
+    "cosine-aa": 176,
+    "cosine-ab": 176
+  },
+  "summary_cases": 44,
+  "independent_finite_cluster_frames": 64,
+  "independent_local_service_queries": 32,
+  "independent_local_source_writes": 3328,
+  "all_original_and_combined_AA_gates_passed": true,
+  "AB_P99_floor_failed_cases": [
+    "cosine-hash-d16-tcp",
+    "cosine-hash-d256-native",
+    "cosine-hash-d256-embedded",
+    "cosine-hash-d256-tcp",
+    "cosine-json-d256-native",
+    "cosine-json-d256-embedded",
+    "cosine-json-d256-tcp",
+    "cosine-zero-many-native"
+  ],
+  "case_results": {
+    "cosine-hash-d16-native": {
+      "median_ratios": {
+        "ops_per_second": 1.037410313925729,
+        "cpu_ns_per_op": 0.9650928979901763,
+        "total_cpu_ns_per_op": 0.9650928979901763,
+        "p99_ns": 0.9295589973104472,
+        "pss_kib": 1.0105031166287253,
+        "total_pss_kib": 1.0105031166287253
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0349175147143257,
+          "cpu_ns_per_op": 0.966417910447761,
+          "total_cpu_ns_per_op": 0.966417910447761,
+          "p99_ns": 0.9077667716710873,
+          "pss_kib": 1.013524703284571,
+          "total_pss_kib": 1.013524703284571
+        },
+        {
+          "ops_per_second": 1.0311878112847204,
+          "cpu_ns_per_op": 0.9680007074458677,
+          "total_cpu_ns_per_op": 0.9680007074458677,
+          "p99_ns": 0.9560438381155513,
+          "pss_kib": 1.0224646389941758,
+          "total_pss_kib": 1.0224646389941758
+        },
+        {
+          "ops_per_second": 1.0569496069335977,
+          "cpu_ns_per_op": 0.948111821086262,
+          "total_cpu_ns_per_op": 0.948111821086262,
+          "p99_ns": 0.605441521579908,
+          "pss_kib": 1.0069386622259229,
+          "total_pss_kib": 1.0069386622259229
+        },
+        {
+          "ops_per_second": 1.0399031131371324,
+          "cpu_ns_per_op": 0.9637678855325914,
+          "total_cpu_ns_per_op": 0.9637678855325914,
+          "p99_ns": 0.9513512229498072,
+          "pss_kib": 1.0074815299728794,
+          "total_pss_kib": 1.0074815299728794
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 2901.3351788834016,
+          "baseline_cpu_ns_per_op": 344542.55233476014,
+          "baseline_total_cpu_ns_per_op": 344542.55233476014,
+          "baseline_p99_ns": 400383.0,
+          "baseline_pss_kib": 10813.0,
+          "baseline_total_pss_kib": 10813.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 14216,
+          "baseline_operations_max": 14712
+        },
+        "candidate": {
+          "candidate_ops_per_second": 3011.23018231875,
+          "candidate_cpu_ns_per_op": 332515.8219802645,
+          "candidate_total_cpu_ns_per_op": 332515.8219802645,
+          "candidate_p99_ns": 362495.0,
+          "candidate_pss_kib": 10950.0,
+          "candidate_total_pss_kib": 10950.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 15008,
+          "candidate_operations_max": 15168
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-hash-d16-embedded": {
+      "median_ratios": {
+        "ops_per_second": 1.0530964710065875,
+        "cpu_ns_per_op": 0.9484283304101134,
+        "total_cpu_ns_per_op": 0.9484283304101134,
+        "p99_ns": 0.9428669376713917,
+        "pss_kib": 1.0125565980853943,
+        "total_pss_kib": 1.0125565980853943
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0535501186594027,
+          "cpu_ns_per_op": 0.9487852921864741,
+          "total_cpu_ns_per_op": 0.9487852921864741,
+          "p99_ns": 0.9467361837797482,
+          "pss_kib": 1.0147187957348944,
+          "total_pss_kib": 1.0147187957348944
+        },
+        {
+          "ops_per_second": 1.0526428233537726,
+          "cpu_ns_per_op": 0.9480713686337527,
+          "total_cpu_ns_per_op": 0.9480713686337527,
+          "p99_ns": 0.9257292890610267,
+          "pss_kib": 1.0262135922330098,
+          "total_pss_kib": 1.0262135922330098
+        },
+        {
+          "ops_per_second": 1.0147398843116135,
+          "cpu_ns_per_op": 0.985733695652174,
+          "total_cpu_ns_per_op": 0.985733695652174,
+          "p99_ns": 0.9760869057551498,
+          "pss_kib": 1.0103944004358942,
+          "total_pss_kib": 1.0103944004358942
+        },
+        {
+          "ops_per_second": 1.0564960009980142,
+          "cpu_ns_per_op": 0.9462435233160621,
+          "total_cpu_ns_per_op": 0.9462435233160621,
+          "p99_ns": 0.9389976915630353,
+          "pss_kib": 1.0095357590966123,
+          "total_pss_kib": 1.0095357590966123
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 2328.9856925968834,
+          "baseline_cpu_ns_per_op": 429975.2352498065,
+          "baseline_total_cpu_ns_per_op": 429975.2352498065,
+          "baseline_p99_ns": 476799.0,
+          "baseline_pss_kib": 23884.5,
+          "baseline_total_pss_kib": 23884.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 11560,
+          "baseline_operations_max": 11696
+        },
+        "candidate": {
+          "candidate_ops_per_second": 2448.926413378227,
+          "candidate_cpu_ns_per_op": 408241.0617872714,
+          "candidate_total_cpu_ns_per_op": 408241.0617872714,
+          "candidate_p99_ns": 453247.0,
+          "candidate_pss_kib": 24202.5,
+          "candidate_total_pss_kib": 24202.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 11776,
+          "candidate_operations_max": 12352
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-hash-d16-tcp": {
+      "median_ratios": {
+        "ops_per_second": 1.0461392004751935,
+        "cpu_ns_per_op": 0.9550970358575032,
+        "total_cpu_ns_per_op": 0.9561597369780187,
+        "p99_ns": 0.9488289332438244,
+        "pss_kib": 1.0023246398719765,
+        "total_pss_kib": 0.9997146622302029
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0401634946240155,
+          "cpu_ns_per_op": 0.9593274684196959,
+          "total_cpu_ns_per_op": 0.9632414330721011,
+          "p99_ns": 0.9751837789805315,
+          "pss_kib": 0.9980118493777088,
+          "total_pss_kib": 0.9969539156922472
+        },
+        {
+          "ops_per_second": 1.0422066288457141,
+          "cpu_ns_per_op": 0.9602102102102102,
+          "total_cpu_ns_per_op": 0.9640433847020674,
+          "p99_ns": 0.9286374982577514,
+          "pss_kib": 1.006637430366244,
+          "total_pss_kib": 1.0024754087681584
+        },
+        {
+          "ops_per_second": 1.0582813752315585,
+          "cpu_ns_per_op": 0.9426870103613848,
+          "total_cpu_ns_per_op": 0.9409138336123226,
+          "p99_ns": 0.9444443422719925,
+          "pss_kib": 0.9741009439113816,
+          "total_pss_kib": 0.9779300093708598
+        },
+        {
+          "ops_per_second": 1.050071772104673,
+          "cpu_ns_per_op": 0.9508666032953105,
+          "total_cpu_ns_per_op": 0.9490780408839363,
+          "p99_ns": 0.9532135242156564,
+          "pss_kib": 1.028406586802356,
+          "total_pss_kib": 1.0211959388185654
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 1998.2671148582374,
+          "baseline_cpu_ns_per_op": 480195.8445797502,
+          "baseline_total_cpu_ns_per_op": 504811.78237395175,
+          "baseline_p99_ns": 548095.0,
+          "baseline_pss_kib": 25230.0,
+          "baseline_total_pss_kib": 30616.5,
+          "baseline_client_pss_kib": 5379.5,
+          "baseline_operations_min": 9944,
+          "baseline_operations_max": 10232
+        },
+        "candidate": {
+          "candidate_ops_per_second": 2106.5051691290773,
+          "candidate_cpu_ns_per_op": 454632.7872538534,
+          "candidate_total_cpu_ns_per_op": 477411.8830661551,
+          "candidate_p99_ns": 514943.0,
+          "candidate_pss_kib": 25289.0,
+          "candidate_total_pss_kib": 30608.0,
+          "candidate_client_pss_kib": 5305.0,
+          "candidate_operations_min": 10344,
+          "candidate_operations_max": 10656
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-json-d16-native": {
+      "median_ratios": {
+        "ops_per_second": 1.0793910556073358,
+        "cpu_ns_per_op": 0.9255787940914342,
+        "total_cpu_ns_per_op": 0.9255787940914342,
+        "p99_ns": 0.950178888780602,
+        "pss_kib": 1.0308361186870756,
+        "total_pss_kib": 1.0308361186870756
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0776749894246664,
+          "cpu_ns_per_op": 0.9278911564625849,
+          "total_cpu_ns_per_op": 0.9278911564625849,
+          "p99_ns": 0.9458125472047568,
+          "pss_kib": 1.0110686519963104,
+          "total_pss_kib": 1.0110686519963104
+        },
+        {
+          "ops_per_second": 1.0789368303747013,
+          "cpu_ns_per_op": 0.9250120356222217,
+          "total_cpu_ns_per_op": 0.9250120356222217,
+          "p99_ns": 0.9692306151372954,
+          "pss_kib": 1.0287531469458062,
+          "total_pss_kib": 1.0287531469458062
+        },
+        {
+          "ops_per_second": 1.086464409030871,
+          "cpu_ns_per_op": 0.9204514915345339,
+          "total_cpu_ns_per_op": 0.9204514915345339,
+          "p99_ns": 0.9145724450987609,
+          "pss_kib": 1.0593427485062465,
+          "total_pss_kib": 1.0593427485062465
+        },
+        {
+          "ops_per_second": 1.0798452808399701,
+          "cpu_ns_per_op": 0.9261455525606468,
+          "total_cpu_ns_per_op": 0.9261455525606468,
+          "p99_ns": 0.9545452303564471,
+          "pss_kib": 1.0329190904283447,
+          "total_pss_kib": 1.0329190904283447
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 5487.958967000177,
+          "baseline_cpu_ns_per_op": 182189.65356083715,
+          "baseline_total_cpu_ns_per_op": 182189.65356083715,
+          "baseline_p99_ns": 203263.0,
+          "baseline_pss_kib": 7555.5,
+          "baseline_total_pss_kib": 7555.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 27280,
+          "baseline_operations_max": 27576
+        },
+        "candidate": {
+          "candidate_ops_per_second": 5942.697451339092,
+          "candidate_cpu_ns_per_op": 168259.77043650695,
+          "candidate_total_cpu_ns_per_op": 168259.77043650695,
+          "candidate_p99_ns": 193535.0,
+          "candidate_pss_kib": 7782.5,
+          "candidate_total_pss_kib": 7782.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 29400,
+          "candidate_operations_max": 29768
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-json-d16-embedded": {
+      "median_ratios": {
+        "ops_per_second": 1.0919889648009482,
+        "cpu_ns_per_op": 0.9150163831920104,
+        "total_cpu_ns_per_op": 0.9150163831920104,
+        "p99_ns": 0.9068938194902032,
+        "pss_kib": 1.0253973827452474,
+        "total_pss_kib": 1.0253973827452474
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.086622095939302,
+          "cpu_ns_per_op": 0.9221790252020957,
+          "total_cpu_ns_per_op": 0.9221790252020957,
+          "p99_ns": 0.9102792150840252,
+          "pss_kib": 1.0323279195668986,
+          "total_pss_kib": 1.0323279195668986
+        },
+        {
+          "ops_per_second": 1.092712127991947,
+          "cpu_ns_per_op": 0.9134999026598465,
+          "total_cpu_ns_per_op": 0.9134999026598465,
+          "p99_ns": 0.9035084238963812,
+          "pss_kib": 0.9853691206017207,
+          "total_pss_kib": 0.9853691206017207
+        },
+        {
+          "ops_per_second": 1.0912658016099495,
+          "cpu_ns_per_op": 0.9163688348820586,
+          "total_cpu_ns_per_op": 0.9163688348820586,
+          "p99_ns": 0.9253305371667399,
+          "pss_kib": 1.018466845923596,
+          "total_pss_kib": 1.018466845923596
+        },
+        {
+          "ops_per_second": 1.0942699371960978,
+          "cpu_ns_per_op": 0.9136639315019622,
+          "total_cpu_ns_per_op": 0.9136639315019622,
+          "p99_ns": 0.9034351186568544,
+          "pss_kib": 1.0413726091848214,
+          "total_pss_kib": 1.0413726091848214
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 4097.771408302837,
+          "baseline_cpu_ns_per_op": 244241.6169583932,
+          "baseline_total_cpu_ns_per_op": 244241.6169583932,
+          "baseline_p99_ns": 276479.0,
+          "baseline_pss_kib": 19482.5,
+          "baseline_total_pss_kib": 19482.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 20240,
+          "baseline_operations_max": 20512
+        },
+        "candidate": {
+          "candidate_ops_per_second": 4476.70461740126,
+          "candidate_cpu_ns_per_op": 223333.93601973134,
+          "candidate_total_cpu_ns_per_op": 223333.93601973134,
+          "candidate_p99_ns": 250559.0,
+          "candidate_pss_kib": 20048.5,
+          "candidate_total_pss_kib": 20048.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 21992,
+          "candidate_operations_max": 22424
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-json-d16-tcp": {
+      "median_ratios": {
+        "ops_per_second": 1.0621589433751977,
+        "cpu_ns_per_op": 0.9355043781751411,
+        "total_cpu_ns_per_op": 0.9452475208868057,
+        "p99_ns": 0.8861279091772469,
+        "pss_kib": 1.0074385143597555,
+        "total_pss_kib": 1.0035122459244472
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0454914589077935,
+          "cpu_ns_per_op": 0.9485216395634763,
+          "total_cpu_ns_per_op": 0.9642839143057382,
+          "p99_ns": 0.8336332433212352,
+          "pss_kib": 1.0287190744043535,
+          "total_pss_kib": 1.0170580585940487
+        },
+        {
+          "ops_per_second": 1.0654598787855714,
+          "cpu_ns_per_op": 0.9326054497946996,
+          "total_cpu_ns_per_op": 0.9423137050547161,
+          "p99_ns": 0.9386225750332587,
+          "pss_kib": 1.0112937747620565,
+          "total_pss_kib": 1.0040880262856269
+        },
+        {
+          "ops_per_second": 1.0588580079648238,
+          "cpu_ns_per_op": 0.9384033065555826,
+          "total_cpu_ns_per_op": 0.9481813367188954,
+          "p99_ns": 0.9448582597634704,
+          "pss_kib": 0.995197752910796,
+          "total_pss_kib": 0.9893115252947889
+        },
+        {
+          "ops_per_second": 1.0736095048776126,
+          "cpu_ns_per_op": 0.9213595458466417,
+          "total_cpu_ns_per_op": 0.9330866574965613,
+          "p99_ns": 0.7528420314417626,
+          "pss_kib": 1.0035832539574545,
+          "total_pss_kib": 1.0029364655632675
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 3250.273150879905,
+          "baseline_cpu_ns_per_op": 289739.54613476363,
+          "baseline_total_cpu_ns_per_op": 309125.3090558024,
+          "baseline_p99_ns": 384895.0,
+          "baseline_pss_kib": 22003.0,
+          "baseline_total_pss_kib": 26198.0,
+          "baseline_client_pss_kib": 4216.0,
+          "baseline_operations_min": 16064,
+          "baseline_operations_max": 16312
+        },
+        "candidate": {
+          "candidate_ops_per_second": 3458.535266032157,
+          "candidate_cpu_ns_per_op": 270232.38952919707,
+          "candidate_total_cpu_ns_per_op": 292195.8938874697,
+          "candidate_p99_ns": 323327.0,
+          "candidate_pss_kib": 22166.5,
+          "candidate_total_pss_kib": 26290.0,
+          "candidate_client_pss_kib": 4085.5,
+          "candidate_operations_min": 16792,
+          "candidate_operations_max": 17448
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-hash-d256-native": {
+      "median_ratios": {
+        "ops_per_second": 1.0058486550187693,
+        "cpu_ns_per_op": 0.994674049802067,
+        "total_cpu_ns_per_op": 0.994674049802067,
+        "p99_ns": 0.971460252808442,
+        "pss_kib": 0.9967632556225756,
+        "total_pss_kib": 0.9967632556225756
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0125001205162791,
+          "cpu_ns_per_op": 0.987152034261242,
+          "total_cpu_ns_per_op": 0.987152034261242,
+          "p99_ns": 0.9340658456197491,
+          "pss_kib": 1.0166967080922114,
+          "total_pss_kib": 1.0166967080922114
+        },
+        {
+          "ops_per_second": 1.010060268842261,
+          "cpu_ns_per_op": 0.9904153354632588,
+          "total_cpu_ns_per_op": 0.9904153354632588,
+          "p99_ns": 0.977011461997494,
+          "pss_kib": 1.0080773926927773,
+          "total_pss_kib": 1.0080773926927773
+        },
+        {
+          "ops_per_second": 0.9958826696976689,
+          "cpu_ns_per_op": 1.004301075268817,
+          "total_cpu_ns_per_op": 1.004301075268817,
+          "p99_ns": 1.3662795896728368,
+          "pss_kib": 0.9805451127819549,
+          "total_pss_kib": 0.9805451127819549
+        },
+        {
+          "ops_per_second": 1.0016370411952777,
+          "cpu_ns_per_op": 0.9989327641408752,
+          "total_cpu_ns_per_op": 0.9989327641408752,
+          "p99_ns": 0.9659090436193898,
+          "pss_kib": 0.9854491185523738,
+          "total_pss_kib": 0.9854491185523738
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 1489.7288580404888,
+          "baseline_cpu_ns_per_op": 670603.9464898345,
+          "baseline_total_cpu_ns_per_op": 670603.9464898345,
+          "baseline_p99_ns": 716799.0,
+          "baseline_pss_kib": 10643.5,
+          "baseline_total_pss_kib": 10643.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 7376,
+          "baseline_operations_max": 7488
+        },
+        "candidate": {
+          "candidate_ops_per_second": 1496.1497519366953,
+          "candidate_cpu_ns_per_op": 668093.6470900113,
+          "candidate_total_cpu_ns_per_op": 668093.6470900113,
+          "candidate_p99_ns": 696319.0,
+          "candidate_pss_kib": 10641.0,
+          "candidate_total_pss_kib": 10641.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 7440,
+          "candidate_operations_max": 7512
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-hash-d256-embedded": {
+      "median_ratios": {
+        "ops_per_second": 1.170554140161637,
+        "cpu_ns_per_op": 0.8541950201682594,
+        "total_cpu_ns_per_op": 0.8541950201682594,
+        "p99_ns": 1.001262962806381,
+        "pss_kib": 1.0117418802523437,
+        "total_pss_kib": 1.0117418802523437
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.141898250005965,
+          "cpu_ns_per_op": 0.8774808618398237,
+          "total_cpu_ns_per_op": 0.8774808618398237,
+          "p99_ns": 1.5119188421347836,
+          "pss_kib": 1.0179402844816539,
+          "total_pss_kib": 1.0179402844816539
+        },
+        {
+          "ops_per_second": 1.1662186642542125,
+          "cpu_ns_per_op": 0.8560756590656159,
+          "total_cpu_ns_per_op": 0.8560756590656159,
+          "p99_ns": 1.1722935602507916,
+          "pss_kib": 1.0067616415054221,
+          "total_pss_kib": 1.0067616415054221
+        },
+        {
+          "ops_per_second": 1.1748896160690618,
+          "cpu_ns_per_op": 0.8513966480446927,
+          "total_cpu_ns_per_op": 0.8513966480446927,
+          "p99_ns": 0.8302323653619701,
+          "pss_kib": 1.0167221189992655,
+          "total_pss_kib": 1.0167221189992655
+        },
+        {
+          "ops_per_second": 1.1751633455494352,
+          "cpu_ns_per_op": 0.852314381270903,
+          "total_cpu_ns_per_op": 0.852314381270903,
+          "p99_ns": 0.8268219602108694,
+          "pss_kib": 1.0032847026704206,
+          "total_pss_kib": 1.0032847026704206
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 1216.3340035206083,
+          "baseline_cpu_ns_per_op": 822931.7757977622,
+          "baseline_total_cpu_ns_per_op": 822931.7757977622,
+          "baseline_p99_ns": 880127.0,
+          "baseline_pss_kib": 23426.5,
+          "baseline_total_pss_kib": 23426.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 6032,
+          "baseline_operations_max": 6104
+        },
+        "candidate": {
+          "candidate_ops_per_second": 1423.7912471506706,
+          "candidate_cpu_ns_per_op": 702569.1388072688,
+          "candidate_total_cpu_ns_per_op": 702569.1388072688,
+          "candidate_p99_ns": 881151.0,
+          "candidate_pss_kib": 23602.0,
+          "candidate_total_pss_kib": 23602.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 6888,
+          "candidate_operations_max": 7176
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-hash-d256-tcp": {
+      "median_ratios": {
+        "ops_per_second": 1.167545183772417,
+        "cpu_ns_per_op": 0.8551258288928472,
+        "total_cpu_ns_per_op": 0.8560162091056945,
+        "p99_ns": 0.8617393763513813,
+        "pss_kib": 0.9925498067165677,
+        "total_pss_kib": 0.9937062377012285
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.1714771727791662,
+          "cpu_ns_per_op": 0.8512994136464643,
+          "total_cpu_ns_per_op": 0.8564632627646326,
+          "p99_ns": 0.5371234434596072,
+          "pss_kib": 0.983258261250847,
+          "total_pss_kib": 0.9838778385817741
+        },
+        {
+          "ops_per_second": 1.161246664375375,
+          "cpu_ns_per_op": 0.8574614235938277,
+          "total_cpu_ns_per_op": 0.8575454280439219,
+          "p99_ns": 0.8617078401642564,
+          "pss_kib": 1.0056980056980056,
+          "total_pss_kib": 1.0089513209065308
+        },
+        {
+          "ops_per_second": 1.1659109792569848,
+          "cpu_ns_per_op": 0.8564357178214108,
+          "total_cpu_ns_per_op": 0.8547784199448784,
+          "p99_ns": 0.86673994478329,
+          "pss_kib": 0.9909440064685668,
+          "total_pss_kib": 0.9925955440448916
+        },
+        {
+          "ops_per_second": 1.1691793882878487,
+          "cpu_ns_per_op": 0.8538159399642836,
+          "total_cpu_ns_per_op": 0.8555691554467565,
+          "p99_ns": 0.8617709125385062,
+          "pss_kib": 0.9941556069645684,
+          "total_pss_kib": 0.9948169313575653
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 1120.0544385069902,
+          "baseline_cpu_ns_per_op": 871700.8730420747,
+          "baseline_total_cpu_ns_per_op": 895789.0087181933,
+          "baseline_p99_ns": 939007.0,
+          "baseline_pss_kib": 24687.0,
+          "baseline_total_pss_kib": 30107.5,
+          "baseline_client_pss_kib": 5406.0,
+          "baseline_operations_min": 5480,
+          "baseline_operations_max": 5648
+        },
+        "candidate": {
+          "candidate_ops_per_second": 1307.7108707127463,
+          "candidate_cpu_ns_per_op": 745412.6552806648,
+          "candidate_total_cpu_ns_per_op": 766055.3324375361,
+          "candidate_p99_ns": 811519.0,
+          "candidate_pss_kib": 24589.0,
+          "candidate_total_pss_kib": 29983.5,
+          "candidate_client_pss_kib": 5384.0,
+          "candidate_operations_min": 6424,
+          "candidate_operations_max": 6560
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-json-d256-native": {
+      "median_ratios": {
+        "ops_per_second": 1.009774164626271,
+        "cpu_ns_per_op": 0.9897993365563127,
+        "total_cpu_ns_per_op": 0.9897993365563127,
+        "p99_ns": 0.9737980003254675,
+        "pss_kib": 1.0138302901462297,
+        "total_pss_kib": 1.0138302901462297
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 3,
+          "equal": 1
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0101608012338363,
+          "cpu_ns_per_op": 0.9887916474742822,
+          "total_cpu_ns_per_op": 0.9887916474742822,
+          "p99_ns": 0.9718875226369567,
+          "pss_kib": 1.0107942010715412,
+          "total_pss_kib": 1.0107942010715412
+        },
+        {
+          "ops_per_second": 1.011061325690776,
+          "cpu_ns_per_op": 0.9892638036809817,
+          "total_cpu_ns_per_op": 0.9892638036809817,
+          "p99_ns": 0.9757084780139783,
+          "pss_kib": 1.0157368793768196,
+          "total_pss_kib": 1.0157368793768196
+        },
+        {
+          "ops_per_second": 1.0079366702382704,
+          "cpu_ns_per_op": 0.9903348694316437,
+          "total_cpu_ns_per_op": 0.9903348694316437,
+          "p99_ns": 1.0,
+          "pss_kib": 1.0132613356626696,
+          "total_pss_kib": 1.0132613356626696
+        },
+        {
+          "ops_per_second": 1.0093875280187057,
+          "cpu_ns_per_op": 0.9927791411042945,
+          "total_cpu_ns_per_op": 0.9927791411042945,
+          "p99_ns": 0.9678714544422362,
+          "pss_kib": 1.0143992446297898,
+          "total_pss_kib": 1.0143992446297898
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 1031.6441225604106,
+          "baseline_cpu_ns_per_op": 969211.2463100294,
+          "baseline_total_cpu_ns_per_op": 969211.2463100294,
+          "baseline_p99_ns": 1017855.0,
+          "baseline_pss_kib": 12700.5,
+          "baseline_total_pss_kib": 12700.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 5152,
+          "baseline_operations_max": 5168
+        },
+        "candidate": {
+          "candidate_ops_per_second": 1041.7783728403779,
+          "candidate_cpu_ns_per_op": 960506.1349693252,
+          "candidate_total_cpu_ns_per_op": 960506.1349693252,
+          "candidate_p99_ns": 989183.0,
+          "candidate_pss_kib": 12860.5,
+          "candidate_total_pss_kib": 12860.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 5200,
+          "candidate_operations_max": 5216
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-json-d256-embedded": {
+      "median_ratios": {
+        "ops_per_second": 1.1857500610895049,
+        "cpu_ns_per_op": 0.8432305035408307,
+        "total_cpu_ns_per_op": 0.8432305035408307,
+        "p99_ns": 0.8228370422031099,
+        "pss_kib": 1.0201323651278904,
+        "total_pss_kib": 1.0201323651278904
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.1840138551563866,
+          "cpu_ns_per_op": 0.8439712215440502,
+          "total_cpu_ns_per_op": 0.8439712215440502,
+          "p99_ns": 0.8199031620662222,
+          "pss_kib": 1.0184024887175218,
+          "total_pss_kib": 1.0184024887175218
+        },
+        {
+          "ops_per_second": 1.1874862670226232,
+          "cpu_ns_per_op": 0.8426073131955485,
+          "total_cpu_ns_per_op": 0.8426073131955485,
+          "p99_ns": 0.8256577547236029,
+          "pss_kib": 1.021862241538259,
+          "total_pss_kib": 1.021862241538259
+        },
+        {
+          "ops_per_second": 1.1838445228139178,
+          "cpu_ns_per_op": 0.8438536938861131,
+          "total_cpu_ns_per_op": 0.8438536938861131,
+          "p99_ns": 0.8461537218854376,
+          "pss_kib": 1.038785685919781,
+          "total_pss_kib": 1.038785685919781
+        },
+        {
+          "ops_per_second": 1.188988563384763,
+          "cpu_ns_per_op": 0.8375718113238619,
+          "total_cpu_ns_per_op": 0.8375718113238619,
+          "p99_ns": 0.820016329682617,
+          "pss_kib": 1.0052809928266515,
+          "total_pss_kib": 1.0052809928266515
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 846.57468312961,
+          "baseline_cpu_ns_per_op": 1181670.397612195,
+          "baseline_total_cpu_ns_per_op": 1181670.397612195,
+          "baseline_p99_ns": 1244159.0,
+          "baseline_pss_kib": 22751.0,
+          "baseline_total_pss_kib": 22751.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 4208,
+          "baseline_operations_max": 4248
+        },
+        "candidate": {
+          "candidate_ops_per_second": 1005.1024284052221,
+          "candidate_cpu_ns_per_op": 994431.8147296791,
+          "candidate_total_cpu_ns_per_op": 994431.8147296791,
+          "candidate_p99_ns": 1035007.0,
+          "candidate_pss_kib": 23260.0,
+          "candidate_total_pss_kib": 23260.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 4976,
+          "candidate_operations_max": 5032
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-json-d256-tcp": {
+      "median_ratios": {
+        "ops_per_second": 1.1769220710269603,
+        "cpu_ns_per_op": 0.8464547535750073,
+        "total_cpu_ns_per_op": 0.8481985482264152,
+        "p99_ns": 0.8433666822963892,
+        "pss_kib": 1.0048634271781327,
+        "total_pss_kib": 1.0007717668359621
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.1782614262760804,
+          "cpu_ns_per_op": 0.8442977047054596,
+          "total_cpu_ns_per_op": 0.8477508650519032,
+          "p99_ns": 0.657863653686898,
+          "pss_kib": 0.9879237893190812,
+          "total_pss_kib": 0.9823050528157169
+        },
+        {
+          "ops_per_second": 1.1499368770970184,
+          "cpu_ns_per_op": 0.8536585365853658,
+          "total_cpu_ns_per_op": 0.8608869218085567,
+          "p99_ns": 1.109483505718956,
+          "pss_kib": 0.9885833537932728,
+          "total_pss_kib": 0.9881622879498162
+        },
+        {
+          "ops_per_second": 1.1848153077215893,
+          "cpu_ns_per_op": 0.8408993988417041,
+          "total_cpu_ns_per_op": 0.8409610558916008,
+          "p99_ns": 0.8365757512887215,
+          "pss_kib": 1.0211435005629925,
+          "total_pss_kib": 1.013381245722108
+        },
+        {
+          "ops_per_second": 1.1755827157778402,
+          "cpu_ns_per_op": 0.848611802444555,
+          "total_cpu_ns_per_op": 0.848646231400927,
+          "p99_ns": 0.8501576133040569,
+          "pss_kib": 1.0960512751557527,
+          "total_pss_kib": 1.0718538958681287
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 798.3956772880449,
+          "baseline_cpu_ns_per_op": 1231232.4649298596,
+          "baseline_total_cpu_ns_per_op": 1255005.01002004,
+          "baseline_p99_ns": 1321983.0,
+          "baseline_pss_kib": 24208.5,
+          "baseline_total_pss_kib": 29435.5,
+          "baseline_client_pss_kib": 5223.0,
+          "baseline_operations_min": 3920,
+          "baseline_operations_max": 4000
+        },
+        "candidate": {
+          "candidate_ops_per_second": 931.9326071097262,
+          "candidate_cpu_ns_per_op": 1046896.2585034014,
+          "candidate_total_cpu_ns_per_op": 1071655.9449866903,
+          "candidate_p99_ns": 1125887.0,
+          "candidate_pss_kib": 24334.5,
+          "candidate_total_pss_kib": 29410.5,
+          "candidate_client_pss_kib": 5096.0,
+          "candidate_operations_min": 4600,
+          "candidate_operations_max": 4728
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    },
+    "cosine-singleton-native": {
+      "median_ratios": {
+        "ops_per_second": 0.8792588846445686,
+        "cpu_ns_per_op": 1.137446697701887,
+        "total_cpu_ns_per_op": 1.137446697701887,
+        "p99_ns": 1.1446110945135837,
+        "pss_kib": 1.0182352686312925,
+        "total_pss_kib": 1.0182352686312925
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 0.8830126085704584,
+          "cpu_ns_per_op": 1.1324829624268742,
+          "total_cpu_ns_per_op": 1.1324829624268742,
+          "p99_ns": 1.1340113670355967,
+          "pss_kib": 0.958028855162076,
+          "total_pss_kib": 0.958028855162076
+        },
+        {
+          "ops_per_second": 0.8761368370569248,
+          "cpu_ns_per_op": 1.1413703591910656,
+          "total_cpu_ns_per_op": 1.1413703591910656,
+          "p99_ns": 1.1401389308366052,
+          "pss_kib": 1.032592313489073,
+          "total_pss_kib": 1.032592313489073
+        },
+        {
+          "ops_per_second": 0.8763105549207093,
+          "cpu_ns_per_op": 1.1434342942205078,
+          "total_cpu_ns_per_op": 1.1434342942205078,
+          "p99_ns": 1.6155695822061917,
+          "pss_kib": 1.0038782237735118,
+          "total_pss_kib": 1.0038782237735118
+        },
+        {
+          "ops_per_second": 0.8822072143684278,
+          "cpu_ns_per_op": 1.133523036212709,
+          "total_cpu_ns_per_op": 1.133523036212709,
+          "p99_ns": 1.1490832581905621,
+          "pss_kib": 1.0666666666666667,
+          "total_pss_kib": 1.0666666666666667
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 300720.8717597444,
+          "baseline_cpu_ns_per_op": 3318.6869694183974,
+          "baseline_total_cpu_ns_per_op": 3318.6869694183974,
+          "baseline_p99_ns": 3327.0,
+          "baseline_pss_kib": 5234.0,
+          "baseline_total_pss_kib": 5234.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 1500984,
+          "baseline_operations_max": 1512544
+        },
+        "candidate": {
+          "candidate_ops_per_second": 264937.1020340611,
+          "candidate_cpu_ns_per_op": 3766.925302743808,
+          "candidate_total_cpu_ns_per_op": 3766.925302743808,
+          "candidate_p99_ns": 3807.0,
+          "candidate_pss_kib": 5329.0,
+          "candidate_total_pss_kib": 5329.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 1318848,
+          "candidate_operations_max": 1326480
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-empty-native": {
+      "median_ratios": {
+        "ops_per_second": 1.000850438679193,
+        "cpu_ns_per_op": 1.0001624102249533,
+        "total_cpu_ns_per_op": 1.0001624102249533,
+        "p99_ns": 0.997628927089508,
+        "pss_kib": 1.012472755570575,
+        "total_pss_kib": 1.012472755570575
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 2,
+          "equal": 1
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0036760821611115,
+          "cpu_ns_per_op": 0.9963354994484553,
+          "total_cpu_ns_per_op": 0.9963354994484553,
+          "p99_ns": 0.9952352590827874,
+          "pss_kib": 0.9990243902439024,
+          "total_pss_kib": 0.9990243902439024
+        },
+        {
+          "ops_per_second": 0.9980247951972745,
+          "cpu_ns_per_op": 1.0039893210014514,
+          "total_cpu_ns_per_op": 1.0039893210014514,
+          "p99_ns": 1.0,
+          "pss_kib": 1.0030810706720585,
+          "total_pss_kib": 1.0030810706720585
+        },
+        {
+          "ops_per_second": 0.9928759822700299,
+          "cpu_ns_per_op": 1.0071748517008998,
+          "total_cpu_ns_per_op": 1.0071748517008998,
+          "p99_ns": 1.0095294818344251,
+          "pss_kib": 1.0348258706467661,
+          "total_pss_kib": 1.0348258706467661
+        },
+        {
+          "ops_per_second": 1.008040993933946,
+          "cpu_ns_per_op": 0.9920242097467672,
+          "total_cpu_ns_per_op": 0.9920242097467672,
+          "p99_ns": 0.995257854179016,
+          "pss_kib": 1.0218644404690915,
+          "total_pss_kib": 1.0218644404690915
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 597930.1262219538,
+          "baseline_cpu_ns_per_op": 1672.440918397213,
+          "baseline_total_cpu_ns_per_op": 1672.440918397213,
+          "baseline_p99_ns": 1679.0,
+          "baseline_pss_kib": 5078.0,
+          "baseline_total_pss_kib": 5078.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 2979136,
+          "baseline_operations_max": 3009976
+        },
+        "candidate": {
+          "candidate_ops_per_second": 599830.4000934819,
+          "candidate_cpu_ns_per_op": 1667.1385530079942,
+          "candidate_total_cpu_ns_per_op": 1667.1385530079942,
+          "candidate_p99_ns": 1675.0,
+          "candidate_pss_kib": 5170.5,
+          "candidate_total_pss_kib": 5170.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 2973720,
+          "candidate_operations_max": 3004024
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "control-l2-native": {
+      "median_ratios": {
+        "ops_per_second": 0.9984264854016427,
+        "cpu_ns_per_op": 1.0015407606763065,
+        "total_cpu_ns_per_op": 1.0015407606763065,
+        "p99_ns": 0.9947368150535314,
+        "pss_kib": 1.0085740836697021,
+        "total_pss_kib": 1.0085740836697021
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 2,
+          "equal": 1
+        },
+        "pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 0.9949241598954635,
+          "cpu_ns_per_op": 1.00503355704698,
+          "total_cpu_ns_per_op": 1.00503355704698,
+          "p99_ns": 1.0,
+          "pss_kib": 0.9880149812734083,
+          "total_pss_kib": 0.9880149812734083
+        },
+        {
+          "ops_per_second": 1.0071776869777238,
+          "cpu_ns_per_op": 0.9927414852037968,
+          "total_cpu_ns_per_op": 0.9927414852037968,
+          "p99_ns": 0.9793813395081926,
+          "pss_kib": 0.9932260795935648,
+          "total_pss_kib": 0.9932260795935648
+        },
+        {
+          "ops_per_second": 0.985797964609816,
+          "cpu_ns_per_op": 1.0143017386427369,
+          "total_cpu_ns_per_op": 1.0143017386427369,
+          "p99_ns": 1.251338210949046,
+          "pss_kib": 1.0239220877458397,
+          "total_pss_kib": 1.0239220877458397
+        },
+        {
+          "ops_per_second": 1.001928810907822,
+          "cpu_ns_per_op": 0.998047964305633,
+          "total_cpu_ns_per_op": 0.998047964305633,
+          "p99_ns": 0.9894736301070627,
+          "pss_kib": 1.0336102358445527,
+          "total_pss_kib": 1.0336102358445527
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 5738.028787653655,
+          "baseline_cpu_ns_per_op": 174265.36543862568,
+          "baseline_total_cpu_ns_per_op": 174265.36543862568,
+          "baseline_p99_ns": 194559.0,
+          "baseline_pss_kib": 10602.5,
+          "baseline_total_pss_kib": 10602.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 28448,
+          "baseline_operations_max": 28936
+        },
+        "candidate": {
+          "candidate_ops_per_second": 5725.497083458369,
+          "candidate_cpu_ns_per_op": 174629.90755417655,
+          "candidate_total_cpu_ns_per_op": 174629.90755417655,
+          "candidate_p99_ns": 194559.0,
+          "candidate_pss_kib": 10691.0,
+          "candidate_total_pss_kib": 10691.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 28528,
+          "candidate_operations_max": 28688
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "control-ip-native": {
+      "median_ratios": {
+        "ops_per_second": 1.0033931887625651,
+        "cpu_ns_per_op": 0.9956583255996674,
+        "total_cpu_ns_per_op": 0.9956583255996674,
+        "p99_ns": 0.9999582261484576,
+        "pss_kib": 1.0065300382844937,
+        "total_pss_kib": 1.0065300382844937
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.00313948632207,
+          "cpu_ns_per_op": 0.9969376391982183,
+          "total_cpu_ns_per_op": 0.9969376391982183,
+          "p99_ns": 1.0837700618151884,
+          "pss_kib": 0.9917332080789103,
+          "total_pss_kib": 0.9917332080789103
+        },
+        {
+          "ops_per_second": 1.0036468912030603,
+          "cpu_ns_per_op": 0.9943790120011166,
+          "total_cpu_ns_per_op": 0.9943790120011166,
+          "p99_ns": 1.0052356288634492,
+          "pss_kib": 1.0019670288497564,
+          "total_pss_kib": 1.0019670288497564
+        },
+        {
+          "ops_per_second": 1.0075349157117357,
+          "cpu_ns_per_op": 0.9905869516128767,
+          "total_cpu_ns_per_op": 0.9905869516128767,
+          "p99_ns": 0.9894179347404862,
+          "pss_kib": 1.0424691833590138,
+          "total_pss_kib": 1.0424691833590138
+        },
+        {
+          "ops_per_second": 0.995275242628362,
+          "cpu_ns_per_op": 1.0047222222222223,
+          "total_cpu_ns_per_op": 1.0047222222222223,
+          "p99_ns": 0.9946808234334661,
+          "pss_kib": 1.011093047719231,
+          "total_pss_kib": 1.011093047719231
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 5748.816100895048,
+          "baseline_cpu_ns_per_op": 174100.56937590285,
+          "baseline_total_cpu_ns_per_op": 174100.56937590285,
+          "baseline_p99_ns": 194559.0,
+          "baseline_pss_kib": 10551.0,
+          "baseline_total_pss_kib": 10551.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 28560,
+          "baseline_operations_max": 28936
+        },
+        "candidate": {
+          "candidate_ops_per_second": 5753.11781307992,
+          "candidate_cpu_ns_per_op": 173804.44196980947,
+          "candidate_total_cpu_ns_per_op": 173804.44196980947,
+          "candidate_p99_ns": 194047.0,
+          "candidate_pss_kib": 10635.0,
+          "candidate_total_pss_kib": 10635.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 28664,
+          "candidate_operations_max": 29064
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "control-update-native": {
+      "median_ratios": {
+        "ops_per_second": 1.0218491258036713,
+        "cpu_ns_per_op": 0.9787143675650449,
+        "total_cpu_ns_per_op": 0.9787143675650449,
+        "p99_ns": 0.9881948152558845,
+        "pss_kib": 1.0549437045012993,
+        "total_pss_kib": 1.0549437045012993
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0179461413315358,
+          "cpu_ns_per_op": 0.9825422804146209,
+          "total_cpu_ns_per_op": 0.9825422804146209,
+          "p99_ns": 0.9624411423541225,
+          "pss_kib": 1.0372899159663866,
+          "total_pss_kib": 1.0372899159663866
+        },
+        {
+          "ops_per_second": 1.0057523851341923,
+          "cpu_ns_per_op": 0.9942654287274714,
+          "total_cpu_ns_per_op": 0.9942654287274714,
+          "p99_ns": 1.0288462892798287,
+          "pss_kib": 0.9857564703838805,
+          "total_pss_kib": 0.9857564703838805
+        },
+        {
+          "ops_per_second": 1.0257521102758067,
+          "cpu_ns_per_op": 0.974886454715469,
+          "total_cpu_ns_per_op": 0.974886454715469,
+          "p99_ns": 0.9951690593347078,
+          "pss_kib": 1.0725974930362117,
+          "total_pss_kib": 1.0725974930362117
+        },
+        {
+          "ops_per_second": 1.0269736119528272,
+          "cpu_ns_per_op": 0.9736983360171766,
+          "total_cpu_ns_per_op": 0.9736983360171766,
+          "p99_ns": 0.9812205711770612,
+          "pss_kib": 1.0729111229377328,
+          "total_pss_kib": 1.0729111229377328
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 5814.419962240907,
+          "baseline_cpu_ns_per_op": 171963.68111914198,
+          "baseline_total_cpu_ns_per_op": 171963.68111914198,
+          "baseline_p99_ns": 215551.0,
+          "baseline_pss_kib": 5728.0,
+          "baseline_total_pss_kib": 5728.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 28816,
+          "baseline_operations_max": 29192
+        },
+        "candidate": {
+          "candidate_ops_per_second": 5912.833769759174,
+          "candidate_cpu_ns_per_op": 169112.8733990282,
+          "candidate_total_cpu_ns_per_op": 169112.8733990282,
+          "candidate_p99_ns": 212479.0,
+          "candidate_pss_kib": 5986.5,
+          "candidate_total_pss_kib": 5986.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 29296,
+          "candidate_operations_max": 29944
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "plain-kv-native": {
+      "median_ratios": {
+        "ops_per_second": 1.021941648393304,
+        "cpu_ns_per_op": 0.9785383164754851,
+        "total_cpu_ns_per_op": 0.9785383164754851,
+        "p99_ns": 0.945273631840796,
+        "pss_kib": 1.0153912664021587,
+        "total_pss_kib": 1.0153912664021587
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0152384914667032,
+          "cpu_ns_per_op": 0.9869644346521456,
+          "total_cpu_ns_per_op": 0.9869644346521456,
+          "p99_ns": 0.945273631840796,
+          "pss_kib": 1.0236064272961714,
+          "total_pss_kib": 1.0236064272961714
+        },
+        {
+          "ops_per_second": 1.025027448100799,
+          "cpu_ns_per_op": 0.9755834730600411,
+          "total_cpu_ns_per_op": 0.9755834730600411,
+          "p99_ns": 0.945273631840796,
+          "pss_kib": 1.0071761055081458,
+          "total_pss_kib": 1.0071761055081458
+        },
+        {
+          "ops_per_second": 1.0188558486858086,
+          "cpu_ns_per_op": 0.981493159890929,
+          "total_cpu_ns_per_op": 0.981493159890929,
+          "p99_ns": 0.945273631840796,
+          "pss_kib": 1.039118347895155,
+          "total_pss_kib": 1.039118347895155
+        },
+        {
+          "ops_per_second": 1.030696287499786,
+          "cpu_ns_per_op": 0.9682773540140858,
+          "total_cpu_ns_per_op": 0.9682773540140858,
+          "p99_ns": 0.945273631840796,
+          "pss_kib": 0.9598455598455599,
+          "total_pss_kib": 0.9598455598455599
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 5064546.903137092,
+          "baseline_cpu_ns_per_op": 197.25530158317125,
+          "baseline_total_cpu_ns_per_op": 197.25530158317125,
+          "baseline_p99_ns": 201.0,
+          "baseline_pss_kib": 5098.5,
+          "baseline_total_pss_kib": 5098.5,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 25134920,
+          "baseline_operations_max": 25563104
+        },
+        "candidate": {
+          "candidate_ops_per_second": 5179785.852201635,
+          "candidate_cpu_ns_per_op": 192.79255003719095,
+          "candidate_total_cpu_ns_per_op": 192.79255003719095,
+          "candidate_p99_ns": 190.0,
+          "candidate_pss_kib": 5176.5,
+          "candidate_total_pss_kib": 5176.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 25864776,
+          "candidate_operations_max": 25952640
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "plain-kv-embedded": {
+      "median_ratios": {
+        "ops_per_second": 0.997365493376221,
+        "cpu_ns_per_op": 1.001718433556987,
+        "total_cpu_ns_per_op": 1.001718433556987,
+        "p99_ns": 0.9996995288870036,
+        "pss_kib": 1.0062648428929375,
+        "total_pss_kib": 1.0062648428929375
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0057032481533097,
+          "cpu_ns_per_op": 0.99234266543267,
+          "total_cpu_ns_per_op": 0.99234266543267,
+          "p99_ns": 0.9940227136879857,
+          "pss_kib": 1.0112633181126331,
+          "total_pss_kib": 1.0112633181126331
+        },
+        {
+          "ops_per_second": 0.9852530180242141,
+          "cpu_ns_per_op": 1.0170027035033398,
+          "total_cpu_ns_per_op": 1.0170027035033398,
+          "p99_ns": 1.0298864315600718,
+          "pss_kib": 1.0015171437240822,
+          "total_pss_kib": 1.0015171437240822
+        },
+        {
+          "ops_per_second": 0.9890277385991324,
+          "cpu_ns_per_op": 1.0110942016813043,
+          "total_cpu_ns_per_op": 1.0110942016813043,
+          "p99_ns": 1.0053763440860215,
+          "pss_kib": 1.0110125420617926,
+          "total_pss_kib": 1.0110125420617926
+        },
+        {
+          "ops_per_second": 1.0237199413658358,
+          "cpu_ns_per_op": 0.9768306758432009,
+          "total_cpu_ns_per_op": 0.9768306758432009,
+          "p99_ns": 0.9708114419147694,
+          "pss_kib": 0.9713008937437935,
+          "total_pss_kib": 0.9713008937437935
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 634061.1598635453,
+          "baseline_cpu_ns_per_op": 1575.5668393318692,
+          "baseline_total_cpu_ns_per_op": 1575.5668393318692,
+          "baseline_p99_ns": 1673.5,
+          "baseline_pss_kib": 9871.0,
+          "baseline_total_pss_kib": 9871.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 3107736,
+          "baseline_operations_max": 3226256
+        },
+        "candidate": {
+          "candidate_ops_per_second": 636243.4938414163,
+          "candidate_cpu_ns_per_op": 1568.5806154972056,
+          "candidate_total_cpu_ns_per_op": 1568.5806154972056,
+          "candidate_p99_ns": 1673.0,
+          "candidate_pss_kib": 9908.5,
+          "candidate_total_pss_kib": 9908.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 3130800,
+          "candidate_operations_max": 3190856
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "plain-kv-tcp": {
+      "median_ratios": {
+        "ops_per_second": 1.0220300804669922,
+        "cpu_ns_per_op": 0.9724670641891259,
+        "total_cpu_ns_per_op": 0.9691535166337504,
+        "p99_ns": 0.976369605989837,
+        "pss_kib": 0.9975441520180346,
+        "total_pss_kib": 0.9945365664829522
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.041107509196825,
+          "cpu_ns_per_op": 0.9511999353145233,
+          "total_cpu_ns_per_op": 0.9392591793072104,
+          "p99_ns": 0.9625941434976252,
+          "pss_kib": 0.9952762209767815,
+          "total_pss_kib": 0.9864607052741707
+        },
+        {
+          "ops_per_second": 0.9657658752546803,
+          "cpu_ns_per_op": 1.0422444567582418,
+          "total_cpu_ns_per_op": 1.0592582833894422,
+          "p99_ns": 1.0046949045613933,
+          "pss_kib": 0.8544024400032105,
+          "total_pss_kib": 0.8903973097521485
+        },
+        {
+          "ops_per_second": 1.0029526517371592,
+          "cpu_ns_per_op": 0.9937341930637285,
+          "total_cpu_ns_per_op": 0.9990478539602903,
+          "p99_ns": 0.9901450684820488,
+          "pss_kib": 0.9998120830592878,
+          "total_pss_kib": 1.0036954399665319
+        },
+        {
+          "ops_per_second": 1.0844306121195635,
+          "cpu_ns_per_op": 0.9072025680139701,
+          "total_cpu_ns_per_op": 0.8871758331347469,
+          "p99_ns": 0.9226641941906948,
+          "pss_kib": 1.0055493003056137,
+          "total_pss_kib": 1.0026124276917336
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 23567.160518327735,
+          "baseline_cpu_ns_per_op": 25924.723998095684,
+          "baseline_total_cpu_ns_per_op": 44466.792958603546,
+          "baseline_p99_ns": 66687.0,
+          "baseline_pss_kib": 12446.5,
+          "baseline_total_pss_kib": 16067.5,
+          "baseline_client_pss_kib": 3671.0,
+          "baseline_operations_min": 113488,
+          "baseline_operations_max": 127416
+        },
+        "candidate": {
+          "candidate_ops_per_second": 24594.172920017096,
+          "candidate_cpu_ns_per_op": 24787.57823917091,
+          "candidate_total_cpu_ns_per_op": 42237.13744095994,
+          "candidate_p99_ns": 63071.0,
+          "candidate_pss_kib": 11538.0,
+          "candidate_total_pss_kib": 15212.0,
+          "candidate_client_pss_kib": 3634.5,
+          "candidate_operations_min": 113640,
+          "candidate_operations_max": 127976
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-zero-singleton-native": {
+      "median_ratios": {
+        "ops_per_second": 1.0095474213754745,
+        "cpu_ns_per_op": 0.9905402582771318,
+        "total_cpu_ns_per_op": 0.9905402582771318,
+        "p99_ns": 0.9927255232238013,
+        "pss_kib": 1.031197399089615,
+        "total_pss_kib": 1.031197399089615
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 0,
+          "lower": 4,
+          "equal": 0
+        },
+        "p99_ns": {
+          "higher": 1,
+          "lower": 3,
+          "equal": 0
+        },
+        "pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 4,
+          "lower": 0,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.0093476905295429,
+          "cpu_ns_per_op": 0.9907375262112733,
+          "total_cpu_ns_per_op": 0.9907375262112733,
+          "p99_ns": 0.9926990645676478,
+          "pss_kib": 1.0405121345308619,
+          "total_pss_kib": 1.0405121345308619
+        },
+        {
+          "ops_per_second": 1.0144561636772096,
+          "cpu_ns_per_op": 0.9877249245000432,
+          "total_cpu_ns_per_op": 0.9877249245000432,
+          "p99_ns": 0.931492185827446,
+          "pss_kib": 1.0218826636483682,
+          "total_pss_kib": 1.0218826636483682
+        },
+        {
+          "ops_per_second": 1.0097471522214059,
+          "cpu_ns_per_op": 0.9903429903429902,
+          "total_cpu_ns_per_op": 0.9903429903429902,
+          "p99_ns": 1.12321630804077,
+          "pss_kib": 1.0158102766798418,
+          "total_pss_kib": 1.0158102766798418
+        },
+        {
+          "ops_per_second": 1.0055894700994714,
+          "cpu_ns_per_op": 0.9964307925232706,
+          "total_cpu_ns_per_op": 0.9964307925232706,
+          "p99_ns": 0.9927519818799547,
+          "pss_kib": 1.0507662835249043,
+          "total_pss_kib": 1.0507662835249043
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 228146.19726617454,
+          "baseline_cpu_ns_per_op": 4379.204256027884,
+          "baseline_total_cpu_ns_per_op": 4379.204256027884,
+          "baseline_p99_ns": 4415.0,
+          "baseline_pss_kib": 5267.0,
+          "baseline_total_pss_kib": 5267.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 1133328,
+          "baseline_operations_max": 1142016
+        },
+        "candidate": {
+          "candidate_ops_per_second": 230188.19474622296,
+          "candidate_cpu_ns_per_op": 4344.2649938329905,
+          "candidate_total_cpu_ns_per_op": 4344.2649938329905,
+          "candidate_p99_ns": 4367.0,
+          "candidate_pss_kib": 5431.0,
+          "candidate_total_pss_kib": 5431.0,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 1146336,
+          "candidate_operations_max": 1153152
+        }
+      },
+      "all_windows_at_least_10000_ops": true
+    },
+    "cosine-zero-many-native": {
+      "median_ratios": {
+        "ops_per_second": 0.9999216353177236,
+        "cpu_ns_per_op": 1.0,
+        "total_cpu_ns_per_op": 1.0,
+        "p99_ns": 1.0033557074471964,
+        "pss_kib": 1.010001801096866,
+        "total_pss_kib": 1.010001801096866
+      },
+      "pair_directions": {
+        "ops_per_second": {
+          "higher": 2,
+          "lower": 2,
+          "equal": 0
+        },
+        "cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 1,
+          "equal": 2
+        },
+        "total_cpu_ns_per_op": {
+          "higher": 1,
+          "lower": 1,
+          "equal": 2
+        },
+        "p99_ns": {
+          "higher": 2,
+          "lower": 0,
+          "equal": 2
+        },
+        "pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        },
+        "total_pss_kib": {
+          "higher": 3,
+          "lower": 1,
+          "equal": 0
+        }
+      },
+      "per_pair_ratios": [
+        {
+          "ops_per_second": 1.000046177115232,
+          "cpu_ns_per_op": 1.0,
+          "total_cpu_ns_per_op": 1.0,
+          "p99_ns": 1.0,
+          "pss_kib": 1.010324060797247,
+          "total_pss_kib": 1.010324060797247
+        },
+        {
+          "ops_per_second": 0.999086366951649,
+          "cpu_ns_per_op": 1.0,
+          "total_cpu_ns_per_op": 1.0,
+          "p99_ns": 1.0067114148943928,
+          "pss_kib": 1.0188235294117647,
+          "total_pss_kib": 1.0188235294117647
+        },
+        {
+          "ops_per_second": 1.0000602297705319,
+          "cpu_ns_per_op": 0.9980000000000001,
+          "total_cpu_ns_per_op": 0.9980000000000001,
+          "p99_ns": 1.0135135246594607,
+          "pss_kib": 0.9825039977424513,
+          "total_pss_kib": 0.9825039977424513
+        },
+        {
+          "ops_per_second": 0.9997970935202152,
+          "cpu_ns_per_op": 1.002,
+          "total_cpu_ns_per_op": 1.002,
+          "p99_ns": 1.0,
+          "pss_kib": 1.0096795413964852,
+          "total_pss_kib": 1.0096795413964852
+        }
+      ],
+      "absolute_medians": {
+        "baseline": {
+          "baseline_ops_per_second": 844.6587190855055,
+          "baseline_cpu_ns_per_op": 1183712.121212121,
+          "baseline_total_cpu_ns_per_op": 1183712.121212121,
+          "baseline_p99_ns": 1216511.0,
+          "baseline_pss_kib": 10628.0,
+          "baseline_total_pss_kib": 10628.0,
+          "baseline_client_pss_kib": 0.0,
+          "baseline_operations_min": 4216,
+          "baseline_operations_max": 4232
+        },
+        "candidate": {
+          "candidate_ops_per_second": 844.7036583120388,
+          "candidate_cpu_ns_per_op": 1183774.775161826,
+          "candidate_total_cpu_ns_per_op": 1183774.775161826,
+          "candidate_p99_ns": 1224703.0,
+          "candidate_pss_kib": 10656.5,
+          "candidate_total_pss_kib": 10656.5,
+          "candidate_client_pss_kib": 0.0,
+          "candidate_operations_min": 4216,
+          "candidate_operations_max": 4232
+        }
+      },
+      "all_windows_at_least_10000_ops": false
+    }
+  },
+  "limits": [
+    "Only incremental 5699 to 8aa evidence; do not multiply independent experiments into a composite 1395 to 8aa result.",
+    "Singleton regression and PSS increases prevent a broad Pareto/no-regression claim.",
+    "No new cluster A/B: separate cluster study stopped at original A/A gate.",
+    "P99 floor is descriptive, not a confidence guarantee; eight AB cells miss it.",
+    "PSS is a whole-process resident snapshot, not peak or intrinsic storage.",
+    "Unchanged ordinary path movements limit pure algorithmic attribution.",
+    "No product execution or performance rerun was performed by this reviewer."
+  ]
+}

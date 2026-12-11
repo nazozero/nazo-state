@@ -1,0 +1,16 @@
+{
+  "original_reviewer_sha256": "aac5522b31c4e8b65738ee5dedd4455c97e5c46aed1b522a388f7faa8b38b5e6",
+  "portable_reviewer_sha256": "7effb329591483430b9bcd489e307fdd72b448aa6ac6a16a2a27d8a5bf1196d6",
+  "numeric_helper_sha256": "a336089a64f747768b855fdb48572cef1b6aae37a60782a5372ac40cae3c2bee",
+  "source_contract_helper_sha256": "16265bea40ec8517e9ff1db196f616dbdab03e2826783a1704839f981d9b77b9",
+  "unchanged_numeric_functions": [
+    "observation"
+  ],
+  "observation_AST_sha256": "73d4f57b4c1bd5bc0ef5c3dc29dc8e17bc34b1b2788dd0d2886586f3032611fe",
+  "unchanged_loops_AST_sha256": {
+    "builds": "05b32c77b12d2b3c7692b89525c3a15f6c67782f65130a6ee173c0ed20ba5e12",
+    "stages": "8147fbd83afc4d00978a67c8d97cfa4bc60dedc93ba644f7ba174932475e4e68"
+  },
+  "changes": "Only archive/member IO, prior excluded-ELF receipt lookup, and explicit output scope labels; all numerical formulas, actual-profile and stage/raw-statistic loops are unchanged.",
+  "excluded_ELF_bodies_rehashed_offline": 0
+}

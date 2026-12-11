@@ -1,0 +1,162 @@
+{
+  "a": {
+    "changed_paths": [
+      "crates/nazo-state-server/tests/search_list_admission.rs",
+      "docs/convergence/pr158-session-a-20261211/README.md",
+      "docs/convergence/pr158-session-a-20261211/ci-5e8c3203.json",
+      "docs/convergence/pr158-session-a-20261211/recovery-1511.json",
+      "docs/convergence/source-manifest.json"
+    ],
+    "changed_search_list_test": "@@ -65,11 +65,12 @@ fn seed(store: &impl NativeBackend) {\n fn final_state(store: &impl NativeBackend) {\n     let native = Keyspace::select(store, 0);\n     for (key, tail) in LISTS.into_iter().zip(TAILS) {\n-        assert_eq!(\n-            native.lrange(key, 0, -1).unwrap(),\n-            vec![b\"seed\".to_vec(), tail.to_vec()],\n-            \"{key:?}\"\n-        );\n+        let expected = if key == LISTS[2] && !cfg!(feature = \"lua\") {\n+            vec![b\"seed\".to_vec()]\n+        } else {\n+            vec![b\"seed\".to_vec(), tail.to_vec()]\n+        };\n+        assert_eq!(native.lrange(key, 0, -1).unwrap(), expected, \"{key:?}\");\n         let (_, deadline, no_evict) = row(store, key);\n         assert!(deadline.is_some_and(|at| at > Instant::now()));\n         assert!(no_evict);\n@@ -162,12 +163,19 @@ fn exercise(runtime: &EmbeddedCommands<'_>, store: &impl NativeBackend, version:\n     assert_eq!(row(store, b\"document\"), protected);\n \n     let script = b\"local n=redis.call('RPUSH',KEYS[1],'discarded'); local h=redis.call('LPUSH',KEYS[1],'lua-head'); local v=redis.call('LPOP',KEYS[1]); redis.call('LTRIM',KEYS[1],0,0); redis.call('RPUSHX',KEYS[1],'lua-final'); local wrong=redis.pcall('LPUSH',KEYS[2],'forbidden'); local denied=redis.pcall('HSET',KEYS[2],'field','forbidden'); local protected=string.find(denied.err,'search capability required',1,true) and 'protected' or 'unprotected'; return {n,h,v,redis.call('LRANGE',KEYS[1],0,-1),string.sub(wrong.err,1,9),protected}\";\n-    assert_eq!(\n-        client\n-            .command(&[b\"EVAL\", script, b\"2\", LISTS[2], b\"document\"])\n-            .unwrap(),\n-        b\"*6\\r\\n:2\\r\\n:3\\r\\n$8\\r\\nlua-head\\r\\n*2\\r\\n$4\\r\\nseed\\r\\n$9\\r\\nlua-final\\r\\n$9\\r\\nWRONGTYPE\\r\\n$9\\r\\nprotected\\r\\n\"\n-    );\n+    let lua_before = row(store, LISTS[2]);\n+    let reply = client\n+        .command(&[b\"EVAL\", script, b\"2\", LISTS[2], b\"document\"])\n+        .unwrap();\n+    if cfg!(feature = \"lua\") {\n+        assert_eq!(\n+            reply,\n+            b\"*6\\r\\n:2\\r\\n:3\\r\\n$8\\r\\nlua-head\\r\\n*2\\r\\n$4\\r\\nseed\\r\\n$9\\r\\nlua-final\\r\\n$9\\r\\nWRONGTYPE\\r\\n$9\\r\\nprotected\\r\\n\"\n+        );\n+    } else {\n+        assert_eq!(reply, b\"-ERR unknown command 'EVAL'\\r\\n\");\n+        assert_eq!(row(store, LISTS[2]), lua_before);\n+    }\n     assert_eq!(client.command(&[b\"PING\"]).unwrap(), b\"+PONG\\r\\n\");\n     assert_eq!(row(store, b\"document\"), protected);\n     for (key, expected) in LISTS.into_iter().zip(metadata) {",
+    "jobs_at_snapshot": [
+      {
+        "conclusion": "success",
+        "id": 150086239070,
+        "name": "correctness",
+        "status": "completed"
+      },
+      {
+        "conclusion": null,
+        "id": 150086239637,
+        "name": "Capability without-json",
+        "status": "in_progress"
+      },
+      {
+        "conclusion": "success",
+        "id": 150086239744,
+        "name": "Replication feature union and strict API absence",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "id": 150086239984,
+        "name": "Capability default",
+        "status": "completed"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240079,
+        "name": "Capability without-json-and-search",
+        "status": "queued"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240169,
+        "name": "Capability without-timeseries",
+        "status": "queued"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240253,
+        "name": "release-correctness",
+        "status": "in_progress"
+      },
+      {
+        "conclusion": "failure",
+        "id": 150086240274,
+        "name": "Capability minimal",
+        "status": "completed"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240288,
+        "name": "Capability core-search-union",
+        "status": "queued"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240320,
+        "name": "Capability without-cluster",
+        "status": "queued"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240405,
+        "name": "Capability without-replication",
+        "status": "in_progress"
+      },
+      {
+        "conclusion": "success",
+        "id": 150086240408,
+        "name": "Capability without-lua",
+        "status": "completed"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240439,
+        "name": "Capability without-vector",
+        "status": "queued"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240449,
+        "name": "Capability without-sentinel",
+        "status": "queued"
+      },
+      {
+        "conclusion": "success",
+        "id": 150086240500,
+        "name": "Capability without-search",
+        "status": "completed"
+      },
+      {
+        "conclusion": null,
+        "id": 150086240595,
+        "name": "Capability without-probabilistic",
+        "status": "queued"
+      },
+      {
+        "conclusion": "skipped",
+        "id": 150086242319,
+        "name": "native-service",
+        "status": "completed"
+      },
+      {
+        "conclusion": "skipped",
+        "id": 150086242401,
+        "name": "optimized-correctness",
+        "status": "completed"
+      }
+    ],
+    "run": 48814454153,
+    "sha": "fcc83e90960a2a588eda794d59a133e05526d23f",
+    "tree": "c3f4d808533006dbb8fbf41a3e51b1b28c919fb4",
+    "url": "https://github.com/nazozero/nazo-state/commit/fcc83e90960a2a588eda794d59a133e05526d23f"
+  },
+  "disposition": {
+    "inplace8aa": "HOLD as universal replacement; singleton throughput/CPU/P99 adverse in4/4 pairs, primary PSS ratios rise19/22.",
+    "native_vector6b5c": "Inherited AA failure / AB0 remains; no native Vector performance conclusion.",
+    "scalar5699": "Independent A integration/combined-default-profile validation candidate, with adverse controls retained; not global Pareto acceptance."
+  },
+  "e_studies": {
+    "all_declared_jobs_completed": true,
+    "inplace": 48802012398,
+    "inplace_overall_conclusion": "failure because the separate cluster AA gate rejected",
+    "inplace_single_node_conclusion": "success",
+    "inplace_single_node_job": 150044787176,
+    "ordinary": 48793310835,
+    "scalar": 48795292195
+  },
+  "main": {
+    "sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "url": "https://github.com/nazozero/nazo-state/tree/6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+  },
+  "minimal_failure": {
+    "actual_prefix": "-ERR unknown command 'EVAL', with args beginning with: '",
+    "expected": "-ERR unknown command 'EVAL'\\r\\n",
+    "job": 150086240274,
+    "line": 176,
+    "not_candidate_performance_evidence": true,
+    "path": "crates/nazo-state-server/tests/search_list_admission.rs",
+    "two_named_tests_failed_before_unchanged_row_assertion": true
+  },
+  "observed_at_utc": "2026-12-11 15:37:32 UTC",
+  "pr": {
+    "draft": true,
+    "head": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+    "merged": false,
+    "number": 158,
+    "state": "open",
+    "url": "https://github.com/nazozero/nazo-state/pull/158"
+  }
+}

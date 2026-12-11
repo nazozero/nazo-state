@@ -1,0 +1,20 @@
+{
+  "files": [
+    {
+      "bytes": 2942,
+      "path": "README.md",
+      "sha256": "45bf39070c7835ee02f3c987bb5dcc33a7b1cb11978367350fb3e13cbd5e7e8b"
+    },
+    {
+      "bytes": 14245,
+      "path": "inherited-e-uncommitted.patch",
+      "sha256": "19e1b2bfbee6461e520146af67193b26e983ec5448f6bb3b2b0f0c4bbb3b6d08"
+    },
+    {
+      "bytes": 2219,
+      "path": "inherited-recovery-proof.json",
+      "sha256": "90c2a500783a9d090e06dc498632061b56201cf8b9b439fbcd8ee78fa7ffc8ec"
+    }
+  ],
+  "schema": "session-e-runtime-recovery-v1"
+}

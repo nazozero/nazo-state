@@ -1,0 +1,51 @@
+{
+  "base_commit": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "diff_options": [
+    "--binary",
+    "--abbrev=8"
+  ],
+  "exact_reconstruction": true,
+  "initial_reconstruction_note": "The fresh shallow repository defaulted to7-character object abbreviations; the old repository used8. Three index lines were6bytes shorter; explicit8 reproduces the entire original patch byte for byte. Product file bytes were already unchanged.",
+  "original_saved_diff_bytes": 14245,
+  "original_saved_diff_sha256": "19e1b2bfbee6461e520146af67193b26e983ec5448f6bb3b2b0f0c4bbb3b6d08",
+  "recovered_diff_bytes": 14245,
+  "recovered_diff_sha256": "19e1b2bfbee6461e520146af67193b26e983ec5448f6bb3b2b0f0c4bbb3b6d08",
+  "restored_untracked_selection_tests": [
+    {
+      "bytes": 12732,
+      "path": "src/native/json/selection_tests.rs",
+      "restored_from_commit": "7f65b24ea6a9fffc1456b3972470570995577a36",
+      "sha256": "1c690489c80cc56d71f657e3c1a2f93f76a175c6fcfd73e16ad13ad1ba1d84c9"
+    },
+    {
+      "bytes": 19539,
+      "path": "src/native/search/vector_selection_tests.rs",
+      "restored_from_commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+      "sha256": "2bcedaad84bb3b33c3aa129be5845a04b72b3c3d678d1b23d5032860d95cb0e1"
+    }
+  ],
+  "sources": [
+    {
+      "bytes": 54147,
+      "git_blob": "56c252cad9c6848a0b5180ba2bf2ea6ca9257b62",
+      "path": "src/native/json.rs",
+      "restored_from_commit": "7f65b24ea6a9fffc1456b3972470570995577a36",
+      "sha256": "e2306b29a2c2bf21557dc64932a020d66d82a9b5fe433e8e04a3f0595082d320"
+    },
+    {
+      "bytes": 93058,
+      "git_blob": "608d76cced803b497b09db3bc242cb4d2f859802",
+      "path": "src/native/search.rs",
+      "restored_from_commit": "1395340ae7d4c9235f27a489a42c68c9feec4766",
+      "sha256": "8a1793982a05421ee59b6a12170fe2ff91f8885eeb2dbf2815f39bc5f8ed1447"
+    },
+    {
+      "bytes": 27204,
+      "git_blob": "8b97abd9b6c2cfed3ef13f117e96548c947ac2de",
+      "path": "src/native/vector.rs",
+      "restored_from_commit": "6b5c298a979587d078bf95f0b7fe62221c20964a",
+      "sha256": "a34e47e9d715401302addae2a92cc45e59f0f01b270a651b6fd2a83fd8759723"
+    }
+  ],
+  "workspace": "/workspace/scratch/ac50cc343342/nazo-state-e-inherited-recovered"
+}

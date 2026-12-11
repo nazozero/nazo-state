@@ -1,0 +1,58 @@
+--- original-reviewers/verify_scalar_cluster_correctness.py
++++ verify_scalar_cluster_correctness.py
+@@ -7,6 +7,7 @@
+ import struct
+ import sys
+ import zipfile
++from verify_cluster_archive import REFS
+ 
+ 
+ def oracle(documents, spec):
+@@ -72,6 +73,7 @@
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('archive', type=Path)
+     parser.add_argument('--output', type=Path, required=True)
++    parser.add_argument('--artifact-id', type=int, required=True)
+     args = parser.parse_args()
+     names = ['local-prefix-tie-k1', 'global-tie-k3', 'large-k', 'filtered-keep',
+              'empty-filter', 'pagination', 'alternate-query', 'inclusive-range']
+@@ -81,8 +83,8 @@
+     with zipfile.ZipFile(args.archive) as archive:
+         load = lambda path: json.loads(archive.read(path))
+         declaration = load('declaration.json')
+-        assert declaration['refs']['baseline']['commit'] == '1395340ae7d4c9235f27a489a42c68c9feec4766'
+-        assert declaration['refs']['cosine']['commit'] == '5699fc94e7710cb2545d1ae94d2f4383583ff3f3'
++        assert all((declaration['refs'][role]['commit'], declaration['refs'][role]['tree']) == ref
++                   for role, ref in REFS.items())
+         cluster = load('correctness/cosine-three-primary/result.json')
+         assert cluster['passed'] and cluster['complete']
+         assert cluster['planned_observations'] == cluster['actual_observations'] == 64
+@@ -116,6 +118,19 @@
+                 assert sample['response'] == frame(expected['response'], protocol)
+                 request = [bytes.fromhex(value) for value in sample['request_hex']]
+                 assert request[0] == b'FT.SEARCH'
++                spec = sample['spec']
++                parameters = ['q', struct.pack('<16f', *spec['query'])]
++                if spec['k'] is None:
++                    expression = '@v:[VECTOR_RANGE $radius $q]=>{$YIELD_DISTANCE_AS:distance}'
++                    parameters += ['radius', repr(spec['radius'])]
++                else:
++                    condition = {'all': '*', 'keep': '@group:{keep}', 'missing': '@group:{missing}'}[spec['filter']]
++                    expression = f'({condition})=>[KNN {spec["k"]} @v $q AS distance]'
++                expected_request = ['FT.SEARCH', request[1], expression, 'SORTBY', 'distance', 'ASC',
++                                    'RETURN', 1, 'distance', 'PARAMS', len(parameters), *parameters,
++                                    'LIMIT', *spec['page'], 'DIALECT', 2, 'TIMEOUT', 0]
++                assert request == [value if isinstance(value, bytes) else str(value).encode()
++                                   for value in expected_request]
+                 query_index = request.index(b'q', request.index(b'PARAMS')) + 1
+                 assert list(struct.unpack('<16f', request[query_index])) == sample['spec']['query']
+                 matching = [row for row in trace if row['event'] == 'request'
+@@ -129,7 +144,7 @@
+                 observed.append(dict(role=role, protocol=protocol, source=sample['source'],
+                                      case=sample['case'], total=expected['response']['total'],
+                                      hits=len(expected['response']['hits'])))
+-    report = dict(passed=True, run=48795292195, job=150020518584, artifact=16532840121,
++    report = dict(passed=True, run=48802012398, job=150044787176, artifact=args.artifact_id,
+                   finite_correctness_only=True, actual_observations_recomputed=len(observed),
+                   fresh_cluster_lifetimes_verified=4, process_exits_verified=12,
+                   model='Independent integer disagreement, JSON point minima, local distance/sequence/key prefix then global distance/key order, range and pagination',
