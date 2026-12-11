@@ -1802,6 +1802,16 @@ pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
             return Ok(result);
         }
     }
+    borrowed_update_fallback(backend, key, &mut edit)
+}
+
+// Keep the callback's ownership and destruction scope in the caller.
+#[inline(never)]
+fn borrowed_update_fallback<'a, B: NativeBackend + ?Sized, R>(
+    backend: &B,
+    key: &[u8],
+    edit: &mut Option<impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R)>,
+) -> io::Result<R> {
     update(backend, key, Intent::All, |entry| {
         let (change, result) = edit.take().unwrap()(entry);
         (owned(change), result)
