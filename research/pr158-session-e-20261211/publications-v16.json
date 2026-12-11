@@ -1,0 +1,11 @@
+[
+  {
+    "local_commit": "fb5e64f07e067e5947e100c1ef4c97f75f25ca50",
+    "remote_commit": "07a1ad5e3d4621da5670b8f2b277a92c38d5a213",
+    "tree": "9acd9c4747911488a8b84e4f287dd3430408929c",
+    "parent": "5ca3ab2aed90459c488252306fc534bb2f900507",
+    "branch": "research/pr158-session-e-expired-scope-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]

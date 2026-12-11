@@ -340,3 +340,22 @@ No result is inherited from compilation or predicted from the source.
 Tree/ref identities are recorded in publications-v11 and publications-v12.
 This prerequisite enables a real comparison and is not evidence that it has
 already executed. The first run remains preserved as a build failure.
+
+
+## Common oracle ownership correction after the second build attempt
+
+Run48771201773 at research81ff compiled full/reduced product libraries and
+the original three common oracle sources in all three roles, then failed
+while linking the newly added expiry oracle. No shared runtime admission
+or persistent handoff phase was reached. Product5ca's independent CI
+identified E0277 in that new public fixture: `encode_string` returns Cow,
+while the existing TransactionEdit conversion requires owned Vec bytes.
+
+The next workflow uses the identical corrected public fixture in all roles:
+SHA256 `da2c24d68650bbf5025c29e3276cd876aec8b93d00d9d760a1f23a6aafb1e5d0`. The only code correction is `.into_owned()` on
+the replacement fixture; expected semantics and all assertions are unchanged.
+Parent40b and raw_fix a98 remain fixed. scope_fix becomes `07a1ad5e3d4621da5670b8f2b277a92c38d5a213`,
+a test-only child of5ca with identical production files. Its exact tree/ref
+receipt is publications-v16. The original three oracle sources and complete
+handoff driver remain byte-identical to11d. The first two build failures
+remain preserved; they are not product runtime counterexamples.

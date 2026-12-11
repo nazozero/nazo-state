@@ -17,9 +17,9 @@
     "scope": "pending direct versus dynamic expiry admission consistency, including live/deleted controls; no runtime result at freeze"
   },
   "search_catalog_expiry.rs": {
-    "sha256": "15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53",
-    "bytes": 20138,
-    "source_commit": "5ca3ab2aed90459c488252306fc534bb2f900507",
+    "sha256": "da2c24d68650bbf5025c29e3276cd876aec8b93d00d9d760a1f23a6aafb1e5d0",
+    "bytes": 20151,
+    "source_commit": "07a1ad5e3d4621da5670b8f2b277a92c38d5a213",
     "scope": "10 public tests of retained expired catalog ownership; exact same source in all three product roles and both reduced/union closures; no runtime result at freeze"
   }
 }

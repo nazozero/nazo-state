@@ -27,7 +27,7 @@
     },
     ".github/workflows/session-e-handoff.yml": {
       "bytes": 3845,
-      "sha256": "0cdf71a80792fb268edab8111d0a053609aaa013b08d2342f1e8b91623ba80d8"
+      "sha256": "b1c7aa9e4e11e2066af2888663f80955833c83362703d90fa180c306d9ad046a"
     },
     ".github/workflows/session-e-study.yml": {
       "bytes": 2580,
@@ -7122,8 +7122,8 @@
       "sha256": "6742eb6f90f9dcfc363cb0474731bb07702336acfd93975a843c9f03ce035d05"
     },
     "research/pr158-session-e-20261211/README-handoff.md": {
-      "bytes": 18624,
-      "sha256": "63440e9c3a3e4938e374dc4b92ab48c161b2c48f7f68675a0cd74060f1abc539"
+      "bytes": 19800,
+      "sha256": "b8d78d2aca4a04431eb37500345ae5068ed39f753c21a05a62beb2c65949321c"
     },
     "research/pr158-session-e-20261211/README.md": {
       "bytes": 9463,
@@ -7146,8 +7146,8 @@
       "sha256": "951de3ee858f439476fb4c25531e7c2b46e63fe6e3e439965c38cd14c1d4a869"
     },
     "research/pr158-session-e-20261211/common-admission/search_catalog_expiry.rs": {
-      "bytes": 20138,
-      "sha256": "15696854ce1ea53281832753427173c0221af0e6a966884744a2ac4e70dabb53"
+      "bytes": 20151,
+      "sha256": "da2c24d68650bbf5025c29e3276cd876aec8b93d00d9d760a1f23a6aafb1e5d0"
     },
     "research/pr158-session-e-20261211/common-admission/search_catalog_raw.rs": {
       "bytes": 18057,
@@ -7159,7 +7159,7 @@
     },
     "research/pr158-session-e-20261211/common-admission/source-identity.json": {
       "bytes": 1280,
-      "sha256": "bf9b9cfcc1d6218db5e7a42de97dd57fca00979b272f0ad6fc01829cb8d184cc"
+      "sha256": "add7978bfd35af79b9e5fe30d15459ad04bb1d8c116fced2d9adcac2e77084d5"
     },
     "research/pr158-session-e-20261211/core_tests.py": {
       "bytes": 4892,
@@ -7296,6 +7296,10 @@
     "research/pr158-session-e-20261211/publications-v12.json": {
       "bytes": 380,
       "sha256": "616044892167826dbe378a39be3cbab427bc93c0d3b989d94766688632862379"
+    },
+    "research/pr158-session-e-20261211/publications-v16.json": {
+      "bytes": 380,
+      "sha256": "7415aadaade7153845fc84547ccb82b22331b32882e78bce76270011e58b4c27"
     },
     "research/pr158-session-e-20261211/publications-v2.json": {
       "bytes": 1442,

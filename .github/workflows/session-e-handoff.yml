@@ -29,7 +29,7 @@ jobs:
           - role: raw_fix
             ref: 'a98c02bc17a13e91c0667c4d1d1b6aa564b7cc6a'
           - role: scope_fix
-            ref: '5ca3ab2aed90459c488252306fc534bb2f900507'
+            ref: '07a1ad5e3d4621da5670b8f2b277a92c38d5a213'
     env:
       RUSTUP_TOOLCHAIN: '1.100.0'
       CARGO_BUILD_JOBS: '2'

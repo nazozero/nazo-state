@@ -311,7 +311,7 @@ fn native_scope_contract(store: &impl ScopeStore, retained: bool) {
                 (
                     physical(key),
                     Change::Put {
-                        value: nazo_state::native::encode_string(b"replacement"),
+                        value: nazo_state::native::encode_string(b"replacement").into_owned(),
                         expires_at: None,
                     }
                     .into(),
