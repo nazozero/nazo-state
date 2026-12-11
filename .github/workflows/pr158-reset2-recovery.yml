@@ -1,0 +1,50 @@
+{
+  "name": "PR158 exact source recovery",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-environment-recovery-20261211-r3"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 35,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 0,
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "name": "Build exact source and dependency recovery artifact",
+          "run": "python3 tools/research/pr158_reset2/recovery.py"
+        },
+        {
+          "name": "Retain recovery artifact",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-reset2-recovery-${{ github.run_id }}",
+            "path": "../pr158-reset2-recovery.tar.gz\n../pr158-reset2-recovery-archive.json\n../reset2-recovery/recovery.json\n../reset2-recovery/vendor.log",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
