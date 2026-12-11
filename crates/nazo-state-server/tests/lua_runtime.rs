@@ -147,3 +147,97 @@ fn lua_collection_at_its_quota_preserves_weak_tables_and_suspended_upvalues() {
     lua.gc_collect();
     assert!(heap.memory_used() <= ceiling);
 }
+
+#[test]
+fn lua_command_arguments_preserve_binary_aliases_numbers_and_atomic_errors() {
+    let store = ByteStore::new(4);
+    let service = EmbeddedCommands::memory(&store);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut connection = service.connect(version);
+        for size in [0, 1, 31, 4096, 65537] {
+            let value: Vec<_> = (0..size).map(|n| (n % 256) as u8).collect();
+            assert_eq!(
+                connection
+                    .command(&[
+                        b"EVAL",
+                        b"local value=ARGV[1];collectgarbage();redis.call('MSET',KEYS[1],value,KEYS[2],value,KEYS[3],value);return #value",
+                        b"3", b"argument-a", b"argument-b", b"argument-c", &value,
+                    ])
+                    .unwrap(),
+                format!(":{size}\r\n").as_bytes()
+            );
+            let mut expected = format!("${size}\r\n").into_bytes();
+            expected.extend_from_slice(&value);
+            expected.extend_from_slice(b"\r\n");
+            for key in [b"argument-a", b"argument-b", b"argument-c"] {
+                assert_eq!(connection.command(&[b"GET", key]).unwrap(), expected);
+            }
+        }
+        assert_eq!(
+            connection.command(&[
+                b"EVAL",
+                b"for _,n in ipairs({-0.0,0.0,1.25,-17,1/0,-1/0,0/0,9007199254740992}) do local expected=tostring(n);redis.call('SET',KEYS[1],n);assert(redis.call('GET',KEYS[1])==expected) end;return 8",
+                b"1", b"numeric-argument",
+            ]).unwrap(),
+            b":8\r\n"
+        );
+        assert_eq!(
+            connection
+                .command(&[b"SET", b"argument-keep", b"before"])
+                .unwrap(),
+            b"+OK\r\n"
+        );
+        let reply = connection.command(&[
+            b"EVAL",
+            b"local reply=redis.pcall('MSET',KEYS[1],'after',KEYS[2],{});assert(reply.err);collectgarbage();return redis.call('GET',KEYS[1])",
+            b"2", b"argument-keep", b"argument-invalid",
+        ]).unwrap();
+        assert_eq!(reply, b"$6\r\nbefore\r\n");
+        assert_eq!(
+            connection
+                .command(&[b"EXISTS", b"argument-invalid"])
+                .unwrap(),
+            b":0\r\n"
+        );
+    }
+}
+
+#[test]
+fn lua_command_arguments_cannot_escape_the_existing_memory_budget() {
+    let store = ByteStore::new(4);
+    let service = EmbeddedCommands::memory(&store);
+    let mut connection = service.connect(RespVersion::Resp2);
+    assert_eq!(
+        connection
+            .command(&[b"SET", b"quota-keep", b"before"])
+            .unwrap(),
+        b"+OK\r\n"
+    );
+    // Aliasing one Lua string does not duplicate its GC allocation, but the
+    // command's two owned value spans still have to fit the same 64 MiB budget.
+    let reply = connection.command(&[
+        b"EVAL",
+        b"local value=string.rep('x',24*1024*1024);return redis.call('MSET',KEYS[1],value,KEYS[2],value)",
+        b"2", b"quota-keep", b"quota-new",
+    ]).unwrap();
+    assert!(reply.starts_with(b"-ERR "), "{reply:?}");
+    assert!(
+        String::from_utf8_lossy(&reply)
+            .to_ascii_lowercase()
+            .contains("memory")
+    );
+    assert_eq!(
+        connection.command(&[b"GET", b"quota-keep"]).unwrap(),
+        b"$6\r\nbefore\r\n"
+    );
+    assert_eq!(
+        connection.command(&[b"EXISTS", b"quota-new"]).unwrap(),
+        b":0\r\n"
+    );
+    assert_eq!(
+        connection
+            .command(&[b"EVAL", b"return redis.call('PING')", b"0"])
+            .unwrap(),
+        b"+PONG\r\n"
+    );
+}
