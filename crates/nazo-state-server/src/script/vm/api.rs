@@ -18,13 +18,11 @@ pub(super) fn arguments(lua: &Lua, args: MultiValue) -> Result<CommandBytes> {
     let (mut data, mut spans) = (BudgetBuffer::new(), BudgetBuffer::new());
     for arg in args {
         let start = data.len();
-        let bytes = match arg {
-            Value::String(value) => value.as_budget_bytes()?,
+        let value = match arg {
+            Value::String(value) => value,
             value @ (Value::Integer(_) | Value::Number(_)) => {
                 let tostring: LuaFunction = lua.globals().get("tostring")?;
-                tostring
-                    .call::<_, super::LuaString>(value)?
-                    .as_budget_bytes()?
+                tostring.call::<_, super::LuaString>(value)?
             }
             _ => {
                 return Err(lua_error(
@@ -32,10 +30,13 @@ pub(super) fn arguments(lua: &Lua, args: MultiValue) -> Result<CommandBytes> {
                 ));
             }
         };
-        if start.saturating_add(bytes.len()) > crate::resp::MAX_FRAME {
-            return Err(lua_error("ERR script command too large"));
-        }
-        data.extend_from_slice(&bytes);
+        value.with_bytes(|bytes| {
+            if start.saturating_add(bytes.len()) > crate::resp::MAX_FRAME {
+                return Err(lua_error("ERR script command too large"));
+            }
+            data.extend_from_slice(bytes);
+            Ok(())
+        })?;
         spans.push((start, data.len()));
     }
     Ok((data, spans))

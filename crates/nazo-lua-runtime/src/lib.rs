@@ -2667,9 +2667,16 @@ impl LuaString {
     /// Copy string bytes into a buffer charged before allocation, keeping the
     /// charge alive while native code owns the copied input.
     pub fn as_budget_bytes(&self) -> Result<BudgetBuffer<u8>> {
+        self.with_bytes(|bytes| Ok(BudgetBuffer::from_slice(bytes)))
+    }
+
+    /// Inspect immutable bytes while this handle keeps their GC object rooted.
+    /// The slice cannot escape the callback. The string's heap stays active
+    /// around the callback; nested Lua entries restore it when they return.
+    pub fn with_bytes<R>(&self, read: impl FnOnce(&[u8]) -> Result<R>) -> Result<R> {
         self.root.lua.allocation_boundary(|| {
             let string = self.raw_string()?;
-            Ok(BudgetBuffer::from_slice(string.as_bytes()))
+            read(string.as_bytes())
         })
     }
 
@@ -5181,6 +5188,9 @@ impl Lua {
 mod bounded_dump;
 #[cfg(test)]
 mod bounded_dump_tests;
+
+#[cfg(test)]
+mod string_view_tests;
 
 #[cfg(test)]
 mod tests {

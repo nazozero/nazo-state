@@ -282,12 +282,16 @@
       "sha256": "d48e1b098b180f006dd53ab2da93a2f167898122dac0d39f5dc028926139e9e6"
     },
     "crates/nazo-lua-runtime/src/lib.rs": {
-      "bytes": 279317,
-      "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+      "bytes": 279726,
+      "sha256": "4a07d457977273ed9d7b6ae811aa64126caa622178c56b26e2f431feceec82d4"
     },
     "crates/nazo-lua-runtime/src/serde_impl.rs": {
       "bytes": 35212,
       "sha256": "3a245eab2842541d93f11c15d9ffcccc2f768cd6945f2af7cba962412d435c39"
+    },
+    "crates/nazo-lua-runtime/src/string_view_tests.rs": {
+      "bytes": 3252,
+      "sha256": "68fe9c8652e6db93e1db3b73509364be318901cb9e33f6c020e18b2b8be017e7"
     },
     "crates/nazo-lua-runtime/upstream.patch": {
       "bytes": 37906,
@@ -1166,8 +1170,8 @@
       "sha256": "8a6a3945a46d9c10052fc133347cd6b7c98b0ab7f55758bae5acb884983a2d94"
     },
     "crates/nazo-state-server/src/script/vm/api.rs": {
-      "bytes": 5095,
-      "sha256": "b3a0e55cda5759bd192059092b968386aae15c2bce4f92b257eb1525181cb5bc"
+      "bytes": 5097,
+      "sha256": "c40e818ea39ffda3df80156cc7b52566e1af72c64621f9e08fe5ff0d34480e85"
     },
     "crates/nazo-state-server/src/script/vm/busy_tests.rs": {
       "bytes": 4462,
@@ -7120,6 +7124,10 @@
     "research/pr158-performance/recovery-20261211/validation/overwrite-tests/test-fixed-clock.log": {
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
+    },
+    "research/pr158-session-d-borrowed/README.md": {
+      "bytes": 5094,
+      "sha256": "de9df76d27b84214d58427dd6330f2003275c33f308d5f7a04846f6194be7a29"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
