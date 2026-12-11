@@ -5498,8 +5498,13 @@ mod tests {
     fn runtime_with_hooks_versioned_roster_diverges() {
         let mut v52 = LuaRuntime::with_hooks_versioned(HostHooks::default(), LuaVersion::V52)
             .expect("5.2 runtime");
-        v52.exec(b"assert(bit32 ~= nil)", b"=roster-test")
-            .expect("bit32 is present on the 5.2 backend");
+        let roster = if cfg!(feature = "bit32") {
+            b"assert(bit32 ~= nil)"
+        } else {
+            b"assert(bit32 == nil)"
+        };
+        v52.exec(roster, b"=roster-test")
+            .expect("the 5.2 roster follows the compiled bit32 capability");
 
         let mut v54 = LuaRuntime::with_hooks_versioned(HostHooks::default(), LuaVersion::V54)
             .expect("5.4 runtime");
