@@ -1,4 +1,4 @@
-use omnilua::{Function, Lua, LuaError, LuaString, LuaVersion};
+use omnilua::{FromLua, Function, Lua, LuaError, LuaString, LuaVersion, Value, Variadic};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -20,8 +20,6 @@ local function nested()
 end
 return nested
 "#;
-
-type Returned = (LuaString, LuaString, LuaString, LuaString, f64, i64);
 
 #[derive(Clone, Copy, Debug)]
 enum Ending {
@@ -83,9 +81,17 @@ fn stream(lua: &Lua, chunks: Vec<Vec<u8>>, ending: Ending) -> Streamed {
     }
 }
 
-fn check_function(function: Function, expected_probe: i64) {
+fn check_function(lua: &Lua, function: Function, expected_probe: i64) {
     let nested: Function = function.call(()).unwrap();
-    let (empty, short, binary, long, reciprocal, probe): Returned = nested.call(()).unwrap();
+    let returned: Variadic<Value> = nested.call(()).unwrap();
+    let [empty, short, binary, long, reciprocal, probe]: [Value; 6] =
+        returned.into_vec().try_into().unwrap();
+    let empty = LuaString::from_lua(empty, lua).unwrap();
+    let short = LuaString::from_lua(short, lua).unwrap();
+    let binary = LuaString::from_lua(binary, lua).unwrap();
+    let long = LuaString::from_lua(long, lua).unwrap();
+    let reciprocal = f64::from_lua(reciprocal, lua).unwrap();
+    let probe = i64::from_lua(probe, lua).unwrap();
     assert!(empty.as_bytes().unwrap().is_empty());
     assert_eq!(short.as_bytes().unwrap().as_slice(), b"short-token");
     assert_eq!(binary.as_bytes().unwrap().as_slice(), BINARY);
@@ -129,7 +135,7 @@ fn complete_and_streamed_binary_strings_keep_values_and_reader_order() {
         lua.globals().raw_set("probe", 11).unwrap();
         let function = lua.load(&encoded).into_function().unwrap();
         lua.gc_collect();
-        check_function(function, 11);
+        check_function(&lua, function, 11);
 
         // The cuts are located from actual literal payload bytes, not by a
         // second implementation of the binary format or the ZIO cursor.
@@ -153,7 +159,7 @@ fn complete_and_streamed_binary_strings_keep_values_and_reader_order() {
             assert_eq!(step, i64::try_from(supplied - 1).unwrap());
             let function = loaded.function.expect("complete binary load");
             lua.gc_collect();
-            check_function(function, probe);
+            check_function(&lua, function, probe);
             // A poison reader call after the complete encoded program must
             // never occur just to check EOF or pre-flatten the whole input.
             lua.gc_collect();

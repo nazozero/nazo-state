@@ -1486,8 +1486,8 @@
       "sha256": "bfacf8207e5da9178a4750d49f6082fb78b031d7f6f69e6797cc2150693f60d7"
     },
     "crates/nazo-state-server/tests/support/undump_contract.rs": {
-      "bytes": 10647,
-      "sha256": "f8274faa1867cb10f76f2ca02a00fd4dd9ecdf9fcc32c4b8b581a3b6c2995e46"
+      "bytes": 11056,
+      "sha256": "d059893e3d41bb63000c7566105243e2dad90049edea867d66eb7c0d43ac0c2e"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 23035,
