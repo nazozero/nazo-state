@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-accounting-paired.yml": {
+      "bytes": 3985,
+      "sha256": "42eccd4dcef5b7d673ea7168898f70f58efbdadee8811e912cc8ef96c30d3b46"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -10700,6 +10704,14 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/accounting_gate.py": {
+      "bytes": 22500,
+      "sha256": "1a9036f730f16b85ef71d398989546d3e442965c89e01d5ff704bf85143cec4e"
+    },
+    "tools/research/accounting_pair.json": {
+      "bytes": 503,
+      "sha256": "ea2e896f3db4f43c7774906fb89c3fd55461182fbb40db4882dfe7ea5251d6a7"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

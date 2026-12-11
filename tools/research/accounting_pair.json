@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "repository": "nazozero/nazo-state",
+  "toolchain": "1.100.0",
+  "arms": {
+    "parent": "e2bdf516a56862c7798bd9b96a7ad15668a1517a",
+    "candidate": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93"
+  },
+  "source_trees": {
+    "parent": "18094a62d4f5104cdb11dd8d819a94f30450646c",
+    "candidate": "1b5364076a52758b036973e763cc3ff1b155d315"
+  },
+  "common_test_files": {
+    "src/byte_memory/table/memory_tests.rs": "80c5c9e029e78ede911e0120defb2ce3c3ff6d54a267d7847bc7e5e772a5e076"
+  }
+}
