@@ -1,0 +1,55 @@
+name: D completion count common public correctness
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-completion-count-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-completion-count-correctness-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  public-parent-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the exact eager base for source equality
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 1267f6822fb2c9bfd1eaec2fa6718b7966be413a
+      - name: Execute both exact public oracles on both immutable builds
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          parent_sha=$(git rev-parse "$CANDIDATE_SHA^")
+          python3 tools/redis_compat/completion_count_gate/run.py \
+            --parent "$parent_sha" \
+            --candidate "$CANDIDATE_SHA" \
+            --out "$RUNNER_TEMP/completion-count-correctness" \
+            --target "$RUNNER_TEMP/completion-count-target"
+      - name: Retain exact source, features, artifacts and every outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: completion-count-correctness
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/completion-count-correctness

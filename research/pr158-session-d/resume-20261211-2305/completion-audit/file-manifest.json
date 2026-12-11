@@ -1,0 +1,74 @@
+{
+  "PRELIMINARY.md": {
+    "bytes": 5298,
+    "sha256": "6de06479745ec2b388a37ac3e1ace168f7036f7bbbcdf96a0b80674acb448fa3"
+  },
+  "REPORT.md": {
+    "bytes": 6871,
+    "sha256": "bc69934b2221008a7dc067b50c9fa0b6e2375b076e61054dd323cac054f62e47"
+  },
+  "api-artifacts.json": {
+    "bytes": 623,
+    "sha256": "43f63c13c50be304296bcff7e2ea63d4cf26ad26b6eee20a3c72808c7290b888"
+  },
+  "api-metadata.json": {
+    "bytes": 2757,
+    "sha256": "fceff07e2a62df318b9f5ce919b0cf49a4ab524915ab15e1578de4bcaa8c5cd4"
+  },
+  "audit.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "audit.stdout": {
+    "bytes": 337,
+    "sha256": "b76a47cda48f6a8e6e7a20c03d4fbe90826ecca1407630dddb1cc9892053bd2b"
+  },
+  "audit.v1.stderr": {
+    "bytes": 1179,
+    "sha256": "5cc31060bc766d37e3f1b144c759e3e68def2d2d45750d5ec11a1f2c72fc037a"
+  },
+  "audit.v1.stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "audit.v2.stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "audit.v2.stdout": {
+    "bytes": 4091,
+    "sha256": "b43e7c7fe4698b4c91912ccfe9eb72c42bb0ee6268b7b5990ad9afa42e22b92d"
+  },
+  "audit_evidence.py": {
+    "bytes": 26689,
+    "sha256": "691f04df61270607e4e12702ab45164c1f14dd75f1c4c125983b306c3da8bfad"
+  },
+  "audit_evidence.v1.py": {
+    "bytes": 24221,
+    "sha256": "6f3db8628585e0437fd5e3c8dd9f8867ea05eeb0aa14d83408bcef4931650d2e"
+  },
+  "audit_evidence.v2.py": {
+    "bytes": 24459,
+    "sha256": "b4fcd4dfa9079de372b99ac42c8f1f7c5e246ee89347a30a7bf17c292b06b4be"
+  },
+  "production.diff": {
+    "bytes": 1237,
+    "sha256": "fa0036fd625d047daf89ef833601fc0254e5bcd28d8a9327a94f4d3f249f8802"
+  },
+  "receipt.json": {
+    "bytes": 29966,
+    "sha256": "092c179ad15adc1b073e8af836b36aa6c38174f439ad18cfc5311996e3b5f25c"
+  },
+  "receipt.v2.json": {
+    "bytes": 33694,
+    "sha256": "8fdd9aac07815a3e9ed5c6eb8d4e99e0ddd64bc63e5fa213560f9d32ceb2ec26"
+  },
+  "supplemental/candidate/d-completion-count-correctness.yml": {
+    "bytes": 1722,
+    "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d"
+  },
+  "supplemental/parent/d-completion-count-correctness.yml": {
+    "bytes": 1722,
+    "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d"
+  }
+}

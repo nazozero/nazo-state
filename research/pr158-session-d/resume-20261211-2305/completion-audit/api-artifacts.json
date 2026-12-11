@@ -1,0 +1,20 @@
+{
+  "retrieved_at": "2026-12-11T15:10:29.304Z",
+  "artifacts": [
+    {
+      "id": 16532138940,
+      "name": "completion-count-correctness",
+      "size_in_bytes": 5374803,
+      "digest": "sha256:e04d2756765fbec0947de72317a7561cc3abbc209adcf0af5ac69b99f25985e4",
+      "expired": false,
+      "created_at": "2026-12-11T14:50:56Z",
+      "workflow_run": {
+        "id": 48806086882,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-session-d-completion-count-20261211",
+        "head_sha": "d5d228eece661e71526b4154a62ac390d3458260"
+      }
+    }
+  ]
+}

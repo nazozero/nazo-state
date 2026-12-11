@@ -1,0 +1,1 @@
+{"checks": 7405, "errors": [], "scoped_evidence_verified": true, "missing_original_members": ["candidate/source/.github/workflows/d-completion-count-correctness.yml", "parent/source/.github/workflows/d-completion-count-correctness.yml"], "executed_tests": 4, "commands": 29, "actual_source_files_each": 484, "production_delta": [10, 1]}

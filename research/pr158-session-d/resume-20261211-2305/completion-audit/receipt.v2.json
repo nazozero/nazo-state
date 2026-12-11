@@ -1,0 +1,1086 @@
+{
+  "schema": "pr158.completion-evidence.new-environment-independent-audit.v1",
+  "audited_at_utc": "2026-12-11T15:12:06.582814+00:00",
+  "current_environment_recalculation": true,
+  "checks": 7383,
+  "checks_by_category": {
+    "archive": 8,
+    "api": 3,
+    "git": 4,
+    "eager_base": 462,
+    "inventory": 2142,
+    "source": 1943,
+    "git_source_blob": 968,
+    "manifest": 970,
+    "execution_identity": 6,
+    "profile": 672,
+    "cargo": 5,
+    "features": 16,
+    "compiler": 20,
+    "elf_binding": 12,
+    "generated": 9,
+    "test": 20,
+    "production_delta": 2,
+    "command": 87,
+    "ordering": 2,
+    "scope": 22,
+    "tool_provenance": 10
+  },
+  "errors": [
+    {
+      "category": "execution_identity",
+      "label": "parent raw checkout tree"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo unicode_ident"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo proc_macro2"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo quote"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo syn"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo syn"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo version_check"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo thiserror_impl"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo zerocopy_derive"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo serde_derive"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo autocfg"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo time_core"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo num_conv"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo time_macros"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo serde_core"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo zmij"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo serde_json_path_macros_internal"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo enum_iterator_derive"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo memchr"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo itoa"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo litrs"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo document_features"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo serde_json"
+    },
+    {
+      "category": "profile",
+      "label": "parent debuginfo rustversion"
+    },
+    {
+      "category": "features",
+      "label": "parent package present nazo-state"
+    },
+    {
+      "category": "features",
+      "label": "parent package present omnilua"
+    },
+    {
+      "category": "features",
+      "label": "parent package present lua-stdlib"
+    },
+    {
+      "category": "execution_identity",
+      "label": "candidate raw checkout tree"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo unicode_ident"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo proc_macro2"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo quote"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo syn"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo syn"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo version_check"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo thiserror_impl"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo zerocopy_derive"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo serde_derive"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo autocfg"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo num_conv"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo time_core"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo time_macros"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo zmij"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo serde_core"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo serde_json_path_macros_internal"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo enum_iterator_derive"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo itoa"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo litrs"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo memchr"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo serde_json"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo document_features"
+    },
+    {
+      "category": "profile",
+      "label": "candidate debuginfo rustversion"
+    },
+    {
+      "category": "features",
+      "label": "candidate package present nazo-state"
+    },
+    {
+      "category": "features",
+      "label": "candidate package present omnilua"
+    },
+    {
+      "category": "features",
+      "label": "candidate package present lua-stdlib"
+    },
+    {
+      "category": "cargo",
+      "label": "all normalized compiler signatures equal across arms"
+    }
+  ],
+  "scoped_evidence_verified": false,
+  "original_zip_inventory_complete": false,
+  "missing_original_members": [
+    "candidate/source/.github/workflows/d-completion-count-correctness.yml",
+    "parent/source/.github/workflows/d-completion-count-correctness.yml"
+  ],
+  "supplemental_git_evidence": [
+    {
+      "role": "parent",
+      "ref": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+      "source": "native git show frozen ref:path",
+      "path": "supplemental/parent/d-completion-count-correctness.yml",
+      "bytes": 1722,
+      "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d",
+      "was_in_original_zip": false
+    },
+    {
+      "role": "candidate",
+      "ref": "d5d228eece661e71526b4154a62ac390d3458260",
+      "source": "native git show frozen ref:path",
+      "path": "supplemental/candidate/d-completion-count-correctness.yml",
+      "bytes": 1722,
+      "sha256": "bbb6fdfe2f5b0efe94c0cad025393ad0c60d3a00717cf03593d82cdf5cb1ce4d",
+      "was_in_original_zip": false
+    }
+  ],
+  "archive": {
+    "path": "/workspace/scratch/62d50354bee5/evidence/completion-count-48806086882.zip",
+    "bytes": 5374803,
+    "sha256": "e04d2756765fbec0947de72317a7561cc3abbc209adcf0af5ac69b99f25985e4",
+    "members": 1072,
+    "indexed_members_verified": 1071,
+    "inventory_entries": 1073
+  },
+  "source": {
+    "parent": "e87a0011000a51d958f6ed5e1c817c24e2a9faba",
+    "candidate": "d5d228eece661e71526b4154a62ac390d3458260",
+    "base": "1267f6822fb2c9bfd1eaec2fa6718b7966be413a",
+    "trees": {
+      "parent": "cfcf69bb1b6d30200ec33f9b8e11e880e1bd67bf",
+      "candidate": "158a4ff5f953822dd5df6d0c9a37b31086a3e5fc"
+    },
+    "changed_files": [
+      "crates/nazo-state-server/src/reactor.rs",
+      "docs/convergence/source-manifest.json"
+    ],
+    "actual_source_rosters": {
+      "parent": {
+        "roster": 484,
+        "original_snapshot_present": 483,
+        "git_supplemental": 1
+      },
+      "candidate": {
+        "roster": 484,
+        "original_snapshot_present": 483,
+        "git_supplemental": 1
+      }
+    },
+    "production_additions": 10,
+    "production_deletions": 1,
+    "eager_base_product_paths_checked": 462,
+    "manifest_rows_each": 2430,
+    "historical_manifest_payloads_rehashed": false,
+    "manifest_scope": "All archived build source inputs rehashed to manifest and frozen Git blob IDs; unchanged historical evidence payloads outside archived inputs were not downloaded or rehashed."
+  },
+  "profile_and_runner_records": {
+    "parent": {
+      "cargo_artifacts": 167,
+      "server_features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "environment": {
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_PROFILE_DEV_CODEGEN_UNITS": "128",
+        "CARGO_PROFILE_DEV_DEBUG": "1",
+        "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+        "CARGO_PROFILE_DEV_LTO": "off",
+        "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+        "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+        "CARGO_PROFILE_TEST_CODEGEN_UNITS": "128",
+        "CARGO_PROFILE_TEST_DEBUG": "1",
+        "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+        "CARGO_PROFILE_TEST_LTO": "off",
+        "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+        "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+        "CARGO_TARGET_DIR": "/home/runner/work/_temp/completion-count-target/parent",
+        "CARGO_TERM_COLOR": "never",
+        "RUSTFLAGS": "-Dwarnings -Clto=off -Ccodegen-units=128",
+        "RUST_BACKTRACE": "1"
+      },
+      "server_binary_runner_record": {
+        "bytes": 570209736,
+        "path": "/home/runner/work/_temp/completion-count-target/parent/debug/nazo-state-server",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/parent/debug/nazo-state-server",
+        "sha256": "73c65ad7ede66987b7ec9ff6277a3b2353088c937551283d84f3419f440257fa"
+      }
+    },
+    "candidate": {
+      "cargo_artifacts": 167,
+      "server_features": [
+        "default",
+        "probabilistic",
+        "research-uring",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "environment": {
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_PROFILE_DEV_CODEGEN_UNITS": "128",
+        "CARGO_PROFILE_DEV_DEBUG": "1",
+        "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+        "CARGO_PROFILE_DEV_LTO": "off",
+        "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+        "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+        "CARGO_PROFILE_TEST_CODEGEN_UNITS": "128",
+        "CARGO_PROFILE_TEST_DEBUG": "1",
+        "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+        "CARGO_PROFILE_TEST_LTO": "off",
+        "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+        "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+        "CARGO_TARGET_DIR": "/home/runner/work/_temp/completion-count-target/candidate",
+        "CARGO_TERM_COLOR": "never",
+        "RUSTFLAGS": "-Dwarnings -Clto=off -Ccodegen-units=128",
+        "RUST_BACKTRACE": "1"
+      },
+      "server_binary_runner_record": {
+        "bytes": 570213840,
+        "path": "/home/runner/work/_temp/completion-count-target/candidate/debug/nazo-state-server",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/candidate/debug/nazo-state-server",
+        "sha256": "58ccaee0100d7d35caf486611ae6539846601f964368f45284248c0f9439f6d1"
+      }
+    }
+  },
+  "actual_compiler_commands_summary": {
+    "parent": [
+      {
+        "crate_name": "nazo_state_server",
+        "test": false,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "b74d00d8286f219f",
+          "extra-filename": "-329932c27715d85d"
+        },
+        "argv_sha256": "ba0f8550e7d1ef423034ca5e1a05f1e4828eee6a72cdb1e088331e670c6da2c5"
+      },
+      {
+        "crate_name": "nazo_state_server",
+        "test": false,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "837eb50eba1c21aa"
+        },
+        "argv_sha256": "1d5267d4073099428dbbabe30b74deab9e5576dc41db8c1df21e656014e85120"
+      },
+      {
+        "crate_name": "lua_runtime",
+        "test": true,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "ebc25261f5a53c4a",
+          "extra-filename": "-457cd4bd37d54797"
+        },
+        "argv_sha256": "7280df53b667b9b05489dc7b7cbc7708f5cca70c71e76373928cdb6f2810e896"
+      },
+      {
+        "crate_name": "tcp",
+        "test": true,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "0e4a32cf132f4131",
+          "extra-filename": "-190cd3c0d5ec4893"
+        },
+        "argv_sha256": "5c5da590b6ef9ff97179f80e5a08137f8a6b5b44b66aa3a3a2400cbf20b6f905"
+      }
+    ],
+    "candidate": [
+      {
+        "crate_name": "nazo_state_server",
+        "test": false,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "b74d00d8286f219f",
+          "extra-filename": "-329932c27715d85d"
+        },
+        "argv_sha256": "1c6686483a16b7e04d474fd2c3f35dacdf86d7b39a2cd7096b888bed85add8db"
+      },
+      {
+        "crate_name": "lua_runtime",
+        "test": true,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "ebc25261f5a53c4a",
+          "extra-filename": "-457cd4bd37d54797"
+        },
+        "argv_sha256": "ac0d2aebdfbfd37c478270350ee01f96d70b089bb6c6e4870a00a0c5ce55c008"
+      },
+      {
+        "crate_name": "tcp",
+        "test": true,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "0e4a32cf132f4131",
+          "extra-filename": "-190cd3c0d5ec4893"
+        },
+        "argv_sha256": "c971b8b1d009cd794bf0a6abe64fc3b83db31ca0213350ef3a4476766c588895"
+      },
+      {
+        "crate_name": "nazo_state_server",
+        "test": false,
+        "codegen": {
+          "lto": "off",
+          "embed-bitcode": "no",
+          "codegen-units": "128",
+          "debuginfo": "1",
+          "metadata": "837eb50eba1c21aa"
+        },
+        "argv_sha256": "921bd8c187856453499cb92be9e03af9512002357ab13f7e6fa2af01b6bf9aa1"
+      }
+    ]
+  },
+  "executions": [
+    {
+      "role": "parent",
+      "name": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+      "target": "tcp",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 63,
+      "stdout_seconds": 2.13,
+      "started": "2026-12-11T14:49:00.003267+00:00",
+      "finished": "2026-12-11T14:49:02.172512+00:00",
+      "test_elf_runner_record": {
+        "bytes": 411750568,
+        "path": "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "sha256": "84470a7e53474996c708a66f69fee2c736ab0f7a85749d581adbfc2b50e57d3b"
+      },
+      "server_elf_runner_record": {
+        "bytes": 570209736,
+        "path": "/home/runner/work/_temp/completion-count-target/parent/debug/nazo-state-server",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/parent/debug/nazo-state-server",
+        "sha256": "73c65ad7ede66987b7ec9ff6277a3b2353088c937551283d84f3419f440257fa"
+      }
+    },
+    {
+      "role": "parent",
+      "name": "completion_owner_change_keeps_public_embedded_storage_and_functions",
+      "target": "lua_runtime",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 4,
+      "stdout_seconds": 0.2,
+      "started": "2026-12-11T14:49:03.947937+00:00",
+      "finished": "2026-12-11T14:49:04.162556+00:00",
+      "test_elf_runner_record": {
+        "bytes": 520034720,
+        "path": "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "sha256": "3e8e53feb077e2a95cb4ab913101e08d4cd7240cd0005aa482f1f74ea2f8d9dc"
+      },
+      "server_elf_runner_record": {
+        "bytes": 570209736,
+        "path": "/home/runner/work/_temp/completion-count-target/parent/debug/nazo-state-server",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/parent/debug/nazo-state-server",
+        "sha256": "73c65ad7ede66987b7ec9ff6277a3b2353088c937551283d84f3419f440257fa"
+      }
+    },
+    {
+      "role": "candidate",
+      "name": "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+      "target": "tcp",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 63,
+      "stdout_seconds": 3.43,
+      "started": "2026-12-11T14:50:46.529605+00:00",
+      "finished": "2026-12-11T14:50:50.002366+00:00",
+      "test_elf_runner_record": {
+        "bytes": 411751928,
+        "path": "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "sha256": "ccfe90a4a4e7d708a66ce0174310442461c828082b6300a0d1239907fe73c3ff"
+      },
+      "server_elf_runner_record": {
+        "bytes": 570213840,
+        "path": "/home/runner/work/_temp/completion-count-target/candidate/debug/nazo-state-server",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/candidate/debug/nazo-state-server",
+        "sha256": "58ccaee0100d7d35caf486611ae6539846601f964368f45284248c0f9439f6d1"
+      }
+    },
+    {
+      "role": "candidate",
+      "name": "completion_owner_change_keeps_public_embedded_storage_and_functions",
+      "target": "lua_runtime",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 4,
+      "stdout_seconds": 0.18,
+      "started": "2026-12-11T14:50:51.759368+00:00",
+      "finished": "2026-12-11T14:50:51.973728+00:00",
+      "test_elf_runner_record": {
+        "bytes": 520035968,
+        "path": "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "sha256": "1c41204c3f0ba2113b032aae1b5469cbbbb805abf60e0efa3d1a757addbd781d"
+      },
+      "server_elf_runner_record": {
+        "bytes": 570213840,
+        "path": "/home/runner/work/_temp/completion-count-target/candidate/debug/nazo-state-server",
+        "resolved_path": "/home/runner/work/_temp/completion-count-target/candidate/debug/nazo-state-server",
+        "sha256": "58ccaee0100d7d35caf486611ae6539846601f964368f45284248c0f9439f6d1"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "path": "candidate/build/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/candidate/crates/nazo-state-server/Cargo.toml",
+        "-p",
+        "nazo-state-server",
+        "--all-features",
+        "--locked",
+        "--test",
+        "tcp",
+        "--test",
+        "lua_runtime",
+        "--no-run",
+        "--message-format=json-render-diagnostics",
+        "-vv"
+      ],
+      "started": "2026-12-11T14:49:07.431583+00:00",
+      "finished": "2026-12-11T14:50:43.784824+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/cargo/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "-Vv"
+      ],
+      "started": "2026-12-11T14:49:07.002099+00:00",
+      "finished": "2026-12-11T14:49:07.018410+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/identity/command.json",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "started": "2026-12-11T14:49:06.263085+00:00",
+      "finished": "2026-12-11T14:49:06.267154+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/list-1/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "--list",
+        "--format",
+        "terse"
+      ],
+      "started": "2026-12-11T14:50:46.490092+00:00",
+      "finished": "2026-12-11T14:50:46.493942+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/list-2/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "--list",
+        "--format",
+        "terse"
+      ],
+      "started": "2026-12-11T14:50:51.751018+00:00",
+      "finished": "2026-12-11T14:50:51.759017+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/metadata/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "metadata",
+        "--manifest-path",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/candidate/Cargo.toml",
+        "--format-version",
+        "1",
+        "--locked"
+      ],
+      "started": "2026-12-11T14:49:07.315861+00:00",
+      "finished": "2026-12-11T14:49:07.430458+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/normal-tree/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "tree",
+        "--manifest-path",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/candidate/crates/nazo-state-server/Cargo.toml",
+        "-p",
+        "nazo-state-server",
+        "--all-features",
+        "--locked",
+        "--edges",
+        "normal",
+        "--prefix",
+        "none",
+        "--format",
+        "{p}"
+      ],
+      "started": "2026-12-11T14:49:07.200943+00:00",
+      "finished": "2026-12-11T14:49:07.315265+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/rustc/command.json",
+      "argv": [
+        "rustc",
+        "+1.100.0",
+        "-vV"
+      ],
+      "started": "2026-12-11T14:49:06.873031+00:00",
+      "finished": "2026-12-11T14:49:06.889335+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/source-manifest/command.json",
+      "argv": [
+        "python3",
+        "tools/source_manifest.py",
+        "check"
+      ],
+      "started": "2026-12-11T14:49:06.512932+00:00",
+      "finished": "2026-12-11T14:49:06.828267+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/test-1/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "started": "2026-12-11T14:50:46.529605+00:00",
+      "finished": "2026-12-11T14:50:50.002366+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/test-2/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/candidate/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "completion_owner_change_keeps_public_embedded_storage_and_functions",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "started": "2026-12-11T14:50:51.759368+00:00",
+      "finished": "2026-12-11T14:50:51.973728+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate/tree/command.json",
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H %T %P",
+        "HEAD"
+      ],
+      "started": "2026-12-11T14:49:06.383986+00:00",
+      "finished": "2026-12-11T14:49:06.388079+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "candidate-checkout/command.json",
+      "argv": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/candidate",
+        "d5d228eece661e71526b4154a62ac390d3458260"
+      ],
+      "started": "2026-12-11T14:49:05.474874+00:00",
+      "finished": "2026-12-11T14:49:06.190912+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "controller-head/command.json",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "started": "2026-12-11T14:47:18.368079+00:00",
+      "finished": "2026-12-11T14:47:18.369836+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "controller-status/command.json",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain",
+        "--untracked-files=all"
+      ],
+      "started": "2026-12-11T14:47:18.370113+00:00",
+      "finished": "2026-12-11T14:47:19.286341+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/build/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/parent/crates/nazo-state-server/Cargo.toml",
+        "-p",
+        "nazo-state-server",
+        "--all-features",
+        "--locked",
+        "--test",
+        "tcp",
+        "--test",
+        "lua_runtime",
+        "--no-run",
+        "--message-format=json-render-diagnostics",
+        "-vv"
+      ],
+      "started": "2026-12-11T14:47:21.763855+00:00",
+      "finished": "2026-12-11T14:48:57.213115+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/cargo/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "-Vv"
+      ],
+      "started": "2026-12-11T14:47:20.388621+00:00",
+      "finished": "2026-12-11T14:47:20.404463+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/identity/command.json",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "started": "2026-12-11T14:47:20.044863+00:00",
+      "finished": "2026-12-11T14:47:20.048730+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/list-1/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "--list",
+        "--format",
+        "terse"
+      ],
+      "started": "2026-12-11T14:48:59.914789+00:00",
+      "finished": "2026-12-11T14:48:59.918714+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/list-2/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "--list",
+        "--format",
+        "terse"
+      ],
+      "started": "2026-12-11T14:49:03.943585+00:00",
+      "finished": "2026-12-11T14:49:03.947534+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/metadata/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "metadata",
+        "--manifest-path",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/parent/Cargo.toml",
+        "--format-version",
+        "1",
+        "--locked"
+      ],
+      "started": "2026-12-11T14:47:21.347352+00:00",
+      "finished": "2026-12-11T14:47:21.762485+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/normal-tree/command.json",
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "tree",
+        "--manifest-path",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/parent/crates/nazo-state-server/Cargo.toml",
+        "-p",
+        "nazo-state-server",
+        "--all-features",
+        "--locked",
+        "--edges",
+        "normal",
+        "--prefix",
+        "none",
+        "--format",
+        "{p}"
+      ],
+      "started": "2026-12-11T14:47:20.480412+00:00",
+      "finished": "2026-12-11T14:47:21.346837+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/rustc/command.json",
+      "argv": [
+        "rustc",
+        "+1.100.0",
+        "-vV"
+      ],
+      "started": "2026-12-11T14:47:20.372196+00:00",
+      "finished": "2026-12-11T14:47:20.388281+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/source-manifest/command.json",
+      "argv": [
+        "python3",
+        "tools/source_manifest.py",
+        "check"
+      ],
+      "started": "2026-12-11T14:47:20.057034+00:00",
+      "finished": "2026-12-11T14:47:20.371709+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/test-1/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/190cd3c0d5ec4893/out/tcp-190cd3c0d5ec4893",
+        "protocol::lua_completions::eager_completion_ownership_preserves_normal_tcp_replies_and_reopen",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "started": "2026-12-11T14:49:00.003267+00:00",
+      "finished": "2026-12-11T14:49:02.172512+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/test-2/command.json",
+      "argv": [
+        "/home/runner/work/_temp/completion-count-target/parent/debug/build/nazo-state-server/457cd4bd37d54797/out/lua_runtime-457cd4bd37d54797",
+        "completion_owner_change_keeps_public_embedded_storage_and_functions",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "started": "2026-12-11T14:49:03.947937+00:00",
+      "finished": "2026-12-11T14:49:04.162556+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent/tree/command.json",
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H %T %P",
+        "HEAD"
+      ],
+      "started": "2026-12-11T14:47:20.049001+00:00",
+      "finished": "2026-12-11T14:47:20.056796+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "parent-checkout/command.json",
+      "argv": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "/home/runner/work/_temp/completion-count-worktrees-2324/parent",
+        "e87a0011000a51d958f6ed5e1c817c24e2a9faba"
+      ],
+      "started": "2026-12-11T14:47:19.378633+00:00",
+      "finished": "2026-12-11T14:47:20.044261+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    },
+    {
+      "path": "source-proof/command.json",
+      "argv": [
+        "python3",
+        "tools/redis_compat/prove_completion_count.py",
+        "--out",
+        "/home/runner/work/_temp/completion-count-correctness/source-proof.json"
+      ],
+      "started": "2026-12-11T14:47:19.314333+00:00",
+      "finished": "2026-12-11T14:47:19.378287+00:00",
+      "exit_code": 0,
+      "timed_out": false
+    }
+  ],
+  "coverage": {
+    "tcp_initial_servers_per_arm": 6,
+    "tcp_normal_reopens_per_arm": 4,
+    "tcp_restored_function_invoked": true,
+    "embedded_normal_reopens_per_arm": 4,
+    "embedded_restored_function_invoked": false,
+    "protocols": [
+      2,
+      3
+    ],
+    "storage_modes": [
+      "Memory",
+      "Write",
+      "Sync"
+    ],
+    "pending_gt_one_observed": false,
+    "completion_batch_gt_one_observed": false,
+    "dispatch_rejection_worker_panic_registration_failure_observed": false,
+    "product_rollback_counterexample_executed": false,
+    "crash_or_power_loss_executed": false
+  },
+  "limitations": [
+    "Original archive lacks exactly two hidden workflow files; separate Git supplemental copies do not repair the original upload retroactively.",
+    "ELF bodies absent: runner records and raw compiler/executable binding are cross-checked, not locally rehashed.",
+    "Raw outputs give named test results, not per-server PIDs or RESP journals; detailed positive coverage derives from frozen reachable assertions plus executed passes.",
+    "No observed pending count or completion batch cardinality; overlapping sockets are not that observation.",
+    "No production-failure injection, performance, CPU/RSS/P99, ThinLTO, latest A integration, cross-platform or power-loss conclusion.",
+    "Old 12,983-check audit is inherited context only; this receipt reports its own fresh checks and narrower historical-manifest payload scope.",
+    "Only Python/Git/archive/API reads executed by this audit; no Rust/product/test/performance workload."
+  ]
+}
