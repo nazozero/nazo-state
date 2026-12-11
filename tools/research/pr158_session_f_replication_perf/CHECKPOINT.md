@@ -81,8 +81,37 @@ controller/observer work and is slightly wider than the driver's seconds.
 
 ## Next action and evidence locations
 
-Run the dedicated workflow once from this freeze. Preserve its first successful
-or failed execution before interpreting effects. Full raw evidence and four
+The first frozen harness was `9a055e56af697487f5048dc92e2cb66c64343154`, run
+[48815681613](https://github.com/nazozero/nazo-state/actions/runs/48815681613).
+At 2026-12-11 15:44:16 UTC it failed after the parent Cargo command returned zero:
+the artifact parser incorrectly treated Cargo `-vv` build-script stdout as JSON.
+The first such line was stdout line 3, `[proc-macro2 1.0.107]
+cargo:rustc-check-cfg=cfg(fuzzing)`. Candidate construction and measurement had
+not started: **AA=0, AB=0**. This is a harness compatibility failure, not a product
+compile failure or a performance result; the original failure remains intact.
+
+Artifact `16539997228` contains all 35 original files (140208 bytes), with ZIP
+SHA-256 `c87a4d82c71398f5944a143942603f544b80c457dcb55b1321b133b14bbb5e26`.
+The independent native preservation job `150095101783` succeeded and committed
+all 35 non-ELF files at `e1dd318381bdb57a1242662475e06a0bbda60183` on
+`research/pr158-session-f-replication-perf-evidence-20261211`, under
+`research/pr158-session-f/20261211/replication-perf/runs/48815681613-1/`.
+All committed raw blobs were rehashed against the downloaded originals before
+push. No frozen ELF had been copied before this parser failure.
+
+The follow-up parser accepts only explicit `[crate semantic-version] ` lines as
+the Cargo verbose build-script channel and records their exact text and line
+numbers in each arm receipt. Unknown non-JSON and malformed JSON still fail;
+the one successful build-finished, fresh compilation, complete features,
+research profile and real rustc gates remain unchanged. Offline replay of the
+actual original log verified 163 artifact records, 182 verbose lines and all
+three real product rustc commands. Unknown-text and damaged-JSON controls were
+rejected. `parser-controls/20261211-cargo-verbose.json` binds these controls to
+the original log hashes. No database or product build ran during this repair.
+
+Root F publishes this repair, then independently triggers one new execution
+with the same products, panel and thresholds. Preserve its first successful
+or failed execution before interpreting effects. Full raw evidence and any four
 frozen ELFs are retained in the Actions artifact for 90 days; a separate native
 artifact-preservation job commits non-ELF evidence and all exact identities to
 `research/pr158-session-f-replication-perf-evidence-20261211`. Inspect `study.json`,

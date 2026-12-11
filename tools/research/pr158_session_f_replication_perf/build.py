@@ -27,6 +27,9 @@ EXPECTED_DELTA = {"crates/nazo-state-server/src/replication/primary.rs",
                   "crates/nazo-state-server/src/replication/primary/backlog_tests.rs"}
 TARGETS = {"core": "src/lib.rs", "service_lib": "crates/nazo-state-server/src/lib.rs",
            "service_bin": "crates/nazo-state-server/src/main.rs"}
+CARGO_VERBOSE_BUILD_SCRIPT = re.compile(
+    r"\[([A-Za-z0-9_-]+) ([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)\] (.*)"
+)
 
 
 def require(condition, message):
@@ -88,13 +91,26 @@ def source_hashes(source):
     return result
 
 
-def parse_artifacts(path, source):
+def parse_artifacts(path, source, verbose_output=None):
     artifacts, finished, errors = [], [], []
     with Path(path).open() as stream:
-        for line in stream:
+        for number, line in enumerate(stream, 1):
             if not line.strip():
                 continue
-            message = json.loads(line)
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError as error:
+                # Cargo -vv multiplexes explicitly prefixed build-script output
+                # onto stdout even with --message-format=json-render-diagnostics.
+                # Retain that channel; malformed JSON and unknown text still fail.
+                match = CARGO_VERBOSE_BUILD_SCRIPT.fullmatch(line.rstrip("\r\n"))
+                if match is None:
+                    raise RuntimeError("unrecognized non-JSON Cargo stdout at line " + str(number)) from error
+                if verbose_output is not None:
+                    verbose_output.append({"line": number, "package": match[1], "version": match[2],
+                                           "text": line.rstrip("\r\n")})
+                continue
+            require(isinstance(message, dict), "unexpected JSON Cargo message type at line " + str(number))
             if message.get("reason") == "compiler-artifact":
                 artifacts.append(message)
             elif message.get("reason") == "build-finished":
@@ -221,7 +237,9 @@ def build_all(repository, work, output, plan, step):
             command = ["cargo", "build", "--locked", "--release", "-vv", "-p", "nazo-state-server",
                        "--bin", "nazo-state-server", "--message-format=json-render-diagnostics"]
             logs = step(arm + "-build", command, source, env, 2400)
-            artifacts, relevant = parse_artifacts(logs[0], source)
+            receipt.update(cargo_stdout_sha256=digest(logs[0]), cargo_stderr_sha256=digest(logs[1]),
+                           cargo_verbose_build_script_lines=[])
+            artifacts, relevant = parse_artifacts(logs[0], source, receipt["cargo_verbose_build_script_lines"])
             invocations = parse_rustc(logs[1], source)
             for name, artifact in relevant.items():
                 require(invocations[name]["features"] == sorted(artifact["features"]),
@@ -237,7 +255,6 @@ def build_all(repository, work, output, plan, step):
                            all_artifacts=artifacts, rustc_invocations=invocations,
                            artifact_sha256={name: digest(name) for item in artifacts for name in item["filenames"]
                                             if Path(name).is_file()},
-                           cargo_stdout_sha256=digest(logs[0]), cargo_stderr_sha256=digest(logs[1]),
                            server=str(destination / "server"), server_sha256=frozen_elf["sha256"],
                            original_elf=original_elf, frozen_elf=frozen_elf)
             require(source_hashes(source) == receipt["sources"], "production source changed during build")

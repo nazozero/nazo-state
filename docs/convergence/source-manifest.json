@@ -9930,16 +9930,16 @@
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
     "tools/research/pr158_session_f_replication_perf/CHECKPOINT.md": {
-      "bytes": 5560,
-      "sha256": "07df48c15b97db1b0a76c31905a7a9a9bb4203264abee0d017a80a4c3b91f1b5"
+      "bytes": 7552,
+      "sha256": "1ed2550d7554e5f88c922cf1534258f86718fe19d6f5ce204753e70319144617"
     },
     "tools/research/pr158_session_f_replication_perf/README.md": {
       "bytes": 8921,
       "sha256": "09b1235efa9c86f1cef8104684c4590dc74ac6d094bfe0883ccc4e37cf8f9703"
     },
     "tools/research/pr158_session_f_replication_perf/build.py": {
-      "bytes": 17095,
-      "sha256": "045d71d22536d82d8b8190673f6077d321ca681d9b676ef80c070f7bb58dafa0"
+      "bytes": 18286,
+      "sha256": "12fa53928e5039767bd45bc0ffb1c3b7e5d338382cf5650e108a184c94c2e92c"
     },
     "tools/research/pr158_session_f_replication_perf/checks.py": {
       "bytes": 14942,
@@ -9972,6 +9972,10 @@
     "tools/research/pr158_session_f_replication_perf/driver.rs": {
       "bytes": 22273,
       "sha256": "6160f0dadd13f3028f46a46dca1553d142ddac7d78f73df4bd4fb572375df143"
+    },
+    "tools/research/pr158_session_f_replication_perf/parser-controls/20261211-cargo-verbose.json": {
+      "bytes": 2491,
+      "sha256": "37b38f05e6f9c04387ca2fd8dcae0fa71b1cc72bbe52b448a31c81bff2cd2e1f"
     },
     "tools/research/pr158_session_f_replication_perf/plan.json": {
       "bytes": 1604,

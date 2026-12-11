@@ -1,0 +1,83 @@
+{
+  "actual_log_replay": {
+    "artifact_records": 163,
+    "default_features_and_profile_verified": true,
+    "first_verbose_line": {
+      "line": 3,
+      "package": "proc-macro2",
+      "text": "[proc-macro2 1.0.107] cargo:rustc-check-cfg=cfg(fuzzing)",
+      "version": "1.0.107"
+    },
+    "fresh": {
+      "core": false,
+      "service_bin": false,
+      "service_lib": false
+    },
+    "passed": true,
+    "product_targets": [
+      "core",
+      "service_bin",
+      "service_lib"
+    ],
+    "real_rustc_invocations": 3,
+    "verbose_lines": 182,
+    "verbose_packages": {
+      "ahash 0.8.12": 4,
+      "crc32fast 1.5.6": 4,
+      "generic-array 0.14.7": 1,
+      "getrandom 0.3.4": 1,
+      "getrandom 0.4.4": 1,
+      "libc 0.2.191": 30,
+      "libm 0.2.16": 14,
+      "nazo-state-server 0.1.0": 3,
+      "num-traits 0.2.19": 3,
+      "proc-macro2 1.0.107": 23,
+      "quote 1.0.47": 2,
+      "radium 0.7.0": 5,
+      "rustc_apfloat 0.2.3+llvm-462a31f5a5ab": 1,
+      "rustversion 1.0.23": 3,
+      "serde 1.0.229": 13,
+      "serde_core 1.0.229": 22,
+      "serde_json 1.0.157": 6,
+      "thiserror 2.0.21": 5,
+      "zerocopy 0.8.64": 33,
+      "zmij 1.0.23": 8
+    }
+  },
+  "actual_utc": "2026-12-11T15:48:40.102952+00:00",
+  "builder_sha256": "12fa53928e5039767bd45bc0ffb1c3b7e5d338382cf5650e108a184c94c2e92c",
+  "database_or_product_build_executed": false,
+  "measurement_cells": {
+    "AA": 0,
+    "AB": 0
+  },
+  "original_parent_cargo_exit": 0,
+  "original_run_remains_failed": true,
+  "production_panel_threshold_changes": false,
+  "rejection_controls": [
+    {
+      "error": "unrecognized non-JSON Cargo stdout at line 1",
+      "input_prefix": "unexpected unprefixed Cargo output",
+      "name": "unknown-non-json",
+      "rejected": true
+    },
+    {
+      "error": "unrecognized non-JSON Cargo stdout at line 1",
+      "input_prefix": "{\"reason\":\"compiler-artifact\",\"target\":",
+      "name": "damaged-json",
+      "rejected": true
+    }
+  ],
+  "schema": "pr158-f-cargo-verbose-parser-control-v1",
+  "source_evidence_commit": "e1dd318381bdb57a1242662475e06a0bbda60183",
+  "source_head": "9a055e56af697487f5048dc92e2cb66c64343154",
+  "source_run": 48815681613,
+  "stderr": {
+    "path": "steps/0008-parent-build.stderr.log",
+    "sha256": "5213ca7956dded322119e97867aee220e7ddfcbf47176dc7281b8ea3ddaae82c"
+  },
+  "stdout": {
+    "path": "steps/0008-parent-build.stdout.log",
+    "sha256": "52376c1a314d1860061736e2fec280f6e7d042491fcdb5855993fbe47e230b82"
+  }
+}
