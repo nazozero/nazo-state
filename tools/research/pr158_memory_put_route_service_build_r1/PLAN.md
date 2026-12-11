@@ -1,0 +1,7 @@
+# Memory permanent put route: normal full-service pair
+
+Build exact common 2292ed18925212a7366de46b8b710fc7aa29a756 and candidate d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0 with checked-in Rust 1.100.0 O3, CGU1, ThinLTO and debug1. Preserve the normal Cargo lib/bin feature union, all producer/link evidence, five original direct-link commands, fixed drivers and owned process cleanup. No compiler/profile override.
+
+Both arms inherit the same fixed Zero R4 core. The isolated candidate adds only four lines in Memory Engine::put: service Search plus a permanent deadline routes already encoded bytes through NativeBackend::native_put. The original finite-deadline and absent-service-Search paths remain. Common behavior tests are identical; no Worker, Completion, Admission or Lua-cache candidate is stacked. This pair cannot attribute the earlier Zero R4 Native gain to these four lines.
+
+The builder is derived from the previously verified Zero R4 normal builder by exact source/role/helper identity substitutions only, apart from this plan and provenance records. The local executor disconnected during research, so this preparation uses preserved exact source text and immutable Git source objects. It is not a local compiler test or normal-artifact observation. Actual full closures, ELF bodies, TCP/embedded performance, active Search, TTL and durable paths still require review before adoption.

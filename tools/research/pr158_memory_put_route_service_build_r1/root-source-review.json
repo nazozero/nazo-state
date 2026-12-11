@@ -1,0 +1,81 @@
+{
+  "schema": "pr158-memory-put-route-normal-builder-root-source-review-r1",
+  "complete": true,
+  "preparation_environment": "Pure JavaScript over root-preserved exact prior builder sources while local executor is offline",
+  "template_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "source_pairs": {
+    "parent": {
+      "head": "2292ed18925212a7366de46b8b710fc7aa29a756",
+      "tree": "a0306786e6a1f0351a0420ac94a963a35d0dfc66"
+    },
+    "route": {
+      "head": "d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0",
+      "tree": "05f00b70c8721fef08d5ba4089d572f2b8bec4c8"
+    }
+  },
+  "exact_replacements": [
+    [
+      "5c45bdab9931321fef099f0af18342bec340ef7e",
+      "2292ed18925212a7366de46b8b710fc7aa29a756"
+    ],
+    [
+      "ea1fa3cfc60d50844a956451141a7289bff35eb6",
+      "a0306786e6a1f0351a0420ac94a963a35d0dfc66"
+    ],
+    [
+      "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b",
+      "d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0"
+    ],
+    [
+      "80978c44f9529f06a90d868f7e4f6b61e504dde6",
+      "05f00b70c8721fef08d5ba4089d572f2b8bec4c8"
+    ],
+    [
+      "zero-generation-r4",
+      "memory-put-route"
+    ],
+    [
+      "zero_generation_r4",
+      "memory_put_route"
+    ],
+    [
+      "'zero'",
+      "'route'"
+    ],
+    [
+      "\"zero\"",
+      "\"route\""
+    ],
+    [
+      "Zero R4 singleton native boundary",
+      "Memory permanent put routing"
+    ]
+  ],
+  "three_executable_files_reverse_exact": [
+    "build.py",
+    "common.py",
+    "ci-build.py"
+  ],
+  "unchanged_runtime_files": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "hash_checks": [
+    "empty SHA256",
+    "abc SHA256",
+    "original ordinary/run.py SHA256"
+  ],
+  "scope": "Normal Cargo/link/cleanup/drivers unchanged; only identities, plan and provenance. Whole-source semantic tests run separately. No local execution claimed.",
+  "product_executions": 0,
+  "performance_accepted": false
+}
