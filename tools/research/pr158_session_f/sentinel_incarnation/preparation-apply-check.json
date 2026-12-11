@@ -1,0 +1,44 @@
+[
+  {
+    "command": [
+      "git",
+      "apply",
+      "--whitespace=error-all",
+      "--check",
+      "/workspace/scratch/7762e8fd4970/validation/sentinel-incarnation/common-tests.patch"
+    ],
+    "returncode": 0,
+    "output": ""
+  },
+  {
+    "command": [
+      "git",
+      "apply",
+      "--whitespace=error-all",
+      "/workspace/scratch/7762e8fd4970/validation/sentinel-incarnation/common-tests.patch"
+    ],
+    "returncode": 0,
+    "output": ""
+  },
+  {
+    "command": [
+      "git",
+      "apply",
+      "--whitespace=error-all",
+      "--check",
+      "/workspace/scratch/7762e8fd4970/validation/sentinel-incarnation/candidate.patch"
+    ],
+    "returncode": 0,
+    "output": ""
+  },
+  {
+    "command": [
+      "git",
+      "apply",
+      "--whitespace=error-all",
+      "/workspace/scratch/7762e8fd4970/validation/sentinel-incarnation/candidate.patch"
+    ],
+    "returncode": 0,
+    "output": ""
+  }
+]

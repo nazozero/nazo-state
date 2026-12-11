@@ -21,6 +21,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-session-f-sentinel-incarnation.yml": {
+      "bytes": 1602,
+      "sha256": "561ace0f5b97c7816ac3385df4fafbc0358c2541fc7a5e6ad4c689fd4e00a255"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -9928,6 +9932,34 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation/README.md": {
+      "bytes": 7925,
+      "sha256": "73830b0635c37abcd347ee86b855c5c3b0988fd910505701b4c0e609df7afd37"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation/candidate.patch": {
+      "bytes": 11159,
+      "sha256": "bf34658ad9375950679329ba750b956b99a47040a28ea760cb03aa0d7a5b6ac7"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation/common.patch": {
+      "bytes": 41115,
+      "sha256": "ea89431fa3deebdce8070845cb10b0aaf66b18b96307c68c72918f4245cd1068"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation/expected.json": {
+      "bytes": 3022,
+      "sha256": "be0ba935890d59346b3de9e4f627f7735097dc6e1dab7119e9ca1d38a5dc227c"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation/preparation-apply-check.json": {
+      "bytes": 919,
+      "sha256": "3caa1dfe995c751897c5d2f44ff5792e6505716c1b6ffb1d2db15c1477ddc3bd"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation/preparation.json": {
+      "bytes": 5715,
+      "sha256": "4613663adc8445a9d9b80d2d4571b9a7bf6fd72fcf900c0634ecdadfa2fae60b"
+    },
+    "tools/research/pr158_session_f/sentinel_incarnation_ci.py": {
+      "bytes": 14158,
+      "sha256": "df9ba5380850f6b4c61d4c9b8ec31854f1d66a77430bc67d469f7ecd66a34399"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

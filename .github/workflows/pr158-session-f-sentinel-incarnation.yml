@@ -1,0 +1,43 @@
+name: Session F Sentinel incarnation common oracles
+
+on:
+  push:
+    branches:
+      - research/pr158-session-f-sentinel-incarnation-20261211
+    paths:
+      - tools/research/pr158_session_f/**
+      - .github/workflows/pr158-session-f-sentinel-incarnation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-f-distributed-state-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  common-oracles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify the immutable harness source
+        run: python3 tools/source_manifest.py check
+      - name: Run parent and candidate in one source directory
+        run: python3 tools/research/pr158_session_f/sentinel_incarnation_ci.py --harness-repo "$GITHUB_WORKSPACE" --root "$RUNNER_TEMP/f-sentinel-incarnation-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Preserve all results including failed schedules and assertions
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-f-sentinel-incarnation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f-sentinel-incarnation-${{ github.run_id }}-${{ github.run_attempt }}/evidence/**
+            !${{ runner.temp }}/f-sentinel-incarnation-${{ github.run_id }}-${{ github.run_attempt }}/evidence/**/libtest
+          if-no-files-found: warn

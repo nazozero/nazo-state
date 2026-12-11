@@ -1,0 +1,75 @@
+{
+  "base": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "test_files": [
+    "crates/nazo-state-server/src/sentinel/incarnation_tests.rs",
+    "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs",
+    "crates/nazo-state-server/src/sentinel/transition_tests.rs"
+  ],
+  "tests": [
+    {
+      "group": "sentinel-incarnation",
+      "test": "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+      "parent_expected_pass": false,
+      "parent_failure_markers": [
+        "stale lifecycle observations crossed ownership"
+      ]
+    },
+    {
+      "group": "sentinel-incarnation",
+      "test": "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+      "parent_expected_pass": false,
+      "parent_failure_markers": [
+        "same-auth REMOVE/re-add reused the removed owner's transport or timers"
+      ]
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::transition_tests::stale_timeout_cannot_abort_a_later_election_or_phase",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::transition_tests::stale_completion_cannot_replace_a_newer_master_or_decision",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    },
+    {
+      "group": "sentinel-existing-controls",
+      "test": "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+      "parent_expected_pass": true,
+      "parent_failure_markers": []
+    }
+  ],
+  "scope": "O0 correctness only. The common new oracle file is identical; candidate changes timeout fixture identity initializers only, with no assertion changes."
+}
