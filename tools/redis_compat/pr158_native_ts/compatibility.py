@@ -164,16 +164,21 @@ def probe(a, client, proxy, command, directory, label):
     return reply, raw, decoded, row
 
 
-def assert_fallback(decoded):
+def assert_fallback(decoded, kind):
     assert len(decoded) == 2, ('one rejected native connection and one fresh fallback are required', decoded)
-    native, legacy = ([words[0] for words in connection] for connection in decoded)
+    native, fallback = ([words[0] for words in connection] for connection in decoded)
     assert b'TS._LOCAL' in native and b'EVAL_RO' not in native
-    assert b'EVAL_RO' in legacy and b'TS._LOCAL' not in legacy
+    assert [words[1] for words in decoded[0] if words[0] == b'TS._LOCAL'] == [b'2']
+    if kind == 'legacy':
+        assert b'EVAL_RO' in fallback and b'TS._LOCAL' not in fallback
+    else:
+        assert kind == 'v1' and b'TS._LOCAL' in fallback and b'EVAL_RO' not in fallback
+        assert [words[1] for words in decoded[1] if words[0] == b'TS._LOCAL'] == [b'1']
 
 
 def legacy_queries():
     names = ['queryindex', 'mget', 'mrange-regular', 'mrange-aggregate', 'mrange-latest',
-             'mrange-large-regular']
+             'mrange-large-regular', 'mrange-short-raw', 'mrange-large-irregular']
     result = [(name, shared.cases()[name]['command']) for name in names]
     result += [('mrevrange-count', ['TS.MREVRANGE', '-', '+', 'COUNT', 2, 'FILTER', 'kind=regular']),
                ('querylabels-labels', ['TS.QUERYLABELS', 'LABELS', 'FILTER', 'kind=regular']),
@@ -203,25 +208,25 @@ def scenario(a, kind, peer_manifest):
         client = stack.enter_context(closing(shared.connect(a.wire, local_port)))
         peer = stack.enter_context(closing(shared.connect(a.wire, peer_port)))
         assert shared.require(client, 'SELECT', 7) == ['+', 'OK']
-        if kind == 'legacy':
+        if kind in ('legacy', 'v1'):
             # A DB0 decoy makes a missing SELECT observably wrong, independently
             # of the captured transport command list.
             shared.require(peer, 'TS.ADD', 'g:regular:1', 42, 999, 'LABELS', 'kind', 'regular')
         assert shared.require(peer, 'SELECT', 7) == ['+', 'OK']
         assert shared.require(peer, 'SET', 'g:compat:db7', 'selected-seven') == ['+', 'OK']
         assert shared.require(peer, 'GET', 'g:compat:db7') == ['$', b'selected-seven'.hex()]
-        if kind == 'legacy':
+        if kind in ('legacy', 'v1'):
             shared.seed(peer, [1], 17)
             shared.save_json(directory / 'exact-samples.json', shared.verify_samples(peer, [1], 17))
         with CompatibilityProxy(peer_port) as proxy:
             shared.configure(client, local_port, proxy.port)
-            if kind == 'legacy':
+            if kind in ('legacy', 'v1'):
                 for name, command in legacy_queries():
                     expected, expected_raw = shared.capture(peer, command)
                     assert expected[0] not in ('-', '!'), expected
                     actual, _, decoded, row = probe(a, client, proxy, command, directory / name, name)
                     (directory / name / 'oracle.response.bin').write_bytes(expected_raw)
-                    assert_fallback(decoded)
+                    assert_fallback(decoded, kind)
                     assert a.canonical(command, actual) == a.canonical(command, expected), (command, expected, actual)
                     row.update(passed=True, equal_to_standalone_peer=True, fresh_fallback_connection=True,
                                oracle_sha256=hashlib.sha256(expected_raw).hexdigest())
@@ -233,9 +238,12 @@ def scenario(a, kind, peer_manifest):
                     assert expected[0] == '*', expected
                     actual, _, decoded, row = probe(a, client, proxy, command, directory / name, name)
                     (directory / name / 'oracle.response.bin').write_bytes(expected_raw)
-                    assert_fallback(decoded)
-                    assert actual[0] == '-' and 'requires native protocol for exact LATEST compaction state' in actual[1], actual
-                    row.update(passed=True, explicit_unrepresentable_error=True, standalone_peer_response=expected,
+                    assert_fallback(decoded, kind)
+                    if kind == 'legacy':
+                        assert actual[0] == '-' and 'requires native protocol for exact LATEST compaction state' in actual[1], actual
+                    else:
+                        assert a.canonical(command, actual) == a.canonical(command, expected), (expected, actual)
+                    row.update(passed=True, explicit_unrepresentable_error=kind == 'legacy', standalone_peer_response=expected,
                                oracle_sha256=hashlib.sha256(expected_raw).hexdigest(),
                                fresh_fallback_connection=True, classification='correctness-only counterexample')
                     shared.save_json(directory / name / 'observation.json', row)
@@ -253,12 +261,14 @@ def scenario(a, kind, peer_manifest):
         shared.save_json(a.output / 'result.json', a.report)
 
 
-def load_manifest(path, role):
+def load_manifest(path, role, validation_source):
     manifest = json.loads(path.read_text())
     assert manifest['complete']
     binary = manifest['binaries']['server']
     assert shared.digest(binary['path']) == binary['sha256']
-    assert manifest['source']['head'] == (shared.BASE if role == 'baseline' else shared.CANDIDATE)
+    commit = {'baseline': shared.BASE, 'legacy': shared.LEGACY,
+              'candidate': shared.CANDIDATE, 'off': shared.CANDIDATE}[role]
+    shared.verify_source(manifest, commit, validation_source)
     if role != 'off':
         shared.features(manifest)
     else:
@@ -276,8 +286,10 @@ def load_manifest(path, role):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('repo', 'baseline-manifest', 'candidate-manifest', 'off-manifest', 'output'):
+    for name in ('repo', 'baseline-manifest', 'candidate-manifest', 'legacy-manifest', 'off-manifest', 'output'):
         parser.add_argument('--' + name, required=True, type=lambda value: Path(value).resolve())
+    for role in ('baseline', 'candidate', 'legacy', 'off'):
+        parser.add_argument('--' + role + '-validation-source', type=lambda value: Path(value).resolve())
     parser.add_argument('--service-cpus', required=True)
     parser.add_argument('--client-cpus', required=True)
     a = parser.parse_args()
@@ -285,15 +297,16 @@ def main():
     a.service_cpus = a.common.cpu_set(a.service_cpus)
     a.client_cpus = a.common.cpu_set(a.client_cpus)
     assert not set(a.service_cpus) & set(a.client_cpus)
-    a.baseline = load_manifest(a.baseline_manifest, 'baseline')
-    a.candidate = load_manifest(a.candidate_manifest, 'candidate')
-    a.off = load_manifest(a.off_manifest, 'off')
+    a.baseline = load_manifest(a.baseline_manifest, 'baseline', a.baseline_validation_source)
+    a.candidate = load_manifest(a.candidate_manifest, 'candidate', a.candidate_validation_source)
+    a.legacy = load_manifest(a.legacy_manifest, 'legacy', a.legacy_validation_source)
+    a.off = load_manifest(a.off_manifest, 'off', a.off_validation_source)
     for key in ('profile', 'rustc'):
-        assert a.baseline[key] == a.candidate[key] == a.off[key], ('different compilation contract', key)
+        assert a.baseline[key] == a.candidate[key] == a.legacy[key] == a.off[key], ('different compilation contract', key)
     a.output.mkdir(parents=True, exist_ok=False)
-    a.report = dict(schema='pr158.native-ts.real-peer-compatibility.v1', complete=False,
+    a.report = dict(schema='pr158.native-ts.packed-real-peer-compatibility.v1', complete=False,
                     not_performance=True, database=7, points=17, observations=[],
-                    manifests={'baseline': a.baseline, 'candidate': a.candidate, 'off': a.off},
+                    manifests={'baseline': a.baseline, 'candidate': a.candidate, 'legacy': a.legacy, 'off': a.off},
                     source_policy='original immutable build/ELF/feature receipts here; explicit relocated source validation is in the separate paired controller',
                     source_sha256={name: shared.digest(HERE / name) for name in ('compatibility.py', 'run.py')},
                     cpus={'service': a.service_cpus, 'client': a.client_cpus},
@@ -304,9 +317,10 @@ def main():
     previous = os.sched_getaffinity(0)
     try:
         os.sched_setaffinity(0, a.client_cpus)
-        scenario(a, 'legacy', a.baseline)
+        scenario(a, 'v1', a.baseline)
+        scenario(a, 'legacy', a.legacy)
         scenario(a, 'off', a.off)
-        assert len(a.report['observations']) == 13
+        assert len(a.report['observations']) == 2 * (len(legacy_queries()) + 2) + 2
         assert all(row.get('passed') for row in a.report['observations'])
         a.report['complete'] = True
     except Exception:

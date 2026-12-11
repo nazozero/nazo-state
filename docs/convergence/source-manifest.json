@@ -9238,8 +9238,8 @@
       "sha256": "021ade41e9b94a82ba37ee4e45e060108ebe6d2491a4d74dbaf26efebb7e466e"
     },
     "tools/redis_compat/pr158_native_ts/README.md": {
-      "bytes": 16308,
-      "sha256": "e5d34939cd33f87c00ed3aa7c6e219b6f7e11f61926075950e0f57bbf01a3ed9"
+      "bytes": 10426,
+      "sha256": "fe22efeb2d1b3ae49345dd5d74af808f196f4b7e625f4dcc138d1f78758916cf"
     },
     "tools/redis_compat/pr158_native_ts/adapter-import-receipt.json": {
       "bytes": 442,
@@ -9262,32 +9262,36 @@
       "sha256": "6c2d879202a951ed81a80bbd58b7c63f46703a6f9c5961f899d68166debfcda5"
     },
     "tools/redis_compat/pr158_native_ts/cloud.py": {
-      "bytes": 16755,
-      "sha256": "1113ccb79196d6216d0fd70b7e650b4ad0db9cec53861653d6b21d40e752e39b"
+      "bytes": 19042,
+      "sha256": "4a3ac45c5ae71961a4dd3d69fd08c72afd601432bea720bd6728427ad32a1abb"
     },
     "tools/redis_compat/pr158_native_ts/compatibility-static.json": {
       "bytes": 776,
       "sha256": "bfbd60317cae5d8f78e1e8527ee0d650860cf11359cea88e5fc0e7899e4316c8"
     },
     "tools/redis_compat/pr158_native_ts/compatibility.py": {
-      "bytes": 17764,
-      "sha256": "6bb9ee453b50348f9a6fac70925fdd4f3ea8c667f76d97fd0a2441f9060ca1db"
+      "bytes": 18946,
+      "sha256": "51f80da05aa417d2585275375306327c08160c1ae999f87ba674f6b56741feb7"
+    },
+    "tools/redis_compat/pr158_native_ts/contract.json": {
+      "bytes": 3744,
+      "sha256": "b1a5db3abb21cdd05c26dc72c628263ab1d2ab5c2c408ee3c121dbb02cca0d4c"
     },
     "tools/redis_compat/pr158_native_ts/driver.rs": {
       "bytes": 6964,
       "sha256": "fa1f824b968a3b8d5efb48653a94bc46efae65f397bc9d36857a5410a845871a"
     },
     "tools/redis_compat/pr158_native_ts/preflight_checks.py": {
-      "bytes": 7870,
-      "sha256": "444cf48fe4a6b7087ffcde4492e7b57ab1379dbca47982876a65734aa4bf00a9"
+      "bytes": 11843,
+      "sha256": "592d8fa18b667e8cb91904da9f4c242af46f30c13197dc3f2783e20ed8e684af"
     },
     "tools/redis_compat/pr158_native_ts/ready-receipt.json": {
       "bytes": 1706,
       "sha256": "de949b34ec50f539f752f67f0e5a28cefc96066e6bc1b415d48190f80e271831"
     },
     "tools/redis_compat/pr158_native_ts/run.py": {
-      "bytes": 40342,
-      "sha256": "72232104879d65ade55105001f36dcbe44ca6d2726cf11a228e1f1a679a7e05d"
+      "bytes": 44831,
+      "sha256": "5bc5e656489af6aa83c2f0eb11e326882f79d587b5eb8280e8c72c2c9ab2e770"
     },
     "tools/redis_compat/pr158_performance/.gitignore": {
       "bytes": 13,

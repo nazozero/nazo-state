@@ -1,0 +1,60 @@
+{
+  "schema": "pr158.session-g.native-ts-packed-contract.v1",
+  "baseline_commit": "6d3a294a5842630c5371b8abed2e6cbaa12bdd24",
+  "candidate_commit": "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6",
+  "legacy_peer_commit": "fd4f648f7c6a4225071186e6448045717e7799e8",
+  "compiler": "Rust/Cargo 1.100.0 x86_64-unknown-linux-gnu",
+  "profile": "research-o3-lto-off-cgu128-debug0",
+  "build_jobs": 2,
+  "source_policy": "Exact clean commits; one absolute causal build path; native Git worktree move; original complete source manifest must pass unchanged",
+  "dependency_policy": "Offline locked Cargo cache; no dependency changes; equal Cargo.lock for the two causal arms",
+  "core_features": ["fixed-clock", "json", "key-watch", "persistence", "probabilistic", "search", "timeseries", "vector"],
+  "service_features": ["default", "probabilistic", "sentinel", "timeseries", "vector"],
+  "series": 4,
+  "points": 1024,
+  "seed": 15807,
+  "aa_pairs": 4,
+  "ab_pairs": 4,
+  "pair_order": ["AB", "BA", "BA", "AB"],
+  "aa_ms": 1000,
+  "ab_ms": 1500,
+  "warmup_ms": 200,
+  "max_window_ms": 15000,
+  "minimum_samples": 1000,
+  "maximum_samples": 1000000,
+  "overall_budget_seconds": 7200,
+  "aa_bounds_inclusive": {
+    "requests_per_second": [0.95, 1.05],
+    "service_cpu_ns_per_op": [0.95, 1.05],
+    "client_cpu_ns_per_op": [0.95, 1.05],
+    "p99_us": [0.85, 1.15],
+    "service_rss_kib": [0.95, 1.05],
+    "service_pss_kib": [0.95, 1.05]
+  },
+  "panels": {
+    "full": {
+      "runtime_seconds": 900,
+      "workloads": ["kv-get", "ts-range-local", "queryindex", "mget", "mrange-regular", "mrange-aggregate", "mrange-latest", "mrange-large-regular", "mrange-short-raw", "mrange-large-irregular"],
+      "baseline_topology": "baseline v1 coordinator + baseline v1 peer",
+      "candidate_topology": "candidate v2 coordinator + candidate v2 peer"
+    },
+    "mixed-v1": {
+      "runtime_seconds": 600,
+      "workloads": ["mrange-large-regular", "mrange-large-irregular"],
+      "baseline_topology": "baseline v1 coordinator + fixed baseline v1 peer",
+      "candidate_topology": "candidate v2 coordinator + the identical fixed baseline v1 peer"
+    }
+  },
+  "oracles": "Same deterministic seed; every raw timestamp and finite f64 bits checked; standalone canonical result compared across arms; every timed full response verified; final oracle repeated",
+  "network_scope": "Three separate untimed real TCP observations per cell, including every negotiation connection; raw request/response files and hashes; direct route during timing; excludes IP/TCP overhead and retransmissions",
+  "compatibility_scope": "New v2 coordinator against actual v1, legacy and TimeSeries-off peers in DB7; real per-connection capture; old large-LATEST incompatibility remains explicit error and is never timed",
+  "raw_retention": "Retain all runs, histograms, source/build receipts, process samples, counterexamples, byte captures, failed gates and original exception logs",
+  "adoption": "No automatic adoption; no retries, sample deletion, A/A correction or cross-runner pooling",
+  "not_covered": [
+    "Native API and EmbeddedCommands performance: shared G build emits their exact full-feature drivers, but this finite panel does not time them",
+    "Write/Sync performance or durability revalidation; unchanged storage and actual product CI gates remain separate evidence",
+    "Legacy-peer throughput; only actual v2-to-legacy correctness and transport observations are included",
+    "Peak concurrency, open-loop tail latency, physical-core exclusivity, other platforms or long-duration stability",
+    "All NaN/signaling-NaN/Inf bit patterns through public TS storage; exact codec bit tests are separate and cannot be inferred from finite public float cohorts"
+  ]
+}

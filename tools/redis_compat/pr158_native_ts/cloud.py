@@ -18,12 +18,12 @@ import traceback
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-BASE = "fd4f648f7c6a4225071186e6448045717e7799e8"
-CANDIDATE = "c7b15a78da72346f3a70eeaec6bd81065baa7faa"
-CONTROL_PATH = "crates/nazo-state-server/src/timeseries_cluster.rs"
+BASE = "6d3a294a5842630c5371b8abed2e6cbaa12bdd24"
+CANDIDATE = "8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6"
+LEGACY = "fd4f648f7c6a4225071186e6448045717e7799e8"
 SOURCE_MANIFEST = "docs/convergence/source-manifest.json"
 NATIVE_FILES = ("run.py", "driver.rs", "build_driver.py", "README.md",
-                "baseline-distributed.patch", "baseline-control.json", "cloud.py",
+                "contract.json", "cloud.py",
                 "preflight_checks.py", "compatibility.py")
 
 
@@ -77,14 +77,18 @@ def main():
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("--rustc", default="rustc")
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--coordinator-cpu", type=int)
+    parser.add_argument("--peer-cpu", type=int)
+    parser.add_argument("--client-cpu", type=int)
     args = parser.parse_args()
     args.repo, args.output = args.repo.resolve(), args.output.resolve()
     require(not args.output.is_relative_to(args.repo), "Output must be outside the harness repository")
     args.output.mkdir(parents=True, exist_ok=False)
     report = {
-        "schema": "pr158.session-g.native-ts.cloud.v1", "complete": False,
+        "schema": "pr158.session-g.native-ts.packed-cloud.v1", "complete": False,
         "baseline_commit": BASE, "candidate_commit": CANDIDATE,
-        "baseline_control": "Only the already inherited A distributed predicate, frozen by whole-file hash",
+        "legacy_peer_commit": LEGACY,
+        "baseline_control": "Exact clean original parent; no derived patch or manifest rewrite",
         "profile": "research-o3-lto-off-cgu128-debug0", "build_jobs": 2,
         "compiler": "Rust/Cargo 1.100.0 x86_64-unknown-linux-gnu",
         "source_path_contract": "One common build path, then explicit git worktree move; raw build receipts unchanged",
@@ -92,21 +96,27 @@ def main():
         "server_connection_limit": 32,
         "service_launcher": "Native-specific launcher records explicit CONNECTION_LIMIT=32 independently of unchanged CPU affinity",
         "aa_pairs": 4, "ab_pairs": 4, "aa_ms": 1000, "ab_ms": 1500,
-        "max_window_ms": 15000, "minimum_samples": 1000, "panel_budget_seconds": 900,
+        "max_window_ms": 15000, "minimum_samples": 1000,
         "service_controls": ["kv-get", "ts-range-local"],
-        "negative_control": "Compressed old DUMP versus native 16-byte samples for large regular timestamps",
-        "latest_large_timestamp": "Known parent counterexample is correctness-only, never an error-throughput ratio",
+        "negative_controls": ["large irregular finite float bits", "short raw fallback", "v2-to-v1 negotiation"],
+        "inherited_negative": "Old Lua versus Native v1 wire expansion and old LATEST counterexample remain historical evidence",
+        "latest_large_timestamp": "Both current arms must be exact; legacy incompatibility is correctness-only",
         "scope": "No automatic adoption, retry, sample deletion, A/A bias subtraction or cross-runner pooling",
-        "interop": "Untimed actual legacy and TimeSeries-off peer builds before the paired panel",
+        "interop": "Untimed actual v1, legacy and TimeSeries-off peers; no error throughput",
         "builds": {}, "relocations": {},
     }
+    contract = json.loads((HERE / "contract.json").read_text())
+    require((contract["baseline_commit"], contract["candidate_commit"], contract["legacy_peer_commit"]) ==
+            (BASE, CANDIDATE, LEGACY), "Controller pins differ from the frozen contract")
+    report["contract"] = contract
+    report["contract_sha256"] = digest(HERE / "contract.json")
     save(args.output / "result.json", report)
     if not args.execute:
         print(json.dumps({"status": "plan_only", "result": str(args.output / "result.json")}))
         return
     frozen = freeze_harness(args.repo, args.output)
     helper = load_helpers(frozen)
-    commands = helper.Commands(args.output / "commands", 3600)
+    commands = helper.Commands(args.output / "commands", contract["overall_budget_seconds"])
     env = os.environ.copy()
     for name in tuple(env):
         if name.startswith("CARGO_PROFILE_") or name.startswith("CARGO_TARGET_") or name in (
@@ -133,26 +143,25 @@ def main():
         report["toolchain"] = {"rustc": rustc, "cargo": cargo}
         commands.run("build-common-wire-driver", [sys.executable, native / "build_driver.py",
                      "--output", args.output / "wire-build"], args.output, 120, env)
-        control = json.loads((native / "baseline-control.json").read_text())
-        require(digest(native / "baseline-distributed.patch") == control["patch_sha256"], "Control patch changed")
         cargo_lock = None
-        for role, commit in (("baseline", BASE), ("candidate", CANDIDATE)):
+        for role, commit in (("baseline", BASE), ("candidate", CANDIDATE), ("legacy", LEGACY)):
             commands.run("prepare-" + role, ["git", "-C", args.repo, "worktree", "add", "--detach",
                          source, commit], args.output)
-            if role == "baseline":
-                require(digest(source / CONTROL_PATH) == control["before_sha256"], "Parent control file differs")
-                commands.run("inherit-a-predicate", ["git", "apply", "--index",
-                             native / "baseline-distributed.patch"], source)
-                require(digest(source / CONTROL_PATH) == control["after_sha256"], "Derived control differs")
-                manifest_path = source / SOURCE_MANIFEST
-                manifest = json.loads(manifest_path.read_text())
-                manifest["files"][CONTROL_PATH] = {
-                    "sha256": digest(source / CONTROL_PATH), "bytes": (source / CONTROL_PATH).stat().st_size}
-                save(manifest_path, manifest)
+            # Materialize this exact Git worktree, sharing the repository's
+            # existing object store. The original whole-tree source gate must
+            # actually pass: never truncate its manifest for sparse checkout.
+            commands.run("materialize-exact-tree-" + role,
+                         ["git", "sparse-checkout", "disable"], source, 300, env)
+            original_manifest_hash = digest(source / SOURCE_MANIFEST)
+            commands.run("original-source-manifest-" + role,
+                         [sys.executable, source / "tools/source_manifest.py", "check"], source, 180, env)
+            require(not commands.text("clean-exact-source-" + role,
+                    ["git", "status", "--porcelain"], source, env=env), "Exact arm source is not clean")
             lock_hash = digest(source / "Cargo.lock")
-            require(cargo_lock is None or cargo_lock == lock_hash, "Dependency lock differs between arms")
-            cargo_lock = lock_hash
-            commands.run("fetch-dependencies-" + role, [args.cargo, "fetch", "--locked"], source, 600, env)
+            if role != "legacy":
+                require(cargo_lock is None or cargo_lock == lock_hash, "Dependency lock differs between causal arms")
+                cargo_lock = lock_hash
+            commands.run("cached-dependencies-" + role, [args.cargo, "fetch", "--offline", "--locked"], source, 120, env)
             build = args.output / "builds" / role
             commands.run("build-" + role, [sys.executable, algorithm / "build.py", "--repo", source,
                          "--output", build, "--target-dir", target, "--jobs", "2"], args.output, 1200, env)
@@ -161,6 +170,9 @@ def main():
             require(manifest["complete"] and manifest["source"]["head"] == commit and
                     manifest["repository"] == str(source), "Unexpected source/build receipt")
             require(manifest["profile"] == report["profile"], "Build profile differs")
+            require(digest(source / SOURCE_MANIFEST) == original_manifest_hash, "Original source manifest changed")
+            require(manifest["source"]["diff_sha256"] == hashlib.sha256(b"").hexdigest()
+                    and not manifest["source"]["untracked"], "Built arm was not exact clean source")
             for binary in manifest["binaries"].values():
                 require(digest(binary["path"]) == binary["sha256"], "Build binary changed")
                 Path(binary["path"]).chmod(0o555)
@@ -180,11 +192,13 @@ def main():
             commands.run("freeze-source-" + role, ["git", "-C", args.repo, "worktree", "move", source, moved], args.output)
             require(digest(original) == before_receipt_hash, "A raw build receipt was modified during relocation")
             report["builds"][role] = {"manifest": str(original), "sha256": before_receipt_hash,
-                                        "server": manifest["binaries"]["server"]}
+                                        "server": manifest["binaries"]["server"],
+                                        "original_source_manifest_sha256": original_manifest_hash,
+                                        "cargo_lock_sha256": lock_hash, "not_performance": role == "legacy"}
             report["relocations"][role] = {"original_build_repository": str(source),
                                              "validation_source": str(moved)}
             save(args.output / "result.json", report)
-        # This third binary is exclusively an interoperability peer, never a
+        # This reduced binary is exclusively an interoperability peer, never a
         # performance arm. Preserve the two full binaries before cleaning the
         # first-party Cargo cache for this explicit reduced service build.
         spec = importlib.util.spec_from_file_location("g_shared_builder", algorithm / "build.py")
@@ -234,27 +248,43 @@ def main():
         for cpu in cpus:
             topology = Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list")
             groups.setdefault(topology.read_text().strip() if topology.exists() else str(cpu), []).append(cpu)
-        require(len(groups) >= 2 and len(cpus) >= 3, "Need at least three logical CPUs in two physical groups")
-        first, second = list(groups.values())[:2]
-        coordinator, peer, client = first[0], first[1] if len(first) > 1 else first[0], second[0]
+        require(len(cpus) >= 3, "Need three available logical CPUs")
+        coordinator = cpus[0] if args.coordinator_cpu is None else args.coordinator_cpu
+        peer = cpus[1] if args.peer_cpu is None else args.peer_cpu
+        client = cpus[2] if args.client_cpu is None else args.client_cpu
+        require(len({coordinator, peer, client}) == 3 and {coordinator, peer, client} <= set(cpus),
+                "Service and client CPUs must be three distinct allowed logical CPUs")
         report["cpu_allocation"] = {"coordinator": coordinator, "peer": peer, "client": client,
             "thread_sibling_groups": groups,
-            "scope": "Services share one physical group; client uses another. No independent-core or peak-scaling claim."}
+            "scope": "Three distinct allowed logical CPUs. Guest CPU affinity does not establish exclusive physical cores."}
         save(args.output / "result.json", report)
         commands.run("actual-legacy-and-off-peer-interop", [sys.executable, native / "compatibility.py",
                      "--repo", frozen, "--baseline-manifest", args.output / "builds/baseline/manifest.json",
                      "--candidate-manifest", args.output / "builds/candidate/manifest.json",
-                     "--off-manifest", off_dir / "manifest.json", "--output", args.output / "compatibility",
-                     "--service-cpus", coordinator, "--client-cpus", client], args.output, 180, env)
-        commands.run("paired-native-ts-panel", [sys.executable, native / "run.py", "--repo", frozen,
-                     "--baseline-manifest", args.output / "builds/baseline/manifest.json",
-                     "--candidate-manifest", args.output / "builds/candidate/manifest.json",
+                     "--legacy-manifest", args.output / "builds/legacy/manifest.json",
                      "--baseline-validation-source", args.output / "frozen-source-baseline",
                      "--candidate-validation-source", args.output / "frozen-source-candidate",
-                     "--candidate-commit", CANDIDATE,
-                     "--driver-manifest", args.output / "wire-build/manifest.json",
-                     "--coordinator-cpus", coordinator, "--peer-cpus", peer, "--client-cpus", client,
-                     "--runtime-seconds", "900", "--output", args.output / "panel"], args.output, 960, env)
+                     "--legacy-validation-source", args.output / "frozen-source-legacy",
+                     "--off-validation-source", args.output / "frozen-source-candidate",
+                     "--off-manifest", off_dir / "manifest.json", "--output", args.output / "compatibility",
+                     "--service-cpus", coordinator, "--client-cpus", client], args.output, 300, env)
+        for kind, panel in contract["panels"].items():
+            command = [sys.executable, native / "run.py", "--repo", frozen,
+                       "--baseline-manifest", args.output / "builds/baseline/manifest.json",
+                       "--candidate-manifest", args.output / "builds/candidate/manifest.json",
+                       "--baseline-validation-source", args.output / "frozen-source-baseline",
+                       "--candidate-validation-source", args.output / "frozen-source-candidate",
+                       "--candidate-commit", CANDIDATE, "--panel-kind", kind,
+                       "--driver-manifest", args.output / "wire-build/manifest.json",
+                       "--coordinator-cpus", coordinator, "--peer-cpus", peer, "--client-cpus", client,
+                       "--runtime-seconds", panel["runtime_seconds"], "--workloads", *panel["workloads"],
+                       "--output", args.output / ("panel-" + kind)]
+            if kind == "mixed-v1":
+                command += ["--peer-manifest", args.output / "builds/baseline/manifest.json",
+                            "--peer-validation-source", args.output / "frozen-source-baseline"]
+            commands.run("paired-native-ts-" + kind, command, args.output,
+                         panel["runtime_seconds"] + 60, env)
+        report["unmeasured"] = contract["not_covered"]
         report["complete"] = True
     except BaseException as error:
         report["failure"] = {"type": type(error).__name__, "message": str(error)}

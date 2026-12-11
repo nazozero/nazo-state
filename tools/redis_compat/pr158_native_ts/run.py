@@ -22,11 +22,12 @@ import traceback
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-BASE = 'fd4f648f7c6a4225071186e6448045717e7799e8'
-CANDIDATE = 'c7b15a78da72346f3a70eeaec6bd81065baa7faa'
+BASE = '6d3a294a5842630c5371b8abed2e6cbaa12bdd24'
+CANDIDATE = '8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6'
+LEGACY = 'fd4f648f7c6a4225071186e6448045717e7799e8'
 NORMAL_T = 1_700_000_000_000
 LARGE_T = 1_700_000_000_000_000_001
-CONTROL_PATH = 'crates/nazo-state-server/src/timeseries_cluster.rs'
+SOURCE_MANIFEST = 'docs/convergence/source-manifest.json'
 SERVER_CONNECTION_LIMIT = 32
 AA_BOUNDS = {'requests_per_second': [0.95, 1.05], 'service_cpu_ns_per_op': [0.95, 1.05],
              'client_cpu_ns_per_op': [0.95, 1.05], 'p99_us': [0.85, 1.15],
@@ -139,22 +140,50 @@ def regular_value(index):
 
 
 def names(index):
-    return [f'g:regular:{index}', f'g:large:{index}', f'g:source:{index}', f'g:rollup:{index}']
+    return [f'g:{cohort}:{index}' for cohort in ('regular', 'large', 'short', 'irregular', 'source', 'rollup')]
+
+
+def point_rows(cohort, index, points):
+    """Identical deterministic input, including finite float bit patterns.
+
+    Non-finite payload preservation belongs to the codec's bit-level tests:
+    a public TS.ADD fixture must not pretend storage preserves every NaN form.
+    """
+    if cohort in ('regular', 'large', 'short'):
+        base, step = (NORMAL_T, 1000) if cohort == 'regular' else (LARGE_T, 1_000_000)
+        return [(base + p * step, regular_value(index))
+                for p in range(min(points, 2) if cohort == 'short' else points)]
+    assert cohort == 'irregular'
+    state = (0x39d10245acef7789 ^ index) & ((1 << 64) - 1)
+    timestamp, rows = LARGE_T, []
+    for _ in range(points):
+        state ^= (state << 13) & ((1 << 64) - 1)
+        state ^= state >> 7
+        state ^= (state << 17) & ((1 << 64) - 1)
+        timestamp += 1 + (state >> 40)
+        # Broad finite exponents, arbitrary mantissa/sign. repr(float) is the
+        # public roundtrip input; verify_samples checks exact resulting bits.
+        bits = (state & 0x800fffffffffffff) | ((1 + ((state >> 52) % 2045)) << 52)
+        value = struct.unpack('<d', struct.pack('<Q', bits))[0]
+        assert math.isfinite(value) and timestamp < 2**63
+        rows.append((timestamp, value))
+    return rows
 
 
 def seed(client, indices, points):
     for index in indices:
-        for cohort, base, step in [('regular', NORMAL_T, 1000), ('large', LARGE_T, 1_000_000)]:
+        for cohort in ('regular', 'large', 'short', 'irregular'):
             key = f'g:{cohort}:{index}'
             assert require(client, 'TS.CREATE', key, 'ENCODING', 'COMPRESSED', 'CHUNK_SIZE', 4096,
                            'LABELS', 'kind', cohort, 'rack', index) == ['+', 'OK']
-            for offset in range(0, points, 96):
-                positions = range(offset, min(offset + 96, points))
+            rows = point_rows(cohort, index, points)
+            for offset in range(0, len(rows), 96):
+                batch = rows[offset:offset + 96]
                 command = ['TS.MADD']
-                for position in positions:
-                    command.extend([key, base + position * step, regular_value(index)])
+                for timestamp, value in batch:
+                    command.extend([key, timestamp, repr(value)])
                 result = require(client, *command)
-                assert result == ['*', [[':', str(base + position * step)] for position in positions]], result
+                assert result == ['*', [[':', str(timestamp)] for timestamp, _ in batch]], result
         source, destination = f'g:source:{index}', f'g:rollup:{index}'
         assert require(client, 'TS.CREATE', source, 'ENCODING', 'UNCOMPRESSED', 'CHUNK_SIZE', 48,
                        'RETENTION', 1, 'LABELS', 'kind', 'source', 'rack', index) == ['+', 'OK']
@@ -170,22 +199,24 @@ def seed(client, indices, points):
 def verify_samples(client, indices, points):
     receipts = []
     for index in indices:
-        for cohort, base, step in [('regular', NORMAL_T, 1000), ('large', LARGE_T, 1_000_000)]:
+        for cohort in ('regular', 'large', 'short', 'irregular'):
             key = f'g:{cohort}:{index}'
+            expected = point_rows(cohort, index, points)
             response = require(client, 'TS.RANGE', key, '-', '+')
-            assert response[0] == '*' and len(response[1]) == points
-            for position, row in enumerate(response[1]):
+            assert response[0] == '*' and len(response[1]) == len(expected)
+            for row, (timestamp, sample) in zip(response[1], expected, strict=True):
                 assert row[0] == '*' and len(row[1]) == 2
                 stamp, value = row[1]
-                assert stamp == [':', str(base + position * step)]
-                assert struct.pack('<d', float(token(value))) == struct.pack('<d', regular_value(index))
+                assert stamp == [':', str(timestamp)]
+                assert struct.pack('<d', float(token(value))) == struct.pack('<d', sample)
             raw_dump = require(client, 'DUMP', key)
             assert raw_dump[0] == '$' and raw_dump[1] is not None
             raw = bytes.fromhex(raw_dump[1])
-            receipts.append(dict(key=key, points=points, timestamp_base=base, timestamp_step=step,
-                                 float_bits_le=struct.pack('<d', regular_value(index)).hex(),
+            exact = b''.join(struct.pack('<Qd', stamp, value) for stamp, value in expected)
+            receipts.append(dict(key=key, points=len(expected), cohort=cohort,
+                                 exact_timestamp_float_bits_sha256=hashlib.sha256(exact).hexdigest(),
                                  dump_bytes=len(raw), dump_sha256=hashlib.sha256(raw).hexdigest(),
-                                 native_sample_payload_bytes=16 * points))
+                                 native_sample_payload_bytes=len(exact)))
     return receipts
 
 
@@ -201,6 +232,10 @@ def cases():
         'mrange-latest': dict(phase='sharded', command=['TS.MRANGE', '-', '+', 'LATEST', 'FILTER', 'kind=rollup']),
         'mrange-large-regular': dict(phase='sharded', command=[
             'TS.MRANGE', '-', '+', 'FILTER', 'kind=large']),
+        'mrange-short-raw': dict(phase='sharded', command=[
+            'TS.MRANGE', '-', '+', 'FILTER', 'kind=short']),
+        'mrange-large-irregular': dict(phase='sharded', command=[
+            'TS.MRANGE', '-', '+', 'FILTER', 'kind=irregular']),
     }
 
 
@@ -314,7 +349,12 @@ def stream_commands(wire, raw):
 
 def byte_audit(a, client, local_port, peer_port, selected, expected, directory, role):
     result = {}
-    with ByteProxy(peer_port) as proxy:
+    spec = importlib.util.spec_from_file_location('native_ts_byte_transport', HERE / 'compatibility.py')
+    compatibility = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(compatibility)
+    # Reuse the established reset-aware real connection observer. A rejected
+    # v2 attempt closes its socket before v1 opens; raw bytes of both remain.
+    with compatibility.CompatibilityProxy(peer_port) as proxy:
         configure(client, local_port, proxy.port)
         for name in selected:
             rows = []
@@ -323,26 +363,34 @@ def byte_audit(a, client, local_port, peer_port, selected, expected, directory, 
                 marker = len(proxy.records)
                 reply, raw = capture(client, command)
                 assert a.canonical(command, reply) == expected[name]
-                transports = proxy.completed(marker)
+                transports = sorted(proxy.completed(marker), key=lambda row: row['accepted_at_ns'])
                 record = dict(repeat=repeat, connections=len(transports),
                               client_response_bytes=len(raw), request_bytes=0, response_bytes=0,
                               connections_detail=[])
+                versions = []
                 for index, transport in enumerate(transports):
                     prefix = directory / f'{name}-{repeat}-{index}'
                     request_path = prefix.with_suffix('.request.bin')
                     response_path = prefix.with_suffix('.response.bin')
                     request_path.write_bytes(transport['request'])
                     response_path.write_bytes(transport['response'])
-                    commands = stream_commands(a.wire, transport['request'])
-                    required = 'TS._LOCAL' if role == 'candidate' else 'EVAL_RO'
-                    assert required in commands, (role, required, commands)
+                    frames = compatibility.frames(a.wire, transport['request'])
+                    commands = [words[0].decode('ascii') for words in frames]
+                    native = [words for words in frames if words[0] == b'TS._LOCAL']
+                    assert len(native) == 1 and 'EVAL_RO' not in commands, (role, commands)
+                    versions.append(native[0][1].decode('ascii'))
                     detail = dict(commands=commands, request_bytes=len(transport['request']),
                                   response_bytes=len(transport['response']),
+                                  protocol_version=versions[-1], close_events=transport['close_events'],
+                                  accepted_at_ns=transport['accepted_at_ns'], completed_at_ns=transport['completed_at_ns'],
                                   request_file=str(request_path), response_file=str(response_path),
                                   request_sha256=digest(request_path), response_sha256=digest(response_path))
                     record['connections_detail'].append(detail)
                     record['request_bytes'] += detail['request_bytes']
                     record['response_bytes'] += detail['response_bytes']
+                wanted = ['1'] if role == 'baseline' else (['2', '1'] if a.panel_kind == 'mixed-v1' else ['2'])
+                assert versions == wanted, ('unexpected real peer negotiation', role, versions, wanted)
+                record['protocol_versions'] = versions
                 rows.append(record)
             result[name] = rows
     configure(client, local_port, peer_port)
@@ -434,8 +482,9 @@ def counterexample(a, coordinator, peer, directory, role):
                          expected_sha256=hashlib.sha256(expected_raw).hexdigest(),
                          actual_sha256=hashlib.sha256(actual_raw).hexdigest(),
                          classification='correctness-only; never timed or included in a speed ratio'))
-        if role == 'candidate':
-            assert equal, rows[-1]
+        # Both current causal arms have the exact Native LATEST repair. The
+        # historical legacy failure is retained by the separate legacy panel.
+        assert equal, rows[-1]
     save_json(directory / 'large-latest-counterexample.json', rows)
 
 
@@ -457,32 +506,30 @@ def features(manifest):
     return result
 
 
-def verify_manifest(path, role, control, candidate_commit, validation_source):
+def verify_source(manifest, expected_commit, validation_source):
+    """Validate the exact clean source without amending its original manifest."""
+    repository = validation_source or Path(manifest['repository'])
+    source = manifest['source']
+    head = subprocess.check_output(['git', '-C', str(repository), 'rev-parse', 'HEAD'], text=True).strip()
+    tree = subprocess.check_output(['git', '-C', str(repository), 'rev-parse', 'HEAD^{tree}'], text=True).strip()
+    patch = subprocess.check_output(['git', '-C', str(repository), 'diff', '--binary', 'HEAD'])
+    assert head == source['head'] == expected_commit
+    assert tree == source['tree'], 'source tree differs from its build receipt'
+    assert not patch and source['diff_sha256'] == hashlib.sha256(b'').hexdigest(), 'source must be clean'
+    untracked = subprocess.check_output([
+        'git', '-C', str(repository), 'ls-files', '--others', '--exclude-standard', '-z']).decode().split('\0')
+    assert not any(untracked) and not source.get('untracked', {}), 'untracked source is not an exact arm'
+    original = subprocess.check_output(['git', '-C', str(repository), 'show', 'HEAD:' + SOURCE_MANIFEST])
+    assert digest(repository / SOURCE_MANIFEST) == hashlib.sha256(original).hexdigest(), 'source manifest was rewritten'
+    return repository
+
+
+def verify_manifest(path, role, candidate_commit, validation_source):
     manifest = json.loads(path.read_text())
     assert manifest['complete']
     binary = manifest['binaries']['server']
     assert digest(binary['path']) == binary['sha256'], 'server bytes differ from build receipt'
-    repository = validation_source or Path(manifest['repository'])
-    source = manifest['source']
-    head = subprocess.check_output(['git', '-C', str(repository), 'rev-parse', 'HEAD'], text=True).strip()
-    patch = subprocess.check_output(['git', '-C', str(repository), 'diff', '--binary', 'HEAD'])
-    assert head == source['head']
-    assert hashlib.sha256(patch).hexdigest() == source['diff_sha256'], 'source changed after build'
-    untracked = subprocess.check_output([
-        'git', '-C', str(repository), 'ls-files', '--others', '--exclude-standard', '-z']).decode().split('\0')
-    assert {name: digest(repository / name) for name in untracked if name} == source.get('untracked', {})
-    if role == 'baseline':
-        assert head == BASE
-        assert digest(repository / CONTROL_PATH) == control['after_sha256']
-        changed = subprocess.check_output(['git', '-C', str(repository), 'diff', '--name-only', 'HEAD'], text=True)
-        assert set(changed.splitlines()) <= {CONTROL_PATH, 'docs/convergence/source-manifest.json'}
-        assert not any(name.startswith(('src/', 'crates/')) for name in untracked)
-    else:
-        assert head == candidate_commit and not patch, 'candidate must be the clean pinned Native TS revision'
-        text = (repository / CONTROL_PATH).read_text()
-        start = text.index('    pub(crate) fn distributed(&self) -> bool {\n')
-        end = text.index('    pub(crate) fn command(', start)
-        assert hashlib.sha256(text[start:end].encode()).hexdigest() == control['new_predicate_sha256']
+    verify_source(manifest, BASE if role == 'baseline' else candidate_commit, validation_source)
     return manifest
 
 
@@ -521,7 +568,8 @@ def suite(a, manifest, role, label, phase, block, order, canonical_oracles, log)
             row.update(phase=phase, block=block, role=role, label=label, workload=name, active_services=1)
             log.write(json.dumps(row) + '\n'); log.flush()
         peer_dir = directory / 'peer'; peer_dir.mkdir()
-        peer_port, peer_pid, _ = stack.enter_context(server(binary, a.peer_cpus, peer_dir))
+        peer_binary = Path(a.peer_manifest['binaries']['server']['path']) if a.peer_manifest else binary
+        peer_port, peer_pid, _ = stack.enter_context(server(peer_binary, a.peer_cpus, peer_dir))
         peer = stack.enter_context(closing(connect(a.wire, peer_port)))
         indices = list(range(1, a.series, 2))
         seed(peer, indices, a.points)
@@ -548,6 +596,9 @@ def suite(a, manifest, role, label, phase, block, order, canonical_oracles, log)
                        transport_audit=byte_rows,
                        shard_request_bytes_per_op=statistics.median(r['request_bytes'] for r in byte_rows),
                        shard_response_bytes_per_op=statistics.median(r['response_bytes'] for r in byte_rows),
+                       shard_connections_per_op=statistics.median(r['connections'] for r in byte_rows),
+                       peer_source_commit=(a.peer_manifest or manifest)['source']['head'],
+                       panel_kind=a.panel_kind,
                        shard_bytes_scope='three separate untimed transparent observations; timed route is direct')
             log.write(json.dumps(row) + '\n'); log.flush()
         # Exact public replies after the run must still match the same data oracle.
@@ -639,6 +690,10 @@ def main():
     for role in ('baseline', 'candidate'):
         parser.add_argument('--' + role + '-validation-source', type=lambda v: Path(v).resolve(),
                             help='explicit relocated frozen worktree; build receipt remains unchanged')
+    parser.add_argument('--panel-kind', choices=('full', 'mixed-v1'), default='full')
+    parser.add_argument('--peer-manifest', type=lambda v: Path(v).resolve(),
+                        help='mixed-v1 only: the same frozen baseline v1 peer for both coordinators')
+    parser.add_argument('--peer-validation-source', type=lambda v: Path(v).resolve())
     parser.add_argument('--workloads', nargs='+', choices=list(cases()), default=list(cases()))
     parser.add_argument('--series', type=int, default=4)
     parser.add_argument('--points', type=int, default=1024)
@@ -651,7 +706,7 @@ def main():
     parser.add_argument('--runtime-seconds', type=int, default=900)
     parser.add_argument('--seed', type=int, default=15807)
     parser.add_argument('--candidate-commit', default=CANDIDATE,
-                        help='explicit immutable 40-character commit; default is the c7b15a78 fixture repair')
+                        help='must equal the immutable packed-candidate SHA in contract.json')
     parser.add_argument('--preflight-only', action='store_true',
                         help='verify both full-service fixtures and byte routes without timing or CPU ratios')
     a = parser.parse_args()
@@ -659,7 +714,17 @@ def main():
     assert 0 < a.aa_ms <= a.max_ms and 0 < a.ms <= a.max_ms
     assert a.min_samples > 0 and a.max_samples >= a.min_samples and a.warmup_ms >= 0
     assert len(set(a.workloads)) == len(a.workloads)
-    assert len(a.candidate_commit) == 40 and all(c in '0123456789abcdef' for c in a.candidate_commit)
+    contract = json.loads((HERE / 'contract.json').read_text())
+    assert a.candidate_commit == CANDIDATE == contract['candidate_commit']
+    assert BASE == contract['baseline_commit']
+    assert AA_BOUNDS == contract['aa_bounds_inclusive']
+    assert (a.series, a.points, a.seed) == (contract['series'], contract['points'], contract['seed'])
+    assert (a.aa_ms, a.ms, a.max_ms, a.min_samples, a.max_samples, a.warmup_ms) == (
+        contract['aa_ms'], contract['ab_ms'], contract['max_window_ms'], contract['minimum_samples'],
+        contract['maximum_samples'], contract['warmup_ms'])
+    assert a.workloads == contract['panels'][a.panel_kind]['workloads'], 'panel cannot silently omit predeclared cells'
+    assert a.runtime_seconds == contract['panels'][a.panel_kind]['runtime_seconds']
+    assert bool(a.peer_manifest) == (a.panel_kind == 'mixed-v1')
     a.wire, a.canonical, a.common = inherit(a.repo)
     cpus = sorted(os.sched_getaffinity(0))
     if not all([a.coordinator_cpus, a.peer_cpus, a.client_cpus]) and len(cpus) < 3:
@@ -668,9 +733,7 @@ def main():
     a.peer_cpus = a.common.cpu_set(a.peer_cpus or str(cpus[1]))
     a.client_cpus = a.common.cpu_set(a.client_cpus or str(cpus[2]))
     assert not set(a.client_cpus) & (set(a.coordinator_cpus) | set(a.peer_cpus))
-    control = json.loads((HERE / 'baseline-control.json').read_text())
-    assert digest(HERE / 'baseline-distributed.patch') == control['patch_sha256']
-    manifests = {role: verify_manifest(getattr(a, role + '_manifest'), role, control, a.candidate_commit,
+    manifests = {role: verify_manifest(getattr(a, role + '_manifest'), role, a.candidate_commit,
                                        getattr(a, role + '_validation_source'))
                  for role in ('baseline', 'candidate')}
     for key in ('profile', 'rustc', 'checked_in_release_profile', 'service_codegen_units', 'wrapper_sha256'):
@@ -680,6 +743,10 @@ def main():
                              if k.startswith('CARGO_PROFILE_RELEASE_') or k in (
                                  'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS', 'RUSTC_BOOTSTRAP', 'CARGO_BUILD_TARGET')}
     assert compiler_env(manifests['baseline']) == compiler_env(manifests['candidate'])
+    if a.peer_manifest:
+        a.peer_manifest = verify_manifest(a.peer_manifest, 'baseline', a.candidate_commit, a.peer_validation_source)
+        assert features(a.peer_manifest) == features(manifests['baseline'])
+        assert a.peer_manifest['binaries']['server'] == manifests['baseline']['binaries']['server']
     driver = json.loads(a.driver_manifest.read_text())
     assert driver['complete'] and driver['source_sha256'] == digest(HERE / 'driver.rs')
     assert driver['rustc'].strip() == manifests['candidate']['rustc'].strip()
@@ -694,8 +761,9 @@ def main():
     rng = random.Random(a.seed)
     plan = [dict(phase=phase, block=block, labels=labels, order=rng.sample(a.workloads, len(a.workloads)))
             for phase, block, labels in plan]
-    metadata = dict(schema='pr158.native-ts.tcp-panel.v1', complete=False,
-                    manifests=manifests, driver_manifest=driver, baseline_control=control, plan=plan,
+    metadata = dict(schema='pr158.native-ts.packed-tcp-panel.v1', complete=False,
+                    manifests=manifests, driver_manifest=driver, contract=contract,
+                    contract_sha256=digest(HERE / 'contract.json'), plan=plan, peer_manifest=a.peer_manifest,
                     source_validation={role: dict(original_build_repository=m['repository'],
                         validation_source=str(getattr(a, role + '_validation_source') or m['repository']),
                         build_manifest_modified=False) for role, m in manifests.items()},

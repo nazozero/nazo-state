@@ -1,267 +1,171 @@
-# Session G: finite Native TimeSeries protocol comparison
+# Session G: finite Native TimeSeries packed-protocol study
 
-This is an independent TCP experiment for the already published Native TS shard
-protocol. Its presence is not an executed result. It does not edit the earlier
-G algorithm harness, production code, storage, persistence, or feature flags.
-The files are prepared for an isolated hosted job; no service build or local
-performance run was performed when this scaffold was written.
+This is a preregistered harness, **not an executed result or an adopted optimization**.
+It extends the previously executed Native v1 framework; it does not rebuild that
+study's evidence archive or erase any negative result. `contract.json` is the
+machine-readable frozen contract for the new comparison.
 
-## Inherited components
+## Exact causal source and builds
 
-- `tools/redis_compat/pr158_performance/run.py`: service startup/cleanup conventions,
-  allowed CPU-mask parsing, process CPU/RSS/PSS sampling, and client barriers.
-- `tools/redis_compat/pr158_performance/driver.rs`: fixed latency-histogram
-  geometry and ready/measured barrier convention.
-- `tools/redis_compat/wire.py`: binary-safe RESP observations, preserving bulk
-  bytes, errors, array order and numeric types.
-- `tools/redis_compat/timeseries_cluster.py`: the existing canonical comparator.
-  For the selected queries it sorts only unordered outer keyed/set results.
-  It does not round timestamps, normalize float payloads, omit labels, or accept
-  a different number of samples.
-- The Native TS real-socket tests supply the explicit two-shard topology and
-  the retained-source/open-compaction-bucket correctness fixture. This panel
-  does not rerun the earlier Redis/mixed-cluster compatibility matrix.
-
-The controller records the exact SHA-256 of these inherited source files.
-This also inherits the prior A/A warning: an observed old mixed50 difference of
-6.552% is uncertainty evidence, not an adjustment to subtract from new rows.
-
-The Native controller uses a local Memory-service launcher with an explicit
-`CONNECTION_LIMIT=32`, independent of the unchanged CPU affinity. It preserves
-the inherited startup readiness, timeout and cleanup behavior, records every
-actual argv and CPU mask in `server-command.json`, and retains the oracle/control
-sockets while opening fanout and timing-client connections. The limit is the
-same for every baseline, candidate and TimeSeries-off service; it is not a worker
-count or a change to the measured client concurrency.
-
-The first hosted run, [48772482798](https://github.com/nazozero/nazo-state/actions/runs/48772482798),
-used the inherited helper's `len(cores)` as the service's positional connection
-limit. With one pinned CPU, the retained oracle socket occupied the only slot.
-The first legacy probe received `ERR max number of clients reached` in response
-to `SELECT 7`, before sending `TS._LOCAL`. That interop check did not complete;
-no performance samples were collected. The complete original artifact is
-`session-g-native-ts-48772482798-1`, artifact ID `16518022340`, ZIP SHA-256
-`a6a42948bd2beadf948b4d6b375f092034f134fe2ba08c27813d4924bd358946`.
-This launcher repair resumes the unfinished study with the same product pins,
-profiles, workload oracles, affinity and fixed A/A and A/B schedule.
-
-## Exact arms and control patch
-
-The baseline is `fd4f648f7c6a4225071186e6448045717e7799e8` plus the **single
-Coordinator::distributed function hunk** in `baseline-distributed.patch`.
-This inherits A's no-allocation predicate on both sides so its gain cannot be
-attributed to the Native protocol. The baseline retains the old Lua transport.
-`baseline-control.json` records the source-file before/after hashes, the patch
-hash and the exact candidate predicate hash. The patch has not been applied to
-any shared product worktree by this experiment's author.
-
-The candidate pin is
-`c7b15a78da72346f3a70eeaec6bd81065baa7faa`. Relative to the initial
-`f0ba1b4a44818959d818ba3cc8b9eb84a098b494` checkpoint, it changes two test inputs
-to include ENCODING and retains the original CI failure evidence; product code
-is identical. The subsequent checked-topology
-validation and its normal-path cost remain part of the protocol's necessary
-correctness boundary. Do not silently remove them from only one arm. A later
-tests-only CI repair can be selected with `--candidate-commit FULL_40_CHAR_SHA`
-after verifying that its production source is identical. The chosen SHA is
-recorded and checked against the clean source/build receipt; the matched A
-predicate is checked again. Do not pass or silently build a moving branch name.
-
-Prepare a separate clean worktree at the baseline pin, apply this patch, and
-use the existing build-manifest machinery. Preserve `source.patch` and the
-original HEAD; this controller expects the baseline's uncommitted production
-diff to be only the named file. An optional source-manifest refresh is allowed.
-The candidate worktree must be clean at its explicit pin. Build both arms at
-the same absolute source path, then use `git worktree move` to preserve each
-completed source at a distinct frozen path. Pass these paths with
-`--baseline-validation-source` and `--candidate-validation-source`; do not edit
-the original build manifests. The controller records the original build path
-and explicit validation path, then checks HEAD, tracked diff and all untracked
-file hashes against the immutable receipt. It also checks the entire baseline
-control file and the candidate's matched predicate against their expected
-SHA-256 values. Without relocation options it validates the recorded build path.
-
-Both service binaries must be compiled on the same runner with the same exact
-compiler/profile/override contract and complete default production features.
-The controller accepts the existing G or PR158 build-manifest formats, verifies
-the server ELF hash, actual Cargo artifact feature sets, the core full-service
-feature union, compiler identity and recorded profile settings. It refuses a
-reduced-feature service, `research-uring`, a changed ELF, a mixed profile, or a
-different client source. Build the services serially before measurement; no
-compile or unrelated benchmark should overlap the panel. A custom hosted build
-adapter must retain the same source/profile/artifact fields; a binary path by
-itself is not an identity receipt.
-
-The shared client is pure Rust/std and has no product dependency. Build it once:
-
-```sh
-python3 /absolute/native-ts-perf/build_driver.py --output /absolute/wire-build
-```
-
-`RUSTC` may select the same pinned compiler used for both services. The helper
-records the full command, compiler identity, source and ELF hashes, and preserves
-the original compiler log on failure. Its O3/LTO-off client profile is constant
-across arms and separate from the service profile.
-
-## Finite panel
-
-Each service uses the complete default build. A fresh process is seeded through
-public commands before each arm. The first two controls run with **one service
-and no TS distributed topology**. A second service then receives the odd-index
-series, which are deleted from the coordinating node. The coordinating node
-retains the even-index series and declares an explicit two-shard topology.
-It therefore executes both the local and remote query path. There is no third,
-empty coordinator process and no external Redis dependency.
-
-The default data set has four series per raw-data cohort, each with 1,024
-compressed points. Regular timestamps start at 1,700,000,000,000 with a 1,000
-step. The compression-cost cohort uses plausible nanosecond timestamps starting
-at 1,700,000,000,000,000,001 with a 1,000,000 step, all below `i64::MAX`.
-Constant, exactly representable values make this an explicitly favorable
-compression cohort; it does not represent every floating-point distribution.
-
-Each regular index also has a source and a SUM compaction destination. Eight
-points fill an open bucket, while retention and small uncompressed chunks
-remove early source samples. The correct open sum is 36. This exercises the
-real persisted aggregation context with ordinary exactly representable
-millisecond timestamps.
-
-| Workload | Execution path | Purpose |
+| Role | Exact immutable source | Purpose |
 |---|---|---|
-| `kv-get` | Single service, GET | Unused TS/probabilistic capability control |
-| `ts-range-local` | Single service, TS.RANGE | Ordinary compressed TS path control |
-| `queryindex` | Two shards, TS.QUERYINDEX | Label scan and key-only fanout |
-| `mget` | Two shards, TS.MGET WITHLABELS | Last samples and labels |
-| `mrange-regular` | Two shards, raw TS.MRANGE | Regular millisecond range |
-| `mrange-aggregate` | Two shards, SUM/64,000 buckets | Query aggregation |
-| `mrange-latest` | Two shards, TS.MRANGE LATEST | Retained source/open bucket context |
-| `mrange-large-regular` | Two shards, raw TS.MRANGE | Equivalent compressed DUMP versus 16-byte native sample transport |
+| Baseline | `6d3a294a5842630c5371b8abed2e6cbaa12bdd24` | Native v1 causal control |
+| Candidate | `8c6b5d27d3cb7fa3b68932164bafcab8c4f77fe6` | Native packed v2; production source equals `32c41db1` after formatting |
+| Legacy peer | `fd4f648f7c6a4225071186e6448045717e7799e8` | Actual Lua peer, correctness only |
+| TimeSeries-off peer | Candidate source, explicit reduced feature build | Terminal disabled-capability correctness only |
 
-Every raw timestamp and float is first checked against the deterministic input
-(`u64`/Python integer timestamp and exact f64 bit pattern). The standalone
-service's complete public response is frozen before the data is split. Both
-arms must match the same canonical standalone result, and each sharded result
-must match it before timing. Every measured reply is compared byte-for-byte
-with that arm's complete decoded/captured public oracle. Errors, shorter
-responses, extra/missing points, label changes and numerical differences cannot
-be counted as successful faster operations. Final public replies are checked
-again after timing.
+Both causal arms are completely clean exact commits. **No baseline patch is
+applied and no source-manifest entry is rewritten.** Historical
+`baseline-distributed.patch` / `baseline-control.json` describe the old study
+and are not inputs to this controller. The new parent already contains the
+relevant distributed predicate and correctness fixes.
 
-The large-nanosecond raw-range cohort is timed **only after equivalence succeeds**.
-The old implementation chooses a compressed DUMP in this case; the candidate
-transmits 16 bytes per point before envelope overhead. Its extra network bytes
-or a performance regression remain an explicit result. Ordinary smaller
-timestamps take the old Lua sample path and are a separate cohort.
+The controller creates detached native Git worktrees at one absolute source
+path, disables sparse checkout in each new measurement worktree, and executes
+that exact commit's original `tools/source_manifest.py check`. This materializes
+the tracked tree through Git's shared object store; it neither downloads old
+Actions artifacts nor copies a source archive through model context. A failing
+whole-tree gate is recorded and stops the run. It is never converted into a
+partial-manifest pass. Completed sources are moved with `git worktree move`;
+original build receipts retain their original build path and hashes.
 
-After each suite, a separate large-nanosecond **LATEST** fixture repeats the
-known old-peer/context counterexample. The remote standalone public query is
-the oracle; the candidate must match it. The baseline's result or explicit
-error is retained as a correctness observation. Neither its latency nor an
-error-response throughput is part of this panel's performance comparison.
+Build serially with Rust/Cargo **1.100.0**, O3, LTO off, debug 0, CGU 128,
+incremental off and two jobs. Dependencies use `--offline --locked`; the causal
+Cargo.lock hashes must match. The inherited G builder records Cargo JSON,
+exact compiler/profile/environment, clean source identity and ELF hashes. It
+builds the full production service union and its Native/EmbeddedCommands/wire
+drivers. The exact core/service feature sets are in the contract. Reduced
+features and `research-uring` are forbidden for performance arms. Off/legacy
+builds are interoperability controls, never substituted into the causal arms.
 
-## Timing and accounting boundaries
+## Inherited measurement and evidence
 
-An untimed preflight checks both service arms, including all oracles, byte
-routes and the correctness-only counterexample. It creates no timing/CPU
-ratios; `--preflight-only` stops after these checks and marks the result as
-non-performance evidence.
+The pure Rust/std `driver.rs` and `build_driver.py` are unchanged. The existing
+ready/measured barriers, process CPU/RSS/PSS snapshots, per-response byte oracle,
+fixed histogram geometry, finite sampling ceiling, final state oracle and
+cleanup paths are retained. `wire.py` and the TimeSeries canonical comparator
+remain the binary-safe public-response oracle; canonicalization only handles
+unordered outer results, never float rounding or timestamp truncation.
 
-There are four exact-ELF A/A pairs at 1 second per cell, followed by four balanced
-A/B blocks. Both use the fixed order AB, BA, BA, AB; A/B windows last 1.5 seconds.
-Each window tries
-to collect at least 1,000 responses, has a 15-second hard sampling ceiling, and
-records any unmet time/sample condition. Workloads are deterministically
-shuffled within each arm's local/sharded phases. All raw negative results remain.
-The overall controller budget is declared at 900 seconds before execution. It refuses to start a
-window that cannot fit; partial pairs and an incomplete run remain explicitly
-marked, and no timed-out panel is reported as a complete comparison. There is
-no runtime budget extension or automatic retry.
+The earlier native study's 13 actual interoperability checks, startup
+connection-limit failure, old large-LATEST failure and large-timestamp Native
+v1 network expansion remain historical evidence at their original versions.
+See [original study commit](https://github.com/nazozero/nazo-state/commit/b0f8dcf7ed413739128c41d640772d951fd026c3)
+and [original protocol run 48776681734](https://github.com/nazozero/nazo-state/actions/runs/48776681734).
+The old raw large-timestamp response changed from 8,795 to 33,058 B; that does
+not become a packed-candidate result. The old A/A mixed50 median +6.552% warning
+also remains uncertainty evidence and is never subtracted from measurements.
 
-Each cell has its own A/A gate, computed only after retaining all four pairs.
-Every pair must meet its sample/time requirements, have at least 1,000 samples
-per arm and have finite positive metrics. Median paired ratios must be within
-0.95–1.05 for throughput, server CPU/op, client CPU/op, combined service RSS and
-combined service PSS, and within 0.85–1.15 for P99. The server/memory/latency
-tolerances inherit the already declared G experiment; the same CPU tolerance
-also covers this client's explicitly measured CPU. Zero or nonfinite CPU is
-retained and invalidates the gate; no division by zero or sample deletion can
-make it pass. An invalid/noisy cell skips only its own A/B timing, and is
-inconclusive. Other predeclared cells continue. A/A is never subtracted as a
-bias correction. Completing the finite schedule does not imply all cells were
-eligible, and no automatic adoption follows from a passing gate.
+## Predeclared panels
 
-The client uses one persistent public socket, pipeline one and a closed loop.
-This measures completed-query throughput and response latency at that load; it
-does not establish peak concurrency or an open-loop P99. The product's own
-per-query remote connection setup is inside the measured path. All request
-frames, expected replies and histogram pages are prepared before the ready
-barrier. The timed interval includes write, complete read and exact comparison.
-Histogram insertion and loop overhead remain in wall throughput. P99 is a
-nearest-rank upper histogram bound (bin error below 0.1%); 1,000 samples is a
-reporting minimum and does not imply a tight tail-confidence interval.
+The full panel keeps the original eight cells and adds two codec risks:
 
-At the ready barrier, the controller samples the coordinator, peer when active,
-and client process CPU clocks and memory, then releases the client. It samples
-them again when the measured barrier arrives, before the final oracle and
-histogram serialization. Per-process timestamps expose the small sequential
-sampling boundary differences. Server CPU is the sum of both active service
-processes; client CPU is reported separately. RSS/PSS are barrier snapshots.
-VmHWM is the process-lifetime high-water mark, including setup and previous
-cohorts, and is not mislabelled as a query allocation peak.
+| Cell | Purpose |
+|---|---|
+| `kv-get` | Full-feature service with TimeSeries unused, one local service |
+| `ts-range-local` | Ordinary local compressed TimeSeries range, one service |
+| `queryindex` | Key-only distributed query |
+| `mget` | Latest sample and labels |
+| `mrange-regular` | Regular millisecond timestamps |
+| `mrange-aggregate` | SUM aggregation |
+| `mrange-latest` | Retained source / open compaction context |
+| `mrange-large-regular` | Favorable compression, exact large timestamps |
+| `mrange-short-raw` | Two-sample blocks, raw fallback overhead |
+| `mrange-large-irregular` | Irregular large timestamps and broad finite float bits |
 
-Public request/reply bytes are counted exactly by the client. Inter-shard bytes
-are observed in **three separate untimed requests** through a transparent local
-proxy, including actual AUTH/SELECT/MULTI/ACL/protocol frames when present. The
-raw application bytes and parsed command names are retained. This verifies that
-the baseline uses EVAL_RO and the candidate uses TS._LOCAL. TCP/IP headers,
-retransmissions and kernel framing are outside this application-byte count.
-The proxy terminates and the coordinator is reconfigured to the direct peer
-address before any measured window; proxy latency/CPU is not hidden in or
-subtracted from the results. Inter-shard costs are calibrated observations,
-not invented per-PID network counters or exact timed byte totals.
+The separate `mixed-v1` panel times `mrange-large-regular` and
+`mrange-large-irregular`. Its baseline is **v1 coordinator + v1 peer**; its
+candidate is **v2 coordinator + the same frozen v1 peer**. Both complete service
+processes count toward CPU and memory. The required transport sequence is one
+v1 connection for the baseline and v2 rejection followed by one fresh v1
+connection for the candidate. The extra setup/negotiation is inside timing.
+No claim about mixed-version cost is inferred from an all-v2 panel.
 
-## Execute on the isolated runner
+There are four series per cohort and 1,024 points per series, except the short
+cohort's two points. Each arm first seeds all series on its coordinator, checks
+every timestamp and exact finite f64 bits against deterministic inputs, and
+freezes the standalone public oracle. Odd series are then moved by public seed
+and delete commands to the peer. Every fanout reply must equal that same
+standalone result before timing, each timed reply must match its complete byte
+oracle, and final public responses must still agree. No error-response
+throughput, shorter result or omitted field can count as success.
+
+Irregular data uses a fixed xorshift sequence, broad finite exponents, arbitrary
+mantissa/sign bits and strictly increasing timestamps above 2^53. Public decimal
+input and output must roundtrip to the exact expected f64 bits. This cohort is
+not a substitute for codec-level NaN/Inf/signaling-NaN tests; public storage has
+its own semantics. The original regular/large/LATEST cohort values are retained.
+
+Each panel runs four exact-ELF A/A pairs, then four A/B pairs, in the unchanged
+balanced order AB, BA, BA, AB. A/A windows target 1 s; A/B targets 1.5 s, with
+200 ms warmup, at least 1,000 samples and a 15 s sampling ceiling. All six
+original per-cell A/A gates remain: median paired ratios 0.95–1.05 for
+throughput, server CPU/op, client CPU/op, RSS and PSS; 0.85–1.15 for P99.
+Incomplete, zero/nonfinite, duplicate or insufficient pairs fail their cell's
+gate. The failed cell alone skips A/B and remains inconclusive. No samples or
+negative results are removed, and A/A is never a bias correction.
+
+The full panel has a fixed 900 s budget and mixed-v1 600 s. The whole build and
+research controller has a fixed 7,200 s budget. Insufficient remaining time,
+failed builds, failed oracles and unfinished panels are preserved as incomplete;
+there is no runtime extension, automatic retry or automatic adoption.
+
+## Network, connections and real compatibility
+
+Before each timed cell, the inherited reset-aware transparent proxy observes
+three untimed requests. It saves every connection's raw application request and
+reply, their hashes, accept/close boundaries, protocol versions and byte counts.
+Full v1/v2 panels require exactly one connection of the selected version;
+mixed-v1 requires the explicit sequence above. Reports include per-operation
+connection counts as well as bidirectional bytes. The proxy exits and the
+coordinator is reconfigured to the direct peer before timing. These are
+calibrated application-byte observations, not exact timed network counters;
+IP/TCP headers and retransmissions are outside scope.
+
+Untimed actual compatibility additionally sends the **new v2** coordinator to
+an actual v1 peer, an actual old Lua peer and the real TimeSeries-off build.
+DB7 selection, a DB0 decoy, fresh retry connections and real public oracles are
+retained. Native v1 must answer large LATEST exactly; legacy peers must return
+the established explicit unrepresentable-context error. Disabled capability
+must remain terminal. All original logs and negative replies are saved.
+This tests new v2 negotiation; it does not relabel the old study as newly run.
+
+## Execute after independent review and resource isolation
+
+Run only while holding the agreed cross-session `heavy.lock`. This controller
+never acquires somebody else's lock or kills somebody else's processes.
 
 ```sh
-python3 /absolute/native-ts-perf/run.py \
-  --repo /absolute/harness-repo \
-  --baseline-manifest /absolute/baseline-build/manifest.json \
-  --candidate-manifest /absolute/candidate-build/manifest.json \
-  --baseline-validation-source /absolute/frozen-source-baseline \
-  --candidate-validation-source /absolute/frozen-source-candidate \
-  --driver-manifest /absolute/wire-build/manifest.json \
-  --coordinator-cpus 0 --peer-cpus 1 --client-cpus 2 \
-  --output /absolute/native-ts-results
+CARGO_HOME=/workspace/scratch/024e410a9d99/g-cargo python3 \
+  /workspace/scratch/024e410a9d99/nazo-state-g-study/tools/redis_compat/pr158_native_ts/cloud.py \
+  --repo /workspace/scratch/024e410a9d99/nazo-state-g-study \
+  --output /workspace/scratch/024e410a9d99/g-packed-study-results \
+  --cargo /workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo \
+  --rustc /workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc \
+  --coordinator-cpu 0 --peer-cpu 1 --client-cpu 2 --execute
 ```
 
-Use allowed CPU IDs from that runner; the client mask must be disjoint from
-both service masks. Explicitly overlapping service masks are recorded, rather
-than pretending they are independent cores. The default selects three allowed
-logical CPUs. The provided source and ELF manifests, CPU masks, host identity,
-source hashes, planned order, all histograms, process samples, paired ratios,
-raw byte audits, public oracles, correctness counterexamples and original
-failure text are retained. Summaries do not delete regressions or use A/A as a
-correction factor. Every service and client is closed in `finally`/context
-cleanup; no shared lock or external process is acquired or killed by this
-controller.
+The output path must be new. Omitting `--execute` writes only the concrete plan;
+it starts no build, product service or performance measurement. CPU IDs must be
+three distinct allowed logical CPUs; affinity alone is not physical exclusivity.
+A typical estimate is 20–60 minutes for three full builds plus the off peer,
+then roughly 5–15 minutes for compatibility and finite panels; host/cache effects
+can change this estimate, and the declared hard budgets remain unchanged.
 
-This panel measures Memory TCP query execution only. The protocol does not
-alter the storage format or WAL contract; the product's actual CI persistence,
-failure-fencing and feature-boundary tests remain separate required evidence.
-Do not infer Write/Sync throughput, power-loss guarantees, EmbeddedCommands
-fanout, other platforms or production concurrency from these short rows.
+`python3 preflight_checks.py` exercises controller and source-identity rejection
+cases, exact seed construction, complete features, fixed panels and A/A gates.
+It does not compile or launch the product. Static checks are not runtime evidence.
 
-## Pre-execution review receipts
+## Explicit remaining coverage
 
-`python3 preflight_checks.py` exercises zero/negative/nonfinite CPU, incomplete
-or duplicate A/A pairs, duration/sample failure, fixed median thresholds,
-complete feature unions and public seed syntax. It starts no product process
-and does not compile or perform a performance load. `rustfmt --check` and
-Python AST/CLI checks are additional static gates, not substitutes for a real
-client build or a full-service run.
+Native API and EmbeddedCommands **performance is not timed by this panel**.
+The G builder emits their exact full-feature drivers, which can support a
+separate predeclared `kv-get`, `ts-range-regular`, `ts-range-irregular` control
+panel. Do not infer those results from local TCP. Write/Sync performance and
+reopen guarantees, peak concurrency, open-loop P99, physical-machine scaling,
+other platforms and long-duration stability remain separate evidence. CPU
+snapshots include both active services; RSS/PSS are barrier observations and
+VmHWM is process-lifetime high water, not per-query peak allocation.
 
-The first independent static read found that TS.CREATE needs
-`ENCODING COMPRESSED` / `ENCODING UNCOMPRESSED`. The three fixture sites were
-corrected using the Native TS agent's real CI failure evidence. No product
-behavior or expected result was relaxed. Real Rust compilation and full-service
-smoke/timing remain pending until the hosted job executes.
+All raw runs, histograms, captures, build receipts and failures remain in the
+external output directory. Preserve its references; do not rearchive old ZIPs.

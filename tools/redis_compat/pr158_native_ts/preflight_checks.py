@@ -1,10 +1,12 @@
 """Small controller checks without compiling or starting a product service."""
 import ast
 import copy
+import hashlib
 import importlib.util
 import io
 import json
 import math
+import struct
 from pathlib import Path
 import sys
 import tempfile
@@ -148,6 +150,66 @@ class ControllerChecks(unittest.TestCase):
     def test_python_sources_parse(self):
         for name in ('run.py', 'build_driver.py', 'preflight_checks.py', 'compatibility.py', 'cloud.py'):
             ast.parse((HERE / name).read_text(), filename=name)
+
+    def test_exact_clean_source_rejects_dirty_or_rewritten_inputs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            original = b'{"files": {"kept-history": {"bytes": 99}}}\n'
+            path = root / controller.SOURCE_MANIFEST
+            path.parent.mkdir(parents=True)
+            path.write_bytes(original)
+            manifest = dict(repository=str(root), source=dict(
+                head=controller.BASE, tree='f' * 40,
+                diff_sha256=hashlib.sha256(b'').hexdigest(), untracked={}))
+            responses = [controller.BASE + '\n', 'f' * 40 + '\n', b'', b'', original]
+            with patch.object(controller.subprocess, 'check_output', side_effect=responses):
+                self.assertEqual(controller.verify_source(manifest, controller.BASE, None), root)
+            for index, value in ((0, controller.CANDIDATE + '\n'), (1, 'e' * 40 + '\n'),
+                                 (2, b'changed source'), (3, b'untracked.rs\0')):
+                wrong = list(responses)
+                wrong[index] = value
+                with self.subTest(index=index), patch.object(
+                        controller.subprocess, 'check_output', side_effect=wrong):
+                    with self.assertRaises(AssertionError):
+                        controller.verify_source(manifest, controller.BASE, None)
+            path.write_bytes(b'{"files": {}}\n')
+            with patch.object(controller.subprocess, 'check_output', side_effect=responses):
+                with self.assertRaises(AssertionError):
+                    controller.verify_source(manifest, controller.BASE, None)
+
+    def test_risk_seed_has_exact_finite_bits_irregular_large_timestamps(self):
+        for index in range(4):
+            rows = controller.point_rows('irregular', index, 1024)
+            self.assertEqual(rows, controller.point_rows('irregular', index, 1024))
+            self.assertEqual(len(rows), 1024)
+            self.assertGreater(rows[0][0], 2**53)
+            self.assertTrue(all(a[0] < b[0] < 2**63 for a, b in zip(rows, rows[1:])))
+            for _, value in rows:
+                self.assertTrue(math.isfinite(value))
+                self.assertEqual(struct.pack('<d', value), struct.pack('<d', float(repr(value))))
+            self.assertGreater(len({b[0] - a[0] for a, b in zip(rows, rows[1:])}), 1000)
+            self.assertEqual(len(controller.point_rows('short', index, 1024)), 2)
+            self.assertEqual(controller.point_rows('regular', index, 2), [
+                (controller.NORMAL_T, controller.regular_value(index)),
+                (controller.NORMAL_T + 1000, controller.regular_value(index))])
+
+    def test_contract_keeps_original_cells_gates_and_fixed_mixed_v1_peer(self):
+        contract = json.loads((HERE / 'contract.json').read_text())
+        self.assertEqual((contract['baseline_commit'], contract['candidate_commit'], contract['legacy_peer_commit']),
+                         (controller.BASE, controller.CANDIDATE, controller.LEGACY))
+        self.assertEqual(contract['aa_bounds_inclusive'], controller.AA_BOUNDS)
+        self.assertEqual(contract['aa_pairs'], 4)
+        self.assertEqual(contract['ab_pairs'], 4)
+        self.assertEqual(contract['pair_order'], ['AB', 'BA', 'BA', 'AB'])
+        self.assertEqual(contract['panels']['full']['workloads'], list(controller.cases()))
+        self.assertEqual(contract['panels']['mixed-v1']['workloads'],
+                         ['mrange-large-regular', 'mrange-large-irregular'])
+        self.assertIn('identical fixed baseline v1 peer', contract['panels']['mixed-v1']['candidate_topology'])
+        cloud = (HERE / 'cloud.py').read_text()
+        self.assertNotIn('baseline-distributed.patch', cloud)
+        self.assertNotIn('baseline-control.json', cloud)
+        self.assertIn('"sparse-checkout", "disable"', cloud)
+        self.assertIn('source / "tools/source_manifest.py", "check"', cloud)
 
 
 if __name__ == '__main__':
