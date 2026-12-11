@@ -1,0 +1,39 @@
+{
+  "audited_utc": "2026-12-11T16:42:51.959342+00:00",
+  "checks": 54,
+  "findings": [
+    "producer did not complete the declared gate",
+    "unexpected command failure/timeout: normal-build",
+    "Git clean evidence absent: source-clean-restored",
+    "source manifest check absent: source-manifest-restored",
+    "source manifest check absent: source-manifest-after",
+    "audit could not complete: ValueError('actual product compilation did not produce a normal test ELF; no unexecuted gates count as passed')"
+  ],
+  "metrics": {
+    "actual_compiler_errors": {
+      "normal": [
+        {
+          "code": "E0499",
+          "message": "cannot borrow `factory` as mutable more than once at a time",
+          "primary_spans": [
+            {
+              "file": "crates/nazo-state-server/src/script/work.rs",
+              "label": "second mutable borrow occurs here",
+              "line": 86
+            }
+          ]
+        }
+      ]
+    },
+    "actual_negative_commands": 0,
+    "actual_positive_commands": 0,
+    "candidate": "e97b5a09177f3f16ac79c3224478cb348a143eb2",
+    "producer_error": "RuntimeError('command failed: normal-build')",
+    "producer_status": "failed",
+    "tree": "711a7a9c11ed3c2fd2eed89c042c85150c47f31f",
+    "verified_evidence_files": 18
+  },
+  "schema": "pr158.independent-on-demand-resource-audit.v1",
+  "scope": "Independent parsing and source/ELF hashing only; no ELF execution, product build, or imported producer validator.",
+  "status": "incomplete_or_failed"
+}

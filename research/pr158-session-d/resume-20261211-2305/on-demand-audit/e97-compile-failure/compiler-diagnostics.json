@@ -1,0 +1,15 @@
+{
+  "normal": [
+    {
+      "code": "E0499",
+      "message": "cannot borrow `factory` as mutable more than once at a time",
+      "primary_spans": [
+        {
+          "file": "crates/nazo-state-server/src/script/work.rs",
+          "label": "second mutable borrow occurs here",
+          "line": 86
+        }
+      ]
+    }
+  ]
+}

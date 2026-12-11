@@ -1,0 +1,18 @@
+{
+  "run": 48827077069,
+  "artifact": 16546420976,
+  "archive_bytes": 205961,
+  "archive_sha256": "620cfc8726647458bd36b36e4e5aa76cfbeca1567517dcc165ad96a6b6abd3b1",
+  "candidate": "e97b5a09177f3f16ac79c3224478cb348a143eb2",
+  "tree": "711a7a9c11ed3c2fd2eed89c042c85150c47f31f",
+  "actual_error": "E0499 work.rs:86",
+  "positive_commands": 0,
+  "negative_commands": 0,
+  "ordinary_run": 48827077088,
+  "ordinary_status": "16 cancelled, 2 skipped; no passed ordinary gate",
+  "source_fix": "c75287c813c0bd89055128c993192cf76de910c5",
+  "source_fix_tree": "51d8cd635cafd775f97609b33b158a21bdb2473c",
+  "fixed_dedicated_run": 48827854234,
+  "fixed_ordinary_run": 48827854224,
+  "fixed_status_last_observed": "queued"
+}

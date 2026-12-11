@@ -1,0 +1,8 @@
+{
+  "original_script_sha256": "b6ff7bdddea0e2b26ad33869be4ae886d6aeece9232fb35a2b857ad43252f093",
+  "original_script_location": "completion-owner-evidence-audit/audit_owner_maintenance.py at original execution",
+  "published_git_source": "4d0983a11b13c712d1c150a6ba04c980fc81a741",
+  "original_local_source": "8384e9e189b1e828e28d33cc0e41c9cae5f49897",
+  "audit_function_ast_equal_except_source_reference_name": true,
+  "scope": "CLI paths and published remote source ref only; all semantic/evidence assertions unchanged; original receipt retained"
+}

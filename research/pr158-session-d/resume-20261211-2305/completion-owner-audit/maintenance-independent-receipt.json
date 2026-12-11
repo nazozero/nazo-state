@@ -1,0 +1,110 @@
+{
+  "Cargo_JSON_messages": 1183,
+  "Cargo_artifacts": 162,
+  "ELF": {
+    "body_locally_rehashed": true,
+    "bytes": 65133992,
+    "sha256": "a524d3c19961a6d7a89cdcf3488fbfbe96be24365b0f45042f73fca481a7e29d"
+  },
+  "actual_observations": [
+    {
+      "attempt": 1,
+      "busy": false,
+      "event": "claim"
+    },
+    {
+      "event": "dispatched",
+      "pending": 1,
+      "slot": 2
+    },
+    {
+      "event": "worker_before",
+      "slot": 2,
+      "task": 1
+    },
+    {
+      "attempt": 2,
+      "busy": true,
+      "event": "claim"
+    },
+    {
+      "busy": false,
+      "event": "published",
+      "slot": 2
+    },
+    {
+      "event": "dispatched",
+      "pending": 2,
+      "slot": 3
+    },
+    {
+      "event": "worker_before",
+      "slot": 3,
+      "task": 2
+    },
+    {
+      "busy": false,
+      "event": "published",
+      "slot": 3
+    },
+    {
+      "event": "taken",
+      "pending": 2,
+      "slots": [
+        2,
+        3
+      ]
+    },
+    {
+      "event": "consumed",
+      "pending": 1,
+      "slot": 2
+    },
+    {
+      "event": "consumed",
+      "pending": 0,
+      "slot": 3
+    },
+    {
+      "event": "drained",
+      "free": [],
+      "occupied": [
+        2,
+        3
+      ],
+      "pending": 0
+    }
+  ],
+  "archive": {
+    "bytes": 13928298,
+    "sha256": "36cd04b7460ce872dfbb859142048c54d11defb2ace3f638c08ca77c41093fdf"
+  },
+  "artifact": 16544687584,
+  "checks": 278,
+  "commands": 11,
+  "correctness_scope": "One Memory two-peer actual-owner batch2 schedule; no new panic/rejection/persistence coverage, no performance claim, not original e87/d5 performance ELF.",
+  "errors": [],
+  "exact": "script::work::owner_tests::pending_count_drains_two_real_completions_after_owner_gap",
+  "features": [
+    "default",
+    "probabilistic",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "inventory_files_rehashed": 27,
+  "listed_tests": 127,
+  "profile": {
+    "codegen_units": 128,
+    "debuginfo": 0,
+    "lto": "off",
+    "opt_level": 3
+  },
+  "public_dialogue_scope": "Real EVAL/PING/SET/GET/QUIT/EOF, Permit and Arc assertions ran in exact source; no per-reply raw dialogue log was emitted.",
+  "raw_command_logs_rehashed": 22,
+  "remote_sha": "4d0983a11b13c712d1c150a6ba04c980fc81a741",
+  "run": 48824654121,
+  "tree": "036ed29f46a4a4d7c75726e3bb20e4a0b62bd1e5",
+  "valid": true,
+  "verbose_build_script_lines": 182
+}

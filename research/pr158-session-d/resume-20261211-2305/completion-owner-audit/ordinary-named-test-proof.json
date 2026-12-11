@@ -1,0 +1,23 @@
+{
+  "context": [
+    {
+      "line": 3624,
+      "prior_profile": [
+        "2026-12-11T16:08:33.4473669Z ##[group]Run cargo +1.100.0 test --workspace --all-features --locked",
+        "2026-12-11T16:11:42.0473800Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 08s"
+      ],
+      "test": "2026-12-11T16:11:58.0799721Z test script::work::owner_tests::pending_count_drains_two_real_completions_after_owner_gap ... ok"
+    }
+  ],
+  "decoded_log_bytes": 362976,
+  "decoded_log_characters": 362974,
+  "decoded_log_sha256": "48d94528e6edee31d2595646e226a53a6ab482ac762d2b3b1409e4b4316ddf57",
+  "head_sha": "bf7a18166e8f6473c1b9050f80024cac82bc8401",
+  "job_id": 150110387728,
+  "named_exact_matches": [
+    "2026-12-11T16:11:58.0799721Z test script::work::owner_tests::pending_count_drains_two_real_completions_after_owner_gap ... ok"
+  ],
+  "run_conclusion": "success",
+  "run_id": 48821253931,
+  "scope": "Ordinary workspace all-features CI execution; not the dedicated O3 exact gate."
+}
