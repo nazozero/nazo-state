@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "sparse-checkout",
+    "disable"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+  "elapsed_seconds": 0.8659657939999974,
+  "ended_utc": "2026-12-11T14:55:47.420554+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:55:46.554610+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

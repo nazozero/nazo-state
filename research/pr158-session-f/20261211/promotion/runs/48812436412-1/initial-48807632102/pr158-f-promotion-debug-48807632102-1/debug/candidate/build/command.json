@@ -1,0 +1,24 @@
+{
+  "command": [
+    "cargo",
+    "+1.100.0",
+    "test",
+    "-p",
+    "nazo-state-server",
+    "--lib",
+    "--all-features",
+    "--no-run",
+    "--locked",
+    "--message-format=json",
+    "--verbose",
+    "--target-dir",
+    "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/candidate",
+  "elapsed_seconds": 0.1142319260000022,
+  "ended_utc": "2026-12-11T14:56:59.278166+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:56:59.163939+00:00",
+  "timed_out": false,
+  "timeout_seconds": 1500
+}

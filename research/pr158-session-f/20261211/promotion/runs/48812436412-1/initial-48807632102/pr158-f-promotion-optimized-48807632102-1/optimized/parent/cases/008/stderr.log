@@ -1,0 +1,8 @@
+
+thread 'cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining' (6024) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:630:5:
+CLUSTER_PROMOTION_FENCED_PROGRESS_CHANGED: fenced tick mutated election, epoch or manual state or entered admission
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

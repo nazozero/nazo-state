@@ -1,0 +1,30 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+      "cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+    "elapsed_seconds": 0.11445530899999312,
+    "ended_utc": "2026-12-11T14:56:57.675100+00:00",
+    "returncode": 0,
+    "started_utc": "2026-12-11T14:56:57.560664+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "pass",
+  "name": "cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission",
+  "passed": true,
+  "summary": {
+    "failed": 0,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 1,
+    "status": "ok"
+  }
+}

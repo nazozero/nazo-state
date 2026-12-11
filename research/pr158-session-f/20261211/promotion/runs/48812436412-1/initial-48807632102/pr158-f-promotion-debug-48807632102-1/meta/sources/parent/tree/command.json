@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "rev-parse",
+    "HEAD",
+    "HEAD^{tree}"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+  "elapsed_seconds": 0.003927576999998905,
+  "ended_utc": "2026-12-11T14:55:47.424873+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:55:47.420945+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

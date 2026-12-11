@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "status",
+    "--porcelain=v1",
+    "--untracked-files=all"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+  "elapsed_seconds": 0.007951425000001677,
+  "ended_utc": "2026-12-11T14:55:47.697939+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:55:47.689964+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

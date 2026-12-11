@@ -1,0 +1,9 @@
+
+thread 'cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain' (6011) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:394:9:
+CLUSTER_PROMOTION_ADMISSION_ORDER: history=false replacement=true early=true gate=false state=Some((None, Some("0000000000000000000000000000000000000001"))) replica=false
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::promotion_tests::admitted_read
+   3: <nazo_state_server::cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

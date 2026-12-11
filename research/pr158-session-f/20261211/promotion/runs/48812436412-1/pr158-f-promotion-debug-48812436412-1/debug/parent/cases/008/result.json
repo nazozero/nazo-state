@@ -1,0 +1,31 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+      "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+    "elapsed_seconds": 0.11429015400000253,
+    "ended_utc": "2026-12-11T15:22:27.247604+00:00",
+    "returncode": 101,
+    "started_utc": "2026-12-11T15:22:27.133326+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "counterexample",
+  "matched_marker": "CLUSTER_PROMOTION_FENCED_PROGRESS_CHANGED",
+  "name": "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+  "passed": true,
+  "summary": {
+    "failed": 1,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 0,
+    "status": "FAILED"
+  }
+}

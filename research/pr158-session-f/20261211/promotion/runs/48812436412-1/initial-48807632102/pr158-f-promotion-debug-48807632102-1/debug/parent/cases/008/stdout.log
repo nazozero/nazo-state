@@ -1,0 +1,11 @@
+
+running 1 test
+test cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining ... FAILED
+
+failures:
+
+failures:
+    cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.06s
+

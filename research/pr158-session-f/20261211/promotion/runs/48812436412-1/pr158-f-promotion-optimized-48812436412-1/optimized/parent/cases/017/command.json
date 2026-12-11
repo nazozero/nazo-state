@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-optimized/target/frozen/optimized/parent.elf",
+    "cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/parent",
+  "elapsed_seconds": 0.1141620050000256,
+  "ended_utc": "2026-12-11T15:26:28.772509+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:26:28.658358+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

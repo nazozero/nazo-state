@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-optimized/target/frozen/optimized/candidate.elf",
+    "cluster::election_tests::force_requires_current_unique_quorum_votes",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/candidate",
+  "elapsed_seconds": 0.1642393899999206,
+  "ended_utc": "2026-12-11T15:31:42.769312+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:31:42.605073+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

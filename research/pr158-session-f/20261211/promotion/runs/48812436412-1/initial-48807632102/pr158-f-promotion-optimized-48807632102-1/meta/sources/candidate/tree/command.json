@@ -1,0 +1,15 @@
+{
+  "command": [
+    "git",
+    "rev-parse",
+    "HEAD",
+    "HEAD^{tree}"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/candidate",
+  "elapsed_seconds": 0.0037867759999983264,
+  "ended_utc": "2026-12-11T14:55:48.110520+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:55:48.106734+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

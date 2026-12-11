@@ -1,0 +1,14 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/candidate.elf",
+    "--list",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/candidate",
+  "elapsed_seconds": 0.0037101030000030732,
+  "ended_utc": "2026-12-11T15:23:48.330255+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:23:48.326539+00:00",
+  "timed_out": false,
+  "timeout_seconds": 60
+}

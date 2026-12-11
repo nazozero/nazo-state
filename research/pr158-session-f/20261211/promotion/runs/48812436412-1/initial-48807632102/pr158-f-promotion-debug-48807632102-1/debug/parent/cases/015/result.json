@@ -1,0 +1,30 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+      "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+    "elapsed_seconds": 0.11438709699999094,
+    "ended_utc": "2026-12-11T14:56:58.836886+00:00",
+    "returncode": 0,
+    "started_utc": "2026-12-11T14:56:58.722518+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "pass",
+  "name": "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+  "passed": true,
+  "summary": {
+    "failed": 0,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 1,
+    "status": "ok"
+  }
+}

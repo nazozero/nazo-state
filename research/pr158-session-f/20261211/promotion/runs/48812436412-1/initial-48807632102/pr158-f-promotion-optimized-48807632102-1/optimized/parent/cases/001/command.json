@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-optimized/target/frozen/optimized/parent.elf",
+    "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/parent",
+  "elapsed_seconds": 0.1641597880000063,
+  "ended_utc": "2026-12-11T15:00:54.898723+00:00",
+  "returncode": 101,
+  "started_utc": "2026-12-11T15:00:54.734571+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

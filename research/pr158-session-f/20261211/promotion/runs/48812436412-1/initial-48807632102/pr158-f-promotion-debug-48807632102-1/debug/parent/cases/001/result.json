@@ -1,0 +1,31 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+      "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+    "elapsed_seconds": 0.11428321900001492,
+    "ended_utc": "2026-12-11T14:56:57.330350+00:00",
+    "returncode": 101,
+    "started_utc": "2026-12-11T14:56:57.216085+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "counterexample",
+  "matched_marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+  "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+  "passed": true,
+  "summary": {
+    "failed": 1,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 0,
+    "status": "FAILED"
+  }
+}

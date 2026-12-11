@@ -1,0 +1,27 @@
+
+thread 'cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission' (13568) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:49:9:
+injected promotion storage-role unwind
+replica upstream stack backtrace:
+127.0.0.1:33307: unexpected end of file
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::cluster::promotion_tests::RoleEngine as nazo_state_server::engine::Engine>::set_replica_mode
+   3: nazo_state_server::replication::follower::bind::<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#1}
+   4: <alloc::boxed::Box<dyn core::ops::function::Fn<(bool,), Output = ()> + core::marker::Send + core::marker::Sync> as core::ops::function::Fn<(bool,)>>::call
+   5: <nazo_state_server::replication::follower::Follower>::configure_inner
+   6: <nazo_state_server::replication::follower::Follower>::configure
+   7: <nazo_state_server::cluster::Cluster>::configure_follower
+   8: <nazo_state_server::cluster::Cluster>::promote_local
+   9: <nazo_state_server::cluster::Cluster>::progress::{closure#10}
+  10: <nazo_state_server::replication::follower::Follower>::with_service_transition::<bool, <nazo_state_server::cluster::Cluster>::progress::{closure#10}>
+  11: <nazo_state_server::cluster::Cluster>::progress
+  12: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}
+  13: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+  14: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+  15: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}>, core::result::Result<(), core::io::error::Error>>
+  16: __rust_try
+  17: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}>, core::result::Result<(), core::io::error::Error>>
+  18: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission
+  19: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}
+  20: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

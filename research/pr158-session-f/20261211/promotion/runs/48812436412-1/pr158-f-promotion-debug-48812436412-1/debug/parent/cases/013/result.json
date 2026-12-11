@@ -1,0 +1,30 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+      "cluster::election_tests::progress_rechecks_current_quorum",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+    "elapsed_seconds": 0.16432100000000105,
+    "ended_utc": "2026-12-11T15:22:28.072819+00:00",
+    "returncode": 0,
+    "started_utc": "2026-12-11T15:22:27.908506+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "pass",
+  "name": "cluster::election_tests::progress_rechecks_current_quorum",
+  "passed": true,
+  "summary": {
+    "failed": 0,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 1,
+    "status": "ok"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-optimized/target/frozen/optimized/parent.elf",
+      "cluster::election_tests::force_requires_current_unique_quorum_votes",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/parent",
+    "elapsed_seconds": 0.1641721299999972,
+    "ended_utc": "2026-12-11T15:26:28.657702+00:00",
+    "returncode": 0,
+    "started_utc": "2026-12-11T15:26:28.493540+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "pass",
+  "name": "cluster::election_tests::force_requires_current_unique_quorum_votes",
+  "passed": true,
+  "summary": {
+    "failed": 0,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 1,
+    "status": "ok"
+  }
+}

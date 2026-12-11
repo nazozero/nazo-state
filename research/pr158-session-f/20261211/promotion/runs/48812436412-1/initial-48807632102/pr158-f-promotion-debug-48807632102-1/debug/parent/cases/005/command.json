@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+    "cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+  "elapsed_seconds": 0.11443775099999698,
+  "ended_utc": "2026-12-11T14:56:57.789994+00:00",
+  "returncode": 101,
+  "started_utc": "2026-12-11T14:56:57.675581+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

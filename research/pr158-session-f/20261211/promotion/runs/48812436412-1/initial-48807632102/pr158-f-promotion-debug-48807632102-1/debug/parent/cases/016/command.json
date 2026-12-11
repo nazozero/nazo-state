@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+    "cluster::election_tests::force_requires_current_unique_quorum_votes",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+  "elapsed_seconds": 0.11448651899999618,
+  "ended_utc": "2026-12-11T14:56:58.951900+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:56:58.837435+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

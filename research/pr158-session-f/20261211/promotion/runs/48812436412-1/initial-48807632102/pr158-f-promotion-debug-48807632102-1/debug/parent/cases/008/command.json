@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+    "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color=never"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+  "elapsed_seconds": 0.11419796799998494,
+  "ended_utc": "2026-12-11T14:56:58.033821+00:00",
+  "returncode": 101,
+  "started_utc": "2026-12-11T14:56:57.919643+00:00",
+  "timed_out": false,
+  "timeout_seconds": 90
+}

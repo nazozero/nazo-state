@@ -1,0 +1,30 @@
+{
+  "command": {
+    "command": [
+      "/home/runner/work/_temp/pr158-f-promotion-optimized/target/frozen/optimized/parent.elf",
+      "cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner",
+      "--exact",
+      "--nocapture",
+      "--test-threads=1",
+      "--color=never"
+    ],
+    "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/parent",
+    "elapsed_seconds": 0.11401747499996873,
+    "ended_utc": "2026-12-11T15:00:55.622011+00:00",
+    "returncode": 0,
+    "started_utc": "2026-12-11T15:00:55.507994+00:00",
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  "expected": "pass",
+  "name": "cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner",
+  "passed": true,
+  "summary": {
+    "failed": 0,
+    "filtered_out": 195,
+    "ignored": 0,
+    "measured": 0,
+    "passed": 1,
+    "status": "ok"
+  }
+}

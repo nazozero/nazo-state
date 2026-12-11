@@ -1,0 +1,6 @@
+
+running 1 test
+test cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.07s
+

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "tools/source_manifest.py",
+    "check"
+  ],
+  "cwd": "/home/runner/work/_temp/pr158-f-promotion-optimized/sources/parent",
+  "elapsed_seconds": 0.3144281220000025,
+  "ended_utc": "2026-12-11T15:21:12.639418+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T15:21:12.324998+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

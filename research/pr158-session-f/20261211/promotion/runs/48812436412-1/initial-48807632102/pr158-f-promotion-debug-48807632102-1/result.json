@@ -1,0 +1,1101 @@
+{
+  "artifact_retention": {
+    "excluded": [
+      "sources/**",
+      "target/**"
+    ],
+    "note": "actual ELF hashes and compiler receipts retained; binary/source directories excluded from upload"
+  },
+  "ci": {
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "48807632102",
+    "GITHUB_SHA": "7abb361ac9cf6ad30bf0cde64c34b09710d8fc4f",
+    "GITHUB_WORKFLOW": "Session F automatic Cluster promotion contracts",
+    "RUNNER_ARCH": "X64",
+    "RUNNER_OS": "Linux"
+  },
+  "commits": {
+    "candidate": "c1d5c02e95384f30f037295e9aad9ecb622ce59b",
+    "parent": "90e8903944216a7baa6a19cdaa44ac0c41026c92"
+  },
+  "ended_utc": "2026-12-11T14:56:59.280466+00:00",
+  "failures": [
+    "debug/candidate"
+  ],
+  "host": {
+    "cpu_count": 4,
+    "load_average": [
+      0.91357421875,
+      0.2734375,
+      0.09619140625
+    ],
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.43",
+    "work_disk": {
+      "free": 95763144704,
+      "total": 154993672192,
+      "used": 59213750272
+    }
+  },
+  "passed": false,
+  "plan": {
+    "base": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+    "candidate": "c1d5c02e95384f30f037295e9aad9ecb622ce59b",
+    "cases": [
+      {
+        "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+        "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history",
+        "parent": "counterexample"
+      },
+      {
+        "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+        "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+        "parent": "counterexample"
+      },
+      {
+        "marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+        "name": "cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain",
+        "parent": "counterexample"
+      },
+      {
+        "marker": "",
+        "name": "cluster::promotion_tests::automatic_promotion_without_quorum_does_not_drain_service",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission",
+        "parent": "pass"
+      },
+      {
+        "marker": "CLUSTER_PROMOTION_UNWIND_FENCE",
+        "name": "cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission",
+        "parent": "counterexample"
+      },
+      {
+        "marker": "",
+        "name": "cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::promotion_tests::pending_takeover_keeps_existing_exclusive_owner",
+        "parent": "pass"
+      },
+      {
+        "marker": "CLUSTER_PROMOTION_FENCED_PROGRESS_CHANGED",
+        "name": "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+        "parent": "counterexample"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::progress_does_not_promote_a_replacement_force_election",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::progress_does_not_consume_a_newer_certified_election",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::progress_rechecks_current_voter_roles",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::progress_rechecks_current_voter_slots",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::progress_rechecks_current_quorum",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::progress_rejects_an_election_older_than_current_epoch",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::force_requires_current_unique_quorum_votes",
+        "parent": "pass"
+      },
+      {
+        "marker": "",
+        "name": "cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes",
+        "parent": "pass"
+      }
+    ],
+    "claims": "Correctness only; optimized means O3/LTO-off/CGU128, not default ThinLTO. Pending oracle covers real EXEC lock/publication context, not full Session/TCP EXEC.",
+    "limits": {
+      "cluster_regression_seconds": 600,
+      "exact_seconds": 45,
+      "existing_election_oracles": 9,
+      "expected_parent_failures": 5,
+      "new_oracles": 9
+    },
+    "minimum_cluster_tests": 40,
+    "oracle_files": [
+      "crates/nazo-state-server/src/cluster.rs",
+      "crates/nazo-state-server/src/cluster/promotion_tests.rs",
+      "crates/nazo-state-server/src/cluster/election_tests.rs",
+      "crates/nazo-state-server/src/replication/follower.rs"
+    ],
+    "parent": "90e8903944216a7baa6a19cdaa44ac0c41026c92",
+    "production_delta": [
+      "crates/nazo-state-server/src/cluster/bus.rs",
+      "crates/nazo-state-server/src/cluster/failover.rs"
+    ],
+    "schema": "pr158-f-promotion-oracle-v1"
+  },
+  "runner_sha256": "e2e3838176aeffbb4c8cd7581e1b8be1ddc7b832e2143d059f4f98b9f231bf7a",
+  "runs": {
+    "debug/candidate": {
+      "cases": [],
+      "error": {
+        "error": "GateError('the paired source must actually compile in this run')",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_cluster_promotion/run_gate.py\", line 468, in execute\n    executable, artifact, env = build(args, trees[role], mode, role, output, work)\n                                ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_cluster_promotion/run_gate.py\", line 337, in build\n    artifact = cargo_artifact(directory / \"stdout.log\", source)\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_cluster_promotion/run_gate.py\", line 291, in cargo_artifact\n    require(artifact.get(\"fresh\") is False, \"the paired source must actually compile in this run\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/nazo-state/nazo-state/tools/research/pr158_session_f_cluster_promotion/run_gate.py\", line 52, in require\n    raise GateError(message)\nGateError: the paired source must actually compile in this run\n"
+      },
+      "passed": false
+    },
+    "debug/parent": {
+      "build": {
+        "artifact": {
+          "executable": "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state-server/a5592316441fd77e/out/nazo_state_server-a5592316441fd77e",
+          "features": [
+            "default",
+            "probabilistic",
+            "research-uring",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "filenames": [
+            "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state-server/a5592316441fd77e/out/nazo_state_server-a5592316441fd77e"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent/crates/nazo-state-server/Cargo.toml",
+          "package_id": "path+file:///home/runner/work/_temp/pr158-f-promotion-debug/sources/parent/crates/nazo-state-server#0.1.0",
+          "profile": {
+            "debug_assertions": true,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": true,
+            "test": true
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "nazo_state_server",
+            "src_path": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent/crates/nazo-state-server/src/lib.rs",
+            "test": true
+          }
+        },
+        "cargo_stderr": {
+          "bytes": 250221,
+          "sha256": "12647c8ba0b68023e3be55e4050ab01dcafa3003b3b4d9eff8013db20ae2f9b4"
+        },
+        "cargo_stdout": {
+          "bytes": 156038,
+          "sha256": "07725e4469bd165d9292e6a6145c2b81edb0b0ab29e0a0abaea7b421c4016934"
+        },
+        "elf": {
+          "bytes": 194678232,
+          "sha256": "9d01eae7e1e82d6b1974c82759eaa0457ace7f6f935746d50aa3e74d4c26a77d"
+        },
+        "frozen_executable": "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+        "original_executable": "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state-server/a5592316441fd77e/out/nazo_state_server-a5592316441fd77e",
+        "rustc": {
+          "codegen": {
+            "codegen-units": "128",
+            "embed-bitcode": "no",
+            "extra-filename": "-a5592316441fd77e",
+            "lto": "off",
+            "metadata": "1a768fab75c0e6ca",
+            "strip": "debuginfo"
+          },
+          "command": "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc --crate-name nazo_state_server --edition=2024 crates/nazo-state-server/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --emit=dep-info,link -C lto=off -C embed-bitcode=no -C codegen-units=128 --test --cfg 'feature=\"default\"' --cfg 'feature=\"probabilistic\"' --cfg 'feature=\"research-uring\"' --cfg 'feature=\"sentinel\"' --cfg 'feature=\"timeseries\"' --cfg 'feature=\"vector\"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values(\"default\", \"probabilistic\", \"research-uring\", \"sentinel\", \"timeseries\", \"vector\"))' -C metadata=1a768fab75c0e6ca -C extra-filename=-a5592316441fd77e --out-dir /home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state-server/a5592316441fd77e/out -C strip=debuginfo -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ahash/a75ff7df2175ba7e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/aho-corasick/e1d5b8a0e56ee1ac/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/approx/f916c3d9d282d3e2/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/arc-swap/99a4e4624f7d230e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/base64/fb3a8dd8654bc380/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bitflags/be1227f2cc06a4c8/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bitvec/eb175d27e6cefc4d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/block-buffer/224085dcb07c888e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bson/cb7624efd8a8680f/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bytemuck/d200d6b1270f829c/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/byteorder/7a27a799b64661b9/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/cfg-if/35936d2e8aaee1e4/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ciborium-io/24997f9dc95e608a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ciborium-ll/80b4fe88cb16f549/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ciborium/4edf7d99ffe2d98d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/cobs/474b36799afca9b9/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/cpufeatures/9a5f60e978e83277/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/crc32fast/6a61f96104839bf7/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/crypto-common/fac3007e8fa34642/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/deranged/628dcf45ad8c9bba/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/digest/de16deb0b2f8ee95/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/document-features/23003ab2b35fcac9/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/either/d7d77023ac0d79aa/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/enum-iterator-derive/bfa5fa10fcfeae25/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/enum-iterator/1d0a71726ec8ed34/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/equivalent/d2ed9145b79e859d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/float_next_after/70a081b2f96ef1b5/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/foldhash/2604e37ecf5ef7ff/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/fst/df5399fa6f26f2d7/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/funty/0d89022ea5756b31/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/generic-array/b484ebdb14aeb101/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/geo-types/1ebd9750dd47d532/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/geo/d52bd15d5f13d473/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/geographiclib-rs/f1518d00e286ef15/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/getrandom/03ff6b756fbd1faa/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/getrandom/ec2032cf57fb8f5a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/half/084317b452c14988/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/hash32/83235e7033ca070b/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/hashbrown/ca7c4bd05a3152a2/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/heapless/122630c70def212e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/hex/4eee361e68b6a030/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_float/52ff93ef2281d202/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_key_sort/ccee4b522c6a562d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_overlay/dfb7d5ee6f883f9a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_shape/e74f5c332c4f2368/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_tree/f6a34f9a9bfde152/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/indexmap/844a78e20bfc015d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/inventory/2d6c8aa49af81188/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/itoa/c94b863c54310297/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/libc/e9a73d4b0cb1f10b/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/libm/52e23f2dc95495f9/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lock_api/616d77eca0620b2c/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/log/f181e7f2917651d6/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-code/ddb1bce2b6289e79/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-gc/e9b71724e3204b38/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-lex/f4f890ea8836c29d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-parse/c39daefe402fb6ab/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-stdlib/7a83c1967b96e351/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-types/5f6c53a53a077db7/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-vm/b7362095e03ed507/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/memchr/bbadae7415ec1582/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/minimal-lexical/4e76d79eef34a4d2/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-linux-io/f02413ff3f7c4e5f/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nom/b302b4d97a69184e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nom/d1f8e433997f9a07/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/num-conv/a6507e90e817e061/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/num-traits/f878e406472ac5fa/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/omnilua/c26f088fde43315c/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/once_cell/e4454503b46dbf28/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/parking_lot/31773a46628dd9aa/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/parking_lot_core/065ca8b1b816f5ea/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/postcard/de7ea3b3f659d49d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/powerfmt/8d263e56ef3cf1f5/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ppv-lite86/b6feb8bc3951bb72/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/radium/9529c848dffa5bb3/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand/33009ece5457e85f/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand/f7ccd60bf8a44bf7/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_chacha/9571e9dc593f3f2d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_core/2c1cd4a397aab2c3/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_core/a641f261e8f58f9a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_pcg/a2867fea4deeb5d5/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/regex-automata/5e157af5704dcdc5/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/regex-syntax/728abf4e472b095a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/regex/6717e7dd326b740a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/roaring/08498bc4fd82bb53/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/robust/40b5d2a6ca0413b2/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rphonetic/337d87410c6c303f/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rstar/24733dd48a9414ff/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rustc_apfloat/4cc01d46c75f4284/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rustversion/b1fb22f6a831e9fc/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ryu/8e574d0a6f30a1eb/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/scopeguard/d789897fc187c91d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde/693fe47fb88a1752/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_bytes/70f826f9ba1d72d9/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_core/d6fbedf72057a9c6/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_derive/11bd3ad934f84c83/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json/6f0a4a73b64a64ac/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path/012879c46ca8f03e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path_core/88514ef459f4e644/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path_macros/1741e095de0205bf/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path_macros_internal/de48ece49d285094/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/sif-itree/2f8b1ce45e6a1939/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/smallvec/aa3ad48c5c57e59e/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/stable_deref_trait/3337fbc6ca684618/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/tap/02a677840c35e665/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/thiserror-impl/c36206802d68032b/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/thiserror/efc99958a2768a9d/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/time-core/2ca91448d5a9facf/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/time-macros/45b2ed35c903fb39/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/time/5045f67be6065dcc/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/typenum/745f52a4ba786772/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/uuid/3dfda4fc601a5a2a/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/wyz/e62948b398f3af64/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/xxhash-rust/bc19b29523c8455c/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/zerocopy-derive/53e992e9b468deb5/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/zerocopy/84ec9f74a7b5c0a1/out -L dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/zmij/536d60332399fc55/out --extern getrandom=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/getrandom/ec2032cf57fb8f5a/out/libgetrandom-ec2032cf57fb8f5a.rlib --extern io_uring=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/io-uring/1c58ba5114629c20/out/libio_uring-1c58ba5114629c20.rlib --extern libc=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/libc/e9a73d4b0cb1f10b/out/liblibc-e9a73d4b0cb1f10b.rlib --extern nazo_lua_libraries=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-lua-libraries/cd56c7e30cbbbf95/out/libnazo_lua_libraries-cd56c7e30cbbbf95.rlib --extern nazo_regex=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-regex/93341936c280fef8/out/libnazo_regex-93341936c280fef8.rlib --extern nazo_state=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state/7bf3bd079e8025bc/out/libnazo_state-7bf3bd079e8025bc.rlib --extern omnilua=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/omnilua/c26f088fde43315c/out/libomnilua-c26f088fde43315c.rlib --extern postcard=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/postcard/de7ea3b3f659d49d/out/libpostcard-de7ea3b3f659d49d.rlib --extern serde=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde/693fe47fb88a1752/out/libserde-693fe47fb88a1752.rlib --extern serde_json=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json/6f0a4a73b64a64ac/out/libserde_json-6f0a4a73b64a64ac.rlib --extern sha1=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/sha1/df47c61f1ecbb122/out/libsha1-df47c61f1ecbb122.rlib --extern sha2=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/sha2/72492c18c578eb0d/out/libsha2-72492c18c578eb0d.rlib --extern smallvec=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/smallvec/aa3ad48c5c57e59e/out/libsmallvec-aa3ad48c5c57e59e.rlib --force-warn=unused_crate_dependencies",
+          "features": [
+            "default",
+            "probabilistic",
+            "research-uring",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "tokens": [
+            "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "--crate-name",
+            "nazo_state_server",
+            "--edition=2024",
+            "crates/nazo-state-server/src/lib.rs",
+            "--error-format=json",
+            "--json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent",
+            "--emit=dep-info,link",
+            "-C",
+            "lto=off",
+            "-C",
+            "embed-bitcode=no",
+            "-C",
+            "codegen-units=128",
+            "--test",
+            "--cfg",
+            "feature=\"default\"",
+            "--cfg",
+            "feature=\"probabilistic\"",
+            "--cfg",
+            "feature=\"research-uring\"",
+            "--cfg",
+            "feature=\"sentinel\"",
+            "--cfg",
+            "feature=\"timeseries\"",
+            "--cfg",
+            "feature=\"vector\"",
+            "--check-cfg",
+            "cfg(docsrs,test)",
+            "--check-cfg",
+            "cfg(feature, values(\"default\", \"probabilistic\", \"research-uring\", \"sentinel\", \"timeseries\", \"vector\"))",
+            "-C",
+            "metadata=1a768fab75c0e6ca",
+            "-C",
+            "extra-filename=-a5592316441fd77e",
+            "--out-dir",
+            "/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state-server/a5592316441fd77e/out",
+            "-C",
+            "strip=debuginfo",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ahash/a75ff7df2175ba7e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/aho-corasick/e1d5b8a0e56ee1ac/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/approx/f916c3d9d282d3e2/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/arc-swap/99a4e4624f7d230e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/base64/fb3a8dd8654bc380/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bitflags/be1227f2cc06a4c8/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bitvec/eb175d27e6cefc4d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/block-buffer/224085dcb07c888e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bson/cb7624efd8a8680f/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/bytemuck/d200d6b1270f829c/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/byteorder/7a27a799b64661b9/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/cfg-if/35936d2e8aaee1e4/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ciborium-io/24997f9dc95e608a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ciborium-ll/80b4fe88cb16f549/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ciborium/4edf7d99ffe2d98d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/cobs/474b36799afca9b9/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/cpufeatures/9a5f60e978e83277/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/crc32fast/6a61f96104839bf7/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/crypto-common/fac3007e8fa34642/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/deranged/628dcf45ad8c9bba/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/digest/de16deb0b2f8ee95/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/document-features/23003ab2b35fcac9/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/either/d7d77023ac0d79aa/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/enum-iterator-derive/bfa5fa10fcfeae25/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/enum-iterator/1d0a71726ec8ed34/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/equivalent/d2ed9145b79e859d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/float_next_after/70a081b2f96ef1b5/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/foldhash/2604e37ecf5ef7ff/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/fst/df5399fa6f26f2d7/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/funty/0d89022ea5756b31/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/generic-array/b484ebdb14aeb101/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/geo-types/1ebd9750dd47d532/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/geo/d52bd15d5f13d473/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/geographiclib-rs/f1518d00e286ef15/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/getrandom/03ff6b756fbd1faa/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/getrandom/ec2032cf57fb8f5a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/half/084317b452c14988/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/hash32/83235e7033ca070b/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/hashbrown/ca7c4bd05a3152a2/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/heapless/122630c70def212e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/hex/4eee361e68b6a030/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_float/52ff93ef2281d202/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_key_sort/ccee4b522c6a562d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_overlay/dfb7d5ee6f883f9a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_shape/e74f5c332c4f2368/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/i_tree/f6a34f9a9bfde152/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/indexmap/844a78e20bfc015d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/inventory/2d6c8aa49af81188/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/itoa/c94b863c54310297/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/libc/e9a73d4b0cb1f10b/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/libm/52e23f2dc95495f9/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lock_api/616d77eca0620b2c/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/log/f181e7f2917651d6/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-code/ddb1bce2b6289e79/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-gc/e9b71724e3204b38/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-lex/f4f890ea8836c29d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-parse/c39daefe402fb6ab/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-stdlib/7a83c1967b96e351/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-types/5f6c53a53a077db7/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/lua-vm/b7362095e03ed507/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/memchr/bbadae7415ec1582/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/minimal-lexical/4e76d79eef34a4d2/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-linux-io/f02413ff3f7c4e5f/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nom/b302b4d97a69184e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nom/d1f8e433997f9a07/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/num-conv/a6507e90e817e061/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/num-traits/f878e406472ac5fa/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/omnilua/c26f088fde43315c/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/once_cell/e4454503b46dbf28/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/parking_lot/31773a46628dd9aa/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/parking_lot_core/065ca8b1b816f5ea/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/postcard/de7ea3b3f659d49d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/powerfmt/8d263e56ef3cf1f5/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ppv-lite86/b6feb8bc3951bb72/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/radium/9529c848dffa5bb3/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand/33009ece5457e85f/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand/f7ccd60bf8a44bf7/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_chacha/9571e9dc593f3f2d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_core/2c1cd4a397aab2c3/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_core/a641f261e8f58f9a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rand_pcg/a2867fea4deeb5d5/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/regex-automata/5e157af5704dcdc5/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/regex-syntax/728abf4e472b095a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/regex/6717e7dd326b740a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/roaring/08498bc4fd82bb53/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/robust/40b5d2a6ca0413b2/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rphonetic/337d87410c6c303f/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rstar/24733dd48a9414ff/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rustc_apfloat/4cc01d46c75f4284/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/rustversion/b1fb22f6a831e9fc/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/ryu/8e574d0a6f30a1eb/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/scopeguard/d789897fc187c91d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde/693fe47fb88a1752/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_bytes/70f826f9ba1d72d9/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_core/d6fbedf72057a9c6/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_derive/11bd3ad934f84c83/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json/6f0a4a73b64a64ac/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path/012879c46ca8f03e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path_core/88514ef459f4e644/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path_macros/1741e095de0205bf/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json_path_macros_internal/de48ece49d285094/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/sif-itree/2f8b1ce45e6a1939/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/smallvec/aa3ad48c5c57e59e/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/stable_deref_trait/3337fbc6ca684618/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/tap/02a677840c35e665/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/thiserror-impl/c36206802d68032b/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/thiserror/efc99958a2768a9d/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/time-core/2ca91448d5a9facf/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/time-macros/45b2ed35c903fb39/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/time/5045f67be6065dcc/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/typenum/745f52a4ba786772/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/uuid/3dfda4fc601a5a2a/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/wyz/e62948b398f3af64/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/xxhash-rust/bc19b29523c8455c/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/zerocopy-derive/53e992e9b468deb5/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/zerocopy/84ec9f74a7b5c0a1/out",
+            "-L",
+            "dependency=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/zmij/536d60332399fc55/out",
+            "--extern",
+            "getrandom=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/getrandom/ec2032cf57fb8f5a/out/libgetrandom-ec2032cf57fb8f5a.rlib",
+            "--extern",
+            "io_uring=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/io-uring/1c58ba5114629c20/out/libio_uring-1c58ba5114629c20.rlib",
+            "--extern",
+            "libc=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/libc/e9a73d4b0cb1f10b/out/liblibc-e9a73d4b0cb1f10b.rlib",
+            "--extern",
+            "nazo_lua_libraries=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-lua-libraries/cd56c7e30cbbbf95/out/libnazo_lua_libraries-cd56c7e30cbbbf95.rlib",
+            "--extern",
+            "nazo_regex=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-regex/93341936c280fef8/out/libnazo_regex-93341936c280fef8.rlib",
+            "--extern",
+            "nazo_state=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/nazo-state/7bf3bd079e8025bc/out/libnazo_state-7bf3bd079e8025bc.rlib",
+            "--extern",
+            "omnilua=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/omnilua/c26f088fde43315c/out/libomnilua-c26f088fde43315c.rlib",
+            "--extern",
+            "postcard=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/postcard/de7ea3b3f659d49d/out/libpostcard-de7ea3b3f659d49d.rlib",
+            "--extern",
+            "serde=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde/693fe47fb88a1752/out/libserde-693fe47fb88a1752.rlib",
+            "--extern",
+            "serde_json=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/serde_json/6f0a4a73b64a64ac/out/libserde_json-6f0a4a73b64a64ac.rlib",
+            "--extern",
+            "sha1=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/sha1/df47c61f1ecbb122/out/libsha1-df47c61f1ecbb122.rlib",
+            "--extern",
+            "sha2=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/sha2/72492c18c578eb0d/out/libsha2-72492c18c578eb0d.rlib",
+            "--extern",
+            "smallvec=/home/runner/work/_temp/pr158-f-promotion-debug/target/build/debug/debug/build/smallvec/aa3ad48c5c57e59e/out/libsmallvec-aa3ad48c5c57e59e.rlib",
+            "--force-warn=unused_crate_dependencies"
+          ]
+        }
+      },
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11405045200001496,
+            "ended_utc": "2026-12-11T14:56:57.215584+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-11T14:56:57.101552+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "counterexample",
+          "matched_marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+          "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history",
+          "passed": true,
+          "summary": {
+            "failed": 1,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11428321900001492,
+            "ended_utc": "2026-12-11T14:56:57.330350+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-11T14:56:57.216085+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "counterexample",
+          "matched_marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+          "name": "cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history",
+          "passed": true,
+          "summary": {
+            "failed": 1,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11426241399999526,
+            "ended_utc": "2026-12-11T14:56:57.445085+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-11T14:56:57.330843+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "counterexample",
+          "matched_marker": "CLUSTER_PROMOTION_ADMISSION_ORDER",
+          "name": "cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain",
+          "passed": true,
+          "summary": {
+            "failed": 1,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::automatic_promotion_without_quorum_does_not_drain_service",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11458825799999772,
+            "ended_utc": "2026-12-11T14:56:57.560146+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:57.445578+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::promotion_tests::automatic_promotion_without_quorum_does_not_drain_service",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11445530899999312,
+            "ended_utc": "2026-12-11T14:56:57.675100+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:57.560664+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11443775099999698,
+            "ended_utc": "2026-12-11T14:56:57.789994+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-11T14:56:57.675581+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "counterexample",
+          "matched_marker": "CLUSTER_PROMOTION_UNWIND_FENCE",
+          "name": "cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission",
+          "passed": true,
+          "summary": {
+            "failed": 1,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.06418561500001374,
+            "ended_utc": "2026-12-11T14:56:57.854695+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:57.790526+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::pending_takeover_keeps_existing_exclusive_owner",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.06405846900000256,
+            "ended_utc": "2026-12-11T14:56:57.919196+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:57.855158+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::promotion_tests::pending_takeover_keeps_existing_exclusive_owner",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11419796799998494,
+            "ended_utc": "2026-12-11T14:56:58.033821+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-11T14:56:57.919643+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "counterexample",
+          "matched_marker": "CLUSTER_PROMOTION_FENCED_PROGRESS_CHANGED",
+          "name": "cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining",
+          "passed": true,
+          "summary": {
+            "failed": 1,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::progress_does_not_promote_a_replacement_force_election",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11420262699999739,
+            "ended_utc": "2026-12-11T14:56:58.148558+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.034374+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::progress_does_not_promote_a_replacement_force_election",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::progress_does_not_consume_a_newer_certified_election",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11416226800000118,
+            "ended_utc": "2026-12-11T14:56:58.263162+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.149019+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::progress_does_not_consume_a_newer_certified_election",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::progress_rechecks_current_voter_roles",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11417053700000679,
+            "ended_utc": "2026-12-11T14:56:58.377728+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.263577+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::progress_rechecks_current_voter_roles",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::progress_rechecks_current_voter_slots",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11421776599999589,
+            "ended_utc": "2026-12-11T14:56:58.492430+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.378230+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::progress_rechecks_current_voter_slots",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::progress_rechecks_current_quorum",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11438290099999904,
+            "ended_utc": "2026-12-11T14:56:58.607272+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.492910+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::progress_rechecks_current_quorum",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::progress_rejects_an_election_older_than_current_epoch",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11424625499998342,
+            "ended_utc": "2026-12-11T14:56:58.722005+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.607782+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::progress_rejects_an_election_older_than_current_epoch",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11438709699999094,
+            "ended_utc": "2026-12-11T14:56:58.836886+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.722518+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::quorum_progress_promotes_and_persists_normal_election",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::force_requires_current_unique_quorum_votes",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.11448651899999618,
+            "ended_utc": "2026-12-11T14:56:58.951900+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.837435+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::force_requires_current_unique_quorum_votes",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/home/runner/work/_temp/pr158-f-promotion-debug/target/frozen/debug/parent.elf",
+              "cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/home/runner/work/_temp/pr158-f-promotion-debug/sources/parent",
+            "elapsed_seconds": 0.06438013599998271,
+            "ended_utc": "2026-12-11T14:56:59.016820+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-11T14:56:58.952458+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected": "pass",
+          "name": "cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes",
+          "passed": true,
+          "summary": {
+            "failed": 0,
+            "filtered_out": 195,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "passed": true
+    }
+  },
+  "schema": "pr158-f-cluster-promotion-gate-v1",
+  "scope": "paired exact libtest counterexamples and complete candidate cluster:: regression; no performance claim",
+  "started_utc": "2026-12-11T14:55:45.959137+00:00",
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  }
+}

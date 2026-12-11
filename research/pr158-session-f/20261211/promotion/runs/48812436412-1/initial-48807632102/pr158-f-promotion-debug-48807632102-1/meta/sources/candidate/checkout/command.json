@@ -1,0 +1,17 @@
+{
+  "command": [
+    "git",
+    "worktree",
+    "add",
+    "--detach",
+    "/home/runner/work/_temp/pr158-f-promotion-debug/sources/candidate",
+    "c1d5c02e95384f30f037295e9aad9ecb622ce59b"
+  ],
+  "cwd": "/home/runner/work/nazo-state/nazo-state",
+  "elapsed_seconds": 0.565335558000001,
+  "ended_utc": "2026-12-11T14:55:48.267561+00:00",
+  "returncode": 0,
+  "started_utc": "2026-12-11T14:55:47.702244+00:00",
+  "timed_out": false,
+  "timeout_seconds": 180
+}

@@ -1,0 +1,11 @@
+
+running 1 test
+test cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain ... FAILED
+
+failures:
+
+failures:
+    cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.09s
+

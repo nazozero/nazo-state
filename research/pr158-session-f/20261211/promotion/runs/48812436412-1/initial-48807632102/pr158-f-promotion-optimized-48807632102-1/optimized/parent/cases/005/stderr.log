@@ -1,0 +1,24 @@
+
+thread 'cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission' (6010) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:49:9:
+injected promotion storage-role unwind
+stack backtrace:
+replica upstream 127.0.0.1:45787: unexpected end of file
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::cluster::promotion_tests::RoleEngine as nazo_state_server::engine::Engine>::set_replica_mode
+   3: nazo_state_server::replication::follower::bind::<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#1}
+   4: <nazo_state_server::replication::follower::Follower>::configure_inner
+   5: <nazo_state_server::replication::follower::Follower>::configure
+   6: <nazo_state_server::cluster::Cluster>::configure_follower
+   7: <nazo_state_server::cluster::Cluster>::promote
+   8: <nazo_state_server::cluster::Cluster>::progress
+   9: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission' (6010) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:506:5:
+CLUSTER_PROMOTION_UNWIND_FENCE: newly admitted lookup observed unfenced published primary role
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
