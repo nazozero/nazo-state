@@ -482,6 +482,7 @@ impl Connection {
             };
             #[cfg(not(feature = "lua"))]
             let mut remaining = COMMAND_BUDGET;
+            let mut activity = delivery.waiters.clients.command_turn(&record);
             while remaining > 0 {
                 remaining -= 1;
                 if self.decoder.start == self.rx.len() {
@@ -599,8 +600,7 @@ impl Connection {
                     }
                     break;
                 }
-                let _admission = match waiters.clients.admit_command(
-                    &record,
+                let _admission = match activity.admit(
                     self.session.pause_barrier(args),
                     client::pause::interrupt(args),
                     || self.session.pause_classification(args),
