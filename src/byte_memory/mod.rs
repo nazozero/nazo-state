@@ -58,6 +58,8 @@ pub use transaction::{BytePreparedRead, SnapshotEntry};
 pub use watch::{KeyObserver, KeyPublication, KeyWatch};
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod totals_owner_tests;
 pub(crate) use table::Table;
 
 // The protected table provides cache-line alignment for each shard.
