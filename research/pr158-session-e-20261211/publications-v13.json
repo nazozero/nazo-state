@@ -1,0 +1,11 @@
+[
+  {
+    "local_commit": "27c3af737987b0c5ce99631b780de17977501c9f",
+    "remote_commit": "81ff735612296f9f510b7895af1ab26b7270cd27",
+    "tree": "687bfd9a3a0031e3683d534ffcc300ecd9d8b9ab",
+    "parent": "11d6568ba93e9d2a281d36d88c28e7e3d40af328",
+    "branch": "research/pr158-session-e-handoff-20261211",
+    "full_tree_equal": true,
+    "ref_readback_equal": true
+  }
+]
