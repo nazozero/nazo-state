@@ -1,0 +1,669 @@
+{
+  "acquisition": "Existing reset-2 source reconstruction and newly retrieved remote CI evidence",
+  "exclusions": [
+    "recovery/artifacts/",
+    "compiled ELF/cache outputs",
+    "signed URLs",
+    "vanished local runtime data; no summary-derived replacement"
+  ],
+  "files": [
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 14068,
+      "mtime_ns": 1797002613222434251,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/REVIEW-reset2.md",
+      "redacted": false,
+      "sha256": "ea3be13f67bfe16e04984d8e2051a528d91c192e424c4b84941f15eaaa09a131"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 5077,
+      "mtime_ns": 1797002061082159234,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/artifact-retrieval.json",
+      "redacted": false,
+      "sha256": "95c4003ffa1689b820c1ae3a1f500821a2159baa87cb67186752d2b7e810de3a"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1917,
+      "mtime_ns": 1797001990253329842,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/bootstrap-artifacts.json",
+      "redacted": false,
+      "sha256": "55488732028aeb841a001afaa9ecf3cbb8b4b0d6a88db4c7fdf92e021a13a5ff"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 368539,
+      "mtime_ns": 1797002032562512676,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/bootstrap-correctness.log",
+      "redacted": false,
+      "sha256": "9b116e95477957cb01cb7ad063a1d6ce5eec11c7e2bc7cc28be70f66986810f5"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 4215,
+      "mtime_ns": 1797002061041541844,
+      "nested_text_members": [
+        {
+          "bytes": 7417,
+          "path": "directory-sync.json",
+          "sha256": "9e9097ccf933ed305382a86a66cdfbeb7e0c4f7a370a7eadc2e7b308db763165"
+        },
+        {
+          "bytes": 11454,
+          "path": "bounded-write-faults.json",
+          "sha256": "782885142c8c325c56a90117490aff714eea85d6d9b2d2ff9e452dd8b4c70ca1"
+        },
+        {
+          "bytes": 3688,
+          "path": "write-faults.json",
+          "sha256": "4db0d1c201f63735cc3be42e942a7556cf73bac34d1db57300fe2744f52f47ec"
+        },
+        {
+          "bytes": 706,
+          "path": "write-service.json",
+          "sha256": "1d0488e5f18438f81f0536ee452ca300f826872afc053e043aa08477eb4d8ecc"
+        }
+      ],
+      "path": "recovery/lua-ci-reset2-retrieval-r1/bootstrap-durability.zip",
+      "redacted": false,
+      "sha256": "72a0d8135cfefb8b0e95928f5d375ca0915b2eca59c118ff236912cebf75d5c1"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 7940,
+      "mtime_ns": 1797001990253058933,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/bootstrap-jobs.json",
+      "redacted": false,
+      "sha256": "3a55fa89883581bc6cb3ddfe6c6bf468b7dfa4fc73d6180687eef2644284bdfd"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 168800,
+      "mtime_ns": 1797002030662536442,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/bootstrap-release.log",
+      "redacted": false,
+      "sha256": "f7bd07f5f817ae49c0bc4ea53d8332a869ca4175d8d3648571dbf04c2e8a8222"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 5890,
+      "mtime_ns": 1797002613227284594,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/freeze-reset2.json",
+      "redacted": false,
+      "sha256": "cf36ed22a53583cecab8a79be911f4fb31f1f0284f9deef84f6ca5f42512468d"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 3718,
+      "mtime_ns": 1797001990253743000,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-artifacts.json",
+      "redacted": false,
+      "sha256": "e265cf0316b8b7081116df796df1f9ff19be0dfbb97d872b023003f1d121eabf"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 35274,
+      "mtime_ns": 1797002029178554668,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-capabilities.log",
+      "redacted": false,
+      "sha256": "62fe425771f01f2400390251cb6c5ea22e9396874749548e2391a7256444338a"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 54797,
+      "mtime_ns": 1797002061075550201,
+      "nested_text_members": [
+        {
+          "bytes": 159268,
+          "path": "build.jsonl",
+          "sha256": "8b45e9402d7988dabd591ad0ec8b136316b15d93f4d280031f5778d9e52a3d67"
+        },
+        {
+          "bytes": 5635,
+          "path": "build.stderr.log",
+          "sha256": "9805bb4b79da87b221cb66f5cf66efb49c41c47b9797d9be387fafddf6f15aa3"
+        },
+        {
+          "bytes": 37,
+          "path": "cargo-version.txt",
+          "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+        },
+        {
+          "bytes": 5372,
+          "path": "normal-build-tree.txt",
+          "sha256": "667ba2c4e0a289601d78b9fab26c0fff7328c043f8f98bf79a149a8a0f9b8166"
+        },
+        {
+          "bytes": 342195,
+          "path": "receipt.json",
+          "sha256": "bf53a7416f67d6662bc1d91b75330a6b6828b07715515420051becafa2b6d2ef"
+        },
+        {
+          "bytes": 198,
+          "path": "rustc-version.txt",
+          "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+        },
+        {
+          "bytes": 5300,
+          "path": "tree.stderr.log",
+          "sha256": "300a58c55f875386fb55cf6bb2d730c17987b66ed013db53d2b55e2d598c3927"
+        }
+      ],
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-capabilities.zip",
+      "redacted": false,
+      "sha256": "714434b8c5bab7f43ee54fbbc40bc5b16a59b9cf276ca027518daa4af69ccca1"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 376907,
+      "mtime_ns": 1797002032566512626,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-correctness.log",
+      "redacted": false,
+      "sha256": "b790c65a89f26774993d5879987c3ded60bcb6c546d504bbacc758b7619326e9"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 4229,
+      "mtime_ns": 1797002061040060102,
+      "nested_text_members": [
+        {
+          "bytes": 7417,
+          "path": "directory-sync.json",
+          "sha256": "ef8c880641e32ef03f92ee28ed6665dd4a140c1707f779eb752e39b013faa3ea"
+        },
+        {
+          "bytes": 3688,
+          "path": "write-faults.json",
+          "sha256": "4db0d1c201f63735cc3be42e942a7556cf73bac34d1db57300fe2744f52f47ec"
+        },
+        {
+          "bytes": 11454,
+          "path": "bounded-write-faults.json",
+          "sha256": "423044dd88b6cc3d515dd6329bb75c76c0c746828782781db7a68f856896a9cd"
+        },
+        {
+          "bytes": 706,
+          "path": "write-service.json",
+          "sha256": "1d0488e5f18438f81f0536ee452ca300f826872afc053e043aa08477eb4d8ecc"
+        }
+      ],
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-durability.zip",
+      "redacted": false,
+      "sha256": "8940090e6be62eef0e3e5204f04a52c85f197f7a5ce8ebacad92958dc9941e34"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 11686,
+      "mtime_ns": 1797001990253644495,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-jobs.json",
+      "redacted": false,
+      "sha256": "a24f22804bb8a43a458b04e434d95f63a5e24578551043f6e5bffe8152b4b09c"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 35034,
+      "mtime_ns": 1797002028930557711,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-minimal.log",
+      "redacted": false,
+      "sha256": "3e6640eb6e4853868fac99292dbcbcc8495ebc65f1a4e2931d9b687829b3ddab"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 54506,
+      "mtime_ns": 1797002061079146037,
+      "nested_text_members": [
+        {
+          "bytes": 154153,
+          "path": "build.jsonl",
+          "sha256": "c7f0e9b27d9c0dbd36c17d107997d2ef63ade98c6e1ed688496b70dd887256cd"
+        },
+        {
+          "bytes": 5635,
+          "path": "build.stderr.log",
+          "sha256": "acec3d01bb6ea2d5372facaae9c1666437f865fb5fa5660b9b9eb6afc968d0e5"
+        },
+        {
+          "bytes": 37,
+          "path": "cargo-version.txt",
+          "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+        },
+        {
+          "bytes": 5372,
+          "path": "normal-build-tree.txt",
+          "sha256": "667ba2c4e0a289601d78b9fab26c0fff7328c043f8f98bf79a149a8a0f9b8166"
+        },
+        {
+          "bytes": 327678,
+          "path": "receipt.json",
+          "sha256": "2fc348307480410ef289214cac7257988294f8ce380d0cb497a6757892a86af2"
+        },
+        {
+          "bytes": 198,
+          "path": "rustc-version.txt",
+          "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+        },
+        {
+          "bytes": 5300,
+          "path": "tree.stderr.log",
+          "sha256": "a9692133d8ffac32c1049bb588c1508167a8d5449949a72e661bb3fa8ba7c1cf"
+        }
+      ],
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-minimal.zip",
+      "redacted": false,
+      "sha256": "27788925e48420c84f704becea0cb5360362feb01e367920a4ce60f7d78783d0"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 147948,
+      "mtime_ns": 1797002030654536542,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/optional-release.log",
+      "redacted": false,
+      "sha256": "615e63e11a2ea1d4f8fc9b5d836f611e634194ba525bf68597f1bd28ef4f20f8"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 370,
+      "mtime_ns": 1797002486952791523,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/review-reset2-command.json",
+      "redacted": false,
+      "sha256": "9586a1417c40a15a82288cf9ddf6a325193c36d3374fd5411c9d03ddd2b62acd"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 272,
+      "mtime_ns": 1797002486916890449,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/review-reset2-output.log",
+      "redacted": false,
+      "sha256": "5ac3362ad772eadb75dd5a00252923eb73b8e01d62ff8acdaa704f0758554f10"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 246934,
+      "mtime_ns": 1797002486916890449,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/review-reset2.json",
+      "redacted": false,
+      "sha256": "97f158c1eeecb2f328b7d8f6f8d14cc3a243e97bfc8d41f2f514d971d838b975"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 29645,
+      "mtime_ns": 1797002471204009113,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/review-reset2.py",
+      "redacted": false,
+      "sha256": "48fb3e0d77a569bb98136bfebc4eb342f702056b5c80e33e699e5f1ee37c7761"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 9049,
+      "mtime_ns": 1797002229432891685,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/source-retrieval.json",
+      "redacted": false,
+      "sha256": "6c896bae3016b7585a50962c15d3fdd4b7cdf5f28a6939be7c1e61ddaa49dd0e"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 11529,
+      "mtime_ns": 1797002225053369302,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/.github/workflows/ci.yml",
+      "redacted": false,
+      "sha256": "11a5b49de155efe60dfa44dd98a0c562076c1e67ea457cdaac964fede4f2b5d9"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 37011,
+      "mtime_ns": 1797002220920186323,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/Cargo.lock",
+      "redacted": false,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 3466,
+      "mtime_ns": 1797002220046789233,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/Cargo.toml",
+      "redacted": false,
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1857,
+      "mtime_ns": 1797002221346679902,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/crates/nazo-state-server/Cargo.toml",
+      "redacted": false,
+      "sha256": "6a0c5c582d045960247298ec61a9e525db5c920ac4e52df2a9f0b18eb080b5a7"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 5444,
+      "mtime_ns": 1797002221785434221,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/crates/nazo-state-server/build.rs",
+      "redacted": false,
+      "sha256": "0af8a4f028b4a4bf4a82b5f2cd0632921d923e7ed4d92feb2aa52c3eeb2f48d5"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 7408,
+      "mtime_ns": 1797002225516064131,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/crates/nazo-state-server/src/commands/metadata.rs",
+      "redacted": false,
+      "sha256": "d8f0faa1c1ce41d7dcfcedf0a33f1c277abf8feb1502e48e35c2a43ad41754c3"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 7523,
+      "mtime_ns": 1797002222758660100,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/crates/nazo-state-server/src/replication/rdb/lua_capability_tests.rs",
+      "redacted": false,
+      "sha256": "cbc8e06cc4da22ba4be888d043d53e37cbc6e462cbcd8a258bde23f1de9bcdc8"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 3994,
+      "mtime_ns": 1797002223202738233,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/crates/nazo-state-server/tests/lua_capability.rs",
+      "redacted": false,
+      "sha256": "957d7c0a916bd231f6fa5c54cc25914cdb5aae2198d223f8c6d10d369408b0f7"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 4475,
+      "mtime_ns": 1797002223653742075,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/crates/nazo-state-server/tests/protocol/lua_capability.rs",
+      "redacted": false,
+      "sha256": "81de3d5ade66ab32b3e91e8362e3dec17769b9aebca0828cf71792744f2142e4"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 417840,
+      "mtime_ns": 1797002228980086272,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/docs/convergence/source-manifest.json",
+      "redacted": false,
+      "sha256": "385e47b9ed64cdb0c063559e76154e3343a353f503fcf6ddb4ce5a97f09cee43"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 10223,
+      "mtime_ns": 1797002222275312472,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/777b34d41a4ee76b7d3711656dc305e1cc6705f5/tools/check_lua_feature_closure.py",
+      "redacted": false,
+      "sha256": "600e57f1c060a94334069352b5cb3ab98cb16185e6f40a93160444aeb064a67d"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 5597,
+      "mtime_ns": 1797002224093381841,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-state-server/src/script/vm/protected.rs",
+      "redacted": false,
+      "sha256": "6d668d750aef5a12e4ea3b64d08da6b1bafb9c4b1207670d3d43d1da90d21e62"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 5469,
+      "mtime_ns": 1797002224589917488,
+      "path": "recovery/lua-ci-reset2-retrieval-r1/sources/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-state-server/tests/lua_runtime.rs",
+      "redacted": false,
+      "sha256": "c88c10f8a767eb4638f73125f568050ff93f148a92aaff82c9ff931b1be21ed6"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 9441,
+      "mtime_ns": 1797001934772153031,
+      "path": "recovery/lua-owner-reset2-evidence-boundary.md",
+      "redacted": false,
+      "sha256": "527ba1d689e2373d60238c5aea0f6dfe3ca92f559ef59307e08de97d5f6db167"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 3466,
+      "mtime_ns": 1797002706122998840,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/Cargo.toml",
+      "redacted": false,
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 18871,
+      "mtime_ns": 1797002837967668873,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-lua-gc/src/budget.rs",
+      "redacted": false,
+      "sha256": "eb379741c02209a026023be26fa91c9f4b8f0c7f92744b3b4dc51bc41f2ebdd6"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 279261,
+      "mtime_ns": 1797002836176492687,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-lua-runtime/src/lib.rs",
+      "redacted": false,
+      "sha256": "dbf063eab75d58153c97aa96621c16a43fde128afd7f0adfb4ef0e3c4c9b66bd"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 20530,
+      "mtime_ns": 1797002836636797011,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-lua-vm/src/dump.rs",
+      "redacted": false,
+      "sha256": "20d4ff7f0667f6a878e69bb647deacd803a6761e36cec15ca0210488f1289950"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 16906,
+      "mtime_ns": 1797002837527679885,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-lua-vm/src/func.rs",
+      "redacted": false,
+      "sha256": "f85eeab19b5238a803d453ca2d3f58eb7c549678dca3c9598c80190850088d09"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 24068,
+      "mtime_ns": 1797002837088481245,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-lua-vm/src/undump.rs",
+      "redacted": false,
+      "sha256": "8b66970fc34010e8a2eceb3ffe07f18b59c43ca4fd5b78b27760e72395cd3e63"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 46100,
+      "mtime_ns": 1797002705682125778,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-state-server/src/script/vm.rs",
+      "redacted": false,
+      "sha256": "f44e31ac82e73493882fcc75c6090c449e15c2eebb0a259cb0ff02fda3400ec3"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 29859,
+      "mtime_ns": 1797002704984939888,
+      "path": "recovery/lua-prepared-compile-design-reset2-r1/source/ce3f284a4deaa62acdb82c5ff1a81b51150357c2/crates/nazo-state-server/src/script.rs",
+      "redacted": false,
+      "sha256": "b63030d57c891308d669d7c1b9946272d9b6ca87a3f1ae33adca786f52c1b974"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1691,
+      "mtime_ns": 1797002315771322341,
+      "path": "recovery/reconstructed-benchmark-sources-r1/checkpoint.json",
+      "redacted": false,
+      "sha256": "a735824d7750a4795f2f8db1e3b1fa1800b040c92ac33fa7e3b9fced111cfd45"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1360,
+      "mtime_ns": 1797001934083743526,
+      "path": "recovery/reconstructed-benchmark-sources-r1/identity.json",
+      "redacted": false,
+      "sha256": "1ffb558c487557f995a3ab07fadea01bd1a89a6ce9f7e1fa52599cc53c549f1a"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 769,
+      "mtime_ns": 1797001933679748585,
+      "path": "recovery/reconstructed-benchmark-sources-r1/outline.patch",
+      "redacted": false,
+      "sha256": "1c4826de4e0726fc6ff854cb98fc4dae61db253f471251f8d867f6f7d5e65491"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 3895,
+      "mtime_ns": 1797002084893864612,
+      "path": "recovery/reconstructed-benchmark-sources-r1/r3-common-from-transcript.py",
+      "redacted": false,
+      "sha256": "9bb0cb71d0f7b3edff544199f27630cb97dec1409ed448b5fd5d6a2017697d41"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1186,
+      "mtime_ns": 1797002085833853480,
+      "path": "recovery/reconstructed-benchmark-sources-r1/r3-required-hashes.json",
+      "redacted": false,
+      "sha256": "f04c854b567a6c24368bdaef067bad0b6bf9c5ce12303f3fd5b510520d405f3c"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 12104,
+      "mtime_ns": 1797002085429858263,
+      "path": "recovery/reconstructed-benchmark-sources-r1/r4-common-reconstructed.py",
+      "redacted": false,
+      "sha256": "4404ca9df9a1bf16188c43edec692609a1355fb1cfe20ba47552d83e8528f298"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 4318,
+      "mtime_ns": 1797002251783804327,
+      "path": "recovery/reconstructed-benchmark-sources-r1/r4-plan-prefix.md",
+      "redacted": false,
+      "sha256": "dc21348258482dce5f160de25951aaef5a85e4b77051fd096bbcf5934a58df7e"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 7107,
+      "mtime_ns": 1797002251363809518,
+      "path": "recovery/reconstructed-benchmark-sources-r1/reconstruct_lua_r4.py",
+      "redacted": false,
+      "sha256": "9cf2c713d10779b345152dad2b37b73df013e3ce0688f169f67e2db990ad1b4a"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 420031,
+      "mtime_ns": 1797002503992678593,
+      "path": "recovery/reset2-base-manifest.json",
+      "redacted": false,
+      "sha256": "c29347e7a94c28084ce8ba5df7df3e0fd93ec05b320e5216b62babf0455577b5"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 420355,
+      "mtime_ns": 1797002504205048779,
+      "path": "recovery/reset2-prepared-manifest.json",
+      "redacted": false,
+      "sha256": "4e4a0225572fd6d2f3a35a727157652b787ebe03d86732d5dad8baa099e317b5"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 456383,
+      "mtime_ns": 1797002504207602020,
+      "path": "recovery/reset2-publish-files.json",
+      "redacted": false,
+      "sha256": "f115cd0f24465ea6c18e9f2c8e4bee2f1b7220a1085ad2f60d1c86017e8b2876"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 261,
+      "mtime_ns": 1797002915044198379,
+      "path": "recovery/reset2-source-download.json",
+      "redacted": false,
+      "sha256": "1cd6de6130b923b1c055aa8e16cdd112183d512d0589eb7edc1059d2e6861ea7"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 4636,
+      "mtime_ns": 1797002730485815811,
+      "path": "recovery/reset2-source-recovery-ci.py",
+      "redacted": false,
+      "sha256": "1294d4a69b8fe348c7447693d9a48194f8fa2ac90fcfe3824005cf4ddcfd4e43"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 79846,
+      "mtime_ns": 1797002753865524039,
+      "path": "recovery/reset2-source-recovery-first-failure.log",
+      "redacted": false,
+      "sha256": "6f57dc4a8212feafa9c093cd49ff79241b48d0f3fc86bf6337a585631dbbeb4a"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 2182,
+      "mtime_ns": 1797002787949097168,
+      "path": "recovery/reset2-source-recovery-independent-path-peer-r2.json",
+      "redacted": false,
+      "sha256": "cab75d84273830f424231ea0d25cae81c2f5c45f3c507f6ade230f91391a3a2f"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 4990,
+      "mtime_ns": 1797002723614953759,
+      "path": "recovery/reset2-source-recovery-independent-static-peer-r1.json",
+      "redacted": false,
+      "sha256": "793fec0762154a00a09371485c302e9895ee19f79eb2ff93dc626eaaafba166b"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1302,
+      "mtime_ns": 1797002730905810554,
+      "path": "recovery/reset2-source-recovery-workflow.json",
+      "redacted": false,
+      "sha256": "68decc7952475e104f917414a3dc4edf78017b8c0ee0f4212e020a42e48675fe"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 2560,
+      "mtime_ns": 1797001674478997073,
+      "path": "recovery/retain-recent-native-gates-r1.py",
+      "redacted": false,
+      "sha256": "4e6165a28bae97298aebc11fbc092c8b9fdde022b2d4dbeff23f5474a5ca3291"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 1702,
+      "mtime_ns": 1797002689854323960,
+      "path": "recovery/search-ci-reset2-retrieval-r1/artifacts.json",
+      "redacted": false,
+      "sha256": "ab7913ddf0190f6fcd262ebb2f8eb3977e761fe825a57c3ad8f44f519e345a58"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 369064,
+      "mtime_ns": 1797002690810311969,
+      "path": "recovery/search-ci-reset2-retrieval-r1/correctness.log",
+      "redacted": false,
+      "sha256": "6fee9c906cf6d30f28ab6a77dfcf59c767c8fb77dd4723d63d4c3f7fe2bdff48"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 7279,
+      "mtime_ns": 1797002689438329179,
+      "path": "recovery/search-ci-reset2-retrieval-r1/jobs.json",
+      "redacted": false,
+      "sha256": "16fd03d14e7a3112489395781b5b0b6765cd5d97c8b2c86f36d0e62af46ba3b3"
+    },
+    {
+      "byte_identical_to_current_file": true,
+      "bytes": 173956,
+      "mtime_ns": 1797002691230306701,
+      "path": "recovery/search-ci-reset2-retrieval-r1/release.log",
+      "redacted": false,
+      "sha256": "e91329f4eebe335d761f86f0057494eab2879f0639aa51175814c91b89a9f405"
+    }
+  ],
+  "frozen_finished_unix": 1797002918.938443,
+  "frozen_started_unix": 1797002918.7391872,
+  "original_failures_retained": true,
+  "performance_accepted": false,
+  "product_or_compiler_executed": false,
+  "reconstructed": true,
+  "redacted_files": 0,
+  "runtime_data_reconstructed": false,
+  "schema": "pr158-reset2-source-ci-inventory-r1",
+  "source_bytes": 4534130,
+  "source_count": 66,
+  "source_generator_executed": false
+}

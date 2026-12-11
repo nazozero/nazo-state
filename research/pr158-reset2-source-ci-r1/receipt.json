@@ -1,0 +1,34 @@
+{
+  "archive": {
+    "bytes": 1174486,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/checkpoint-reset2-source-ci-r1/checkpoint.tar.gz",
+    "sha256": "46eb12f8381f4906070046e1e52f0837029460a2c08c9062c8a4dfd206c2419c"
+  },
+  "archived_members": 69,
+  "boundary": {
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/checkpoint-reset2-source-ci-r1/BOUNDARY.md",
+    "sha256": "c176ed066305c7fb0b4020fa10489699664ede955b6bc49f6d534f5678046620"
+  },
+  "complete": true,
+  "inventory": {
+    "bytes": 25941,
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/checkpoint-reset2-source-ci-r1/inventory.json",
+    "sha256": "c5f2a04f55de85da4cfffab78a17d5178f89e04d61772f92739534482fc0cdcc"
+  },
+  "lost_experiments_recreated": false,
+  "nested_zip_members_scanned": 22,
+  "packer": {
+    "path": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/checkpoint-reset2-source-ci-r1/pack.py",
+    "sha256": "837cd7949a9dc1d18e931af62a29e5d0c5548c9739ce65524b4be2d4099fca88"
+  },
+  "performance_accepted": false,
+  "product_or_compiler_executed": false,
+  "r4_generator_executed": false,
+  "raw_performance_recovered": false,
+  "reconstructed_source_explicit": true,
+  "round_trip_all_paths_sizes_hashes": true,
+  "schema": "pr158-reset2-source-ci-checkpoint-receipt-r1",
+  "signed_url_scan_passed": true,
+  "source_bytes": 4534130,
+  "source_files": 66
+}
