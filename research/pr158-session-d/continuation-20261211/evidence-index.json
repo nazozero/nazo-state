@@ -1,0 +1,75 @@
+{
+  "schema": "pr158.session-d.continuation-evidence.v1",
+  "frozen_utc": "2026-12-11T14:08:52.779233+00:00",
+  "inherited_local_parent": "3969055602e0c0b1c804f8543172109368b666eb",
+  "scope": "Lossless completed warm COMMAND and mixed embedded evidence only; pending retention/EVALSHA runs are not results.",
+  "packages": {
+    "warm": {
+      "path": "warm-evidence.tar.xz",
+      "bytes": 4435360,
+      "sha256": "70955c53006916cec2d93e99f0c531c32a32e5502a438d86972ab5753280da06",
+      "members_including_manifest": 10,
+      "indexed_original_files": 9,
+      "indexed_uncompressed_bytes": 7258977,
+      "manifest_sha256": "d98bf129d2f5e134112d0a230092bdf8f72498d2cc36111e39e424605ffce0f9",
+      "verified_every_member": true,
+      "original_zips": {
+        "warm/raw.zip": {
+          "bytes": 4603101,
+          "sha256": "ea8a39a8c3485d3aed464144af0a21bf8b52e50c60b47a23c7b5dbedf35d7270"
+        }
+      }
+    },
+    "mixed": {
+      "path": "mixed-evidence.tar.xz",
+      "bytes": 2854724,
+      "sha256": "8f06212c969559505ec5407609fc3e833b49d06a54686d5d063ee3f7a8c1db8f",
+      "members_including_manifest": 19,
+      "indexed_original_files": 18,
+      "indexed_uncompressed_bytes": 3671087,
+      "manifest_sha256": "9077c3223691499f2064becd94057d5c9af760216c6732dffe0e0937e6979017",
+      "verified_every_member": true,
+      "original_zips": {
+        "mixed/directory-sync-48789452465.zip": {
+          "bytes": 3428,
+          "sha256": "7094cf557a6cff9b82da1e7887df348319655d7f1587318a2b3c6d7e1c79684a"
+        },
+        "mixed/eager-lua-mixed-embedded-evidence.zip": {
+          "bytes": 3072456,
+          "sha256": "f28065a4fd34d446ded84521f842fa9c48b54b9c57674a70eace0a2058ca2965"
+        }
+      }
+    }
+  },
+  "warm": {
+    "run": 48789396037,
+    "research_head": "adb4e31aab1dc533341c483258ff93bae0148d1d",
+    "parent": "646642035c36eba606498fa7ecc3f091f1c7af98",
+    "candidate": "3275445c947e484031b6cca34f038b63c3541c50",
+    "artifact_id": 16526117243,
+    "observed_cells": 192,
+    "independent_checks": 22823,
+    "audit_errors": 0,
+    "aa_passed_cases": 8,
+    "aa_total_cases": 8
+  },
+  "mixed": {
+    "gate_run": 48789452506,
+    "ordinary_run": 48789452465,
+    "source": "d567519f7defc548a15f54d1ed302cc69a675e8c",
+    "artifact_id": 16525036114,
+    "actual_full_passed": 3,
+    "actual_no_lua_passed": 2,
+    "actual_no_lua_failed": 1,
+    "independent_checks": 2840,
+    "audit_errors": 0,
+    "adverse_observation": "Memory frequency was 11 after metadata reads; unchanged expected value is 9. Gate failed."
+  },
+  "limits": [
+    "No product executable, build, benchmark or CI rerun was executed by this packaging task.",
+    "Original measured/test ELF bytes were not uploaded by their workflows; recorded ELF hashes are runner observations only.",
+    "Failed product tests, adverse performance values, original analyzer outputs and first-pass auditor mistakes are retained.",
+    "Warm complete-response bytes are independently reconstructed from the frozen catalog; original network bytes were not retained.",
+    "All original ZIP bytes remain intact. Expanded duplicates were omitted; the supplied helper verifies and restores them."
+  ]
+}
