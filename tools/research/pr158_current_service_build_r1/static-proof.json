@@ -1,0 +1,212 @@
+{
+  "actual_compiled_features_pending": true,
+  "ast_parsed_python_members": [
+    "common.py",
+    "build.py",
+    "run.py",
+    "summary.py"
+  ],
+  "byte_identical_rust_and_scripts": true,
+  "changed_source_members": [
+    "PLAN.md",
+    "common.py",
+    "build.py"
+  ],
+  "cli_source_observation": {
+    "file": "crates/nazo-state-server/src/lib.rs",
+    "measurement_adapter": "Separate explicit-budget adapter is required; retained run.py is not authorized for TCP launch.",
+    "positional_argument": "CONNECTION_LIMIT sets initial.max_clients",
+    "separate_worker_selection": "crates/nazo-state-server/src/admission.rs: min(available_parallelism,limit)"
+  },
+  "frozen_original_inputs_verified": {
+    "bounded_rustc.sh": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+    "build.py": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+    "driver.rs": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "run.py": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+    "summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+  },
+  "limits": [
+    "No actual build or workload executed.",
+    "Main reuse retains historical build/path/host identity and is not a same-path fresh contrast.",
+    "Service CGU128 is an explicit CI override, not the checked-in CGU1 service publication cost.",
+    "First-party feature roster is derived statically here and must be validated against actual Cargo artifacts.",
+    "Retained Lua runner uses the inherited old launcher; use a separately reviewed explicit-budget measurement adapter."
+  ],
+  "product_cargo": {
+    "Cargo.toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    }
+  },
+  "r4_inputs": {
+    "PLAN.md": {
+      "bytes": 21173,
+      "sha256": "6ac232f417fbbb50426e2f04a79d9de55772b1a945800ceb67fbfb6936d9e685"
+    },
+    "build.py": {
+      "bytes": 21171,
+      "sha256": "2c8bc4c84ee72bf7a8d3a0be4b4c7cd796733f9414a77610eb924cb2de0dd7cd"
+    },
+    "common.py": {
+      "bytes": 12104,
+      "sha256": "4404ca9df9a1bf16188c43edec692609a1355fb1cfe20ba47552d83e8528f298"
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "rejections": [
+    "Different product head/tree, dirty source, changed helper source set",
+    "Wrong Native default marker or any missing/extra first-party full-service feature",
+    "Wrong compiler hash or checked-in release profile",
+    "Any reused local producer after recorded preclean",
+    "Test rlib or wrong source/profile/cardinality",
+    "Changed normal dependency bytes before/during/after links",
+    "Old R3/R4 builder identity; no feature normalization",
+    "Unknown child wait/group-quiescence state prevents further artifact reads"
+  ],
+  "same_absence_helpers": {
+    "functions": [
+      "group_exists",
+      "wait_absent"
+    ],
+    "source": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/bootstrap-ci-measure-r2/ci-measure.py",
+    "source_identity": {
+      "bytes": 28864,
+      "sha256": "39468d067ef926287720ca668a8a4da23ce268f3b4e59a654e5cc00c5110c285"
+    }
+  },
+  "same_ast_build_functions": [
+    "identify",
+    "library_files",
+    "library",
+    "cargo_stream"
+  ],
+  "same_ast_common_functions": [
+    "digest",
+    "hashes",
+    "frozen",
+    "write_json",
+    "feature_contract",
+    "check_script_digests",
+    "check_manifest"
+  ],
+  "same_ast_five_driver_link_loop": true,
+  "same_driver_protocol": "pr158-lua-recovery-r1",
+  "same_original_driver_flags": [
+    "-C",
+    "opt-level=3",
+    "-C",
+    "codegen-units=1",
+    "-C",
+    "lto=thin",
+    "-C",
+    "debuginfo=1",
+    "--edition=2024"
+  ],
+  "same_original_normal_cargo_argv": [
+    "<cargo>",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--message-format=json-render-diagnostics",
+    "-p",
+    "nazo-state-server",
+    "--lib",
+    "--bin",
+    "nazo-state-server",
+    "--config",
+    "profile.release.package.nazo-state-server.codegen-units=128"
+  ],
+  "schema": "pr158-current-service-build-static-proof-r1",
+  "scope": "Author static checks only; no helper import, compile, product, test, service, or workload execution.",
+  "source": {
+    "clean": true,
+    "head": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+    "tree": "a3c943e2e5a95b24196718f14f611f824f8caddf"
+  },
+  "source_derived_firstparty_features": {
+    "nazo_state": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "nazo_state_server": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "unchanged_source_members": [
+    "frozen-originals.json",
+    "run.py",
+    "summary.py",
+    "driver.rs",
+    "read.lua",
+    "write_read.lua",
+    "set_value.lua",
+    "compute.lua",
+    "library.lua",
+    "panel.json",
+    "smoke.json"
+  ]
+}

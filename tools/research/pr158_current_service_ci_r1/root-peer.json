@@ -1,0 +1,107 @@
+{
+  "ast_unchanged": [
+    "build.identify",
+    "build.library_files",
+    "build.library",
+    "build.cargo_stream",
+    "common.digest",
+    "common.hashes",
+    "common.frozen",
+    "common.write_json",
+    "common.feature_contract",
+    "common.check_script_digests",
+    "common.check_manifest"
+  ],
+  "changed_vs_r4": [
+    "PLAN.md",
+    "build.py",
+    "common.py"
+  ],
+  "limits": [
+    "No actual current compilation or performance yet",
+    "Historical main remains historical build provenance",
+    "This does not validate default service CGU1 release footprint/performance"
+  ],
+  "outer": {
+    "bytes": 13982,
+    "sha256": "462526f2e164bf18eb3a0c205e63d9a3bb47a5a95866c2820a0e066e28e790a5"
+  },
+  "product_head": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "product_tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+  "root_review": [
+    "Normal cargo lib+bin O3 ThinLTO debug1, NativeCGU1/serviceCGU128, exact rustc; five unchanged driver link steps",
+    "Actual first-party service and Native feature lists differ from old version; no feature normalization",
+    "Only unreaped owned group receives cleanup signal; reaped group observations never signal reused ID",
+    "Outer validates every captured stage waited/group absent and observes helper plus all nested groups before any archive of build/log/ELF",
+    "Unknown quiescence archives top-level failure receipt only",
+    "Retained run.py is not TCP launcher; unified-measure-r1 required"
+  ],
+  "schema": "pr158-current-service-build-root-source-peer-r1",
+  "source_only": true,
+  "source_receipt": {
+    "bytes": 3236,
+    "sha256": "edb02ea14ad6ea38070fd5ebf93bd20a5060f52cee507cb63e7123f3c460c552"
+  },
+  "verified_sources": {
+    "PLAN.md": {
+      "bytes": 8549,
+      "sha256": "7298a1c6f507ce5dbfff99291b2292140389fd12c76480a4d8715dc419030fb0"
+    },
+    "build.py": {
+      "bytes": 22438,
+      "sha256": "6eb386af932309de066527a7f91357fbe132067f4e4d8c66cb6dbfb5509155f3"
+    },
+    "common.py": {
+      "bytes": 10416,
+      "sha256": "cb8622b134b7403803263402b44ae2b0476b359a59fc714ff2cd6f44bea4abb1"
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  },
+  "workflow": {
+    "bytes": 2572,
+    "sha256": "f612089497ded1bbfdac27f6ced8575ec7cfa71f31f65d3cb83b79bf30ae9166"
+  }
+}
