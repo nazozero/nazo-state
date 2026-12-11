@@ -527,12 +527,16 @@ fn lua_command_metadata_preserves_embedded_errors_acl_and_write_prefix() {
         for sync in [false, true] {
             let reply = if sync {
                 let store = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
-                EmbeddedCommands::sync(&store).connect(version)
-                    .command(&[b"GET", b"lua-meta:before-error"]).unwrap()
+                EmbeddedCommands::sync(&store)
+                    .connect(version)
+                    .command(&[b"GET", b"lua-meta:before-error"])
+                    .unwrap()
             } else {
                 let store = nazo_state::WriteStore::open(directory.join("write")).unwrap();
-                EmbeddedCommands::write(&store).connect(version)
-                    .command(&[b"GET", b"lua-meta:before-error"]).unwrap()
+                EmbeddedCommands::write(&store)
+                    .connect(version)
+                    .command(&[b"GET", b"lua-meta:before-error"])
+                    .unwrap()
             };
             assert_eq!(reply, b"$4\r\nkept\r\n");
         }

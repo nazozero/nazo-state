@@ -71,9 +71,7 @@ pub fn check(version: RespVersion, mut call: impl FnMut(&[&[u8]]) -> Vec<u8>) {
         command.extend_from_slice(arguments);
         bulk(&call(&command), version, expected);
     }
-    let readonly = call(&[
-        b"EVAL_RO", CALL, b"0", b"SET", b"lua-meta:readonly", b"bad",
-    ]);
+    let readonly = call(&[b"EVAL_RO", CALL, b"0", b"SET", b"lua-meta:readonly", b"bad"]);
     bulk(
         &readonly,
         version,
@@ -89,13 +87,20 @@ pub fn check(version: RespVersion, mut call: impl FnMut(&[&[u8]]) -> Vec<u8>) {
     bulk(&call(&[b"GET", b"lua-meta:before-error"]), version, b"kept");
     assert_eq!(call(&[b"PING"]), b"+PONG\r\n");
     let info = call(&[b"COMMAND", b"INFO", b"GET", b"CONFIG|GET"]);
-    let (Frame::Array(rows), consumed) = decode(&info, version, Limits::default()).unwrap().unwrap() else {
+    let (Frame::Array(rows), consumed) =
+        decode(&info, version, Limits::default()).unwrap().unwrap()
+    else {
         panic!("COMMAND INFO did not return an array");
     };
     assert_eq!(consumed, info.len());
     assert_eq!(rows.len(), 2);
-    for (row, name, arity) in [(&rows[0], b"get".as_slice(), 2), (&rows[1], b"config|get".as_slice(), -3)] {
-        let Frame::Array(fields) = row else { panic!("missing command metadata") };
+    for (row, name, arity) in [
+        (&rows[0], b"get".as_slice(), 2),
+        (&rows[1], b"config|get".as_slice(), -3),
+    ] {
+        let Frame::Array(fields) = row else {
+            panic!("missing command metadata")
+        };
         assert_eq!(fields[0], Frame::Bulk(name));
         assert_eq!(fields[1], Frame::Integer(arity));
     }

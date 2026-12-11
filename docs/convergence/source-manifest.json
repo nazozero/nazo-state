@@ -1398,8 +1398,8 @@
       "sha256": "8d8e94311ab2ddc4dad98d1ef4e72c842c3411563ef5d9eae1bbad7efe33e272"
     },
     "crates/nazo-state-server/tests/embedded_commands.rs": {
-      "bytes": 21855,
-      "sha256": "8fb9ec4bd7332c474810abb0d9ca70d5524d53e7cb4218671afa5945c5dd887c"
+      "bytes": 21939,
+      "sha256": "3a9586452269c2422f9cfd49d4ea22e73ec3f980374de71f3661e35c881b2de3"
     },
     "crates/nazo-state-server/tests/engine_routes.rs": {
       "bytes": 5903,
@@ -1490,8 +1490,8 @@
       "sha256": "bfacf8207e5da9178a4750d49f6082fb78b031d7f6f69e6797cc2150693f60d7"
     },
     "crates/nazo-state-server/tests/support/lua_command_metadata_contract.rs": {
-      "bytes": 4915,
-      "sha256": "62500688e89665d52c2a849a64fc65c94ee637de7e698da029b08c0ac48cb460"
+      "bytes": 4955,
+      "sha256": "9518efc47d3198d0ae925c7a653050a3de1ce526054d7dda12ae44426e79201c"
     },
     "crates/nazo-state-server/tests/tcp.rs": {
       "bytes": 23035,
