@@ -1,0 +1,401 @@
+{
+  "total_count": 4,
+  "jobs": [
+    {
+      "id": 150003828456,
+      "run_id": 48790971111,
+      "workflow_name": "Engine and inline service correctness",
+      "head_branch": "research/pr158-session-f-cluster-transition-20261211",
+      "run_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48790971111",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV_PAnM8AAAAi7OzG6A",
+      "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/150003828456",
+      "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48790971111/job/150003828456",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-11T13:20:23Z",
+      "started_at": "2026-12-11T13:20:25Z",
+      "completed_at": "2026-12-11T13:28:27Z",
+      "name": "release-correctness",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-11T13:20:26Z",
+          "completed_at": "2026-12-11T13:20:29Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-11T13:20:29Z",
+          "completed_at": "2026-12-11T13:20:37Z"
+        },
+        {
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-11T13:20:37Z",
+          "completed_at": "2026-12-11T13:20:46Z"
+        },
+        {
+          "name": "Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-11T13:20:46Z",
+          "completed_at": "2026-12-11T13:20:51Z"
+        },
+        {
+          "name": "Check frozen source identity",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-11T13:20:51Z",
+          "completed_at": "2026-12-11T13:20:51Z"
+        },
+        {
+          "name": "Build the default release with ThinLTO",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-11T13:20:51Z",
+          "completed_at": "2026-12-11T13:27:31Z"
+        },
+        {
+          "name": "Verify Linux admission under injected syscall failures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-11T13:27:31Z",
+          "completed_at": "2026-12-11T13:27:34Z"
+        },
+        {
+          "name": "Verify grouped WAL failure prefixes and publication timing",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-11T13:27:34Z",
+          "completed_at": "2026-12-11T13:27:35Z"
+        },
+        {
+          "name": "Verify Write prefix faults and service contracts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-11T13:27:35Z",
+          "completed_at": "2026-12-11T13:27:48Z"
+        },
+        {
+          "name": "Verify directory-sync failure and retry",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-11T13:27:48Z",
+          "completed_at": "2026-12-11T13:28:17Z"
+        },
+        {
+          "name": "Verify bounded durable batches under WAL faults",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-11T13:28:17Z",
+          "completed_at": "2026-12-11T13:28:18Z"
+        },
+        {
+          "name": "Retain correctness receipt",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-11T13:28:18Z",
+          "completed_at": "2026-12-11T13:28:19Z"
+        },
+        {
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-12-11T13:28:19Z",
+          "completed_at": "2026-12-11T13:28:25Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24,
+          "started_at": "2026-12-11T13:28:25Z",
+          "completed_at": "2026-12-11T13:28:25Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 25,
+          "started_at": "2026-12-11T13:28:25Z",
+          "completed_at": "2026-12-11T13:28:25Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/nazozero/nazo-state/check-runs/150003828456",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000037551,
+      "runner_name": "GitHub Actions 1000037551",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 150003828994,
+      "run_id": 48790971111,
+      "workflow_name": "Engine and inline service correctness",
+      "head_branch": "research/pr158-session-f-cluster-transition-20261211",
+      "run_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48790971111",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV_PAnM8AAAAi7OzJAg",
+      "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/150003828994",
+      "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48790971111/job/150003828994",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-11T13:20:23Z",
+      "started_at": "2026-12-11T13:20:25Z",
+      "completed_at": "2026-12-11T13:29:47Z",
+      "name": "correctness",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-11T13:20:26Z",
+          "completed_at": "2026-12-11T13:20:30Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-11T13:20:30Z",
+          "completed_at": "2026-12-11T13:20:40Z"
+        },
+        {
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-11T13:20:40Z",
+          "completed_at": "2026-12-11T13:20:49Z"
+        },
+        {
+          "name": "Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-11T13:20:49Z",
+          "completed_at": "2026-12-11T13:20:57Z"
+        },
+        {
+          "name": "Check frozen source identity",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-11T13:20:57Z",
+          "completed_at": "2026-12-11T13:20:57Z"
+        },
+        {
+          "name": "Audit pure Rust product dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-11T13:20:57Z",
+          "completed_at": "2026-12-11T13:20:58Z"
+        },
+        {
+          "name": "Run cargo +1.100.0 fmt --all -- --check",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-11T13:20:58Z",
+          "completed_at": "2026-12-11T13:20:59Z"
+        },
+        {
+          "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-11T13:20:59Z",
+          "completed_at": "2026-12-11T13:21:12Z"
+        },
+        {
+          "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-11T13:21:12Z",
+          "completed_at": "2026-12-11T13:21:25Z"
+        },
+        {
+          "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-11T13:21:25Z",
+          "completed_at": "2026-12-11T13:21:49Z"
+        },
+        {
+          "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-11T13:21:49Z",
+          "completed_at": "2026-12-11T13:24:52Z"
+        },
+        {
+          "name": "Check the disabled Sentinel capability on real TCP connections",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-11T13:24:52Z",
+          "completed_at": "2026-12-11T13:25:47Z"
+        },
+        {
+          "name": "Check the disabled Vector capability on TCP and embedded commands",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-11T13:25:47Z",
+          "completed_at": "2026-12-11T13:26:46Z"
+        },
+        {
+          "name": "Check the disabled TimeSeries capability on TCP and embedded commands",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-11T13:26:46Z",
+          "completed_at": "2026-12-11T13:27:40Z"
+        },
+        {
+          "name": "Check the disabled Probabilistic capability on TCP and embedded commands",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-11T13:27:40Z",
+          "completed_at": "2026-12-11T13:28:35Z"
+        },
+        {
+          "name": "Check the combined reduced capability boundary",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-11T13:28:35Z",
+          "completed_at": "2026-12-11T13:29:24Z"
+        },
+        {
+          "name": "Check acceptance tools",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-11T13:29:24Z",
+          "completed_at": "2026-12-11T13:29:42Z"
+        },
+        {
+          "name": "Retain dependency audit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-11T13:29:42Z",
+          "completed_at": "2026-12-11T13:29:44Z"
+        },
+        {
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-12-11T13:29:44Z",
+          "completed_at": "2026-12-11T13:29:44Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 36,
+          "started_at": "2026-12-11T13:29:44Z",
+          "completed_at": "2026-12-11T13:29:44Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 37,
+          "started_at": "2026-12-11T13:29:44Z",
+          "completed_at": "2026-12-11T13:29:44Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/nazozero/nazo-state/check-runs/150003828994",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000037552,
+      "runner_name": "GitHub Actions 1000037552",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 150003830719,
+      "run_id": 48790971111,
+      "workflow_name": "Engine and inline service correctness",
+      "head_branch": "research/pr158-session-f-cluster-transition-20261211",
+      "run_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48790971111",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV_PAnM8AAAAi7OzPvw",
+      "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/150003830719",
+      "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48790971111/job/150003830719",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2026-12-11T13:20:23Z",
+      "started_at": "2026-12-11T13:20:23Z",
+      "completed_at": "2026-12-11T13:20:23Z",
+      "name": "native-service",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/nazozero/nazo-state/check-runs/150003830719",
+      "labels": [],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 150003831054,
+      "run_id": 48790971111,
+      "workflow_name": "Engine and inline service correctness",
+      "head_branch": "research/pr158-session-f-cluster-transition-20261211",
+      "run_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/48790971111",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOV_PAnM8AAAAi7OzRDg",
+      "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/jobs/150003831054",
+      "html_url": "https://github.com/nazozero/nazo-state/actions/runs/48790971111/job/150003831054",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2026-12-11T13:20:23Z",
+      "started_at": "2026-12-11T13:20:23Z",
+      "completed_at": "2026-12-11T13:20:23Z",
+      "name": "optimized-correctness",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/nazozero/nazo-state/check-runs/150003831054",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    }
+  ]
+}

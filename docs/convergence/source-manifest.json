@@ -7145,6 +7145,10 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-f/20261211/CHECKPOINT.md": {
+      "bytes": 5462,
+      "sha256": "bcb92ad46e705c1f5378f2f66ab976e146f4891a96a2155e0bc0b79eca3a37fd"
+    },
     "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
       "bytes": 1708,
       "sha256": "241235ff5bcc36f34bac17bd4645784756a36da8e97e3a47435ace5666473718"
@@ -7156,6 +7160,62 @@
     "research/pr158-session-f/20261211/cluster-combined/README.md": {
       "bytes": 7424,
       "sha256": "442028720d2a8a36ad2d95ebe1244d59273f22c06861a8ee70b8c619302108d0"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/README.md": {
+      "bytes": 7517,
+      "sha256": "6c6484239c1fc2d94f99c8c66af1f9dde21f7165757dbae8eaeed9c15ebafedf"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/cluster_tcp_artifacts.json": {
+      "bytes": 1063,
+      "sha256": "4fa2129cd4dae18ea60d1e54a2b56d06f0ce43b65ca544e6ab36da4519d7ee72"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/combined-correctness.log.xz": {
+      "bytes": 52708,
+      "sha256": "cfd1c77892feec44e24c86383979417e81c38e8923e2ea06a6d079c73ac52525"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/combined-release.log.xz": {
+      "bytes": 16756,
+      "sha256": "dd62c4aff0978fa2c3dc5621b22f2805825a01f99cc502cb0cf9b34dbd41ffb2"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/combined-tcp.log.xz": {
+      "bytes": 12004,
+      "sha256": "9baa92d5d6370709e9edb719f077b8a70910c65672cb22fff58a2febaa4e58e3"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/jobs_48790971111.json": {
+      "bytes": 14403,
+      "sha256": "1df130fac98ed1a62e23b70bcbba30046cd69a3f331b3035fd8b9ebb6e47fe69"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/jobs_48793409926.json": {
+      "bytes": 14395,
+      "sha256": "6e96e43517475c4f49b5bc4c0046ef4fd69c42e66767e9f8dd66d1658fdcece8"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/jobs_48793409973.json": {
+      "bytes": 4383,
+      "sha256": "a8bcee057329d512021550c74cac9ad443ed82b7320a63d672bb8b78d5d483fe"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/log-receipts.json": {
+      "bytes": 1225,
+      "sha256": "a36486c6f429f8128ca95a0eeadfaa7eda7ff7f629625405b170d2ba62b12e04"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/pr158-f-cluster-network-48793409973-1.zip": {
+      "bytes": 307805,
+      "sha256": "792c5a7ef437a8f32820656e89a4e6952c861b6d67e501581c47d4573cce00f7"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/transition-correctness.log.xz": {
+      "bytes": 50160,
+      "sha256": "a531d6167a01fc810c24585f27940775a373facd29dc0c537560933cd0c5592a"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/raw/transition-release.log.xz": {
+      "bytes": 16588,
+      "sha256": "d10be4528dda49f40b98c08b9b8df28d2613b3dc614eeb424f0dd48cc83bf6af"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/report.json": {
+      "bytes": 45238,
+      "sha256": "ea504917eb80cb9cd8ec75127b805038807664dfda569ba33eadac6a7be6b82a"
+    },
+    "research/pr158-session-f/20261211/cluster-combined/final-ci-review/verify.py": {
+      "bytes": 18731,
+      "sha256": "d8ca8299e4006da430145122f0168d38e51e7ef098131847b8aa1dfa63fce001"
     },
     "research/pr158-session-f/20261211/cluster-combined/static-review.json": {
       "bytes": 1954,

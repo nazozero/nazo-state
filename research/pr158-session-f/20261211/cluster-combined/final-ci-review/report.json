@@ -1,0 +1,1811 @@
+{
+  "checks": [
+    {
+      "name": "48790971111:correctness",
+      "passed": true
+    },
+    {
+      "name": "48790971111:correctness:steps",
+      "passed": true
+    },
+    {
+      "name": "48790971111:release-correctness",
+      "passed": true
+    },
+    {
+      "name": "48790971111:release-correctness:steps",
+      "passed": true
+    },
+    {
+      "name": "48790971111:optimized-correctness:skipped",
+      "passed": true
+    },
+    {
+      "name": "48790971111:native-service:skipped",
+      "passed": true
+    },
+    {
+      "name": "48793409926:correctness",
+      "passed": true
+    },
+    {
+      "name": "48793409926:correctness:steps",
+      "passed": true
+    },
+    {
+      "name": "48793409926:release-correctness",
+      "passed": true
+    },
+    {
+      "name": "48793409926:release-correctness:steps",
+      "passed": true
+    },
+    {
+      "name": "48793409926:optimized-correctness:skipped",
+      "passed": true
+    },
+    {
+      "name": "48793409926:native-service:skipped",
+      "passed": true
+    },
+    {
+      "name": "48793409973:local-native-sync-topology",
+      "passed": true
+    },
+    {
+      "name": "48793409973:local-native-sync-topology:steps",
+      "passed": true
+    },
+    {
+      "name": "transition-correctness:checkout",
+      "passed": true
+    },
+    {
+      "name": "transition-correctness:source-manifest",
+      "passed": true
+    },
+    {
+      "name": "transition-release:checkout",
+      "passed": true
+    },
+    {
+      "name": "transition-release:source-manifest",
+      "passed": true
+    },
+    {
+      "name": "combined-correctness:checkout",
+      "passed": true
+    },
+    {
+      "name": "combined-correctness:source-manifest",
+      "passed": true
+    },
+    {
+      "name": "combined-release:checkout",
+      "passed": true
+    },
+    {
+      "name": "combined-release:source-manifest",
+      "passed": true
+    },
+    {
+      "name": "combined-tcp:checkout",
+      "passed": true
+    },
+    {
+      "name": "combined-tcp:source-manifest",
+      "passed": true
+    },
+    {
+      "name": "transition:demotion_tests:eleven-source-tests",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:automatic_demotion_waits_for_admitted_service_write_without_history",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:automatic_demotion_waits_for_admitted_service_write_with_history",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:update_target_waits_for_admitted_service_write_when_sender_is_unchanged",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:unchanged_heartbeat_does_not_drain_an_admitted_service_write",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:remote_slot_transfer_does_not_drain_a_local_service_write",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:synchronous_reply_after_pending_publish_does_not_reenter_admission",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:steady_synchronous_heartbeat_and_vote_reply_keep_control_progress",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:synchronous_manual_pause_reply_records_current_primary_offset",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:interrupted_route_publication_fences_before_reopening_admission",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:failed_demotion_transport_fences_or_preserves_the_previous_role",
+      "passed": true
+    },
+    {
+      "name": "transition:ran:manager_start_failure_releases_listener_before_return",
+      "passed": true
+    },
+    {
+      "name": "transition:server-lib-summary",
+      "passed": true
+    },
+    {
+      "name": "transition:unoptimized-tests",
+      "passed": true
+    },
+    {
+      "name": "transition:all-feature-command",
+      "passed": true
+    },
+    {
+      "name": "transition:strict-clippy",
+      "passed": true
+    },
+    {
+      "name": "transition:environment-ignore",
+      "passed": true
+    },
+    {
+      "name": "transition:release:release-observe command-returncode=0 shell-status=0",
+      "passed": true
+    },
+    {
+      "name": "transition:release:passed 27 Linux admission controls",
+      "passed": true
+    },
+    {
+      "name": "transition:release:Finished `release` profile [optimized + debuginfo]",
+      "passed": true
+    },
+    {
+      "name": "transition:release:SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128",
+      "passed": true
+    },
+    {
+      "name": "transition:release-default-config-thin",
+      "passed": true
+    },
+    {
+      "name": "transition:native-fault-helpers-debug",
+      "passed": true
+    },
+    {
+      "detail": [
+        "enospc",
+        "eio",
+        "zero",
+        "partial-header",
+        "partial",
+        "writeback-eio",
+        "short-ok",
+        "eintr-ok",
+        "sync-eio",
+        "sync-post-eio",
+        "checkpoint-temp-eio",
+        "checkpoint-dir-eio",
+        "kill-header",
+        "kill-partial",
+        "kill-written",
+        "ack",
+        "kill-sync",
+        "kill-checkpoint-temp",
+        "kill-checkpoint-renamed",
+        "barrier-single",
+        "barrier-parallel"
+      ],
+      "name": "transition:write-fault-cases",
+      "passed": true
+    },
+    {
+      "name": "transition:bounded-fault-cases",
+      "passed": true
+    },
+    {
+      "name": "transition:service-cases",
+      "passed": true
+    },
+    {
+      "name": "transition:directory-sync",
+      "passed": true
+    },
+    {
+      "name": "combined:demotion_tests:eleven-source-tests",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:automatic_demotion_waits_for_admitted_service_write_without_history",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:automatic_demotion_waits_for_admitted_service_write_with_history",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:update_target_waits_for_admitted_service_write_when_sender_is_unchanged",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:unchanged_heartbeat_does_not_drain_an_admitted_service_write",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:remote_slot_transfer_does_not_drain_a_local_service_write",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:synchronous_reply_after_pending_publish_does_not_reenter_admission",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:steady_synchronous_heartbeat_and_vote_reply_keep_control_progress",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:synchronous_manual_pause_reply_records_current_primary_offset",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:interrupted_route_publication_fences_before_reopening_admission",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:failed_demotion_transport_fences_or_preserves_the_previous_role",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:manager_start_failure_releases_listener_before_return",
+      "passed": true
+    },
+    {
+      "name": "combined:update_tests:eleven-source-tests",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:unchanged_reporter_update_follows_payload_winner",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:metadata_changed_reporter_update_follows_payload_winner",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:payload_finishes_a_partial_header_transfer_and_becomes_the_upstream",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:payload_leaves_the_final_local_slot_with_the_reporter",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:ordinary_successor_announcement_preserves_existing_demotion",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:same_sender_and_update_target_preserves_existing_demotion",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:stale_update_keeps_local_primary_and_replica_target_unchanged",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:partial_update_preserves_the_remaining_local_primary_slots",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:unknown_or_empty_update_target_does_not_create_a_follower",
+      "passed": true
+    },
+    {
+      "name": "combined:ran:failed_update_transport_fences_routes_and_retains_the_saved_target",
+      "passed": true
+    },
+    {
+      "name": "combined:server-lib-summary",
+      "passed": true
+    },
+    {
+      "name": "combined:unoptimized-tests",
+      "passed": true
+    },
+    {
+      "name": "combined:all-feature-command",
+      "passed": true
+    },
+    {
+      "name": "combined:strict-clippy",
+      "passed": true
+    },
+    {
+      "name": "combined:environment-ignore",
+      "passed": true
+    },
+    {
+      "name": "combined:release:release-observe command-returncode=0 shell-status=0",
+      "passed": true
+    },
+    {
+      "name": "combined:release:passed 27 Linux admission controls",
+      "passed": true
+    },
+    {
+      "name": "combined:release:Finished `release` profile [optimized + debuginfo]",
+      "passed": true
+    },
+    {
+      "name": "combined:release:SERVICE_CGU: profile.release.package.nazo-state-server.codegen-units=128",
+      "passed": true
+    },
+    {
+      "name": "combined:release-default-config-thin",
+      "passed": true
+    },
+    {
+      "name": "combined:native-fault-helpers-debug",
+      "passed": true
+    },
+    {
+      "detail": [
+        "enospc",
+        "eio",
+        "zero",
+        "partial-header",
+        "partial",
+        "writeback-eio",
+        "short-ok",
+        "eintr-ok",
+        "sync-eio",
+        "sync-post-eio",
+        "checkpoint-temp-eio",
+        "checkpoint-dir-eio",
+        "kill-header",
+        "kill-partial",
+        "kill-written",
+        "ack",
+        "kill-sync",
+        "kill-checkpoint-temp",
+        "kill-checkpoint-renamed",
+        "barrier-single",
+        "barrier-parallel"
+      ],
+      "name": "combined:write-fault-cases",
+      "passed": true
+    },
+    {
+      "name": "combined:bounded-fault-cases",
+      "passed": true
+    },
+    {
+      "name": "combined:service-cases",
+      "passed": true
+    },
+    {
+      "name": "combined:directory-sync",
+      "passed": true
+    },
+    {
+      "name": "tcp:zip-identity",
+      "passed": true
+    },
+    {
+      "name": "tcp:zip-crc",
+      "passed": true
+    },
+    {
+      "name": "tcp:zip-members",
+      "passed": true
+    },
+    {
+      "name": "tcp:source-tree",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:.github/workflows/pr158-session-f-cluster-network.yml",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:Cargo.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:Cargo.toml",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:crates/nazo-state-server/Cargo.toml",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:tools/redis_compat/cluster.py",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:tools/redis_compat/replica.py",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:tools/redis_compat/topology.py",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:tools/redis_compat/wire.py",
+      "passed": true
+    },
+    {
+      "name": "tcp:input:tools/research/pr158_session_f_cluster_transition/ci_network.py",
+      "passed": true
+    },
+    {
+      "name": "tcp:build-json",
+      "passed": true
+    },
+    {
+      "name": "tcp:actual-artifact",
+      "passed": true
+    },
+    {
+      "name": "tcp:actual-features",
+      "passed": true
+    },
+    {
+      "name": "tcp:actual-profile",
+      "passed": true
+    },
+    {
+      "name": "tcp:build-success",
+      "passed": true
+    },
+    {
+      "name": "tcp:worker-success",
+      "passed": true
+    },
+    {
+      "name": "tcp:empty-worker-errors",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin-wire.json",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:failover_rejoin/db0/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/db0/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:failover_rejoin/db1/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/db1/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:failover_rejoin/db2/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/db2/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:failover_rejoin/db3/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/db3/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node-0-generation-0.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node-0-generation-1.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node-1-generation-0.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node-2-generation-0.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node-3-generation-0.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node0.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node0.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node1.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node1.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node2.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node2.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node3.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:failover_rejoin/node3.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:receipt.json",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:result.json",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart-wire.json",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:routing_restart/db0/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/db0/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:routing_restart/db1/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/db1/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:omitted-empty-lock:routing_restart/db2/.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/db2/state.wal",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/nazo-state-server.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/node0.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/node0.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/node1.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/node1.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/node2.conf",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:routing_restart/node2.lock",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:stderr.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:payload:stdout.log",
+      "passed": true
+    },
+    {
+      "name": "tcp:inventory-covers-members",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:observations",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:0:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:1:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:2:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:3:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:4:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:5:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:6:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:7:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:8:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:9:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:10:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:11:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:12:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:13:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:14:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:15:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:16:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:17:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:18:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:19:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:20:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:21:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:22:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:23:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:24:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:25:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:26:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:27:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:28:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:29:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:30:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:31:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:32:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:33:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:34:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:35:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:36:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:37:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:38:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:39:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:40:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:41:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:42:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:43:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:44:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:45:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:46:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:47:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:48:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:49:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:50:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:51:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:52:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:53:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:54:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:55:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:56:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:57:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:58:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:59:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:60:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:61:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:62:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:63:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:64:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:65:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:66:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:67:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:68:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:69:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:70:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:71:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:72:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing_restart:73:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:observations",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:0:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:1:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:2:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:3:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:4:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:5:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:6:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:7:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:8:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:9:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:10:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:11:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:12:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:13:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:14:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:15:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:16:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:17:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:18:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:19:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:20:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:21:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:22:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:23:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:24:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:25:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:26:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:27:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:28:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:29:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:30:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:31:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:32:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:33:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:34:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:35:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:36:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:37:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:38:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:39:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:40:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:41:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:42:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:43:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:44:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:45:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:46:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:47:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:48:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:49:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:50:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:51:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:52:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:53:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:54:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:55:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:56:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:57:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:58:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:59:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:60:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:61:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:62:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:63:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:64:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:65:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:66:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:67:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:68:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:69:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:70:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:71:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:72:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:73:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:74:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:75:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:76:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:77:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:78:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:79:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:80:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:81:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:82:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:83:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:84:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:85:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:86:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:87:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:88:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:89:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:90:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:91:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:92:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:93:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:94:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:95:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:96:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:97:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:98:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:99:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:failover_rejoin:100:shape",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:protocols",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set-count",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set:0",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set:1",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set:2",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set:3",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set:4",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:set:5",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:stable-id",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:reopen-value",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:[b'SELECT', b'0']",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:[b'SELECT', b'1']",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:[b'SWAPDB', b'0', b'0']",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:[b'SWAPDB', b'bad', b'bad']",
+      "passed": true
+    },
+    {
+      "name": "tcp:routing:[b'MGET', b'{a}:a', b'{b}:b']",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:2:normal-routed",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:2:alias",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:2:busykey",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:2:no-permission-leak",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:3:normal-routed",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:3:alias",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:3:busykey",
+      "passed": true
+    },
+    {
+      "name": "tcp:restore:3:no-permission-leak",
+      "passed": true
+    },
+    {
+      "name": "tcp:replication:same-port-write-wait",
+      "passed": true
+    },
+    {
+      "name": "tcp:replication:replica-has-committed",
+      "passed": true
+    },
+    {
+      "name": "tcp:roles:ordered-transitions",
+      "passed": true
+    },
+    {
+      "name": "tcp:roles:rejoined-upstream",
+      "passed": true
+    },
+    {
+      "name": "tcp:roles:manual-upstream",
+      "passed": true
+    },
+    {
+      "name": "tcp:manual:accepted",
+      "passed": true
+    },
+    {
+      "name": "tcp:rejoin:promoted-value",
+      "passed": true
+    },
+    {
+      "name": "tcp:manual:retained-value",
+      "passed": true
+    },
+    {
+      "name": "tcp:all-candidate-sync",
+      "passed": true
+    },
+    {
+      "name": "tcp:native-wals",
+      "passed": true
+    },
+    {
+      "name": "tcp:executed-driver:processes[i].kill()",
+      "passed": true
+    },
+    {
+      "name": "tcp:executed-driver:processes[master_index].kill()",
+      "passed": true
+    },
+    {
+      "name": "tcp:executed-driver:\"sync\",",
+      "passed": true
+    },
+    {
+      "name": "tcp:executed-driver:protocol in (2, 3)",
+      "passed": true
+    },
+    {
+      "name": "tcp:executed-driver:assert pipe.execute() == [str(i).encode() for i in range(24)]",
+      "passed": true
+    },
+    {
+      "name": "tcp:executed-driver:assert client.get(key) == b\"manual\"",
+      "passed": true
+    }
+  ],
+  "checks_total": 367,
+  "failures": [],
+  "inputs": {
+    "combined-correctness.log": {
+      "bytes": 372599,
+      "sha256": "5daeaff63b138330dbb7b5308f2709ad5e05bf5d493add9a9aa57fc582bfc7a5"
+    },
+    "combined-release.log": {
+      "bytes": 152594,
+      "sha256": "08e43a17a4140de04cbf348516187ca7f78a62dc90aa418f438d65611a7ce68c"
+    },
+    "combined-tcp.log": {
+      "bytes": 64273,
+      "sha256": "fb09d52ffed4d650adf59c9cf608d4116a971cc29b22d4b452eb49510f5f8d08"
+    },
+    "jobs_48790971111.json": {
+      "bytes": 14403,
+      "sha256": "1df130fac98ed1a62e23b70bcbba30046cd69a3f331b3035fd8b9ebb6e47fe69"
+    },
+    "jobs_48793409926.json": {
+      "bytes": 14395,
+      "sha256": "6e96e43517475c4f49b5bc4c0046ef4fd69c42e66767e9f8dd66d1658fdcece8"
+    },
+    "jobs_48793409973.json": {
+      "bytes": 4383,
+      "sha256": "a8bcee057329d512021550c74cac9ad443ed82b7320a63d672bb8b78d5d483fe"
+    },
+    "pr158-f-cluster-network-48793409973-1.zip": {
+      "bytes": 307805,
+      "sha256": "792c5a7ef437a8f32820656e89a4e6952c861b6d67e501581c47d4573cce00f7"
+    },
+    "transition-correctness.log": {
+      "bytes": 348253,
+      "sha256": "b8182d7a5aee3ee9b6b05e1205405ff5aee0b0a668739951e18d2aa0fc3dc7c0"
+    },
+    "transition-release.log": {
+      "bytes": 150018,
+      "sha256": "674654d5ec780c7eca6ec055ad1c1171f6f817f749742dd48ecff0ca2ff94b31"
+    }
+  },
+  "jobs": {
+    "48790971111": [
+      {
+        "conclusion": "success",
+        "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+        "id": 150003828456,
+        "name": "release-correctness"
+      },
+      {
+        "conclusion": "success",
+        "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+        "id": 150003828994,
+        "name": "correctness"
+      },
+      {
+        "conclusion": "skipped",
+        "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+        "id": 150003830719,
+        "name": "native-service"
+      },
+      {
+        "conclusion": "skipped",
+        "head_sha": "2817b710f6e3268f89d85f3bffcc59078226a451",
+        "id": 150003831054,
+        "name": "optimized-correctness"
+      }
+    ],
+    "48793409926": [
+      {
+        "conclusion": "success",
+        "head_sha": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+        "id": 150012141224,
+        "name": "correctness"
+      },
+      {
+        "conclusion": "success",
+        "head_sha": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+        "id": 150012141988,
+        "name": "release-correctness"
+      },
+      {
+        "conclusion": "skipped",
+        "head_sha": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+        "id": 150012144194,
+        "name": "native-service"
+      },
+      {
+        "conclusion": "skipped",
+        "head_sha": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+        "id": 150012144294,
+        "name": "optimized-correctness"
+      }
+    ],
+    "48793409973": [
+      {
+        "conclusion": "success",
+        "head_sha": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+        "id": 150012141516,
+        "name": "local-native-sync-topology"
+      }
+    ]
+  },
+  "limitations": [
+    "22 new combined tests and TCP executable are debug/O0, not optimized libtest.",
+    "Default release build succeeded with Cargo ThinLTO configuration and service CGU128 override; no retained verbose rustc/profile artifact is newly claimed here.",
+    "Native write_contract/owned_many/directory helpers in the release job are debug test builds.",
+    "TCP evidence has 175 recorded request/reply observations including repeated polling, not 175 independent tests.",
+    "No captured PSYNC/FULLRESYNC exchange or bus UPDATE incidence. Replication/value/WAIT behavior observed through clients; exact synchronization mode is not established by these traces.",
+    "ELF is not in this ZIP; its 800998184-byte runner-recorded hash is provenance, not an independent local ELF rehash.",
+    "Seven zero-byte hidden .lock entries appear in the runner inventory but were omitted from the uploaded ZIP; none is fabricated locally.",
+    "Normal process kills, local loopback, native Sync and selected restart/failover contracts do not prove physical power-loss, every publication interruption, or cross-machine behavior.",
+    "The one 1.812-second promotion observation is not a latency distribution or performance claim.",
+    "A's newer reduced-feature integration, automatic promotion admission coverage, and topology-predictor cost remain separate work."
+  ],
+  "passed": true,
+  "refs": {
+    "combined": "cb6109a5ee68834ab87754a2102de13acf1c9089",
+    "transition": "2817b710f6e3268f89d85f3bffcc59078226a451"
+  },
+  "scope": "Offline audit of F Cluster CI and its retained normal local TCP observations.\n\nReads immutable Git objects and retained files only. Does not run database or\ncompiler workloads. Individual checks are evidence checks, not test-case counts.\n",
+  "source_manifest_files": {
+    "combined-correctness": [
+      2496
+    ],
+    "combined-release": [
+      2496
+    ],
+    "combined-tcp": [
+      2496
+    ],
+    "transition-correctness": [
+      2488
+    ],
+    "transition-release": [
+      2488
+    ]
+  },
+  "tcp_archive": {
+    "actual_features": [
+      "default",
+      "probabilistic",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "actual_profile": {
+      "debug_assertions": true,
+      "debuginfo": 2,
+      "opt_level": "0",
+      "overflow_checks": true,
+      "test": false
+    },
+    "members": 36,
+    "omitted_manifest_empty_lock_files": [
+      "failover_rejoin/db0/.lock",
+      "failover_rejoin/db1/.lock",
+      "failover_rejoin/db2/.lock",
+      "failover_rejoin/db3/.lock",
+      "routing_restart/db0/.lock",
+      "routing_restart/db1/.lock",
+      "routing_restart/db2/.lock"
+    ],
+    "server_elf_present": false,
+    "server_identity_from_receipt_only": {
+      "bytes": 800998184,
+      "path": "/home/runner/work/nazo-state/nazo-state/target/debug/nazo-state-server",
+      "sha256": "31ef2a36c60dd95cb563e909bd7d29ea711261bb5416fe3968a3f93d08bd357c"
+    },
+    "sha256": "792c5a7ef437a8f32820656e89a4e6952c861b6d67e501581c47d4573cce00f7"
+  },
+  "tcp_summary": {
+    "failover_seconds_one_observation": 1.812,
+    "recorded_request_reply_observations": {
+      "failover_rejoin": 101,
+      "routing_restart": 74
+    },
+    "recording_limits": "Custom Connection.request only. Redis-py commands, raw async push reads, CLI output and replication/bus traffic are not retained as wire rows; their assertions and successful worker are separate evidence.",
+    "role_transition_trace_indexes": [
+      25,
+      26,
+      62,
+      71,
+      79,
+      94,
+      95
+    ],
+    "scenarios": {
+      "failover_rejoin": {
+        "passed": true,
+        "result": {
+          "client_protocols": [
+            2,
+            3
+          ],
+          "client_routing_pipeline_and_failover": true,
+          "coordinated_manual_failover": true,
+          "failover_seconds": 1.812,
+          "initial_master": "Nazo",
+          "majority_election_promoted_replica": true,
+          "manual_failover_retained_values": true,
+          "master_process_killed": true,
+          "nodes": 4,
+          "official_cli_check_after_manual_failover": true,
+          "official_cli_check_after_promotion": true,
+          "old_master_rejoined_as_replica": true,
+          "promoted_replica_retained_value": true,
+          "readonly_replica_read": true,
+          "real_psync_and_wait_before_failure": true,
+          "redis_py": "8.2.0",
+          "reference_voters": 0
+        }
+      },
+      "routing_restart": {
+        "passed": true,
+        "result": {
+          "ask_import": true,
+          "cluster_bus": "Redis RCmb protocol v1",
+          "crossslot_rejected": true,
+          "global_publish_cross_node": true,
+          "moved": [
+            {
+              "owner": 58427,
+              "protocol": 2,
+              "slot": 14041
+            },
+            {
+              "owner": 58427,
+              "protocol": 3,
+              "slot": 14041
+            }
+          ],
+          "node_id_slots_and_data_after_restart": true,
+          "nodes": 3,
+          "official_cli_check": true,
+          "official_cli_create": true,
+          "reference_nodes": 0,
+          "restore_asking_implicit_import_and_no_session_flag_leak": true,
+          "sharded_pubsub": true,
+          "slots": 16384,
+          "swapdb_rejected_in_cluster_before_index_parsing": true
+        }
+      }
+    }
+  },
+  "unit_tests": {
+    "combined": {
+      "build": "unoptimized + debuginfo; not the skipped optimized job",
+      "new_named_tests": [
+        "cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_without_history",
+        "cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_with_history",
+        "cluster::bus::demotion_tests::update_target_waits_for_admitted_service_write_when_sender_is_unchanged",
+        "cluster::bus::demotion_tests::unchanged_heartbeat_does_not_drain_an_admitted_service_write",
+        "cluster::bus::demotion_tests::remote_slot_transfer_does_not_drain_a_local_service_write",
+        "cluster::bus::demotion_tests::synchronous_reply_after_pending_publish_does_not_reenter_admission",
+        "cluster::bus::demotion_tests::steady_synchronous_heartbeat_and_vote_reply_keep_control_progress",
+        "cluster::bus::demotion_tests::synchronous_manual_pause_reply_records_current_primary_offset",
+        "cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission",
+        "cluster::bus::demotion_tests::failed_demotion_transport_fences_or_preserves_the_previous_role",
+        "cluster::bus::demotion_tests::manager_start_failure_releases_listener_before_return",
+        "cluster::bus::update_tests::unchanged_reporter_update_follows_payload_winner",
+        "cluster::bus::update_tests::metadata_changed_reporter_update_follows_payload_winner",
+        "cluster::bus::update_tests::payload_finishes_a_partial_header_transfer_and_becomes_the_upstream",
+        "cluster::bus::update_tests::payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary",
+        "cluster::bus::update_tests::payload_leaves_the_final_local_slot_with_the_reporter",
+        "cluster::bus::update_tests::ordinary_successor_announcement_preserves_existing_demotion",
+        "cluster::bus::update_tests::same_sender_and_update_target_preserves_existing_demotion",
+        "cluster::bus::update_tests::stale_update_keeps_local_primary_and_replica_target_unchanged",
+        "cluster::bus::update_tests::partial_update_preserves_the_remaining_local_primary_slots",
+        "cluster::bus::update_tests::unknown_or_empty_update_target_does_not_create_a_follower",
+        "cluster::bus::update_tests::failed_update_transport_fences_routes_and_retains_the_saved_target"
+      ],
+      "server_lib_ignored": 1,
+      "server_lib_passed": 186
+    },
+    "transition": {
+      "build": "unoptimized + debuginfo; not the skipped optimized job",
+      "new_named_tests": [
+        "cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_without_history",
+        "cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_with_history",
+        "cluster::bus::demotion_tests::update_target_waits_for_admitted_service_write_when_sender_is_unchanged",
+        "cluster::bus::demotion_tests::unchanged_heartbeat_does_not_drain_an_admitted_service_write",
+        "cluster::bus::demotion_tests::remote_slot_transfer_does_not_drain_a_local_service_write",
+        "cluster::bus::demotion_tests::synchronous_reply_after_pending_publish_does_not_reenter_admission",
+        "cluster::bus::demotion_tests::steady_synchronous_heartbeat_and_vote_reply_keep_control_progress",
+        "cluster::bus::demotion_tests::synchronous_manual_pause_reply_records_current_primary_offset",
+        "cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission",
+        "cluster::bus::demotion_tests::failed_demotion_transport_fences_or_preserves_the_previous_role",
+        "cluster::bus::demotion_tests::manager_start_failure_releases_listener_before_return"
+      ],
+      "server_lib_ignored": 1,
+      "server_lib_passed": 175
+    }
+  }
+}
