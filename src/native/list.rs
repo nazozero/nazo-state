@@ -1,6 +1,8 @@
 use super::{Change, Native, NativeBackend, invalid, packed::range};
 use crate::ByteEdit;
 use std::{borrow::Cow, io};
+#[cfg(test)]
+mod owned_index_tests;
 mod ring;
 #[cfg(test)]
 mod single_read_tests;
