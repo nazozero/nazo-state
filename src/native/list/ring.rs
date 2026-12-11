@@ -47,7 +47,15 @@ impl Head {
         Ok(h)
     }
     pub fn position(self, n: usize) -> usize {
-        (self.head + n) % self.capacity
+        let position = self.head + n;
+        if position < self.capacity {
+            return position;
+        }
+        let remainder = position - self.capacity;
+        if remainder < self.capacity {
+            return remainder;
+        }
+        position % self.capacity
     }
     pub fn bytes(self) -> [u8; HEADER] {
         let mut out = [0; HEADER];
