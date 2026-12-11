@@ -1,5 +1,6 @@
 mod catalog_family;
 mod json_capability;
+mod lua;
 mod probabilistic_capability;
 mod search;
 mod sentinel;

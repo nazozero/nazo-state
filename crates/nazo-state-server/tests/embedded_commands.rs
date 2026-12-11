@@ -531,3 +531,150 @@ fn family_arity_errors_transactions_lua_and_catalog_keep_their_embedded_contract
         std::fs::remove_dir_all(directory).unwrap();
     }
 }
+
+#[test]
+fn cold_shared_embedded_lua_preserves_command_request_and_reopen_contracts() {
+    use nazo_state_server::EmbeddedConnection;
+    use std::io::Write;
+    use std::sync::Barrier;
+
+    fn send(connection: &mut EmbeddedConnection<'_, '_>, request: bool, args: &[&[u8]]) -> Vec<u8> {
+        if !request {
+            return connection.command(args).unwrap();
+        }
+        let mut frame = Vec::new();
+        write!(frame, "*{}\r\n", args.len()).unwrap();
+        for arg in args {
+            write!(frame, "${}\r\n", arg.len()).unwrap();
+            frame.extend_from_slice(arg);
+            frame.extend_from_slice(b"\r\n");
+        }
+        connection.request(&frame).unwrap()
+    }
+
+    fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion, request: bool) {
+        let mut control = runtime.connect(version);
+        assert_eq!(
+            send(&mut control, request, &[b"SET", b"cold-counter", b"0"]),
+            b"+OK\r\n"
+        );
+        assert_eq!(send(&mut control, request, &[b"PING"]), b"+PONG\r\n");
+        // No earlier EVAL, SCRIPT LOAD or FUNCTION operation has initialized
+        // Lua for this runtime. Each host thread owns its own connection.
+        let start = Barrier::new(4);
+        let mut replies = std::thread::scope(|scope| {
+            let workers = (0..4)
+                .map(|_| {
+                    scope.spawn(|| {
+                        let mut connection = runtime.connect(version);
+                        start.wait();
+                        send(
+                            &mut connection,
+                            request,
+                            &[
+                                b"EVAL",
+                                b"return redis.call('INCR', KEYS[1])",
+                                b"1",
+                                b"cold-counter",
+                            ],
+                        )
+                    })
+                })
+                .collect::<Vec<_>>();
+            workers
+                .into_iter()
+                .map(|worker| worker.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        replies.sort();
+        assert_eq!(
+            replies,
+            [b":1\r\n", b":2\r\n", b":3\r\n", b":4\r\n"].map(Vec::from)
+        );
+        assert_eq!(
+            send(&mut control, request, &[b"GET", b"cold-counter"]),
+            b"$1\r\n4\r\n"
+        );
+        assert_eq!(
+            send(
+                &mut control,
+                request,
+                &[
+                    b"EVAL",
+                    b"local n=0; for i=1,100 do n=n+i end; return n",
+                    b"0"
+                ],
+            ),
+            b":5050\r\n"
+        );
+        let read = b"return redis.call('GET', KEYS[1])";
+        let sha = send(&mut control, request, &[b"SCRIPT", b"LOAD", read]);
+        assert_eq!(sha.len(), 47);
+        assert_eq!(&sha[..5], b"$40\r\n");
+        assert_eq!(&sha[45..], b"\r\n");
+        assert_eq!(
+            send(
+                &mut control,
+                request,
+                &[b"EVALSHA", &sha[5..45], b"1", b"cold-counter"],
+            ),
+            b"$1\r\n4\r\n"
+        );
+        assert_eq!(
+            send(
+                &mut control,
+                request,
+                &[
+                    b"FUNCTION",
+                    b"LOAD",
+                    b"#!lua name=w\nredis.register_function('worker_read', function(keys,args) return redis.call('GET',keys[1]) end)",
+                ],
+            ),
+            b"$1\r\nw\r\n"
+        );
+        reopened(runtime, version, request);
+    }
+
+    fn reopened(runtime: &EmbeddedCommands<'_>, version: RespVersion, request: bool) {
+        let mut connection = runtime.connect(version);
+        assert_eq!(
+            send(&mut connection, request, &[b"GET", b"cold-counter"]),
+            b"$1\r\n4\r\n"
+        );
+        // On reopened durable stores, this executes the persisted definition
+        // without reloading the function or inheriting an EVAL chunk cache.
+        assert_eq!(
+            send(
+                &mut connection,
+                request,
+                &[b"FCALL", b"worker_read", b"1", b"cold-counter"],
+            ),
+            b"$1\r\n4\r\n"
+        );
+    }
+
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        for request in [false, true] {
+            let memory = ByteStore::new(4);
+            check(&EmbeddedCommands::memory(&memory), version, request);
+            let directory = std::env::temp_dir().join(format!(
+                "nazo-lua-worker-reconstruction-{}-{version:?}-{request}",
+                std::process::id(),
+            ));
+            let _ = std::fs::remove_dir_all(&directory);
+            let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+            check(&EmbeddedCommands::write(&write), version, request);
+            drop(write);
+            let write = nazo_state::WriteStore::open(directory.join("write")).unwrap();
+            reopened(&EmbeddedCommands::write(&write), version, request);
+            drop(write);
+            let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+            check(&EmbeddedCommands::sync(&sync), version, request);
+            drop(sync);
+            let sync = nazo_state::DurableStore::open(directory.join("sync")).unwrap();
+            reopened(&EmbeddedCommands::sync(&sync), version, request);
+            drop(sync);
+            std::fs::remove_dir_all(directory).unwrap();
+        }
+    }
+}

@@ -230,7 +230,7 @@ pub(super) fn serve<E: Engine + Send + std::marker::Sync + 'static>(
             reader.set_nonblocking(true)?;
             let source = Source::Assigned(reader, rx);
             let (initialized, ready) = mpsc::sync_channel(0);
-            let db = &*db;
+            let db = &db;
             let broker = &broker;
             let waiters = &waiters;
             joins.push(

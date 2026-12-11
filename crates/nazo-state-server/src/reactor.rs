@@ -27,7 +27,7 @@ pub(super) fn serve(
     let (db, waiters) = crate::replication::follower::bind(db, address, broker.clone())?;
     run(
         admission::Source::Listener(listener),
-        &*db,
+        &db,
         &broker,
         &waiters,
         limit,
@@ -39,15 +39,16 @@ pub(super) fn serve(
     )
 }
 
-pub(super) fn run<E: Engine>(
+pub(super) fn run<E: Engine + Send + Sync + 'static>(
     mut source: admission::Source,
-    db: &E,
+    backend: &std::sync::Arc<E>,
     broker: &nazo_state::pubsub::PubSub,
-    waiters: &session::Waiters,
+    waiters: &std::sync::Arc<session::Waiters>,
     limit: usize,
     sweep: bool,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
+    let db = &**backend;
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
     // stable as CONFIG SET maxclients grows the table.
     let initial = limit.clamp(1, 256) + 2;
@@ -265,13 +266,24 @@ pub(super) fn run<E: Engine>(
                 }
                 let wake = pubsub.notifier()?;
                 let (peer, permit) = peers[index].take().unwrap();
-                waiters.scripts.executor.dispatch(
+                match waiters.scripts.executor.dispatch(
+                    backend,
+                    waiters,
                     peer,
                     permit,
                     index,
                     script_completions.clone(),
                     wake,
-                )?;
+                ) {
+                    Ok(()) => {}
+                    Err(script::work::DispatchError::Start(error)) => {
+                        // Dispatch has dropped this peer and permit and released
+                        // the claim. Keep other peers live and allow a later retry.
+                        free.push(index);
+                        eprintln!("script execution worker start: {error}");
+                    }
+                    Err(script::work::DispatchError::Fatal(error)) => return Err(error),
+                }
                 continue;
             }
             if peer.interests() != before
