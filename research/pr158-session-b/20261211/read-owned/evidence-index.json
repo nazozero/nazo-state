@@ -1,0 +1,44 @@
+{
+  "adoption_status": {
+    "owned_67": "deferred pending contiguous-read regression resolution",
+    "read_d11": "deferred pending specific regression resolution"
+  },
+  "allocation_cells": 22,
+  "analysis_complete": true,
+  "analysis_integrity_errors": 0,
+  "analyzer_sha256": "8c8d0610d383f957be82c3445dff0c03a262dbfc48bc8450b0cb56fa75b21b7c",
+  "archive_bytes": 4086980,
+  "archive_format": "tar.xz",
+  "archive_git_blob_sha": "44e827f948a560b781c6e0ca7cebda2b7e919b65",
+  "archive_sha256": "034188f13ef7c7b47f84a7d308c9e22c9996e2cc3626ccf7f2023a053c51ecf6",
+  "archived_files": 3299,
+  "artifact": 16516857172,
+  "compression": {
+    "check": "CRC64",
+    "format": "XZ",
+    "nice": 19,
+    "preset": 4,
+    "single_process": true
+  },
+  "correctness_exercises": 6,
+  "interpretation": "Original bounded release data; no AA subtraction or automatic acceptance; all negative cells retained. Owned TCP remains an unchanged-visitor control. Stage median ratios cannot be multiplied into a final combined-candidate result.",
+  "interpretation_sha256": "105a8aa3341ccbc16319a851f11cdf30d46e8be12a5ab31fa40bae560e33e650",
+  "job": 149923459800,
+  "member_hash_verification": "all 3298 payload members matched; the manifest itself matched its separately recorded SHA-256",
+  "member_manifest_entries": 3298,
+  "member_manifest_name": "SHA256-MANIFEST.json",
+  "member_manifest_sha256": "0e20fffe90788c8596023efdf3dc6fa5aa021748facd898148fb28b77dd0effe",
+  "original_bytes": 85618918,
+  "original_files": 3289,
+  "original_zip_bytes": 14046864,
+  "original_zip_sha256": "95dd5dba74429d6c07572c0b3b5336bee7c90f0b206d34421625fc9f9702d93a",
+  "performance_cells": 1800,
+  "run": 48767677134,
+  "source_ref_order": [
+    "ab91cbfbacecb87ceab32cf4c63e83002dab3a88",
+    "d11f69d67cd58b57f84c9b48436798dd5819edcd",
+    "67e1bdf69e9a1fad63817f24af2746038a004d20"
+  ],
+  "summary_recomputations": 22,
+  "workflow_head": "1f4cc7b26a138999d81264f87765f16b6cbdd92b"
+}
