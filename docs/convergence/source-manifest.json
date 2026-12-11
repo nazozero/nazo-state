@@ -1366,8 +1366,8 @@
       "sha256": "76df77cdc8e0fbd2518e4342f5aeb0c665ad3e4aec6654e4b071c654cf2f6f70"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native/packed.rs": {
-      "bytes": 18473,
-      "sha256": "b3c4156aefc1a0f85b2110325c5c37c1b4d9549fb9e214a9a3fc52c9bcf1752d"
+      "bytes": 18477,
+      "sha256": "17d42e5a1f3fbe0f19d71bcd7ccc39ecc30c48f934c42251e178db9b7f2cbf18"
     },
     "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
       "bytes": 23104,

@@ -469,7 +469,7 @@ mod tests {
                 }
                 (
                     timestamp,
-                f64::from_bits(if i & 1 == 0 { 0 } else { u64::MAX }),
+                    f64::from_bits(if i & 1 == 0 { 0 } else { u64::MAX }),
                 )
             })
             .collect();
