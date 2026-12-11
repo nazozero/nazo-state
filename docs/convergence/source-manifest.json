@@ -7178,8 +7178,8 @@
       "sha256": "75665212a14441c31c784622987230fcdae91757f1189a23ded0f08793427b57"
     },
     "research/pr158-session-c-continuation-20261211/CHECKPOINT.md": {
-      "bytes": 10347,
-      "sha256": "cb4dc0218f8ab0c91d5797c4d461441ccd8aac25ea2b8e6626a7e2c77f9e89fa"
+      "bytes": 14246,
+      "sha256": "d562999ddcb09c27baf41c7516b61af42328ff522eb17136fe1a26a7f6a029cb"
     },
     "research/pr158-session-c-evidence-20261211/.gitattributes": {
       "bytes": 146,
@@ -7880,6 +7880,22 @@
     "research/pr158-session-c-results-20261211/tracking-original.zip": {
       "bytes": 7416185,
       "sha256": "4062f8a74072e56bf5f4242df40fb5a501973a517553db22640081fdb9b001a0"
+    },
+    "research/pr158-session-c-tcp-preparation-results-20261211/README.md": {
+      "bytes": 2018,
+      "sha256": "7face761c29b713594d3ce4404f27fe49a2d86569dd12ff7dd83ccd04495ae9c"
+    },
+    "research/pr158-session-c-tcp-preparation-results-20261211/artifact-manifest.json": {
+      "bytes": 13537,
+      "sha256": "107cb923a49651e9fe2ce55164c213687cfec954acea33b9c1e7ea095356c56f"
+    },
+    "research/pr158-session-c-tcp-preparation-results-20261211/independent-preparation-20261211.tar.xz": {
+      "bytes": 43316,
+      "sha256": "a7c82e58ea3759906b4e33483e8003b2650ac331ea8d5b4b3ebce042baf14af1"
+    },
+    "research/pr158-session-c-tcp-preparation-results-20261211/verify_evidence.py": {
+      "bytes": 815,
+      "sha256": "64f8da4202d4d8f51fdd34cc78ab0f602e9d05e9da9da55b0de2fa139217e6f0"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
