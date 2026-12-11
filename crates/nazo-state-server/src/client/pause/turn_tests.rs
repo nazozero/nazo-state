@@ -66,12 +66,19 @@ fn step(connection: &mut Connection, db: &impl Engine, waiters: &Waiters) -> io:
     )
 }
 
+#[track_caller]
 fn reply(reader: &mut TcpStream, expected: &[u8]) {
     let mut bytes = vec![0; expected.len()];
-    reader.read_exact(&mut bytes).unwrap();
-    assert_eq!(bytes, expected);
+    let caller = std::panic::Location::caller();
+    if let Err(error) = reader.read_exact(&mut bytes) {
+        panic!(
+            "wire reply at {caller}: read_exact failed: {error}; expected {expected:?}; receive buffer {bytes:?}"
+        );
+    }
+    assert_eq!(bytes, expected, "wire reply at {caller}");
 }
 
+#[track_caller]
 fn control(db: &Memory, waiters: &Waiters, args: &[&[u8]]) {
     let (mut connection, mut reader) = pair(waiters);
     enqueue(&mut connection, &[args]);
@@ -351,7 +358,9 @@ fn wire_turn_retires_when_a_blocking_command_registers_and_resumes() {
         assert!(!blocked.session.record.executing.load(Ordering::SeqCst));
         assert_eq!(db.get_owned(b"after"), None);
         reply(&mut reader, b"+PONG\r\n");
-        control(&db, &waiters, &[b"CLIENT", b"PAUSE", b"60000", b"ALL"]);
+        // Redis permits UNPAUSE during WRITE. ALL also postpones UNPAUSE;
+        // the separate wire oracle below retains that stricter contract.
+        control(&db, &waiters, &[b"CLIENT", b"PAUSE", b"60000", b"WRITE"]);
         assert!(step(&mut blocked, &db, &waiters).unwrap());
         assert!(blocked.session.wait.is_some());
         assert!(!blocked.session.record.executing.load(Ordering::SeqCst));
@@ -366,6 +375,50 @@ fn wire_turn_retires_when_a_blocking_command_registers_and_resumes() {
         assert!(!blocked.session.record.executing.load(Ordering::SeqCst));
         assert_eq!(db.get_owned(b"after"), Some(b"value".to_vec()));
         reply(&mut reader, b"*2\r\n$5\r\nqueue\r\n$4\r\nitem\r\n+OK\r\n");
+    });
+}
+
+#[test]
+fn wire_turn_all_pause_defers_unpause_and_preserves_buffered_writes() {
+    bounded(|| {
+        let db = Memory::new(8);
+        db.put(b"untouched", b"original", None).unwrap();
+        let waiters = Waiters::default();
+        control(&db, &waiters, &[b"CLIENT", b"PAUSE", b"60000", b"ALL"]);
+        let (mut controller, reader) = pair(&waiters);
+        enqueue(
+            &mut controller,
+            &[
+                &[b"CLIENT", b"UNPAUSE"],
+                &[b"SET", b"after", b"value"],
+                &[b"SET", b"untouched", b"changed"],
+            ],
+        );
+        let input = controller.rx.clone();
+        let start = controller.decoder.start;
+        reader.set_nonblocking(true).unwrap();
+        for _ in 0..2 {
+            // The second step also checks the postponed wait/retry path.
+            assert!(step(&mut controller, &db, &waiters).unwrap());
+            assert!(matches!(
+                controller.session.wait.as_deref(),
+                Some(Blocked::ClientPause(_))
+            ));
+            assert!(controller.session.record.waiting.load(Ordering::Acquire));
+            assert!(controller.session.record.postponed.load(Ordering::Acquire));
+            assert!(!controller.session.record.executing.load(Ordering::SeqCst));
+            assert_eq!(controller.decoder.start, start);
+            assert_eq!(controller.rx, input);
+            assert_eq!(db.get_owned(b"after"), None);
+            assert_eq!(db.get_owned(b"untouched"), Some(b"original".to_vec()));
+            let observed = reader.peek(&mut [0; 1]);
+            assert!(
+                matches!(&observed, Err(error) if error.kind() == io::ErrorKind::WouldBlock),
+                "PAUSE ALL must defer the complete UNPAUSE reply: {observed:?}"
+            );
+        }
+        // No synthetic clock or administrative bypass: normal object drops end
+        // this isolated test while the real 60-second pause remains configured.
     });
 }
 
