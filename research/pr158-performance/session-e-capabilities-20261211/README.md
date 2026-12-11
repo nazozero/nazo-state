@@ -190,3 +190,14 @@ production builds. The field-expiry test helper only makes a real producer
 maintenance tick eligible; it does not fabricate data, deadlines or registration.
 Any parent/candidate performance experiment must use identical common oracles,
 feature selections, durability contracts and query/update semantics.
+
+## First CI feedback
+
+The first push at `4bbacc6e` compiled the default ThinLTO service and passed
+release-correctness in [run 48756792146](https://github.com/nazozero/nazo-state/actions/runs/48756792146).
+The all-features Clippy gate stopped on an obsolete internal RDB metadata wrapper
+and a redundant return binding in database swap; later correctness steps did not
+run. This follow-up removes that now-unused wrapper (the shared catalog classifier
+already owns its former callers), returns the same swap result directly, and
+shares the destination oracle type alias. It suppresses no lint and makes no
+new runtime claim. Original failing logs are retained.

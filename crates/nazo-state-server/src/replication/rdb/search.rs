@@ -91,10 +91,6 @@ impl Stored {
     }
 }
 
-pub(crate) fn metadata(key: &[u8]) -> bool {
-    order::flushes(None, key)
-}
-
 fn opcode(input: &mut &[u8], expected: usize) -> Result<(), String> {
     if length(input)? == expected {
         Ok(())

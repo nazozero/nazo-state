@@ -56,10 +56,7 @@ pub(super) fn swap<E: Engine + ?Sized>(
                 .ok_or_else(|| {
                     io::Error::other("database swap clock outside epoch milliseconds")
                 })?;
-            let edits = nazo_state::native::search::order::swap_changes(
-                read, edits, first, second, now_ms,
-            )?;
-            edits
+            nazo_state::native::search::order::swap_changes(read, edits, first, second, now_ms)?
         };
         #[cfg(not(feature = "search"))]
         nazo_state::native::catalog::scope(read, &edits)?;
