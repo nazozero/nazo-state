@@ -400,9 +400,10 @@ impl Drop for Activity<'_> {
 impl Drop for Exclusive<'_> {
     fn drop(&mut self) {
         #[cfg(feature = "lua")]
-        self.registry.pause.script.store(0, Ordering::SeqCst);
-        #[cfg(feature = "lua")]
-        *self.registry.pause.script_deadline.lock().unwrap() = None;
+        {
+            self.registry.pause.script.store(0, Ordering::SeqCst);
+            *self.registry.pause.script_deadline.lock().unwrap() = None;
+        }
         self.registry
             .pause
             .transition

@@ -97,9 +97,10 @@ impl<'a> ScopeRows<'a> {
 
     pub(crate) fn finish(mut self) -> (ScopeEdits, Vec<Vec<u8>>) {
         #[cfg(feature = "lua")]
-        self.service_watches();
-        #[cfg(feature = "lua")]
-        self.finished = true;
+        {
+            self.service_watches();
+            self.finished = true;
+        }
         self.rows.list_pushes.sort_unstable();
         self.rows.list_pushes.dedup();
         let mut edits = Vec::new();
