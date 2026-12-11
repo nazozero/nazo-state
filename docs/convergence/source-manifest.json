@@ -666,8 +666,12 @@
       "sha256": "581b68f02262d0d97fa52a2485d4773081743c69ce1043b03bfc45ffa1f54190"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
-      "bytes": 22172,
-      "sha256": "781cb2a3ce818a0186b77633a7445bcd70a71cfc11762159fc709d361db82cc8"
+      "bytes": 23269,
+      "sha256": "38443b3f148c6649b26a912c66882d3d232c1555a625c44c6a7fbb1e5a04fe1d"
+    },
+    "crates/nazo-state-server/src/cluster/bus/launch_tests.rs": {
+      "bytes": 6605,
+      "sha256": "87aaadad7208af4bd4096c0f1309676427c04b7a8af521b08b1d865db8b432ca"
     },
     "crates/nazo-state-server/src/cluster/failover.rs": {
       "bytes": 6321,
@@ -6844,6 +6848,22 @@
     "research/pr158-performance/capability-isolation-20261211/files.json": {
       "bytes": 78257,
       "sha256": "b2354d16a64f78d566ad2442d7873143204b7c36bb7fbe752c6393b93e431aff"
+    },
+    "research/pr158-performance/cluster-worker-lifetime-20261211/README.md": {
+      "bytes": 5761,
+      "sha256": "b318220ccc82524e794b1d2589f6b75df3f8649962e7c963d172112e7c775333"
+    },
+    "research/pr158-performance/cluster-worker-lifetime-20261211/archive.json": {
+      "bytes": 5471,
+      "sha256": "28acfd2ef997937507e2239e0d9406813bbd982f58e83516389b0c360bc4354f"
+    },
+    "research/pr158-performance/cluster-worker-lifetime-20261211/evidence.tar.gz": {
+      "bytes": 184593,
+      "sha256": "a3cb6159115b67c1d0819d20bc159a833a99925c029e53450ffaf5481aaf9f7b"
+    },
+    "research/pr158-performance/cluster-worker-lifetime-20261211/files.json": {
+      "bytes": 13687,
+      "sha256": "89d7ff175db32cc006b5f7d7130ef405b6135a3fc026eb8dfedbdaf28c22799b"
     },
     "research/pr158-performance/isolation-20261211/README.md": {
       "bytes": 5398,

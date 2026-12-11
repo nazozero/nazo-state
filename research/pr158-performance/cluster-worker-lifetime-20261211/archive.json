@@ -1,0 +1,156 @@
+{
+  "candidate": "d7131e27f698301d635671322f0f05346e326970",
+  "evidence": {
+    "bytes": 184593,
+    "files": 77,
+    "path": "evidence.tar.gz",
+    "sha256": "a3cb6159115b67c1d0819d20bc159a833a99925c029e53450ffaf5481aaf9f7b",
+    "uncompressed_bytes": 1520411
+  },
+  "executable_members": 0,
+  "facts": {
+    "actual_features": {
+      "native": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "native_default_feature_marker_absent": true,
+      "server": [
+        "default",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    },
+    "candidate": "d7131e27f698301d635671322f0f05346e326970",
+    "candidate_library_sha256": "180798136b0650d91d20d1b5bbc866eba1d5c7b149fb38253232fb040454cf60",
+    "candidate_results": {
+      "lib": {
+        "failed": 0,
+        "filtered": 0,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 122
+      },
+      "tcp": {
+        "failed": 0,
+        "filtered": 0,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 61
+      }
+    },
+    "candidate_server_sha256": "66a4f873d80aeefe1e6f4028c0b5065b89228f5213fc92cfb8a3095c3f2ac0d2",
+    "focused_rerun": {
+      "additional_distinct_tests": 0,
+      "binary_sha256": "180798136b0650d91d20d1b5bbc866eba1d5c7b149fb38253232fb040454cf60",
+      "counts": {
+        "failed": 0,
+        "filtered": 116,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 6
+      },
+      "outcomes": {
+        "cluster::bus::launch_tests::incoming_limit_still_rejects_the_129th_slot_and_recovers": "ok",
+        "cluster::bus::launch_tests::incoming_spawn_failure_releases_capacity_and_allows_retry": "ok",
+        "cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry": "ok",
+        "cluster::bus::launch_tests::outgoing_duplicate_keeps_one_worker_and_does_not_block_another_target": "ok",
+        "cluster::bus::launch_tests::outgoing_spawn_failure_releases_target_and_allows_retry": "ok",
+        "cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry": "ok"
+      },
+      "same_full_library_elf": true
+    },
+    "normal_cluster": {
+      "elapsed_fields_are_diagnostics_not_performance": true,
+      "latest_batch_port_reservation_preserved": true,
+      "result": {
+        "ask_import": true,
+        "cluster_bus": "Redis RCmb protocol v1",
+        "crossslot_rejected": true,
+        "global_publish_cross_node": true,
+        "moved": [
+          {
+            "owner": 36931,
+            "protocol": 2,
+            "slot": 14041
+          },
+          {
+            "owner": 36931,
+            "protocol": 3,
+            "slot": 14041
+          }
+        ],
+        "node_id_slots_and_data_after_restart": true,
+        "nodes": 3,
+        "official_cli_check": true,
+        "official_cli_create": true,
+        "reference_nodes": 0,
+        "replica_failover_and_clients": {
+          "client_protocols": [
+            2,
+            3
+          ],
+          "client_routing_pipeline_and_failover": true,
+          "coordinated_manual_failover": true,
+          "failover_seconds": 1.749,
+          "initial_master": "Nazo",
+          "majority_election_promoted_replica": true,
+          "manual_failover_retained_values": true,
+          "master_process_killed": true,
+          "nodes": 4,
+          "official_cli_check_after_manual_failover": true,
+          "official_cli_check_after_promotion": true,
+          "old_master_rejoined_as_replica": true,
+          "promoted_replica_retained_value": true,
+          "readonly_replica_read": true,
+          "real_psync_and_wait_before_failure": true,
+          "redis_py": "8.2.0",
+          "reference_voters": 0
+        },
+        "restore_asking_implicit_import_and_no_session_flag_leak": true,
+        "sharded_pubsub": true,
+        "slots": 16384,
+        "swapdb_rejected_in_cluster_before_index_parsing": true
+      },
+      "server_sha256": "66a4f873d80aeefe1e6f4028c0b5065b89228f5213fc92cfb8a3095c3f2ac0d2",
+      "source_commit": "fca666f89ec3671be342f79932b3b25ea075fd1c",
+      "storage": "Native Sync"
+    },
+    "old_candidate_build_failed_enospc": true,
+    "old_candidate_tests_executed": false,
+    "parent": "34bb6b6d9ca36e3634faf9ee52f8b7b9e807dfcd",
+    "parent_accepted": false,
+    "parent_binary_sha256": "44f473944c4fbb61446c90b01130c1019dac63be9998973e96b0563b006a1253",
+    "parent_counts": {
+      "failed": 4,
+      "filtered": 116,
+      "ignored": 0,
+      "measured": 0,
+      "passed": 2
+    },
+    "parent_reused_without_execution": true,
+    "performance_accepted": false,
+    "publication_parent": "33d0c85fd374fc04243e6b7ee75e89748a1f9c21",
+    "publication_tree_built_by_recorded_gates": false,
+    "test_base": "fca666f89ec3671be342f79932b3b25ea075fd1c"
+  },
+  "files_index": {
+    "path": "files.json",
+    "sha256": "89d7ff175db32cc006b5f7d7130ef405b6135a3fc026eb8dfedbdaf28c22799b"
+  },
+  "independent_actual_review": {
+    "path": "recovery/cluster-worker-current-v4-actual-independent-review/review.json",
+    "sha256": "4319e4ebd70da795822049cb3dc3be6763072bc52aacb1aa4110fb8ee2cdadaa"
+  },
+  "parent": "34bb6b6d9ca36e3634faf9ee52f8b7b9e807dfcd",
+  "performance_accepted": false,
+  "publication_parent": "33d0c85fd374fc04243e6b7ee75e89748a1f9c21",
+  "schema": "pr158.cluster-worker-lifetime-archive.v1",
+  "test_base": "fca666f89ec3671be342f79932b3b25ea075fd1c"
+}

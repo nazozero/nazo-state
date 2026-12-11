@@ -12,6 +12,9 @@ use std::{
 };
 const HEADER: usize = 2256;
 const GOSSIP: usize = 104;
+#[cfg(test)]
+#[path = "bus/launch_tests.rs"]
+mod launch_tests;
 fn u16at(b: &[u8], i: usize) -> u16 {
     u16::from_be_bytes(b[i..i + 2].try_into().unwrap())
 }
@@ -339,6 +342,74 @@ fn accept(cluster: &Cluster, bytes: &[u8], remote: SocketAddr) -> io::Result<u16
     }
     Ok(kind)
 }
+struct IncomingSlot(Arc<AtomicUsize>);
+
+impl Drop for IncomingSlot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+struct OutgoingTarget {
+    running: Arc<Mutex<BTreeSet<SocketAddr>>>,
+    target: SocketAddr,
+}
+
+impl Drop for OutgoingTarget {
+    fn drop(&mut self) {
+        // Cleanup must also work while the worker is unwinding.
+        self.running
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .remove(&self.target);
+    }
+}
+
+fn spawn_worker(
+    name: &'static str,
+    work: impl FnOnce() + Send + 'static,
+) -> io::Result<thread::JoinHandle<()>> {
+    #[cfg(test)]
+    launch_tests::reject_if_armed(name)?;
+    thread::Builder::new().name(name.into()).spawn(work)
+}
+
+fn spawn_incoming(
+    active: &Arc<AtomicUsize>,
+    mut work: impl FnMut() + Send + 'static,
+) -> io::Result<Option<thread::JoinHandle<()>>> {
+    if active.fetch_add(1, Ordering::AcqRel) >= 128 {
+        active.fetch_sub(1, Ordering::AcqRel);
+        return Ok(None);
+    }
+    let reservation = IncomingSlot(active.clone());
+    spawn_worker("nazo-cluster-link", move || {
+        let _reservation = reservation;
+        work();
+    })
+    .map(Some)
+}
+
+fn spawn_outgoing<F: FnMut() + Send + 'static>(
+    running: &Arc<Mutex<BTreeSet<SocketAddr>>>,
+    target: SocketAddr,
+    work: impl FnOnce() -> F,
+) -> io::Result<Option<thread::JoinHandle<()>>> {
+    if !running.lock().unwrap().insert(target) {
+        return Ok(None);
+    }
+    let reservation = OutgoingTarget {
+        running: running.clone(),
+        target,
+    };
+    let mut work = work();
+    spawn_worker("nazo-cluster-ping", move || {
+        let _reservation = reservation;
+        work();
+    })
+    .map(Some)
+}
+
 pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
     let address = {
         let s = cluster.state.lock().unwrap();
@@ -360,37 +431,29 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                 let Ok(peer) = stream.peer_addr() else {
                     continue;
                 };
-                if active.fetch_add(1, Ordering::AcqRel) >= 128 {
-                    active.fetch_sub(1, Ordering::AcqRel);
-                    continue;
-                }
-                let active = active.clone();
-                let _ = thread::Builder::new()
-                    .name("nazo-cluster-link".into())
-                    .spawn(move || {
-                        let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-                        let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
-                        let _ = (|| -> io::Result<()> {
-                            loop {
-                                let bytes = receive(&mut stream)?;
-                                let kind = accept(&cluster, &bytes, peer)?;
-                                if matches!(kind, 0 | 2 | 5 | 8) {
-                                    stream.write_all(&packet(
-                                        &cluster,
-                                        if kind == 5 {
-                                            6
-                                        } else if kind == 8 {
-                                            0
-                                        } else {
-                                            1
-                                        },
-                                        kind != 5,
-                                    )?)?;
-                                }
+                let _ = spawn_incoming(&active, move || {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+                    let _ = (|| -> io::Result<()> {
+                        loop {
+                            let bytes = receive(&mut stream)?;
+                            let kind = accept(&cluster, &bytes, peer)?;
+                            if matches!(kind, 0 | 2 | 5 | 8) {
+                                stream.write_all(&packet(
+                                    &cluster,
+                                    if kind == 5 {
+                                        6
+                                    } else if kind == 8 {
+                                        0
+                                    } else {
+                                        1
+                                    },
+                                    kind != 5,
+                                )?)?;
                             }
-                        })();
-                        active.fetch_sub(1, Ordering::AcqRel);
-                    });
+                        }
+                    })();
+                });
             }
         })?;
     let weak = Arc::downgrade(cluster);
@@ -417,14 +480,9 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                         .collect::<BTreeSet<_>>()
                 };
                 for target in targets {
-                    if !running.lock().unwrap().insert(target) {
-                        continue;
-                    }
-                    let active = running.clone();
-                    let weak = weak.clone();
-                    let _ = thread::Builder::new()
-                        .name("nazo-cluster-ping".into())
-                        .spawn(move || {
+                    let _ = spawn_outgoing(&running, target, || {
+                        let weak = weak.clone();
+                        move || {
                             let _ = (|| -> io::Result<()> {
                                 let mut stream = TcpStream::connect_timeout(
                                     &target,
@@ -462,8 +520,8 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
                                     thread::sleep(Duration::from_millis(200));
                                 }
                             })();
-                            active.lock().unwrap().remove(&target);
-                        });
+                        }
+                    });
                 }
                 if let Err(e) = cluster.progress() {
                     eprintln!("cluster election: {e}");
