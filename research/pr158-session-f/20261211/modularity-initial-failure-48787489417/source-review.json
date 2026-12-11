@@ -1,0 +1,55 @@
+{
+  "functions": {
+    "connection_capacity": {
+      "local_ast_sha256": "33db267115606df205cf71b17290667826f19278dd06cdfcad0195fff00c80ac",
+      "prepared_ast_sha256": "33db267115606df205cf71b17290667826f19278dd06cdfcad0195fff00c80ac",
+      "source_equal_to_health": true,
+      "source_sha256": "d525a5a9a61b7a033c7aaff46b6b94d0d4872cc1211d98506147efc1fafef314"
+    },
+    "load_histogram": {
+      "local_ast_sha256": "a1f47c0f253050ed1bbc9147c4dd08549cff67dd6b9160626f03101ac914f162",
+      "prepared_ast_sha256": "a1f47c0f253050ed1bbc9147c4dd08549cff67dd6b9160626f03101ac914f162",
+      "source_equal_to_health": true,
+      "source_sha256": "846cb580683857b9b660a930adc71c46b1269184a762b58c402ec4bd4a7e484d"
+    },
+    "measure": {
+      "local_ast_sha256": "7c1c0412859265780fd4d660c60c7ab85148c93774c446d6b7cbca44c900abc4",
+      "prepared_ast_sha256": "7c1c0412859265780fd4d660c60c7ab85148c93774c446d6b7cbca44c900abc4",
+      "source_equal_to_health": true,
+      "source_sha256": "f48980ba702c4098405f25814ceeda71b27bb6c3c2593f9d3de75077fde7cec4"
+    },
+    "sampled_nodes": {
+      "local_ast_sha256": "6eac7078e00bb2f8a0c9563455dfb767132a67a3884b4fdf1624a5c1fddaf518",
+      "prepared_ast_sha256": "6eac7078e00bb2f8a0c9563455dfb767132a67a3884b4fdf1624a5c1fddaf518",
+      "source_equal_to_health": true,
+      "source_sha256": "65d88002947dde5af65b9567b092c4a7e55e052b931d33dae00adb42a2c5a128"
+    },
+    "stop_child": {
+      "local_ast_sha256": "6b17d31a4c0eab20d7bc4336937a2744d31f0d66e337bf706742c65b2c2068d3",
+      "prepared_ast_sha256": "6b17d31a4c0eab20d7bc4336937a2744d31f0d66e337bf706742c65b2c2068d3",
+      "source_equal_to_health": true,
+      "source_sha256": "f3911da1ad50423630b53d536c3959e804f7d781e766ddea465649c526368b35"
+    },
+    "summarize": {
+      "local_ast_sha256": "7c65ba46216bdca78b17af632b05222a5a2e9c71506f17ebafc16112761d7681",
+      "prepared_ast_sha256": "7c65ba46216bdca78b17af632b05222a5a2e9c71506f17ebafc16112761d7681",
+      "source_equal_to_health": true,
+      "source_sha256": "6cc637fd11b65b09e6e8bbc67e5638b67e6785903e84144f48c2e823ceb6c53c"
+    }
+  },
+  "input_mismatches": [],
+  "local_python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "measurement_input_equals_published_bytes": true,
+  "naive_omit_all_none_and_empty_ast_digest": "454c26acbd3d16a285d03200d7c710319475ca03c5def1a5a6ccab67c2bb740c",
+  "observed_runner_measure_ast_sha256": "31bc2c2928e5008609bbd8931feab4f128455282225b9738700022db71dabb13",
+  "omit_optional_empty_ast_digest": "31bc2c2928e5008609bbd8931feab4f128455282225b9738700022db71dabb13",
+  "original_failure": "AST dump digest for measure differs",
+  "original_run": 48787489417,
+  "original_zip_sha256": "898207002b391e3143d8bc53902c43855f49ad14038a2d6b65da6bc913e63e25",
+  "retained_input_count": 12,
+  "runtime_performance_executed": false,
+  "schema": "pr158-f-modularity-ast-transport-review/v1",
+  "scope": "Only source/serialization inspection; no Rust compilation or service execution. Runner Python version was not recorded, so no exact version is claimed.",
+  "serialization_diagnosis": "Omitting optional empty AST fields reproduces the remote digest exactly",
+  "source_head": "35e16d595a797c7f4642e97ff6c3b0a405a4c1f4"
+}

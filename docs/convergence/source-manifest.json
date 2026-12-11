@@ -7333,6 +7333,46 @@
       "bytes": 329492,
       "sha256": "f7eb411527aebbe2109d9d885398f67c586570acfe9e490d4994f56ccb3db854"
     },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/README.md": {
+      "bytes": 2940,
+      "sha256": "db6834f327d55a79b5b45578bb427e1d6382412d8624c857ea8e17026f91f937"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/github-receipt.json": {
+      "bytes": 2582,
+      "sha256": "425fd1a3f8d3041783cdb59686f4695f4513bdf59c6151d979a9e42b9097d6f8"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/original-job.log.xz": {
+      "bytes": 12304,
+      "sha256": "96240ae4d433b64bc7558f416e59deb883e59d0156b3f0bd2589d51304c897f5"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/original.zip": {
+      "bytes": 54839,
+      "sha256": "898207002b391e3143d8bc53902c43855f49ad14038a2d6b65da6bc913e63e25"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/proposed-source-hashes.json": {
+      "bytes": 519,
+      "sha256": "07d3bfe4aff19c494a4d723c3b0a1ba0086dde518fc3b8340ee52f70be3387e6"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/review_failure.py": {
+      "bytes": 4187,
+      "sha256": "145a5e2d18d3b2354d54250db5c3dd333c329a066aebd23a7b8590a250b60029"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/revised-static-checks.json": {
+      "bytes": 210,
+      "sha256": "e12951187c549ba11a7e92eb370dadb35fa880d728058bebea48f054544b5b31"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/revised-static-checks.stderr.log": {
+      "bytes": 4099,
+      "sha256": "bab63a2de586af32d23050437fef85828a2e64c7f246c4a4b8daabcdb1e05478"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/revised-static-checks.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "research/pr158-session-f/20261211/modularity-initial-failure-48787489417/source-review.json": {
+      "bytes": 3236,
+      "sha256": "56100590b476bc11ea2dda1a13aaaf485335799cf6da7f97479cf76f8722b7e2"
+    },
     "research/pr158-session-f/20261211/modularity-preparation/README.md": {
       "bytes": 4224,
       "sha256": "83c4570b6b31583412e17d25c4bf9f12cd8c7c154b728ec777d034a21c524c47"
@@ -9974,12 +10014,12 @@
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
     "tools/research/pr158_session_f_modularity_perf/README.md": {
-      "bytes": 11135,
-      "sha256": "2287b861e9622222ad6ea8df4814ac1ed527d3d1d98c02c8d5e6dce6dcda8007"
+      "bytes": 11976,
+      "sha256": "efd59142593df478be618d3f39d9df2ec025130508969a8f2ff001b483d17e35"
     },
     "tools/research/pr158_session_f_modularity_perf/input-manifest.json": {
       "bytes": 1763,
-      "sha256": "a15342b9e67ac2308f9c4647624e0bd6383682956acca32eb10ea09fb39607d0"
+      "sha256": "6346d524e3ecc2f429c64910b2886d51ddca2a543b4ee1cc340b7156bb840a41"
     },
     "tools/research/pr158_session_f_modularity_perf/modularity_build.py": {
       "bytes": 5855,
@@ -10002,12 +10042,12 @@
       "sha256": "608e5298f2315f91d082444fce649570e4f3c61f73a026bbbb57ffe0b767f5ff"
     },
     "tools/research/pr158_session_f_modularity_perf/modularity_static_checks.py": {
-      "bytes": 25424,
-      "sha256": "2002130165c9a2a39ff2f22f61e3b85f83528bc090727724cfaec2e7bcf4bea0"
+      "bytes": 25663,
+      "sha256": "b85677336f6402caaea99028d3fde95883d12f98a7f6a50508c530e7373e2b00"
     },
     "tools/research/pr158_session_f_modularity_perf/protocol-origin.json": {
-      "bytes": 1651,
-      "sha256": "25a10c9234858a89499a021595b5fa273f401b60670a7580e57f5c7bedeb6235"
+      "bytes": 2436,
+      "sha256": "6af0cdb8ff82d71e24f2de4e04039acff255a1ed92e5d2a68e9153962a016080"
     },
     "tools/research/pr158_session_f_modularity_perf/upstream-origins.json": {
       "bytes": 1151,

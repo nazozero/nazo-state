@@ -300,12 +300,16 @@ class StaticChecks(unittest.TestCase):
     def test_original_driver_and_helpers_byte_identical(self):
         for name,expected in HELPER_SHA256.items():self.assertEqual(digest(REPO/name),expected,name)
 
-    def test_measure_capacity_cleanup_ast_match_measured_health(self):
-        expected=json.loads((HERE/'protocol-origin.json').read_text())['inherited_function_ast_sha256']
-        tree=ast.parse((HERE/'modularity_perf.py').read_text())
+    def test_measure_capacity_cleanup_source_matches_measured_health(self):
+        expected=json.loads((HERE/'protocol-origin.json').read_text())['inherited_function_source_sha256']
+        source=(HERE/'modularity_perf.py').read_text()
+        tree=ast.parse(source)
         for name,want in expected.items():
             node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
-            self.assertEqual(hashlib.sha256(ast.dump(node,include_attributes=False).encode()).hexdigest(),want,name)
+            self.assertFalse(node.decorator_list,name)
+            # ast.dump omits optional empty fields on newer Python releases.
+            # Exact original UTF-8 function text is stricter and version-stable.
+            self.assertEqual(hashlib.sha256(ast.get_source_segment(source,node).encode()).hexdigest(),want,name)
 
     def test_workflow_cannot_trigger_old_branch(self):
         manifest=json.loads((HERE/'workflow-contract.json').read_text())

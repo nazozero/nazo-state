@@ -63,7 +63,7 @@ The artifact uploader retains successful and failed evidence with `if: always()`
 - `modularity_perf.py`: standalone-only fixture and inherited measurement/capacity/barrier/cleanup logic.
 - `modularity_ci.py`: frozen-input verification, same-path serial build/wire/measurement orchestration, failure receipts and inventory.
 - `modularity_static_checks.py`: synthetic byte receipts, source/AST tests and negative controls; any real subprocess attempt is rejected.
-- `protocol-origin.json`: frozen budget/gate and AST hashes for unchanged measured functions.
+- `protocol-origin.json`: frozen budget/gate and exact original function-source hashes; historical AST hashes are retained but are not the cross-version identity gate.
 - `upstream-origins.json`: SHA/commit provenance of the actual health input sources.
 - `workflow-contract.json`: dedicated branch/workflow identity.
 - `input-manifest.json`: exact input file hashes, including workflow and this README; excludes itself to avoid a circular hash, while Git and the outer input inventory bind its bytes.
@@ -96,3 +96,16 @@ python3 -B tools/research/pr158_session_f_modularity_perf/modularity_ci.py \
 ```
 
 The CI entry point refuses a non-CI invocation. Before publication, any reviewed input edit requires regenerating `input-manifest.json` and rerunning the static suite. Never reuse a previous result under a different source or feature label.
+
+## Initial CI pre-build failure
+
+Run 48787489417 stopped before compilation because Python's `ast.dump` omitted
+optional empty fields on the runner, changing the digest of identical function
+source. All 12 retained harness inputs matched the published bytes; the six
+measured functions also matched their original health source byte for byte.
+The only gate correction compares the exact original UTF-8 function text rather
+than its interpreter-dependent AST display. Historical AST digests and the
+original failed ZIP/logs remain in
+`research/pr158-session-f/20261211/modularity-initial-failure-48787489417/`.
+No product, driver, measurement function, threshold, budget or AA strategy was
+changed. This failure yielded no production build and no performance sample.

@@ -50,5 +50,14 @@
     "stop_child": "6b17d31a4c0eab20d7bc4336937a2744d31f0d66e337bf706742c65b2c2068d3",
     "summarize": "7c65ba46216bdca78b17af632b05222a5a2e9c71506f17ebafc16112761d7681"
   },
-  "scope": "Same-source compile-time feature selection only. No performance result is present in this preparation bundle."
+  "scope": "Same-source compile-time feature selection only. No performance result is present in this preparation bundle.",
+  "inherited_function_source_sha256": {
+    "connection_capacity": "d525a5a9a61b7a033c7aaff46b6b94d0d4872cc1211d98506147efc1fafef314",
+    "load_histogram": "846cb580683857b9b660a930adc71c46b1269184a762b58c402ec4bd4a7e484d",
+    "measure": "f48980ba702c4098405f25814ceeda71b27bb6c3c2593f9d3de75077fde7cec4",
+    "sampled_nodes": "65d88002947dde5af65b9567b092c4a7e55e052b931d33dae00adb42a2c5a128",
+    "stop_child": "f3911da1ad50423630b53d536c3959e804f7d781e766ddea465649c526368b35",
+    "summarize": "6cc637fd11b65b09e6e8bbc67e5638b67e6785903e84144f48c2e823ceb6c53c"
+  },
+  "function_identity_gate": "SHA256 of exact UTF-8 source segment from inherited function; ast.dump digests retained only as preparation history because optional empty-field rendering differs by Python version."
 }
