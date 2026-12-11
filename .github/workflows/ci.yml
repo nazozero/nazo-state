@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Bound compiler memory for the service on the standard runner.
+  SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -57,17 +61,27 @@ jobs:
           path: target/rust-dependencies.json
           if-no-files-found: warn
 
+  optimized-correctness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Test optimized workspace without per-test link-time optimization
+        run: python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features --release --locked --jobs 2 --config "$SERVICE_CGU" --config 'profile.release.lto="off"'
+
   release-correctness:
     runs-on: ubuntu-latest
-    # The all-feature tests passed near minute 55; the default build and
-    # durability checks also need to finish in this job.
-    timeout-minutes: 75
+    timeout-minutes: 25
     env:
-      # Serial ThinLTO compilation reached this job's timeout before tests ran.
       CARGO_BUILD_JOBS: '2'
-      # The service's single LLVM unit exceeded this runner's memory budget.
-      # Split only its code generation; retain release optimizations and ThinLTO.
-      SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,9 +94,8 @@ jobs:
           cache-on-failure: true
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
-      - name: Release correctness with resource observations
-        run: python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features --release --locked --config "$SERVICE_CGU"
-      - run: cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
+      - name: Build the default release with ThinLTO
+        run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
       - name: Verify grouped WAL failure prefixes and publication timing
