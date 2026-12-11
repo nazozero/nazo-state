@@ -3,6 +3,8 @@ mod bus;
 #[cfg(test)]
 mod election_tests;
 pub(crate) mod failover;
+#[cfg(test)]
+mod health_tests;
 mod pending;
 #[cfg(test)]
 mod pending_tests;
@@ -437,22 +439,27 @@ impl State {
         }
     }
     fn healthy(&self, timeout: Duration) -> bool {
-        !self.fenced
-            && self.covered() == 16384
-            && self
-                .nodes()
-                .filter(|n| {
-                    n.master.is_none()
-                        && n.slots.iter().any(|b| *b != 0)
-                        && (n.id == self.own.id || (!n.failed && n.last.elapsed() < timeout))
-                })
-                .count()
-                >= self.quorum()
-            && self
-                .owners
-                .iter()
-                .flatten()
-                .all(|id| id == &self.own.id || self.nodes.get(id).is_some_and(|n| !n.failed))
+        if self.fenced || self.covered() != 16384 {
+            return false;
+        }
+        // Primary slot bitmaps mirror owners after refresh/observe. Checking
+        // their failure flags once is equivalent to looking up every slot owner.
+        let mut primaries = 0_usize;
+        let mut live = 0_usize;
+        for node in self
+            .nodes()
+            .filter(|node| node.master.is_none() && node.slots.iter().any(|byte| *byte != 0))
+        {
+            primaries += 1;
+            if node.id == self.own.id {
+                live += 1;
+            } else if node.failed {
+                return false;
+            } else if node.last.elapsed() < timeout {
+                live += 1;
+            }
+        }
+        live >= primaries / 2 + 1
     }
     fn covered(&self) -> usize {
         self.owners.iter().filter(|o| o.is_some()).count()

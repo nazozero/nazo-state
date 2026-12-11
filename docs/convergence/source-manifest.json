@@ -662,8 +662,8 @@
       "sha256": "b793b0dae0e9eadb0fd2a18fb6a4ffcd3090ee18d84d37290c76d06529afc6fe"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 55269,
-      "sha256": "c99cfde102ac9ab289323724204cf987636b57c3783b121e6ab3e286493714bd"
+      "bytes": 55473,
+      "sha256": "dba568aa5b3d367bee3975ba1185204a78d3b18226caf041ed07308bc1a8b265"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
       "bytes": 23269,
@@ -680,6 +680,10 @@
     "crates/nazo-state-server/src/cluster/failover.rs": {
       "bytes": 7637,
       "sha256": "2ea98b0524f7ad98721a0d6ed1c5a9afd8e583223737ee623c05eab0c77b418b"
+    },
+    "crates/nazo-state-server/src/cluster/health_tests.rs": {
+      "bytes": 10923,
+      "sha256": "bb380ec6c50b526de784347c62634bae0ef168cfa33c4879891b13122cfe22a5"
     },
     "crates/nazo-state-server/src/cluster/help.txt": {
       "bytes": 2512,
@@ -7140,6 +7144,90 @@
     "research/pr158-session-f/20261211/ci/README.md": {
       "bytes": 722,
       "sha256": "034ed8295bc872dc35ea51b37c9cbbea284f8aac3131917e4e448c2009c6783c"
+    },
+    "research/pr158-session-f/20261211/cluster-health/README.md": {
+      "bytes": 4942,
+      "sha256": "a57ab3b0e8c31bceccc62e4904accb8f402c1cda4aef851c963950aa6dc91d26"
+    },
+    "research/pr158-session-f/20261211/cluster-health/evidence-index.json": {
+      "bytes": 2237,
+      "sha256": "cb3326c6b62caf1d52c44748b4eda0d38f92691a7bb92b7beb916a6538d0f79e"
+    },
+    "research/pr158-session-f/20261211/cluster-health/original-members.json": {
+      "bytes": 376501,
+      "sha256": "945255d6d2dae4fcdf74aa03e4d7ce186880bb3d39c0cb385ecc7b5135010e05"
+    },
+    "research/pr158-session-f/20261211/cluster-health/production.patch": {
+      "bytes": 1683,
+      "sha256": "f6ac9919fcdaab12930b46fff70fd769ad1781c51de9f1e89cea3461af9978ee"
+    },
+    "research/pr158-session-f/20261211/cluster-health/raw-evidence.tar.xz": {
+      "bytes": 1715540,
+      "sha256": "16502aef42fadec8b566da421ffb0081d9d2e5ffdbb8567998d934e89049d7cd"
+    },
+    "research/pr158-session-f/20261211/cluster-health/review.json": {
+      "bytes": 404435,
+      "sha256": "b47ebfc35eb178d6476502d9e2e20a7c8a5965731d4ccb42642250afd72af7ec"
+    },
+    "research/pr158-session-f/20261211/cluster-health/review.md": {
+      "bytes": 22172,
+      "sha256": "4405dd6ab1fb425ebf598d5d90838d32d6384ea80897cbb66f6100b724aab5af"
+    },
+    "research/pr158-session-f/20261211/cluster-health/review.py": {
+      "bytes": 41331,
+      "sha256": "b012cd446acd809d4c3ceae053a5f094e16ecd6aa56dba5e5d15f7e45363163d"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/candidate-v1-source.json": {
+      "bytes": 349416,
+      "sha256": "9ae34193bfadc34ec2effe3ba32f691e41b4e9bee90dd6eafdab92e785ee9487"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/candidate/cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log": {
+      "bytes": 214,
+      "sha256": "62c8c48f24c4270ae129a0c263527e6df28d93b74178ec655d59d2a8ff925d86"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/candidate/cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log": {
+      "bytes": 209,
+      "sha256": "dd2fd758f585316b40c343318b9844ca412daa6c88832b2b91d61256d2aaa136"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/candidate/cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log": {
+      "bytes": 207,
+      "sha256": "6b3cff742e4a6ff3129fac6a7c14695744a9dd1d267d96d50ac6065ae4c1527e"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/candidate/cluster__health_tests__health_matches_reference_with_five_primaries.log": {
+      "bytes": 194,
+      "sha256": "acecbb861f113531d13238889a2373463fd36b0cd4d22060f5a9cc0174c65558"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/candidate/original-results.json": {
+      "bytes": 15916,
+      "sha256": "0a9d842f38ebac83d612364acdac8f1a8cb0155b8bbcbb4eb4350740e1a4d723"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent-source.json": {
+      "bytes": 349261,
+      "sha256": "796b87d1f70dc0ff710aea939861f8ba45a0563f4e97d92f309012119fcd2bf9"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent-v2-source.json": {
+      "bytes": 349265,
+      "sha256": "9270269a02af86047a8f188942efd06cc0c2bdd0576d9f4f7f0bf2baa53c17b6"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent/cluster__health_tests__health_ignores_replica_slot_copies_and_slotless_failed_primaries.log": {
+      "bytes": 214,
+      "sha256": "c1537625dac79142e2e347e92f1f50ad514f2933a48a8eef17a07bf3a3d7a198"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent/cluster__health_tests__health_matches_reference_across_roles_failures_and_liveness.log": {
+      "bytes": 209,
+      "sha256": "1971e8b0371da3618b64fa9dec9072eb2e35c5ce101d4dabe352db2dadf239a8"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent/cluster__health_tests__health_matches_reference_during_slot_and_role_transitions.log": {
+      "bytes": 207,
+      "sha256": "951c5ac22e253f19505517602ee4cf55f0551e77ce350ab1b1596c5266584ad5"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent/cluster__health_tests__health_matches_reference_with_five_primaries.log": {
+      "bytes": 194,
+      "sha256": "16802f5bd08c56493822acd04359bdf0eaed64d9381cd282e48586db5c4189ea"
+    },
+    "research/pr158-session-f/20261211/cluster-health/semantic/parent/original-results.json": {
+      "bytes": 3395,
+      "sha256": "08edf3c56316ff7fb3501328b52340af4998e729c3abf384080e5fee7c5b95ab"
     },
     "research/pr158-session-f/20261211/cluster-save/README.md": {
       "bytes": 584,

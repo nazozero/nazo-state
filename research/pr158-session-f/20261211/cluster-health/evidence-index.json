@@ -1,0 +1,42 @@
+{
+  "artifact_id": 16517288262,
+  "full_and_retained_modes_actually_executed": true,
+  "harness_sha": "7411d47f631994b5248470fb3f216ed2519fe898",
+  "health_test_port_formatting_only": false,
+  "health_tests_sha256": "bb380ec6c50b526de784347c62634bae0ef168cfa33c4879891b13122cfe22a5",
+  "independent_review_original_hashes": {
+    "health-review-48771154880-recomputed.json": "fa294ef39e04175e7f82c10aaacfca891147e2cfb5cd94c8b633988ffbe7681f",
+    "health-review-48771154880-retained-recomputed.json": "49fdc1c192e53fdc57fdb40e6052fce989d9c37090009a7b16750ffe23f68837",
+    "health-review-48771154880.json": "b47ebfc35eb178d6476502d9e2e20a7c8a5965731d4ccb42642250afd72af7ec",
+    "health-review-48771154880.md": "0542111d16dafff56d77505dfb3ff07e50549449e0c8726ed839799f736bd3be",
+    "health-review-48771154880.py": "b012cd446acd809d4c3ceae053a5f094e16ecd6aa56dba5e5d15f7e45363163d"
+  },
+  "job_id": 149935333497,
+  "members_original": 1958,
+  "members_retained": 1956,
+  "omitted_members": {
+    "builds/candidate/server": {
+      "bytes": 75766832,
+      "included": false,
+      "sha256": "e6b5a94a523d1ed955319532ea1be22b07cfb2445a3ca155a6c52073b31573bd"
+    },
+    "builds/parent/server": {
+      "bytes": 75765608,
+      "included": false,
+      "sha256": "c2789ef84f0bc0f652c24b6b1e4d1f45d56ac8777748f0bdf2eac161d77f75b4"
+    }
+  },
+  "original_zip_bytes": 39657986,
+  "original_zip_sha256": "01478a51d40c0eb1c07e2d49a9d1d393c77c07bd989bd25dff27ff644597765c",
+  "performance_candidate_delta_sha256": "f6ac9919fcdaab12930b46fff70fd769ad1781c51de9f1e89cea3461af9978ee",
+  "performance_parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "publication_base": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "publication_ci": "pending",
+  "publication_prepared_utc": "2026-12-11 12:03:22 UTC",
+  "published_health_tests_sha256": "bb380ec6c50b526de784347c62634bae0ef168cfa33c4879891b13122cfe22a5",
+  "retained_archive": "raw-evidence.tar.xz",
+  "retained_archive_bytes": 1715540,
+  "retained_archive_sha256": "16502aef42fadec8b566da421ffb0081d9d2e5ffdbb8567998d934e89049d7cd",
+  "review_md_adaptation": "Only workspace links and script filename adapted for repository publication; numeric results unchanged.",
+  "run_id": 48771154880
+}
