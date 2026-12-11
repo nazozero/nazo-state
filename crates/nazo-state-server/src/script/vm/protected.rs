@@ -2,11 +2,32 @@
 //! backing graph. Only the public read operations translate a protected table;
 //! user-created tables keep the interpreter's normal Lua 5.1 behavior.
 use omnilua::{Function, Lua, Result, Table};
+use std::sync::OnceLock;
+
+// Only the fixed host program is shared. Loading it creates fresh prototypes,
+// closures and environment tables in each VM's own metered heap. No Lua handle
+// or caller-provided source crosses VM, thread, runtime or invocation boundaries.
+static BOOTSTRAP_CODE: OnceLock<Box<[u8]>> = OnceLock::new();
 
 pub(super) fn install(lua: &Lua, base: &Table, api: &Table) -> Result<(Table, Function)> {
-    lua.load(BOOTSTRAP)
-        .set_name("=redis_environment")
-        .eval::<Function>()?
+    let chunk = if let Some(code) = BOOTSTRAP_CODE.get() {
+        lua.load(code.as_ref())
+            .set_name("=redis_environment")
+            .into_function()?
+    } else {
+        let chunk = lua
+            .load(BOOTSTRAP)
+            .set_name("=redis_environment")
+            .into_function()?;
+        // Compilation and invocation keep their original error contract. A
+        // failed optional serialization does not prevent using this fresh chunk.
+        if let Ok(code) = chunk.dump(false) {
+            let _ = BOOTSTRAP_CODE.set(code.into_boxed_slice());
+        }
+        chunk
+    };
+    chunk
+        .call::<_, Function>(())?
         .call((base.clone(), api.clone()))
 }
 
