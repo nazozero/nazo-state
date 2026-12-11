@@ -9937,6 +9937,14 @@
       "bytes": 17080,
       "sha256": "af0d849a199f18638202f6007eea6f1f792c2c46ff9d4caa1854fb1b3018de7f"
     },
+    "tools/research/pr158_session_f_replication_perf/checks.py": {
+      "bytes": 14942,
+      "sha256": "fb8fbaee357f2f45eb7802835336c416d01fbb777600fedd6cd6ec317cbb3905"
+    },
+    "tools/research/pr158_session_f_replication_perf/controller-controls/checks-16.log": {
+      "bytes": 2177,
+      "sha256": "1e14bbc02c47ef9954d32fbe407166557869f45d3052009de1d001f1a0cc8a1e"
+    },
     "tools/research/pr158_session_f_replication_perf/driver-controls/build-fixed.log": {
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -9960,6 +9968,10 @@
     "tools/research/pr158_session_f_replication_perf/plan.json": {
       "bytes": 1604,
       "sha256": "c1eca40b689487ffceb3d0727ef52c7756adaa26587d4d6f04eeb9e870f45df1"
+    },
+    "tools/research/pr158_session_f_replication_perf/test_harness.py": {
+      "bytes": 8990,
+      "sha256": "9cdb43fd94e5a6c56824aab01dc10ab1c81809ca298c2fd5ca69d375c1162c0e"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
