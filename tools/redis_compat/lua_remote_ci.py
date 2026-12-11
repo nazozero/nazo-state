@@ -41,6 +41,7 @@ WORKLOADS = "eval_const,eval_loop,evalsha_loop,fcall_const,fcall_loop,fcall_call
 ALLOWED_WORKLOADS = set(WORKLOADS.split(",")) | {"fcall_catalog", "fcall_acl", "fcall_bytes_small", "fcall_bytes_large"}
 ALLOWED_WORKLOADS.update(f"evalsha_{kind}_{size}" for kind in ("read", "ro") for size in (8, 128, 512))
 ALLOWED_WORKLOADS.add("evalsha_write_128")
+ALLOWED_WORKLOADS.update("cache_get cache_get_catalog cache_pinned4 cache_pinned3584 cache_pinned3585 cache_mixed cache_hot cache_round_robin cache_skew cache_probe cache_unique cache_history".split())
 
 
 RUSTC_WRAPPER = r'''#!/usr/bin/env python3
@@ -380,7 +381,7 @@ def main():
     parser.add_argument("--repository", type=Path, required=True, help="existing local CI clone containing both commits")
     parser.add_argument("--parent", default=PARENT, help="full 40-character parent commit SHA; defaults to the inherited frozen parent")
     parser.add_argument("--candidate", required=True, help="full 40-character candidate commit SHA")
-    parser.add_argument("--label", choices=("hooks", "lifecycle", "bootstrap", "selection", "metadata", "arguments", "evalsha", "completion"), required=True)
+    parser.add_argument("--label", choices=("hooks", "lifecycle", "bootstrap", "selection", "metadata", "arguments", "evalsha", "completion", "cache"), required=True)
     parser.add_argument("--output", type=Path, required=True, help="new evidence directory, outside the build workspace")
     parser.add_argument("--work", type=Path, help="new private workspace under RUNNER_TEMP")
     parser.add_argument("--driver-source", type=Path, required=True)
@@ -393,6 +394,7 @@ def main():
         help="public-command selects the separate, frozen warm catalog study; as-is preserves the inherited protocol")
     parser.add_argument("--completion-study", action="store_true", help="frozen eager completion ownership study")
     parser.add_argument("--evalsha-study", action="store_true", help="frozen complete cache-hit identity/recovery study")
+    parser.add_argument("--cache-study", action="store_true", help="frozen public exact-LRU cache lifecycle study")
     parser.add_argument("--blocks", type=int, default=3)
     parser.add_argument("--seconds", type=float, default=0.5)
     parser.add_argument("--min-samples", type=int, default=1000)
@@ -444,6 +446,21 @@ def main():
             and args.seed == completion_protocol["seed"] and args.features == completion_protocol["explicit_features"]
             and PROFILE == completion_protocol["profile"], "completion timing/features/profile declaration differs")
         completion_source_proof = verify_source_pair(args.repository.resolve(), completion_protocol)
+    require((args.label == "cache") is args.cache_study, "cache label and protocol flag must agree")
+    cache_protocol = None
+    if args.cache_study:
+        from lua_cache_ci import load_protocol as load_cache, verify_source_pair as verify_cache_sources
+        cache_protocol = load_cache(Path(__file__).with_name("cache_protocol.json"))
+        require(args.parent == cache_protocol["parent_commit"] and args.candidate == cache_protocol["candidate_commit"]
+            and args.catalog_state == "as-is" and not args.metadata_oracle_gate
+            and not args.evalsha_study and not args.completion_study, "cache frozen pair/state differs")
+        require(modes == cache_protocol["modes"] and workloads == cache_protocol["memory_workloads"]
+            and durable_workloads == cache_protocol["durable_workloads"]
+            and args.blocks == cache_protocol["blocks_per_panel"] and args.seconds == cache_protocol["seconds_per_cell"]
+            and args.min_samples == cache_protocol["min_samples_per_cell"] and args.warmup_samples == cache_protocol["warmup_samples"]
+            and args.seed == cache_protocol["seed"] and args.features == cache_protocol["explicit_features"]
+            and PROFILE == cache_protocol["profile"], "cache timing/workloads/features/profile declaration differs")
+        cache_source_proof = verify_cache_sources(args.repository.resolve(), cache_protocol)
     catalog_protocol = None
     catalog_protocol_path = Path(__file__).with_name("warm_catalog_protocol.json")
     if args.catalog_state == "public-command":
@@ -466,7 +483,7 @@ def main():
     repo = args.repository.resolve()
     for commit in (args.parent, args.candidate):
         require(git(repo, "rev-parse", commit + "^{commit}").decode().strip() == commit, f"missing commit {commit}")
-    suffix = "-warm-catalog" if catalog_protocol else "-identity" if evalsha_protocol else "-completion" if completion_protocol else ""
+    suffix = "-warm-catalog" if catalog_protocol else "-identity" if evalsha_protocol else "-completion" if completion_protocol else "-public-cache" if cache_protocol else ""
     work = (args.work or runner_temp / ("pr158-lua-" + args.label + suffix)).resolve()
     out = args.output.resolve()
     require(work.is_relative_to(runner_temp) and work != runner_temp, "workspace must be a private RUNNER_TEMP child")
@@ -506,6 +523,7 @@ def main():
             "catalog_state": args.catalog_state, "catalog_protocol": catalog_protocol,
             "evalsha_protocol": evalsha_protocol,
             "completion_protocol": completion_protocol,
+            "cache_protocol": cache_protocol,
             "source_directory": str(source), "target_directory_during_each_build": str(target),
             "workspace": str(work), "lock": str(lock_path), "runner": list(platform.uname()),
             "affinity": allowed, "server_cpus": server_cpus, "driver_cpus": driver_cpus,
@@ -524,6 +542,8 @@ def main():
             manifest["warm_catalog_ab_started"] = False
         if evalsha_protocol:
             manifest["startup_scope"] = "no standalone startup panel; attached TCP startup diagnostic precedes SCRIPT LOAD/cold; every measured EVALSHA includes fresh VM preparation/compilation"
+        if cache_protocol:
+            manifest["startup_scope"] = "whole cell includes open/preload/history/cold/warmup/measure/verify/close and durable normal reopen; no GC/trim; unique child-family CPU is not added to phase CPU"
 
         def save():
             write_json(out / "manifest.json", manifest)
@@ -578,6 +598,10 @@ def main():
             if completion_support.is_file():
                 (common / "lua_path_bench").mkdir(exist_ok=True)
                 shutil.copyfile(completion_support, common / "lua_path_bench/completion.rs")
+            cache_support = args.driver_source.resolve().parent / "lua_path_bench/cache.rs"
+            if cache_support.is_file():
+                (common / "lua_path_bench").mkdir(exist_ok=True)
+                shutil.copyfile(cache_support, common / "lua_path_bench/cache.rs")
             if evalsha_protocol:
                 require(support.is_file(), "evalsha driver support source missing")
                 shutil.copyfile(args.driver_source.resolve().parent / "lua_evalsha_recovery.rs", common / "lua_evalsha_recovery.rs")
@@ -592,6 +616,12 @@ def main():
                 (common / "lua_path_bench").mkdir(exist_ok=True)
                 shutil.copyfile(completion_support, common / "lua_path_bench/completion.rs")
                 manifest["completion_source_proof"] = completion_source_proof
+            if cache_protocol:
+                require(cache_support.is_file(), "cache driver support missing")
+                for name in ("cache_protocol.json", "lua_cache_ci.py", "lua_cache_panel.py", "lua_cache_analyze.py",
+                             "lua_evalsha_ci.py", "lua_evalsha_gate.py", "lua_evalsha_sources.py"):
+                    shutil.copyfile(Path(__file__).with_name(name), common / name)
+                manifest["cache_source_proof"] = cache_source_proof
             (common / "lua_startup_probe.rs").write_text(STARTUP_SOURCE)
             (common / "rustc-wrapper.py").write_text(RUSTC_WRAPPER)
             (common / "rustc-wrapper.py").chmod(0o755)
@@ -621,8 +651,8 @@ def main():
                 if catalog_protocol:
                     require(sha(source / "crates/nazo-state-server/src/commands/catalog.json")
                         == catalog_protocol["preprocessing"]["source_catalog_sha256"], "warm catalog source inventory changed")
-                if evalsha_protocol or completion_protocol:
-                    frozen_protocol = evalsha_protocol or completion_protocol
+                if evalsha_protocol or completion_protocol or cache_protocol:
+                    frozen_protocol = evalsha_protocol or completion_protocol or cache_protocol
                     require(git(source, "rev-parse", "HEAD^{tree}").decode().strip() == frozen_protocol[role + "_tree"],
                         "frozen evalsha product tree differs")
                     checked = run(role + "/source-manifest-before", [sys.executable, "tools/source_manifest.py", "check"], source)
@@ -636,6 +666,8 @@ def main():
                     "tree": git(source, "rev-parse", "HEAD^{tree}").decode().strip(),
                     "cargo_lock_sha256": sha(source / "Cargo.lock"), "features_requested": args.features,
                     "driver_source_sha256": sha(common / "lua_path_bench.rs"), "rustc": rustc,
+                    "common_driver_sources": {str(path.relative_to(common)): sha(path)
+                        for path in [common / "lua_path_bench.rs", *sorted((common / "lua_path_bench").glob("*.rs"))]},
                     "source_directory": str(source), "profile_environment": PROFILE, "executables": {}}
                 build_json = run(role + "/cargo-build", [str(toolchain / "cargo"), "build", "--locked", "--release",
                     "--message-format=json-render-diagnostics", "--features", args.features,
@@ -649,9 +681,9 @@ def main():
                 selected = {name: library(rows, name) for name in EXTERNS}
                 identity["actual_codegen"] = {"server": verify_codegen(server[0], invocations)}
                 identity["actual_features"] = {name: row["features"] for name, (row, _) in selected.items()}
-                if evalsha_protocol or completion_protocol:
+                if evalsha_protocol or completion_protocol or cache_protocol:
                     from lua_evalsha_ci import verify_build, runtime_libraries
-                    frozen_protocol = evalsha_protocol or completion_protocol
+                    frozen_protocol = evalsha_protocol or completion_protocol or cache_protocol
                     identity["full_feature_verification"] = verify_build(rows, frozen_protocol)
                     identity["runtime_libraries"] = runtime_libraries(rows, frozen_protocol, sha)
                     write_json(build_dir / "measured-runtime-libraries.json", identity["runtime_libraries"])
@@ -703,6 +735,14 @@ def main():
                         product_runtime=identity["full_feature_verification"], product_libraries=identity["runtime_libraries"])
                     checked = run(role + "/source-manifest-after", [sys.executable, "tools/source_manifest.py", "check"], source)
                     require(json.loads(checked.read_text()).get("passed") is True, "frozen completion source changed after gates")
+                if cache_protocol:
+                    from lua_cache_ci import run_oracles as run_cache_oracles
+                    identity["cache_oracles"] = run_cache_oracles(role=role, protocol=cache_protocol, source=source,
+                        out=out, toolchain=toolchain, features=args.features, build_env=build_env, run=run,
+                        rows_from=rows_from, verify_codegen=verify_codegen, sha=sha,
+                        product_runtime=identity["full_feature_verification"], product_libraries=identity["runtime_libraries"])
+                    checked = run(role + "/source-manifest-after", [sys.executable, "tools/source_manifest.py", "check"], source)
+                    require(json.loads(checked.read_text()).get("passed") is True, "frozen cache source changed after gates")
                 if args.metadata_oracle_gate:
                     gate_json = run(role + "/metadata-oracle-build", [str(toolchain / "cargo"), "test",
                         "--locked", "--release", "--features", args.features, "-p", "nazo-state-server",
@@ -762,9 +802,26 @@ def main():
             require(manifest["builds"]["parent"]["cargo_lock_sha256"] == manifest["builds"]["candidate"]["cargo_lock_sha256"],
                 "Cargo.lock differs; dependency attribution needs a separate protocol")
             manifest["features_profiles_dependency_identity_equal"] = True
-            if catalog_protocol or evalsha_protocol or completion_protocol:
+            if catalog_protocol or evalsha_protocol or completion_protocol or cache_protocol:
                 manifest["actual_artifact_signatures"] = {role: signatures(rows) for role, rows in all_rows.items()}
             save()
+
+            if cache_protocol:
+                from lua_cache_ci import run_study as run_cache_study
+                outcome = run_cache_study(protocol=cache_protocol, manifest=manifest, out=out, work=work,
+                    common=common, lock_path=lock_path, lock_fd=lock.fileno(), server_cpus=server_cpus,
+                    driver_cpus=driver_cpus, run=run, save=save, check_binaries=check_binaries)
+                require(all(sha(common / name) == expected for name, expected in manifest["common_files"].items()),
+                    "cache common research source changed")
+                check_binaries()
+                manifest.update(status=outcome["status"], finished=now(), panel_order=outcome["panel_order"],
+                    frozen_binaries_unchanged=True, startup_quantile_claim=False)
+                save()
+                inventory = {str(path.relative_to(out)): {"sha256": sha(path), "bytes": path.stat().st_size}
+                    for path in out.rglob("*") if path.is_file()}
+                write_json(out / "evidence-sha256.json", inventory)
+                print(json.dumps({"status": outcome["status"], "output": str(out)}), flush=True)
+                return 0
 
             if completion_protocol:
                 from lua_completion_ci import run_study as run_completion_study

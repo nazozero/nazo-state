@@ -1,0 +1,75 @@
+name: D public Lua cache lifecycle and exact LRU study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-cache-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d-cache-performance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  isolated-common-and-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch immutable common oracle and candidate product trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 4d6bb451020e2b528fca8f189ef9521b7769dbc0
+          git fetch --no-tags --depth=1 origin 8124bbfc6b86cfdf2805830d7426dea6e433e506
+          git fetch --no-tags --depth=1 origin c390072ffdecf14382b3b8bde7f8c5929cbe1e28
+          git fetch --no-tags --depth=1 origin f53b5e707364a9604fe66acdcb6dd2fc0e25a54f
+      - name: Check source manifest and adversarial evidence controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cache-preflight"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/cache-preflight/source-manifest.log" 2>&1
+          python3 tools/redis_compat/test_lua_cache_study.py > "$RUNNER_TEMP/cache-preflight/cache-controls.log" 2>&1
+          python3 tools/redis_compat/test_lua_evalsha_study.py > "$RUNNER_TEMP/cache-preflight/inherited-controls.log" 2>&1
+      - name: Run exact optimized public tests then all 32 AA cases before AB
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/redis_compat/lua_remote_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent 4d6bb451020e2b528fca8f189ef9521b7769dbc0 \
+            --candidate 8124bbfc6b86cfdf2805830d7426dea6e433e506 \
+            --label cache --cache-study \
+            --output "$RUNNER_TEMP/cache-performance-evidence" \
+            --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs" \
+            --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py" \
+            --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py" \
+            --modes memory,write,sync \
+            --workloads cache_get,cache_get_catalog,cache_pinned4,cache_pinned3584,cache_pinned3585,cache_mixed,cache_hot,cache_round_robin,cache_skew,cache_probe,cache_unique,cache_history \
+            --durable-workloads cache_mixed,cache_unique \
+            --blocks 6 --seconds 5 --min-samples 10000 --warmup-samples 32 --seed 15806 \
+            2>&1 | tee "$RUNNER_TEMP/cache-preflight/remote-ci.log"
+      - name: Retain all results, failures, source identities and measured executables
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-cache-full-feature-lifecycle
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/cache-preflight
+            ${{ runner.temp }}/cache-performance-evidence

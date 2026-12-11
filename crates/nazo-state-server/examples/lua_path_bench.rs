@@ -38,6 +38,8 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "lua_path_bench/cache.rs"]
+mod cache;
 #[path = "lua_path_bench/completion.rs"]
 mod completion;
 #[path = "lua_path_bench/evalsha.rs"]
@@ -73,6 +75,7 @@ struct Options {
     catalog_state: String,
     label: Option<String>,
     resp: u8,
+    cache_expected_counter: Option<u64>,
 }
 
 impl Options {
@@ -93,6 +96,7 @@ impl Options {
             catalog_state: "as-is".into(),
             label: None,
             resp: 2,
+            cache_expected_counter: None,
         };
         let mut args = std::env::args().skip(1);
         while let Some(flag) = args.next() {
@@ -132,6 +136,9 @@ impl Options {
                 "--catalog-state" => options.catalog_state = value,
                 "--label" => options.label = Some(value),
                 "--resp" => options.resp = value.parse().map_err(invalid)?,
+                "--cache-expected-counter" => {
+                    options.cache_expected_counter = Some(value.parse().map_err(invalid)?);
+                }
                 _ => return Err(invalid(format!("unknown option {flag}"))),
             }
         }
@@ -160,6 +167,7 @@ impl Options {
                 | "get"
                 | "get_with_lua"
         ) && evalsha::shape(&options.workload).is_none()
+            && !cache::recognized(&options.workload)
         {
             return Err(invalid("unknown workload"));
         }
@@ -1011,6 +1019,9 @@ fn verify_reopen(
 }
 
 fn run(options: &Options) -> io::Result<Value> {
+    if cache::recognized(&options.workload) {
+        return cache::run(options);
+    }
     if options.workload == "get_with_lua" {
         return completion::run(options);
     }

@@ -1,0 +1,80 @@
+{
+  "ast_parsed": [
+    "tools/redis_compat/lua_cache_ci.py",
+    "tools/redis_compat/lua_cache_panel.py",
+    "tools/redis_compat/lua_remote_ci.py",
+    "tools/redis_compat/lua_cache_analyze.py",
+    "tools/redis_compat/test_lua_cache_study.py"
+  ],
+  "checks": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "tools/redis_compat/test_lua_evalsha_study.py"
+      ],
+      "exit_code": 0,
+      "name": "inherited-evalsha-controls",
+      "wall_ns": 565896300
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "tools/redis_compat/test_lua_completion_study.py"
+      ],
+      "exit_code": 0,
+      "name": "inherited-completion-controls",
+      "wall_ns": 115123354
+    },
+    {
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "--check",
+        "crates/nazo-state-server/examples/lua_path_bench.rs",
+        "crates/nazo-state-server/examples/lua_path_bench/cache.rs"
+      ],
+      "exit_code": 0,
+      "name": "rustfmt-cache-parse",
+      "wall_ns": 64729900
+    }
+  ],
+  "rustfmt": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25)",
+  "schema": "pr158.lua-cache-tool-static-preflight.v1",
+  "scope": "Python synthetic evidence controls, Git source identity, AST and rustfmt parsing only; no Rust typecheck, product process, public oracle execution or performance measurement; shared G resource lock respected",
+  "source_manifest_local_scope": {
+    "all_omissions_marked_skip_worktree": true,
+    "checkout": "sparse",
+    "complete_manifest_check": "deferred to full-checkout isolated Actions; local full check correctly failed on omitted paths, no omitted entry removed",
+    "preserved_omitted_entries": 1565
+  },
+  "source_pair_verified": true,
+  "sources": {
+    ".github/workflows/d-cache-performance.yml": {
+      "bytes": 3334,
+      "sha256": "c1a3006a92ac7604e178061d5b5cb33476dc382da2abfcc5a69ab015857d9b22"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench.rs": {
+      "bytes": 43394,
+      "sha256": "7e21ee1db822494ce1251500c6b38e1d5a8e9f6fd434597ce03fa28ac788c195"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/cache.rs": {
+      "bytes": 29974,
+      "sha256": "cfdfc44e7b6d0cc787b79bc7d1a41a0d9d3c648a2cd5afddbf561a40cb003123"
+    },
+    "tools/redis_compat/lua_cache_ci.py": {
+      "bytes": 7974,
+      "sha256": "d66e18e888267a9057fe40ca4db829b2750c0ba4dacc7916ef87ce992f06c921"
+    },
+    "tools/redis_compat/lua_cache_panel.py": {
+      "bytes": 15378,
+      "sha256": "9b1e28fc7c05d558ac206c5d8cf99fe8fb27b9beb69f6547dd94f499b06d3aef"
+    },
+    "tools/redis_compat/lua_remote_ci.py": {
+      "bytes": 65112,
+      "sha256": "8c50081179d30136d315c6371a255ce5ca10717e410712a731fd64852ca742de"
+    }
+  }
+}

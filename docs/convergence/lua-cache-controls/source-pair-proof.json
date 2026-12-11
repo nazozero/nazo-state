@@ -1,0 +1,73 @@
+{
+  "changed_paths": [
+    "crates/nazo-state-server/src/script.rs",
+    "crates/nazo-state-server/src/script/cache.rs",
+    "docs/convergence/lua-cache-lru-design.md",
+    "docs/convergence/source-manifest.json"
+  ],
+  "product_sources": {
+    "candidate": {
+      "difference_paths": [
+        "crates/nazo-state-server/tests/lua_runtime.rs",
+        "crates/nazo-state-server/tests/protocol/mod.rs",
+        "crates/nazo-state-server/tests/protocol/script_cache_contract.rs",
+        "crates/nazo-state-server/tests/support/cache_contract.rs",
+        "crates/nazo-state-server/tests/support/cache_embedded.rs",
+        "crates/nazo-state-server/tests/support/directory.rs",
+        "crates/nazo-state-server/tests/tcp.rs",
+        "docs/convergence/lua-script-cache-contract.md",
+        "docs/convergence/source-manifest.json"
+      ],
+      "only_common_tests_and_documentation_added": true,
+      "original": "f53b5e707364a9604fe66acdcb6dd2fc0e25a54f",
+      "tested": "8124bbfc6b86cfdf2805830d7426dea6e433e506"
+    },
+    "parent": {
+      "difference_paths": [
+        "crates/nazo-state-server/tests/lua_runtime.rs",
+        "crates/nazo-state-server/tests/protocol/mod.rs",
+        "crates/nazo-state-server/tests/protocol/script_cache_contract.rs",
+        "crates/nazo-state-server/tests/support/cache_contract.rs",
+        "crates/nazo-state-server/tests/support/cache_embedded.rs",
+        "crates/nazo-state-server/tests/support/directory.rs",
+        "crates/nazo-state-server/tests/tcp.rs",
+        "docs/convergence/lua-script-cache-contract.md",
+        "docs/convergence/source-manifest.json"
+      ],
+      "only_common_tests_and_documentation_added": true,
+      "original": "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+      "tested": "4d6bb451020e2b528fca8f189ef9521b7769dbc0"
+    }
+  },
+  "shared_oracles": {
+    "crates/nazo-state-server/tests/lua_runtime.rs": {
+      "bytes": 16880,
+      "sha256": "6d364320fb97a2619726c0c5d6002ac1f2a0f59023ce94993098231063412173"
+    },
+    "crates/nazo-state-server/tests/protocol/mod.rs": {
+      "bytes": 81218,
+      "sha256": "f054d6994cd6c7a198a40b71b335bca1d4bf602ab9ee5453c706db1043bd5d37"
+    },
+    "crates/nazo-state-server/tests/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "crates/nazo-state-server/tests/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "crates/nazo-state-server/tests/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "crates/nazo-state-server/tests/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    },
+    "crates/nazo-state-server/tests/tcp.rs": {
+      "bytes": 22342,
+      "sha256": "a31f50e3f290e6981f80deddeac1b7c2405a4523b30a2604a44acd448fbde44c"
+    }
+  },
+  "verified": true
+}

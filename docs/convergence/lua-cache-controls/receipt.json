@@ -1,0 +1,32 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "tools/redis_compat/test_lua_cache_study.py"
+  ],
+  "elapsed_ns": 151154169,
+  "recorded_utc": "2026-12-11T15:57:28.315057+00:00",
+  "returncode": 0,
+  "schema": "pr158.lua-cache-synthetic-controls.v1",
+  "scope": "synthetic Python evidence controls only; no Rust compilation, database process or performance measurements; includes rejection of whole-file raw histogram reads",
+  "sources": {
+    "docs/convergence/lua-cache-performance-protocol.md": {
+      "bytes": 6250,
+      "sha256": "a940370616b18c9cb540f0e39c8fa003ec9f2ee56e5a0c9b84ab9176a8dae9ac"
+    },
+    "tools/redis_compat/cache_protocol.json": {
+      "bytes": 8987,
+      "sha256": "b233b4a923d263b7ea4cd76dfae865511a322bb02fb7e9cf2129d95b3ae97641"
+    },
+    "tools/redis_compat/lua_cache_analyze.py": {
+      "bytes": 32745,
+      "sha256": "18d3db578948e993a1368471a332317e91cc1bae6a7fe63944a3c92c812ee0bd"
+    },
+    "tools/redis_compat/test_lua_cache_study.py": {
+      "bytes": 19525,
+      "sha256": "416f772ee74c637a62d73911238acdfaa9c2c3b607f051236f0cac8c091f1ec9"
+    }
+  },
+  "stderr_sha256": "b3b27a2ad26f7bd34d99da2793eacaecb263abcb0f09653b9977b1479e33e730",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests": 38
+}
