@@ -686,8 +686,8 @@
       "sha256": "e15edb66138e7e9d3451dd08d020cbcf12b8e20e65bbb569e9a5b3bdaacc9e7d"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 54093,
-      "sha256": "5ab5e9f1183ef59a349f1761da05a126dae3694966c84f8655e5e9df6b8c5fe5"
+      "bytes": 54127,
+      "sha256": "6f97ed5b697178529b4736ccf92e4a1f68ac6c87f828155b8783fe504baef5ef"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
       "bytes": 31146,
@@ -706,8 +706,8 @@
       "sha256": "2059940e44a9907d1c8c68f89f1ae596c94999ec3dc34b65fc04858ad9107cb6"
     },
     "crates/nazo-state-server/src/cluster/election_tests.rs": {
-      "bytes": 15977,
-      "sha256": "3737a61c53bad2b2e3ceced64d3b6b75d2b177516d1dbc7292c1ec9bb1662c0d"
+      "bytes": 16266,
+      "sha256": "80f842319eac7abbfb612edd8e39879d5e6645a681e4e658641424f0438cd6bf"
     },
     "crates/nazo-state-server/src/cluster/failover.rs": {
       "bytes": 7637,
@@ -728,6 +728,10 @@
     "crates/nazo-state-server/src/cluster/pending_tests.rs": {
       "bytes": 49497,
       "sha256": "0419ddeec14b879d3d67c1b0d4bb4f24f6bf5546da953d397a0c4270cbdc072c"
+    },
+    "crates/nazo-state-server/src/cluster/promotion_tests.rs": {
+      "bytes": 28655,
+      "sha256": "2e710ec6d06b60c6345813fa609ffa64b7a09dea375fe00192aac6de3c774bf4"
     },
     "crates/nazo-state-server/src/cluster/slot_tests.rs": {
       "bytes": 4982,
@@ -1178,8 +1182,8 @@
       "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 31676,
-      "sha256": "91fb81a8275f682db010243abc6e5bd5bb4d3649e914e1c5f8dbebbee8574127"
+      "bytes": 32091,
+      "sha256": "f16456f38ef22a962f5e0f1e6f3076105c8895be83c132d4621d7c11a92c9d18"
     },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
       "bytes": 17133,
@@ -1988,6 +1992,10 @@
     "docs/convergence/pr158-session-a-20261211/ci-5e8c3203.json": {
       "bytes": 3276,
       "sha256": "9da3bc1d13978f78591b8073f086a93120f4fd56b24188aed00e130a378d13ac"
+    },
+    "docs/convergence/pr158-session-a-20261211/ci-7b434a55.json": {
+      "bytes": 5545,
+      "sha256": "b62a02f8822c2242bd961e2bc4e14445444f7d2d6e489791a8bffb7286e0c9b4"
     },
     "docs/convergence/pr158-session-a-20261211/ci-e2bdf516.json": {
       "bytes": 2762,
