@@ -7142,20 +7142,72 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-a/owner-followup-20261211/README.md": {
-      "bytes": 10671,
-      "sha256": "80d1ed700923f3dd3a991029d0fde46ac6d53a298ca9d1c3708cf977a342c5a0"
+      "bytes": 11588,
+      "sha256": "b371665b8e4d59e2d9970697b3aa89d1b009bf2f9a7cba37352b24a54f563423"
     },
     "research/pr158-session-a/owner-followup-20261211/followup.py": {
-      "bytes": 23570,
-      "sha256": "d44aa178b62b2f679d584d23be36306d0ccc3cb5ccc36076dab5df580d0fe3a8"
+      "bytes": 24782,
+      "sha256": "24da571ecedc22f24fc35f95cd5ae76963586125681d498864f0e7e8e4bf5af5"
     },
     "research/pr158-session-a/owner-followup-20261211/infrastructure-validation.json": {
       "bytes": 2099,
       "sha256": "c0c35ec10129e3ca7346252f6fbba7b44ee33c01f6d4c79f2699ce465fdd7d31"
     },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/design-receipt.json.gz": {
+      "bytes": 2329,
+      "sha256": "c451f78ef6f759b1da2d9e921ae6083fc42fd1394d663b3bedf3f0b306b6b770"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/failfast-aa-control.json.gz": {
+      "bytes": 638,
+      "sha256": "95c4cd30d6e3db1cd64085fac6310fa1894b82d8f4fca930c6de333f84e2f52c"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/failfast-ab-control.json.gz": {
+      "bytes": 643,
+      "sha256": "bf569acfa6a77f0bd1360c4fe37445a2c707303b5ad7a5ca8b932bf11525f9a2"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/failfast-controls-receipt.json.gz": {
+      "bytes": 509,
+      "sha256": "dda57099ffe7e008615360a60e59eaacbc10b4a80ea2e92717f3329e0e8058aa"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/receipt.json": {
+      "bytes": 1326,
+      "sha256": "8316ffcceb59f3c52d26dbcb8e62a2402419dc50120c1e9e93b24956fc65f0cc"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/review-controls-receipt.json.gz": {
+      "bytes": 390,
+      "sha256": "01a8d90a65a7e037a838dbdd1253123bae8cacbab3a73bb589767237c3824ab4"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/review-controls.stderr.log.gz": {
+      "bytes": 535,
+      "sha256": "fd24bcaaf41f2258892ec9a38d20c270d7515f80ac217ea599de2666b6bf10d9"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/review_controls.py.gz": {
+      "bytes": 1679,
+      "sha256": "7d4efbd5b4a36c6ca8648ec51620bad247bfd58092e699e95acdafeea847d6a8"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/sticky-control.json.gz": {
+      "bytes": 488,
+      "sha256": "103877a8cbaad0d94dd9d3b241d31c4e18f3117e15c4e2c1ec04da1d28f508a3"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/sticky-controls-receipt.json.gz": {
+      "bytes": 548,
+      "sha256": "d58a0f744010e9ae95a5eddb5832f8b1eda3552835f2cb0f8ca09da9a9c7f2a6"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/termination-control.json.gz": {
+      "bytes": 917,
+      "sha256": "76cda27ceb6107bf8b50df4802a038b4faad3854c5127b30ad1f65287c5c7bbc"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/updated-tests.stderr": {
+      "bytes": 1692,
+      "sha256": "40233e50b3505debb0670f6917459d66856cee41de32b180646850c3aa6aaee5"
+    },
+    "research/pr158-session-a/owner-followup-20261211/prepublication-review/updated-tests.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
     "research/pr158-session-a/owner-followup-20261211/test_followup.py": {
-      "bytes": 11252,
-      "sha256": "7aa7b5b70d9dbecd3398c5f9aff8eecd5967a6af1ccd1ff6fce6f374644a9c20"
+      "bytes": 14936,
+      "sha256": "dbe099409241628a20d21c7785c5e002638a395bd47864c26a32e9be376aff14"
     },
     "research/pr158-session-a/owner-study-20261211/README.md": {
       "bytes": 12411,
@@ -7184,6 +7236,42 @@
     "research/pr158-session-a/owner-study-20261211/test_study.py": {
       "bytes": 12894,
       "sha256": "bc2ff5429aaa1e252a2f7261f091bd3f1b3f3cb4ba0a661e937858f1180619ec"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/REVIEW.md": {
+      "bytes": 5480,
+      "sha256": "1f6c3889ed5726ac5325bea5858b80831a40efbd27a19842ec54a47a4e22be3f"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/TRANSPORT.md": {
+      "bytes": 3535,
+      "sha256": "66b87d38970ab05d360ec7844c9e0e104352a89f56a26ae03f523d440d46ca45"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/audit.json.gz": {
+      "bytes": 7750,
+      "sha256": "26312c814b756c831ef0b3dc4cfcdee4a7255c36af25d6f20cde0cedce22a2a4"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/audit.py": {
+      "bytes": 10858,
+      "sha256": "1c58cd6cbdb0c017b52d10b6e5dae9f3f42fc8dd9932421966d39ae16ff79355"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/original-run.zip.part01": {
+      "bytes": 8388608,
+      "sha256": "c8db00c88a5ccb3d7a3a0004bf6236717a95a9a770ca977c1c26c03a47bea24a"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/original-run.zip.part02": {
+      "bytes": 5673256,
+      "sha256": "66adcc600d90839aec7ca8f13d11eeaaf9b94821a7b2b42f6bdc5cb4064e6995"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/raw-review.json.gz": {
+      "bytes": 337,
+      "sha256": "d3920df1c1e0cf387bd891cb48f7c1c2a15a8065c177847e47c127ff15e3fdc3"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/receipt.json": {
+      "bytes": 2798,
+      "sha256": "ae72ea983f30828c5c3678d7f350bebc0cf04b4392c7491399926d8881381eba"
+    },
+    "research/pr158-session-a/owner-study-aa-20261211/transport-receipt.json": {
+      "bytes": 1521,
+      "sha256": "863fd491604f9b7203446d600016b6b5ba1341909b26913b933ff54db8cec79b"
     },
     "research/pr158-session-a/recovered-handoffs-20261211/README.addition.md": {
       "bytes": 1375,

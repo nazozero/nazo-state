@@ -1,0 +1,38 @@
+{
+  "original_archive": {
+    "artifact_id": 16518895229,
+    "bytes": 14061864,
+    "members": 1492,
+    "path_after_reassembly": "original-run.zip",
+    "sha256": "3b9050a096421501f65cc29e448d0f0e95f8e3d5c309b8693d822118edfd8088"
+  },
+  "original_local_history": {
+    "evidence_commit": "572a0924be0ae98eb5b13f064f3fde0be3e221c1",
+    "preregistered_parent": "63f14da6f94813c6df166c7eaff2d853e179c389",
+    "retained_local_ref": "work/pr158-a-owner-followup-20261211",
+    "reviewed_final_commit": "51e771affc5237677b524d26bb744c51faca6819",
+    "reviewed_final_tree": "cb8ac46b49054f8fcec1578cb0c93df04607e2b5"
+  },
+  "original_receipt_preserved_byte_for_byte": true,
+  "parts_in_order": [
+    {
+      "bytes": 8388608,
+      "path": "original-run.zip.part01",
+      "sha256": "c8db00c88a5ccb3d7a3a0004bf6236717a95a9a770ca977c1c26c03a47bea24a"
+    },
+    {
+      "bytes": 5673256,
+      "path": "original-run.zip.part02",
+      "sha256": "66adcc600d90839aec7ca8f13d11eeaaf9b94821a7b2b42f6bdc5cb4064e6995"
+    }
+  ],
+  "performance_rerun": false,
+  "product_processes_started": 0,
+  "purpose": "Lossless transport only. No source, workload, profile, threshold, schedule, test or evidence value changes.",
+  "reassembly_verified": true,
+  "schema": "session-a-owner-aa-transport-v1",
+  "transport_limit": {
+    "explanation": "The original 14,061,864 byte blob needs 18,749,152 base64 bytes before JSON overhead, exceeding the MCP 16 MiB request limit. Each part is at most 8 MiB.",
+    "request_bytes": 16777216
+  }
+}

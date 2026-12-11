@@ -93,6 +93,25 @@ def options(cell, topology, storage, timeout):
 
 
 class Followup(base.Study):
+    def __init__(self, args):
+        super().__init__(args)
+        self.termination_reason = None
+
+    def terminate(self, reason):
+        # The frozen harness completes compact evidence after interruption.
+        # Its failed-cell archival deliberately preserves the original local
+        # exception. Keep global termination outside that exception chain so
+        # a partial archive cannot turn cancellation into a skipped cell.
+        if self.termination_reason is None:
+            self.termination_reason = reason
+            self.state['termination_requested'] = dict(reason=reason, utc=base.utc())
+        raise base.BudgetExpired(self.termination_reason)
+
+    def remaining(self):
+        if self.termination_reason is not None:
+            raise base.BudgetExpired(self.termination_reason)
+        return super().remaining()
+
     def preflight(self):
         if base.SOURCES != OWNER:
             raise RuntimeError('the original source identities changed')
@@ -126,7 +145,7 @@ class Followup(base.Study):
                 'other_cells': 'Unchanged; TCP4 Write 64 KiB retains 4 GiB, all other budgets retain 1 GiB.'}
                 if self.args.mode != 'clock' else {'all_cells': 'Original clock budgets unchanged at 1 GiB.'}),
             gate_policy='Each cell uses only its own same-binary baseline AA; a rejected/incomplete cell has no corresponding A/B. Other eligible cells continue. No retry, outlier removal, duration reduction, drift subtraction or tolerance change.',
-            failure_policy='A non-budget cell execution exception is retained and suppresses its remaining scheduled observations; other cells continue. Global budget/termination stops the job and retains partial evidence.',
+            failure_policy='Every cell execution exception stops the job after retaining that attempt and all partial reports; an interrupted cleanup cannot contaminate later measurements. Only completed AA decisions are cell-local. Global budget/termination is sticky across archival and retains partial evidence.',
             causal_policy='Parent-to-neutral and neutral-to-view remain separate contrasts. The latter has its own neutral-versus-neutral AA. Ratios are not multiplied into a direct parent-to-view result. Clock has a separate job and independent parent AA; no cross-runner absolute comparisons.',
             deferred_direct=dict(mode='direct', workflow_enabled=False,
                 note='A separate explicit direct mode is implemented but absent from the workflow matrix and owner schedule.'),
@@ -234,12 +253,14 @@ class Followup(base.Study):
                     except base.BudgetExpired:
                         raise
                     except Exception as error:
+                        self.remaining()
                         failure = dict(**item, error=repr(error), traceback=traceback.format_exc(),
-                            policy='Retain this attempt; no retry and no remaining observations for this cell/phase.')
+                            policy='Retain this attempt and stop the job; no later measurement may follow uncertain cleanup.')
                         failures[cell_id] = failure
                         self.state['cell_failures'].append(failure)
                         base.write_json(directory/cell_id/'execution-failure.json', failure)
-                        continue
+                        raise
+                    self.remaining()
                     row.update(cell_id=cell_id, phase=phase, source=item['source'])
                     self.rows[phase].append(row)
                     print(json.dumps(row), file=log, flush=True)
@@ -333,6 +354,8 @@ class Followup(base.Study):
             'Read plan.json, build manifests, calibration-decisions.json, every phase summary and every '
             'cell execution.json. Each A/B cell requires its own same-source AA; rejected cells remain '
             'explicitly not-run while other eligible cells continue. Neutral-to-view uses neutral AA. '
+            'Any execution exception stops the job after partial evidence is retained; global termination '
+            'remains sticky even if the original archiver preserves a prior local exception. '
             'No outlier removal, retries, threshold changes, drift subtraction, cross-cell substitution, '
             'cross-runner absolute comparison, cross-contrast ratio multiplication or global acceptance '
             'follows. All reported comparisons are descriptive, with whole-batch closed-loop latency.\n')
@@ -357,7 +380,7 @@ def main():
         parser.error('keep output/work outside the repository')
     study = Followup(args)
     def expired(signum, frame):
-        raise base.BudgetExpired('global deadline or termination; retain partial evidence')
+        study.terminate('global deadline or termination; retain partial evidence')
     signal.signal(signal.SIGALRM, expired)
     signal.signal(signal.SIGTERM, expired)
     signal.setitimer(signal.ITIMER_REAL, args.budget_seconds)

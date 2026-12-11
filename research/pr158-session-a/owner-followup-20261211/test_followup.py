@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 
 spec = importlib.util.spec_from_file_location('session_a_followup', Path(__file__).with_name('followup.py'))
@@ -158,7 +159,7 @@ class CellLocalControl(unittest.TestCase):
                                      for c in harness.calls))
             self.assertEqual(len([c for c in harness.calls if c['phase'] == 'neutral-view']), 96)
 
-    def test_exception_is_retained_not_retried_and_other_cells_continue(self):
+    def test_execution_exception_is_retained_and_stops_later_measurements(self):
         def mutate(row, call):
             if call['phase'] == 'aa-parent' and call['cell'] == 'c03-commands-sync-v32':
                 raise RuntimeError('synthetic cell failure before a completed observation')
@@ -166,13 +167,18 @@ class CellLocalControl(unittest.TestCase):
             obj = instance(Path(directory))
             harness = Harness(mutate)
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertFalse(obj.measurements(harness))
+                with self.assertRaisesRegex(RuntimeError, 'synthetic cell failure'):
+                    obj.measurements(harness)
             relevant = [c for c in harness.calls if c['phase'] == 'aa-parent'
                         and c['cell'] == 'c03-commands-sync-v32']
             self.assertEqual(len(relevant), 1)
             self.assertFalse(any(c['phase'] == 'parent-neutral' and c['cell'] == 'c03-commands-sync-v32'
                                  for c in harness.calls))
-            self.assertEqual(sum(c['phase'] == 'parent-neutral' for c in harness.calls), 88)
+            scheduled = [row for row in obj.schedule if row['phase'] == 'aa-parent']
+            first_failure = next(index for index, row in enumerate(scheduled)
+                                 if row['cell_id'] == 'c03-commands-sync-v32')
+            self.assertEqual(len(harness.calls), first_failure+1)
+            self.assertNotIn('parent-neutral', obj.reports)
             receipt = obj.output/'measurements/aa-parent/c03-commands-sync-v32/execution-failure.json'
             failure = json.loads(receipt.read_text())
             self.assertIn('synthetic cell failure', failure['traceback'])
@@ -190,6 +196,61 @@ class CellLocalControl(unittest.TestCase):
             self.assertEqual(len(harness.calls), 1)
             self.assertEqual(obj.state['cell_failures'], [])
             self.assertNotIn('parent-neutral', obj.reports)
+
+    def test_global_termination_survives_original_failed_cell_archival(self):
+        raw_spec = importlib.util.spec_from_file_location(
+            'followup_original_archiver', study.base.HARNESS/'run.py')
+        raw = importlib.util.module_from_spec(raw_spec)
+        raw_spec.loader.exec_module(raw)
+        for failed in (False, True):
+            with self.subTest(failed=failed), tempfile.TemporaryDirectory() as directory:
+                obj = instance(Path(directory))
+                cell_id = next(row['cell_id'] for row in obj.schedule
+                               if row['phase'] == 'aa-parent')
+                real_digest = raw.digest
+
+                def terminate_payload(path):
+                    if Path(path).name == 'state.wal':
+                        obj.terminate('synthetic early termination during archive')
+                    return real_digest(path)
+
+                def archive_one(row, call):
+                    destination = obj.output/'measurements/aa-parent'/cell_id
+                    args = SimpleNamespace(storage=obj.storage, retain_raw=True)
+                    with mock.patch.object(raw, 'digest', side_effect=terminate_payload):
+                        with raw.cell_directory(args, destination, 'termination-control') as path:
+                            (path/'state.wal').write_bytes(b'tiny synthetic fixture')
+                            (path/'driver.log').write_text('No product process started.\n')
+                            if failed:
+                                raise RuntimeError('synthetic ordinary cell failure')
+
+                harness = Harness(archive_one)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaises(study.base.BudgetExpired):
+                        obj.measurements(harness)
+                self.assertEqual(len(harness.calls), 1)
+                self.assertEqual(obj.rows['aa-parent'], [])
+                self.assertEqual(obj.state['cell_failures'], [])
+                self.assertNotIn('parent-neutral', obj.reports)
+                archived = obj.output/'measurements/aa-parent'/cell_id/'raw/termination-control'
+                inventory = json.loads((archived/'files.json').read_text())
+                self.assertIn('BudgetExpired', inventory['archive_interrupted'])
+                self.assertEqual((archived/'driver.log').read_text(), 'No product process started.\n')
+                self.assertIn('state.wal', inventory['files'])
+                self.assertIsNone(inventory['files']['state.wal']['sha256'])
+                with self.assertRaises(study.base.BudgetExpired):
+                    obj.remaining()
+
+    def test_first_termination_reason_remains_recorded_after_another_exception(self):
+        with tempfile.TemporaryDirectory() as directory:
+            obj = instance(Path(directory))
+            with self.assertRaises(study.base.BudgetExpired):
+                obj.terminate('first termination')
+            receipt = obj.state['termination_requested'].copy()
+            with self.assertRaisesRegex(study.base.BudgetExpired, 'first termination'):
+                obj.terminate('later cancellation')
+            self.assertEqual(obj.state['termination_requested'], receipt)
+            self.assertEqual(obj.termination_reason, 'first termination')
 
     def test_clock_has_no_owner_gate_or_owner_build_requirement(self):
         with tempfile.TemporaryDirectory() as directory:

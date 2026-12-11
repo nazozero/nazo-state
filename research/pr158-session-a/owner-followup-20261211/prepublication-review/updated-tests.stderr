@@ -1,0 +1,15 @@
+test_clock_has_no_owner_gate_or_owner_build_requirement (test_followup.CellLocalControl.test_clock_has_no_owner_gate_or_owner_build_requirement) ... ok
+test_duration_and_client_floor_failure_block_only_their_own_cell (test_followup.CellLocalControl.test_duration_and_client_floor_failure_block_only_their_own_cell) ... ok
+test_execution_exception_is_retained_and_stops_later_measurements (test_followup.CellLocalControl.test_execution_exception_is_retained_and_stops_later_measurements) ... ok
+test_first_termination_reason_remains_recorded_after_another_exception (test_followup.CellLocalControl.test_first_termination_reason_remains_recorded_after_another_exception) ... ok
+test_global_budget_is_not_reclassified_as_a_local_exclusion (test_followup.CellLocalControl.test_global_budget_is_not_reclassified_as_a_local_exclusion) ... ok
+test_global_termination_survives_original_failed_cell_archival (test_followup.CellLocalControl.test_global_termination_survives_original_failed_cell_archival) ... ok
+test_rejected_cell_has_no_ab_and_neutral_calibrates_itself (test_followup.CellLocalControl.test_rejected_cell_has_no_ab_and_neutral_calibrates_itself) ... ok
+test_direct_contrast_is_separate_and_not_workflow_enabled (test_followup.PreregisteredDesign.test_direct_contrast_is_separate_and_not_workflow_enabled) ... ok
+test_durations_caps_and_frozen_original_inputs (test_followup.PreregisteredDesign.test_durations_caps_and_frozen_original_inputs) ... ok
+test_each_phase_has_four_unique_balanced_pairs (test_followup.PreregisteredDesign.test_each_phase_has_four_unique_balanced_pairs) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.085s
+
+OK

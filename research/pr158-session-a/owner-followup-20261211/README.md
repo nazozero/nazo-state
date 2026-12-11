@@ -146,10 +146,22 @@ zero-observation exclusions. No other cell's favorable observation can fill a
 missing or failed cell.
 
 A cell execution exception is retained with its traceback; its remaining
-scheduled observations are explicitly incomplete and are not retried. The same
-phase's other cells continue. A global deadline or termination remains a global
-incomplete job, not a cell-local exclusion. Cleanup and retention use the original
-already-checked harness. Missing or unsuccessful measurements are not filled in.
+scheduled observations are explicitly incomplete and are not retried. Any such
+exception stops the entire job: a failed cleanup cannot leave an earlier process
+running while later observations are collected. Only completed calibration
+decisions are cell-local. A global deadline or termination is recorded before
+raising its exception, remains sticky across archival, and ends a globally
+incomplete job. The original cleanup/retention implementation and its bytes stay
+frozen. Missing or unsuccessful measurements are not filled in.
+
+This policy was tightened during independent review **before the first follow-up
+product run**. A Python-only control found that the original failed-cell archiver
+can preserve an earlier local exception while retaining a later cancellation in
+its archive receipt. Without the sticky state, the new per-cell continuation
+would have started more observations. The review also identified an uncertain
+cleanup path; stopping on every execution exception avoids relying on an absent
+cleanup-error file as evidence that no process survived. Neither correction
+changes product sources, workloads, durations, thresholds or pairing.
 
 A/B summaries retain all four paired ratios and the original review alerts:
 throughput loss over 5%, CPU growth over 7.5%, P99 growth over 15%, or median
@@ -188,6 +200,7 @@ These synthetic controls exercise the actual phase/gating implementation with
 temporary files and a mocked harness. They check exact source identities,
 budgets/durations, four balanced pairs, failed-cell exclusion without cross-cell
 substitution, the neutral AA source, retained non-retried exceptions, global
-deadline propagation, independent clock execution and the deferred direct mode.
+deadline propagation through the actual successful and failed-cell archiver,
+sticky first cancellation, independent clock execution and the deferred direct mode.
 They do not compile Nazo, run a service, acquire the heavy lock or collect product
 performance evidence.

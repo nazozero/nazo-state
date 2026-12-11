@@ -1,0 +1,86 @@
+{
+  "archived_utc": "2026-12-11T12:10:41.565597+00:00",
+  "artifact_id": 16518895229,
+  "infrastructure_sha": "3224ce98bc213eb5fdb6e18392f9472b79a21f97",
+  "job_id": 149937687121,
+  "nazo_built": false,
+  "nazo_service_started": false,
+  "original_status": {
+    "elapsed_seconds": 984.8428708380001,
+    "finished_utc": "2026-12-11T11:39:05Z",
+    "observed_rows": {
+      "aa": 96
+    },
+    "performance_accepted": false,
+    "stage": "measure-aa",
+    "started_utc": "2026-12-11T11:22:41Z",
+    "status": "inconclusive-aa"
+  },
+  "original_zip": {
+    "bytes": 14061864,
+    "expanded_bytes": 17896250,
+    "members": 1492,
+    "path": "original-run.zip",
+    "sha256": "3b9050a096421501f65cc29e448d0f0e95f8e3d5c309b8693d822118edfd8088"
+  },
+  "performance_rerun": false,
+  "remote_published": false,
+  "retained_files": {
+    "REVIEW.md": {
+      "bytes": 5480,
+      "sha256": "1f6c3889ed5726ac5325bea5858b80831a40efbd27a19842ec54a47a4e22be3f"
+    },
+    "audit.json.gz": {
+      "bytes": 7750,
+      "sha256": "26312c814b756c831ef0b3dc4cfcdee4a7255c36af25d6f20cde0cedce22a2a4"
+    },
+    "audit.py": {
+      "bytes": 10858,
+      "sha256": "1c58cd6cbdb0c017b52d10b6e5dae9f3f42fc8dd9932421966d39ae16ff79355"
+    },
+    "original-run.zip": {
+      "bytes": 14061864,
+      "sha256": "3b9050a096421501f65cc29e448d0f0e95f8e3d5c309b8693d822118edfd8088"
+    },
+    "raw-review.json.gz": {
+      "bytes": 337,
+      "sha256": "d3920df1c1e0cf387bd891cb48f7c1c2a15a8065c177847e47c127ff15e3fdc3"
+    }
+  },
+  "run_id": 48771842284,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48771842284",
+  "schema": "session-a-owner-aa-evidence-v1",
+  "storage_scope": "One exact original ZIP, compact independent review and verification code; no extracted directory or rebuilt product artifacts.",
+  "threshold_changed": false,
+  "verification": {
+    "actual_built_sources": {
+      "neutral": "256f8cabf863a2a7dc38b1aaa0d19b3c15014f04",
+      "parent": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+      "view": "65b93f999e632c67441a6aae459b8aa79e144e9a"
+    },
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "/workspace/scratch/c6d5bfbc1488/owner-study/research/pr158-session-a/owner-study-aa-20261211/audit.py",
+      "/workspace/scratch/c6d5bfbc1488/recovery/owner-study-corrected-run/artifact"
+    ],
+    "compression_roundtrip": "exact",
+    "exit_code": 0,
+    "indexed_members_checked": 1491,
+    "issues": [],
+    "phases": {
+      "aa": 96
+    },
+    "raw_review": {
+      "compact_hashes_checked": 1064,
+      "histogram_files": 168,
+      "pooled_rows_checked": 96
+    },
+    "recovery_cases": {
+      "neutral": 48,
+      "parent": 48,
+      "view": 48
+    },
+    "stderr": "",
+    "zip_crc": "all members passed"
+  }
+}

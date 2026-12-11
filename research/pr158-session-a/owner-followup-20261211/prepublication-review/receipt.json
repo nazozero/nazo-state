@@ -1,0 +1,31 @@
+{
+  "timestamp_utc": "2026-12-11T12:20:20.499637+00:00",
+  "before": "63f14da6f94813c6df166c7eaff2d853e179c389",
+  "product_runs": 0,
+  "command": [
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "research/pr158-session-a/owner-followup-20261211",
+    "-p",
+    "test_followup.py",
+    "-v"
+  ],
+  "returncode": 0,
+  "test_count": 10,
+  "changes": [
+    "Sticky global cancellation across frozen archival",
+    "Any run_cell execution exception ends the job after partial evidence",
+    "Completed AA rejection remains per-cell"
+  ],
+  "frozen_inputs": {
+    "research/pr158-session-a/owner-study-20261211/study.py": "db6eaa12abac5bca9d34d60e845640c014024189aa773a3807fb69fa39d29800",
+    "tools/redis_compat/pr158_performance/run.py": "e0e6be25e79569d9b584ee09a609114b5d9783782f4095f4755c6f3e7d15bb4d",
+    "tools/redis_compat/pr158_performance/driver.rs": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+  },
+  "original_observation": "Early cancellation during failed-cell archive was downgraded to a local exception; 88 later synthetic observations completed",
+  "review_status": "Independent code/design review passed: 3 sticky controls and 2 fail-fast preservation controls; final committed identity check pending.",
+  "review_updated_utc": "2026-12-11T12:22:17.739617+00:00"
+}
