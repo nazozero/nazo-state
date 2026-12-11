@@ -1,0 +1,39 @@
+name: PR158 A borrowed argv contracts and actual layout
+on:
+  push:
+    branches: [research/pr158-a-borrowed-argv-20261211]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        features: [full, minimal]
+        profile: [debug, optimized]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check exact execution parsing and failure retention
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s tools/research/pr158_borrowed_argv -p test_controls.py -v
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: rustfmt
+      - name: Check Rust source formatting
+        run: cargo +1.100.0 fmt --all -- --check
+      - name: Execute both immutable arms and record actual layout
+        run: python3 tools/research/pr158_borrowed_argv/run_gate.py --features '${{ matrix.features }}' --profile '${{ matrix.profile }}' --output "$RUNNER_TEMP/borrowed-argv-output"
+      - name: Retain original compiler, process, layout and protocol evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: borrowed-argv-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.features }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/borrowed-argv-output
+          if-no-files-found: error
