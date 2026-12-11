@@ -8230,8 +8230,8 @@
       "sha256": "78a0ac0c77a033fd28132ece92820d2497e2bbff0cb0cbcef605e5c73e08372c"
     },
     "src/native/list.rs": {
-      "bytes": 7874,
-      "sha256": "877b6eb5ce7a37ab98f045207d812fa730f1bb95feb63923b6ef043aa8d52bf4"
+      "bytes": 8299,
+      "sha256": "14482ef60a4852182adfeef2f3af90f1a3d7b9bd2eb4726a210dde4863b9cd74"
     },
     "src/native/list/owned_index_tests.rs": {
       "bytes": 7304,

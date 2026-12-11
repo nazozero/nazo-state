@@ -83,12 +83,24 @@ impl<B: NativeBackend> Native<B> {
         Ok(values)
     }
     pub fn lindex(&self, key: &[u8], index: i64) -> io::Result<Option<Vec<u8>>> {
-        let mut value = None;
-        self.visit_lrange(key, index, index, |bytes| {
-            value = Some(bytes.to_vec());
-            Ok(())
-        })?;
-        Ok(value)
+        self.0.native_read(key, |raw| {
+            let mut view = ListView::open(raw)?;
+            let bounds = range(view.h.count, index, index);
+            let left = bounds.start <= view.h.count - bounds.end;
+            let skipped = if left {
+                bounds.start
+            } else {
+                view.h.count - bounds.end
+            };
+            for _ in 0..skipped {
+                view.skip(left)?;
+            }
+            if bounds.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some(view.one(left)?.into_owned()))
+            }
+        })?
     }
     pub fn lpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
         self.lpop_bounded(key, usize::MAX)
