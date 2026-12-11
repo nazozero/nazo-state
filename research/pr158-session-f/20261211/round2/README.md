@@ -15,3 +15,7 @@ The decision to promote now carries its exact election epoch. Under the state lo
 ## FAILOVER history / attempt lock order
 
 The handoff captures the current native replication cursor before acquiring the active-attempt lock. It then revalidates attempt identity under that lock before changing phase or role. This removes the active-to-history order that conflicted with actual direct/EXEC ABORT already holding history. Two scheduled parent deadlocks reach real history ownership and active unavailability before their internal safety deadline; candidate direct/EXEC both complete. Replacement-generation and fresh native cursor controls also pass. This does not prove remote PSYNC completion or arbitrary host-writer cutover semantics.
+
+## Sentinel monitor-owned peer sessions
+
+The runtime peer registry is now grouped by monitored name before endpoint address. Independent monitor identities no longer steal each other's probe timestamps, authenticated transports, rename context, or health/INFO observations at one address. Connections continue to be reused within each monitor; removal drops that monitor's owned links while other monitors remain live. Two actual production-monitor-loop tests use a loopback RESP peer, real MONITOR/SET/REMOVE commands, repeated probes, authentication/rename changes and observed EOF. Both old-role tests fail the prescribed observation assertions; both candidate tests pass. REMOVE/re-add entirely between monitor snapshots remains an unproven ABA boundary; this change does not claim to solve it.

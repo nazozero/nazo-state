@@ -11,6 +11,9 @@ use std::{
 };
 
 #[cfg(test)]
+#[path = "peer_identity_tests.rs"]
+mod peer_identity_tests;
+#[cfg(test)]
 #[path = "timeout_tests.rs"]
 mod timeout_tests;
 #[cfg(test)]
@@ -60,7 +63,7 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
     thread::Builder::new()
         .name("nazo-sentinel".into())
         .spawn(move || {
-            let mut peers = BTreeMap::<Address, Peer>::new();
+            let mut groups = BTreeMap::<String, BTreeMap<Address, Peer>>::new();
             let mut asks = BTreeMap::<String, Instant>::new();
             let mut previous = SystemTime::now();
             loop {
@@ -87,8 +90,11 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
                     }
                     s.clone()
                 };
-                let mut keep = std::collections::BTreeSet::new();
                 for (name, m) in &state.masters {
+                    // Probe timers and authenticated transports belong to one
+                    // monitored name, even when another name uses this address.
+                    let peers = groups.entry(name.clone()).or_default();
+                    let mut keep = std::collections::BTreeSet::new();
                     for node in std::iter::once(&m.node).chain(m.replicas.values()) {
                         keep.insert(node.address.clone());
                         let peer = peers
@@ -99,13 +105,15 @@ pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
                     let ask_period = state.debug["ASK-PERIOD"].min(m.down_after.max(100));
                     if asks.get(name).is_none_or(|at| elapsed(*at) >= ask_period) {
                         asks.insert(name.clone(), Instant::now());
-                        check_quorum(&this, name, &mut peers, &mut keep);
+                        check_quorum(&this, name, peers, &mut keep);
                     } else {
                         keep.extend(m.sentinels.values().map(|n| n.address.clone()));
                     }
-                    advance(&this, name, &mut peers);
+                    advance(&this, name, peers);
+                    peers.retain(|address, _| keep.contains(address));
                 }
-                peers.retain(|a, _| keep.contains(a));
+                // Dropping a removed monitor closes every transport it owned.
+                groups.retain(|name, _| state.masters.contains_key(name));
                 asks.retain(|name, _| state.masters.contains_key(name));
                 this.scripts.tick(
                     state.debug["SCRIPT-MAX-RUNTIME"],
