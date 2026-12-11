@@ -1,0 +1,68 @@
+name: Session B list ownership paired study
+
+on:
+  push:
+    branches: [research/pr158-session-b-read-benchmark-20261211]
+    paths:
+      - 'tools/research/pr158_session_b/ci_study.py'
+      - 'tools/research/pr158_session_b/build.py'
+      - 'tools/research/pr158_session_b/run_native.py'
+      - 'tools/research/pr158_session_b/native_probe.rs'
+      - 'tools/research/pr158_session_b/run_tcp.py'
+      - 'tools/research/pr158_session_b/tcp_probe.py'
+      - 'tools/research/pr158_session_b/wire_probe.rs'
+      - 'tools/research/pr158_session_b/wire_measure.py'
+      - 'tools/research/pr158_session_b/session-b-list-study.yml'
+      - '.github/workflows/session-b-list-study.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-b-list-study
+  cancel-in-progress: false
+
+jobs:
+  paired-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build immutable sources and run serial paired panels
+        run: >-
+          python3 tools/research/pr158_session_b/ci_study.py
+          --repo "$GITHUB_WORKSPACE"
+          --output "$RUNNER_TEMP/pr158-session-b-read-study"
+          --cargo "$(rustup which --toolchain 1.100.0 cargo)"
+          --rustc "$(rustup which --toolchain 1.100.0 rustc)"
+      - name: Preserve complete text evidence on success and failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-b-read-study-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pr158-session-b-read-study/**/*.json
+            ${{ runner.temp }}/pr158-session-b-read-study/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-b-read-study/**/*.log
+            ${{ runner.temp }}/pr158-session-b-read-study/**/*.txt
+            ${{ runner.temp }}/pr158-session-b-read-study/**/*.stdout
+            ${{ runner.temp }}/pr158-session-b-read-study/**/*.stderr
+            ${{ runner.temp }}/pr158-session-b-read-study/commands/**/stdout
+            ${{ runner.temp }}/pr158-session-b-read-study/commands/**/stderr
+            ${{ runner.temp }}/pr158-session-b-read-study/harness/**
+            !${{ runner.temp }}/pr158-session-b-read-study/worktrees/**
+            !${{ runner.temp }}/pr158-session-b-read-study/private-target/**
+            !${{ runner.temp }}/pr158-session-b-read-study/**/deps/**

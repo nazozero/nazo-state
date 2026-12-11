@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serial Session B study; --plan-only imports case catalogs but starts no process.
+"""Serial Session B list ownership study; --plan-only starts no process.
 
 One owned source path, three exact refs, unchanged frozen B harness, private
 target and copied release artifacts. Every panel runs its parent's same-ELF
@@ -7,6 +7,8 @@ AA immediately before AB. AA bounds only qualify interpretation; they never
 stop AB, subtract drift, remove cells or automatically adopt a change.
 Remote runner CLOCK_REALTIME supplies UTC observations; no local clock-tool
 observation is invented. Durations and the 52-minute study budget are monotonic.
+The owned stage changes Native::lindex only. Every owned-stage TCP LINDEX
+case uses the unchanged visitor and is a control, not an ownership-gain claim.
 """
 import argparse
 from datetime import datetime, timezone
@@ -27,16 +29,16 @@ import traceback
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 REFS = {
-    "baseline": {"commit": "3207c15d75d926846fde6d3e368d4de81a4dca3d", "tree": "c91a238e945668baa3a291efc6ee47609bcacc4b"},
-    "pop": {"commit": "9282c53e288455277cdcaee80ec9246690f9c3bf", "tree": "314b4dba5aea00605f5f5cb8b1f57aa0572b0999"},
-    "skip": {"commit": "ab91cbfbacecb87ceab32cf4c63e83002dab3a88", "tree": "8e5f00e44b3cb30480d318313fb14091c094c679",
-             "sole_parent": "351b6283083fe064147a14ac49278472e9ecb167"},
+    "baseline": {"commit": "ab91cbfbacecb87ceab32cf4c63e83002dab3a88", "tree": "8e5f00e44b3cb30480d318313fb14091c094c679"},
+    "read": {"commit": "d11f69d67cd58b57f84c9b48436798dd5819edcd", "tree": "2d694574fe584e9390115d3e4d1b3899d1cf0494"},
+    "owned": {"commit": "67e1bdf69e9a1fad63817f24af2746038a004d20", "tree": "5647a01f68150fb76bb2bfd9e8e4a7963f494222"},
 }
 STAGES = [
-    {"id": "pop", "parent": "baseline", "candidate": "pop", "native_suites": ["pop", "control"],
-     "tcp_suite": "pop", "allocation_workloads": ["zpop-min", "zpop-max", "zpop-zero"]},
-    {"id": "skip", "parent": "pop", "candidate": "skip", "native_suites": ["list-current", "control"],
-     "tcp_suite": "list", "allocation_workloads": ["range", "range-skip-left"]},
+    {"id": "read", "parent": "baseline", "candidate": "read", "native_suites": ["list", "control"],
+     "tcp_suite": "lindex", "allocation_workloads": ["lindex-front", "lindex-back", "lindex-middle", "lindex-wrapped", "lindex-skip-right"]},
+    {"id": "owned", "parent": "read", "candidate": "owned", "native_suites": ["list-owned", "control"],
+     "tcp_suite": "lindex", "allocation_workloads": ["lindex-front", "lindex-back", "lindex-middle", "lindex-wrapped"],
+     "tcp_role": "all cases are unchanged TCP visitor controls; ownership gains apply only to Native::lindex"},
 ]
 HARNESS = ("ci_study.py", "build.py", "run_native.py", "native_probe.rs", "run_tcp.py", "tcp_probe.py", "wire_probe.rs", "wire_measure.py")
 PROFILE = {"opt_level": 3, "lto": "off", "debug": 0, "codegen_units": 128, "jobs": 2, "rust": "1.100.0"}

@@ -4,7 +4,7 @@ Session B owns the independently measured native list / sorted-set algorithm
 changes. Session A owns shared architecture and integration into PR #158.
 The integration PR and main are not modified by this branch.
 
-Frozen input:
+Original source foundation (retained unchanged):
 
 - main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`
 - PR head: `3207c15d75d926846fde6d3e368d4de81a4dca3d`
@@ -16,6 +16,74 @@ Frozen input:
 The previous LINDEX executable and full logs did not survive the executor reset.
 The recovered patch is an input to new validation, not inherited performance
 acceptance. Its original candidate identity was `9ef5dbc3b5de15a2e9950b5c7bfa2c8816c41523`.
+
+## This branch: independent list ownership study
+
+The workflow `Session B list ownership paired study` runs only on
+`research/pr158-session-b-read-benchmark-20261211` (or an explicit manual
+workflow dispatch). It has its own concurrency group and output directory.
+The earlier pop/ring-skip study keeps its original branch filter; publishing
+this branch does not start that earlier workflow again.
+
+The three frozen build inputs are:
+
+| Role | Commit | Git tree |
+| --- | --- | --- |
+| baseline, including pop and ring skip | `ab91cbfbacecb87ceab32cf4c63e83002dab3a88` | `8e5f00e44b3cb30480d318313fb14091c094c679` |
+| recovered single-element read | `d11f69d67cd58b57f84c9b48436798dd5819edcd` | `2d694574fe584e9390115d3e4d1b3899d1cf0494` |
+| selected Cow ownership transfer | `67e1bdf69e9a1fad63817f24af2746038a004d20` | `5647a01f68150fb76bb2bfd9e8e4a7963f494222` |
+
+Both stages use the same frozen measurement implementation as the earlier
+study. Only this branch's `ci_study.py` configuration and explanatory text
+change. Each stage first builds its candidate from the same private source
+path, then runs RESP2/3 correctness in Memory, Write and Sync. Durable
+correctness still requires exact state after acknowledged operations,
+SIGKILL and reopening.
+
+| Adjacent comparison | Native cases | TCP Memory / Write / Sync | Allocation cases |
+| --- | ---: | ---: | ---: |
+| baseline → recovered read | 24 list + 4 controls | 14 / 5 / 5 | 6 |
+| recovered read → selected ownership | 10 list + 4 controls | 14 / 5 / 5 | 5 |
+
+Every performance panel runs four same-ELF A/A pairs immediately before six
+A/B pairs, with balanced AB/BA order, a recorded seed and 400 ms requested
+intervals. Native uses one cycle per latency sample; TCP uses pipeline 16.
+This schedules 1,800 performance cells, 22 allocation diagnostics and six
+candidate correctness exercises. The requested timing intervals sum to
+724.4 seconds; caps can shorten cells, so this is not a guaranteed realized
+minimum. Complete builds, fixture setup, correctness and artifact checks add
+to the elapsed time. The monotonic study budget is 52 minutes within a
+55-minute workflow job; exhaustion fails explicitly instead of shortening
+the declared case list.
+
+The owned stage changes only `Native::lindex`. Its TCP LINDEX cases run the
+unchanged visitor and are controls. They cannot establish a TCP ownership
+improvement. Likewise, the list-owned Native suite deliberately includes
+contiguous reads alongside legally wrapped selected payloads. Allocation
+counts are separate diagnostic binaries, never the normal timing binaries.
+The first stage also retains LRANGE and skipped-record cases as controls.
+
+The remote runner owns a private target directory and lock and builds the
+same complete feature set and bounded release profile for all three refs.
+Measurements are serial within that runner. Results from another workflow
+runner are not combined as absolute throughputs or latencies. Every source,
+Cargo artifact, executable, command, response/state check and failure keeps
+its original receipt. Artifact upload runs on failure as well as success;
+failed server and wire logs are included even when they live below a store
+directory. A/A drift or insufficient tail samples qualifies interpretation
+without suppressing A/B execution or deleting unfavorable observations.
+
+To inspect this exact schedule without starting builds or subprocesses:
+
+```sh
+python3 tools/research/pr158_session_b/ci_study.py \
+  --repo . --output /tmp/session-b-read-plan-only --plan-only
+```
+
+This source configuration and existing CI gates do not by themselves
+establish an improvement. Adoption requires the completed raw measurements
+and an assessment of controls, allocation effects, tail resolution and
+correctness on the actual frozen candidate artifacts.
 
 ## Preserved boundaries
 
