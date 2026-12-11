@@ -1,4 +1,7 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
+#[cfg(test)]
+#[path = "script/cache_tests.rs"]
+mod cache_tests;
 mod flags;
 pub(crate) mod library;
 #[cfg(feature = "cluster")]
