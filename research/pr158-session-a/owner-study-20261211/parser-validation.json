@@ -1,0 +1,19 @@
+{
+  "actual_utc": "2026-12-11T11:16:19.037624+00:00",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "research/pr158-session-a/owner-study-20261211",
+    "-p",
+    "test_study.py"
+  ],
+  "elapsed_seconds": 0.2135895419996814,
+  "exit": 0,
+  "python": "3.12.16",
+  "scope": "10 infrastructure tests including real colored Cargo log replay; no Nazo build/service/performance",
+  "stderr": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.051s\n\nOK\n",
+  "stdout": ""
+}

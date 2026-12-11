@@ -194,3 +194,20 @@ using temporary files, synthetic observations, a tiny Python process-group
 cleanup probe and mocked client failures. They do not compile Nazo,
 start a service or provide product/performance evidence. Any remote result must
 be reviewed under its own exact source, toolchain and binary identity.
+
+## First execution and parser correction
+
+Run `48768248956` completed the real parent Cargo build successfully in
+380.140 seconds. Before compiling a driver, the next identity check rejected
+the colored verbose log: Cargo inserted an ANSI reset between `Running` and
+the command, so the parser found no first-party command lines. No oracle,
+neutral/view/clock build or performance sample ran. The 70-file original
+artifact is retained unchanged in `first-run.zip`, with its GitHub identity and
+SHA256 in `first-run-receipt.json`.
+
+The parser now removes terminal color codes only from its parsing view; raw
+stderr is still retained. The same three-command O3/CGU128 evidence requirement
+remains in force. A real-log regression check accepts the recorded commands and
+rejects a wrong CGU, wrong optimization level, missing command or duplicate
+command. Future Cargo logs explicitly request no color. No measured source,
+profile, schedule, sample floor or interpretation threshold changes.

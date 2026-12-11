@@ -1,0 +1,14 @@
+{
+  "actual_cargo_exit": 0,
+  "actual_cargo_seconds": 380.139931675,
+  "artifact_id": 16514951292,
+  "correction": "Keep original bytes; strip ANSI only for parsing. Original three-command O3/CGU128 gate unchanged, with real-stream and missing/wrong/duplicate command counterchecks. Future Cargo logs request no color. Source/profile/schedule/AA thresholds unchanged.",
+  "failure": "Cargo ANSI color reset separated Running from its command; strict parser saw no first-party commands",
+  "job_id": 149925428822,
+  "observed_rows": {},
+  "run_id": 48768248956,
+  "source": "b6d1b7dc66eba5a10d2044d6309f09f135ae3100",
+  "stage": "build-parent after Cargo success, before driver build or measurement",
+  "zip_bytes": 79247,
+  "zip_sha256": "2f15f2ab7e51989213084fe28dc9a16db0e74ffdd584053b9a5a230a5d89a30e"
+}

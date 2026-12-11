@@ -58,6 +58,18 @@ def utc():
     return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
 
 
+def first_party_commands(stderr):
+    # Cargo can insert an ANSI reset between `Running` and its command. Keep
+    # the original stream, but parse the same text independently of its color.
+    plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', stderr)
+    commands = [line for line in plain.splitlines() if 'Running `' in line
+                and re.search(r'--crate-name (nazo_state|nazo_state_server) ', line)]
+    if len(commands) != 3 or any('-C codegen-units=128' not in line or '-C opt-level=3' not in line
+                                 for line in commands):
+        raise RuntimeError('actual core/server rustc commands did not prove O3/CGU128')
+    return commands
+
+
 def topology():
     allowed = sorted(os.sched_getaffinity(0))
     if len(allowed) < 2:
@@ -228,11 +240,11 @@ class Study:
                 removed.append(key)
                 self.env.pop(key)
         self.env.update(RUSTUP_TOOLCHAIN='1.100.0', CARGO_BUILD_JOBS='2',
-                        CARGO_INCREMENTAL='0', CARGO_TARGET_DIR=str(self.target),
+                        CARGO_INCREMENTAL='0', CARGO_TERM_COLOR='never', CARGO_TARGET_DIR=str(self.target),
                         RUSTC_WRAPPER='', RUSTC_WORKSPACE_WRAPPER='', RUSTFLAGS='',
                         CARGO_ENCODED_RUSTFLAGS='')
         self.environment = {key: self.env[key] for key in ('RUSTUP_TOOLCHAIN', 'CARGO_BUILD_JOBS',
-                            'CARGO_INCREMENTAL', 'CARGO_TARGET_DIR', 'RUSTC_WRAPPER',
+                            'CARGO_INCREMENTAL', 'CARGO_TERM_COLOR', 'CARGO_TARGET_DIR', 'RUSTC_WRAPPER',
                             'RUSTC_WORKSPACE_WRAPPER', 'RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS')}
         self.environment['removed_inherited_keys'] = sorted(removed)
 
@@ -440,11 +452,7 @@ class Study:
                for artifact in (core, service, executable[0])):
             raise RuntimeError('Cargo artifact profile is not optimized release')
         stderr = cargo_json.with_suffix('.stderr').read_text()
-        first_party = [line for line in stderr.splitlines() if 'Running `' in line
-                       and re.search(r'--crate-name (nazo_state|nazo_state_server) ', line)]
-        if len(first_party) != 3 or any('-C codegen-units=128' not in line or '-C opt-level=3' not in line
-                                      for line in first_party):
-            raise RuntimeError('actual core/server rustc commands did not prove O3/CGU128')
+        first_party = first_party_commands(stderr)
         (output/'first-party-rustc.txt').write_text('\n'.join(first_party)+'\n')
         manifest.update(artifacts=artifacts, core_features=core['features'], server_features=service['features'],
                         linked_rlibs={name: dict(path=path, sha256=digest(path), bytes=Path(path).stat().st_size)

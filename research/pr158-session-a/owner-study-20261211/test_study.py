@@ -12,6 +12,7 @@ import time
 from types import SimpleNamespace
 import unittest
 from unittest import mock
+import zipfile
 
 
 def load(name, path):
@@ -40,6 +41,21 @@ def observations(ratios=(1, 1, 1, 1)):
 
 
 class SchedulingAndInterpretation(unittest.TestCase):
+    def test_actual_colored_cargo_log_and_missing_profile_evidence(self):
+        with zipfile.ZipFile(Path(__file__).with_name('first-run.zip')) as archive:
+            original = archive.read('commands/021-cargo-parent.stderr').decode()
+        commands = study.first_party_commands(original)
+        self.assertEqual(len(commands), 3)
+        self.assertEqual(sum('--crate-name nazo_state ' in line for line in commands), 1)
+        self.assertEqual(sum('--crate-name nazo_state_server ' in line for line in commands), 2)
+        self.assertEqual(study.first_party_commands('\n'.join(commands)), commands)
+        for wrong in ('\n'.join(commands).replace('-C codegen-units=128', '-C codegen-units=16', 1),
+                      '\n'.join(commands[:-1]), '\n'.join(commands+commands[:1]),
+                      '\n'.join(commands).replace('-C opt-level=3', '-C opt-level=0', 1)):
+            with self.subTest(invalid_stream=wrong[:80]):
+                with self.assertRaisesRegex(RuntimeError, 'did not prove'):
+                    study.first_party_commands(wrong)
+
     def test_balanced_predeclared_pairs_and_size_identity(self):
         panel = study.cells(True)
         self.assertEqual(len(panel), 12)
