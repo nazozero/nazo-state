@@ -9106,8 +9106,8 @@
       "sha256": "07d0dd6c6776d6062c7334828f7e8dbe5b9111aff3595fe33045e66b5d6a2ed4"
     },
     "tools/redis_compat/replication_offsets.py": {
-      "bytes": 9002,
-      "sha256": "cee9c991e1467b015264aa1be9bb8768f6540bb4130f63429d4b961898f5b9a8"
+      "bytes": 9149,
+      "sha256": "7865c1fc9ece6785dc2050f619d3ba7fffd9350d2ad04fbad1c363d1495dee1b"
     },
     "tools/redis_compat/replication_role.py": {
       "bytes": 4954,

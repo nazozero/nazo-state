@@ -62,7 +62,10 @@ class Replica:
             line = reader.readline()
         assert line.startswith(b'+FULLRESYNC '), line
         self.offset = int(line.split()[-1])
+        # Redis can send keepalives while preparing the snapshot.
         header = reader.readline()
+        while header in (b'\n', b'\r\n'):
+            header = reader.readline()
         assert header.startswith(b'$') and not header.startswith(b'$EOF:'), header
         length = int(header[1:])
         snapshot = reader.read(length)
