@@ -1,0 +1,145 @@
+{
+  "schema": "pr158-worker-r3-oracles-root-actual-review-r1",
+  "roles": {
+    "parent": {
+      "source": {
+        "head": "f602aeb3c2bc69f830d1f97d5749468acfe7d145",
+        "status": "",
+        "tree": "e424e5167752dbf1cd9c52a4c3486b8412f90a76"
+      },
+      "passed": 5,
+      "filtered": 214,
+      "whole_elf_tests": 219,
+      "actual_default_features": {
+        "nazo_state": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "nazo_state_server": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      "profile": "O0/debug1 correctness, separate from normal O3 artifacts",
+      "test_elf": {
+        "bytes": 548956560,
+        "sha256": "e9c2b9e032956b249c512366edc9dba1c6aa52548aa85c6ebc68ea082b98d2e6"
+      },
+      "runtime_affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reactor_affinity": [
+        0
+      ],
+      "worker_affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "output_identity": {
+        "bytes": 1627,
+        "sha256": "ca64b66629dfb753f07ed0ed5fa90a72dcef2ae90bce7c9a4a48b777e7fbde62"
+      },
+      "member_verification": {
+        "bytes": 3912,
+        "sha256": "534693780bef057486ce7e2b2d4f71916a6628a739a6a6570541a34e25a2a787"
+      },
+      "build_artifacts": 158,
+      "all_stages_quiescent": true
+    },
+    "worker": {
+      "source": {
+        "head": "80aaf7fcd61883f492adff2f0c9855a806c61883",
+        "status": "",
+        "tree": "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27"
+      },
+      "passed": 10,
+      "filtered": 214,
+      "whole_elf_tests": 224,
+      "actual_default_features": {
+        "nazo_state": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "nazo_state_server": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      "profile": "O0/debug1 correctness, separate from normal O3 artifacts",
+      "test_elf": {
+        "bytes": 550142208,
+        "sha256": "abd65b9dd297c0de6faa53ded428dbe66d90a1b23af4cc337efd7016483127ea"
+      },
+      "runtime_affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reactor_affinity": [
+        0
+      ],
+      "worker_affinity": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "output_identity": {
+        "bytes": 3111,
+        "sha256": "4977dad709b36958d1f6d2acc69b50bdca4bb31e3645b9de7ba206ee4f0c67b8"
+      },
+      "member_verification": {
+        "bytes": 3911,
+        "sha256": "4303b570715c0ef2964f33d4743b49aca56dc58f0262b4c3d91fe220481c48d2"
+      },
+      "build_artifacts": 158,
+      "all_stages_quiescent": true
+    }
+  },
+  "actual_research_run": 48870209774,
+  "reviewer": "/root",
+  "limits": [
+    "Two actual focused jobs, not a performance comparison or normal O3 test ELF.",
+    "Fault controls are cfg(test) injections, not actual OS denial.",
+    "Full test ELF bodies were streamed/hash/CRC checked; dependency-library body hashes remain producer records.",
+    "Original R2 223 pass/1 fail remains; current R3 bounded retirement succeeded once per actual selected test.",
+    "Capture failure deliberately retains eager startup for compatibility."
+  ],
+  "performance_accepted": false
+}

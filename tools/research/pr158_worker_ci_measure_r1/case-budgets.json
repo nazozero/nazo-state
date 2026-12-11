@@ -1,0 +1,1319 @@
+{
+  "lua-memory": {
+    "commands_memory_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_memory_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_memory_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_memory_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_memory_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_memory_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_memory_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_memory_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_memory_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_memory_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_memory_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_memory_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_memory_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_memory_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_memory_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_memory_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_memory_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_memory_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_memory_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_memory_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    }
+  },
+  "lua-sync": {
+    "commands_sync_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_sync_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_sync_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_sync_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_sync_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_sync_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_sync_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_sync_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_sync_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_sync_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_sync_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_sync_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 62597,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 62597,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_sync_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_sync_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_sync_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 62597,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 62597,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_sync_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_sync_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_sync_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_sync_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_sync_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    }
+  },
+  "lua-write": {
+    "commands_write_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_write_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_write_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_write_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "commands_write_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_write_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_write_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_write_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_write_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "request_write_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_write_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_write_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 62597,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 62597,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_write_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_write_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp4_write_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 62597,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 62597,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_write_eval_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 184365,
+      "prepared_request_bytes_per_batch": 1456,
+      "request_cap_batches_per_client": 184365,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_write_evalsha_set_value_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 126144,
+      "prepared_request_bytes_per_batch": 2128,
+      "request_cap_batches_per_client": 126144,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_write_fcall_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 14073,
+        "wal_preparation_bound_per_client": 8905,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 215092,
+      "prepared_request_bytes_per_batch": 1248,
+      "request_cap_batches_per_client": 215092,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_write_kv_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 10000000,
+        "wal_bound_per_batch_per_client": 0,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 5168,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 453438,
+      "prepared_request_bytes_per_batch": 592,
+      "request_cap_batches_per_client": 453438,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    },
+    "tcp_write_kv_write_read_k1_v32_p16": {
+      "limits": {
+        "batch_cap_per_client": 250401,
+        "wal_bound_per_batch_per_client": 17152,
+        "wal_budget_bytes": 4294967296,
+        "wal_fixed_bound_per_client": 74848,
+        "wal_preparation_bound_per_client": 0,
+        "wal_setup_bound_per_client": 5168
+      },
+      "minimum_of_declared_caps": 148470,
+      "prepared_request_bytes_per_batch": 1808,
+      "request_cap_batches_per_client": 148470,
+      "static_request_size_scope": "Independent RESP-length arithmetic for the frozen one-key/32B/pipeline16 cases; actual byte counts remain verified from the driver."
+    }
+  },
+  "ordinary-memory": {
+    "commands/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/memory/push": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "commands/memory/queue8": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "commands/memory/queue8192": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 25185280,
+      "wal_setup_bound_per_client": 50593792
+    },
+    "commands/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/memory/push": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "request/memory/queue8": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "request/memory/queue8192": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 25185280,
+      "wal_setup_bound_per_client": 50593792
+    },
+    "request/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/push": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "tcp/memory/queue8": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "tcp/memory/queue8192": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 25185280,
+      "wal_setup_bound_per_client": 50593792
+    },
+    "tcp/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    }
+  },
+  "ordinary-sync": {
+    "commands/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/sync/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/sync/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/sync/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/sync/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "commands/sync/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "commands/sync/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/sync/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/sync/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/sync/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/sync/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "request/sync/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "request/sync/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "tcp/sync/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "tcp/sync/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/hash50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/mixed20": {
+      "batch_cap_per_client": 906856,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/mixed50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/set": {
+      "batch_cap_per_client": 226711,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    }
+  },
+  "ordinary-write": {
+    "commands/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/write/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/write/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/write/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "commands/write/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "commands/write/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "commands/write/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/write/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/write/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/write/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "request/write/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "request/write/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "request/write/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "tcp/write/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "tcp/write/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/hash50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/mixed20": {
+      "batch_cap_per_client": 906856,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/mixed50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/set": {
+      "batch_cap_per_client": 226711,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    }
+  }
+}

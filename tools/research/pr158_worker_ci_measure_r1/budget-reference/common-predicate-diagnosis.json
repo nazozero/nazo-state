@@ -1,0 +1,449 @@
+{
+  "scope": "common",
+  "rows": 612,
+  "predicate_failure_count": 17,
+  "failures": [
+    {
+      "index": 60,
+      "block": 0,
+      "role": "p1",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.425862185,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.425862185,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "block": 0,
+      "role": "p0",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.41161032,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.41161032,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 62,
+      "block": 0,
+      "role": "c0",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.19291479,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.19291479,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 135,
+      "block": 0,
+      "role": "p0",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.489748065,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.489748065,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 136,
+      "block": 0,
+      "role": "c0",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.260624834,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.260624834,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 137,
+      "block": 0,
+      "role": "p1",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.493442564,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.493442564,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 261,
+      "block": 1,
+      "role": "p1",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.469333648,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.469333648,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 262,
+      "block": 1,
+      "role": "c0",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.262296345,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.262296345,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 321,
+      "block": 1,
+      "role": "p1",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.393893565,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.393893565,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 322,
+      "block": 1,
+      "role": "c0",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.186642342,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.186642342,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 323,
+      "block": 1,
+      "role": "p0",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.402252871,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.402252871,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 510,
+      "block": 2,
+      "role": "p0",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.414755966,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.414755966,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 511,
+      "block": 2,
+      "role": "c0",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.193723056,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.193723056,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 512,
+      "block": 2,
+      "role": "p1",
+      "surface": "native",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.409619508,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.409619508,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 579,
+      "block": 2,
+      "role": "p1",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.48790103,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.48790103,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 580,
+      "block": 2,
+      "role": "p0",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.492823528,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.492823528,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    },
+    {
+      "index": 581,
+      "block": 2,
+      "role": "c0",
+      "surface": "tcp",
+      "mode": "write",
+      "workload": "push",
+      "fields": {
+        "time_target_met": {
+          "actual": false,
+          "expected": true,
+          "type": "bool"
+        }
+      },
+      "seconds": 0.274182979,
+      "batches": 1306,
+      "batch_cap_per_client": 1306,
+      "samples": [
+        {
+          "seconds": 0.274182979,
+          "batches": 1306,
+          "minimum_batches_met": true,
+          "final_state_verified": true
+        }
+      ]
+    }
+  ]
+}

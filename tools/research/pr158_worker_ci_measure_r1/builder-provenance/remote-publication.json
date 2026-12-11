@@ -1,0 +1,8 @@
+{
+  "commit": "bd6f1282a288c2b462e8b11db740664d2504517c",
+  "tree": "2d2b218fff9c9edfab8ba63b2fdfc7ac8b88c91f",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "branch": "research/pr158-worker-affinity-service-artifacts-r1",
+  "root_peer_sha256": "467961b6185c22c2199dd4d94a98e04f3f612579b6933a6bc76508fc69d16047",
+  "scope": "Research helper only; no PR branch update or acceptance."
+}

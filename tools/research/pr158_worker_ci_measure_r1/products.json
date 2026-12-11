@@ -1,0 +1,68 @@
+{
+  "parent": {
+    "archive_role": "parent",
+    "artifact": "pr158-o3-worker-affinity-d349-default-parent-48870209774",
+    "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+    "ci_wrapper_sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69",
+    "harness": "bd6f1282a288c2b462e8b11db740664d2504517c",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48870209774,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "f602aeb3c2bc69f830d1f97d5749468acfe7d145",
+    "tree": "e424e5167752dbf1cd9c52a4c3486b8412f90a76"
+  },
+  "worker": {
+    "archive_role": "worker",
+    "artifact": "pr158-o3-worker-affinity-d349-default-worker-48870209774",
+    "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+    "ci_wrapper_sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69",
+    "harness": "bd6f1282a288c2b462e8b11db740664d2504517c",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48870209774,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "80aaf7fcd61883f492adff2f0c9855a806c61883",
+    "tree": "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27"
+  }
+}

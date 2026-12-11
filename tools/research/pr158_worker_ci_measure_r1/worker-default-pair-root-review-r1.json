@@ -1,0 +1,205 @@
+{
+  "complete": true,
+  "equal_normal_feature_closure": true,
+  "roles": {
+    "parent": {
+      "actual_features": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "bin"
+        }
+      ],
+      "archive": {
+        "archive_policy": "quiescent_build_and_logs",
+        "bytes": 200671571,
+        "complete": true,
+        "role": "parent",
+        "sha256": "e466aac86d486d6cd8a46a5dffa86c0f173a8788c42a265df5e850d146e7ad32"
+      },
+      "artifact_id": 16569875540,
+      "binaries": {
+        "commands-driver": {
+          "bytes": 254381232,
+          "sha256": "76462af69092b17f4454b10d7aea5e45206c2dcc13506718dadd3f67f3d761e1"
+        },
+        "control-commands-driver": {
+          "bytes": 254482664,
+          "sha256": "815d7e6dd36434ae92cc2d5ab34356f8fc43ec51654ab0d71f97f8867e16359c"
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "fac84474c6a2e450167618dd539e1525bf8a1b60e43d4d33390d549df99157f2"
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+        },
+        "server": {
+          "bytes": 355501088,
+          "sha256": "c495d8d7d112e8a327c4eff04a9ad1df951c7511b04012197e6b27d96973034a"
+        },
+        "wire-driver": {
+          "bytes": 2640976,
+          "sha256": "271d14e74005fc40308f150407e3b202abb2a1f86ba81b1830dacbd888379017"
+        }
+      },
+      "controls_manifest_sha256": "8011d6bf4575f3e886c04bb6d188be1d5aebe86a36402d5c8a42f4cf00d0bd03",
+      "distinct_feature_contract_entries": 147,
+      "fresh_local_producers": 14,
+      "head": "f602aeb3c2bc69f830d1f97d5749468acfe7d145",
+      "inventory_sha256": "bc015c8c0b348aafc7da1557261f93e4a2483c039b2490427655b5655291a5e9",
+      "manifest_sha256": "bb21ce2fc0e71c45618167aaa0ef989ce195b234ed13908b6db096729bf96735",
+      "member_verification_sha256": "c1093d383b7be9e5fa032c363a6abb5ab5d13cf549c8dfa944e944f2f8fdb988",
+      "normal_artifacts": 163,
+      "normal_libraries": 138,
+      "rustc_contract_sha256": "431a674da5e00cc4fa5d315a9766e1f1e7751d660179c5fb037eb93591ce2f26",
+      "successful_stages": 10,
+      "tree": "e424e5167752dbf1cd9c52a4c3486b8412f90a76",
+      "verbose_build_output_lines": 182
+    },
+    "worker": {
+      "actual_features": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib"
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "bin"
+        }
+      ],
+      "archive": {
+        "archive_policy": "quiescent_build_and_logs",
+        "bytes": 201141459,
+        "complete": true,
+        "role": "worker",
+        "sha256": "b70cb0ea567744cb77a31e96b6717d00103d141388f2a5392dc439178f4959ab"
+      },
+      "artifact_id": 16568159727,
+      "binaries": {
+        "commands-driver": {
+          "bytes": 255170832,
+          "sha256": "878a7a49e8a783b5142368a8fce19650f09f98e1165fafbe2227b37483e7b8d4"
+        },
+        "control-commands-driver": {
+          "bytes": 255272248,
+          "sha256": "5438814e318ea5befb91607877491cc66349c175cf4a298f47dd1dd9a738b397"
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "fac84474c6a2e450167618dd539e1525bf8a1b60e43d4d33390d549df99157f2"
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+        },
+        "server": {
+          "bytes": 355822824,
+          "sha256": "bf54d1704246329d4b8b37f6e609013794778eefcd177b35a5a7b9ace8975260"
+        },
+        "wire-driver": {
+          "bytes": 2640976,
+          "sha256": "271d14e74005fc40308f150407e3b202abb2a1f86ba81b1830dacbd888379017"
+        }
+      },
+      "controls_manifest_sha256": "869a6dbdb66c6100a884534b7bbb9fbf166c345e6533f3a83a63b020fa2ac87d",
+      "distinct_feature_contract_entries": 147,
+      "fresh_local_producers": 14,
+      "head": "80aaf7fcd61883f492adff2f0c9855a806c61883",
+      "inventory_sha256": "28cceaed418afedf74d6d845995bfca614d8642cf207a4dfce4589dbcc7e9ceb",
+      "manifest_sha256": "f0666053c8fa225e610f5b8fc111b350af13988aacc40d4d1aaf4490d4d312b7",
+      "member_verification_sha256": "d5c04a4cf5eb459d91b1f32fda72752ebcdacad0a1576ac39f3bdeaa520610b7",
+      "normal_artifacts": 163,
+      "normal_libraries": 138,
+      "rustc_contract_sha256": "9065525b579107d4675a72946cd3b9868026688e76cf21eb80f6f6505c1a65c5",
+      "successful_stages": 10,
+      "tree": "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27",
+      "verbose_build_output_lines": 182
+    }
+  },
+  "run_id": 48870209774,
+  "schema": "pr158-worker-default-pair-root-review-r1",
+  "scope": "Offline source/build/record consistency and streamed ELF identities. No new product execution or performance acceptance. Dependency rlib identities are producer records, not separately materialized bodies."
+}

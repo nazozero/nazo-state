@@ -1,0 +1,11 @@
+{
+  "schema": "worker-source-only-preparation-attempt-r1",
+  "source": "recovery/worker-ci-measure-r1/check-source-only.py",
+  "source_sha256": "7a587baf7f5f0d7fac4eccef93ea45e5cc1994c684e4c94cbfba9b78b4d78926",
+  "started_unix": 1797022565.0654674,
+  "ended_unix": 1797022565.2989743,
+  "exit_code": 0,
+  "log_sha256": "fb3b303921ce85873aa24bb6a5a895008162a8d6cbee6cef02e3d304c427b38b",
+  "helper_imports": 0,
+  "compilers_or_products_executed": 0
+}

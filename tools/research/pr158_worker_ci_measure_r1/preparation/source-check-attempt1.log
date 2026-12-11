@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "artifact_binding": "unbound; no actual archive/manifest/ZIP digest or ID invented",
+  "jobs": {
+    "lua-memory": 180,
+    "lua-sync": 180,
+    "lua-write": 180,
+    "ordinary-memory": 297,
+    "ordinary-sync": 270,
+    "ordinary-write": 270
+  },
+  "total_cells": 1377,
+  "normal_builder_all_14_files_exact": true,
+  "all_1377_frozen_orders_recomputed": true
+}

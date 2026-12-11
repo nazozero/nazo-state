@@ -1,0 +1,36 @@
+--- /workspace/scratch/pr158-recovery-20261211-9b/recovery/lua-full-ci-measure-r1/run.py
++++ /workspace/scratch/pr158-recovery-20261211-9b/recovery/completion-ci-measure-r2/lua/run.py
+@@ -17,11 +17,11 @@
+ from service_launch import server as budgeted_server
+ 
+ # Use the exact audited R4 manifest reader for the three pinned full builds.
+-# This remains a separately identified measurement adapter; raw R3/R4 artifacts
+-# and their source_hashes are preserved without rewriting or normalization.
++# This remains a separately identified measurement adapter; exact default-CGU1
++# normal artifacts and their source_hashes are preserved without normalization.
+ MEASUREMENT_HERE = Path(__file__).resolve().parent
+-R4_DIRECTORY = MEASUREMENT_HERE.parent / 'pr158_service_build_r4'
+-sys.path.insert(0, str(R4_DIRECTORY))
++BUILDER_DIRECTORY = MEASUREMENT_HERE.parent / 'builder'
++sys.path.insert(0, str(BUILDER_DIRECTORY))
+ from common import (HERE, VERSION, COMPATIBILITY_POLICY, check_manifest, check_script_digests,
+                     comparison_contract, digest, frozen, hashes, write_json)
+ 
+@@ -370,7 +370,7 @@
+             parser.error('different normal-build compiler contract: ' + key)
+     normal_contracts = {name: comparison_contract(manifest) for name, manifest in manifests.items()}
+     if len({json.dumps(value, sort_keys=True) for value in normal_contracts.values()}) != 1:
+-        parser.error('normal dependency features/profiles differ beyond the declared server lua marker')
++        parser.error('normal dependency features/profiles differ; no feature normalization is permitted')
+     ignored = {'CARGO_TARGET_DIR', 'CARGO_BUILD_JOBS', 'CARGO_INCREMENTAL', 'RUSTC', 'RUSTC_WRAPPER'}
+     environments = [{key: value for key, value in m['base']['environment'].items()
+                      if key not in ignored and not key.startswith(('CARGO_PROFILE_DEV_', 'CARGO_PROFILE_TEST_'))}
+@@ -405,7 +405,7 @@
+         contract='See PLAN.md. Full-capability matched builds; preparation, first use, warm interval and reopen are distinct. Batch latency includes reply checks. No power-loss claim.',
+         p99_note='Nearest-rank pooled histogram upper bounds. At least 1000 batches per client is a minimum reporting condition, not a confidence guarantee. No cold P99 from one fresh cell.')
+     metadata['measurement_adapter'] = dict(
+-        schema='pr158-full-lua-explicit-connection-runner-r1', sources=measurement_hashes(),
++        schema='pr158-completion-default-lua-explicit-connection-runner-r2', sources=measurement_hashes(),
+         original_r3_runner_sha256='3af1d9acc392d10231b6d0ba64748ba254ff49a6ce01eecf7d2c035fe482c36b',
+         connection_limit='max(measured_clients + 1, len(service_cpus))',
+         driver_and_timed_loop_unchanged=True)

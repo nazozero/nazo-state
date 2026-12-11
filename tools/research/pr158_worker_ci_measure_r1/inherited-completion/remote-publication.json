@@ -1,0 +1,15 @@
+{
+  "confirmed": true,
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "branch": "research/pr158-completion-default-measure-r2",
+  "head": "c344b2a6028bb307189034f9fa94a63f2467a49b",
+  "tree": "4760da18ac4897d800320d771fd907acaed274a4",
+  "files": 61,
+  "source_receipt_sha256": "1e44d960cb85dc88ab4bcc93ba0044b4eb22b29c464d3a74d38f6d21f8fe89fb",
+  "source_pins_sha256": "807ed836ecb7a65db601e667a8dc1acfafbea676a1c53d6e70a3a33ba7840b3d",
+  "root_peer_sha256": "35f6ea8229221dcb6d79483eb6fa48d8c5299824ac3a9637ef60223d849e1dc1",
+  "product_artifact_run": 48849615216,
+  "planned_cells": 1377,
+  "actual_measurements_pending": true,
+  "pr_untouched": true
+}

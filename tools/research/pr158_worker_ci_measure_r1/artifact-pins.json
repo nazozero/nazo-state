@@ -1,0 +1,25 @@
+{
+  "complete": true,
+  "products": {
+    "parent": {
+      "archive_bytes": 200671571,
+      "archive_sha256": "e466aac86d486d6cd8a46a5dffa86c0f173a8788c42a265df5e850d146e7ad32",
+      "artifact_id": 16569875540,
+      "manifest_sha256": "bb21ce2fc0e71c45618167aaa0ef989ce195b234ed13908b6db096729bf96735",
+      "ordinary_manifest_sha256": "8011d6bf4575f3e886c04bb6d188be1d5aebe86a36402d5c8a42f4cf00d0bd03",
+      "zip_bytes": 200679549,
+      "zip_sha256": "e68ac0508d9e799f50b2fc0f5c47053011111d1c44ee4548e9296329114a241d"
+    },
+    "worker": {
+      "archive_bytes": 201141459,
+      "archive_sha256": "b70cb0ea567744cb77a31e96b6717d00103d141388f2a5392dc439178f4959ab",
+      "artifact_id": 16568159727,
+      "manifest_sha256": "f0666053c8fa225e610f5b8fc111b350af13988aacc40d4d1aaf4490d4d312b7",
+      "ordinary_manifest_sha256": "869a6dbdb66c6100a884534b7bbb9fbf166c345e6533f3a83a63b020fa2ac87d",
+      "zip_bytes": 201149432,
+      "zip_sha256": "023237328c19a97e33b380685d9545ec2af637d442d9954b8acf38c56d8e49e5"
+    }
+  },
+  "schema": "pr158-worker-default-artifact-pins-r1",
+  "source_pins_sha256": "fd18fc3f516e56d79d9517f81235f19261a3bccf8541086c738cae0257364a2e"
+}

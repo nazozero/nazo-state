@@ -1,0 +1,10 @@
+{
+  "stage": "source preparation AST parse only",
+  "error_type": "SyntaxError",
+  "error": "unmatched ')'",
+  "line": 93,
+  "source_sha256": "62d7149d4515a8acae05c53d1d3b1c2d5e3dfa6ee36cdbf63ef27e9e6cfca7af",
+  "source_copy": "artifact_import.first-AST-failure.txt",
+  "product_or_compiler_executed": false,
+  "correction": "Remove one excess closing parenthesis before isolated parser tests."
+}

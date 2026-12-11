@@ -1,0 +1,76 @@
+{
+  "artifact_binding": "Unbound. No artifact-pins.json is created. Actual archive/manifest/ZIP identities must be separately supplied and frozen.",
+  "compilers_executed": 0,
+  "exact_executable_replacements": {
+    "artifact_import.py": [
+      [
+        "Exact default-CGU1 common/completion artifacts;",
+        "Exact default-CGU1 common/worker-affinity artifacts;"
+      ],
+      [
+        "pr158-completion-default-artifact-pins-r2",
+        "pr158-worker-default-artifact-pins-r1"
+      ],
+      [
+        "pr158-ci-completion-default-service-build-r1",
+        "pr158-ci-worker-affinity-default-service-build-r1"
+      ]
+    ],
+    "ci-measure.py": [
+      [
+        "exact default-CGU1 completion pair",
+        "exact default-CGU1 worker-affinity R3 pair"
+      ],
+      [
+        "pr158-completion-default-measure-execution-r2",
+        "pr158-worker-default-measure-execution-r1"
+      ],
+      [
+        "ccc32529 common parent / 4b02be63 pending-count plus first-Arc completion",
+        "f602aeb3 common parent / 80aaf7fc lazy worker with runtime-affinity capture; R3 oracle correction"
+      ],
+      [
+        "completion measurement wrapper received signal ",
+        "worker measurement wrapper received signal "
+      ],
+      [
+        "pr158-completion-measure-r2.yml",
+        "pr158-worker-measure-r1.yml"
+      ],
+      [
+        "'c0': 'completion'",
+        "'c0': 'worker'"
+      ],
+      [
+        "pr158-completion-default-job-plan-r2",
+        "pr158-worker-default-job-plan-r1"
+      ],
+      [
+        "Exact fresh default-CGU1 full-service pair; no CGU128 or old-D completion inheritance",
+        "Exact fresh default-CGU1 full-service Worker R3 pair; no Completion, CGU128 or old-D inheritance"
+      ]
+    ],
+    "lua/run.py": [
+      [
+        "pr158-completion-default-lua-explicit-connection-runner-r2",
+        "pr158-worker-default-lua-explicit-connection-runner-r1"
+      ]
+    ],
+    "verify_lua.py": [
+      [
+        "pr158-completion-default-lua-explicit-connection-runner-r2",
+        "pr158-worker-default-lua-explicit-connection-runner-r1"
+      ]
+    ]
+  },
+  "historical_files": "Inherited Completion R1/R2 parser failures, budget diagnosis and proof files remain explicitly historical; none is a Worker actual measurement.",
+  "old_kit": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/completion-ci-measure-r2",
+  "old_source_pins_sha256": "807ed836ecb7a65db601e667a8dc1acfafbea676a1c53d6e70a3a33ba7840b3d",
+  "old_source_receipt_sha256": "1e44d960cb85dc88ab4bcc93ba0044b4eb22b29c464d3a74d38f6d21f8fe89fb",
+  "product_executions": 0,
+  "schema": "pr158-worker-measure-source-derivation-r1",
+  "source_only": true,
+  "worker_builder": "/workspace/scratch/pr158-recovery-20261211-9b/recovery/worker-affinity-service-build-r1",
+  "worker_builder_public_head": "bd6f1282a288c2b462e8b11db740664d2504517c",
+  "worker_builder_source_pins_sha256": "7f7c8b5b64c5c6d3f22608e3da13bd5e7bda20968eb17fad1f1a297004398747"
+}

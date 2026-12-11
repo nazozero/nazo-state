@@ -1,0 +1,140 @@
+{
+  "artifact_binding_complete": false,
+  "binding_status": "Unbound. No artifact-pins.json; only explicit null template. Actual success, IDs, archive/manifest/ZIP digests and lengths not invented.",
+  "compilers_executed": false,
+  "derivation": {
+    "bytes": 2972,
+    "sha256": "acc865ffeaef0a4d87ea5fe94c77467794d3b152ee8e7df1febda5e37b8ec55e"
+  },
+  "from_completion_r2_patch": {
+    "bytes": 45494,
+    "sha256": "7473f5f5b2013dd80bd82100690ce7a682395947cf6c0b1186e58be81c4dd8a4"
+  },
+  "frozen_unix": 1797022692.0579894,
+  "inheritance": {
+    "Cargo_mixed_stdout_parser_byte_equal": true,
+    "Lua_original_Rust_driver_and_workloads_equal": true,
+    "Lua_run_verify_only_schema_delta": true,
+    "all_1377_order_entries_equal": true,
+    "completion_source_pins": {
+      "bytes": 7171,
+      "sha256": "807ed836ecb7a65db601e667a8dc1acfafbea676a1c53d6e70a3a33ba7840b3d"
+    },
+    "old_failure_records_not_reclassified": true,
+    "ordinary_four_files_and_verifier_equal": true,
+    "owned_supervisor_equal": true,
+    "six_jobs_cases_parameters_budgets_thresholds_equal": true,
+    "worker_normal_builder_14_file_set_exact": true
+  },
+  "jobs": {
+    "lua-memory": 180,
+    "lua-sync": 180,
+    "lua-write": 180,
+    "ordinary-memory": 297,
+    "ordinary-sync": 270,
+    "ordinary-write": 270
+  },
+  "limits": [
+    "O0 oracle receipts are distinct from normal O3 builds and performance.",
+    "No CGU128, old Completion or old D artifact compatibility.",
+    "No actual Worker Cargo-stream parser execution or artifact import yet; parser source is unchanged from previously checked Completion R2.",
+    "Three blocks and same-ELF AA are reporting controls, not confidence or whole-host isolation.",
+    "Actual resource snapshots do not provide whole-lifecycle net allocations or new per-thread affinity measurements."
+  ],
+  "normal_artifact_builder": {
+    "actual_build_results_not_yet_bound": true,
+    "public_commit": "bd6f1282a288c2b462e8b11db740664d2504517c",
+    "run_id": 48870209774,
+    "tree": "2d2b218fff9c9edfab8ba63b2fdfc7ac8b88c91f"
+  },
+  "performance_accepted": false,
+  "phase_boundary": "Keep prepare_ready cumulative CPU/resource/thread snapshots, preparation/first/warmup/warm increments, and all KV ordinary controls. No new timing point or loop. Thread disappearance is a measured question, not a preset pass.",
+  "preparation_source": {
+    "bytes": 8222,
+    "sha256": "347218fd62f2db3d9cfd65c5e96fa980031bb452dd1e7d011d7827ed0d714c67"
+  },
+  "products": {
+    "parent": {
+      "archive_role": "parent",
+      "artifact": "pr158-o3-worker-affinity-d349-default-parent-48870209774",
+      "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+      "ci_wrapper_sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69",
+      "harness": "bd6f1282a288c2b462e8b11db740664d2504517c",
+      "native_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "run_id": 48870209774,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "source": "f602aeb3c2bc69f830d1f97d5749468acfe7d145",
+      "tree": "e424e5167752dbf1cd9c52a4c3486b8412f90a76"
+    },
+    "worker": {
+      "archive_role": "worker",
+      "artifact": "pr158-o3-worker-affinity-d349-default-worker-48870209774",
+      "builder_kind": "single-normal-cargo-worker-affinity-d349-default-r1",
+      "ci_wrapper_sha256": "759a145fdcd13b9edaa27ca06c261f0fe3951bd467a4696e5add67c205440d69",
+      "harness": "bd6f1282a288c2b462e8b11db740664d2504517c",
+      "native_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "run_id": 48870209774,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "source": "80aaf7fcd61883f492adff2f0c9855a806c61883",
+      "tree": "eebdc9d68bd735cd6240d6ecf27bbf521ab4ab27"
+    }
+  },
+  "products_executed": false,
+  "remote_publication": false,
+  "root_oracle_review": {
+    "bytes": 3826,
+    "sha256": "8711a85208c0aac7c088b96763dfe19d54492f8b7a7b59e97854c087807ea9f5"
+  },
+  "runtime_helpers_imported": false,
+  "schema": "pr158-worker-default-measure-source-receipt-r1",
+  "source_only": true,
+  "source_pins_count": 70,
+  "source_pins_sha256": "fd18fc3f516e56d79d9517f81235f19261a3bccf8541086c738cae0257364a2e",
+  "source_static_checks": {
+    "bytes": 3580,
+    "sha256": "96e8131ca3c0e8e2b015f9bcc66980f06dcf2c51132642508295dc401c4c5a35"
+  },
+  "total_cells": 1377
+}
