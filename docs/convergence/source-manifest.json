@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-b-study.yml": {
+      "bytes": 2632,
+      "sha256": "2a785cd4b2f884a2bd69ddd045a26a3df6d1f386d0bdeb44bfb7ce70d371a7ee"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -7109,6 +7113,18 @@
       "bytes": 16244,
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
+    "research/pr158-session-b/20261211/README.md": {
+      "bytes": 601,
+      "sha256": "1e66329d2dcda4eb155bef12f8b2713f46cc8ca9b633ba7005a46c0ec92e0687"
+    },
+    "research/pr158-session-b/20261211/VERIFICATION.md": {
+      "bytes": 5849,
+      "sha256": "4ab0057b80da68f5947652eafdea4865ce87fba73455ef8c8cda0029cc5a980f"
+    },
+    "research/pr158-session-b/20261211/preflight-and-ci.tar.gz": {
+      "bytes": 182467,
+      "sha256": "c4b5bb536bd95882f75152b1c7a820156722cde7ca92a1ae89a88c403e50032c"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
@@ -9668,6 +9684,46 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_session_b/README.md": {
+      "bytes": 11721,
+      "sha256": "4987ea26686a1e6b8ef2abede67dc86f55678d4ca5ca6c791ccb9d3d761b290f"
+    },
+    "tools/research/pr158_session_b/build.py": {
+      "bytes": 13293,
+      "sha256": "d0d59c88a354dcf9017b60fe6651a5b4b965b540e684487b84947b406455cbfd"
+    },
+    "tools/research/pr158_session_b/ci_study.py": {
+      "bytes": 26720,
+      "sha256": "f0feed8375b5d1084fe084d581cf640b610b19f3ee53ee34cd4ee87018affabe"
+    },
+    "tools/research/pr158_session_b/native_probe.rs": {
+      "bytes": 31805,
+      "sha256": "d9a6b5e55ba1f2dedaa87197c7fb02a7411de176c4a3e7b3742d137c5627c9f4"
+    },
+    "tools/research/pr158_session_b/run_native.py": {
+      "bytes": 21340,
+      "sha256": "5db3425fe8af22e86c8c1cc758025fcb32c673a9537dcbc791d4851f26630614"
+    },
+    "tools/research/pr158_session_b/run_tcp.py": {
+      "bytes": 29856,
+      "sha256": "ccd2586beff220c094b6cac56ec85c105e37a9ea882a49c358a5c6bee0c27053"
+    },
+    "tools/research/pr158_session_b/session-b-study.yml": {
+      "bytes": 2632,
+      "sha256": "2a785cd4b2f884a2bd69ddd045a26a3df6d1f386d0bdeb44bfb7ce70d371a7ee"
+    },
+    "tools/research/pr158_session_b/tcp_probe.py": {
+      "bytes": 48342,
+      "sha256": "5c9f21c2eef2d3925da496286ea85f066fb530c8647756e2301eabd47e31c8df"
+    },
+    "tools/research/pr158_session_b/wire_measure.py": {
+      "bytes": 20847,
+      "sha256": "592ed6a8f9d72c2d64bd5e0eb74b71787580ce6b0b707e43df2e0dd0959fae17"
+    },
+    "tools/research/pr158_session_b/wire_probe.rs": {
+      "bytes": 11663,
+      "sha256": "b515c880f57dc13e93b4938fb814faaa26cef417967f6071a7d46b80190ee047"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
