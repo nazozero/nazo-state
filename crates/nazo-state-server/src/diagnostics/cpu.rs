@@ -1,4 +1,5 @@
-//! CPU checkpoints for slow commands; ordinary commands read no OS counters.
+//! Thread CPU checkpoints for command observation scopes and slow completion.
+//! The caller owns sampling frequency and the off-CPU configuration contract.
 #[derive(Clone, Copy)]
 pub(super) struct Sample {
     pub(super) micros: u64,
@@ -6,6 +7,21 @@ pub(super) struct Sample {
 
 #[cfg(unix)]
 pub(super) fn sample() -> Option<Sample> {
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    {
+        let mut value = std::mem::MaybeUninit::<libc::timespec>::uninit();
+        // Only total thread CPU time is consumed. Preserve the legacy rusage
+        // fallback when the narrower clock is unavailable or denied.
+        // SAFETY: clock_gettime initializes the platform timespec on success.
+        if unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, value.as_mut_ptr()) } == 0 {
+            let value = unsafe { value.assume_init() };
+            return Some(Sample {
+                micros: (value.tv_sec.max(0) as u64)
+                    .saturating_mul(1_000_000)
+                    .saturating_add(value.tv_nsec.max(0) as u64 / 1_000),
+            });
+        }
+    }
     let mut usage = std::mem::MaybeUninit::<libc::rusage>::uninit();
     #[cfg(any(target_os = "linux", target_os = "android"))]
     let who = libc::RUSAGE_THREAD;
