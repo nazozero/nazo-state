@@ -7162,8 +7162,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-session-f/20261211/CHECKPOINT.md": {
-      "bytes": 5674,
-      "sha256": "35eb853744f5183f532c292280e6b73de7300ae506f7488ddf93366b1af795a7"
+      "bytes": 6114,
+      "sha256": "7a0663632c8eafa143b4978a624439e758f3078beaa2604b4b85b93cfdc92339"
     },
     "research/pr158-session-f/20261211/ci/48758867145-clippy-failure.log": {
       "bytes": 1708,
@@ -7336,6 +7336,18 @@
     "research/pr158-session-f/20261211/primary-owner/published-files.json": {
       "bytes": 259,
       "sha256": "c5304d61013c6d91bf784cb76bd14e0ef3386874aa20c5c16409f1d82a3d4661"
+    },
+    "research/pr158-session-f/20261211/replication-perf/audits/48818523513/README.md": {
+      "bytes": 6508,
+      "sha256": "2071041c18acede8e3a4e34fc100b8c9f35c7b0d2cad19e73d542ff055e860e9"
+    },
+    "research/pr158-session-f/20261211/replication-perf/audits/48818523513/audit.json": {
+      "bytes": 33986,
+      "sha256": "002a12f7ce611bc1807f541e767a4da886afe36c74e1b62381c1cba1c4f04da0"
+    },
+    "research/pr158-session-f/20261211/replication-perf/audits/48818523513/audit.py": {
+      "bytes": 28920,
+      "sha256": "11fe041bf451cacfa88cf5ff8b1933097594293ff91cf7c12fe11ac3c6d8a188"
     },
     "research/pr158-session-f/20261211/review/native-manifest-binding/NATIVE_MANIFEST_BINDING_ADDENDUM.md": {
       "bytes": 3311,

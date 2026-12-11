@@ -1,0 +1,1151 @@
+{
+  "actual_utc": "2026-12-11T16:35:59.125065+00:00",
+  "audit_script_sha256": "11fe041bf451cacfa88cf5ff8b1933097594293ff91cf7c12fe11ac3c6d8a188",
+  "budget_assessment": {
+    "additional_replicated_sync_setup_reopen_allowance_seconds": 2.1427098060000276,
+    "all_cells_at_individual_maximum_seconds": 115200,
+    "assumptions": [
+      "No observed cell is reused; every AA and AB cell starts independently.",
+      "Both product arms are assumed to have baseline costs only for capacity planning; this is unmeasured for the candidate.",
+      "The 696-window rate is extrapolated linearly; no full replicated Sync cell completed.",
+      "Two times the largest completed standalone Sync setup/reopen overhead is reserved for a future paired Sync reopen.",
+      "AA quality gates and the total deadline remain rejecting gates; the new budget cannot guarantee worst-case completion."
+    ],
+    "inferred_12_pair_panel_plus_fixed_seconds": 11747.65010406814,
+    "inferred_full_pair_wall_seconds": 921.977886922345,
+    "inferred_replicated_sync_measurement_seconds": 258.62068965517244,
+    "job_above_step_margin_seconds": 1800,
+    "new_cell_budget_over_inferred_sync_duration": 2.32,
+    "new_registration": {
+      "aa_pairs": 6,
+      "ab_pairs": 6,
+      "cases": 8,
+      "fresh_cells_required": 192,
+      "job_minutes": 360,
+      "max_cell_seconds": 600,
+      "min_local_samples": 32000,
+      "min_windows": 1000,
+      "step_minutes": 330,
+      "total_seconds": 18000
+    },
+    "new_total_budget_over_inferred_complete_duration": 1.5322213243112093,
+    "observed_14_cell_wall_seconds": 400.451088,
+    "observed_fixed_build_setup_seconds": 683.915461,
+    "status": "capacity extrapolation only; no acceptance or completion claim",
+    "step_after_internal_deadline_margin_seconds": 1800,
+    "stress_scenarios_seconds": {
+      "1.0": 11747.65010406814,
+      "1.25": 14684.562630085175,
+      "1.5": 17621.47515610221,
+      "1.75": 20558.387682119246
+    }
+  },
+  "completed_aa_cells": [
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "memory-replicated-get",
+      "commands_per_second": 291144.85318766924,
+      "cpu_ns": {
+        "client": 1472533408,
+        "controller": 2223508,
+        "primary": 4379484988,
+        "replica": 146560611
+      },
+      "cycle_p99_us": 1925.119,
+      "cycle_samples": 2844,
+      "cycles": 2844,
+      "data_commands": 1456128,
+      "driver_seconds": 5.001386712,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:06:30.674562+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 79.679,
+      "local_samples": 91008,
+      "max_replication_delta": 0,
+      "max_request_bytes": 18015,
+      "name": "AA-00-memory-replicated-get-A",
+      "pss_kib_after": {
+        "client": 2267,
+        "controller": 19863,
+        "primary": 12319,
+        "replica": 11807
+      },
+      "pss_kib_before": {
+        "client": 2201,
+        "controller": 19863,
+        "primary": 12319,
+        "replica": 11807
+      },
+      "rss_kib_after": {
+        "client": 3812,
+        "controller": 28852,
+        "primary": 20248,
+        "replica": 19740
+      },
+      "rss_kib_before": {
+        "client": 3680,
+        "controller": 28852,
+        "primary": 20248,
+        "replica": 19740
+      },
+      "started_utc": "2026-12-11T16:06:23.524612+00:00",
+      "total_cpu_ns_per_command": 4121.068007070807,
+      "wait_p99_us": 59.583,
+      "wait_samples": 2844,
+      "wall_seconds": 7.14995
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "memory-replicated-get",
+      "commands_per_second": 291390.97975408594,
+      "cpu_ns": {
+        "client": 1479700475,
+        "controller": 2262061,
+        "primary": 4337948070,
+        "replica": 144852539
+      },
+      "cycle_p99_us": 1911.807,
+      "cycle_samples": 2846,
+      "cycles": 2846,
+      "data_commands": 1457152,
+      "driver_seconds": 5.000676415,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:06:23.469880+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 79.999,
+      "local_samples": 91072,
+      "max_replication_delta": 0,
+      "max_request_bytes": 18015,
+      "name": "AA-00-memory-replicated-get-B",
+      "pss_kib_after": {
+        "client": 2267,
+        "controller": 19863,
+        "primary": 12886,
+        "replica": 11767
+      },
+      "pss_kib_before": {
+        "client": 2201,
+        "controller": 19863,
+        "primary": 12886,
+        "replica": 11767
+      },
+      "rss_kib_after": {
+        "client": 3812,
+        "controller": 28852,
+        "primary": 20508,
+        "replica": 19412
+      },
+      "rss_kib_before": {
+        "client": 3680,
+        "controller": 28852,
+        "primary": 20508,
+        "replica": 19412
+      },
+      "started_utc": "2026-12-11T16:06:16.312379+00:00",
+      "total_cpu_ns_per_command": 4093.4392191068605,
+      "wait_p99_us": 57.695,
+      "wait_samples": 2846,
+      "wall_seconds": 7.157501
+    },
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "memory-replicated-mixed50",
+      "commands_per_second": 22219.34141324379,
+      "cpu_ns": {
+        "client": 618748552,
+        "controller": 2253675,
+        "primary": 5031772155,
+        "replica": 2870543146
+      },
+      "cycle_p99_us": 24281.087,
+      "cycle_samples": 1000,
+      "cycles": 1000,
+      "data_commands": 512000,
+      "driver_seconds": 23.04298721,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:08:18.041956+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 132.223,
+      "local_samples": 32000,
+      "max_replication_delta": 32293,
+      "max_request_bytes": 27999,
+      "name": "AA-00-memory-replicated-mixed50-A",
+      "pss_kib_after": {
+        "client": 2259,
+        "controller": 19863,
+        "primary": 12427,
+        "replica": 11721
+      },
+      "pss_kib_before": {
+        "client": 2217,
+        "controller": 19863,
+        "primary": 12423,
+        "replica": 11721
+      },
+      "rss_kib_after": {
+        "client": 3800,
+        "controller": 28852,
+        "primary": 20368,
+        "replica": 19628
+      },
+      "rss_kib_before": {
+        "client": 3692,
+        "controller": 28852,
+        "primary": 20364,
+        "replica": 19628
+      },
+      "started_utc": "2026-12-11T16:07:52.777349+00:00",
+      "total_cpu_ns_per_command": 16647.104546875,
+      "wait_p99_us": 21463.039,
+      "wait_samples": 1000,
+      "wall_seconds": 25.264607
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "memory-replicated-mixed50",
+      "commands_per_second": 22147.95942407214,
+      "cpu_ns": {
+        "client": 622236794,
+        "controller": 2282488,
+        "primary": 5055344981,
+        "replica": 2916726289
+      },
+      "cycle_p99_us": 24297.471,
+      "cycle_samples": 1000,
+      "cycles": 1000,
+      "data_commands": 512000,
+      "driver_seconds": 23.117253838,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:07:52.722286+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 130.047,
+      "local_samples": 32000,
+      "max_replication_delta": 32293,
+      "max_request_bytes": 27999,
+      "name": "AA-00-memory-replicated-mixed50-B",
+      "pss_kib_after": {
+        "client": 2255,
+        "controller": 19863,
+        "primary": 12658,
+        "replica": 12001
+      },
+      "pss_kib_before": {
+        "client": 2213,
+        "controller": 19863,
+        "primary": 12654,
+        "replica": 12001
+      },
+      "rss_kib_after": {
+        "client": 3796,
+        "controller": 28852,
+        "primary": 20292,
+        "replica": 19680
+      },
+      "rss_kib_before": {
+        "client": 3688,
+        "controller": 28852,
+        "primary": 20288,
+        "replica": 19680
+      },
+      "started_utc": "2026-12-11T16:07:27.378728+00:00",
+      "total_cpu_ns_per_command": 16790.215921875,
+      "wait_p99_us": 21561.343,
+      "wait_samples": 1000,
+      "wall_seconds": 25.343558
+    },
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "memory-replicated-set",
+      "commands_per_second": 19660.868809895095,
+      "cpu_ns": {
+        "client": 610993832,
+        "controller": 2299261,
+        "primary": 7911968203,
+        "replica": 5665192647
+      },
+      "cycle_p99_us": 27033.599,
+      "cycle_samples": 1000,
+      "cycles": 1000,
+      "data_commands": 512000,
+      "driver_seconds": 26.041575525,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:06:58.990843+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 147.199,
+      "local_samples": 32000,
+      "max_replication_delta": 64549,
+      "max_request_bytes": 37983,
+      "name": "AA-00-memory-replicated-set-A",
+      "pss_kib_after": {
+        "client": 2231,
+        "controller": 19863,
+        "primary": 12623,
+        "replica": 11580
+      },
+      "pss_kib_before": {
+        "client": 2189,
+        "controller": 19863,
+        "primary": 12615,
+        "replica": 11580
+      },
+      "rss_kib_after": {
+        "client": 3772,
+        "controller": 28852,
+        "primary": 20528,
+        "replica": 19432
+      },
+      "rss_kib_before": {
+        "client": 3664,
+        "controller": 28852,
+        "primary": 20520,
+        "replica": 19432
+      },
+      "started_utc": "2026-12-11T16:06:30.729665+00:00",
+      "total_cpu_ns_per_command": 27715.730357421875,
+      "wait_p99_us": 23642.111,
+      "wait_samples": 1000,
+      "wall_seconds": 28.261178
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "memory-replicated-set",
+      "commands_per_second": 19659.337347314475,
+      "cpu_ns": {
+        "client": 603657331,
+        "controller": 2302395,
+        "primary": 7837027519,
+        "replica": 5759922014
+      },
+      "cycle_p99_us": 27033.599,
+      "cycle_samples": 1000,
+      "cycles": 1000,
+      "data_commands": 512000,
+      "driver_seconds": 26.043604164,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:07:27.323988+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 151.167,
+      "local_samples": 32000,
+      "max_replication_delta": 64549,
+      "max_request_bytes": 37983,
+      "name": "AA-00-memory-replicated-set-B",
+      "pss_kib_after": {
+        "client": 2223,
+        "controller": 19863,
+        "primary": 12751,
+        "replica": 11761
+      },
+      "pss_kib_before": {
+        "client": 2181,
+        "controller": 19863,
+        "primary": 12739,
+        "replica": 11761
+      },
+      "rss_kib_after": {
+        "client": 3764,
+        "controller": 28852,
+        "primary": 20452,
+        "replica": 19488
+      },
+      "rss_kib_before": {
+        "client": 3656,
+        "controller": 28852,
+        "primary": 20440,
+        "replica": 19488
+      },
+      "started_utc": "2026-12-11T16:06:59.045598+00:00",
+      "total_cpu_ns_per_command": 27740.057146484374,
+      "wait_p99_us": 23609.343,
+      "wait_samples": 1000,
+      "wall_seconds": 28.27839
+    },
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "memory-standalone-get",
+      "commands_per_second": 367694.58434823283,
+      "cpu_ns": {
+        "client": 1680173291,
+        "controller": 1620504,
+        "primary": 4420756405
+      },
+      "cycle_p99_us": 1532.927,
+      "cycle_samples": 3591,
+      "cycles": 3591,
+      "data_commands": 1838592,
+      "driver_seconds": 5.000323851,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:05:48.911275+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 67.327,
+      "local_samples": 114912,
+      "max_replication_delta": 0,
+      "max_request_bytes": 17920,
+      "name": "AA-00-memory-standalone-get-A",
+      "pss_kib_after": {
+        "client": 2263,
+        "controller": 19865,
+        "primary": 12277
+      },
+      "pss_kib_before": {
+        "client": 2201,
+        "controller": 19865,
+        "primary": 12277
+      },
+      "rss_kib_after": {
+        "client": 3804,
+        "controller": 28852,
+        "primary": 14236
+      },
+      "rss_kib_before": {
+        "client": 3676,
+        "controller": 28852,
+        "primary": 14236
+      },
+      "started_utc": "2026-12-11T16:05:43.498616+00:00",
+      "total_cpu_ns_per_command": 3319.1432356934,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 5.412659
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "memory-standalone-get",
+      "commands_per_second": 374040.4309736684,
+      "cpu_ns": {
+        "client": 1679467176,
+        "controller": 1662051,
+        "primary": 4458090813
+      },
+      "cycle_p99_us": 1497.087,
+      "cycle_samples": 3653,
+      "cycles": 3653,
+      "data_commands": 1870336,
+      "driver_seconds": 5.000357836,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:05:54.368605+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 67.135,
+      "local_samples": 116896,
+      "max_replication_delta": 0,
+      "max_request_bytes": 17920,
+      "name": "AA-00-memory-standalone-get-B",
+      "pss_kib_after": {
+        "client": 2247,
+        "controller": 19865,
+        "primary": 12420
+      },
+      "pss_kib_before": {
+        "client": 2185,
+        "controller": 19865,
+        "primary": 12420
+      },
+      "rss_kib_after": {
+        "client": 3784,
+        "controller": 28852,
+        "primary": 14376
+      },
+      "rss_kib_before": {
+        "client": 3656,
+        "controller": 28852,
+        "primary": 14376
+      },
+      "started_utc": "2026-12-11T16:05:48.965928+00:00",
+      "total_cpu_ns_per_command": 3282.415587359704,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 5.402677
+    },
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "memory-standalone-mixed50",
+      "commands_per_second": 352787.0496144118,
+      "cpu_ns": {
+        "client": 1596719931,
+        "controller": 1631193,
+        "primary": 4525816317
+      },
+      "cycle_p99_us": 1881.087,
+      "cycle_samples": 3446,
+      "cycles": 3446,
+      "data_commands": 1764352,
+      "driver_seconds": 5.001181313,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:06:10.751638+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 70.783,
+      "local_samples": 110272,
+      "max_replication_delta": 0,
+      "max_request_bytes": 27904,
+      "name": "AA-00-memory-standalone-mixed50-A",
+      "pss_kib_after": {
+        "client": 2239,
+        "controller": 19865,
+        "primary": 12237
+      },
+      "pss_kib_before": {
+        "client": 2177,
+        "controller": 19865,
+        "primary": 12237
+      },
+      "rss_kib_after": {
+        "client": 3776,
+        "controller": 28852,
+        "primary": 14204
+      },
+      "rss_kib_before": {
+        "client": 3648,
+        "controller": 28852,
+        "primary": 14204
+      },
+      "started_utc": "2026-12-11T16:06:05.338485+00:00",
+      "total_cpu_ns_per_command": 3471.0576126532574,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 5.413153
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "memory-standalone-mixed50",
+      "commands_per_second": 326814.04545975407,
+      "cpu_ns": {
+        "client": 1572055393,
+        "controller": 1659416,
+        "primary": 4396974863
+      },
+      "cycle_p99_us": 2269.183,
+      "cycle_samples": 3192,
+      "cycles": 3192,
+      "data_commands": 1634304,
+      "driver_seconds": 5.000715308,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:06:16.257619+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 76.863,
+      "local_samples": 102144,
+      "max_replication_delta": 0,
+      "max_request_bytes": 27904,
+      "name": "AA-00-memory-standalone-mixed50-B",
+      "pss_kib_after": {
+        "client": 2271,
+        "controller": 19865,
+        "primary": 12155
+      },
+      "pss_kib_before": {
+        "client": 2209,
+        "controller": 19865,
+        "primary": 12156
+      },
+      "rss_kib_after": {
+        "client": 3812,
+        "controller": 28852,
+        "primary": 14156
+      },
+      "rss_kib_before": {
+        "client": 3684,
+        "controller": 28852,
+        "primary": 14156
+      },
+      "started_utc": "2026-12-11T16:06:10.806452+00:00",
+      "total_cpu_ns_per_command": 3653.3531533912906,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 5.451167
+    },
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "memory-standalone-set",
+      "commands_per_second": 340968.932292436,
+      "cpu_ns": {
+        "client": 1552749307,
+        "controller": 1606468,
+        "primary": 4482814157
+      },
+      "cycle_p99_us": 1639.423,
+      "cycle_samples": 3330,
+      "cycles": 3330,
+      "data_commands": 1704960,
+      "driver_seconds": 5.000338267,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:06:05.283700+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 71.487,
+      "local_samples": 106560,
+      "max_replication_delta": 0,
+      "max_request_bytes": 37888,
+      "name": "AA-00-memory-standalone-set-A",
+      "pss_kib_after": {
+        "client": 2251,
+        "controller": 19865,
+        "primary": 11897
+      },
+      "pss_kib_before": {
+        "client": 2189,
+        "controller": 19865,
+        "primary": 11897
+      },
+      "rss_kib_after": {
+        "client": 3788,
+        "controller": 28852,
+        "primary": 13864
+      },
+      "rss_kib_before": {
+        "client": 3660,
+        "controller": 28852,
+        "primary": 13864
+      },
+      "started_utc": "2026-12-11T16:05:59.881196+00:00",
+      "total_cpu_ns_per_command": 3540.9452022334835,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 5.402504
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "memory-standalone-set",
+      "commands_per_second": 342250.7618048622,
+      "cpu_ns": {
+        "client": 1551580958,
+        "controller": 1591108,
+        "primary": 4506774684
+      },
+      "cycle_p99_us": 1628.159,
+      "cycle_samples": 3343,
+      "cycles": 3343,
+      "data_commands": 1711616,
+      "driver_seconds": 5.001058262,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:05:59.826405+00:00",
+      "independent_sync_reopen": null,
+      "local_p99_us": 71.487,
+      "local_samples": 106976,
+      "max_replication_delta": 0,
+      "max_request_bytes": 37888,
+      "name": "AA-00-memory-standalone-set-B",
+      "pss_kib_after": {
+        "client": 2259,
+        "controller": 19865,
+        "primary": 11861
+      },
+      "pss_kib_before": {
+        "client": 2197,
+        "controller": 19865,
+        "primary": 11861
+      },
+      "rss_kib_after": {
+        "client": 3800,
+        "controller": 28852,
+        "primary": 13824
+      },
+      "rss_kib_before": {
+        "client": 3672,
+        "controller": 28852,
+        "primary": 13824
+      },
+      "started_utc": "2026-12-11T16:05:54.423277+00:00",
+      "total_cpu_ns_per_command": 3540.482649145603,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 5.403128
+    },
+    {
+      "actual_build": "parent",
+      "arm": "A",
+      "case": "sync-standalone-set",
+      "commands_per_second": 4172.3400509729,
+      "cpu_ns": {
+        "client": 3427188747,
+        "controller": 1627887,
+        "primary": 28615463235
+      },
+      "cycle_p99_us": 141557.759,
+      "cycle_samples": 1000,
+      "cycles": 1000,
+      "data_commands": 512000,
+      "driver_seconds": 122.712912597,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:10:21.524810+00:00",
+      "independent_sync_reopen": [
+        "primary"
+      ],
+      "local_p99_us": 6983.679,
+      "local_samples": 32000,
+      "max_replication_delta": 0,
+      "max_request_bytes": 37888,
+      "name": "AA-00-sync-standalone-set-A",
+      "pss_kib_after": {
+        "client": 2207,
+        "controller": 19865,
+        "primary": 12529
+      },
+      "pss_kib_before": {
+        "client": 2185,
+        "controller": 19865,
+        "primary": 12501
+      },
+      "rss_kib_after": {
+        "client": 3744,
+        "controller": 28852,
+        "primary": 14496
+      },
+      "rss_kib_before": {
+        "client": 3656,
+        "controller": 28852,
+        "primary": 14468
+      },
+      "started_utc": "2026-12-11T16:08:18.096977+00:00",
+      "total_cpu_ns_per_command": 62586.48411914062,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 123.427833
+    },
+    {
+      "actual_build": "parent",
+      "arm": "B",
+      "case": "sync-standalone-set",
+      "commands_per_second": 4183.578997928129,
+      "cpu_ns": {
+        "client": 3494327139,
+        "controller": 1596440,
+        "primary": 28715940460
+      },
+      "cycle_p99_us": 136445.951,
+      "cycle_samples": 1000,
+      "cycles": 1000,
+      "data_commands": 512000,
+      "driver_seconds": 122.383251339,
+      "final_state_and_continuity_replayed": true,
+      "finished_utc": "2026-12-11T16:12:24.662615+00:00",
+      "independent_sync_reopen": [
+        "primary"
+      ],
+      "local_p99_us": 6696.959,
+      "local_samples": 32000,
+      "max_replication_delta": 0,
+      "max_request_bytes": 37888,
+      "name": "AA-00-sync-standalone-set-B",
+      "pss_kib_after": {
+        "client": 2215,
+        "controller": 19865,
+        "primary": 12416
+      },
+      "pss_kib_before": {
+        "client": 2193,
+        "controller": 19865,
+        "primary": 12376
+      },
+      "rss_kib_after": {
+        "client": 3756,
+        "controller": 28852,
+        "primary": 14360
+      },
+      "rss_kib_before": {
+        "client": 3668,
+        "controller": 28852,
+        "primary": 14320
+      },
+      "started_utc": "2026-12-11T16:10:21.579832+00:00",
+      "total_cpu_ns_per_command": 62913.79695117188,
+      "wait_p99_us": null,
+      "wait_samples": 0,
+      "wall_seconds": 123.082783
+    }
+  ],
+  "driver_identity": {
+    "binary_sha256": "10d035e334ccf60052a74eee314a7abced0d5158a7444dee9c5f25261ab96b88",
+    "command_prefix": [
+      "rustc",
+      "--edition=2024",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "lto=off",
+      "-C",
+      "debuginfo=0",
+      "-C",
+      "codegen-units=128",
+      "-C",
+      "debug-assertions=off",
+      "-C",
+      "overflow-checks=off"
+    ],
+    "elf": {
+      "bytes": 4649760,
+      "path": "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver",
+      "sha256": "10d035e334ccf60052a74eee314a7abced0d5158a7444dee9c5f25261ab96b88"
+    },
+    "freshly_compiled": true,
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "source_sha256": "6160f0dadd13f3028f46a46dca1553d142ddac7d78f73df4bd4fb572375df143",
+    "unit_test_count": 6,
+    "unit_test_elf": {
+      "bytes": 7232448,
+      "path": "/home/runner/work/_temp/pr158-f-replication-evidence/builds/driver-tests",
+      "sha256": "65f53fdf010fe0d85e0efc72df757d734efeabf9cdf1344b64f373beb272de08"
+    },
+    "unit_test_stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "unit_test_stdout_sha256": "4da91769daeb5a8c6f1041cbd92f7a9bc00695d0202ba627f73cfe1ad2660287"
+  },
+  "evidence": {
+    "aa_cells": 14,
+    "ab_cells": 0,
+    "archive_sha256": "fa5adebd93dbdf07b963b7b9d30a282f17461437ef66cc9ea48aad966c9c433a",
+    "artifact_id": 16542867501,
+    "identical_harness_tree": "c6277a48d3cca8a42bbeaefb8cf8ff1151ae11e2",
+    "inventory_files_verified": 500,
+    "local_remapped_head": "950dfffeaef71343b62593a961610b8f837fda62",
+    "native_evidence_commit": "ebe64615f4a9e7548b76aa99475d03833c4f2ad2",
+    "native_harness_revision_used": "822e2cef8394bd3f3a8b9d2026a50944e1bc9f60",
+    "original_complete": false,
+    "original_failed_utc": "2026-12-11T16:15:25.431666+00:00",
+    "original_failure": "RuntimeError('driver barrier arrived after the hard deadline')",
+    "remote_head": "822e2cef8394bd3f3a8b9d2026a50944e1bc9f60",
+    "run": 48818523513
+  },
+  "local_product_builds_or_services_started": false,
+  "original_failures_preserved": {
+    "first_native_evidence": "e1dd318381bdb57a1242662475e06a0bbda60183",
+    "first_run": 48815681613,
+    "this_native_evidence": "ebe64615f4a9e7548b76aa99475d03833c4f2ad2",
+    "this_run": 48818523513
+  },
+  "partial_failed_cell": {
+    "after_cpu_final_state_sync_reopen_verified": false,
+    "all_observed_prefixes_applied": true,
+    "completed_windows": 696,
+    "data_commands_in_completed_windows": 356352,
+    "driver_stderr_bytes": 0,
+    "driver_stdout": "{\"phase\":\"ready\"}\n{\"phase\":\"measured\"}\n",
+    "failure": "RuntimeError('driver barrier arrived after the hard deadline')",
+    "max_replication_delta": 64549,
+    "max_request_bytes": 37983,
+    "name": "AA-00-sync-replicated-set-B",
+    "native_bytes_retained": {
+      "primary": 26027720,
+      "replica": 26027720
+    },
+    "p16_batches_in_completed_windows": 22272,
+    "polls_max": 1,
+    "polls_min": 1,
+    "wall_seconds": 180.712869
+  },
+  "products": {
+    "candidate": {
+      "artifact_records": 163,
+      "independent_target": "/home/runner/work/_temp/pr158-f-replication-work/targets/candidate",
+      "original_sources_unchanged_and_clean_receipt": true,
+      "relevant_artifacts": {
+        "core": {
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "fresh": false,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          }
+        },
+        "service_bin": {
+          "features": [
+            "cluster",
+            "default",
+            "probabilistic",
+            "replication",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "fresh": false,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          }
+        },
+        "service_lib": {
+          "features": [
+            "cluster",
+            "default",
+            "probabilistic",
+            "replication",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "fresh": false,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          }
+        }
+      },
+      "rustc_codegen": {
+        "core": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-b898ebadb4bc3246",
+          "lto": "off",
+          "metadata": "af366efab19451b3",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "service_bin": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "lto": "off",
+          "metadata": "13328e333b463633",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "service_lib": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-a1f85348eb2e312e",
+          "lto": "off",
+          "metadata": "fa1a24bec71ac457",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        }
+      },
+      "server_bytes": 75777792,
+      "server_sha256": "7ad46ac93b3887e855fb52f7c99d2cfa2ab17a2d0e941c7358b851abf6d9c39d",
+      "sha": "03faf3de748948bbdf0a33b5de83edbedd969618",
+      "source_files_verified": 531,
+      "source_manifest_sha256": "8cd7ad64b63ef6ece4c0c202f6e17047d36d59110c12ff3adb1dc2948198f4df",
+      "source_path": "/home/runner/work/_temp/pr158-f-replication-work/source",
+      "tree": "6e7ce77aca7cd1d14a619ba2a1ae4a900c192288",
+      "verbose_script_lines": 182
+    },
+    "parent": {
+      "artifact_records": 163,
+      "independent_target": "/home/runner/work/_temp/pr158-f-replication-work/targets/parent",
+      "original_sources_unchanged_and_clean_receipt": true,
+      "relevant_artifacts": {
+        "core": {
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "fresh": false,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          }
+        },
+        "service_bin": {
+          "features": [
+            "cluster",
+            "default",
+            "probabilistic",
+            "replication",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "fresh": false,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          }
+        },
+        "service_lib": {
+          "features": [
+            "cluster",
+            "default",
+            "probabilistic",
+            "replication",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "fresh": false,
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          }
+        }
+      },
+      "rustc_codegen": {
+        "core": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-b898ebadb4bc3246",
+          "lto": "off",
+          "metadata": "af366efab19451b3",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "service_bin": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "lto": "off",
+          "metadata": "13328e333b463633",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "service_lib": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-a1f85348eb2e312e",
+          "lto": "off",
+          "metadata": "fa1a24bec71ac457",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        }
+      },
+      "server_bytes": 75779584,
+      "server_sha256": "a3e005337656a2c4ba392f299b656230b54251f9cb5ab1b7a91c81dece9ce67f",
+      "sha": "b266f875110e982443b9a03512973e52739253b2",
+      "source_files_verified": 530,
+      "source_manifest_sha256": "82c2ab5d35e662a2d4ddb0f27d4592cc34c39f6465c66d5f04d27a811726facd",
+      "source_path": "/home/runner/work/_temp/pr158-f-replication-work/source",
+      "tree": "fdb8ed7628d349d3f605cf721b0860a52cf4f99a",
+      "verbose_script_lines": 182
+    }
+  },
+  "schema": "pr158-f-original-artifact-audit-v1",
+  "unchanged_contract": {
+    "aa_bounds": {
+      "cpu": [
+        0.95,
+        1.05
+      ],
+      "p99": [
+        0.85,
+        1.15
+      ],
+      "throughput": [
+        0.95,
+        1.05
+      ]
+    },
+    "aa_dispersion": {
+      "cycle_p99": 1.5,
+      "local_p99": 1.5,
+      "throughput": 1.2,
+      "total_cpu": 1.2
+    },
+    "candidate": "03faf3de748948bbdf0a33b5de83edbedd969618",
+    "cases": [
+      {
+        "id": "memory-standalone-get",
+        "mode": "memory",
+        "replica": false,
+        "workload": "get"
+      },
+      {
+        "id": "memory-standalone-set",
+        "mode": "memory",
+        "replica": false,
+        "workload": "set"
+      },
+      {
+        "id": "memory-standalone-mixed50",
+        "mode": "memory",
+        "replica": false,
+        "workload": "mixed50"
+      },
+      {
+        "id": "memory-replicated-get",
+        "mode": "memory",
+        "replica": true,
+        "workload": "get"
+      },
+      {
+        "id": "memory-replicated-set",
+        "mode": "memory",
+        "replica": true,
+        "workload": "set"
+      },
+      {
+        "id": "memory-replicated-mixed50",
+        "mode": "memory",
+        "replica": true,
+        "workload": "mixed50"
+      },
+      {
+        "id": "sync-standalone-set",
+        "mode": "sync",
+        "replica": false,
+        "workload": "set"
+      },
+      {
+        "id": "sync-replicated-set",
+        "mode": "sync",
+        "replica": true,
+        "workload": "set"
+      }
+    ],
+    "global_prefix_poll_seconds": 5,
+    "global_prefix_poll_sleep_ms": 1,
+    "keys": 64,
+    "max_cell_seconds": 180,
+    "max_window_replication_bytes": 524288,
+    "max_window_request_bytes": 131072,
+    "memory_priming_writes": 32768,
+    "memory_seconds": 5,
+    "min_windows": 1000,
+    "pairs": 6,
+    "parent": "b266f875110e982443b9a03512973e52739253b2",
+    "pipeline": 16,
+    "profile": {
+      "codegen_units": 128,
+      "debug": 0,
+      "default_features": true,
+      "lto": "off",
+      "opt_level": 3
+    },
+    "schema": "pr158-f-real-replication-v2",
+    "sync_seconds": 10,
+    "total_seconds": 6000,
+    "value_bytes": 32,
+    "window_batches": 32
+  },
+  "verified_product_delta": [
+    "crates/nazo-state-server/src/replication/primary.rs",
+    "crates/nazo-state-server/src/replication/primary/backlog_tests.rs"
+  ]
+}
