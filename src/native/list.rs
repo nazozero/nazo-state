@@ -57,12 +57,16 @@ impl<B: NativeBackend> Native<B> {
                 for _ in bounds.end..view.h.count {
                     view.skip(false)?;
                 }
-                let mut values = Vec::with_capacity(bounds.len());
-                for _ in bounds.clone() {
-                    values.push(view.one(false)?);
-                }
-                for value in values.iter().rev() {
-                    visit(value)?;
+                if bounds.len() == 1 {
+                    visit(&view.one(false)?)?;
+                } else {
+                    let mut values = Vec::with_capacity(bounds.len());
+                    for _ in bounds.clone() {
+                        values.push(view.one(false)?);
+                    }
+                    for value in values.iter().rev() {
+                        visit(value)?;
+                    }
                 }
             }
             Ok(bounds.len())
@@ -77,7 +81,12 @@ impl<B: NativeBackend> Native<B> {
         Ok(values)
     }
     pub fn lindex(&self, key: &[u8], index: i64) -> io::Result<Option<Vec<u8>>> {
-        Ok(self.lrange(key, index, index)?.pop())
+        let mut value = None;
+        self.visit_lrange(key, index, index, |bytes| {
+            value = Some(bytes.to_vec());
+            Ok(())
+        })?;
+        Ok(value)
     }
     pub fn lpop(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
         self.lpop_bounded(key, usize::MAX)
