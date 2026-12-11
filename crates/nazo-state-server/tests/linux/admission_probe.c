@@ -54,7 +54,11 @@ int accept(int fd, struct sockaddr *addr, socklen_t *len) {
 int epoll_ctl(int ep, int operation, int fd, struct epoll_event *event) {
     static int (*next)(int, int, int, struct epoll_event *);
     if (!next) next = dlsym(RTLD_NEXT, "epoll_ctl");
-    if (operation == EPOLL_CTL_ADD && inject("add")) return -1;
+    if (operation == EPOLL_CTL_ADD) {
+        /* The reactor reserves token 1 for shared wake notifications. */
+        if (event->data.u64 == 1 && inject("wake-add")) return -1;
+        if (inject("add")) return -1;
+    }
     if (operation == EPOLL_CTL_MOD && inject("mod")) return -1;
     return next(ep, operation, fd, event);
 }

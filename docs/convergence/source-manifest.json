@@ -1386,12 +1386,12 @@
       "sha256": "0c6e08e1514da4650174b84c18cbf86bde0a1c94a70ea156fa92fbee518deea7"
     },
     "crates/nazo-state-server/tests/linux/admission.py": {
-      "bytes": 6483,
-      "sha256": "821c4e3e8028049af82d358a894f71eb130c23ed9fef231b964dfba0772d2350"
+      "bytes": 6704,
+      "sha256": "4b2c39c2add8e1cf23f8eedfc73e451812bbcbb09198b6f71941d137e1755b29"
     },
     "crates/nazo-state-server/tests/linux/admission_probe.c": {
-      "bytes": 1999,
-      "sha256": "d2dccaeb96ce9b97d4f398e67a90002c770698434b7e1dddaee8b84b017f3377"
+      "bytes": 2158,
+      "sha256": "f5a02aeb0a82c2852b63f26d0d0483c22d885423691d0cddab4c8dba8ad79c21"
     },
     "crates/nazo-state-server/tests/linux/ordered_pipeline.py": {
       "bytes": 8564,
