@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 8321,
-      "sha256": "534ba7af7ec96c7e7c6d4da9cd873eaf49336f92f0a7c822a968c0f18ea7ec23"
+      "bytes": 9155,
+      "sha256": "85c1963d49d6b36234fb224304a352e2ee439311f364bd3eff372fa577d2707c"
     },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
@@ -1438,8 +1438,8 @@
       "sha256": "c88c10f8a767eb4638f73125f568050ff93f148a92aaff82c9ff931b1be21ed6"
     },
     "crates/nazo-state-server/tests/protocol/json_capability.rs": {
-      "bytes": 6906,
-      "sha256": "10f2e2277a8837f2992c46421cf2ea89f2cf64dcbea319040643b3c14b089ba3"
+      "bytes": 6940,
+      "sha256": "e05c87836a8c96f19a66d48294686e9f6914930720fd03b20fdd7c120b45fb05"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
       "bytes": 81243,
@@ -7142,8 +7142,8 @@
       "sha256": "da5473a0cccb4100eeaac3f9c30fd3c2ef90c42599ecceaaa0766664837cf149"
     },
     "research/pr158-performance/session-e-capabilities-20261211/README.md": {
-      "bytes": 12745,
-      "sha256": "5272419202f305153723d06e8fb303d700a175de00903f2c420318e84d29caa1"
+      "bytes": 13595,
+      "sha256": "092b04a0d0262d2e60a2f2a32ff59aa87f62ff793b997592c6936ac3c9f0bafa"
     },
     "research/pr158-performance/session-e-destination-20261211/README.md": {
       "bytes": 3244,

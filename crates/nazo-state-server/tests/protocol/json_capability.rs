@@ -171,10 +171,12 @@ fn json_capability_absence_rejects_direct_transaction_and_lua_routes() {
 #[cfg(feature = "search")]
 #[test]
 fn json_capability_search_dependency_keeps_json_projection_in_exec() {
-    assert!(
-        cfg!(feature = "json"),
-        "Search must also enable the service JSON entry points"
-    );
+    const {
+        assert!(
+            cfg!(feature = "json"),
+            "Search must also enable the service JSON entry points"
+        )
+    };
     let server = Server::start(None);
     let mut socket = server.connect();
     expect(&mut socket, &[

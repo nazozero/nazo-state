@@ -201,3 +201,16 @@ run. This follow-up removes that now-unused wrapper (the shared catalog classifi
 already owns its former callers), returns the same swap result directly, and
 shares the destination oracle type alias. It suppresses no lint and makes no
 new runtime claim. Original failing logs are retained.
+
+The second attempt at `fa9facf3` passed release-correctness again, but the newly
+reachable protocol test triggered Clippy's assertion-on-constant lint. The
+Search-implies-JSON assertion now runs in a `const` block, preserving the
+dependency requirement as a compile-time assertion. No lint is disabled.
+
+The inherited CI selected only the TCP and EmbeddedCommands test binaries for
+reduced builds, so it did not run the new standalone `json_capability` and
+`search_capability` tests in that configuration. Three explicit gates now cover
+native persistence without defaults, both JSON/Search disabled with the other
+capabilities retained, and JSON enabled without Search. This is an added test
+scope; these gates are pending execution until their actual workflow results
+are recorded. Full-to-reduced-to-full process handoff remains a separate gate.
