@@ -2,6 +2,8 @@
 mod flags;
 pub(crate) mod library;
 pub(crate) mod route;
+#[cfg(test)]
+mod running_tests;
 mod vm;
 pub(crate) mod watch;
 pub(crate) mod work;
@@ -230,6 +232,8 @@ impl Scripts {
                 error(out, crate::client::pause::EVAL_BUSY_ERROR);
                 return true;
             }
+            #[cfg(test)]
+            running_tests::before_stats_details();
             let details = running.1.lock().unwrap();
             // Completion can retire the command after the first phase check.
             // A snapshot must either own the live details or skip that run.
