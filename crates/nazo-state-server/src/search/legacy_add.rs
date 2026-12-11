@@ -262,7 +262,7 @@ pub(super) fn execute<E: Engine>(
             })
         }
     });
-    let (exists, accepted) = match result {
+    let (_exists, accepted) = match result {
         Ok(result) => result,
         Err(error) => {
             // A failed outer commit must not retain a tentative catalog image.
@@ -281,32 +281,35 @@ pub(super) fn execute<E: Engine>(
         replacement.retain_documents(state.indices.remove(canonical).unwrap());
         state.indices.insert(canonical.to_vec(), replacement);
     }
-    // Conditions have already been decided under the native scope. Replay the
-    // accepted mutation, clearing any expired predecessor on a replica first.
-    let mut words = vec![
-        b"FT.ADD".as_slice(),
-        canonical,
-        a.at(2),
-        a.at(3),
-        b"REPLACE",
-    ];
-    if options.partial {
-        words.push(b"PARTIAL");
-    }
-    if let Some(language) = options.language {
-        words.extend([b"LANGUAGE".as_slice(), language]);
-    }
-    if let Some(payload) = options.payload {
-        words.extend([b"PAYLOAD".as_slice(), payload]);
-    }
-    words.push(b"FIELDS");
-    for (field, value) in &options.fields {
-        words.extend([*field, *value]);
-    }
-    if exists {
-        crate::replication::effects::canonical(&words);
-    } else {
-        crate::replication::effects::canonical_sequence(&[&[b"DEL", a.at(2)], &words]);
+    #[cfg(feature = "replication")]
+    {
+        // Conditions have already been decided under the native scope. Replay the
+        // accepted mutation, clearing any expired predecessor on a replica first.
+        let mut words = vec![
+            b"FT.ADD".as_slice(),
+            canonical,
+            a.at(2),
+            a.at(3),
+            b"REPLACE",
+        ];
+        if options.partial {
+            words.push(b"PARTIAL");
+        }
+        if let Some(language) = options.language {
+            words.extend([b"LANGUAGE".as_slice(), language]);
+        }
+        if let Some(payload) = options.payload {
+            words.extend([b"PAYLOAD".as_slice(), payload]);
+        }
+        words.push(b"FIELDS");
+        for (field, value) in &options.fields {
+            words.extend([*field, *value]);
+        }
+        if _exists {
+            crate::replication::effects::canonical(&words);
+        } else {
+            crate::replication::effects::canonical_sequence(&[&[b"DEL", a.at(2)], &words]);
+        }
     }
     out.extend_from_slice(resp::OK);
     Ok(())

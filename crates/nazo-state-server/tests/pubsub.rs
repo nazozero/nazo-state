@@ -33,7 +33,7 @@ fn exercise(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     );
     #[cfg(feature = "lua")]
     {
-        let script = b"redis.call('SET','publication-data','committed'); return redis.call('PUBLISH','news','value')";
+        let script = b"redis.set_repl(0); redis.call('SET','publication-data','committed'); return redis.call('PUBLISH','news','value')";
         assert_eq!(
             publisher.command(&[b"EVAL", script, b"0"]).unwrap(),
             b":1\r\n"

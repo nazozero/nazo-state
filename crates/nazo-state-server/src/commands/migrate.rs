@@ -300,6 +300,7 @@ pub(super) fn trim(engine: &impl Engine, a: Args<'_>, out: &mut Vec<u8>) -> io::
     }
     ranges.sort_unstable();
     engine.trim_slots(&ranges)?;
+    #[cfg(feature = "replication")]
     crate::replication::effects::force(&a.tail(0).collect::<Vec<_>>());
     out.extend_from_slice(resp::OK);
     Ok(())

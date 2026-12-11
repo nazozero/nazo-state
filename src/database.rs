@@ -202,6 +202,7 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     fn native_active_expiry_enabled(&self) -> bool {
         self.backend.native_active_expiry_enabled()
     }
+    #[cfg(feature = "replication")]
     fn native_set_replica_mode(&self, replica: bool) {
         self.backend.native_set_replica_mode(replica);
     }

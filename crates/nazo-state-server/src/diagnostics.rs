@@ -30,6 +30,7 @@ thread_local! {
 struct Context {
     record: Arc<Record>,
     stats: Arc<Stats>,
+    #[cfg(feature = "cluster")]
     cluster: Option<Arc<crate::cluster::Cluster>>,
     cpu: Cell<Option<cpu::Sample>>,
 }
@@ -57,11 +58,12 @@ impl Drop for Scope {
 pub(crate) fn enter(
     registry: &Registry,
     record: &Arc<Record>,
-    cluster: &Option<Arc<crate::cluster::Cluster>>,
+    #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
 ) -> Scope {
     let next = Context {
         record: record.clone(),
         stats: registry.diagnostics.clone(),
+        #[cfg(feature = "cluster")]
         cluster: cluster.clone(),
         cpu: Cell::new(
             registry
@@ -206,9 +208,13 @@ pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -
     }
     CONTEXT.with_borrow(|context| {
         context.as_ref().is_some_and(|context| {
-            context
-                .stats
-                .command(args, version, context.cluster.as_deref(), out)
+            context.stats.command(
+                args,
+                version,
+                #[cfg(feature = "cluster")]
+                context.cluster.as_deref(),
+                out,
+            )
         })
     })
 }
@@ -835,7 +841,7 @@ impl Stats {
         &self,
         args: Args<'_>,
         version: RespVersion,
-        cluster: Option<&crate::cluster::Cluster>,
+        #[cfg(feature = "cluster")] cluster: Option<&crate::cluster::Cluster>,
         out: &mut Vec<u8>,
     ) -> bool {
         if [b"SLOWLOG".as_slice(), b"LATENCY", b"HOTKEYS"]
@@ -852,7 +858,13 @@ impl Stats {
             self.latency_command(args, version, out);
             true
         } else if args.at(0).eq_ignore_ascii_case(b"HOTKEYS") {
-            self.hot_command(args, version, cluster, out);
+            self.hot_command(
+                args,
+                version,
+                #[cfg(feature = "cluster")]
+                cluster,
+                out,
+            );
             true
         } else {
             false

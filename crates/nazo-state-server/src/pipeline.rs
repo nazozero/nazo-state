@@ -364,6 +364,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     fn index(&self, key: &[u8]) -> io::Result<usize> {
         let index = self.resolve_index(key)?;
         if self.lazy_expiry && self.batch.borrow_mut().reclaim(index)? {
+            #[cfg(feature = "replication")]
             self.record(key);
         }
         Ok(index)
@@ -421,11 +422,13 @@ impl<'a, B: Rows> Staged<'a, B> {
         batch.set(index, change)?;
         if changed {
             self.access_changed(&mut **batch, index)?;
+            #[cfg(feature = "replication")]
             self.record(key);
         }
         Ok(result)
     }
 
+    #[cfg(feature = "replication")]
     fn record(&self, key: &[u8]) {
         if self.replication_active() {
             crate::replication::effects::written(key);
@@ -435,7 +438,7 @@ impl<'a, B: Rows> Staged<'a, B> {
     fn apply(
         &self,
         rows: &mut B,
-        key: &[u8],
+        _key: &[u8],
         index: usize,
         edit: nazo_state::TransactionEdit,
     ) -> io::Result<()> {
@@ -477,7 +480,8 @@ impl<'a, B: Rows> Staged<'a, B> {
         }
         if changed {
             self.access_changed(rows, index)?;
-            self.record(key);
+            #[cfg(feature = "replication")]
+            self.record(_key);
         }
         Ok(())
     }
@@ -574,14 +578,17 @@ impl<B: Rows> Engine for Staged<'_, B> {
     fn search_cache(&self) -> Option<&nazo_state::native::search::order::Cache> {
         self.search_cache
     }
+    #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool {
         self.publications.is_some_and(|p| p.replication_active())
     }
+    #[cfg(feature = "replication")]
     fn replicate_effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         if let Some(pending) = self.publications {
             pending.effect(frame, keys, owner);
         }
     }
+    #[cfg(feature = "replication")]
     fn replication_failed(&self) {
         if let Some(pending) = self.publications {
             pending.failed();
@@ -594,7 +601,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.publications
             .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
     }
-    #[cfg(feature = "lua")]
+    #[cfg(all(feature = "lua", feature = "replication"))]
     fn replicate_function(&self, args: Args<'_>) {
         if let Some(pending) = self.publications {
             pending.function(args);
@@ -892,6 +899,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 && self.lazy_expiry
                 && rows.reclaim(index)?
             {
+                #[cfg(feature = "replication")]
                 self.record(key);
             }
             self.apply(&mut **rows, key, index, edit)?;
@@ -1024,6 +1032,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         rows.byte_edit(index, edit)?;
         if changed {
             self.access_changed(&mut **rows, index)?;
+            #[cfg(feature = "replication")]
             self.record(key);
         }
         Ok(result)
@@ -1068,12 +1077,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
             .map(|(key, _)| self.index(key))
             .collect::<io::Result<_>>()?;
         let mut batch = self.batch.borrow_mut();
-        for (index, (key, value)) in indexes.into_iter().zip(entries) {
+        for (index, (_key, value)) in indexes.into_iter().zip(entries) {
             self.track_access(&mut **batch, index)?;
             self.observe(batch.entry(index));
             batch.set(index, Change::set(value.to_vec()))?;
             self.access_changed(&mut **batch, index)?;
-            self.record(key);
+            #[cfg(feature = "replication")]
+            self.record(_key);
         }
         Ok(())
     }
@@ -1086,12 +1096,13 @@ impl<B: Rows> Engine for Staged<'_, B> {
         indexes.dedup_by_key(|pair| pair.0);
         let mut count = 0;
         let mut batch = self.batch.borrow_mut();
-        for (index, key) in indexes {
+        for (index, _key) in indexes {
             let changed = batch.entry(index).is_some();
             count += usize::from(changed);
             batch.set(index, Change::Delete)?;
             if changed {
-                self.record(key);
+                #[cfg(feature = "replication")]
+                self.record(_key);
             }
         }
         Ok(count)
@@ -1115,6 +1126,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         {
             batch.expire(index, at)?;
             self.access_changed(&mut **batch, index)?;
+            #[cfg(feature = "replication")]
             self.record(key);
             return Ok(true);
         }
@@ -1130,6 +1142,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         {
             batch.expire(index, at)?;
             self.access_changed(&mut **batch, index)?;
+            #[cfg(feature = "replication")]
             self.record(key);
         }
         Ok(())

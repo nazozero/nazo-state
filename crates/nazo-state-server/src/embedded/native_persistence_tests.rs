@@ -46,6 +46,7 @@ fn check_controls(runtime: &EmbeddedCommands<'_>, directory: &Path, version: Res
         &[b"WAITAOF", b"1", b"0", b"1"],
     ] {
         ask(&mut client, command, &unsupported);
+        #[cfg(feature = "replication")]
         assert!(!runtime.waiters.primary.active());
     }
     for (name, value) in [
@@ -70,6 +71,7 @@ fn check_controls(runtime: &EmbeddedCommands<'_>, directory: &Path, version: Res
         let reply = client.command(&[b"CONFIG", b"SET", name, value]).unwrap();
         assert!(reply.starts_with(b"-ERR"));
         assert!(String::from_utf8_lossy(&reply).contains("Redis AOF persistence is not supported"));
+        #[cfg(feature = "replication")]
         assert!(!runtime.waiters.primary.active());
     }
     let expected = match version {
@@ -111,6 +113,7 @@ fn check_controls(runtime: &EmbeddedCommands<'_>, directory: &Path, version: Res
     assert!(reply.starts_with(b"*3\r\n+OK\r\n-ERR"));
     assert!(reply.ends_with(b"$4\r\nkept\r\n"));
     ask(&mut client, &[b"WAIT", b"0", b"0"], b":0\r\n");
+    #[cfg(feature = "replication")]
     assert!(!runtime.waiters.primary.active());
     assert!(std::fs::read_dir(directory).unwrap().next().is_none());
 }
@@ -155,6 +158,7 @@ fn write_flags(runtime: &EmbeddedCommands<'_>) {
     assert!(reply.starts_with(b"-ERR"));
     assert!(String::from_utf8_lossy(&reply).contains("redis.REPL_AOF is not supported"));
     ask(&mut client, &[b"GET", b"aof-only"], b"$-1\r\n");
+    #[cfg(feature = "replication")]
     assert!(!runtime.waiters.primary.active());
 }
 #[cfg(feature = "lua")]

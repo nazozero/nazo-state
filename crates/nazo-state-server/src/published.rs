@@ -153,6 +153,7 @@ impl<const SYNC: bool> Engine for Published<SYNC> {
     fn set_active_expiry(&self, enabled: bool) {
         self.0.native_set_active_expiry(enabled);
     }
+    #[cfg(feature = "replication")]
     fn set_replica_mode(&self, replica: bool) {
         self.0.native_set_replica_mode(replica);
     }

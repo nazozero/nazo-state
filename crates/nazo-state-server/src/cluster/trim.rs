@@ -36,7 +36,7 @@ impl Cluster {
                 Ok(())
             })?;
             let keys = removed.iter().map(Vec::as_slice).collect::<Vec<_>>();
-            let changes = removed
+            let changes: Vec<_> = removed
                 .iter()
                 .map(|key| (key.clone(), Change::Delete.into()))
                 .collect();

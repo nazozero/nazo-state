@@ -5,6 +5,7 @@ mod admission;
 mod blocking_list;
 mod blocking_stream;
 mod client;
+#[cfg(feature = "cluster")]
 mod cluster;
 mod collect;
 mod command_clock;
@@ -31,6 +32,7 @@ mod pubsub;
 mod rdb;
 mod reactor;
 mod replay;
+#[cfg(feature = "replication")]
 mod replication;
 mod resp;
 pub mod resp_codec;
@@ -391,6 +393,7 @@ impl Connection {
         let _diagnostics = diagnostics::enter(
             &delivery.waiters.clients,
             &record,
+            #[cfg(feature = "cluster")]
             &delivery.waiters.cluster,
         );
         if events & native_io::ERROR != 0 {
@@ -420,12 +423,7 @@ impl Connection {
                 .wait
                 .as_deref()
                 .is_some_and(session::Blocked::postponed);
-            if !self.session.poll_wait(
-                db,
-                &delivery.waiters.clients,
-                &delivery.waiters.primary,
-                &mut self.tx,
-            )? {
+            if !self.session.poll_wait(db, delivery.waiters, &mut self.tx)? {
                 if let Some(at) = self.session.wait_deadline() {
                     delivery.deadlines.insert((at, slot));
                 }
@@ -567,6 +565,7 @@ impl Connection {
                     continue;
                 }
                 let _authority = self.session.authority_scope();
+                #[cfg(feature = "cluster")]
                 let asking = self.session.asking;
                 let waiters = delivery.waiters;
                 #[cfg(feature = "lua")]
@@ -599,7 +598,10 @@ impl Connection {
                     || self.session.pause_classification(args),
                 ) {
                     client::pause::Admission::Blocked(pause) => {
-                        self.session.asking = asking;
+                        #[cfg(feature = "cluster")]
+                        {
+                            self.session.asking = asking;
+                        }
                         if let Some(at) = pause.deadline() {
                             delivery.deadlines.insert((at, slot));
                         }
@@ -611,6 +613,7 @@ impl Connection {
                     admitted => admitted,
                 };
                 let busy = _admission.busy_message();
+                #[cfg(feature = "cluster")]
                 if let Some(cluster) = delivery.waiters.cluster.as_ref() {
                     let before = self.tx.len();
                     let route = cluster.route(
@@ -660,6 +663,7 @@ impl Connection {
                     self.buffered = end < self.rx.len();
                     continue;
                 }
+                #[cfg(feature = "replication")]
                 if waiters.follower.active()
                     && commands::replica_write(args)
                     && !commands::script_entry(args.at(0))
@@ -671,6 +675,7 @@ impl Connection {
                     self.buffered = end < self.rx.len();
                     continue;
                 }
+                #[cfg(feature = "replication")]
                 if !waiters.follower.permits(args) {
                     self.session.poison();
                     resp::error(&mut self.tx, replication::follower::STALE_ERROR);
@@ -680,6 +685,7 @@ impl Connection {
                     self.buffered = end < self.rx.len();
                     continue;
                 }
+                #[cfg(feature = "replication")]
                 if (args.at(0).eq_ignore_ascii_case(b"PSYNC")
                     || args.at(0).eq_ignore_ascii_case(b"SYNC"))
                     && self.session.can_sync()
@@ -748,7 +754,7 @@ impl Connection {
                         }
                     }
                 }
-                #[cfg(feature = "lua")]
+                #[cfg(all(feature = "lua", feature = "cluster"))]
                 let _script_routing = waiters
                     .cluster
                     .as_ref()
@@ -769,10 +775,12 @@ impl Connection {
                 let _access = nazo_state::AccessNoTouch::client(
                     record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
                 );
+                #[cfg(feature = "replication")]
                 let replication = &delivery.waiters.primary;
+                #[cfg(feature = "replication")]
                 let mut history = replication.lock_if_active_unless(|| {
                     _admission.during_script()
-                        || crate::search_cluster::unlocked(waiters, args)
+                        || waiters.search_unlocked(args)
                         || crate::persistence::unlocked(args)
                         || crate::acknowledgement::is_wait(args.at(0))
                         || [
@@ -785,15 +793,21 @@ impl Connection {
                         .iter()
                         .any(|s| s.eq_ignore_ascii_case(args.at(0)))
                 });
+                #[cfg(feature = "replication")]
                 if let Some(history) = history.as_mut() {
                     replication.preflight(history, db);
                 }
+                #[cfg(feature = "replication")]
                 let replication_before = history.as_ref().map(|state| state.offset());
+                #[cfg(feature = "replication")]
                 let effect_database =
                     database::Database::new(db, self.session.db).with_waiters(delivery.waiters);
+                #[cfg(feature = "replication")]
                 let effect_db = self.session.db;
+                #[cfg(feature = "replication")]
                 let effect_command =
                     replication::effects::Command::begin(&effect_database, effect_db, args);
+                #[cfg(feature = "cluster")]
                 if let Some(cluster) = delivery.waiters.cluster.as_ref()
                     && cluster.paused()
                     && self.session.may_write(args)
@@ -808,6 +822,7 @@ impl Connection {
                 }
                 let plain = self.session.plain_command(args.at(0));
                 let tracking = waiters.tracking.enter(&record, !plain);
+                #[cfg(feature = "replication")]
                 let follower = &delivery.waiters.follower;
                 let observation = diagnostics::Probe::start(args);
                 let (control, transaction_error) = if plain {
@@ -826,6 +841,10 @@ impl Connection {
                     }
                 };
                 let version = self.session.version;
+                #[cfg(feature = "replication")]
+                let standalone_pipeline = !follower.active() && history.is_none();
+                #[cfg(not(feature = "replication"))]
+                let standalone_pipeline = true;
                 let group = if let Some(error) = transaction_error {
                     Err(error)
                 } else if !control
@@ -834,10 +853,9 @@ impl Connection {
                     && !record.tracking.load(std::sync::atomic::Ordering::Relaxed)
                     && !delivery.waiters.clients.pause_active()
                     && !delivery.waiters.memory.enabled()
-                    && !follower.active()
+                    && standalone_pipeline
                     && self.session.authority_unrestricted()
-                    && history.is_none()
-                    && delivery.waiters.cluster.is_none()
+                    && !delivery.waiters.cluster_mode()
                     && !trailing
                     && remaining > 0
                     && end - self.decoder.start <= collect::BATCH_BYTES
@@ -937,18 +955,21 @@ impl Connection {
                         true
                     }
                 };
+                #[cfg(feature = "replication")]
                 effect_command.finish(
                     &effect_database,
                     effect_db,
                     args,
                     self.tx.get(reply..).unwrap_or_default(),
                 );
+                #[cfg(feature = "replication")]
                 if let Some(history) = history.as_mut() {
                     let offset = replication.capture(history, db);
                     if replication_before != Some(offset) {
                         self.session.write_offset = offset;
                     }
                 }
+                #[cfg(feature = "replication")]
                 drop(history);
                 drop(tracking);
                 if grouped
@@ -956,6 +977,7 @@ impl Connection {
                     || match self.session.wait.as_deref() {
                         #[cfg(feature = "timeseries")]
                         Some(session::Blocked::Timeseries(_)) => true,
+                        #[cfg(feature = "cluster")]
                         Some(session::Blocked::Search(_)) => true,
                         _ => false,
                     }
@@ -1048,6 +1070,52 @@ impl Connection {
     }
 }
 
+fn cluster_configured() -> bool {
+    #[cfg(feature = "cluster")]
+    {
+        cluster::CONFIG.get().is_some()
+    }
+    #[cfg(not(feature = "cluster"))]
+    {
+        false
+    }
+}
+
+#[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
+fn validate_capability_options(options: &[std::ffi::OsString]) -> Result<(), &'static str> {
+    // Inspect option positions only: an option-like password is a value.
+    // Sentinel is a flag; a replica endpoint takes a host and a port.
+    let mut remaining = options.iter();
+    while let Some(option) = remaining.next() {
+        let name = option.as_encoded_bytes();
+        #[cfg(not(feature = "sentinel"))]
+        if name.starts_with(b"--sentinel") {
+            return Err("Sentinel support is not compiled in");
+        }
+        #[cfg(not(feature = "replication"))]
+        if matches!(
+            name,
+            b"--replicaof"
+                | b"--replica-serve-stale-data"
+                | b"--slave-serve-stale-data"
+                | b"--replica-ignore-maxmemory"
+                | b"--slave-ignore-maxmemory"
+        ) {
+            return Err("replication capability is disabled in this build");
+        }
+        if name == b"--sentinel" {
+            continue;
+        }
+        if name.starts_with(b"--") {
+            remaining.next();
+            if name == b"--replicaof" {
+                remaining.next();
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Run the standalone TCP service using the process command-line arguments.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
@@ -1060,24 +1128,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("address encoding")?
         .parse()?;
     let mut options = args.collect::<Vec<_>>();
-    #[cfg(not(feature = "sentinel"))]
-    {
-        // Inspect option positions, not values such as a password beginning
-        // with "--sentinel". All other options take one value, except the
-        // replica endpoint's host and port. This scan performs no I/O.
-        let mut remaining = options.iter();
-        while let Some(arg) = remaining.next() {
-            if arg.as_encoded_bytes().starts_with(b"--sentinel") {
-                return Err("Sentinel support is not compiled in".into());
-            }
-            if arg.as_encoded_bytes().starts_with(b"--") {
-                remaining.next();
-                if arg == "--replicaof" {
-                    remaining.next();
-                }
-            }
-        }
-    }
+    #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
+    validate_capability_options(&options)?;
     let persistence_options = persistence::arguments(&mut options)?;
     persistence::INITIAL
         .set(persistence_options)
@@ -1162,7 +1214,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     memory_controls::INITIAL
         .set(memory_options)
         .map_err(|_| "memory policy already configured")?;
+    #[cfg(feature = "replication")]
     let mut serve_stale = true;
+    #[cfg(feature = "replication")]
     while let Some(index) = options
         .iter()
         .position(|arg| arg == "--replica-serve-stale-data" || arg == "--slave-serve-stale-data")
@@ -1174,6 +1228,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         };
         options.drain(index..index + 2);
     }
+    #[cfg(feature = "replication")]
     replication::follower::INITIAL_SERVE_STALE
         .set(serve_stale)
         .map_err(|_| "replica serving policy already configured")?;
@@ -1314,6 +1369,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|_| "debug mode already configured")?;
         options.drain(i..i + 2);
     }
+    #[cfg(feature = "replication")]
     if let Some(i) = options.iter().position(|a| a == "--replicaof") {
         use std::net::ToSocketAddrs;
         let addr = options
@@ -1342,45 +1398,50 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         options.drain(i..i + 2);
         if enabled {
-            let mut cfg = cluster::Options {
-                bus_port: None,
-                protected: true,
-                file: PathBuf::from("nodes.conf"),
-                timeout: Duration::from_millis(15000),
-            };
-            for name in [
-                "--cluster-port",
-                "--cluster-config-file",
-                "--cluster-node-timeout",
-                "--cluster-bus-port-protected-mode",
-            ] {
-                if let Some(i) = options.iter().position(|a| a == name) {
-                    let value = options.get(i + 1).ok_or("missing cluster option value")?;
-                    match name {
-                        "--cluster-port" => {
-                            cfg.bus_port =
-                                Some(value.to_str().ok_or("invalid cluster port")?.parse()?)
+            #[cfg(not(feature = "cluster"))]
+            return Err("cluster capability is disabled in this build".into());
+            #[cfg(feature = "cluster")]
+            {
+                let mut cfg = cluster::Options {
+                    bus_port: None,
+                    protected: true,
+                    file: PathBuf::from("nodes.conf"),
+                    timeout: Duration::from_millis(15000),
+                };
+                for name in [
+                    "--cluster-port",
+                    "--cluster-config-file",
+                    "--cluster-node-timeout",
+                    "--cluster-bus-port-protected-mode",
+                ] {
+                    if let Some(i) = options.iter().position(|a| a == name) {
+                        let value = options.get(i + 1).ok_or("missing cluster option value")?;
+                        match name {
+                            "--cluster-port" => {
+                                cfg.bus_port =
+                                    Some(value.to_str().ok_or("invalid cluster port")?.parse()?)
+                            }
+                            "--cluster-config-file" => cfg.file = value.into(),
+                            "--cluster-bus-port-protected-mode" => {
+                                cfg.protected = match value.to_str() {
+                                    Some("yes") => true,
+                                    Some("no") => false,
+                                    _ => return Err("invalid cluster protected mode".into()),
+                                };
+                            }
+                            _ => {
+                                cfg.timeout = Duration::from_millis(
+                                    value.to_str().ok_or("invalid cluster timeout")?.parse()?,
+                                )
+                            }
                         }
-                        "--cluster-config-file" => cfg.file = value.into(),
-                        "--cluster-bus-port-protected-mode" => {
-                            cfg.protected = match value.to_str() {
-                                Some("yes") => true,
-                                Some("no") => false,
-                                _ => return Err("invalid cluster protected mode".into()),
-                            };
-                        }
-                        _ => {
-                            cfg.timeout = Duration::from_millis(
-                                value.to_str().ok_or("invalid cluster timeout")?.parse()?,
-                            )
-                        }
+                        options.drain(i..i + 2);
                     }
-                    options.drain(i..i + 2);
                 }
+                cluster::CONFIG
+                    .set(cfg)
+                    .map_err(|_| "cluster already configured")?;
             }
-            cluster::CONFIG
-                .set(cfg)
-                .map_err(|_| "cluster already configured")?;
         }
     }
     let limit = match options.as_slice() {
@@ -1393,7 +1454,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         _ => database::DatabaseLimit::Redis(16),
     };
     database::DATABASES
-        .set(if cluster::CONFIG.get().is_some() {
+        .set(if cluster_configured() {
             database::DatabaseLimit::Redis(1)
         } else {
             limit
@@ -1406,9 +1467,18 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("unknown server option".into());
     }
     #[cfg(feature = "sentinel")]
-    if sentinel::enabled()
-        && (cluster::CONFIG.get().is_some() || replication::follower::INITIAL.get().is_some())
-    {
+    let data_role = {
+        #[cfg(feature = "replication")]
+        {
+            cluster_configured() || replication::follower::INITIAL.get().is_some()
+        }
+        #[cfg(not(feature = "replication"))]
+        {
+            cluster_configured()
+        }
+    };
+    #[cfg(feature = "sentinel")]
+    if sentinel::enabled() && data_role {
         return Err("Sentinel mode cannot be combined with a data-node role".into());
     }
     let mut positional = options.into_iter();
@@ -1451,6 +1521,36 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(feature = "replication"))]
+    #[test]
+    fn replication_option_admission_distinguishes_flags_from_values() {
+        for name in [
+            "--replicaof",
+            "--replica-serve-stale-data",
+            "--slave-serve-stale-data",
+            "--replica-ignore-maxmemory",
+            "--slave-ignore-maxmemory",
+        ] {
+            let values = ["--requirepass".into(), name.into()];
+            assert!(validate_capability_options(&values).is_ok(), "{name}");
+            let options = [name.into(), "yes".into()];
+            assert_eq!(
+                validate_capability_options(&options),
+                Err("replication capability is disabled in this build")
+            );
+        }
+        #[cfg(feature = "sentinel")]
+        assert_eq!(
+            validate_capability_options(&[
+                "--sentinel".into(),
+                "--replicaof".into(),
+                "127.0.0.1".into(),
+                "1".into()
+            ]),
+            Err("replication capability is disabled in this build")
+        );
+    }
 
     #[test]
     fn owned_prefix_yields_once_and_flushes_before_waiting_for_input() {

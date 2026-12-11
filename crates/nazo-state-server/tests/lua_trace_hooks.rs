@@ -1,3 +1,4 @@
+#![cfg(feature = "lua")]
 //! Interpreter metering oracles shared by the TCP and embedded Lua adapter.
 use omnilua::{HostHooks, LuaError, LuaRuntime, LuaVersion};
 use std::{

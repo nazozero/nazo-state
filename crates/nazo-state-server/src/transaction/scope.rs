@@ -67,6 +67,7 @@ impl<'a> ScopeRows<'a> {
     #[cfg(feature = "lua")]
     fn service_watches(&self) {
         if let Some(watches) = &self.watches {
+            #[cfg(feature = "cluster")]
             watches.routes.service(watches, |key, at| {
                 Ok(self
                     .lookup(key)
@@ -373,7 +374,12 @@ impl Transaction {
             .any(|command| {
                 command.keys.is_script() || crate::search::is_command(command.args().at(0))
             })
-            .then(|| waiters.search.scope(waiters.search_cluster.distributed()));
+            .then(|| {
+                waiters.search.scope(
+                    #[cfg(feature = "cluster")]
+                    waiters.search_cluster.distributed(),
+                )
+            });
         #[cfg(feature = "lua")]
         let watched = self
             .runs_script()
@@ -384,15 +390,17 @@ impl Transaction {
             .iter()
             .any(|command| matches!(command.keys, Keys::HashImport))
             .then(|| fieldsets.clone());
+        #[cfg(feature = "cluster")]
         let mut cluster_seed = waiters
             .cluster
             .as_deref()
             .filter(|_| {
                 self.commands
                     .iter()
-                    .any(|command| crate::cluster::changes_slots(command.args()))
+                    .any(|command| crate::hash_slot::changes_slots(command.args()))
             })
             .map(|cluster| (cluster, waiters.follower.role_view()));
+        #[cfg(feature = "cluster")]
         let mut cluster_pending = None;
         let _tracking = crate::client::tracking::atomic();
         let result = db.command_scope(|read| {
@@ -402,6 +410,7 @@ impl Transaction {
             }) {
                 return Ok((Vec::new(), (false, Vec::new())));
             }
+            #[cfg(feature = "cluster")]
             if let Some((cluster, role)) = cluster_seed.take() {
                 cluster_pending = Some(crate::cluster::Pending::begin(cluster, role)?);
             }
@@ -448,15 +457,16 @@ impl Transaction {
                 {
                     continue;
                 }
-                if matches!(command.keys, Keys::Replica)
-                    || client_control(args)
-                    || crate::persistence::deferred(args)
-                {
+                #[cfg(feature = "replication")]
+                let replica_control = matches!(command.keys, Keys::Replica);
+                #[cfg(not(feature = "replication"))]
+                let replica_control = false;
+                if replica_control || client_control(args) || crate::persistence::deferred(args) {
                     delayed.push((reply.len(), args, replies.enabled(), version));
                     continue;
                 }
                 if matches!(command.keys, Keys::Select) {
-                    let selected_id = if waiters.cluster.is_some() {
+                    let selected_id = if waiters.cluster_mode() {
                         crate::hash_slot::select_database(args.at(1)).map(|()| 0)
                     } else {
                         waiters.databases.select(args.at(1))
@@ -476,7 +486,7 @@ impl Transaction {
                         args,
                         selected,
                         waiters.databases,
-                        waiters.cluster.is_some(),
+                        waiters.cluster_mode(),
                     ) {
                         Ok(operation) => {
                             DatabaseId(operation.source.0).with_key(
@@ -500,11 +510,13 @@ impl Transaction {
                                                 .with_stream_config(db.stream_config())
                                                 .with_bitmap_roaring(db.bitmap_roaring())
                                                 .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                                .with_cluster_mode(waiters.cluster.is_some());
+                                                .with_cluster_mode(waiters.cluster_mode());
+                                            #[cfg(feature = "replication")]
                                             let mut effects =
                                                 crate::replication::effects::Command::begin(
                                                     &staged, selected, args,
                                                 );
+                                            #[cfg(feature = "replication")]
                                             effects.observe(&staged, destination);
                                             let pushed =
                                                 operation.commit(&staged, keys, |entries| {
@@ -526,6 +538,7 @@ impl Transaction {
                                             if pushed {
                                                 staged.list_pushed(destination);
                                             }
+                                            #[cfg(feature = "replication")]
                                             effects.finish(
                                                 &staged,
                                                 selected,
@@ -546,7 +559,9 @@ impl Transaction {
                     crate::acknowledgement::wait(
                         args,
                         false,
+                        #[cfg(feature = "replication")]
                         Some(waiters.primary.clone()),
+                        #[cfg(feature = "replication")]
                         self.write_offset,
                         &mut reply,
                     );
@@ -556,10 +571,12 @@ impl Transaction {
                     reply.extend_from_slice(resp::OK);
                     continue;
                 }
+                #[cfg(feature = "replication")]
                 if args.at(0).eq_ignore_ascii_case(b"FAILOVER") {
                     waiters.failover.command(waiters, args, &mut reply)?;
                     continue;
                 }
+                #[cfg(feature = "cluster")]
                 if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERINFO") {
                     resp::error(
                         &mut reply,
@@ -568,6 +585,7 @@ impl Transaction {
                     replies.filter(&mut reply, reply_start);
                     continue;
                 }
+                #[cfg(feature = "cluster")]
                 if args.at(0).eq_ignore_ascii_case(b"SEARCH.CLUSTERREFRESH") {
                     reply.extend_from_slice(resp::OK);
                     replies.filter(&mut reply, reply_start);
@@ -599,7 +617,7 @@ impl Transaction {
                     .with_stream_config(db.stream_config())
                     .with_bitmap_roaring(db.bitmap_roaring())
                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                    .with_cluster_mode(waiters.cluster.is_some())
+                    .with_cluster_mode(waiters.cluster_mode())
                     .with_script_mode(command.keys.is_script());
                 let database = Database::new(&staged, selected).with_waiters(waiters);
                 if connection.command(&staged, selected, waiters, args, &mut reply)? {
@@ -607,15 +625,21 @@ impl Transaction {
                 } else if args.at(0).eq_ignore_ascii_case(b"INFO") {
                     crate::session::info::run(&staged, waiters, args, version, &mut reply)?;
                 } else if args.at(0).eq_ignore_ascii_case(b"ROLE") {
-                    if waiters
-                        .cluster
-                        .as_ref()
-                        .is_some_and(|cluster| cluster.scoped_role(&mut reply))
-                    {
-                    } else if waiters.follower.active() {
-                        waiters.follower.command(args, &mut reply);
-                    } else {
-                        waiters.primary.role(&mut reply);
+                    let clustered = {
+                        #[cfg(feature = "cluster")]
+                        {
+                            waiters
+                                .cluster
+                                .as_ref()
+                                .is_some_and(|cluster| cluster.scoped_role(&mut reply))
+                        }
+                        #[cfg(not(feature = "cluster"))]
+                        {
+                            false
+                        }
+                    };
+                    if !clustered {
+                        waiters.role(args, &mut reply);
                     }
                 } else if matches!(command.keys, Keys::HashImport) {
                     imported
@@ -649,9 +673,10 @@ impl Transaction {
                             crate::script::entry(args.at(0)).then(|| crate::script::Context {
                                 database: DatabaseId(selected),
                                 databases: waiters.databases,
-                                cluster: waiters.cluster.is_some(),
+                                cluster: waiters.cluster_mode(),
                                 search: search.as_ref().expect("script acquired search scope"),
                                 waiters,
+                                #[cfg(feature = "cluster")]
                                 routing: waiters.cluster.as_ref().and_then(|_| {
                                     watched.as_ref().map(|guard| guard.scope.as_ref())
                                 }),
@@ -696,12 +721,15 @@ impl Transaction {
                 )?;
             }
             let (edits, wakes) = rows.finish();
+            #[cfg(feature = "cluster")]
             if let Some(pending) = &mut cluster_pending {
                 pending.prepare()?;
             }
             Ok((edits, (true, wakes)))
         });
+        #[cfg(feature = "cluster")]
         let mut cluster_published = None;
+        #[cfg(feature = "cluster")]
         if let Some(pending) = cluster_pending.take()
             && result.is_ok()
         {
@@ -713,6 +741,7 @@ impl Transaction {
                 }
             }
         }
+        #[cfg(feature = "cluster")]
         if let Some(published) = cluster_published
             && let Err(error) = published.finish()
         {
@@ -757,6 +786,7 @@ impl Transaction {
                             .command(db, waiters, args, version, &mut control)?;
                     }
                 } else {
+                    #[cfg(feature = "replication")]
                     waiters.follower.command(args, &mut control);
                 }
                 controls.push((at, emit, control));

@@ -191,6 +191,7 @@ fn pop(
         };
         Ok((DocumentPath::parse(raw_path)?, edit))
     })?;
+    #[cfg(feature = "replication")]
     if path_at == 4 {
         // Replication sessions use RESP2. Reply-only FORMAT options cannot be
         // replayed there, but the resolved path/index retain the mutation.

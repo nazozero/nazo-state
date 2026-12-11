@@ -44,6 +44,7 @@ impl Token {
 
 #[derive(Default)]
 pub(crate) struct Scope {
+    #[cfg(feature = "cluster")]
     pub(crate) routes: super::route::Queue,
     pending: AtomicBool,
     registered: AtomicBool,

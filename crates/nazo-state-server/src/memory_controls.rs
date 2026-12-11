@@ -74,6 +74,7 @@ pub(crate) struct Options {
     pub tenacity: u32,
     pub lfu_log_factor: u32,
     pub lfu_decay_minutes: u32,
+    #[cfg(feature = "replication")]
     pub replica_ignore: bool,
 }
 impl Default for Options {
@@ -85,6 +86,7 @@ impl Default for Options {
             tenacity: 10,
             lfu_log_factor: 10,
             lfu_decay_minutes: 1,
+            #[cfg(feature = "replication")]
             replica_ignore: true,
         }
     }
@@ -99,10 +101,12 @@ impl Options {
             ("maxmemory-eviction-tenacity", self.tenacity.to_string()),
             ("lfu-log-factor", self.lfu_log_factor.to_string()),
             ("lfu-decay-time", self.lfu_decay_minutes.to_string()),
+            #[cfg(feature = "replication")]
             (
                 "replica-ignore-maxmemory",
                 if self.replica_ignore { "yes" } else { "no" }.into(),
             ),
+            #[cfg(feature = "replication")]
             (
                 "slave-ignore-maxmemory",
                 if self.replica_ignore { "yes" } else { "no" }.into(),
@@ -141,6 +145,7 @@ impl Options {
                 .map(|v| self.lfu_log_factor = v as u32),
             b"lfu-decay-time" => crate::config::integer(value, 0, i32::MAX as u64, false)
                 .map(|v| self.lfu_decay_minutes = v as u32),
+            #[cfg(feature = "replication")]
             b"replica-ignore-maxmemory" | b"slave-ignore-maxmemory" => {
                 if value.eq_ignore_ascii_case(b"yes") || value.eq_ignore_ascii_case(b"no") {
                     self.replica_ignore = value.eq_ignore_ascii_case(b"yes");
@@ -217,12 +222,13 @@ impl Manager {
     pub(crate) fn enabled(&self) -> bool {
         self.limit.load(Ordering::Relaxed) != 0
     }
-    pub(crate) fn over_limit(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<bool> {
+    pub(crate) fn over_limit(&self, db: &impl Engine, _waiters: &Waiters) -> io::Result<bool> {
         let limit = self.limit.load(Ordering::Acquire);
         if limit == 0 || crate::replay::replaying() {
             return Ok(false);
         }
-        if waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
+        #[cfg(feature = "replication")]
+        if _waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
             return Ok(false);
         }
         Ok(db.memory_usage()?.allocated_bytes > limit)
@@ -244,11 +250,14 @@ impl Manager {
         }
         // Eviction precedes the user command's replication scope. In particular
         // evicting an INCR predecessor must publish DEL before replaying INCR.
+        #[cfg(feature = "replication")]
         let mut history = waiters.primary.lock_if_active();
+        #[cfg(feature = "replication")]
         if let Some(history) = history.as_mut() {
             waiters.primary.preflight(history, db);
         }
         let allowed = self.admit_inner(db, waiters, true, script_owner);
+        #[cfg(feature = "replication")]
         if let Some(history) = history.as_mut() {
             waiters.primary.capture(history, db);
         }
@@ -273,6 +282,7 @@ impl Manager {
             return Ok(true);
         }
         let options = self.options();
+        #[cfg(feature = "replication")]
         if options.replica_ignore && waiters.follower.active() {
             return Ok(true);
         }
@@ -344,15 +354,24 @@ impl Manager {
                         .0
                 };
                 let candidate = &candidates[index];
+                #[cfg(feature = "replication")]
                 let (id, key) = crate::database::unpack(&candidate.key)?;
+                #[cfg(feature = "replication")]
                 let database = crate::database::Database::new(db, id).with_waiters(waiters);
+                #[cfg(feature = "replication")]
                 let mut command = Vec::with_capacity(3 + key.len());
+                #[cfg(feature = "replication")]
                 command.extend_from_slice(b"DEL");
+                #[cfg(feature = "replication")]
                 command.extend_from_slice(key);
+                #[cfg(feature = "replication")]
                 let spans = [(0, 3), (3, command.len())];
+                #[cfg(feature = "replication")]
                 let args = Args::from_spans(&command, &spans);
+                #[cfg(feature = "replication")]
                 let effect = crate::replication::effects::Command::begin(&database, id, args);
                 let changed = db.evict_if_eligible(&candidate.key, volatile)?;
+                #[cfg(feature = "replication")]
                 effect.finish(
                     &database,
                     id,

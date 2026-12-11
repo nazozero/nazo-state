@@ -387,6 +387,7 @@ pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
     let container = [
         b"ACL".as_slice(),
         b"CLIENT".as_slice(),
+        #[cfg(feature = "cluster")]
         b"CLUSTER",
         b"MODULE",
         b"BACKUP",

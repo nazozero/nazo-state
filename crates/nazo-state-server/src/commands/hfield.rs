@@ -293,6 +293,7 @@ pub(super) fn edit_args<const MEMBERS: bool>(
 
 // Canonical propagation uses the actual absolute deadline computed at command
 // admission. Replaying a relative timeout would extend its lifetime in transit.
+#[cfg(feature = "replication")]
 pub(super) fn canonical_expire<const MEMBERS: bool>(a: Args<'_>, args: &ExpireArgs) {
     if !crate::replication::effects::collecting() {
         return;
@@ -308,6 +309,7 @@ pub(super) fn canonical_expire<const MEMBERS: bool>(a: Args<'_>, args: &ExpireAr
     crate::replication::effects::canonical(&words);
 }
 
+#[cfg(feature = "replication")]
 pub(super) fn canonical_edit<const MEMBERS: bool>(
     name: &[u8],
     a: Args<'_>,
@@ -374,6 +376,7 @@ pub(super) fn run(
             let args = expire_args::<false>(name, a, db.backend().native_time_millis())?;
             let fields: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
             let results = db.hfield_expire(key, &fields, Some(args.deadline), args.condition)?;
+            #[cfg(feature = "replication")]
             canonical_expire::<false>(a, &args);
             count(out, b'*', results.len());
             for result in results {
@@ -402,6 +405,7 @@ pub(super) fn run(
                     item(out, value.as_deref(), version);
                 }
             }
+            #[cfg(feature = "replication")]
             canonical_edit::<false>(name, a, &args, set);
         }
         b"HGETDEL" => {

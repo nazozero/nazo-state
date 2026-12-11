@@ -35,14 +35,17 @@ fn member_expiration_lookup_recreation_and_replica_controls() -> io::Result<()> 
     assert_eq!(db.scard(b"pop")?, 1);
     assert!(db.spop_count(b"pop", 1, |_| 0)?.is_empty());
     assert_eq!(db.key_type(b"pop")?, "none");
-    install(b"replica")?;
-    raw.native_set_replica_mode(true);
-    assert!(!db.sismember(b"replica", b"a")?);
-    assert_eq!(db.scard(b"replica")?, 1);
-    assert_eq!(db.sweep_expired_fields(16)?, 0);
-    raw.native_set_replica_mode(false);
-    db.sweep_expired_fields(16)?;
-    assert_eq!(db.key_type(b"replica")?, "none");
+    #[cfg(feature = "replication")]
+    {
+        install(b"replica")?;
+        raw.native_set_replica_mode(true);
+        assert!(!db.sismember(b"replica", b"a")?);
+        assert_eq!(db.scard(b"replica")?, 1);
+        assert_eq!(db.sweep_expired_fields(16)?, 0);
+        raw.native_set_replica_mode(false);
+        db.sweep_expired_fields(16)?;
+        assert_eq!(db.key_type(b"replica")?, "none");
+    }
     Ok(())
 }
 

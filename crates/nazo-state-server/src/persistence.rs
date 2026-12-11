@@ -198,6 +198,7 @@ impl Default for Persistence {
     }
 }
 
+#[cfg(feature = "replication")]
 pub(crate) fn unlocked(a: Args<'_>) -> bool {
     [
         b"SAVE".as_slice(),
@@ -415,7 +416,7 @@ impl Persistence {
     pub(crate) fn shutdown(
         &self,
         db: &impl Engine,
-        shared: &Waiters,
+        _shared: &Waiters,
         save: bool,
         force: bool,
     ) -> io::Result<()> {
@@ -431,9 +432,11 @@ impl Persistence {
             background = self.background_done.wait(background).unwrap();
         }
         drop(background);
-        let mut history = shared.primary.lock_if_active();
+        #[cfg(feature = "replication")]
+        let mut history = _shared.primary.lock_if_active();
+        #[cfg(feature = "replication")]
         if let Some(history) = history.as_mut() {
-            shared.primary.capture(history, db);
+            _shared.primary.capture(history, db);
         }
         let mut result = db.barrier().map(|_| ());
         if save {
@@ -512,11 +515,14 @@ fn run_job(db: &impl Engine, shared: &Waiters, epoch: u64) -> io::Result<()> {
     if owner.state.lock().unwrap().background_epoch != epoch {
         return Ok(());
     }
+    #[cfg(feature = "replication")]
     let mut history = shared.primary.lock_if_active();
+    #[cfg(feature = "replication")]
     if let Some(history) = history.as_mut() {
         shared.primary.preflight(history, db);
     }
     let bytes = snapshot(db)?;
+    #[cfg(feature = "replication")]
     drop(history);
     let mut file = AtomicFile::new(&options.directory.join(options.filename))?;
     file.write(&bytes)?;

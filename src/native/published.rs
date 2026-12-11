@@ -147,6 +147,7 @@ impl<const SYNC: bool> NativeBackend for PublishFirstStore<SYNC> {
     fn native_active_expiry_enabled(&self) -> bool {
         self.native_expiry_enabled()
     }
+    #[cfg(feature = "replication")]
     fn native_set_replica_mode(&self, replica: bool) {
         self.native_expiry_replica(replica);
     }

@@ -50,6 +50,7 @@ pub(crate) struct Pause {
     monitor: AtomicU8,
     state: AtomicU64,
     shutdown: AtomicU64,
+    #[cfg(feature = "replication")]
     failover: AtomicU64,
     control: Mutex<()>,
     controller: Mutex<Option<std::thread::Thread>>,
@@ -82,6 +83,7 @@ impl Admission<'_> {
         matches!(self, Self::Exclusive { _exclusive }
             if _exclusive.registry.pause.script_phase(Ordering::Acquire) == SCRIPT_PENDING)
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn during_script(&self) -> bool {
         #[cfg(feature = "lua")]
         {
@@ -137,6 +139,7 @@ enum WaitKind {
     #[cfg(feature = "lua")]
     Worker,
     Monitor,
+    #[cfg(feature = "replication")]
     Replication,
 }
 
@@ -212,7 +215,17 @@ impl Pause {
         }
     }
     fn lifecycle_pending(&self) -> bool {
-        self.shutdown.load(Ordering::SeqCst) != 0 || self.failover.load(Ordering::SeqCst) != 0
+        if self.shutdown.load(Ordering::SeqCst) != 0 {
+            return true;
+        }
+        #[cfg(feature = "replication")]
+        {
+            self.failover.load(Ordering::SeqCst) != 0
+        }
+        #[cfg(not(feature = "replication"))]
+        {
+            false
+        }
     }
     fn blocked(&self, writes: bool, interrupt: bool) -> bool {
         if !interrupt && self.transition.load(Ordering::SeqCst) {
@@ -255,6 +268,7 @@ impl Wait {
         wait
     }
     fn refresh_deadline(&mut self) {
+        #[cfg(feature = "replication")]
         if matches!(self.kind, WaitKind::Replication) {
             self.deadline = if self.pause.script_phase(Ordering::SeqCst) == 0
                 && !self.pause.transition.load(Ordering::SeqCst)
@@ -323,6 +337,7 @@ impl Wait {
                         && self.pause.monitor.fetch_or(2, Ordering::AcqRel) & 1 == 0
                         && !self.pause.blocked(self.writes, false)
             }
+            #[cfg(feature = "replication")]
             WaitKind::Replication => {
                 phase == 0
                     && !self.pause.transition.load(Ordering::SeqCst)
@@ -401,9 +416,11 @@ impl Drop for Exclusive<'_> {
 }
 
 impl Registry {
+    #[cfg(feature = "replication")]
     pub(crate) fn failover_request(&self, generation: u64) {
         self.pause.failover.store(generation, Ordering::SeqCst);
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn failover_cancel(&self, generation: u64) {
         let _ =
             self.pause
@@ -411,6 +428,7 @@ impl Registry {
                 .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst);
         self.wake_waiting();
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn failover_quiesce(&self, db: &impl Engine, generation: u64) {
         let _control = self.pause.control.lock().unwrap();
         if self.pause.failover.load(Ordering::SeqCst) != generation
@@ -426,6 +444,7 @@ impl Registry {
         *self.pause.controller.lock().unwrap() = None;
         self.wake_waiting();
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn failover_resume(&self, db: &impl Engine, generation: u64) {
         let _control = self.pause.control.lock().unwrap();
         if self
@@ -516,6 +535,7 @@ impl Registry {
     /// An upstream MASTER obeys local CLIENT PAUSE, script snapshots and
     /// MONITOR ordering. Independent failover/shutdown write admission must
     /// still allow replication to catch up before the role changes.
+    #[cfg(feature = "replication")]
     pub(crate) fn admit_replication<'a>(
         &'a self,
         record: &'a Record,
@@ -645,9 +665,11 @@ impl Registry {
         self.pause.script_phase(Ordering::Acquire) != 0
     }
 
+    #[cfg(feature = "replication")]
     pub(crate) fn replication_paused(&self) -> bool {
         self.pause.transition.load(Ordering::SeqCst) || self.pause.client_blocked(true)
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn with_replication_active<T>(&self, run: impl FnOnce() -> T) -> Option<T> {
         // A cold control lock orders this background action with PAUSE/BUSY.
         // try_lock prevents a reactor from blocking on a transition it serves.
@@ -898,6 +920,18 @@ impl Registry {
     }
 }
 
+#[inline]
+pub(crate) fn changes_replication_role(word: &[u8]) -> bool {
+    #[cfg(feature = "replication")]
+    {
+        word.eq_ignore_ascii_case(b"REPLICAOF") || word.eq_ignore_ascii_case(b"SLAVEOF")
+    }
+    #[cfg(not(feature = "replication"))]
+    {
+        let _ = word;
+        false
+    }
+}
 pub(crate) fn control(args: Args<'_>) -> bool {
     args.at(0).eq_ignore_ascii_case(b"CLIENT")
         && args.get(1).is_some_and(|sub| {
@@ -1016,6 +1050,7 @@ mod tests {
         );
         assert!(registry.with_maintenance(|| Engine::sweep(&db)).is_none());
         drop(barrier);
+        #[cfg(feature = "replication")]
         assert!(registry.replication_paused());
         registry
             .with_maintenance(|| Engine::sweep(&db))

@@ -22,6 +22,7 @@ pub(super) struct Transaction {
     bytes: usize,
     poisoned: bool,
     client: Option<std::sync::Arc<crate::client::Record>>,
+    #[cfg(feature = "replication")]
     write_offset: i64,
 }
 
@@ -58,7 +59,7 @@ impl Watches {
         }
         pending
     }
-    #[cfg(feature = "lua")]
+    #[cfg(all(feature = "lua", feature = "cluster"))]
     pub(crate) fn registered_script(
         &mut self,
         tokens: Vec<(Vec<u8>, std::sync::Arc<crate::script::watch::Token>)>,
@@ -107,6 +108,7 @@ struct Command {
 enum Keys {
     Scope,
     HashImport,
+    #[cfg(feature = "replication")]
     Replica,
     Select,
     Transfer,
@@ -312,17 +314,26 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"LPOP" | b"RPOP" => (one, n == 2 || n == 3),
         b"DELEX" => (one, n >= 2),
         b"DIGEST" => (one, n == 2),
+        #[cfg(feature = "replication")]
         b"REPLICAOF" | b"SLAVEOF" => (Keys::Replica, n == 3),
         b"CONFIG" => (Keys::None, n >= 2),
-        b"CLIENT" | b"ACL" | b"CLUSTER" => (Keys::Scope, n >= 2),
+        b"CLIENT" | b"ACL" => (Keys::Scope, n >= 2),
+        #[cfg(feature = "cluster")]
+        b"CLUSTER" => (Keys::Scope, n >= 2),
         b"AUTH" => (Keys::Scope, n == 2 || n == 3),
-        b"HELLO" | b"REPLCONF" => (Keys::Scope, n >= 1),
+        b"HELLO" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "replication")]
+        b"REPLCONF" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "cluster")]
         b"ASKING" | b"READONLY" | b"READWRITE" => (Keys::Scope, n == 1),
         b"ECHO" => (Keys::None, n == 2),
         b"MONITOR" => (Keys::None, n == 1),
         b"LOLWUT" => (Keys::None, n >= 1),
         b"COMMAND" => (Keys::None, n >= 1),
-        b"INFO" | b"FAILOVER" => (Keys::Scope, n >= 1),
+        b"INFO" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "replication")]
+        b"FAILOVER" => (Keys::Scope, n >= 1),
+        #[cfg(feature = "cluster")]
         b"SEARCH.CLUSTERINFO" | b"SEARCH.CLUSTERREFRESH" => (Keys::Scope, n >= 1),
         #[cfg(feature = "timeseries")]
         b"TIMESERIES.CLUSTERSET" | b"TIMESERIES.REFRESHCLUSTER" => (Keys::Scope, n >= 1),
@@ -545,13 +556,17 @@ impl Transaction {
     pub(super) fn set_client(
         &mut self,
         client: std::sync::Arc<crate::client::Record>,
-        write_offset: i64,
+        #[cfg(feature = "replication")] write_offset: i64,
     ) {
         self.client = Some(client);
         // WAIT inside EXEC observes the connection's last completed write.
         // Current children are published only when this EXEC commits.
-        self.write_offset = write_offset;
+        #[cfg(feature = "replication")]
+        {
+            self.write_offset = write_offset;
+        }
     }
+    #[cfg(feature = "cluster")]
     pub(crate) fn route_keys(&self) -> crate::cluster::RouteKeys<'_> {
         let mut keys = crate::cluster::RouteKeys::empty();
         for command in &self.commands {
@@ -568,8 +583,8 @@ impl Transaction {
     pub(super) fn controls_pause(&self) -> bool {
         self.commands.iter().any(|command| {
             crate::client::pause::control(command.args())
-                || crate::cluster::changes_slots(command.args())
-                || crate::replication::changes_role(command.args().at(0))
+                || crate::hash_slot::changes_slots(command.args())
+                || crate::client::pause::changes_replication_role(command.args().at(0))
         })
     }
     pub(super) fn writes(&self) -> bool {
@@ -678,9 +693,15 @@ impl Transaction {
                 return;
             }
         }
-        if [b"FUNCTION".as_slice(), b"ACL", b"CLIENT", b"CLUSTER"]
-            .iter()
-            .any(|family| args.at(0).eq_ignore_ascii_case(family))
+        if [
+            b"FUNCTION".as_slice(),
+            b"ACL",
+            b"CLIENT",
+            #[cfg(feature = "cluster")]
+            b"CLUSTER",
+        ]
+        .iter()
+        .any(|family| args.at(0).eq_ignore_ascii_case(family))
             && !crate::commands::validate_family(args, out)
         {
             self.poisoned = true;
@@ -779,8 +800,11 @@ impl Transaction {
             }
             return Ok(());
         }
-        if crate::replay::replaying()
-            || waiters.primary.active()
+        #[cfg(feature = "replication")]
+        let replication_scope = crate::replay::replaying() || waiters.primary.active();
+        #[cfg(not(feature = "replication"))]
+        let replication_scope = crate::replay::replaying();
+        if replication_scope
             || self.commands.iter().any(|command| {
                 command.keys.is_script()
                     || matches!(command.keys, Keys::HashImport | Keys::Scope)
@@ -827,7 +851,7 @@ impl Transaction {
                 }
                 match command.keys {
                     Keys::Select => {
-                        let selected_id = if waiters.cluster.is_some() {
+                        let selected_id = if waiters.cluster_mode() {
                             crate::hash_slot::select_database(args.at(1)).map(|()| 0)
                         } else {
                             waiters.databases.select(args.at(1))
@@ -841,12 +865,14 @@ impl Transaction {
                             args,
                             selected,
                             waiters.databases,
-                            waiters.cluster.is_some(),
+                            waiters.cluster_mode(),
                         ) {
                             qualified.extend([op.source, op.destination]);
                         }
                     }
-                    Keys::None | Keys::Replica | Keys::HashImport | Keys::Scope => {}
+                    Keys::None | Keys::HashImport | Keys::Scope => {}
+                    #[cfg(feature = "replication")]
+                    Keys::Replica => {}
                     Keys::SketchMerge => {
                         qualified.push((selected, args.at(1)));
                         if let Ok(n) = crate::commands::integer::<usize>(args.at(2))
@@ -1040,7 +1066,11 @@ impl Transaction {
                         {
                             continue;
                         }
-                        if matches!(command.keys, Keys::Replica)
+                        #[cfg(feature = "replication")]
+                        let replica_control = matches!(command.keys, Keys::Replica);
+                        #[cfg(not(feature = "replication"))]
+                        let replica_control = false;
+                        if replica_control
                             || client_control(args)
                             || crate::persistence::deferred(args)
                         {
@@ -1054,7 +1084,7 @@ impl Transaction {
                             continue;
                         }
                         if matches!(command.keys, Keys::Select) {
-                            let selected_id = if waiters.cluster.is_some() {
+                            let selected_id = if waiters.cluster_mode() {
                                 crate::hash_slot::select_database(args.at(1)).map(|()| 0)
                             } else {
                                 waiters.databases.select(args.at(1))
@@ -1076,7 +1106,7 @@ impl Transaction {
                                 args,
                                 current,
                                 waiters.databases,
-                                waiters.cluster.is_some(),
+                                waiters.cluster_mode(),
                             ) {
                                 Ok(op) => {
                                     rows.offset = 0;
@@ -1097,7 +1127,9 @@ impl Transaction {
                             crate::acknowledgement::wait(
                                 args,
                                 false,
+                                #[cfg(feature = "replication")]
                                 Some(waiters.primary.clone()),
+                                #[cfg(feature = "replication")]
                                 self.write_offset,
                                 &mut reply,
                             );
@@ -1130,7 +1162,7 @@ impl Transaction {
                                     .with_stream_config(db.stream_config())
                                     .with_bitmap_roaring(db.bitmap_roaring())
                                     .with_bitmap_max_bytes(db.bitmap_max_bytes())
-                                    .with_cluster_mode(waiters.cluster.is_some()),
+                                    .with_cluster_mode(waiters.cluster_mode()),
                                 args,
                                 &mut reply,
                                 ver,
@@ -1203,6 +1235,7 @@ impl Transaction {
                                 .command(db, waiters, args, ver, &mut control_reply)?;
                         }
                     } else {
+                        #[cfg(feature = "replication")]
                         waiters.follower.command(args, &mut control_reply);
                     }
                     controls.push((at, emit, control_reply));
@@ -1476,7 +1509,8 @@ impl Rows for AtomicRows<'_> {
             },
             TransactionEdit::Value(Change::Delete) => return None,
         };
-        if !self.replay && value.expires_at.is_some_and(|d| d <= self.at) {
+        let expirable = !self.replay;
+        if expirable && value.expires_at.is_some_and(|d| d <= self.at) {
             None
         } else {
             Some(value)
@@ -1686,7 +1720,8 @@ impl Rows for AtomicRows<'_> {
         if self.entry(index).is_none() {
             return Ok(());
         }
-        if !self.replay && at.is_some_and(|at| at <= self.at) {
+        let expirable = !self.replay;
+        if expirable && at.is_some_and(|at| at <= self.at) {
             return self.set(index, Change::Delete);
         }
         let tracking = self.tracked_change(index);

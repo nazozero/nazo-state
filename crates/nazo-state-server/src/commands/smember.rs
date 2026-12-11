@@ -27,6 +27,7 @@ pub(super) fn run(
             let args = hfield::expire_args::<true>(name, a, db.backend().native_time_millis())?;
             let members: Vec<_> = args.fields.clone().map(|pos| a.at(pos)).collect();
             let results = db.smember_expire(key, &members, Some(args.deadline), args.condition)?;
+            #[cfg(feature = "replication")]
             hfield::canonical_expire::<true>(a, &args);
             results
         }
@@ -37,6 +38,7 @@ pub(super) fn run(
                 out,
                 i64::from(db.sadd_ex(key, &members, args.condition, args.deadline)?),
             );
+            #[cfg(feature = "replication")]
             hfield::canonical_edit::<true>(name, a, &args, true);
             return Ok(true);
         }

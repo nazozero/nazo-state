@@ -20,33 +20,41 @@ fn validate(arguments: &[&[u8]]) -> (bool, Vec<u8>) {
 fn family_validation_preserves_exact_errors_and_subcommand_identity() {
     type Case<'a> = (&'a [&'a [u8]], bool, &'a [u8]);
     let cases: &[Case<'_>] = &[
+        #[cfg(feature = "lua")]
         (
             &[b"FUNCTION"],
             false,
             b"-ERR wrong number of arguments for 'function' command\r\n",
         ),
+        #[cfg(feature = "lua")]
         (
             &[b"fUnCtIoN", b"LoAd"],
             false,
             b"-ERR wrong number of arguments for 'function|load' command\r\n",
         ),
+        #[cfg(feature = "lua")]
         (&[b"FUNCTION", b"LOAD", b"not executed"], true, b""),
+        #[cfg(feature = "lua")]
         (
             &[b"FUNCTION", b"STATS", b"extra"],
             false,
             b"-ERR wrong number of arguments for 'function|stats' command\r\n",
         ),
+        #[cfg(feature = "lua")]
         (&[b"FuNcTiOn", b"FlUsH"], true, b""),
+        #[cfg(feature = "lua")]
         (
             &[b"FUNCTION", b"NoSuch"],
             false,
             b"-ERR unknown subcommand 'NoSuch'. Try FUNCTION HELP.\r\n",
         ),
+        #[cfg(feature = "lua")]
         (
             &[b"FUNCTION", b"LoAd\0suffix"],
             false,
             b"-ERR unknown subcommand 'LoAd'. Try FUNCTION HELP.\r\n",
         ),
+        #[cfg(feature = "lua")]
         (
             &[b"FUNCTION", b"\xff\r\n\0suffix"],
             false,

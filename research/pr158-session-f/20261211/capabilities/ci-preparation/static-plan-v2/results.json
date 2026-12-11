@@ -1,0 +1,7 @@
+{
+  "clock_source": "local-runner-utc",
+  "preflight": "preflight.json",
+  "recorded_utc": "2026-12-11T11:07:10.527461+00:00",
+  "runtime_coverage": false,
+  "state": "plan-only"
+}

@@ -1,20 +1,18 @@
 //! Distributed FT.SEARCH. Shards retain their native scoring and
 //! loaders; the coordinator owns only bounded candidates and rendered rows.
+#[cfg(feature = "cluster")]
 use super::{Budget, Coordinator, Outcome, Progress, Waiters};
+#[cfg(feature = "cluster")]
+use crate::{engine::Engine, resp::Args};
 use crate::{
-    engine::Engine,
-    resp::{self, Args},
+    resp,
     resp_codec::{self, Frame, RespVersion},
 };
 use nazo_state::native::search::expression::{DualValue, Value};
-use std::{
-    borrow::Cow,
-    cmp::Ordering,
-    io,
-    ops::Range,
-    sync::Mutex,
-    time::{Duration, Instant},
-};
+use std::{borrow::Cow, cmp::Ordering, io, ops::Range, time::Instant};
+
+#[cfg(feature = "cluster")]
+use std::{sync::Mutex, time::Duration};
 
 pub(crate) const LOCAL: &[u8] = b"_FT._QUERY";
 pub(crate) fn command(name: &[u8]) -> bool {
@@ -438,6 +436,7 @@ pub(crate) fn decode_value(frame: Frame<'_>) -> io::Result<Value<'static>> {
     })
 }
 
+#[cfg(feature = "cluster")]
 pub(crate) fn local_args(args: Args<'_>) -> Option<(RespVersion, u64, Args<'_>)> {
     if !args.at(0).eq_ignore_ascii_case(LOCAL) || args.len() < 7 || !command(args.at(4)) {
         return None;
@@ -451,6 +450,7 @@ pub(crate) fn local_args(args: Args<'_>) -> Option<(RespVersion, u64, Args<'_>)>
     Some((version, milliseconds, args.skip(4)))
 }
 
+#[cfg(feature = "cluster")]
 pub(crate) fn local(
     db: &impl Engine,
     database: u64,
@@ -475,6 +475,7 @@ pub(crate) fn local(
             version,
             &waiters.search,
             reply,
+            #[cfg(feature = "replication")]
             &waiters.primary,
             &mut batch,
         ) {
@@ -493,6 +494,7 @@ pub(crate) fn local(
     Ok(())
 }
 
+#[cfg(feature = "cluster")]
 fn finish_batch(result: &mut Outcome, batch: &mut Batch) {
     if result.reply.first() == Some(&b'-') {
         return;
@@ -504,10 +506,12 @@ fn finish_batch(result: &mut Outcome, batch: &mut Batch) {
     }
 }
 
+#[cfg(feature = "cluster")]
 enum Merge {
     Search(Plan),
     Aggregate(Box<crate::search::distributed::Plan>),
 }
+#[cfg(feature = "cluster")]
 pub(crate) fn run(
     db: &impl Engine,
     shared: &Waiters,
@@ -628,5 +632,5 @@ pub(crate) fn run(
     outcome
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "cluster"))]
 mod tests;

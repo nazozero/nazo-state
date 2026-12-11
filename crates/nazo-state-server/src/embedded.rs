@@ -180,6 +180,7 @@ fn dispatch<E: Engine>(
     let _diagnostics = crate::diagnostics::enter(
         &delivery.waiters.clients,
         &session.record,
+        #[cfg(feature = "cluster")]
         &delivery.waiters.cluster,
     );
     delivery.waiters.memory.initialize(db)?;
@@ -221,7 +222,7 @@ fn dispatch_inner<E: Engine>(
             crate::client::pause::Admission::Blocked(pause) => {
                 session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
                 session.register_wait(args, delivery, 0)?;
-                while !session.poll_wait(db, &waiters.clients, &waiters.primary, &mut out)? {
+                while !session.poll_wait(db, waiters, &mut out)? {
                     delivery.wait_in_process(session.wait_deadline())?;
                     if record.closed.load(std::sync::atomic::Ordering::Acquire) {
                         return Err(io::ErrorKind::NotConnected.into());
@@ -258,10 +259,11 @@ fn dispatch_inner<E: Engine>(
                 )
                 .is_ok()
         {
-            waiters.primary.sweep(db, waiters)?;
+            crate::runtime::sweep(db, waiters)?;
         }
     }
     let _clock = crate::command_clock::CommandClock::enter();
+    #[cfg(feature = "replication")]
     if waiters.follower.active()
         && crate::commands::replica_write(args)
         && !crate::commands::script_entry(args.at(0))
@@ -270,13 +272,14 @@ fn dispatch_inner<E: Engine>(
         crate::diagnostics::rejected(args, &out);
         return Ok(out);
     }
+    #[cfg(feature = "replication")]
     if !waiters.follower.permits(args) {
         session.poison();
         crate::resp::error(&mut out, crate::replication::follower::STALE_ERROR);
         crate::diagnostics::rejected(args, &out);
         return Ok(out);
     }
-    #[cfg(feature = "lua")]
+    #[cfg(all(feature = "lua", feature = "cluster"))]
     let _script_routing = waiters
         .cluster
         .as_ref()
@@ -300,12 +303,19 @@ fn dispatch_inner<E: Engine>(
     let _authority = session.authority_scope();
     let plain = session.plain_command(args.at(0));
     let _tracking = waiters.tracking.enter(&record, !plain);
+    #[cfg(feature = "replication")]
     let primary = &waiters.primary;
+    #[cfg(feature = "replication")]
     let mut history = None;
+    #[cfg(feature = "replication")]
     let mut effects = None;
+    #[cfg(feature = "replication")]
     let mut replication_before = None;
+    #[cfg(feature = "replication")]
     let effect_database = Database::new(db, session.db).with_waiters(waiters);
+    #[cfg(feature = "replication")]
     let effect_db = session.db;
+    #[cfg(feature = "replication")]
     if primary.active() {
         // Match TCP's lock exclusions: these controls either acquire history
         // themselves or must remain reachable while a script owns it.
@@ -313,7 +323,7 @@ fn dispatch_inner<E: Engine>(
             .as_ref()
             .is_some_and(crate::client::pause::Admission::during_script)
             && !crate::persistence::unlocked(args)
-            && !crate::search_cluster::unlocked(waiters, args)
+            && !waiters.search_unlocked(args)
             && !crate::acknowledgement::is_wait(args.at(0))
             && ![
                 b"ROLE".as_slice(),
@@ -327,6 +337,7 @@ fn dispatch_inner<E: Engine>(
         {
             history = primary.lock_if_active();
         }
+        #[cfg(feature = "replication")]
         if let Some(history) = history.as_mut() {
             primary.preflight(history, db);
         }
@@ -350,15 +361,18 @@ fn dispatch_inner<E: Engine>(
         *closed = engine::execute_version(&named, args, &mut out, session.version)?;
         Ok(())
     })();
+    #[cfg(feature = "replication")]
     if let Some(effects) = effects {
         effects.finish(&effect_database, effect_db, args, &out);
     }
+    #[cfg(feature = "replication")]
     if let Some(history) = history.as_mut() {
         let offset = primary.capture(history, db);
         if replication_before != Some(offset) {
             session.write_offset = offset;
         }
     }
+    #[cfg(feature = "replication")]
     drop(history);
     result?;
     if out.as_slice() == b"+QUEUED\r\n" {
@@ -370,7 +384,7 @@ fn dispatch_inner<E: Engine>(
         drop(admission.take());
         session.register_wait(args, delivery, 0)?;
         let registered = session.wait_deadline();
-        while !session.poll_wait(db, &waiters.clients, primary, &mut out)? {
+        while !session.poll_wait(db, waiters, &mut out)? {
             delivery.wait_in_process(session.wait_deadline())?;
         }
         session.wait = None;

@@ -1,8 +1,11 @@
 //! Bounded server-side Search coordination. Every shard uses its ordinary
 //! native catalog commit; a failed fan-out does not roll back committed shards.
+//! Native response shapes remain shared; coordination owners require Cluster.
 pub(crate) mod query;
 pub(crate) mod transport;
+#[cfg(feature = "cluster")]
 pub(crate) use crate::topology::{Shard, Topology};
+#[cfg(feature = "cluster")]
 use crate::{
     acl::Auth,
     client::Record,
@@ -11,6 +14,7 @@ use crate::{
     resp_codec::{self, Frame, RespVersion},
     session::Waiters,
 };
+#[cfg(feature = "cluster")]
 use std::{
     io,
     sync::{
@@ -21,10 +25,15 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(feature = "cluster")]
 const LOCAL: &[u8] = b"_FT._LOCAL";
+#[cfg(feature = "cluster")]
 const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
+#[cfg(feature = "cluster")]
 const DEADLINE: Duration = Duration::from_secs(5);
+#[cfg(feature = "cluster")]
 const TIMEOUT: &str = "-SEARCH_TIMEOUT Timeout limit was reached";
+#[cfg(feature = "cluster")]
 const PERMISSION: &str = "-NOPERM User does not have the required permissions to query the index";
 
 pub(crate) fn catalog_command(name: &[u8]) -> bool {
@@ -54,17 +63,20 @@ pub(crate) fn command(name: &[u8]) -> bool {
 
 /// The ordinary Session admission checks the underlying operation, rather
 /// than the transport envelope. Only an authenticated internal caller uses it.
+#[cfg(feature = "cluster")]
 pub(crate) fn operation_args(args: Args<'_>) -> Option<Args<'_>> {
     local_args(args).or_else(|| query::local_args(args).map(|(_, _, args)| args))
 }
 
 /// Only the authenticated Session consumes this envelope. Scripts and replay
 /// continue to use their existing local command entry points.
+#[cfg(feature = "cluster")]
 pub(crate) fn local_args(args: Args<'_>) -> Option<Args<'_>> {
     (args.at(0).eq_ignore_ascii_case(LOCAL) && args.len() >= 3 && catalog_command(args.at(2)))
         .then(|| args.skip(2))
 }
 
+#[cfg(feature = "cluster")]
 pub(crate) fn blocked_context(name: &[u8]) -> Option<String> {
     (catalog_command(name) || query::command(name)).then(|| {
         format!(
@@ -76,6 +88,7 @@ pub(crate) fn blocked_context(name: &[u8]) -> Option<String> {
 
 /// Neither an outgoing fan-out nor the internal local handler inherits the
 /// reactor's history guard. The latter captures its own short local commit.
+#[cfg(feature = "cluster")]
 pub(crate) fn unlocked(waiters: &Waiters, args: Args<'_>) -> bool {
     args.at(0).eq_ignore_ascii_case(LOCAL)
         || args.at(0).eq_ignore_ascii_case(query::LOCAL)
@@ -83,7 +96,9 @@ pub(crate) fn unlocked(waiters: &Waiters, args: Args<'_>) -> bool {
 }
 
 #[derive(Default)]
+#[cfg(feature = "cluster")]
 pub(crate) struct Budget(usize);
+#[cfg(feature = "cluster")]
 impl Budget {
     pub(crate) fn charge(&mut self, size: usize) -> io::Result<()> {
         self.0 = self
@@ -96,10 +111,12 @@ impl Budget {
 }
 
 #[derive(Default)]
+#[cfg(feature = "cluster")]
 pub(crate) struct Outcome {
     pub(crate) reply: Vec<u8>,
     pub(crate) offset: Option<i64>,
 }
+#[cfg(feature = "cluster")]
 impl Outcome {
     fn error(message: &str) -> Self {
         let mut reply = Vec::new();
@@ -156,15 +173,18 @@ impl Outcome {
     }
 }
 
+#[cfg(feature = "cluster")]
 type Execute = dyn Fn(Task) + Send + Sync;
 
 /// A local commit can precede a remote timeout. Retain its exact history
 /// position independently of the complete fan-out reply for the caller's WAIT.
 #[derive(Default)]
+#[cfg(feature = "cluster")]
 pub(crate) struct Progress {
     reply: Option<Outcome>,
     own_offset: Option<i64>,
 }
+#[cfg(feature = "cluster")]
 impl Progress {
     pub(crate) fn record_offset(&mut self, offset: Option<i64>) {
         if offset.is_some() {
@@ -178,21 +198,25 @@ impl Progress {
 }
 
 #[derive(Default)]
+#[cfg(feature = "cluster")]
 pub(crate) struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     execute: OnceLock<Arc<Execute>>,
     queue: Mutex<Option<SyncSender<Task>>>,
     bytes: Arc<AtomicUsize>,
 }
+#[cfg(feature = "cluster")]
 struct Reservation {
     bytes: Arc<AtomicUsize>,
     size: usize,
 }
+#[cfg(feature = "cluster")]
 impl Drop for Reservation {
     fn drop(&mut self) {
         self.bytes.fetch_sub(self.size, Ordering::AcqRel);
     }
 }
+#[cfg(feature = "cluster")]
 struct Task {
     data: Vec<u8>,
     spans: Vec<(usize, usize)>,
@@ -203,14 +227,17 @@ struct Task {
     deadline: Instant,
     _reservation: Reservation,
 }
+#[cfg(feature = "cluster")]
 pub(crate) struct Pending {
     reply: Arc<Mutex<Progress>>,
     deadline: Instant,
 }
+#[cfg(feature = "cluster")]
 impl Pending {
     pub(crate) fn deadline(&self) -> Instant {
         self.deadline
     }
+    #[cfg(feature = "replication")]
     pub(crate) fn offset(&self) -> Option<i64> {
         self.reply.lock().unwrap().own_offset
     }
@@ -227,16 +254,21 @@ impl Pending {
     }
 }
 
+#[cfg(feature = "cluster")]
 impl Coordinator {
     pub(crate) fn topology(&self) -> Topology {
-        self.cluster
+        if let Some(topology) = self
+            .cluster
             .get()
             .and_then(Weak::upgrade)
             .and_then(|cluster| cluster.search_topology())
-            .unwrap_or_else(|| Topology {
-                own: String::new(),
-                shards: Vec::new(),
-            })
+        {
+            return topology;
+        }
+        Topology {
+            own: String::new(),
+            shards: Vec::new(),
+        }
     }
     pub(crate) fn distributed(&self) -> bool {
         self.cluster
@@ -444,6 +476,7 @@ impl Coordinator {
 
 /// This is the only path for an incoming directory RPC. The outer Session
 /// already owns normal command admission; its history exclusion is explicit.
+#[cfg(feature = "cluster")]
 pub(crate) fn local(
     db: &impl Engine,
     database: u64,
@@ -451,6 +484,7 @@ pub(crate) fn local(
     waiters: &Waiters,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
+    #[cfg(feature = "replication")]
     if waiters.follower.active() {
         Outcome::error("-READONLY You can't write against a read only replica.").encode(out);
         return Ok(());
@@ -463,6 +497,7 @@ pub(crate) fn local(
             RespVersion::Resp2,
             &waiters.search,
             out,
+            #[cfg(feature = "replication")]
             &waiters.primary,
         )
         .map(|_| ())
@@ -473,39 +508,48 @@ pub(crate) fn local(
 
 /// A shard RPC owns exactly one local command capture. Serialization and
 /// cross-node I/O remain outside this short history guard.
+#[cfg(feature = "cluster")]
 fn local_execution(
-    db: &impl Engine,
-    waiters: &Waiters,
+    _db: &impl Engine,
+    _waiters: &Waiters,
     run: impl FnOnce(&mut Vec<u8>) -> io::Result<()>,
 ) -> io::Result<Outcome> {
-    let primary = &waiters.primary;
+    #[cfg(feature = "replication")]
+    let primary = &_waiters.primary;
+    #[cfg(feature = "replication")]
     let mut history = primary.lock_if_active();
     // Shard RPCs have their own command envelope, so key routing at the
     // coordinator cannot establish that this shard is safe to serve.
-    if waiters
+    #[cfg(feature = "cluster")]
+    if _waiters
         .cluster
         .as_ref()
         .is_some_and(|cluster| cluster.routing_fenced())
     {
         return Ok(Outcome::error(crate::cluster::CLUSTER_DOWN));
     }
+    #[cfg(feature = "replication")]
     if let Some(history) = history.as_mut() {
-        primary.preflight(history, db);
+        primary.preflight(history, _db);
     }
+    #[cfg(feature = "replication")]
     let before = history.as_ref().map(|state| state.offset());
     let mut result = Outcome::default();
     let execution = run(&mut result.reply);
+    #[cfg(feature = "replication")]
     if let Some(history) = history.as_mut() {
-        let after = primary.capture(history, db);
+        let after = primary.capture(history, _db);
         if before != Some(after) {
             result.offset = Some(after);
         }
     }
+    #[cfg(feature = "replication")]
     drop(history);
     execution?;
     Ok(result)
 }
 
+#[cfg(feature = "cluster")]
 pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
