@@ -274,10 +274,8 @@ fn shutdown_after_fullresync_revokes_receiver() {
         let (client, epoch) = connect_replica(&probe, &mut upstream)?;
         probe.observe_shutdown(client, upstream.address, epoch, false)
     })();
-    let cleanup = probe.cleanup();
-    let peer_cleanup = upstream.finish();
+    let cleanup = probe.cleanup_with_peer(|| upstream.finish());
     cleanup.expect("F_SHUTDOWN_CONNECTED_CLEANUP_FAILED");
-    peer_cleanup.expect("F_SHUTDOWN_CONNECTED_PEER_CLEANUP_FAILED");
     let observed = observed.expect("F_SHUTDOWN_CONNECTED_FIXTURE_FAILED");
     eprintln!(
         "F_SHUTDOWN_CONNECTED_OBSERVATION {}",
@@ -287,4 +285,109 @@ fn shutdown_after_fullresync_revokes_receiver() {
         observed.receiver_released(),
         "F_SHUTDOWN_CONNECTED_RECEIVER_RETAINED: {observed:?}"
     );
+}
+
+struct Directory(PathBuf);
+
+impl Directory {
+    fn new() -> io::Result<Self> {
+        let path =
+            std::env::temp_dir().join(format!("nazo-f-shutdown-save-{}", crate::identity::new()));
+        fs::create_dir(&path)?;
+        Ok(Self(path))
+    }
+}
+
+impl Drop for Directory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn failed_shutdown_save_keeps_connected_receiver_applying() {
+    let directory = Directory::new().expect("F_SHUTDOWN_SAVE_DIRECTORY_FAILED");
+    fs::create_dir(directory.0.join("occupied")).unwrap();
+    let mut probe = Probe::default();
+    let mut upstream =
+        ConnectedUpstream::start(probe.trace.clone()).expect("F_SHUTDOWN_SAVE_PEER_START_FAILED");
+    let recovered = (|| -> io::Result<serde_json::Value> {
+        probe.start_runtime()?;
+        let (mut client, epoch) = connect_replica(&probe, &mut upstream)?;
+        let path = directory
+            .0
+            .to_str()
+            .ok_or_else(|| io::Error::other("non-UTF8 owned test directory"))?;
+        command(&mut client, &[b"CONFIG", b"SET", b"dir", path.as_bytes()])?;
+        reply(&mut client, b"+OK\r\n")?;
+        command(
+            &mut client,
+            &[b"CONFIG", b"SET", b"dbfilename", b"occupied"],
+        )?;
+        reply(&mut client, b"+OK\r\n")?;
+        command(&mut client, &[b"SHUTDOWN", b"SAVE", b"NOW"])?;
+        reply(
+            &mut client,
+            b"-ERR Errors trying to SHUTDOWN. Check logs.\r\n",
+        )?;
+        probe.trace.wait_thread(SHUTDOWN)?;
+        let shared = probe.shared.as_ref().unwrap();
+        require(
+            !shared.shutdown.stopped(),
+            "failed SAVE incorrectly stopped the service",
+        )?;
+        require(
+            directory.0.join("occupied").is_dir(),
+            "owned directory collision disappeared",
+        )?;
+        require(
+            shared.follower.active() && shared.follower.connected(),
+            "failed SAVE revoked the connected replica",
+        )?;
+        require(
+            shared.follower.state.lock().unwrap().epoch == epoch,
+            "failed SAVE changed receiver generation",
+        )?;
+        let offset = upstream.set_and_ack(b"f-shutdown-after-failure", b"after-failure")?;
+        command(&mut client, &[b"GET", b"f-shutdown-after-failure"])?;
+        reply(&mut client, b"$13\r\nafter-failure\r\n")?;
+        command(&mut client, &[b"PING"])?;
+        reply(&mut client, b"+PONG\r\n")?;
+        let state = shared.follower.state.lock().unwrap();
+        require(
+            state.epoch == epoch
+                && state.connected
+                && state.replid == REPLID
+                && state.offset == offset,
+            "failed-close recovery changed stream identity or applied offset",
+        )?;
+        drop(state);
+        require(
+            probe
+                .trace
+                .snapshot()
+                .owners
+                .get(RECEIVER)
+                .is_some_and(|counts| {
+                    counts.entered == 1 && counts.active == 1 && counts.thread_exited == 0
+                }),
+            "failed-close recovery replaced or stopped the receiver",
+        )?;
+        probe
+            .trace
+            .record("failed_save_recovery_applied_and_read", |_| {});
+        Ok(serde_json::json!({
+            "schema": "pr158-f-shutdown-save-recovery-v1",
+            "epoch_before": epoch, "epoch_after": epoch,
+            "offset_before": INITIAL_OFFSET, "offset_after": offset,
+            "connected_after": true, "follower_active_after": true,
+            "shutdown_stopped": false, "read_after": "after-failure",
+            "wire_error": "ERR Errors trying to SHUTDOWN. Check logs.",
+            "same_receiver_thread": true
+        }))
+    })();
+    let cleanup = probe.cleanup_with_peer(|| upstream.finish());
+    cleanup.expect("F_SHUTDOWN_SAVE_CLEANUP_FAILED");
+    let recovered = recovered.expect("F_SHUTDOWN_SAVE_RECOVERY_FAILED");
+    eprintln!("F_SHUTDOWN_SAVE_FAILURE_RECOVERED {recovered}");
 }

@@ -192,3 +192,36 @@ The controlled peer can send a later SET plus GETACK and require the exact full
 owned-stream ACK offset; this provides the subsequent failed-SAVE recovery gate.
 It does not run an independent database implementation or synthesize storage
 application. This source has not been executed locally.
+
+## Real failed-SAVE recovery common control
+
+`replication::follower::shutdown_tests::connected::failed_shutdown_save_keeps_connected_receiver_applying`
+starts from the acknowledged FULLRESYNC connection. Through actual CONFIG commands
+it selects an owned temporary directory and a `dbfilename` that is already a
+directory, then sends `SHUTDOWN SAVE NOW`. The real snapshot write/rename must
+return the service's shutdown error; no error is injected. The test waits for that
+shutdown callback to exit, requires the service not to be stopped and the original
+receiver epoch/connection to remain active, then sends new SET and GETACK bytes
+from the same upstream. It requires their exact applied ACK offset, reads the new
+value over the original service connection, and receives PONG. The unchanged
+parent and the unintegrated cold-leaf candidate are both predicted to pass.
+
+After successful recovery, the test performs a separate successful shutdown as
+part of cleanup. It counts both shutdown callback threads independently. External
+upstream cleanup is now included inside the common cleanup boundary, before the
+`total_cleanup_complete` event and before any test result assertion.
+
+`F_SHUTDOWN_SAVE_FAILURE_RECOVERED` emits schema
+`pr158-f-shutdown-save-recovery-v1` with equal `epoch_before`/`epoch_after`,
+`offset_before = 37`, larger exact `offset_after`, `connected_after = true`,
+`follower_active_after = true`, `shutdown_stopped = false`,
+`read_after = "after-failure"`, the actual expected wire-error text and
+`same_receiver_thread = true`. It is emitted only after all runtime/peer cleanup
+has succeeded. This checks Memory snapshot SAVE failure and continued replication;
+it does not claim native Sync durability coverage. It is still unexecuted locally.
+
+The final planned matrix is five common exact cases (three unchanged-exit-chain
+counterexamples and two positive controls), plus two candidate-only cold-leaf
+controls. The leaf is not wired into default Shutdown, so both arms must still
+exhibit all three old shutdown retention counterexamples. A's eventual owner
+integration is separate work and must rerun the same common lifecycle gates.

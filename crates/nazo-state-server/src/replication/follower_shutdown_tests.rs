@@ -512,6 +512,13 @@ impl Probe {
     }
 
     fn cleanup(&mut self) -> io::Result<()> {
+        self.cleanup_with_peer(|| Ok(()))
+    }
+
+    fn cleanup_with_peer(
+        &mut self,
+        cleanup_peer: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<()> {
         if self.cleaned {
             return Ok(());
         }
@@ -541,6 +548,7 @@ impl Probe {
         if let Some(mut upstream) = self.upstream.take() {
             collect(upstream.finish());
         }
+        collect(cleanup_peer());
         // Full-feature bind eagerly starts Lua with a source Arc. Closing the
         // final shared sender is necessary; it is not a receiver leak or fix.
         self.trace.record("cleanup_drop_shared", |_| {});
