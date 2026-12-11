@@ -11,3 +11,7 @@ Direct SAVECONFIG rewrites an unchanged, already published routing image. A fail
 ## Election-specific promotion authorization
 
 The decision to promote now carries its exact election epoch. Under the state lock, promotion verifies that the same election is still installed, its epoch is not older than the current global epoch, and its votes still constitute the current eligible slot-owning primary quorum. TAKEOVER is a distinct explicit permission with an exact epoch. A progress decision can no longer consume a replacement FORCE election or votes invalidated by role/slot/membership changes. Nine real state/persistence/native-data tests: parent three passing controls/six prescribed failures; candidate nine pass. This is not a proof of joint-consensus membership changes or arbitrary network partitions.
+
+## FAILOVER history / attempt lock order
+
+The handoff captures the current native replication cursor before acquiring the active-attempt lock. It then revalidates attempt identity under that lock before changing phase or role. This removes the active-to-history order that conflicted with actual direct/EXEC ABORT already holding history. Two scheduled parent deadlocks reach real history ownership and active unavailability before their internal safety deadline; candidate direct/EXEC both complete. Replacement-generation and fresh native cursor controls also pass. This does not prove remote PSYNC completion or arbitrary host-writer cutover semantics.

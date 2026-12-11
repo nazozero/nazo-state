@@ -14,6 +14,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(test)]
+#[path = "failover/lock_tests.rs"]
+mod lock_tests;
+
 const WAITING: u8 = 0;
 const SWITCHING: u8 = 1;
 const CANCELLED: u8 = 2;
@@ -47,6 +51,25 @@ impl Failover {
                     "waiting-for-sync"
                 }
             })
+    }
+    fn begin_switch(
+        &self,
+        shared: &Waiters,
+        attempt: &Arc<Attempt>,
+        target: SocketAddr,
+        capture: impl FnOnce() -> (String, i64),
+    ) -> io::Result<bool> {
+        // The command or EXEC that aborts this attempt can already own history.
+        // Capture before active, then revalidate the attempt before changing role.
+        let (id, offset) = capture();
+        let active = self.active.lock().unwrap();
+        if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
+            return Ok(false);
+        }
+        attempt.phase.store(SWITCHING, Ordering::Release);
+        shared.follower.configure_failover(target, id, offset)?;
+        shared.primary.disconnect_replicas();
+        Ok(true)
     }
     pub(crate) fn abort(&self, shared: &Waiters) -> bool {
         let mut current = self.active.lock().unwrap();
@@ -230,15 +253,13 @@ pub(crate) fn bind<E: Engine + Send + Sync + 'static>(
                         }
                         std::thread::park_timeout(Duration::from_millis(10));
                     };
+                if !shared
+                    .failover
+                    .begin_switch(&shared, &attempt, target, || {
+                        shared.primary.failover_cursor(&*db)
+                    })?
                 {
-                    let active = shared.failover.active.lock().unwrap();
-                    if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
-                        return Ok(());
-                    }
-                    let (id, offset) = shared.primary.failover_cursor(&*db);
-                    attempt.phase.store(SWITCHING, Ordering::Release);
-                    shared.follower.configure_failover(target, id, offset)?;
-                    shared.primary.disconnect_replicas();
+                    return Ok(());
                 }
                 loop {
                     if attempt.phase.load(Ordering::Acquire) == CANCELLED {
