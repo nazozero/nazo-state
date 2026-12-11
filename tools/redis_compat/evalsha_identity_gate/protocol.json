@@ -1,0 +1,107 @@
+{
+  "actual_build_contract": "Cargo JSON artifact identity; all declared service features; same path/profile/dependency signatures across roles; exact artifact executable only",
+  "actual_execution_contract": "each exact execution is a new process: exit 0, one named ok, one passing summary, five filtered, unchanged ELF; listing is six unique tests and zero benchmarks",
+  "build_timeout_seconds": 1200,
+  "candidate": {
+    "changed_source_files": {
+      "crates/nazo-state-server/src/script.rs": {
+        "bytes": 31084,
+        "sha256": "ebe5df0b463238bf65b1dfc2666db043e2834d165e542cbb5772ebd89e204b09"
+      },
+      "docs/convergence/source-manifest.json": {
+        "bytes": 416259,
+        "sha256": "74680411713fc283474699f97e64483ad342ea810c95a350dda0b901945ed092"
+      }
+    },
+    "commit": "2afc8ddad56f3693881347242249506f7ea93fef",
+    "tree": "61950975dcbe05c138bdf571e0125151d3e0a1b5"
+  },
+  "common_source_files": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3466,
+      "sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 1734,
+      "sha256": "4cbc6e3ce736e7f151f2f180851504a3da40f9a9cb91bde1118a523b3502d3e2"
+    },
+    "crates/nazo-state-server/src/script/vm.rs": {
+      "bytes": 46276,
+      "sha256": "8a6a3945a46d9c10052fc133347cd6b7c98b0ab7f55758bae5acb884983a2d94"
+    },
+    "crates/nazo-state-server/src/script/vm/api.rs": {
+      "bytes": 5095,
+      "sha256": "b3a0e55cda5759bd192059092b968386aae15c2bce4f92b257eb1525181cb5bc"
+    },
+    "crates/nazo-state-server/src/script/vm/protected.rs": {
+      "bytes": 9244,
+      "sha256": "36233adcec17daa02af2775090c07fdde3770c25bc1a5b2d9d9f37c5253b00c0"
+    },
+    "crates/nazo-state-server/tests/lua_runtime.rs": {
+      "bytes": 16821,
+      "sha256": "a4e7975458d6bb53920201a984f0f5b3eedd9b9d35117fb264ba2b84e2d1a629"
+    },
+    "rust-toolchain.toml": {
+      "bytes": 87,
+      "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+    },
+    "tools/source_manifest.py": {
+      "bytes": 2685,
+      "sha256": "11ad4a29adf7e7efc59a87e2c2f35daa7dae314bcc3c5d90f299929547307c46"
+    }
+  },
+  "evidence_limits": "ELF bytes are retained on runner only; upload contains runner-recorded SHA/size, actual Cargo JSON, source bytes, list/test stdout/stderr and command receipts; no local ELF rehash claim",
+  "expected_listed_tests": 6,
+  "inherited_helper_sha256": "9329490b050f92b0149f2159226c1428104092c94a235565a78796977f6942b4",
+  "parent": {
+    "changed_source_files": {
+      "crates/nazo-state-server/src/script.rs": {
+        "bytes": 30901,
+        "sha256": "b67b0de9adc911e7f52be85c8a9f93db782d040147af27810794239799aa2a50"
+      },
+      "docs/convergence/source-manifest.json": {
+        "bytes": 416259,
+        "sha256": "fc85e888933bc2c8a0effe033ccef4616e14570017b3decad3b19a1cbb39774a"
+      }
+    },
+    "commit": "c390072ffdecf14382b3b8bde7f8c5929cbe1e28",
+    "tree": "b5755f96bc7ca87b29f6e121a2355d0f93a4c672"
+  },
+  "production_delta_paths": [
+    "crates/nazo-state-server/src/script.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "required_package_features": {
+    "lua-stdlib": [
+      "coroutine",
+      "debug"
+    ],
+    "nazo-state": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "omnilua": [
+      "coroutine",
+      "debug"
+    ]
+  },
+  "restoration_contract": "restore only the clean private checkout from candidate to parent, then exact source hashes and complete source-manifest check; refuse broad reset of unexpected changes",
+  "schema": "pr158.evalsha-identity-gates.v1",
+  "scope": "paired all-features O0 public correctness; exactly four executions; no performance",
+  "source_manifest_file_count": 2426,
+  "test_timeout_seconds": 180,
+  "tests": [
+    "evalsha_identity::cached_script_identity_matches_eval_for_all_sha_spellings",
+    "evalsha_identity::evalsha_hits_preserve_eval_lru_pins_and_script_flush"
+  ]
+}

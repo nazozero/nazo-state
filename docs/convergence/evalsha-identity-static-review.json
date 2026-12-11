@@ -1,0 +1,192 @@
+{
+  "audited_at": "2026-12-11T13:11:50.534830+00:00",
+  "scope": "read-only source and oracle review; no Rust build, Rust test, server or performance execution",
+  "parent": "e3956b8bd24c7da295274a5f34a86545fa5dbf7d",
+  "candidate": "5909107458c1cf3987329cbb147e10f0251c716d",
+  "head": "19ccc5b9b2d02f155fc262ffdcfb8c7705dd482f",
+  "test_source_sha256": "a4e7975458d6bb53920201a984f0f5b3eedd9b9d35117fb264ba2b84e2d1a629",
+  "candidate_script_sha256": "ebe5df0b463238bf65b1dfc2666db043e2834d165e542cbb5772ebd89e204b09",
+  "same_public_oracle_in_both_arms": true,
+  "unchanged_remember_and_script_command": true,
+  "production_diff_files": [
+    "crates/nazo-state-server/src/script.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "lookup_call_count": 1,
+  "lru_reasoning_states": [
+    {
+      "step": "load pinned, EVAL 0..499",
+      "lru_len": 500,
+      "total_sources": 501,
+      "front": [
+        0,
+        1,
+        2
+      ],
+      "tail": [
+        497,
+        498,
+        499
+      ],
+      "exists": {
+        "0": true,
+        "1": true,
+        "2": true,
+        "3": true,
+        "pinned": true
+      }
+    },
+    {
+      "step": "hit0 then EVAL500",
+      "lru_len": 500,
+      "total_sources": 501,
+      "front": [
+        2,
+        3,
+        4
+      ],
+      "tail": [
+        499,
+        0,
+        500
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": true,
+        "3": true,
+        "pinned": true
+      }
+    },
+    {
+      "step": "pin2 then EVAL2",
+      "lru_len": 499,
+      "total_sources": 501,
+      "front": [
+        3,
+        4,
+        5
+      ],
+      "tail": [
+        499,
+        0,
+        500
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": true,
+        "3": true,
+        "pinned": true
+      }
+    },
+    {
+      "step": "EVAL501",
+      "lru_len": 500,
+      "total_sources": 502,
+      "front": [
+        3,
+        4,
+        5
+      ],
+      "tail": [
+        0,
+        500,
+        501
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": true,
+        "3": true,
+        "pinned": true
+      }
+    },
+    {
+      "step": "EVAL502",
+      "lru_len": 500,
+      "total_sources": 502,
+      "front": [
+        4,
+        5,
+        6
+      ],
+      "tail": [
+        500,
+        501,
+        502
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": true,
+        "3": false,
+        "pinned": true
+      }
+    },
+    {
+      "step": "flush default, reload pinned and EVAL0",
+      "lru_len": 1,
+      "total_sources": 2,
+      "front": [
+        0
+      ],
+      "tail": [
+        0
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": false,
+        "3": false,
+        "pinned": true
+      }
+    },
+    {
+      "step": "flush SYNC, reload pinned and EVAL0",
+      "lru_len": 1,
+      "total_sources": 2,
+      "front": [
+        0
+      ],
+      "tail": [
+        0
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": false,
+        "3": false,
+        "pinned": true
+      }
+    },
+    {
+      "step": "flush ASYNC, reload pinned and EVAL0",
+      "lru_len": 1,
+      "total_sources": 2,
+      "front": [
+        0
+      ],
+      "tail": [
+        0
+      ],
+      "exists": {
+        "0": true,
+        "1": false,
+        "2": false,
+        "3": false,
+        "pinned": true
+      }
+    }
+  ],
+  "findings": [],
+  "boundaries": [
+    "No runtime success inferred from static review.",
+    "Public oracles cover EmbeddedCommands Memory under RESP2/RESP3; not TCP/Write/Sync/concurrent FLUSH.",
+    "Returned identity is the normalized successful lookup string; equality to the stored complete-source SHA key follows from all cache insertion sites.",
+    "Pinned SCRIPT EXISTS case-sensitivity is existing behavior; tests intentionally query lowercase and do not broaden that contract.",
+    "The EVAL-derived full error replies are arm-local references, not a frozen independent Redis compatibility oracle.",
+    "Default/SYNC/ASYNC flush follow the same existing synchronous reset implementation in this source.",
+    "No claim of reproducing a SHA1 collision; reasoning preserves first-source-on-equal-key behavior."
+  ]
+}

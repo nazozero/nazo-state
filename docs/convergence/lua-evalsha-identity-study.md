@@ -94,3 +94,48 @@ ordinary CI results. Only after correctness gates should an isolated,
 predeclared full-path panel measure whether the removed hash cost is visible.
 Retain neutral or adverse observations. This candidate may be too small to
 produce an end-to-end gain; no result is inferred from the source simplification.
+
+## Frozen remote gate, prepared but not executed
+
+The published source equivalents have the same checked Git trees:
+
+| Role | Published commit | Local equivalent |
+|---|---|---|
+| Common parent | `c390072ffdecf14382b3b8bde7f8c5929cbe1e28` | `e3956b8bd24c7da295274a5f34a86545fa5dbf7d` |
+| Production candidate | `2afc8ddad56f3693881347242249506f7ea93fef` | `5909107458c1cf3987329cbb147e10f0251c716d` |
+| Initial study note | `8f4ee9d8e17bc5281cd0ed330082bcb6ac531368` | `19ccc5b9b2d02f155fc262ffdcfb8c7705dd482f` |
+
+`evalsha-identity-static-review.md` and `.json` preserve the independent review
+unchanged. It found no blocking product/oracle issue and derives the LRU order
+without running the product. This remains source review, not executed success.
+
+The dedicated `lua-evalsha-identity-d.yml` workflow freezes the first two remote
+identities. `tools/redis_compat/evalsha_identity_gate/protocol.json` freezes their
+trees, complete source-manifest identities, critical file bytes and common test
+source. Its helper reuses the existing running-detail gate's process cleanup
+and identity utilities. A private worktree and target are used sequentially for
+parent and candidate while holding the inherited runner-local Lua heavy lease.
+
+Each arm must compile the actual all-feature `lua_runtime` target, select its
+exact Cargo-reported ELF, list six unique tests, and run the two declared names
+as separate processes. Each run must exit zero, name exactly one passing test,
+and report five filtered tests. Actual Cargo features, dependency/profile
+signatures, ELF hash/size, raw outputs, source copies and full manifest checks
+remain evidence. Compilation timeout is 1,200 seconds per arm; each exact test,
+including the public 500-entry LRU test, has a 180-second external deadline.
+Timeout, compile failure and zero matches do not count as semantic evidence.
+
+Afterward the helper restores only the clean private checkout to the parent
+and rechecks all frozen source bytes plus the complete source manifest. It
+refuses a broad reset if unexpected changes appeared. Success requires all four
+exact executions and successful restoration. Failure evidence uploads with
+`always()`. The executable bytes are not uploaded; their hashes are original
+runner records. This gate does not execute a benchmark or replace ordinary
+workspace/ThinLTO CI, and no new runtime result is asserted by preparing it.
+
+Preparation parsed the Python AST and workflow YAML, checked the workflow's
+frozen refs against the protocol and the inherited helper hash, and exercised
+the exact-output parser expressions on nine synthetic strings. The single
+valid fixture passed; wrong name, ignored/failed result, zero matches, wrong
+filtered count and three duplicate forms were rejected. Those are harness
+preparation checks, not executions of the declared Rust oracles or the gate.

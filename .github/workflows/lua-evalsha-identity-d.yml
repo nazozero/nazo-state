@@ -1,0 +1,59 @@
+name: Session D exact EVALSHA identity gates
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-evalsha-identity-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-evalsha-identity-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-evalsha-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      PARENT_SHA: c390072ffdecf14382b3b8bde7f8c5929cbe1e28
+      CANDIDATE_SHA: 2afc8ddad56f3693881347242249506f7ea93fef
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch exact common-oracle arms and prepare Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/lua-evalsha-identity-setup"
+          git fetch --no-tags --depth=1 origin "$PARENT_SHA" "$CANDIDATE_SHA" 2>&1 | tee "$RUNNER_TEMP/lua-evalsha-identity-setup/fetch.log"
+          git cat-file -e "$PARENT_SHA^{commit}"
+          git cat-file -e "$CANDIDATE_SHA^{commit}"
+          git show --no-patch --format=fuller "$PARENT_SHA" "$CANDIDATE_SHA" > "$RUNNER_TEMP/lua-evalsha-identity-setup/commits.txt"
+          rustup toolchain install 1.100.0 --profile minimal 2>&1 | tee "$RUNNER_TEMP/lua-evalsha-identity-setup/toolchain.log"
+          python3 tools/source_manifest.py check > "$RUNNER_TEMP/lua-evalsha-identity-setup/source-manifest.json"
+      - name: Run exactly two public oracles per frozen full-feature arm
+        shell: bash
+        run: |
+          python3 tools/redis_compat/evalsha_identity_gate/run_evalsha_identity.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent "$PARENT_SHA" --candidate "$CANDIDATE_SHA" \
+            --output "$RUNNER_TEMP/lua-evalsha-identity-evidence"
+      - name: Retain actual compilation, execution and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-evalsha-identity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-evalsha-identity-evidence
+            ${{ runner.temp }}/lua-evalsha-identity-setup
+          if-no-files-found: warn
+          retention-days: 30
