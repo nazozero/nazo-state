@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-11T13:59:42.541932+00:00",
+  "error": "KeyError('samples')",
+  "command": [
+    "taskset",
+    "-c",
+    "0",
+    "/dev/shm/d-retention-review/idle-schema-stub.py",
+    "--path",
+    "embedded",
+    "--mode",
+    "memory",
+    "--workload",
+    "fcall_retention_idle",
+    "--seconds",
+    "1",
+    "--min-samples",
+    "1000",
+    "--warmup-samples",
+    "32",
+    "--data-root",
+    "/dev/shm/d-retention-review/stub-data",
+    "--label",
+    "parent"
+  ]
+}

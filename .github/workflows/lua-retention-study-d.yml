@@ -1,0 +1,70 @@
+name: Session D completed function host study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-retention-study-20261211
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: session-d-lua-retention-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    name: Completed FCALL host hot cost and idle process memory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      PARENT_SHA: 1f3b0a9b364a73c8e0af93e94f136ab02427d8b7
+      CANDIDATE_SHA: 2c9fce10fab9b58639c53729483a731b8a9a3239
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen sources and independent protocol controls
+        shell: bash
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
+          git fetch --no-tags --depth=1 origin "$PARENT_SHA" "$CANDIDATE_SHA"
+          git cat-file -e "$PARENT_SHA^{commit}"
+          git cat-file -e "$CANDIDATE_SHA^{commit}"
+          rustup toolchain install 1.100.0 --profile minimal
+          python3 tools/source_manifest.py check
+          python3 -m unittest discover -s tools/redis_compat -p test_lua_retention_protocol.py -v
+      - name: Build exact complete capability products and execute both predeclared studies
+        shell: bash
+        run: |
+          python3 tools/redis_compat/lua_remote_ci.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --parent "$PARENT_SHA" --candidate "$CANDIDATE_SHA" --label retention \
+            --retention-study --catalog-state as-is \
+            --output "$RUNNER_TEMP/lua-retention-evidence" \
+            --driver-source "$GITHUB_WORKSPACE/crates/nazo-state-server/examples/lua_path_bench.rs" \
+            --runner-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research.py" \
+            --analyzer-source "$GITHUB_WORKSPACE/tools/redis_compat/lua_research_analyze.py" \
+            --modes memory --workloads fcall_const,fcall_loop,fcall_calls,eval_loop,get \
+            --blocks 6 --seconds 1.5 --min-samples 1000 --warmup-samples 32 --seed 15804
+      - name: Retain complete raw evidence and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-d-lua-retention-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/lua-retention-evidence/**
+            !${{ runner.temp }}/lua-retention-evidence/parent/server
+            !${{ runner.temp }}/lua-retention-evidence/parent/driver
+            !${{ runner.temp }}/lua-retention-evidence/parent/startup
+            !${{ runner.temp }}/lua-retention-evidence/candidate/server
+            !${{ runner.temp }}/lua-retention-evidence/candidate/driver
+            !${{ runner.temp }}/lua-retention-evidence/candidate/startup
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14

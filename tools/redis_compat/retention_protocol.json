@@ -1,0 +1,61 @@
+{
+  "schema": "pr158.lua-completed-host-retention.v1",
+  "declared_date": "2026-12-11",
+  "status": "prospective; no runtime or performance observations asserted",
+  "parent_commit": "1f3b0a9b364a73c8e0af93e94f136ab02427d8b7",
+  "candidate_commit": "2c9fce10fab9b58639c53729483a731b8a9a3239",
+  "explicit_features": "sentinel,vector,timeseries,probabilistic",
+  "cargo_defaults_enabled": true,
+  "profile": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": "3",
+    "CARGO_PROFILE_RELEASE_LTO": "off",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "128"
+  },
+  "paths": ["embedded", "tcp"],
+  "modes": ["memory"],
+  "catalog_state": "as-is",
+  "blocks_per_panel": 6,
+  "seed": 15804,
+  "hot": {
+    "workloads": ["fcall_const", "fcall_loop", "fcall_calls", "eval_loop", "get"],
+    "seconds_per_cell": 1.5,
+    "min_samples_per_cell": 1000,
+    "warmup_samples": 32,
+    "expected_aa_cells": 120,
+    "expected_measured_cells": 240,
+    "aa_bounds_peer_over_parent": {
+      "commands_per_second": [0.95, 1.05],
+      "cpu_ns_per_op": [0.95, 1.05],
+      "p99_us": [0.85, 1.15]
+    },
+    "p99_min_samples_reporting_floor": 10000,
+    "interpretation": "original unchanged workload loops; whole-panel evidence integrity and all ten A/A case gates must pass before hot A/B; below 10000 samples P99 is descriptive only"
+  },
+  "idle": {
+    "workload": "fcall_retention_idle",
+    "libraries": 16,
+    "calls_per_library": 1,
+    "payload_bytes_per_library": 262144,
+    "payload_pattern": "byte[i] = (i * 73 + library_index * 17 + 19) mod 256",
+    "function_body": "return {#args[1], redis.sha1hex(args[1])}; no payload capture or global storage",
+    "scheduled_idle_offsets_ms": [0, 100, 500],
+    "attribution_offset_ms": 500,
+    "expected_aa_cells": 24,
+    "expected_measured_cells": 48,
+    "aa_bounds_peer_over_parent": {
+      "rss_kib": [0.95, 1.05],
+      "pss_kib": [0.95, 1.05]
+    },
+    "memory_gate_origin": "new prospective instruction from continuing session D: this is an idle-process memory attribution gate, not an inherited throughput gate",
+    "ab_gate": "24 A/A cells complete and valid; each path's six-pair median RSS and PSS ratios at scheduled 500ms are within [0.95,1.05]; otherwise keep all A/A and start no idle A/B",
+    "timing_scope": "sixteen individual fill-call latencies are diagnostic only; no P99 or throughput claim and no artificially repeated calls",
+    "idle_scope": "sample complete process at scheduled 0/100/500ms after final reply validation and dropping client payload temporaries; record actual capture offsets; no native command, function call, forced GC or allocator trim between samples",
+    "verification": "all sixteen full binary length/SHA1 replies checked; FUNCTION LIST/STATS confirm sixteen distinct live libraries/functions and no active function before fill and after the last idle snapshot",
+    "memory_scope": "raw /proc/PID/smaps_rollup; no idle-baseline subtraction; 0/100ms auxiliary only, 500ms predeclared; TCP server and driver separate, Embedded whole process; PSS is not an allocation counter or proof that every payload was released"
+  },
+  "panel_independence": "same frozen build pair, fresh process per cell, serial hot and idle studies, independent same-parent-ELF A/A before each A/B; no calibration sharing, pooled ratios, automatic retries or adverse-observation exclusion",
+  "source_scope": "candidate releases host RunDetails.command/name/admission only; FCALL temporary Lua keys/args are not written to base.KEYS/ARGV, but Lua GC, backing capacities, interned strings and allocator retention can retain memory; library VMs and intended upvalues remain alive",
+  "persistence_scope": "Memory only, because this study measures completed host ownership; it does not reassert or replace the separately validated persistence semantics"
+}

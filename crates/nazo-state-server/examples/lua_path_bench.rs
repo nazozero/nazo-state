@@ -38,6 +38,9 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+#[path = "lua_path_bench/retention.rs"]
+mod retention;
+
 const SCHEMA: &str = "pr158.lua-path-bench.v1";
 const LIBRARY: &[u8] = b"pr158_d_bench";
 const FUNCTION: &[u8] = b"pr158_d_run";
@@ -91,7 +94,7 @@ impl Options {
             if flag == "--help" {
                 println!(
                     "lua_path_bench --path embedded|tcp --mode memory|write|sync \
-                     --workload eval_const|eval_loop|evalsha_loop|fcall_const|fcall_catalog|fcall_loop|fcall_calls|fcall_acl|fcall_bytes_small|fcall_bytes_large|fcall_gc|get \
+                     --workload eval_const|eval_loop|evalsha_loop|fcall_const|fcall_catalog|fcall_loop|fcall_calls|fcall_acl|fcall_bytes_small|fcall_bytes_large|fcall_gc|get|fcall_retention_idle \
                      [--addr HOST:PORT --pid PID] [--seconds N] [--min-samples N] \
                      [--warmup-samples N] [--shards N] [--embedded-api command|request] \
                      [--data-root DIRECTORY] [--key KEY] [--label LABEL] \
@@ -149,6 +152,7 @@ impl Options {
                 | "fcall_bytes_large"
                 | "fcall_gc"
                 | "get"
+                | "fcall_retention_idle"
         ) {
             return Err(invalid("unknown workload"));
         }
@@ -666,6 +670,9 @@ fn measure(
     options: &Options,
     mut request: impl FnMut(&[&[u8]], &[u8]) -> RequestResult,
 ) -> io::Result<Value> {
+    if options.workload == "fcall_retention_idle" {
+        return retention::observe(options, request);
+    }
     let driver_pid = std::process::id();
     let target_pid = if options.path == "tcp" {
         options.pid.unwrap()

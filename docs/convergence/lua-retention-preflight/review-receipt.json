@@ -1,0 +1,48 @@
+{
+  "time_utc": "2026-12-11T14:02:04.968221+00:00",
+  "review_scope": "source and tooling-only, no product execution",
+  "fixed_files": [
+    "tools/redis_compat/lua_research.py",
+    "tools/redis_compat/test_lua_retention_protocol.py"
+  ],
+  "controls": {
+    "original_protocol": 12,
+    "revised_protocol": 15,
+    "all_passed": true,
+    "real_runner_original_failure": "KeyError('samples')"
+  },
+  "files": {
+    "tools/redis_compat/lua_research.py": {
+      "sha256": "7bca44b2ec5e3baf4db3f5d7bc49aabe5b9c0a654958f49f515711bf7fdfa20e",
+      "bytes": 13708
+    },
+    "tools/redis_compat/test_lua_retention_protocol.py": {
+      "sha256": "2ed1af82768688f10b9ea373d14dd062a8c96804b34b4d17340eef27a682e756",
+      "bytes": 15243
+    },
+    "tools/redis_compat/lua_retention_ci.py": {
+      "sha256": "8ab139c0408a36e14750b166411950415d8fbf891567b76bc0c421a8c0179e3b",
+      "bytes": 5143
+    },
+    "tools/redis_compat/lua_retention_gate.py": {
+      "sha256": "e438e0bf061d23a6b33b219194524b38b4b2c15b4b723ffe612a8c1870e83877",
+      "bytes": 3034
+    },
+    "tools/redis_compat/lua_retention_analyze.py": {
+      "sha256": "d13cb5689781cbcbb9f388bf266e52b32bd28f37f465ccfd4b542d12762bdbbc",
+      "bytes": 12967
+    },
+    "tools/redis_compat/retention_protocol.json": {
+      "sha256": "4d5b16f71afb2e33ad49c4f49a26ef30e52d7aff25d125d597c38659fb6a7752",
+      "bytes": 3879
+    },
+    "crates/nazo-state-server/examples/lua_path_bench.rs": {
+      "sha256": "5a0d7a207fefa9e16045896d3e1589a3a8beff7f44a142412340511135619e11",
+      "bytes": 40864
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/retention.rs": {
+      "sha256": "4a7e49302d2683e00f2edaf73b4012ae9b96707bf995e00df163b151c73d9fff",
+      "bytes": 9889
+    }
+  }
+}

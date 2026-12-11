@@ -1,0 +1,17 @@
+test_auxiliary_snapshots_or_wider_bounds_cannot_replace_500ms_gate (test_lua_retention_protocol.RetentionProtocolControls.test_auxiliary_snapshots_or_wider_bounds_cannot_replace_500ms_gate) ... ok
+test_both_paths_and_both_metrics_pass_before_idle_ab (test_lua_retention_protocol.RetentionProtocolControls.test_both_paths_and_both_metrics_pass_before_idle_ab) ... ok
+test_execution_or_analysis_error_stops_every_later_panel_without_retry (test_lua_retention_protocol.RetentionProtocolControls.test_execution_or_analysis_error_stops_every_later_panel_without_retry) ... ok
+test_gate_uses_all_six_ratios_and_preserves_adverse_outliers (test_lua_retention_protocol.RetentionProtocolControls.test_gate_uses_all_six_ratios_and_preserves_adverse_outliers) ... ok
+test_hot_aa_failure_does_not_start_hot_ab_or_block_independent_idle (test_lua_retention_protocol.RetentionProtocolControls.test_hot_aa_failure_does_not_start_hot_ab_or_block_independent_idle) ... ok
+test_hot_contract_retains_original_thresholds_and_ten_cases (test_lua_retention_protocol.RetentionProtocolControls.test_hot_contract_retains_original_thresholds_and_ten_cases) ... ok
+test_idle_aa_failure_never_borrows_a_passing_hot_calibration (test_lua_retention_protocol.RetentionProtocolControls.test_idle_aa_failure_never_borrows_a_passing_hot_calibration) ... ok
+test_invalid_missing_duplicate_or_hot_panel_is_not_idle_calibration (test_lua_retention_protocol.RetentionProtocolControls.test_invalid_missing_duplicate_or_hot_panel_is_not_idle_calibration) ... ok
+test_one_bad_path_metric_stops_all_idle_ab (test_lua_retention_protocol.RetentionProtocolControls.test_one_bad_path_metric_stops_all_idle_ab) ... ok
+test_public_roster_proof_parses_real_resp2_flag_shapes (test_lua_retention_protocol.RetentionProtocolControls.test_public_roster_proof_parses_real_resp2_flag_shapes) ... ok
+test_raw_memory_and_resp_proofs_reject_changed_or_trailing_data (test_lua_retention_protocol.RetentionProtocolControls.test_raw_memory_and_resp_proofs_reject_changed_or_trailing_data) ... ok
+test_zero_boolean_nan_and_negative_memory_are_rejected (test_lua_retention_protocol.RetentionProtocolControls.test_zero_boolean_nan_and_negative_memory_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.004s
+
+OK

@@ -221,9 +221,19 @@ def main():
                     raw.flush()
                     if result.returncode != 0 or row.get("status") != "ok":
                         raise RuntimeError(f"cell {index} failed; complete output retained")
-                    print(json.dumps({"cell": index, **cell, "samples": row["samples"],
-                                      "throughput": row["commands_per_second"], "p99_us": row["p99_us"],
-                                      "cpu_ns_per_op": row["cpu_ns_per_op"]}), flush=True)
+                    if cell["workload"] == "fcall_retention_idle":
+                        if row.get("schema") != "pr158.lua-retention-idle.v1":
+                            raise RuntimeError("idle cell returned the wrong observation schema")
+                        # This state probe has sixteen fill calls, no hot loop.
+                        # Preserve the full record above and let its dedicated
+                        # analyzer verify every reply and memory observation.
+                        print(json.dumps({"cell": index, **cell,
+                                          "fill_calls": len(row["calls"]),
+                                          "idle_snapshots": len(row["snapshots"])}), flush=True)
+                    else:
+                        print(json.dumps({"cell": index, **cell, "samples": row["samples"],
+                                          "throughput": row["commands_per_second"], "p99_us": row["p99_us"],
+                                          "cpu_ns_per_op": row["cpu_ns_per_op"]}), flush=True)
                 except Exception as error:
                     if isinstance(error, subprocess.TimeoutExpired):
                         for name, partial in (("stdout", error.stdout), ("stderr", error.stderr)):

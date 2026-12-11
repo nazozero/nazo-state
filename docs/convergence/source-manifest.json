@@ -21,6 +21,10 @@
       "bytes": 3999,
       "sha256": "f1c5fd8890b32c52a1968a8370e0abd04fd4c63abb92b98085b1d7f82cabf5c1"
     },
+    ".github/workflows/lua-retention-study-d.yml": {
+      "bytes": 3015,
+      "sha256": "ac17b51411aaabcb378acce57baa1fc1602d640043459d40cd4cb1a4072abdd1"
+    },
     ".github/workflows/lua-warm-catalog-d.yml": {
       "bytes": 3053,
       "sha256": "1558a9f7acfa053f4fee7fb92421e6f47663b83da80a9e088a202814c50b9b7e"
@@ -626,8 +630,12 @@
       "sha256": "449d688d5b056e3f465c5c3465bdeaf552bd10e188f00113b2e69f54bc663818"
     },
     "crates/nazo-state-server/examples/lua_path_bench.rs": {
-      "bytes": 40635,
-      "sha256": "9861943794300473acf2a8585071dc780d146a7700133e95df5bdee818167116"
+      "bytes": 40864,
+      "sha256": "5a0d7a207fefa9e16045896d3e1589a3a8beff7f44a142412340511135619e11"
+    },
+    "crates/nazo-state-server/examples/lua_path_bench/retention.rs": {
+      "bytes": 9889,
+      "sha256": "4a7e49302d2683e00f2edaf73b4012ae9b96707bf995e00df163b151c73d9fff"
     },
     "crates/nazo-state-server/examples/windows_payload.rs": {
       "bytes": 10488,
@@ -1744,6 +1752,78 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/lua-completed-host-retention-study.md": {
+      "bytes": 6123,
+      "sha256": "13615fdfabc90845a8f5fa000bf70af53eaefc9c865b427e44443a26fe798743"
+    },
+    "docs/convergence/lua-retention-preflight/README.md": {
+      "bytes": 5459,
+      "sha256": "519887b050d9ff70c03970dce00a3f5e12181ea30a0c6ee60ee2c8d86c69c245"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/idle-schema-stub.py": {
+      "bytes": 135,
+      "sha256": "b23482a6704c2bbc3bc127179dd493e17deab85df5d001846e8334c1553b20f1"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub.stderr": {
+      "bytes": 507,
+      "sha256": "b882d53e919655769a427e2a15e2fce65f0aafde5b3a1eeb97c8ad18365fa944"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub/cell-0000/driver.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub/cell-0000/driver.stdout": {
+      "bytes": 88,
+      "sha256": "783b56dec16a060c925ff3eaf2a76661f0e5f727880775e1da507f8b6a78a89e"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub/cell-0000/failure.json": {
+      "bytes": 480,
+      "sha256": "521c7b28612431cb60a3d88933511156ddb27fa0b0f036b9513e31b030f67f69"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub/metadata.json": {
+      "bytes": 15903,
+      "sha256": "fa591ea802a10e8d4e1b954bb0ff57385b821070be65c7f94f912d2b9e035cd2"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub/plan.json": {
+      "bytes": 325,
+      "sha256": "566179da2674725cba7b90af27755b49ed6a89602477715013455022cbc44ccd"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/original-runner-stub/runs.jsonl": {
+      "bytes": 8540,
+      "sha256": "baebc28d3848ae3edacfafadc0f7d31dbc54da3824095b0e4115c0fc37cd25ca"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/protocol-unit.stderr": {
+      "bytes": 2307,
+      "sha256": "786b2930fafdb04fd3e2b8ad4ac260f9edddb2319033ff9b67804f4377e2ed5e"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/protocol-unit.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-retention-preflight/original-tool-controls/stub.lock": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-retention-preflight/review-receipt.json": {
+      "bytes": 1749,
+      "sha256": "b081c863b25e68cac67fac2d1251fb7695d5312f52eb3c8ff3f8b683d96a2520"
+    },
+    "docs/convergence/lua-retention-preflight/revised-protocol-controls.stderr": {
+      "bytes": 2892,
+      "sha256": "49d424df8ebc874edc3cb1343558626bc6424e532aa170cdbcc32cf1748f6df0"
+    },
+    "docs/convergence/lua-retention-preflight/revised-protocol-controls.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/convergence/lua-retention-preflight/root-followup.md": {
+      "bytes": 697,
+      "sha256": "1d272f22076b7ff409ed912d3e02d5e8c16562fc7143a8c7184ab0c2444c1d1a"
     },
     "docs/convergence/lua-warm-command-catalog-study.md": {
       "bytes": 8924,
@@ -9234,20 +9314,32 @@
       "sha256": "243aeac2e6179641b1189e8325d451733331e2f04f11379b3e1991b91f5b49cd"
     },
     "tools/redis_compat/lua_remote_ci.py": {
-      "bytes": 47569,
-      "sha256": "9c622c2acd82be9c4d54f10b9c51241f5f96888901f03a988f2d44426371721f"
+      "bytes": 51167,
+      "sha256": "4fb9860c768aaba6e1235610be7d037dd6e22a8a780b24d91e4ec3b8b34c43e3"
     },
     "tools/redis_compat/lua_replication.py": {
       "bytes": 10090,
       "sha256": "68ea88178f9113436cb74d39ff78222edf3c14a456f524cf9e64555016bc0e96"
     },
     "tools/redis_compat/lua_research.py": {
-      "bytes": 12952,
-      "sha256": "48fdf7e78ff5540da2076d2e87ec3e8e2ff43a2a81e1b0dbfdca7f7771a50fd8"
+      "bytes": 13708,
+      "sha256": "7bca44b2ec5e3baf4db3f5d7bc49aabe5b9c0a654958f49f515711bf7fdfa20e"
     },
     "tools/redis_compat/lua_research_analyze.py": {
       "bytes": 33735,
       "sha256": "a6b57ced3aa45ddd23c05cb305887c657ea1e8063bb884072d076034b2017f3a"
+    },
+    "tools/redis_compat/lua_retention_analyze.py": {
+      "bytes": 12967,
+      "sha256": "d13cb5689781cbcbb9f388bf266e52b32bd28f37f465ccfd4b542d12762bdbbc"
+    },
+    "tools/redis_compat/lua_retention_ci.py": {
+      "bytes": 5143,
+      "sha256": "8ab139c0408a36e14750b166411950415d8fbf891567b76bc0c421a8c0179e3b"
+    },
+    "tools/redis_compat/lua_retention_gate.py": {
+      "bytes": 3034,
+      "sha256": "e438e0bf061d23a6b33b219194524b38b4b2c15b4b723ffe612a8c1870e83877"
     },
     "tools/redis_compat/lua_runtime.py": {
       "bytes": 7006,
@@ -9404,6 +9496,10 @@
     "tools/redis_compat/replication_snapshot.py": {
       "bytes": 6079,
       "sha256": "e722e63529365f2b1cf0c4ccbb1c354aacbb5f7fa71cbe366c18b3f214139cfa"
+    },
+    "tools/redis_compat/retention_protocol.json": {
+      "bytes": 3879,
+      "sha256": "4d5b16f71afb2e33ad49c4f49a26ef30e52d7aff25d125d597c38659fb6a7752"
     },
     "tools/redis_compat/review_lua_warm_catalog_legacy.py": {
       "bytes": 4944,
@@ -9688,6 +9784,10 @@
     "tools/redis_compat/test_compatibility_scope.py": {
       "bytes": 5217,
       "sha256": "cb99bbdaffe406a57a4e9e9c87af27fdee33d8c282048fe9021f91d140286932"
+    },
+    "tools/redis_compat/test_lua_retention_protocol.py": {
+      "bytes": 15243,
+      "sha256": "2ed1af82768688f10b9ea373d14dd062a8c96804b34b4d17340eef27a682e756"
     },
     "tools/redis_compat/test_lua_warm_catalog.py": {
       "bytes": 7019,

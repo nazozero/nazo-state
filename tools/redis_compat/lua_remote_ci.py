@@ -370,7 +370,7 @@ def main():
     parser.add_argument("--repository", type=Path, required=True, help="existing local CI clone containing both commits")
     parser.add_argument("--parent", default=PARENT, help="full 40-character parent commit SHA; defaults to the inherited frozen parent")
     parser.add_argument("--candidate", required=True, help="full 40-character candidate commit SHA")
-    parser.add_argument("--label", choices=("hooks", "lifecycle", "bootstrap", "selection", "metadata", "arguments"), required=True)
+    parser.add_argument("--label", choices=("hooks", "lifecycle", "bootstrap", "selection", "metadata", "arguments", "retention"), required=True)
     parser.add_argument("--output", type=Path, required=True, help="new evidence directory, outside the build workspace")
     parser.add_argument("--work", type=Path, help="new private workspace under RUNNER_TEMP")
     parser.add_argument("--driver-source", type=Path, required=True)
@@ -381,6 +381,8 @@ def main():
     parser.add_argument("--metadata-oracle-gate", action="store_true", help="run both shared metadata public oracles on each role before performance")
     parser.add_argument("--catalog-state", choices=("as-is", "public-command"), default="as-is",
         help="public-command selects the separate, frozen warm catalog study; as-is preserves the inherited protocol")
+    parser.add_argument("--retention-study", action="store_true",
+        help="select the separately declared hot-cost and idle-library memory studies")
     parser.add_argument("--blocks", type=int, default=3)
     parser.add_argument("--seconds", type=float, default=0.5)
     parser.add_argument("--min-samples", type=int, default=1000)
@@ -406,6 +408,20 @@ def main():
             and set(durable_workloads) <= ALLOWED_WORKLOADS, "invalid durable workloads")
     require(set(FEATURES.split(",")) <= set(args.features.split(",")), "full server capabilities must stay enabled")
     require(not args.metadata_oracle_gate or args.label == "metadata", "metadata oracle gate requires label metadata")
+    require((args.label == "retention") is args.retention_study, "retention label and protocol flag must agree")
+    retention_protocol = None
+    if args.retention_study:
+        retention_protocol = json.loads(Path(__file__).with_name("retention_protocol.json").read_text())
+        hot = retention_protocol["hot"]
+        require(retention_protocol["schema"] == "pr158.lua-completed-host-retention.v1"
+            and args.parent == retention_protocol["parent_commit"] and args.candidate == retention_protocol["candidate_commit"],
+            "retention production pair differs from declaration")
+        require(args.catalog_state == "as-is" and not args.metadata_oracle_gate
+            and modes == retention_protocol["modes"] and workloads == hot["workloads"]
+            and args.blocks == retention_protocol["blocks_per_panel"] and args.seed == retention_protocol["seed"]
+            and args.seconds == hot["seconds_per_cell"] and args.min_samples == hot["min_samples_per_cell"]
+            and args.warmup_samples == hot["warmup_samples"] and args.features == retention_protocol["explicit_features"]
+            and PROFILE == retention_protocol["profile"], "retention profile/case protocol differs")
     catalog_protocol = None
     catalog_protocol_path = Path(__file__).with_name("warm_catalog_protocol.json")
     if args.catalog_state == "public-command":
@@ -428,7 +444,7 @@ def main():
     repo = args.repository.resolve()
     for commit in (args.parent, args.candidate):
         require(git(repo, "rev-parse", commit + "^{commit}").decode().strip() == commit, f"missing commit {commit}")
-    suffix = "-warm-catalog" if catalog_protocol else ""
+    suffix = "-warm-catalog" if catalog_protocol else "-completed-host" if retention_protocol else ""
     work = (args.work or runner_temp / ("pr158-lua-" + args.label + suffix)).resolve()
     out = args.output.resolve()
     require(work.is_relative_to(runner_temp) and work != runner_temp, "workspace must be a private RUNNER_TEMP child")
@@ -466,6 +482,7 @@ def main():
         manifest = {"schema": "pr158.lua-remote-ci.v1", "status": "running", "started": now(),
             "label": args.label, "parent_commit": args.parent, "candidate_commit": args.candidate,
             "catalog_state": args.catalog_state, "catalog_protocol": catalog_protocol,
+            "retention_protocol": retention_protocol,
             "source_directory": str(source), "target_directory_during_each_build": str(target),
             "workspace": str(work), "lock": str(lock_path), "runner": list(platform.uname()),
             "affinity": allowed, "server_cpus": server_cpus, "driver_cpus": driver_cpus,
@@ -482,6 +499,8 @@ def main():
             "raw_scope": "all measurement/build logs, histograms, server stdout/stderr and startup evidence; driver-managed temporary WAL directories are not archived"}
         if catalog_protocol:
             manifest["warm_catalog_ab_started"] = False
+        if retention_protocol:
+            manifest["startup_scope"] = "no standalone startup panel; attached TCP spawn-to-ready is diagnostic; hot cold follows prepare; idle has exactly sixteen fill calls before three snapshots"
 
         def save():
             write_json(out / "manifest.json", manifest)
@@ -524,12 +543,20 @@ def main():
                 shutil.copyfile(origin.resolve(), common / name)
             if catalog_protocol:
                 shutil.copyfile(catalog_protocol_path, common / "warm_catalog_protocol.json")
+            support = args.driver_source.resolve().parent / "lua_path_bench/retention.rs"
+            if support.is_file():
+                (common / "lua_path_bench").mkdir()
+                shutil.copyfile(support, common / "lua_path_bench/retention.rs")
+            if retention_protocol:
+                require(support.is_file(), "retention driver support source missing")
+                for name in ("retention_protocol.json", "lua_retention_ci.py", "lua_retention_gate.py", "lua_retention_analyze.py"):
+                    shutil.copyfile(Path(__file__).with_name(name), common / name)
             (common / "lua_startup_probe.rs").write_text(STARTUP_SOURCE)
             (common / "rustc-wrapper.py").write_text(RUSTC_WRAPPER)
             (common / "rustc-wrapper.py").chmod(0o755)
             (common / "runner_adapter.py").write_text(RUNNER_ADAPTER)
             shutil.copyfile(__file__, common / "lua_remote_ci.py")
-            manifest["common_files"] = {path.name: sha(path) for path in common.iterdir() if path.is_file()}
+            manifest["common_files"] = {str(path.relative_to(common)): sha(path) for path in common.rglob("*") if path.is_file()}
             rustc = subprocess.check_output([str(toolchain / "rustc"), "-Vv"], text=True, env=env)
             cargo = subprocess.check_output([str(toolchain / "cargo"), "-V"], text=True, env=env)
             require("release: 1.100.0\n" in rustc and cargo.startswith("cargo 1.100.0 "), "Rust/Cargo 1.100.0 is required")
@@ -657,9 +684,27 @@ def main():
             require(manifest["builds"]["parent"]["cargo_lock_sha256"] == manifest["builds"]["candidate"]["cargo_lock_sha256"],
                 "Cargo.lock differs; dependency attribution needs a separate protocol")
             manifest["features_profiles_dependency_identity_equal"] = True
-            if catalog_protocol:
+            if catalog_protocol or retention_protocol:
                 manifest["actual_artifact_signatures"] = {role: signatures(rows) for role, rows in all_rows.items()}
             save()
+
+            if retention_protocol:
+                from lua_retention_ci import run_studies
+                outcome = run_studies(protocol=retention_protocol, manifest=manifest, out=out, work=work,
+                    common=common, lock_path=lock_path, lock_fd=lock.fileno(), server_cpus=server_cpus,
+                    driver_cpus=driver_cpus, run=run, save=save, check_binaries=check_binaries,
+                    hot_gate=warm_catalog_aa_decision)
+                require(all(sha(common / name) == expected for name, expected in manifest["common_files"].items()),
+                    "common source changed during retention studies")
+                check_binaries()
+                manifest.update(status=outcome["status"], finished=now(), panel_order=outcome["panel_order"],
+                    startup_quantile_claim=False, frozen_binaries_unchanged=True)
+                save()
+                inventory = {str(path.relative_to(out)): {"sha256": sha(path), "bytes": path.stat().st_size}
+                    for path in out.rglob("*") if path.is_file()}
+                write_json(out / "evidence-sha256.json", inventory)
+                print(json.dumps({"status": outcome["status"], "output": str(out)}), flush=True)
+                return 0
 
             # Optional excluded-runtime correctness gates can be inserted here
             # by the workflow integration, before any performance observation.

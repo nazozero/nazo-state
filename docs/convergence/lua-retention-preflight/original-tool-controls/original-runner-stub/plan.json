@@ -1,0 +1,18 @@
+[
+  {
+    "block": 0,
+    "path": "embedded",
+    "mode": "memory",
+    "workload": "fcall_retention_idle",
+    "catalog_state": "as-is",
+    "role": "parent"
+  },
+  {
+    "block": 0,
+    "path": "embedded",
+    "mode": "memory",
+    "workload": "fcall_retention_idle",
+    "catalog_state": "as-is",
+    "role": "peer"
+  }
+]

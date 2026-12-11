@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/898bc54d1132/nazo-state-d-retention-study/tools/redis_compat/lua_research.py", line 240, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/scratch/898bc54d1132/nazo-state-d-retention-study/tools/redis_compat/lua_research.py", line 224, in main
+    print(json.dumps({"cell": index, **cell, "samples": row["samples"],
+                                                        ~~~^^^^^^^^^^^
+KeyError: 'samples'
