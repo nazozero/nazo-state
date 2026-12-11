@@ -25,6 +25,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-e-cosine-study.yml": {
+      "bytes": 4160,
+      "sha256": "692a34fc2210548f85e673d71b7d44e93a33bf1dd7bfea3bbcfa3616f9206360"
+    },
     ".github/workflows/session-e-handoff.yml": {
       "bytes": 3845,
       "sha256": "b1c7aa9e4e11e2066af2888663f80955833c83362703d90fa180c306d9ad046a"
@@ -7232,6 +7236,78 @@
     "research/pr158-session-e-20261211/core_tests.py": {
       "bytes": 4892,
       "sha256": "4818bcf4a314b2d2910e8f448e6a03ecc975f9bb27d85e5014a25602efe7b926"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/PREPARATION-REVIEW.json": {
+      "bytes": 4496,
+      "sha256": "569b818ac35fa55983f905ec8a0bc78030f1947c3f8fc99fa305b761e07cd395"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/README-cluster-perf.md": {
+      "bytes": 9630,
+      "sha256": "c8acdf92f2be6a70d3846ea1deb04594d0ab45f87b1d33ba40353315169bed13"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/README.md": {
+      "bytes": 13596,
+      "sha256": "981b6e78031139673f94893a04d475f2ee9d1b384bec43feb127a8d63b0865a8"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/SOURCE-REVIEW.md": {
+      "bytes": 5460,
+      "sha256": "f76489d8b9252c68e285182e8a839726ca419a00b1ee646bfcf06c96f88395fb"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine-semantics-parser-check.json": {
+      "bytes": 532,
+      "sha256": "fc41c2672fd445d59c6ae02d9e0115c647d54ca8222589c33115b207a97f97db"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_cluster.py": {
+      "bytes": 10480,
+      "sha256": "a71c173b4e5bc48604506e8daee811a1a2bb1877a4d440791c90fb8b48f07ffb"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_cluster_perf.py": {
+      "bytes": 30701,
+      "sha256": "4212c6ff5f1dc52d4f50e022122618321c26842ad20a9e6867142f4c313d2a0b"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_cluster_perf_checks.py": {
+      "bytes": 6341,
+      "sha256": "04de1fd42a1925cfaa126168ddb9afe7583ed69d9b589722dddc56211e8aecfe"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_native_driver.rs": {
+      "bytes": 27171,
+      "sha256": "ad9803f89bdb169cbc4807e3e2c874358afcee98afb4f9ebc2bfa6b11d475099"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_plans.py": {
+      "bytes": 5638,
+      "sha256": "21a7fa6d901e84f38f9861b80c38a1e716f576bcf3a11d90beae1292504b8831"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_semantics.py": {
+      "bytes": 17755,
+      "sha256": "abcde8c6c748b5d19732b5b6e379429a3c467006dd94e8f9b7a12d523413df9a"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/cosine_study.py": {
+      "bytes": 22071,
+      "sha256": "f9b8357045305bef00b6fc5d463ce3812fbb08945d2817e831f51dacffa5ce2d"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/frozen-helper-receipts.json": {
+      "bytes": 5079,
+      "sha256": "59c6432085e194bad82e375f1d0d822a879e7bf9cce633b8369d8807ac287af5"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/frozen-helpers.tar.xz": {
+      "bytes": 60460,
+      "sha256": "de439091f6918c34cb7386ec9fc8c12dbf3c74ece72a8436e5f7bf5f7b852d3b"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/preparation-checks.json": {
+      "bytes": 1936,
+      "sha256": "aa4d0900d4b5051a5aec2f091598d31f78e40321af74eed839eb9a9f775d8a64"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/publication-map.json": {
+      "bytes": 765,
+      "sha256": "a4078a9a2465fdb78be968f6f12a38b1cced382910cb06ce2d46b0e7551b805f"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/source-ci-prerequisite.json": {
+      "bytes": 2521,
+      "sha256": "950a75e72392bf7b455c855bf2445ee02a7009d2099ed362b759008417d644ee"
+    },
+    "research/pr158-session-e-20261211/cosine-norm/static-checks.json": {
+      "bytes": 2154,
+      "sha256": "3bbcef9a43f575eaad2c89c34ecde7a2afbaee3448fbb6f4fe5b70fbc788be34"
     },
     "research/pr158-session-e-20261211/embedded_handoff_oracle.rs": {
       "bytes": 40296,

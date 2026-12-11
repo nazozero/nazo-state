@@ -1,0 +1,51 @@
+{
+  "actual_named_unoptimized_tests": [
+    "native::search::cosine_query_tests::flat_cosine_document_order_matches_old_metric_through_updates",
+    "native::search::cosine_query_tests::flat_cosine_empty_paths_keep_blob_validation_and_deadlines",
+    "native::search::cosine_query_tests::flat_cosine_nonfinite_hash_rows_keep_full_result_bits",
+    "native::search::cosine_query_tests::flat_query_norm_matches_original_distance_bits_for_every_precision",
+    "native::search::cosine_query_tests::flat_query_norm_preserves_large_dimension_accumulation_and_other_metrics",
+    "native::search::vector_selection_tests::flat_json_selection_uses_document_minima_through_updates_and_reinsertion",
+    "native::search::vector_selection_tests::flat_vector_prefix_matches_full_sort_with_filters_and_ranges",
+    "native::search::vector_selection_tests::flat_vector_selection_retains_nonfinite_total_order_and_key_ties",
+    "native::search::vector_selection_tests::graph_vector_prefix_matches_old_candidates_after_filter_growth_and_ranges",
+    "native::search::vector_selection_tests::zero_vector_prefix_keeps_blob_validation_and_deadline_errors"
+  ],
+  "captured_at_utc": "2026-12-11T13:44:57.610202+00:00",
+  "conclusion": "success",
+  "durable_evidence_commit": "8e894d47ddb4f53e3d25303fe5fee43229c7af85",
+  "durable_evidence_directory": "research/pr158-session-e-20261211/source-ci-continuation-v1",
+  "existing_performance_results_for_this_candidate": false,
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 149997973190,
+      "name": "release-correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "id": 149997973831,
+      "name": "correctness",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 149997975873,
+      "name": "native-service",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "id": 149997976580,
+      "name": "optimized-correctness",
+      "status": "completed"
+    }
+  ],
+  "new_optimized_semantics_required_before_performance": true,
+  "normal_ci_limits": "Named new/inherited Search tests ran in unoptimized test profile; release job separate default ThinLTO product build and inherited release gates. Optimized-correctness and native-service jobs skipped. O3 named-test semantic gate is a separate prerequisite.",
+  "normal_source_ci_run": 48789349167,
+  "product": "5699fc94e7710cb2545d1ae94d2f4383583ff3f3",
+  "status": "completed",
+  "tree": "d05e67f35b9c7b5ce5c1282b85b9b94fae2ecf79"
+}

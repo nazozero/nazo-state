@@ -1,0 +1,63 @@
+{
+  "schema": "e-cosine-preparation-static-v1",
+  "checks": {
+    "fn emit(": true,
+    "fn run_kv(": true,
+    "fn reply_digest(": true,
+    "cells_22": true,
+    "integer_cosine_denominators": true,
+    "hash_eight_finite_specs": true,
+    "hash_local_prefix_tie_sequence": true,
+    "hash_empty_filter": true,
+    "hash_range_boundary_included": true,
+    "json_eight_finite_specs": true,
+    "json_local_prefix_tie_sequence": true,
+    "json_empty_filter": true,
+    "json_range_boundary_included": true
+  },
+  "python_ast": "passed",
+  "rustfmt_parse_and_format": "passed using direct existing toolchain binary",
+  "product_builds": 0,
+  "product_tests": 0,
+  "product_queries": 0,
+  "performance_runs": 0,
+  "final_plan_only": {
+    "single_node": {
+      "result": {
+        "path": "/workspace/scratch/ac50cc343342/cosine-harness-plan-reviewed/result.json",
+        "bytes": 269,
+        "sha256": "9506906f0cea91e0461f99345784a9d38a2b41e5601066fb79e185a10ff39cbd"
+      },
+      "declaration": {
+        "path": "/workspace/scratch/ac50cc343342/cosine-harness-plan-reviewed/declaration.json",
+        "bytes": 9470,
+        "sha256": "8534cadee53fca85378e94e96a182bfbd2aff7c79f31acd675e882e90667413c"
+      },
+      "frozen_source_count": 25,
+      "fence_valid": true
+    },
+    "cross_node": {
+      "result": {
+        "path": "/workspace/scratch/ac50cc343342/cosine-cluster-plan-integrated/result.json",
+        "bytes": 271,
+        "sha256": "657e3a378ae9b0a436f12d6802c20ea952f1aba0a6ddf884c0b11345c875744a"
+      },
+      "declaration": {
+        "path": "/workspace/scratch/ac50cc343342/cosine-cluster-plan-integrated/declaration.json",
+        "bytes": 2971,
+        "sha256": "2bcd12932a7ff7e2ba76de21baed86b23a121787ece538964d9387c0f9157a06"
+      },
+      "frozen_source_count": 28,
+      "fence_valid": true
+    }
+  },
+  "python_ast_files": [
+    "cosine_cluster.py",
+    "cosine_cluster_perf.py",
+    "cosine_cluster_perf_checks.py",
+    "cosine_plans.py",
+    "cosine_semantics.py",
+    "cosine_study.py"
+  ],
+  "rustfmt_version": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25); direct existing binary; new native source only"
+}

@@ -1,0 +1,45 @@
+{
+  "scope": "Preparation only; no Rust build, no product process, no sockets, no performance observations",
+  "completed_at_utc": "2026-12-11T13:39:41.099303+00:00",
+  "checks": {
+    "plan_only": "passed",
+    "independent_dyadic_model_and_exact_frame": "passed",
+    "histogram_boundary_rank_and_rejection_via_unchanged_parser": "passed",
+    "all_three_server_and_client_resource_aggregation": "passed",
+    "process_identity_mismatch_rejected": "passed",
+    "balanced_schedule_32_windows_160_nominal_seconds": "passed",
+    "original_AA_throughput_rejection": "passed",
+    "additional_combined_CPU_AA_rejection": "passed",
+    "below_floor_P99_disclosure": "passed",
+    "python_ast": "passed",
+    "workflow_fragment": "passed",
+    "frozen16_original_helpers_sha256": "passed",
+    "actual_product_profile_fence": "Calls sibling verify_product_build immediately after each inherited build; no local build was run",
+    "all_frozen_source_records_sha256": 28
+  },
+  "files": {
+    "README-cluster-perf.md": {
+      "bytes": 9630,
+      "sha256": "c8acdf92f2be6a70d3846ea1deb04594d0ab45f87b1d33ba40353315169bed13"
+    },
+    "cosine-cluster-perf.job.yml": {
+      "bytes": 1555,
+      "sha256": "2a9c04ece15be376c3c3eb441b16c980e97e79b595588a68a80eca771d6adbec"
+    },
+    "cosine_cluster_perf.py": {
+      "bytes": 30701,
+      "sha256": "4212c6ff5f1dc52d4f50e022122618321c26842ad20a9e6867142f4c313d2a0b"
+    },
+    "cosine_cluster_perf_checks.py": {
+      "bytes": 6341,
+      "sha256": "04de1fd42a1925cfaa126168ddb9afe7583ed69d9b589722dddc56211e8aecfe"
+    }
+  },
+  "plan_output": "/workspace/scratch/ac50cc343342/cosine-cluster-plan-static-final",
+  "performance_result": null,
+  "independent_static_review": {
+    "agent": "e_results_audit",
+    "outcome": "No concrete issue in preflight/oracle/cleanup/resource/gate/scope; shared actual rustc fence now called after each unchanged build",
+    "runtime_proof": false
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "scope": "Synthetic parser/flag records only; no compiler, product or workload executed",
+  "helper_sha256": "abcde8c6c748b5d19732b5b6e379429a3c467006dd94e8f9b7a12d523413df9a",
+  "checks": [
+    "mixed build-script/stdout separation",
+    "ten named tests and legitimate 417 non-Search filtered tests accepted",
+    "ignored Search rejected",
+    "missing named test rejected",
+    "zero matched tests rejected",
+    "duplicate outcomes rejected",
+    "actual rustc flag and executed test argument parsing"
+  ],
+  "passed": 7
+}

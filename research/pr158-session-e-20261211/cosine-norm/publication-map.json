@@ -1,0 +1,27 @@
+{
+  "research_directory": "research/pr158-session-e-20261211/cosine-norm",
+  "workflow": {
+    "source": "cosine-study.workflow.yml",
+    "destination": ".github/workflows/session-e-cosine-study.yml"
+  },
+  "research_files": [
+    "README-cluster-perf.md",
+    "README.md",
+    "SOURCE-REVIEW.md",
+    "cosine-semantics-parser-check.json",
+    "cosine_cluster.py",
+    "cosine_cluster_perf.py",
+    "cosine_cluster_perf_checks.py",
+    "cosine_native_driver.rs",
+    "cosine_plans.py",
+    "cosine_semantics.py",
+    "cosine_study.py",
+    "frozen-helper-receipts.json",
+    "frozen-helpers.tar.xz",
+    "preparation-checks.json",
+    "static-checks.json",
+    "publication-map.json",
+    "PREPARATION-REVIEW.json"
+  ],
+  "existing_repository_files_modified": []
+}
