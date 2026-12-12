@@ -23,6 +23,7 @@ use std::{
 
 const STRIPES: usize = 16;
 const BUCKETS: usize = 32;
+const STRIPE_BUCKETS: usize = 12;
 static NEXT_STRIPE: AtomicUsize = AtomicUsize::new(0);
 thread_local! {
     static STRIPE: usize = NEXT_STRIPE.fetch_add(1, Relaxed) % STRIPES;
@@ -316,12 +317,16 @@ fn command_index(args: Args<'_>) -> Option<usize> {
     // subcommand is not a separately registered command identity.
     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
 }
+// Each stripe keeps its scalar writes and the histogram prefix in its own
+// aligned region. The remaining buckets live in the same allocation below;
+// every command still owns exactly 16 * (4 + 32) atomic counters.
+#[repr(C, align(128))]
 struct Counter {
     calls: AtomicU64,
     nanos: AtomicU64,
     failures: AtomicU64,
     rejected: AtomicU64,
-    histogram: [AtomicU64; BUCKETS],
+    histogram: [AtomicU64; STRIPE_BUCKETS],
 }
 impl Default for Counter {
     fn default() -> Self {
@@ -334,6 +339,23 @@ impl Default for Counter {
         }
     }
 }
+#[repr(C)]
+struct CounterBank {
+    stripes: [Counter; STRIPES],
+    tails: [[AtomicU64; BUCKETS - STRIPE_BUCKETS]; STRIPES],
+}
+impl Default for CounterBank {
+    fn default() -> Self {
+        Self {
+            stripes: std::array::from_fn(|_| Counter::default()),
+            tails: std::array::from_fn(|_| std::array::from_fn(|_| AtomicU64::new(0))),
+        }
+    }
+}
+const _: () = {
+    assert!(size_of::<Counter>() == 128);
+    assert!(size_of::<CounterBank>() == STRIPES * (4 + BUCKETS) * size_of::<AtomicU64>());
+};
 #[derive(Default)]
 struct Totals {
     calls: u64,
@@ -473,7 +495,7 @@ struct Event {
 }
 pub(crate) struct Stats {
     pub(crate) monitors: crate::client::monitor::Hub,
-    counters: OnceLock<Vec<OnceLock<Box<[Counter; STRIPES]>>>>,
+    counters: OnceLock<Vec<OnceLock<Box<CounterBank>>>>,
     options: Mutex<Options>,
     slow_us: AtomicI64,
     slow_len: AtomicUsize,
@@ -565,8 +587,7 @@ impl Stats {
         let counters = self
             .counters
             .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
-        let stripes =
-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+        let bank = counters[index].get_or_init(Box::default);
         let (nanos, micros) = if duration.as_secs() == 0 {
             let nanos = u64::from(duration.subsec_nanos());
             (nanos, nanos / 1000)
@@ -577,7 +598,7 @@ impl Stats {
             )
         };
         STRIPE.with(|stripe| {
-            let c = &stripes[*stripe];
+            let c = &bank.stripes[*stripe];
             c.calls.fetch_add(1, Relaxed);
             c.nanos.fetch_add(nanos, Relaxed);
             let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
@@ -586,7 +607,13 @@ impl Stats {
             }
             if self.tracking.load(Relaxed) {
                 let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;
-                c.histogram[bucket.min(BUCKETS - 1)].fetch_add(1, Relaxed);
+                let bucket = bucket.min(BUCKETS - 1);
+                let counter = if bucket < STRIPE_BUCKETS {
+                    &c.histogram[bucket]
+                } else {
+                    &bank.tails[*stripe][bucket - STRIPE_BUCKETS]
+                };
+                counter.fetch_add(1, Relaxed);
             }
         });
         let threshold = self.slow_us.load(Relaxed);
@@ -679,10 +706,9 @@ impl Stats {
         let counters = self
             .counters
             .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
-        let stripes =
-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+        let bank = counters[index].get_or_init(Box::default);
         STRIPE.with(|stripe| {
-            stripes[*stripe].rejected.fetch_add(1, Relaxed);
+            bank.stripes[*stripe].rejected.fetch_add(1, Relaxed);
         });
     }
     #[cold]
@@ -748,14 +774,18 @@ impl Stats {
         };
         let mut totals = Vec::new();
         for (index, slot) in all.iter().enumerate() {
-            let Some(stripes) = slot.get() else { continue };
+            let Some(bank) = slot.get() else { continue };
             let mut t = Totals::default();
-            for c in stripes.iter() {
+            for (index, c) in bank.stripes.iter().enumerate() {
                 t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
                 t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
+                for (to, from) in t
+                    .histogram
+                    .iter_mut()
+                    .zip(c.histogram.iter().chain(&bank.tails[index]))
+                {
                     *to = to.saturating_add(from.load(Relaxed));
                 }
             }
@@ -768,13 +798,13 @@ impl Stats {
     pub(crate) fn reset(&self) {
         if let Some(all) = self.counters.get() {
             for slot in all {
-                if let Some(stripes) = slot.get() {
-                    for c in stripes.iter() {
+                if let Some(bank) = slot.get() {
+                    for (index, c) in bank.stripes.iter().enumerate() {
                         c.calls.store(0, Relaxed);
                         c.nanos.store(0, Relaxed);
                         c.failures.store(0, Relaxed);
                         c.rejected.store(0, Relaxed);
-                        for bucket in &c.histogram {
+                        for bucket in c.histogram.iter().chain(&bank.tails[index]) {
                             bucket.store(0, Relaxed);
                         }
                     }
