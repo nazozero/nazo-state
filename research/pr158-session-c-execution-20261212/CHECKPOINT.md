@@ -3,8 +3,10 @@
 ## Identities / responsibility
 
 - Main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
-- Latest observed PR: `bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68`.
-- C frozen parent: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`.
+- Latest observed PR: `f1b59373a5bdf80f66356704ddfb9b82a5a06b51`.
+  PR CI `48927790582` 19/19; push `48927785041` 16/2 skip; Redis compare
+  `48927790553` all steps passed. These are correctness, not performance gates.
+- First three C leaves share frozen parent: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`.
 - A integrates; C does not merge or open another PR. No local performance load.
   Shared heavy lock `/workspace/scratch/nazo-state-pr158-heavy.lock`, inode
   `265119`, must not be replaced. A's default-build SIGKILL already excludes
@@ -12,13 +14,15 @@
 
 ## Independent products
 
-| Product | Direct child of e08 | Decision |
+| Product | SHA | Decision |
 |---|---|---|
 | Plain dispatch skips duplicate outer effects collector | `d7553f347a775dc0c4da8552094f81f189e6fc17` | **HOLD** |
 | Private Counter repr(C), unchanged 288 bytes/atomics | `dd01a199969b252b028e69e1d91aa69b3b14075d` | **HOLD** |
 | Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | **REJECT for current adoption** |
+| Lazy command identity, parent bbf4bf8b | `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25` | **REJECT** |
+| Dispatch receipt, parent f1b59373 | `f34ed9bfd79297f9476cbcd9c3ef4cd77e28e775` | **CI pending; not adopted** |
 
-No Args/runtime/owner changes or other leaves are combined.
+No other C leaves are combined; Args/runtime/owner semantics are unchanged.
 
 ## Completed effects / Counter acceptance
 
@@ -97,6 +101,39 @@ Decision [7642489666](https://github.com/nazozero/nazo-state/pull/158#issuecomme
 Ordinary CI `48915725613`: 16 success, 2 configured skipped, no failure.
 No C build or performance job remains in flight.
 
+## Completed lazy identity acceptance
+
+Product `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25`, parent bbf4bf8b;
+frozen study `77b9fa90cd2e30846e99749d95cfd9b4f29641b0`;
+[run 48926675380](https://github.com/nazozero/nazo-state/actions/runs/48926675380).
+Two default O3/ThinLTO/debug1/CGU1 builds succeeded, each 8/8 oracle;
+192 windows completed, two physical server + two separate client cores,
+no client-capacity warnings. Workflow failure is a diagnostic-gate exit:
+11/12 AA; R2 TCP4 P16 GET throughput AA 0.946475632 < 0.95. Its AB
++8.8607% throughput is diagnostic only. No repeat of this failed cell.
+
+- Valid four MGET cells: throughput +1.4502% to +2.3044%; retain these gains.
+- P1 GET throughput -2.8546%, total CPU +4.1616%, whole-batch P99 +3.8434%,
+  all 4/4 adverse. R2 TCP4 P16 SET -1.4309% / +1.8414% / +12.0232%,
+  all three directions 3/4 adverse.
+- Service PSS +2.4465% to +3.4588%; all 44/44 AA-valid AB pairs increase
+  service/total RSS/PSS. Exact KiB cannot be inferred from ELF sections.
+- ELF .text +35,056 B; .rodata +4,352 B; .data.rel.ro +12,256 B.
+  Complete debug1 ELF +115,768 B, not the .text increment.
+- P99 is whole-batch including reply checks, not per-command. The old small
+  summary lacks per-case 10,000-client-sample proof; do not invent that gate.
+- True grouped Write/Sync adds one discarded first-root lookup per actual
+  group in this leaf (N becomes N+1). This is a source cost, not a new timing.
+
+Artifact `16598375626`, SHA256
+`78182733e8131b25110e544c68bd365a27e6d8b02a81cc8a4d52befc329197dd`.
+Only identity, summary and two oracle summaries were read once; no raw replay
+or ELF download. Ordinary CI `48926675437` 16 success / 2 skip.
+Initial 52a61497/f3b10e49 failed E0308 in emit (CI48925686425); corrected
+b8 retained that failure, and initial study48925686517 was cancelled.
+**REJECT current adoption; do not expand embedded/grouped performance gates.**
+Evidence/decision: PR comments 7643964871, 7644506077.
+
 ## Inherited / rejected directions
 
 - TCP26 consuming-Vec remains HOLD; no repeat. Run `48825438472`, final
@@ -127,27 +164,31 @@ No C build or performance job remains in flight.
 
 ## Next
 
-1. Three completed C leaf decisions were sent to A; no leaf is approved.
-   Severe main-to-PR ordinary TCP regression remains unresolved. Do not rerun
-   the completed panels (A comment 7642513070) or infer general recovery.
-2. New independent identity product `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25`
-   is based on bbf4bf8b. Frozen study `77b9fa90cd2e30846e99749d95cfd9b4f29641b0`
-   on `research/pr158-session-c-command-identity-20261212` is running in
-   isolated ARM default run `48926675380`; ordinary CI `48926675437` is pending.
-   Initial 52a61497/f3b10e49 CI 48925686425 failed E0308 (16 fail/2 skip):
-   the new emit wrapper omitted the bool-discarding semicolon. Corrected in
-   b8bdd512; original study 48925686517 was cancelled. Keep this failure.
-   See that branch's small CHECKPOINT and plan, not a duplicate archive here.
-   Route/engine/stats reuse a lazy root identity without changing Args or
-   dynamic ACL/pause/owner semantics. Added state/static bytes are measured.
-   A positive TCP screen still needs embedded and grouped Write/Sync
-   performance controls plus A's composed tree.
-3. Pause retained-turn is exactly prior R3; do not repeat. Direct unchecked
-   Args slicing lacks a closed payload/span invariant and is not implemented.
-   H owns observer/access/admission follow-ups; A owns shared lifecycle/CPU.
-   No C local build or 655 load; no authorized 655 entry. Shared mechanism
-   changes remain coordinated through #158; A alone integrates.
-4. Parent bbf4bf8b ordinary CI succeeded, but Redis behavior run `48920368978`
-   job `150457787532` step 29 (client pause/expiry admission) failed. No actual
-   traceback was obtained; webpage logs require sign-in. A was notified.
-   Do not invent a concrete mismatch or remove its strict comparator assertion.
+1. Four completed C panels have no adopted leaf. Severe ordinary main-to-PR
+   TCP regression remains unresolved; retain each positive and negative cell.
+2. Dispatch receipt product `f34ed9bfd79297f9476cbcd9c3ef4cd77e28e775`
+   is a direct child of f1b59373, tree
+   `c151f1f4342521b642811717a29cf8c47c4a0cfa`. C branch
+   `research/pr158-session-c-dispatch-receipt-20261212` head
+   `9bf8d60ce2c543626dffa359b1bc4280cb9505a8` has the same tree.
+   Ordinary CI `48934357095` is pending. Initial 290e0de1 CI48933587095
+   minimal job150501492894 failed unused macro test import under -Dwarnings;
+   only that import was removed. P2 85f7bb9f / 563f7d8b CI48933918359
+   without-search job150502644550 then failed guard-only prefix rebinding
+   as an unused variable. P3 explicitly consumes the borrowed slice and adds
+   that control, without weakening warnings. Other failed jobs were not read.
+3. After ordinary CI passes, publish the frozen default receipt study; it is
+   not launched yet. Reuse 77b controller/oracle/driver; new panel predeclares
+   10,000 client batches and exposes the existing sample lower bound in summary.
+   Receipt uses exact native dispatch to record an opaque index, sharing each
+   handler body once; added integer/guarded-OR dispatch still needs measurement.
+   Prefix/control/early returns fall back; catalog/child checks remain current.
+   Raw Engine/grouped/embedded controls and A's composed tree remain adoption gates.
+4. Generated name trees and OR/AND coarse hash folds remain unimplemented.
+   Native hash mean probes 1.220779 -> OR 1.266955 / AND 1.258297; reachable
+   worst miss slots 9 -> 11 / 12. No runtime claim from these static models.
+   Do not duplicate A/H observer/admission/access or H inactive-effects work.
+5. No C local build/performance or CNB655 entry. Preserve heavy lock inode265119.
+   A alone integrates. Parent bbf behavior failure48920368978 remains a real
+   historical failure without obtained traceback; new f1 comparison success
+   does not retroactively turn it into a pass.
