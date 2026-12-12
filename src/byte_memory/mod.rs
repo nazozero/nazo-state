@@ -497,13 +497,51 @@ impl ByteStore {
         key: &[u8],
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
-        let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
-        let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
+        let (h, guard) = self.prepare_write(key);
+        self.take_locked(h, key, guard, validate)
+    }
+
+    /// Defer to the indexed transaction before touching the key if Search
+    /// was activated. Catalog admission is checked under the source guard.
+    pub(crate) fn take_unindexed<E>(
+        &self,
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Option<Result<Option<Vec<u8>>, E>> {
+        let indexed = || {
+            #[cfg(feature = "search")]
+            {
+                self.search.generation() != 0
+            }
+            #[cfg(not(feature = "search"))]
+            {
+                self.opaque_search_catalog()
+            }
+        };
+        if indexed() || Self::search_metadata_key(key) {
+            return None;
+        }
+        let (h, guard) = self.prepare_write(key);
+        if indexed() {
+            return None;
+        }
+        Some(self.take_locked(h, key, guard, validate))
+    }
+
+    #[inline]
+    fn take_locked<E>(
+        &self,
+        h: u64,
+        key: &[u8],
+        guard: usage::Prepared<'_>,
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<Vec<u8>>, E> {
+        let Some((bucket, entry)) = guard.locate_update(h, key) else {
             return Ok(None);
         };
         if let Some(entry) = entry {
             validate(entry.value)?;
+            let mut table = guard.track();
             table.touch(key);
             let value = table.take_live_at(bucket);
             self.note_search_catalog(key, None);
@@ -513,6 +551,7 @@ impl ByteStore {
         if !self.lazy_expiry_enabled() {
             return Ok(None);
         }
+        let mut table = guard.track();
         table.touch(key);
         let expired = table.remove(bucket);
         self.note_search_catalog(key, None);

@@ -436,6 +436,11 @@ pub trait NativeBackend {
             }
         })?
     }
+    /// Transfer the string when the physical owner can release its bytes.
+    #[doc(hidden)]
+    fn native_take_string(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        string::indexed_getdel(self, key)
+    }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(all(test, not(feature = "search")))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
@@ -637,6 +642,9 @@ macro_rules! forward_backend {
                 prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
             ) -> io::Result<R> {
                 (**self).native_byte_edit(key, intent, prepare)
+            }
+            fn native_take_string(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+                (**self).native_take_string(key)
             }
             fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
                 (**self).native_put(key, value)
@@ -986,6 +994,19 @@ impl NativeBackend for ByteStore {
             },
             |_, _| Ok(()),
         )
+    }
+    fn native_take_string(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        let Some(result) = self.take_unindexed(key, |v| decode_string(v).map(|_| ())) else {
+            return string::indexed_getdel(self, key);
+        };
+        let mut bytes = result?;
+        if let Some(v) = &mut bytes
+            && v.first() == Some(&ESC)
+        {
+            // Validation under the original guard established the escaped prefix.
+            v.remove(0);
+        }
+        Ok(bytes)
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(all(test, not(feature = "search")))]

@@ -5,16 +5,23 @@ use std::io;
 /// Redis-compatible string and bitmap offsets are bounded to 512 MiB.
 const MAX_STRING: usize = 512 * 1024 * 1024;
 
+pub(super) fn indexed_getdel<B: NativeBackend + ?Sized>(
+    backend: &B,
+    key: &[u8],
+) -> io::Result<Option<Vec<u8>>> {
+    Native::new(backend).edit(key, |old| match old {
+        None => Ok((Change::Keep, None)),
+        Some(value) => Ok((Change::Delete, Some(decode_string(value)?.to_vec()))),
+    })
+}
+
 impl<B: NativeBackend> Native<B> {
     pub fn strlen(&self, key: &[u8]) -> io::Result<usize> {
         self.read(key, |value| value.map_or(0, <[u8]>::len))
     }
 
     pub fn getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
-        self.edit(key, |old| match old {
-            None => Ok((Change::Keep, None)),
-            Some(value) => Ok((Change::Delete, Some(decode_string(value)?.to_vec()))),
-        })
+        self.0.native_take_string(key)
     }
 
     pub fn getset(&self, key: &[u8], value: &[u8]) -> io::Result<Option<Vec<u8>>> {
