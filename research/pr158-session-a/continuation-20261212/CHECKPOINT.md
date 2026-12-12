@@ -1,12 +1,12 @@
 # PR158 session A — minimal continuation
 
-Updated 2026-12-12 14:43:52 UTC. Original adverse results and gates remain authoritative. No main push, merge or new PR.
+Updated 2026-12-12 14:54:58 UTC. Original adverse results and gates remain authoritative. No main push, merge or new PR.
 
 ## Current
 
 - main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; PR `efc426a2f78de50981b067a648032b088471257d`, draft/open. 493/efc are docs-only; product=`c7218b734c300c207c6f69959338aad2eb4e9fb3`.
 - Already adopted: B9282c53e; E7f65b24e/1395340a; G7ad07880/6f3e7a08; H39017612+3bac4cbd together; Lua9208a473+c7218b73. No new performance candidate adopted in this continuation.
-- Latest coordination [7653406124](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7653406124); H2 evidence8a6f777e/second.md. Previous detail is retained in checkpoint commit `f58ac9825a6b73bd829e24f819c8c779317656bc`; do not reread/recompute closed evidence without a missing fact.
+- Latest coordination [7653636029](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7653636029); H2 evidence8a6f777e/second.md. Previous detail is retained in checkpoint commit `f58ac9825a6b73bd829e24f819c8c779317656bc`; do not reread/recompute closed evidence without a missing fact.
 
 ## Live / next decisions
 
@@ -18,8 +18,13 @@ Updated 2026-12-12 14:43:52 UTC. Original adverse results and gates remain autho
 | Native execution | Helper `653903035f0c70c890fa31d2758d691bc113b360`, tree5f69c5ddfe34c60449e3645cbfef8cea7fb51779; [run48978409396](https://github.com/nazozero/nazo-state/actions/runs/48978409396), job150645162883, attempt1 | COMPLETE/HOLD: artifact16619078102 SHA9669d53efac269fb6109482537677eed457caa29fbf17d88c37d88dcb71d6e7c,144AA+136AB=280. Request mixed20 AA rejected, zeroAB; other17 complete. Native SET+70.545%/CPU−41.343%/P99−44.120%,4/4; TCP changes small. TCP4 SET one pair−20%/P99+239.12%; Request SET PSS+397.5KiB. All112 TCP windows pass0.8/pin but not a bottleneck proof. No rerun/adoption/old-gate override; original summaries retained in native-inlined-48978409396/. |
 | C | D1+D2 `9954b5e87efd7d4c49c9ae9db3739bdd2839c909`; P3cc013ea; controller7ad6e03f/run48968079945/artifact16616274825; checkpoint1b884f14 | Complete336/336,21 gates,both8 oracles. Eligible for composition review only. Embedded PSS_File+960–1348KiB all16pairs retained; TCP4 R2 GET+0.98% near AA is not reliable restoration. C frozen. Reuse `/workspace/scratch/e34dc25a3a1b/d2-results-48968079945/`. |
 | H | H1 8e8b116f; H2 `a89952fb1ddbe5251979aca60f5b390388ad8534` cumulative src delta from493ae; H2 evidence8a6f777e/second.md; CI48980758659 success | Env655 exclusive. H1 TCP16 SET−6.1%/CPU+6.5% retained. H2 reports110×6 default cells, TCP16 SET+11.75%/CPU−10.01%/P99−10.73%, but main39T/41CPU warning cells remain. Root verified exact src6f0fa0b8, actual default ELF667134eb and report identities. Proposed joint source keeps H2 single-lock Memory entry; A None→native_put would add one failed lock/route under default LRU. No H matrix repeat or production adoption. |
-| A composition | Public `3737fc35c8efe0d2ec1b2baa2989c8ba59e11959`, treead1ba607171d26c909f746cb6d6ece449edf5fd8; branch research/pr158-a-composition-h2-20261212; CI48983936068 completed/success | Exact full H2 src6f0fa0b8 + R4 crates + C D1/D2 + 891 common seven controls. Independent static PASS. Actual default428/TCP78, withoutSearch413/TCP73, withoutReplication226/TCP79, zero fail/ignored; source correctness only. No default performance build or global acceptance yet. Excludes Native N, Counter, R5; no independent-gain arithmetic. |
+| A composition | Public `3737fc35c8efe0d2ec1b2baa2989c8ba59e11959`, treead1ba607171d26c909f746cb6d6ece449edf5fd8; branch research/pr158-a-composition-h2-20261212; CI48983936068 completed/success | Exact full H2 src6f0fa0b8 + R4 crates + C D1/D2 + 891 common seven controls. Independent static PASS. Actual default428/TCP78, withoutSearch413/TCP73, withoutReplication226/TCP79, zero fail/ignored; source correctness only. First default build helper97764df00d520f61beedd7202b8f2ca41bf16393/tree4b2ebda5e8f20168f338c7b212092a98ca87fe44, run48987863818/job150675392596 started14:51:47UTC actual build; no performance yet. Excludes Native N, Counter, R5; no independent-gain arithmetic. |
 | R5 | commoncfe006ca/candidateae5e451f, both c721-based | Actual R3 sources175751ac/2293ae00, gate48977054490=31pass+1 registered parent counterexample. O3 R2 sources18952341/bdb9d5da run48974754419 success but no actual normal audit/perf. Production identical to cfe/ae; successful start still drop(thread), not R4 actual join/Cancelled/F lifecycle. Owner unconfirmed. Do not substitute for53d or replay32 controls. |
+
+## Newly observed successors
+
+- Bank-owner R2 helper944b0d1b/run48987076484 is building. Common5c5fc648→2885836d; cumulative9208→2885 overlaps H2 table.rs/compact.rs/memory_tests.rs. OriginalR1 ordinary378/resident54 adverse results retained; not in3737 and not adopted. Owner handoff requested7653569599.
+- TimeSeries embedded Memory linked driver helperda703fc5/run48985924414 is running, successor to normal0030ed83/9a54b5a6 evidence. No actual performance acceptance read, no adoption or duplicate run. Owner handoff requested7653569599.
 
 ## Closed / held — do not rerun
 
