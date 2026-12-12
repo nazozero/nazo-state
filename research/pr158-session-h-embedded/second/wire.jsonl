@@ -1,0 +1,2 @@
+{"arm": "head", "watch_lfu": 6, "rewrite_lfu": 7, "watch_aborted": true, "denied": "-OOM command not allowed when used memory > 'maxmemory'.", "commands_set": 1216, "live": 72, "delta": 27976, "final_payload": 0, "final_keys": 0}
+{"arm": "ship", "watch_lfu": 6, "rewrite_lfu": 7, "watch_aborted": true, "denied": "-OOM command not allowed when used memory > 'maxmemory'.", "commands_set": 1216, "live": 72, "delta": 27976, "final_payload": 0, "final_keys": 0}

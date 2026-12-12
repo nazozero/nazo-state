@@ -8254,8 +8254,8 @@
       "sha256": "972926e55a7155f1081c43e1fc647f6c3f682e1caa5eb43050c558238dc34f90"
     },
     "research/pr158-session-h-embedded/SHA256SUMS": {
-      "bytes": 3122,
-      "sha256": "f8a08fc53f5dd5b7760210cf6b7a2851269d84766c31f65268117e73b0940c7f"
+      "bytes": 4412,
+      "sha256": "7803c40e179033906a2fdd7ed59291a6f2064e6f902af06092fbda56812c2a90"
     },
     "research/pr158-session-h-embedded/accept.sh": {
       "bytes": 1514,
@@ -8384,6 +8384,66 @@
     "research/pr158-session-h-embedded/run.py": {
       "bytes": 3731,
       "sha256": "11d07dec64ba46ce2bfb8f1458eb4d3827f48cfcb897e8791b0d8724f7dd9de3"
+    },
+    "research/pr158-session-h-embedded/second.md": {
+      "bytes": 5550,
+      "sha256": "12cbe0b232eb57c880486d9733f574b4d1488f6264115d5e4e8fc45374d93d27"
+    },
+    "research/pr158-session-h-embedded/second/contrast-r2.jsonl": {
+      "bytes": 11232,
+      "sha256": "15048049ff412f30ab17943a7313f6eabcd4108a8546b034cf6cab58e65ac03b"
+    },
+    "research/pr158-session-h-embedded/second/cpu-check-r2.txt": {
+      "bytes": 945,
+      "sha256": "4293140ec15d4602a31e8fa03175e90b34f561edd2877902554c316e8dfc3e6b"
+    },
+    "research/pr158-session-h-embedded/second/identity.jsonl": {
+      "bytes": 5102,
+      "sha256": "b400d8d2f99e8aaa505602dcbbc8a417460909db8865b02e6ef514d2de6e0d95"
+    },
+    "research/pr158-session-h-embedded/second/live-id.jsonl": {
+      "bytes": 3224,
+      "sha256": "9aa0e7bc8d0d452d67e3a8a054689de5e0e6e3bc160e87cf09121016a4231ba6"
+    },
+    "research/pr158-session-h-embedded/second/medians.csv": {
+      "bytes": 48827,
+      "sha256": "a75441c0bda5a576d352cf3918414112d8169258824076132f941a0ba5736f63"
+    },
+    "research/pr158-session-h-embedded/second/pairs.csv": {
+      "bytes": 62518,
+      "sha256": "cc605e005f84035f20cb69c61d7f4f9f03a9b20d78442c5f75cbbb7293cb0b4a"
+    },
+    "research/pr158-session-h-embedded/second/path-r2.jsonl": {
+      "bytes": 49149,
+      "sha256": "213359fac17c5c63cc113579f20f5b9f2c1f4ae55383291db26d51cb28bd4ddf"
+    },
+    "research/pr158-session-h-embedded/second/path.jsonl": {
+      "bytes": 49035,
+      "sha256": "b515e20b1455d9e57692778e5892f517b58435e2882eaa62e2ef10691c4be175"
+    },
+    "research/pr158-session-h-embedded/second/qualify.txt": {
+      "bytes": 1185,
+      "sha256": "09d02bc533f3dace672de9bdccac5bbbba96bd37da037f9d17639960145f5246"
+    },
+    "research/pr158-session-h-embedded/second/raw.csv": {
+      "bytes": 373081,
+      "sha256": "7b7d214b782f69b4b826a8467c2303243f5b3d31d89f5c6165e65fee48eea863"
+    },
+    "research/pr158-session-h-embedded/second/read-r2.jsonl": {
+      "bytes": 11410,
+      "sha256": "0a6c30f37f9d4cdb9a1cba84e6be39477f384e5deab6e925836820b4fec924f0"
+    },
+    "research/pr158-session-h-embedded/second/stable-checks.txt": {
+      "bytes": 6572,
+      "sha256": "16de5c20d643f83dc38b7952f1a7c7ab85bd4e983894857de78e1318cdfca5d1"
+    },
+    "research/pr158-session-h-embedded/second/syscalls-r2.jsonl": {
+      "bytes": 1716,
+      "sha256": "39aa467f2a48ba0e256a672ea32045f2afd9d786850a9bd6d3b559db74b5c4eb"
+    },
+    "research/pr158-session-h-embedded/second/wire.jsonl": {
+      "bytes": 460,
+      "sha256": "24dd8ed5f7f7f97d5b8ce81377779a04aa1ceabc33de0d3c9e4f47caf6a454f8"
     },
     "research/pr158-session-h-embedded/server_profile.py": {
       "bytes": 2404,
