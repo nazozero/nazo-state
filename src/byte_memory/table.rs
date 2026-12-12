@@ -275,10 +275,16 @@ impl Rows<Heap> {
             retired
         } else {
             let row: Row<Heap> = Row::new(k, v, at);
-            self.allocated += row.body.footprint();
-            access::insert(&mut self.rows, &mut self.access, h, row, |r| {
-                hasher.hash_bytes(r.body.key())
-            });
+            let body = row.body.footprint();
+            access::insert(
+                &mut self.rows,
+                &mut self.access,
+                &mut self.allocated.allocated,
+                h,
+                row,
+                |r| hasher.hash_bytes(r.body.key()),
+            );
+            self.allocated += body;
             None
         }
     }
@@ -319,11 +325,29 @@ impl<B: Storage, D: StoredDeadline> Row<B, D> {
     }
 }
 struct Rows<B, D = Option<Instant>> {
+    // Row owners plus installed buckets and optional access metadata.
     allocated: Footprint,
     access: Option<Box<Access>>,
     rows: HashTable<Row<B, D>>,
 }
 impl<B: Storage, D: StoredDeadline> Rows<B, D> {
+    #[cfg(test)]
+    fn assert_accounting(&self) {
+        let mut expected = Footprint::default();
+        for row in &self.rows {
+            expected.allocated += row.body.allocated_bytes();
+            expected.payload += row.body.key().len() + row.body.value().len();
+        }
+        expected.allocated += self.rows.allocation_size();
+        if let Some(access) = &self.access {
+            expected.allocated += std::mem::size_of::<Access>()
+                + access.physical_word_capacity() * std::mem::size_of::<u32>();
+        }
+        assert_eq!(
+            self.allocated, expected,
+            "row-owner accounting differs from physical rows"
+        );
+    }
     fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
         &mut self,
         h: u64,
@@ -405,10 +429,16 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             return Some(std::mem::replace(row, next));
         }
         let row: Row<B, D> = Row::new(key, value, at);
-        self.allocated += row.body.footprint();
-        access::insert(&mut self.rows, &mut self.access, hash, row, |r| {
-            hasher.hash_bytes(r.body.key())
-        });
+        let body = row.body.footprint();
+        access::insert(
+            &mut self.rows,
+            &mut self.access,
+            &mut self.allocated.allocated,
+            hash,
+            row,
+            |r| hasher.hash_bytes(r.body.key()),
+        );
+        self.allocated += body;
         None
     }
 
@@ -593,16 +623,20 @@ impl<L: LongStorage> Table<L> {
 impl Table {
     pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
         self.short.configure_access(settings.clone());
-        for (slot, buckets) in [
-            (&mut self.heap.access, self.heap.rows.num_buckets()),
-            (&mut self.long.access, self.long.rows.num_buckets()),
+        for (slot, buckets, allocated) in [
+            (
+                &mut self.heap.access,
+                self.heap.rows.num_buckets(),
+                &mut self.heap.allocated.allocated,
+            ),
+            (
+                &mut self.long.access,
+                self.long.rows.num_buckets(),
+                &mut self.long.allocated.allocated,
+            ),
         ] {
-            match &settings {
-                None => *slot = None,
-                Some(settings) if slot.is_none() => {
-                    *slot = Some(Box::new(Access::new(settings.clone(), buckets)))
-                }
-                _ => {}
+            if settings.is_none() || slot.is_none() {
+                access::configure(slot, buckets, settings.clone(), allocated);
             }
         }
     }
@@ -628,6 +662,7 @@ impl Table {
             encoding,
         }
     }
+    #[inline]
     pub(super) fn memory_usage(&self) -> super::MemoryUsage {
         let short = self.short.memory_usage();
         let payload =
@@ -635,19 +670,7 @@ impl Table {
         super::MemoryUsage {
             allocated_bytes: short.allocated_bytes
                 + self.heap.allocated.allocated
-                + self.long.allocated.allocated
-                + self.heap.rows.allocation_size()
-                + self.long.rows.allocation_size()
-                + self
-                    .heap
-                    .access
-                    .as_ref()
-                    .map_or(0, |a| a.bytes() + std::mem::size_of::<Access>())
-                + self
-                    .long
-                    .access
-                    .as_ref()
-                    .map_or(0, |a| a.bytes() + std::mem::size_of::<Access>()),
+                + self.long.allocated.allocated,
             payload_bytes: payload,
             keys: self.len(),
             peak_bytes: 0,
@@ -765,12 +788,18 @@ impl Table {
 
     pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
         self.short.shrink_to_fit(hash);
-        access::shrink(&mut self.heap.rows, &mut self.heap.access, |row| {
-            hash.hash_bytes(row.body.key())
-        });
-        access::shrink(&mut self.long.rows, &mut self.long.access, |row| {
-            hash.hash_bytes(row.body.key())
-        });
+        access::shrink(
+            &mut self.heap.rows,
+            &mut self.heap.access,
+            &mut self.heap.allocated.allocated,
+            |row| hash.hash_bytes(row.body.key()),
+        );
+        access::shrink(
+            &mut self.long.rows,
+            &mut self.long.access,
+            &mut self.long.allocated.allocated,
+            |row| hash.hash_bytes(row.body.key()),
+        );
     }
 
     pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
@@ -1031,13 +1060,14 @@ impl Table {
         at: Option<Instant>,
     ) {
         note_earlier(&mut self.heap_deadline, at);
-        self.heap.allocated += Footprint {
+        let body = Footprint {
             allocated: v.capacity(),
             payload: k.len() + v.len(),
         };
         access::insert(
             &mut self.heap.rows,
             &mut self.heap.access,
+            &mut self.heap.allocated.allocated,
             h,
             Row {
                 body: Heap::owned(k, v),
@@ -1045,6 +1075,7 @@ impl Table {
             },
             |row| hash.hash_bytes(row.body.key()),
         );
+        self.heap.allocated += body;
     }
     pub(super) fn exchange_heap(
         &mut self,
@@ -1146,10 +1177,16 @@ impl Table {
                 row,
             ));
         }
-        self.long.allocated += row.body.footprint();
-        access::insert(&mut self.long.rows, &mut self.long.access, h, row, |r| {
-            hash.hash_bytes(r.body.key())
-        });
+        let body = row.body.footprint();
+        access::insert(
+            &mut self.long.rows,
+            &mut self.long.access,
+            &mut self.long.allocated.allocated,
+            h,
+            row,
+            |r| hash.hash_bytes(r.body.key()),
+        );
+        self.long.allocated += body;
         None
     }
 

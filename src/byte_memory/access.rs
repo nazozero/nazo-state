@@ -349,6 +349,10 @@ impl Access {
         self.words.capacity() * std::mem::size_of::<AtomicU32>()
     }
     #[cfg(test)]
+    pub(super) fn physical_word_capacity(&self) -> usize {
+        self.words.capacity()
+    }
+    #[cfg(test)]
     pub(super) fn buckets(&self) -> usize {
         self.words.len()
     }
@@ -410,33 +414,115 @@ pub(super) fn rehash<T>(
     *rows = next;
     *access = next_access;
 }
+#[inline]
 pub(super) fn insert<T>(
+    rows: &mut HashTable<T>,
+    access: &mut Option<Box<Access>>,
+    allocated: &mut usize,
+    hash: u64,
+    row: T,
+    hasher: impl Fn(&T) -> u64,
+) -> usize {
+    // Hashbrown's capacity is len + growth_left. A non-full table cannot
+    // allocate on this insertion; retain its existing counted capacity.
+    if rows.len() == rows.capacity() {
+        return insert_growing(rows, access, allocated, hash, row, hasher);
+    }
+    insert_ready(rows, access, hash, row, hasher)
+}
+#[inline(never)]
+fn insert_growing<T>(
+    rows: &mut HashTable<T>,
+    access: &mut Option<Box<Access>>,
+    allocated: &mut usize,
+    hash: u64,
+    row: T,
+    hasher: impl Fn(&T) -> u64,
+) -> usize {
+    let resize = Resize::new(rows, access, allocated);
+    if let Some(access) = resize.access {
+        let capacity = resize.rows.len().saturating_mul(2).max(3);
+        rehash(resize.rows, access, capacity, &hasher);
+    }
+    insert_ready(resize.rows, resize.access, hash, row, hasher)
+}
+fn insert_ready<T>(
     rows: &mut HashTable<T>,
     access: &mut Option<Box<Access>>,
     hash: u64,
     row: T,
     hasher: impl Fn(&T) -> u64,
 ) -> usize {
+    let index = rows.insert_unique(hash, row, hasher).bucket_index();
     if let Some(access) = access {
-        if rows.len() == rows.capacity() {
-            rehash(rows, access, rows.len().saturating_mul(2).max(3), &hasher);
-        }
-        let index = rows.insert_unique(hash, row, &hasher).bucket_index();
         access.set(index, access.settings.initial());
-        index
-    } else {
-        rows.insert_unique(hash, row, hasher).bucket_index()
     }
+    index
 }
 pub(super) fn shrink<T>(
     rows: &mut HashTable<T>,
     access: &mut Option<Box<Access>>,
+    allocated: &mut usize,
     hasher: impl Fn(&T) -> u64,
 ) {
-    if let Some(access) = access {
-        rehash(rows, access, rows.len(), hasher);
+    let resize = Resize::new(rows, access, allocated);
+    if let Some(access) = resize.access {
+        let capacity = resize.rows.len();
+        rehash(resize.rows, access, capacity, hasher);
     } else {
-        rows.shrink_to_fit(hasher);
+        resize.rows.shrink_to_fit(hasher);
+    }
+}
+
+// Only structural mutations need capacity inspection. Reconcile the installed
+// objects on scope exit, including unwind, without retaining another ledger in
+// a table or publishing before its original write guard is released.
+struct Resize<'a, T> {
+    rows: &'a mut HashTable<T>,
+    access: &'a mut Option<Box<Access>>,
+    allocated: &'a mut usize,
+    before: usize,
+}
+impl<'a, T> Resize<'a, T> {
+    fn new(
+        rows: &'a mut HashTable<T>,
+        access: &'a mut Option<Box<Access>>,
+        allocated: &'a mut usize,
+    ) -> Self {
+        let before = rows.allocation_size() + access.as_ref().map_or(0, |a| a.bytes());
+        Self {
+            rows,
+            access,
+            allocated,
+            before,
+        }
+    }
+}
+impl<T> Drop for Resize<'_, T> {
+    fn drop(&mut self) {
+        let after = self.rows.allocation_size() + self.access.as_ref().map_or(0, |a| a.bytes());
+        *self.allocated = *self.allocated - self.before + after;
+    }
+}
+
+pub(super) fn configure(
+    slot: &mut Option<Box<Access>>,
+    buckets: usize,
+    settings: Option<Arc<Settings>>,
+    allocated: &mut usize,
+) {
+    match settings {
+        None => {
+            if let Some(access) = slot.take() {
+                *allocated -= std::mem::size_of::<Access>() + access.bytes();
+            }
+        }
+        Some(settings) if slot.is_none() => {
+            let access = Box::new(Access::new(settings, buckets));
+            *allocated += std::mem::size_of::<Access>() + access.bytes();
+            *slot = Some(access);
+        }
+        _ => {}
     }
 }
 

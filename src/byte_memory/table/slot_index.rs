@@ -63,10 +63,16 @@ impl Table<SharedSlot> {
                 },
                 expires_at: (),
             };
-            self.long.allocated += row.body.footprint();
-            self.long
-                .rows
-                .insert_unique(hash, row, |row| hasher.hash_bytes(row.body.key()));
+            let body = row.body.footprint();
+            super::access::insert(
+                &mut self.long.rows,
+                &mut self.long.access,
+                &mut self.long.allocated.allocated,
+                hash,
+                row,
+                |row| hasher.hash_bytes(row.body.key()),
+            );
+            self.long.allocated += body;
         }
     }
 }
