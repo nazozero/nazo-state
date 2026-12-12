@@ -1,6 +1,6 @@
 # A: accepted Lua Task ownership
 
-- Status: independent ownership fix over frozen common controls; **HOLD / uncompiled / unexecuted / unpublished**. No performance result.
+- Status: eager common fixture for a later typed-start composition; **HOLD / uncompiled / unexecuted / unpublished**. No performance result.
 - Product parent: `91f726d6cdacb2f4f89d44250d5e31c700a3e671`, tree `657359ee42a4f88aced51f655935b59cb4bd14f4`.
 - Common-control commit: `5c4eada2ca33ec53653f78d09af0c87571eee5b3`, tree `d73f05deb5340e4b52f13055afe9769515928afc`. Its eager product behavior is unchanged; the only production-file additions are conditional test observations. The new ownership test file is byte-identical in this fix, SHA-256 `7bf47a2a9a54686eb006a23bfe1b73d4b71c886380b01af2cbdbc76baf29ff18`. The separate old-worker/new-claim control body is also identical, SHA-256 `37531174b0322e807ca320c0d6dcb5ec3098415c23a80e3e790890138239df0c`.
 - Borrowed typed startup remains separately frozen at WIP `7895f6310ea8d7771b5f94e2d447cd102b1989d7`, tree `fd9059b57f60bcefc939b2dd4861832b7458cb78`. Its accepted-first-Task boundary is not validated by prior owner/startup controls. This prerequisite retains the eager parent and imports none of D's old completion-container changes.
@@ -39,3 +39,25 @@ An independent source-only review accepted the common tree and the four Rust del
 Run only the scheduled exact common/candidate controls before composing with typed startup. The frozen Source fixtures observe the worker before dispatch because this pair deliberately retains eager installation. A subsequent lazy-start common gate must move that observation after the successful dispatch and before the deliberate Source failure; a lazy worker's absence before first use is not a qualifying timeout or counterexample. The typed affinity intersection correction is another separate pending leaf, not part of this fix.
 
 Only rustfmt parsing and bounded source/diff/manifest checks are authorized here. Root will schedule the exact common/candidate controls after source freeze; no Cargo, native compilation, protocol experiment, old artifact download, benchmark or publication occurs in this worktree.
+
+## Verified independent eager prerequisite
+
+[CI run 48942068434](https://github.com/nazozero/nazo-state/actions/runs/48942068434), job `150529156510`, attempt 1, passed on public common `3870f84a307185ea976bf6b4e1e669ce83029dc7` / fix `b0f9f2371c441639e4c199aa22f83372d9d969ee`. The common produced the three exact qualified claim counterexamples plus the passing generation control; the fix passed all four, with zero timeout/stray/unrun/incomplete cases. Both used all features, O0/debug0/CGU128/LTO-off; this is a correctness gate, not default-release performance evidence. The original control identities were `7bf47a2a...` / `37531174...` as recorded above. This result does not cover the new first-dispatch fixture, typed startup or affinity correction. Existing logs/artifacts remain at that run and are not copied here.
+
+## Typed-start composition common fixture
+
+The immutable independent fix above is now publicly available as `b0f9f2371c441639e4c199aa22f83372d9d969ee`, exact tree `01c802de7ef8cb29e698c48d418ad451704d65ad` matching local `ad1317f8c9efc68bd4483b0bd40a58dfc54b7067`. This new common step changes only test fixtures, their call adapters and manifest/checkpoint records; the eager product is unchanged. The earlier control-file hashes and three expected counterexamples describe the independent `5c4eada2`/`ad1317f8` gate, not this composition pair. Here the four existing selectors must pass in both arms; no execution has occurred.
+
+Both Source fixtures retain a typed Arc until actual dispatch Ok, immediately drop that fixture lease, and only then observe the real worker before permitting its intentional Source panic. The eager common configuration still calls real install. The typed candidate will configure without ensuring, then use a real borrowed ensure callback inside dispatch; its reactor adapter must invoke the production reactor/ensure path. The direct existing-channel adapter only bridges the changed dispatch signature. Assertion bodies, accepted observations, original PHASE strings, resource/slot assertions and actual join remain shared between these two arms.
+
+Frozen common fixture/body identities:
+
+- Ownership file: `3575a93f62f3702704d706fcaf6b805b084724e2f0592323c578f9c813a0addb`.
+- Fixture prefix: `33105884228c77f9d4da3ad6da3ce4d057b68b904d3c9e245a80b2afb05a417b`.
+- Original PHASE strings: `d08d0dbb3e99e1637634d2ac0ba6763398bc786c826e1a49d9f10dbed280bf23`.
+- `accepted_task_source_panic_returns_socket_permit_claim_and_one_completion`: `7b5787306d2d67499f904582f00d6cd44e60aca9330d90534aa1ac7e16ae0de1`.
+- `accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers`: `4e6f01ac48d9b824ca038ec2cf0a669ef5b3f2473f2fbd1638aec017a509bba4`.
+- `abandoned_receiver_returns_task_through_poison_without_clearing_poison`: `b70234abffec546ec20317a9532313c704c4f7b70c69ed8bbda7053ca01d3d60`.
+- `old_worker_unwind_does_not_release_a_later_claim`: `cc95e7856dea1c1a5c3f4310d11740677b9875b7f99ef906f114d61db07efdb1`.
+
+The first-use source holder is test-only and is relinquished at the accepted-task boundary. It must not become a retained product source factory. The running public Task pair and frozen typed/affinity leaves remain unchanged. No Cargo, local experiment or publication is authorized by this common fixture step.

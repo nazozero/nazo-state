@@ -1358,12 +1358,12 @@
       "sha256": "cdcf7692704295a7c952d13e17cecc82da8911e9f71bbf3ac8f43e568e5926e8"
     },
     "crates/nazo-state-server/src/script/work_ownership_tests.rs": {
-      "bytes": 12856,
-      "sha256": "7bf47a2a9a54686eb006a23bfe1b73d4b71c886380b01af2cbdbc76baf29ff18"
+      "bytes": 14568,
+      "sha256": "3575a93f62f3702704d706fcaf6b805b084724e2f0592323c578f9c813a0addb"
     },
     "crates/nazo-state-server/src/script/work_tests.rs": {
-      "bytes": 12456,
-      "sha256": "c5929b470086c32f1a6a1479528cff3cc0bb3c31df338aac1442eaff36ba05f2"
+      "bytes": 12457,
+      "sha256": "d4d942c672497027332979a6f9fdfa0f952488d8f7c269c297bce12f71232073"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 34383,
@@ -7662,8 +7662,8 @@
       "sha256": "b430db6ebab793e85fadd0764decdb8acb48ea9cdfc44fb1fb80fc096d0dd1fd"
     },
     "research/pr158-session-a/lua-task-ownership-20261212/CHECKPOINT.md": {
-      "bytes": 7057,
-      "sha256": "34f808a35cdadfacaa69c12ba39a9f617ec997003a52ae058b72d78ce56c30e1"
+      "bytes": 10353,
+      "sha256": "99b49c4c9fb436f3730df63ebe767aafbd7a5443d289d830251dc771a932d52a"
     },
     "research/pr158-session-a/lua-worker-integration-20261211/README.md": {
       "bytes": 4030,

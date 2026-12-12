@@ -221,16 +221,16 @@ fn old_worker_unwind_does_not_release_a_later_claim() {
     let completed = Arc::<Completions>::default();
     let (connection, mut peer) = connection();
     assert!(executor.claim());
-    executor
-        .dispatch(
-            &waiters.clients,
-            connection,
-            Some(Permit::acquire(&waiters).unwrap()),
-            2,
-            completed.clone(),
-            delivery.notifier().unwrap(),
-        )
-        .unwrap();
+    super::ownership_tests::dispatch_existing(
+        executor,
+        &waiters.clients,
+        connection,
+        Some(Permit::acquire(&waiters).unwrap()),
+        2,
+        completed.clone(),
+        delivery.notifier().unwrap(),
+    )
+    .unwrap();
     ready.recv_timeout(Duration::from_secs(3)).unwrap();
     let finished = completed.take();
     assert_eq!(finished.len(), 1);

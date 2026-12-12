@@ -69,7 +69,8 @@ struct Fixture {
     entered: mpsc::Receiver<ThreadId>,
     dropped: mpsc::Receiver<ThreadId>,
     intentional: Arc<AtomicBool>,
-    source: Weak<Source>,
+    source: Option<Arc<Source>>,
+    weak_source: Weak<Source>,
     directory: Directory,
 }
 impl Fixture {
@@ -95,11 +96,37 @@ impl Fixture {
             entered: entry,
             dropped: drop_notice,
             intentional,
-            source: Arc::downgrade(&source),
+            weak_source: Arc::downgrade(&source),
+            source: Some(source),
             directory,
         };
-        install(source, &fixture.waiters).unwrap();
+        configure_source(fixture.source.as_ref().unwrap(), &fixture.waiters).unwrap();
         fixture
+    }
+
+    fn dispatch(
+        &self,
+        connection: Connection,
+        permit: Option<Permit>,
+        slot: usize,
+        completed: Arc<Completions>,
+        wake: Arc<Wake>,
+    ) -> io::Result<()> {
+        self.waiters.scripts.executor.dispatch(
+            &self.waiters.clients,
+            connection,
+            permit,
+            slot,
+            completed,
+            wake,
+        )
+    }
+
+    fn accepted_source(&mut self) -> ThreadId {
+        // Both arms retain their typed source until the real send succeeds.
+        // Remove the fixture lease before observing or joining the worker.
+        drop(self.source.take());
+        self.worker()
     }
 
     fn worker(&self) -> ThreadId {
@@ -122,7 +149,7 @@ impl Fixture {
         assert!(executor.join().is_err());
         assert!(self.intentional.load(Ordering::Acquire));
         assert_eq!(self.dropped.recv_timeout(GUARD).unwrap(), worker);
-        assert!(self.source.upgrade().is_none());
+        assert!(self.weak_source.upgrade().is_none());
         assert!(matches!(
             executor.lifecycle.lock().unwrap().worker,
             Worker::Joined { failed: true }
@@ -139,15 +166,46 @@ impl Drop for Fixture {
         // Release the gate before a possibly blocking Stop send, also on an
         // assertion unwind. The explicit intentional flag still distinguishes it.
         drop(self.fail.take());
+        drop(self.source.take());
         let _ = self.waiters.scripts.executor.request_stop();
         let _ = self.waiters.scripts.executor.join();
     }
 }
 
+fn configure_source(source: &Arc<Source>, waiters: &Arc<Waiters>) -> io::Result<()> {
+    install(source.clone(), waiters)
+}
+
+pub(super) fn dispatch_existing(
+    executor: &Executor,
+    clients: &crate::client::Registry,
+    connection: Connection,
+    permit: Option<Permit>,
+    slot: usize,
+    completed: Arc<Completions>,
+    wake: Arc<Wake>,
+) -> io::Result<()> {
+    executor.dispatch(clients, connection, permit, slot, completed, wake)
+}
+
+fn run_reactor(
+    source: crate::admission::Source,
+    db: &crate::Memory,
+    waiters: &Arc<Waiters>,
+    startup: Arc<Source>,
+    initialized: mpsc::Sender<()>,
+) -> io::Result<()> {
+    // The eager common arm is already installed. The fixture retains its
+    // independent source lease until the same actual dispatch Ok observation.
+    drop(startup);
+    crate::reactor::run(source, db, &waiters.channels, waiters, 2, false, || {
+        initialized.send(()).map_err(io::Error::other)
+    })
+}
+
 #[test]
 fn accepted_task_source_panic_returns_socket_permit_claim_and_one_completion() {
     let mut fixture = Fixture::new();
-    let worker = fixture.worker();
     let waiters = fixture.waiters.clone();
     let executor = &waiters.scripts.executor;
     let mut delivery = Delivery::new(&waiters.channels, &waiters);
@@ -155,9 +213,8 @@ fn accepted_task_source_panic_returns_socket_permit_claim_and_one_completion() {
     let completed = Arc::<Completions>::default();
     let (connection, mut peer) = super::tests::connection();
     assert!(executor.claim());
-    executor
+    fixture
         .dispatch(
-            &waiters.clients,
             connection,
             Some(Permit::acquire(&waiters).unwrap()),
             7,
@@ -165,6 +222,7 @@ fn accepted_task_source_panic_returns_socket_permit_claim_and_one_completion() {
             wake,
         )
         .expect("the actual Task must be accepted before Source can panic");
+    let worker = fixture.accepted_source();
     assert!(executor.busy.load(Ordering::Acquire));
     assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
     assert!(completed.take().is_empty());
@@ -237,7 +295,6 @@ fn client_id(peer: &mut TcpStream) -> i64 {
 #[test]
 fn accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers() {
     let mut fixture = Fixture::new();
-    let lua = fixture.worker();
     let waiters = fixture.waiters.clone();
     let db = Arc::new(crate::Memory::default());
     let (sender, receiver) = mpsc::channel();
@@ -246,16 +303,15 @@ fn accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers(
     let (initialized, ready) = mpsc::channel();
     let (accepted, accepted_task) = mpsc::channel();
     let shared = waiters.clone();
+    let startup = fixture.source.as_ref().unwrap().clone();
     let worker = thread::spawn(move || {
         ACCEPTED.with(|observer| *observer.borrow_mut() = Some(accepted));
-        crate::reactor::run(
+        run_reactor(
             crate::admission::Source::Assigned(source, receiver),
             &*db,
-            &shared.channels,
             &shared,
-            2,
-            false,
-            || initialized.send(()).map_err(io::Error::other),
+            startup,
+            initialized,
         )
     });
     let mut reactor = Reactor {
@@ -275,6 +331,7 @@ fn accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers(
         .unwrap();
     failed.write_all(EVAL).unwrap();
     assert_eq!(accepted_task.recv_timeout(GUARD).unwrap(), failed_slot);
+    let lua = fixture.accepted_source();
     fixture.fail();
     fixture.join_failure(lua);
     assert_eq!(failed.read(&mut [0]).unwrap(), 0);
@@ -311,16 +368,16 @@ fn abandoned_receiver_returns_task_through_poison_without_clearing_poison() {
     let completed = Arc::<Completions>::default();
     let (connection, mut peer) = super::tests::connection();
     assert!(executor.claim());
-    executor
-        .dispatch(
-            &waiters.clients,
-            connection,
-            Some(Permit::acquire(&waiters).unwrap()),
-            11,
-            completed.clone(),
-            wake.clone(),
-        )
-        .unwrap();
+    dispatch_existing(
+        executor,
+        &waiters.clients,
+        connection,
+        Some(Permit::acquire(&waiters).unwrap()),
+        11,
+        completed.clone(),
+        wake.clone(),
+    )
+    .unwrap();
     assert!(
         std::panic::catch_unwind(|| {
             let _guard = completed.0.lock().unwrap();
