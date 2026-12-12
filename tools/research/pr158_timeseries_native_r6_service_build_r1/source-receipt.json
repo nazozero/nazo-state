@@ -1,0 +1,306 @@
+{
+  "branch": "research/pr158-timeseries-native-r6-service-artifacts-r1",
+  "files": [
+    {
+      "bytes": 2474,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/PLAN.md",
+      "git_blob": "caab4e52b114e4da7ae9a419bb63859be48d866d",
+      "git_mode": "100644",
+      "path": "PLAN.md",
+      "sha256": "7df6aea23da20ddd8cf4df3b4950da54f975c522ec4488cf25653297a1c70567",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 4365,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/author-static-proof.json",
+      "git_blob": "bca171a728d321a4dc68107c97bf8706f8a14018",
+      "git_mode": "100644",
+      "path": "author-static-proof.json",
+      "sha256": "07b02c9f7890d32f5533be92651b68ad491785d5d57edfcbd96d32212631814c",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 26220,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/build.py",
+      "git_blob": "a471ed6f4aa50eb7bb2d1873e7cb432f00c88334",
+      "git_mode": "100644",
+      "path": "build.py",
+      "sha256": "2ea4e213f0c47dbddff5658b6953ecafe92973e614e7c8582cf6837da228def0",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 14086,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/ci-build.py",
+      "git_blob": "a3b342f73042c53f5d6e1f1f97a2a9062625b6c4",
+      "git_mode": "100644",
+      "path": "ci-build.py",
+      "sha256": "da1b8e4d53a0badbc9b3e9bbef5cb13973e68d4c229621ea441767af468537ab",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 10662,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/common.py",
+      "git_blob": "7b06817a5bb442fa60ed9d9b9a21eb36fcb8f847",
+      "git_mode": "100644",
+      "path": "common.py",
+      "sha256": "2a38995454095bdcc97297e3295e960ec6d17075adc9d2ba48c2b5d328f36973",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 69,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "git_mode": "100644",
+      "path": "compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 22218,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/driver.rs",
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "git_mode": "100644",
+      "path": "driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 15293,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/engine-ci.yml",
+      "git_blob": "74d92ffcf30e83c22c35aa39d2dc40d209f14f90",
+      "git_mode": "100644",
+      "path": "engine-ci.yml",
+      "sha256": "44ba779c6a90b64c168777c5206c5993b3e6183c1c7760254892760d18c1e7e5",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 422,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/frozen-originals.json",
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "git_mode": "100644",
+      "path": "frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 18033,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/integration-source-pins.json",
+      "git_blob": "1c15881ce6aba017a4a9d0015187743e9b64a802",
+      "git_mode": "100644",
+      "path": "integration-source-pins.json",
+      "sha256": "98f90b448cccb139528b0fc1429a19ed904bc8e16448738e16d9c49db6e5127c",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 713,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "git_mode": "100644",
+      "path": "library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 10458,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/panel.json",
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "git_mode": "100644",
+      "path": "panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 3020,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/pr158-timeseries-native-r6-service-artifacts-r1.yml",
+      "git_blob": "4dd3233eaf4b262ca2a07543d5be89244fd180b3",
+      "git_mode": "100644",
+      "path": "pr158-timeseries-native-r6-service-artifacts-r1.yml",
+      "sha256": "757a9467554656079f58dbd140729ef51583a6a52dcc793f409f832228dc30f9",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 40,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "git_mode": "100644",
+      "path": "read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 25071,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/run.py",
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "git_mode": "100644",
+      "path": "run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 51,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "git_mode": "100644",
+      "path": "set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 37186,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/smoke.json",
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "git_mode": "100644",
+      "path": "smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 2160,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/source-pins.json",
+      "git_blob": "ed578be71330876199c6f5f980134e83aa1cf318",
+      "git_mode": "100644",
+      "path": "source-pins.json",
+      "sha256": "274ae208a1526236b96e5fbd096cc1e153f3297f59cc5de579f7ac44c6b9e183",
+      "unchanged_from_reviewed_r5": false
+    },
+    {
+      "bytes": 5784,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/summary.py",
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "git_mode": "100644",
+      "path": "summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 305,
+      "deploy_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "git_mode": "100755",
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 9426,
+      "deploy_path": "tools/redis_compat/pr158_performance/build.py",
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "git_mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 19037,
+      "deploy_path": "tools/redis_compat/pr158_performance/driver.rs",
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "git_mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 19703,
+      "deploy_path": "tools/redis_compat/pr158_performance/run.py",
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "git_mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 3669,
+      "deploy_path": "tools/redis_compat/pr158_performance/summary.py",
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "git_mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "unchanged_from_reviewed_r5": true
+    },
+    {
+      "bytes": 165,
+      "deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "git_mode": "100644",
+      "path": "write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "unchanged_from_reviewed_r5": true
+    }
+  ],
+  "helper_prefix": "tools/research/pr158_timeseries_native_r6_service_build_r1",
+  "independent_peer": "pending root source review; prior normal run is only provenance",
+  "normal_contract": {
+    "cargo": "one normal release service lib+bin closure per source; default features; no profile overrides",
+    "fresh_local_producers": true,
+    "full_core_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "full_service_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "normal_elf_count": 6,
+    "original_driver_links": 5,
+    "original_ordinary_driver_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "product_or_driver_execution": false,
+    "raw_first_party_commands": 3,
+    "rlib_scope": "producer identities/body hashes captured by build; absent archived transitive rlib bodies are not independently rehashed",
+    "rustc": "1.100.0 0ef1bc386; opt-level=3, codegen-units=1, debuginfo=1; bin ThinLTO, lib thin or linker-plugin-lto",
+    "source_directory": "source in each independent job; raw absolute spelling must match"
+  },
+  "publication_extras": [
+    {
+      "bytes": 3020,
+      "deploy_path": ".github/workflows/pr158-timeseries-native-r6-service-artifacts-r1.yml",
+      "git_blob": "4dd3233eaf4b262ca2a07543d5be89244fd180b3",
+      "git_mode": "100644",
+      "path": "pr158-timeseries-native-r6-service-artifacts-r1.yml",
+      "sha256": "757a9467554656079f58dbd140729ef51583a6a52dcc793f409f832228dc30f9"
+    },
+    {
+      "bytes": 15293,
+      "deploy_path": ".github/workflows/ci.yml",
+      "git_blob": "74d92ffcf30e83c22c35aa39d2dc40d209f14f90",
+      "git_mode": "100644",
+      "path": "engine-ci.yml",
+      "sha256": "44ba779c6a90b64c168777c5206c5993b3e6183c1c7760254892760d18c1e7e5"
+    }
+  ],
+  "repository": "nazozero/nazo-state",
+  "schema": "pr158-timeseries-native-r6-normal-builder-source/v1",
+  "source_pair": {
+    "native": {
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "sha": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+      "tree": "d318b840bc25ed1d5470937a35405b0c2b89e083"
+    },
+    "parent": {
+      "sha": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d"
+    }
+  },
+  "source_receipt_deploy_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/source-receipt.json",
+  "status": "Source-only, no current compilation/product execution; not adopted",
+  "template": {
+    "actual_run": 48938125739,
+    "commit": "63db13bf5bec51e406931ea0154406cb1e3a6e05",
+    "source_index_sha256": "605129dfd1388ecdd3ae600cd847479789ad1904ccb6665c7f83c053bdfcfa66",
+    "tree": "b070d5d58b4be69a19b4c9b9bb610a777f15c935"
+  }
+}

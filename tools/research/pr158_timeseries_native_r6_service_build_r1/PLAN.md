@@ -1,0 +1,12 @@
+# Native TimeSeries R6: c776 / ec86 exact normal pair
+
+Common: c776ac89d4a645539c3fa47358a83733aeb9d73c, tree a3f328bb3c94eb1d1337841874361bf4d675f60d.
+Candidate: ec86cb65ba8d9733c42106495a9ace0e43ab317e, tree d318b840bc25ed1d5470937a35405b0c2b89e083, parent c776ac89d4a645539c3fa47358a83733aeb9d73c.
+
+This source-only kit rebinds the published R5 normal builder 63db13bf5bec51e406931ea0154406cb1e3a6e05 / tree b070d5d58b4be69a19b4c9b9bb610a777f15c935, actual run 48938125739. All 25 source bodies are read from immutable Git and compared to the prior frozen index. Executable/workflow changes are only exact product identities and phase labels; each inverse substitution restores its template byte for byte. All five driver links, six ELF bodies, normal build recipe, actual producer validation, Rust 1.100.0, O3 / CGU1 / ThinLTO / debug1, full feature unions, no CPU specialization, ownership and archival rules remain unchanged. The bounded_rustc.sh executable mode is preserved from actual Git, as well as its unchanged body. This workflow compiles and archives; it does not run a service, test or driver.
+
+Relative to c776 the candidate changes the same 16 source/test paths plus the refreshed source manifest. All 16 code/test bodies equal frozen f1/9c1. The four H replication-capture/diagnostics production files remain byte-identical to c776. Existing topology snapshot, prequeue/final fences, FULLRESYNC admission and UNPAUSE lifecycle fixes are common. Source identity pins do not claim these runtime properties have already passed on the new composition.
+
+Latest-composition correctness and normal artifacts are pending. Existing 57 positive / 3 expected negative / 204 real-peer contracts must execute with the new source IDs, plus any explicitly declared existing H boundary gates in the separate O0 correctness helper. Historical bbf/7f and f1/9c1 successes or failures are not c776/ec86 results. No old performance is relabeled and no optimization is adopted by this build preparation.
+
+The root owns helper publication, artifact execution/audit and any fresh TCP, EmbeddedCommands, Request, Native or active TimeSeries measurements. Preserve all unfavorable P99, CPU, client CPU, A/A and memory outcomes. Native ordinary drivers can be byte-identical despite different source commits; verify real body identity before interpreting that panel. RSS/PSS are not synonymous with anonymous allocations and cannot be corrected using a different inode experiment.

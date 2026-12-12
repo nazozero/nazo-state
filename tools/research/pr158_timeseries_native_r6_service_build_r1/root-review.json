@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "template_immutable_git": {
+    "actual_run": 48938125739,
+    "commit": "63db13bf5bec51e406931ea0154406cb1e3a6e05",
+    "source_index_sha256": "605129dfd1388ecdd3ae600cd847479789ad1904ccb6665c7f83c053bdfcfa66",
+    "tree": "b070d5d58b4be69a19b4c9b9bb610a777f15c935"
+  },
+  "all_payload_files_rehashed": 27,
+  "actual_template_inverse_checked": [
+    "build.py",
+    "ci-build.py",
+    "common.py",
+    "engine-ci.yml",
+    "pr158-timeseries-native-r6-service-artifacts-r1.yml"
+  ],
+  "source_only": true,
+  "product_or_compiler_executions": 0
+}
