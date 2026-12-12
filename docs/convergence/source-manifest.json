@@ -958,8 +958,8 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 43443,
-      "sha256": "22834363096d22a4ae6ab2693dcab9b28dbfc720e771b78d44022da8af1ea9e3"
+      "bytes": 45359,
+      "sha256": "26f1526e0359c1e200388bbad14e0db0bea23cccf1071e89f13050850b5bdc2a"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
