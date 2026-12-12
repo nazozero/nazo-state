@@ -1,0 +1,207 @@
+{
+  "schema": "pr158-session-c-dispatch-receipt-v1",
+  "base": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "oracle_sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b",
+  "wire": {
+    "commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+    "path": "research/pr158-session-c-ci-20261211/runtime/driver.rs",
+    "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+  },
+  "milliseconds": 3000,
+  "minimum_batches": 10000,
+  "aa_first": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "ab_first": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "deadline_seconds": 6600,
+  "build_timeout_seconds": 2400,
+  "oracle_timeout_seconds": 300,
+  "client_capacity_warning_fraction": 0.9,
+  "core_features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "replication",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "server_features": [
+    "cluster",
+    "default",
+    "json",
+    "lua",
+    "probabilistic",
+    "replication",
+    "search",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "aa_bounds": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "server_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "client_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "total_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "batch_p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "cases": [
+    {
+      "label": "r2-tcp4-p16-get",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-set",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "set",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-mixed20",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed20",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-mixed50",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-mget4",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 4
+    },
+    {
+      "label": "r2-tcp4-p16-mget64",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 64
+    },
+    {
+      "label": "r2-tcp1-p1-get",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 1,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp1-p1-set",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 1,
+      "workload": "set",
+      "mget_keys": 1
+    },
+    {
+      "label": "r3-tcp4-p16-get",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r3-tcp4-p16-set",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "set",
+      "mget_keys": 1
+    },
+    {
+      "label": "r3-tcp4-p16-mget4",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 4
+    },
+    {
+      "label": "r3-tcp4-p16-mget64",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 64
+    }
+  ],
+  "policy": {
+    "build": "Original Cargo defaults, native Rust 1.100.0 aarch64 Linux, O3/ThinLTO/debug1/CGU1, complete default features; identical absolute source/target path within one isolated ubuntu-24.04-arm job; sequential builds, no build overlap with performance.",
+    "arms": "Exactly one frozen f1b59373 parent ELF and one independent dispatch-receipt ELF from GITHUB_SHA. All eight production file blobs must equal the frozen receipt product, whose direct parent, complete tree and changed paths are checked. Only those production files, this study, its workflow and source-manifest may differ from parent. No combined product changes.",
+    "ordering": "Parent build, ELF section receipt and common oracle first; fail immediately before building receipt if any fail. Then receipt build, section receipt and the same common oracle. Shared parent/parent AA first, followed by receipt/parent AB; four balanced pairs per each unchanged case, 192 windows total. Run every planned pair even when AA or recordable reactor presence/affinity/activity quality fails. Unmatched or reused reactor identities, invalid timing boundaries and execution exceptions stop with partial evidence because a valid CPU delta cannot be inferred. Retain every negative; no retries.",
+    "resources": "Require four distinct, positively identified physical cores and a CPU quota of at least four cores when limited. Fix two physical server CPUs and two different physical client CPUs for every arm/case, with no cross-group SMT sharing. Server maxclients remains 16 even for TCP1: available_parallelism().min(16) must create at least two reactors. Require at least two actual stable reactors in every window; TCP4 additionally requires at least two with positive timed CPU deltas, while TCP1 may have one active owner. Recordable presence/affinity/activity quality failures make the cell ineligible without removing it or retrying. A reactor with no matching start identity cannot provide a CPU delta: retain partial evidence and stop under the inherited identity check. Record all identities, affinities, CPU deltas and last-CPU observations; these are not a full scheduling trace.",
+    "correctness": "The byte-identical frozen eight-case effects oracle after each default build and section receipt, before all performance. Driver byte-checks every reply and verifies final state; SET/mixed values change. These common checks do not substitute for receipt-specific correctness acceptance.",
+    "denominators": "MGET is one command regardless of returned key count. Aggregate throughput uses coordinator wall time. CPU sums all service threads plus all clients. P99 is nearest-rank pooled whole-batch latency including validation, never per-command latency.",
+    "gates": "Frozen AA median bounds and reactor geometry gates; all raw pairs retained. No retries, trimming, AA subtraction, workload pooling, or automatic adoption. This new preregistered panel requires at least 10000 measured batches per client in every window, raised from the predecessor panel's 1000. The target remains 3000 ms and the inherited driver maximum remains 15000 ms; a shortfall makes the observation ineligible and it remains retained, without retries or sample deletion. Each case summary exports the minimum client batch count and the all-clients-10000 flag across all eight windows in that stage. These fields expose existing row evidence and do not add another gate or alter P99 calculation; predecessor results are not reclassified. Client capacity uses all client process CPU divided by coordinator wall time times min(actual connections, allocated client CPUs); at least 90% warns and prevents throughput conclusions, including absence of benefit. A positive TCP leaf still requires embedded API performance acceptance before adoption.",
+    "memory": "Live server and client RSS/PSS before final verification and teardown; memory is reported but is not an AA eligibility gate.",
+    "artifacts": "Only new small JSON/raw histograms/identity/necessary logs. No existing artifact download/reprocessing and no ELF, source bundle, or archive in uploaded evidence.",
+    "build_resources": "Each default Cargo build runs in a fresh Python resource wrapper with unchanged Cargo argv. After its only child exits, RUSAGE_CHILDREN records wall/user/system seconds, Linux max_rss_kib and raw returncode in logs/build-ROLE.resources.json; successful and nonzero-exit receipts are retained. This is the child/its waited-for descendants maximum RSS, not the concurrent process-tree RSS sum or peak. Parent compiles dependencies; Receipt reuses dependency artifacts after first-party clean, so whole-build time/CPU/RSS are resource observations and cannot establish an isolated monomorphization or build-time benefit. Timeout or group kill may leave the receipt missing/invalid; the controller records that state without inventing values.",
+    "elf_sections": "After each successful build, one readelf --wide --sections call records sh_size bytes for .text/.rodata/.data.rel.ro/.data/.bss when present. The .bss NOBITS size is virtual section extent, not file bytes. Complete debug1 ELF bytes remain separate. No ELF, assembly or symbol-table archive. A readelf/section parser failure is a controller_elf_section_reader failure, not a product correctness failure."
+  },
+  "runner_source": "77b9fa90cd2e30846e99749d95cfd9b4f29641b0",
+  "runner": "ubuntu-24.04-arm",
+  "architecture": "aarch64",
+  "expected_windows": 192,
+  "receipt": "GITHUB_SHA",
+  "receipt_product": "4b839b235e405fb5a43236d471cbef7ad00c953b",
+  "product_tree": "6c65a49279453438d5c1fc41e1e89b5fd884fe25",
+  "production_paths": [
+    "crates/nazo-state-server/build.rs",
+    "crates/nazo-state-server/src/commands.rs",
+    "crates/nazo-state-server/src/commands/metadata.rs",
+    "crates/nazo-state-server/src/commands/dispatch_receipt.rs",
+    "crates/nazo-state-server/src/diagnostics.rs",
+    "crates/nazo-state-server/src/embedded.rs",
+    "crates/nazo-state-server/src/engine.rs",
+    "crates/nazo-state-server/src/lib.rs"
+  ],
+  "physical_allocation": {
+    "server_cores": 2,
+    "client_cores": 2,
+    "minimum_actual_reactors": 2,
+    "minimum_tcp4_active_reactors": 2
+  }
+}

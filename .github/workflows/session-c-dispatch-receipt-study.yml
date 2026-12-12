@@ -1,0 +1,69 @@
+name: Session C independent dispatch receipt study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-c-dispatch-receipt-20261212
+    paths:
+      - crates/nazo-state-server/build.rs
+      - crates/nazo-state-server/src/commands.rs
+      - crates/nazo-state-server/src/commands/metadata.rs
+      - crates/nazo-state-server/src/commands/dispatch_receipt.rs
+      - crates/nazo-state-server/src/diagnostics.rs
+      - crates/nazo-state-server/src/embedded.rs
+      - crates/nazo-state-server/src/engine.rs
+      - crates/nazo-state-server/src/lib.rs
+      - docs/convergence/source-manifest.json
+      - research/pr158-session-c-dispatch-receipt-20261212/**
+      - .github/workflows/session-c-dispatch-receipt-study.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-c-dispatch-receipt-20261212
+  cancel-in-progress: true
+
+jobs:
+  default-release-receipt-arm:
+    if: github.ref == 'refs/heads/research/pr158-session-c-dispatch-receipt-20261212'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - name: Check out frozen dispatch receipt study inputs
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/workflows
+            research/pr158-session-c-dispatch-receipt-20261212
+            tools/redis_compat
+            tools/acceptance
+            crates/nazo-state-server/tests/linux
+      - name: Install the unchanged compiler
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
+      - name: Build, verify, and measure parent then receipt sequentially
+        env:
+          STUDY_CANDIDATE: ${{ github.sha }}
+        run: |
+          python3 research/pr158-session-c-dispatch-receipt-20261212/study.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --work "$RUNNER_TEMP/pr158-session-c-dispatch-receipt-work" \
+            --output "$RUNNER_TEMP/pr158-session-c-dispatch-receipt-evidence" \
+            --candidate "$STUDY_CANDIDATE"
+      - name: Retain bounded evidence, including negative and partial runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-c-dispatch-receipt-ubuntu-24.04-arm-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pr158-session-c-dispatch-receipt-evidence/**/*.json
+            ${{ runner.temp }}/pr158-session-c-dispatch-receipt-evidence/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-c-dispatch-receipt-evidence/**/*.log
+            ${{ runner.temp }}/pr158-session-c-dispatch-receipt-evidence/**/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
