@@ -775,25 +775,35 @@ impl Stats {
             event.samples.pop_front();
         }
     }
-    fn totals(&self) -> Vec<(&'static str, Totals)> {
+    fn totals(
+        &self,
+        histogram: bool,
+        include: impl Fn(&str) -> bool,
+    ) -> Vec<(&'static str, Totals)> {
         let Some(all) = self.counters.get() else {
             return Vec::new();
         };
         let mut totals = Vec::new();
         for (index, slot) in all.iter().enumerate() {
             let Some(stripes) = slot.get() else { continue };
+            let name = names()[index].display;
+            if !include(name) {
+                continue;
+            }
             let mut t = Totals::default();
             for c in stripes.iter() {
                 t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
                 t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
-                    *to = to.saturating_add(from.load(Relaxed));
+                if histogram {
+                    for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
+                        *to = to.saturating_add(from.load(Relaxed));
+                    }
                 }
             }
             if t.calls != 0 || t.rejected != 0 {
-                totals.push((names()[index].display, t));
+                totals.push((name, t));
             }
         }
         totals
@@ -825,7 +835,10 @@ impl Stats {
     }
     pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
         use std::fmt::Write;
-        let totals = self.totals();
+        if !commands && !latency && !stats {
+            return String::new();
+        }
+        let totals = self.totals(latency, |_| true);
         let mut text = String::new();
         if stats {
             let calls = totals.iter().map(|(_, t)| t.calls).sum::<u64>();
@@ -983,19 +996,15 @@ impl Stats {
         if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
             help("latency", out);
         } else if sub.eq_ignore_ascii_case(b"HISTOGRAM") {
-            let totals = self.totals();
-            let rows = totals
-                .iter()
-                .filter(|(name, t)| {
-                    t.histogram.iter().any(|n| *n != 0)
-                        && (a.len() == 2
-                            || a.tail(2).any(|arg| {
-                                arg.eq_ignore_ascii_case(name.as_bytes())
-                                    || name.as_bytes().get(arg.len()) == Some(&b'|')
-                                        && name.as_bytes()[..arg.len()].eq_ignore_ascii_case(arg)
-                            }))
-                })
-                .collect::<Vec<_>>();
+            let mut rows = self.totals(true, |name| {
+                a.len() == 2
+                    || a.tail(2).any(|arg| {
+                        arg.eq_ignore_ascii_case(name.as_bytes())
+                            || name.as_bytes().get(arg.len()) == Some(&b'|')
+                                && name.as_bytes()[..arg.len()].eq_ignore_ascii_case(arg)
+                    })
+            });
+            rows.retain(|(_, t)| t.histogram.iter().any(|n| *n != 0));
             map(out, v, rows.len());
             for (name, t) in rows {
                 resp::bulk(out, Some(name.as_bytes()));
