@@ -1,0 +1,19 @@
+diff --git a/src/byte_memory/table/compact.rs b/src/byte_memory/table/compact.rs
+index 570675f02eae564f369699439e15e73753b0860e..f050a047fb459db5af5b09b43c9488ceeb1e8406 100644
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -528,8 +528,13 @@ impl<B: Body> Bank<B> {
+             return Err(None);
+         };
+         let row = entry.get_mut();
+-        let old = row.body.value().len();
+         let deadline = row.body.stored_deadline();
++        let dst = row.body.value_mut();
++        let old = dst.len();
++        if deadline == PERMANENT && at.is_none() && old == v.len() {
++            dst.copy_from_slice(v);
++            return Ok(old);
++        }
+         if REUSE
+             && (!row.body.reusable(v.len())
+                 || (deadline == PERMANENT && at.is_some())

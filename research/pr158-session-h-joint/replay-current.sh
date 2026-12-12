@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash replay-current.sh FULL_REPO NEW_SCRATCH j4|j5
+# Usage: bash replay-current.sh FULL_REPO NEW_SCRATCH j4|j5|j7
 set -euo pipefail
 repo=$(git -C "$1" rev-parse --show-toplevel)
 tools=$(cd "$(dirname "$0")" && pwd)
@@ -22,6 +22,15 @@ case "$phase" in
    large=neat,self,hbase,awake,leanlog,grain
    sessions=hbase,flow,neat,settled,awake,leanlog,grain
    controls="neat settled awake leanlog grain"
+   ;;
+ j7)
+   variants="hbase neat byneed quietlane oneevent"
+   alias=neat
+   tcp=neat,self,hbase,byneed,quietlane,oneevent
+   short="$tcp"
+   large="$tcp"
+   sessions=neat,byneed,quietlane,oneevent
+   controls="neat byneed quietlane oneevent"
    ;;
  *) exit 2;;
 esac
@@ -49,6 +58,7 @@ for a in $variants;do
     git -C "$a" checkout -q --detach "$commit"
     case "$a" in
         base|head|hbase) ;;
+        neat) git -C "$a" apply --index "$tools/j5/neat.diff";;
         flow) git -C "$a" apply --index "$tools/j4/flow.diff";;
         *) git -C "$a" apply --index "$tools/$phase/$a.diff";;
     esac
@@ -79,9 +89,13 @@ sed "s/binary='composed'/binary='$alias'/" session_panel.py >sessions-current.py
 sed "s/actual='head-builtin' if arm=='aa'/actual='$alias-builtin' if arm=='self'/" arun.py >arun-current.py
 python3 -B jmachine.py ${sessions//,/ } >"$phase/machine.jsonl"
 taskset -c 168-175 python3 -B observe_wire.py $controls >"$phase/oracle.jsonl"
-taskset -c 168-175 python3 -B memory_wire.py $controls >"$phase/wire.jsonl"
+if [ "$phase" != j7 ];then taskset -c 168-175 python3 -B memory_wire.py $controls >"$phase/wire.jsonl";fi
 if [ "$phase" = j4 ];then
    python3 -B counter_wire.py check hbase tally pack flow >j4/reset.jsonl
+elif [ "$phase" = j7 ];then
+   sed "s/src='hbase'/src='neat'/" counter_wire.py >r7.py
+   python3 -B r7.py check $controls >j7/reset.jsonl
+   PYTHONPATH=. python3 -B "$tools/j7/cold7.py" neat self byneed quietlane oneevent >j7/cold.jsonl
 else
    python3 -B tracking_load.py j5 neat,self,settled,awake,hbase build >j5/client-id.txt
    python3 -B read_elf.py hbase neat settled awake >j5/tracking-elf.jsonl
@@ -91,6 +105,14 @@ python3 -B sessions-current.py counters "$sessions" 1 >"$phase/events.jsonl"
 (cd "$phase/tcp";python3 -B panel2.py "$tcp" 1 01234567) >"$phase/service.jsonl"
 python3 -B sessions-current.py short "$short" 6 >"$phase/short.jsonl"
 python3 -B sessions-current.py large "$large" 6 >"$phase/large.jsonl"
+if [ "$phase" = j7 ];then
+  python3 -B r7.py read neat self byneed quietlane oneevent >j7/read.jsonl
+  python3 -B "$tools/report.py" j7 "$tcp" 01234567 1
+  python3 -B "$tools/panel.py" j7 "$tcp" short large
+  python3 -B "$tools/extras.py" j7 read neat,self,byneed,quietlane,oneevent
+  python3 -B "$tools/contrast.py" j7 service,short,large byneed/neat,quietlane/byneed,oneevent/quietlane,oneevent/neat,oneevent/hbase cross.csv
+  exit 0
+fi
 api=$(echo "$short"|tr ',' '\n'|sed '/^self$/!s/$/-builtin/'|paste -sd, -)
 python3 -B arun-current.py "$api" commands,request 6 0.5 get,set,mixed20 >"$phase/api.jsonl"
 if [ "$phase" = j4 ];then

@@ -1,0 +1,48 @@
+diff --git a/src/byte_memory/usage.rs b/src/byte_memory/usage.rs
+index 24674d409985b9f717b6eda34b21548c0527d7fe..af5794302e02e70e2ad6105a67b9b68f69948f23 100644
+--- a/src/byte_memory/usage.rs
++++ b/src/byte_memory/usage.rs
+@@ -31,32 +31,25 @@ impl Totals {
+             .saturating_add(bytes);
+         self.peak.fetch_max(current, Ordering::Relaxed);
+     }
+-    fn delta(target: &AtomicUsize, before: usize, after: usize) -> usize {
+-        if after > before {
+-            target.fetch_add(after - before, Ordering::Relaxed) + (after - before)
+-        } else if before > after {
+-            target.fetch_sub(before - after, Ordering::Relaxed) - (before - after)
+-        } else {
+-            target.load(Ordering::Relaxed)
++    #[inline]
++    fn delta(field: &AtomicUsize, before: usize, after: usize) {
++        if before != after {
++            field.fetch_add(after.wrapping_sub(before), Ordering::Relaxed);
+         }
+     }
+     fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
+         if before.allocated_bytes != after.allocated_bytes {
+-            let current = Self::delta(
+-                &self.allocated,
+-                before.allocated_bytes,
+-                after.allocated_bytes,
+-            );
++            let change = after.allocated_bytes.wrapping_sub(before.allocated_bytes);
++            let current = self
++                .allocated
++                .fetch_add(change, Ordering::Relaxed)
++                .wrapping_add(change);
+             if current > self.peak.load(Ordering::Relaxed) {
+                 self.peak.fetch_max(current, Ordering::Relaxed);
+             }
+         }
+-        if before.payload_bytes != after.payload_bytes {
+-            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
+-        }
+-        if before.keys != after.keys {
+-            Self::delta(&self.keys, before.keys, after.keys);
+-        }
++        Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
++        Self::delta(&self.keys, before.keys, after.keys);
+     }
+     pub(super) fn read(&self) -> MemoryUsage {
+         MemoryUsage {

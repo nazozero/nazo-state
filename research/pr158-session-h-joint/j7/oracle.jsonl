@@ -1,0 +1,4 @@
+{"arm": "neat", "reads": [15432, 408, 11448], "counts_histogram_reset": true, "slowlog_binary_limits": true, "no_stale_args": true, "commands": {"get": [2, 1, 0], "set": [1, 0, 0], "eval": [1, 0, 0], "exec": [1, 0, 0], "incr": [1, 0, 1]}}
+{"arm": "byneed", "reads": [15432, 408, 11448], "counts_histogram_reset": true, "slowlog_binary_limits": true, "no_stale_args": true, "commands": {"get": [2, 1, 0], "set": [1, 0, 0], "eval": [1, 0, 0], "exec": [1, 0, 0], "incr": [1, 0, 1]}}
+{"arm": "quietlane", "reads": [15432, 408, 11448], "counts_histogram_reset": true, "slowlog_binary_limits": true, "no_stale_args": true, "commands": {"get": [2, 1, 0], "set": [1, 0, 0], "eval": [1, 0, 0], "exec": [1, 0, 0], "incr": [1, 0, 1]}}
+{"arm": "oneevent", "reads": [15432, 408, 11448], "counts_histogram_reset": true, "slowlog_binary_limits": true, "no_stale_args": true, "commands": {"get": [2, 1, 0], "set": [1, 0, 0], "eval": [1, 0, 0], "exec": [1, 0, 0], "incr": [1, 0, 1]}}

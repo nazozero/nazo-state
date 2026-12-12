@@ -1,0 +1,32 @@
+diff --git a/src/byte_memory/usage.rs b/src/byte_memory/usage.rs
+index 24674d409985b9f717b6eda34b21548c0527d7fe..343023177f3678a5818a8584179aeac8de99fae0 100644
+--- a/src/byte_memory/usage.rs
++++ b/src/byte_memory/usage.rs
+@@ -218,6 +218,19 @@ impl super::ByteStore {
+         } else {
+             None
+         };
++        self.store_tracked(s, (h, pending), found, key, val, at);
++        true
++    }
++    #[inline(never)]
++    fn store_tracked(
++        &self,
++        s: &super::Shard,
++        (h, pending): (u64, Prepared<'_>),
++        found: Option<Option<super::table::Bucket>>,
++        key: &[u8],
++        val: &[u8],
++        at: Option<std::time::Instant>,
++    ) {
+         let mut t = pending.track();
+         let retired = match found {
+             Some(bucket) => t.put(&self.hash, h, bucket, key, val, at),
+@@ -227,7 +240,6 @@ impl super::ByteStore {
+         self.note(s, key, at);
+         drop(t);
+         drop(retired);
+-        true
+     }
+ }
+ pub(crate) struct TableWrite<'a> {

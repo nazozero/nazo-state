@@ -1,0 +1,258 @@
+diff --git a/crates/nazo-state-server/src/memory_controls.rs b/crates/nazo-state-server/src/memory_controls.rs
+index 6edbc532b6f1d7a3bdca8c935f59c49c6f0bdd0b..0033cec7e6051d1ffac29f2ea20d44bca4a603ec 100644
+--- a/crates/nazo-state-server/src/memory_controls.rs
++++ b/crates/nazo-state-server/src/memory_controls.rs
+@@ -231,6 +231,12 @@ impl Manager {
+     pub(crate) fn enabled(&self) -> bool {
+         self.limit.load(Ordering::Relaxed) != 0
+     }
++    fn allocated(db: &impl Engine) -> io::Result<usize> {
++        match db.memory_view() {
++            Some(store) => store.memory_allocated(),
++            None => Ok(db.memory_usage()?.allocated_bytes),
++        }
++    }
+     pub(crate) fn over_limit(&self, db: &impl Engine, _waiters: &Waiters) -> io::Result<bool> {
+         let limit = self.limit.load(Ordering::Acquire);
+         if limit == 0 || crate::replay::replaying() {
+@@ -240,7 +246,7 @@ impl Manager {
+         if _waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
+             return Ok(false);
+         }
+-        Ok(db.memory_usage()?.allocated_bytes > limit)
++        Ok(Self::allocated(db)? > limit)
+     }
+     pub(crate) fn preflight(
+         &self,
+@@ -295,7 +301,7 @@ impl Manager {
+         if options.replica_ignore && waiters.follower.active() {
+             return Ok(true);
+         }
+-        if db.memory_usage()?.allocated_bytes <= options.limit {
++        if Self::allocated(db)? <= options.limit {
+             return Ok(true);
+         }
+         if waiters.clients.memory_paused(script_owner) {
+@@ -312,8 +318,7 @@ impl Manager {
+         let mut rounds = 0;
+         let mut removed = 0;
+         loop {
+-            let usage = db.memory_usage()?;
+-            if usage.allocated_bytes <= options.limit {
++            if Self::allocated(db)? <= options.limit {
+                 return Ok(true);
+             }
+             let (next, mut candidates) =
+@@ -397,7 +402,7 @@ impl Manager {
+                 return Ok(true);
+             }
+             if next == 0 || rounds >= 8 {
+-                let used = db.memory_usage()?.allocated_bytes;
++                let used = Self::allocated(db)?;
+                 let allowed = used <= options.limit
+                     || (blessed && used.saturating_sub(options.limit) <= options.limit / 4);
+                 if allowed || !deny {
+diff --git a/src/byte_memory/access.rs b/src/byte_memory/access.rs
+index 94648d162cc929097e3476b440739d0de5684acb..0bad96cad90c0467e4dea181dfe1d2b122d2d280 100644
+--- a/src/byte_memory/access.rs
++++ b/src/byte_memory/access.rs
+@@ -60,6 +60,10 @@ pub struct EvictionCandidate {
+ pub trait MemoryIntrospection {
+     fn access_config(&self) -> AccessConfig;
+     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()>;
++    /// Query the committed allocation used for admission without aggregating live data.
++    fn memory_allocated(&self) -> std::io::Result<usize> {
++        Ok(self.memory_usage()?.allocated_bytes)
++    }
+     fn memory_usage(&self) -> std::io::Result<super::MemoryUsage>;
+     fn key_memory(&self, key: &[u8]) -> std::io::Result<Option<KeyMemory>>;
+     fn eviction_candidates(
+@@ -91,6 +95,9 @@ impl MemoryIntrospection for super::ByteStore {
+     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()> {
+         self.configure_access(config)
+     }
++    fn memory_allocated(&self) -> std::io::Result<usize> {
++        Ok(self.totals.allocated())
++    }
+     fn memory_usage(&self) -> std::io::Result<super::MemoryUsage> {
+         Ok(self.memory_usage())
+     }
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+index e0e7d55dcb80541164a3fc38e95dc58e067dc964..b5ba17fdb3ff1c271fe8d1b20fb0645f3fdfd730 100644
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -171,6 +171,7 @@ impl ByteStore {
+             native_expiry_rebuild: AtomicBool::new(false),
+         }
+     }
++    /// Read exact field totals. Different fields may reflect different instants.
+     pub fn memory_usage(&self) -> MemoryUsage {
+         self.totals.read()
+     }
+diff --git a/src/byte_memory/usage.rs b/src/byte_memory/usage.rs
+index 24674d409985b9f717b6eda34b21548c0527d7fe..93dbc2cd0fe3990a925a937e8d0ce24b813e62ed 100644
+--- a/src/byte_memory/usage.rs
++++ b/src/byte_memory/usage.rs
+@@ -16,12 +16,35 @@ pub struct MemoryUsage {
+     pub keys: usize,
+     pub peak_bytes: usize,
+ }
++// Only allocation and peak participate in the hard capacity check. Other
++// live deltas commute modulo usize, even across a handoff between writers.
++// Each mutation publishes under its existing table guard, including unwind.
++const LANES: usize = 8;
++static NEXT_LANE: AtomicUsize = AtomicUsize::new(0);
++thread_local! {
++    static LANE: usize = NEXT_LANE.fetch_add(1, Ordering::Relaxed) % LANES;
++}
++
++#[derive(Default)]
++struct Live {
++    payload: usize,
++    keys: usize,
++}
++
++#[derive(Default)]
++#[repr(C)]
++struct Lane {
++    live: parking_lot::Mutex<Live>,
++    _pad: [usize; 5],
++}
++
+ #[derive(Default)]
+ pub(super) struct Totals {
+     allocated: AtomicUsize,
++    peak: AtomicUsize,
+     payload: AtomicUsize,
+     keys: AtomicUsize,
+-    peak: AtomicUsize,
++    lanes: [Lane; LANES],
+ }
+ impl Totals {
+     pub(super) fn add_base(&self, bytes: usize) {
+@@ -31,41 +54,68 @@ impl Totals {
+             .saturating_add(bytes);
+         self.peak.fetch_max(current, Ordering::Relaxed);
+     }
+-    fn delta(target: &AtomicUsize, before: usize, after: usize) -> usize {
+-        if after > before {
+-            target.fetch_add(after - before, Ordering::Relaxed) + (after - before)
+-        } else if before > after {
+-            target.fetch_sub(before - after, Ordering::Relaxed) - (before - after)
+-        } else {
+-            target.load(Ordering::Relaxed)
++    pub(super) fn allocated(&self) -> usize {
++        self.allocated.load(Ordering::Relaxed)
++    }
++    #[inline]
++    fn adjust(&self, bytes: usize, keys: usize) {
++        let index = LANE.with(|id| *id);
++        // One attempt only. A collision, including a concurrent usage report,
++        // is charged immediately to the shared counters instead of waiting.
++        if let Some(mut live) = self.lanes[index].live.try_lock() {
++            live.payload = live.payload.wrapping_add(bytes);
++            live.keys = live.keys.wrapping_add(keys);
++            return;
++        }
++        self.shared(bytes, keys);
++    }
++    #[inline]
++    fn shared(&self, bytes: usize, keys: usize) {
++        if bytes != 0 {
++            self.payload.fetch_add(bytes, Ordering::Relaxed);
++        }
++        if keys != 0 {
++            self.keys.fetch_add(keys, Ordering::Relaxed);
+         }
+     }
+     fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
+         if before.allocated_bytes != after.allocated_bytes {
+-            let current = Self::delta(
+-                &self.allocated,
+-                before.allocated_bytes,
+-                after.allocated_bytes,
+-            );
++            let delta = after.allocated_bytes.wrapping_sub(before.allocated_bytes);
++            let current = self
++                .allocated
++                .fetch_add(delta, Ordering::Relaxed)
++                .wrapping_add(delta);
+             if current > self.peak.load(Ordering::Relaxed) {
+                 self.peak.fetch_max(current, Ordering::Relaxed);
+             }
+         }
+-        if before.payload_bytes != after.payload_bytes {
+-            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
+-        }
+-        if before.keys != after.keys {
+-            Self::delta(&self.keys, before.keys, after.keys);
++        if before.payload_bytes != after.payload_bytes || before.keys != after.keys {
++            self.adjust(
++                after.payload_bytes.wrapping_sub(before.payload_bytes),
++                after.keys.wrapping_sub(before.keys),
++            );
+         }
+     }
+-    pub(super) fn read(&self) -> MemoryUsage {
++    fn direct(&self) -> MemoryUsage {
+         MemoryUsage {
+-            allocated_bytes: self.allocated.load(Ordering::Relaxed),
++            allocated_bytes: self.allocated(),
+             payload_bytes: self.payload.load(Ordering::Relaxed),
+             keys: self.keys.load(Ordering::Relaxed),
+             peak_bytes: self.peak.load(Ordering::Relaxed),
+         }
+     }
++    pub(super) fn read(&self) -> MemoryUsage {
++        // Only readers wait, in increasing lane order. No table lock,
++        // allocation or user callback under this collection. With every
++        // lane pinned, each live field linearizes at its shared load.
++        let held = self.lanes.each_ref().map(|lane| lane.live.lock());
++        let mut view = self.direct();
++        for live in &held {
++            view.payload_bytes = view.payload_bytes.wrapping_add(live.payload);
++            view.keys = view.keys.wrapping_add(live.keys);
++        }
++        view
++    }
+ }
+
+ pub(crate) struct TableLock {
+@@ -209,7 +259,7 @@ impl super::ByteStore {
+                 Ok(prev) => {
+                     self.note(s, key, at);
+                     if prev != val.len() {
+-                        Totals::delta(&pending.totals.payload, prev, val.len());
++                        pending.totals.adjust(val.len().wrapping_sub(prev), 0);
+                     }
+                     return true;
+                 }
+diff --git a/src/durable.rs b/src/durable.rs
+index 8ba5e7c6de170304f0875685f7acebc6f28f28e1..1c66dbfede2beb9e473f9d8a1ba9f254ccc976e6 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -327,6 +327,10 @@ impl<const SYNC: bool> crate::MemoryIntrospection for PersistentStore<SYNC> {
+         self.healthy()?;
+         self.inner.configure_access(config)
+     }
++    fn memory_allocated(&self) -> io::Result<usize> {
++        self.healthy()?;
++        crate::MemoryIntrospection::memory_allocated(&self.inner)
++    }
+     fn memory_usage(&self) -> io::Result<crate::MemoryUsage> {
+         self.healthy()?;
+         Ok(self.inner.memory_usage())
+diff --git a/src/durable/publish_first.rs b/src/durable/publish_first.rs
+index 278db7ecb396aa7888ce5d0d7805340d977b6150..8fc6b1b5bfbe59eda0299e0d18d6335691bfc7dd 100644
+--- a/src/durable/publish_first.rs
++++ b/src/durable/publish_first.rs
+@@ -43,6 +43,9 @@ impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
+     fn configure_access(&self, config: crate::AccessConfig) -> io::Result<()> {
+         crate::MemoryIntrospection::configure_access(&self.0, config)
+     }
++    fn memory_allocated(&self) -> io::Result<usize> {
++        crate::MemoryIntrospection::memory_allocated(&self.0)
++    }
+     fn memory_usage(&self) -> io::Result<crate::MemoryUsage> {
+         crate::MemoryIntrospection::memory_usage(&self.0)
+     }

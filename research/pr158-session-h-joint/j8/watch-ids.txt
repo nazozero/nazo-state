@@ -1,0 +1,12 @@
+bin/w8-hbase
+    Build ID: 1d9d38d72c0087a8e264b4d4d376073919f394d5
+bin/w8-same8
+    Build ID: 1d9d38d72c0087a8e264b4d4d376073919f394d5
+bin/w8-delta8
+    Build ID: 0adb32d8b6c1022376ee080694eea8f194788226
+bin/w8-spill8
+    Build ID: 5e92fbbf7e05c547a5cf2eecadc3226fe53f8882
+bin/w8-home8
+    Build ID: 4b4e24108ed80e6ac6a62668ee0182d96362341d
+bin/w8-pock8
+    Build ID: 8a5a261308700c6d66a1043b734a44a467f7f027

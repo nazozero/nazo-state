@@ -1,0 +1,20 @@
+bin/sessions-hbase-builtin
+    Build ID: e9e702bb5304fa26fe7e450a4145f9d26b5d16e2
+bin/sessions-neat-builtin
+    Build ID: 540109bac92e679205e038d149b8c798764b5e19
+bin/sessions-byneed-builtin
+    Build ID: da1e404eab5c9ac38fa297ee37fd18e2a4783fd1
+bin/sessions-quietlane-builtin
+    Build ID: c5f9c49d86050e0878a1325093213e5f7b223d92
+bin/sessions-oneevent-builtin
+    Build ID: cf6ff548a4d8c6a6f9b89f1ba966815db3a1ba80
+bin/commands-hbase-builtin
+    Build ID: c57b4b66700b45caaa550d5c8cdd414d5e8fb3f8
+bin/commands-neat-builtin
+    Build ID: e65e293a81ec9a3abe479af23f1206afeeddbcdf
+bin/commands-byneed-builtin
+    Build ID: cde1ba5a122a22a7f42e6b58265c999c734600a1
+bin/commands-quietlane-builtin
+    Build ID: 770a9eb11bd67c682d9ab63242849b042abf0403
+bin/commands-oneevent-builtin
+    Build ID: 2ce45b104b98d3e0513457e679bb9ba3438e58a0

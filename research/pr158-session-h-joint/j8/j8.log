@@ -1,0 +1,7 @@
+Sat Dec 12 19:15:50 UTC 2026
+Sat Dec 12 19:16:05 UTC 2026
+Sat Dec 12 19:17:33 UTC 2026
+perf_event_open(cycles) -1 1
+perf_event_open(cycles) -1 1
+Sat Dec 12 19:17:42 UTC 2026
+finished

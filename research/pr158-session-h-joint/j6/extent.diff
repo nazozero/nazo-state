@@ -1,0 +1,56 @@
+diff --git a/src/byte_memory/table/compact.rs b/src/byte_memory/table/compact.rs
+index 570675f02eae564f369699439e15e73753b0860e..f525b1cc42adb55cfe1b6a9a83a465e9445a0772 100644
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -185,6 +185,7 @@ impl Deadlines {
+ }
+ trait Body: Sized + Storage {
+     const DEADLINE_LIMIT: u32 = BY_KEY;
++    fn payload_len(&self) -> usize;
+     fn reusable(&self, n: usize) -> bool;
+     fn overwrite(&mut self, v: &[u8]);
+     fn into_value(self) -> Vec<u8>;
+@@ -246,6 +247,9 @@ impl<B: Body> Item<B> {
+ }
+ impl<const N: usize> Body for Short<N> {
+     const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
++    fn payload_len(&self) -> usize {
++        self.end() - self.key_end()
++    }
+     fn reusable(&self, n: usize) -> bool {
+         n <= N - self.key_end()
+     }
+@@ -360,6 +364,9 @@ impl<const N: usize> Storage for Wide<N> {
+ }
+ impl<const N: usize> Body for Wide<N> {
+     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
++    fn payload_len(&self) -> usize {
++        self.len()
++    }
+     fn reusable(&self, n: usize) -> bool {
+         if self.data.is_some() {
+             n <= N
+@@ -528,10 +535,10 @@ impl<B: Body> Bank<B> {
+             return Err(None);
+         };
+         let row = entry.get_mut();
+-        let old = row.body.value().len();
++        let old = row.body.payload_len();
+         let deadline = row.body.stored_deadline();
+         if REUSE
+-            && (!row.body.reusable(v.len())
++            && ((old != v.len() && !row.body.reusable(v.len()))
+                 || (deadline == PERMANENT && at.is_some())
+                 || (deadline == BY_KEY && at.is_none()))
+         {
+@@ -1011,8 +1018,8 @@ impl Compact {
+         let mut next = Width::sized(
+             k.len(),
+             v.len(),
+-            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()).max().unwrap_or(0)),
+-            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()+r.body.key().len()).max().unwrap_or(0)),
++            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.payload_len()).max().unwrap_or(0)),
++            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.payload_len()+r.body.key().len()).max().unwrap_or(0)),
+         );
+         visit!(&mut self.width, bank => bank.move_to(&mut next,h,&mut self.time));
+         self.width = next;
