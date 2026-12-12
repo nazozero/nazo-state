@@ -348,6 +348,7 @@ fn dispatch_inner<E: Engine>(
             args,
         ));
     }
+    let mut native_call = None;
     let result = (|| {
         if !plain {
             if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
@@ -358,7 +359,10 @@ fn dispatch_inner<E: Engine>(
             }
         }
         let named = Database::new(db, session.db).with_waiters(waiters);
-        *closed = engine::execute_version(&named, args, &mut out, session.version)?;
+        let (result, call) =
+            engine::execute_observed_version(&named, &args, &mut out, session.version);
+        native_call = Some(call);
+        *closed = result?;
         Ok(())
     })();
     #[cfg(feature = "replication")]
@@ -377,6 +381,8 @@ fn dispatch_inner<E: Engine>(
     result?;
     if out.as_slice() == b"+QUEUED\r\n" {
         observation.cancel();
+    } else if let Some(call) = native_call.as_ref() {
+        observation.finish_call(call, &out, 0);
     } else {
         observation.finish(args, &out, 0);
     }

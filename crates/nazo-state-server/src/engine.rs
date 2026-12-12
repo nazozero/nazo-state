@@ -1415,6 +1415,21 @@ pub fn execute_version(
     })
 }
 
+pub(crate) fn execute_observed_version<'a>(
+    db: &impl Engine,
+    args: &'a Args<'a>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
+    let _command_clock = crate::command_clock::ensure();
+    execute_observed(db, args, out, version, |out, reply| match reply {
+        ReadReply::Value { bytes: value, .. } => {
+            bulk(out, value);
+        }
+        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
+    })
+}
+
 pub enum ReadReply<'a> {
     Value {
         bytes: Option<&'a [u8]>,
@@ -1430,6 +1445,19 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    execute_observed(db, &args, out, version, emit).0
+}
+
+// The call is created only for a real native execution. It stays outside the
+// dispatcher so early returns and I/O errors retain the same immutable identity.
+pub(crate) fn execute_observed<'a, E: Engine>(
+    db: &E,
+    arguments: &'a Args<'a>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
+    let args = *arguments;
     let observation = crate::diagnostics::Probe::start(args)
         .location(db.replication_database(), db.script_mode());
     #[cfg(feature = "replication")]
@@ -1437,7 +1465,8 @@ pub fn execute_with_reply<E: Engine>(
         crate::replication::effects::Command::capture(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
-    let result = execute_inner(db, args, out, version, emit);
+    let call = crate::commands::metadata::NativeCall::new(arguments);
+    let result = execute_inner(db, &call, out, version, emit);
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     read.finish(result.is_ok());
@@ -1452,21 +1481,22 @@ pub fn execute_with_reply<E: Engine>(
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
-    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
-    result
+    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
+    (result, call)
 }
 
 fn execute_inner<E: Engine>(
     db: &E,
-    args: Args<'_>,
+    call: &crate::commands::metadata::NativeCall<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    let args = call.args();
     let verb = args.at(0);
-    // All engine and native command words fit this existing native-dispatch
-    // bound. Fold ASCII case once on the stack; no command-catalog lookup or
-    // unrelated handler is needed to choose the operation.
+    // Keep the existing bound and normalized name for handler arguments,
+    // prefix fallbacks and protocol errors. Exact arms use the call's one
+    // native lookup; the fallback dispatcher receives that same identity.
     let mut buffer = [0; 32];
     let Some(name) = buffer.get_mut(..verb.len()) else {
         crate::resp::unknown_command(out, args);
@@ -1478,7 +1508,7 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
-    match name {
+    crate::commands::dispatch_id::with_id!(call.index(), name, {
         b"LOLWUT" => {
             crate::lolwut::run(args, version, out);
             return Ok(false);
@@ -1865,12 +1895,12 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
         _ => {
-            if !crate::commands::execute(db, name, args, out, version)? {
+            if !crate::commands::execute(db, name, call, out, version)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-    }
+    });
     crate::resp::wrong_arity(out, verb);
     Ok(false)
 }

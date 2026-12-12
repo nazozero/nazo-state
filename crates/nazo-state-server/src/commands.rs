@@ -17,6 +17,7 @@ mod bitmap;
 pub(crate) mod bless;
 mod catalog;
 mod collections;
+pub(crate) mod dispatch_id;
 #[cfg(feature = "lua")]
 pub(super) use catalog::script_access;
 pub(crate) use catalog::{acl_commands, acl_metadata};
@@ -392,15 +393,16 @@ impl<'a> Aggregate<'a> {
 pub(crate) fn execute(
     db: &impl Engine,
     name: &[u8],
-    args: Args<'_>,
+    call: &metadata::NativeCall<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
+    let args = call.args();
     if builtin_help(args, out) {
         return Ok(true);
     }
     let start = out.len();
-    let result = dispatch(db, name, args, out, ver);
+    let result = dispatch(db, name, call, out, ver);
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
         error(out, "-ERR reply exceeds service limit");
@@ -633,10 +635,11 @@ pub(super) fn render_xread<B: NativeBackend>(
 fn dispatch<E: Engine>(
     db: &E,
     name: &[u8],
-    a: Args<'_>,
+    call: &metadata::NativeCall<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<bool> {
+    let a = call.args();
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
     }
@@ -650,7 +653,7 @@ fn dispatch<E: Engine>(
     // visit unrelated module handlers before reaching its operation. Keep the
     // count form of LPOP/RPOP separate from their scalar forms, and retain the
     // family-prefix fallbacks after the exact verbs for unknown family members.
-    match name {
+    dispatch_id::with_id!(call.index(), name, {
         b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
         | b"ZSCAN" => return iterate::run(&db, name, a, out, v),
         b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
@@ -1131,7 +1134,7 @@ fn dispatch<E: Engine>(
         #[cfg(feature = "json")]
         name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
         _ => return Ok(false),
-    }
+    });
     Ok(true)
 }
 

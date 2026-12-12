@@ -2,6 +2,39 @@
 //! a command does not decode key specifications or copy arbitrary key bytes.
 use crate::resp::Args;
 
+/// An identity in the immutable native execution namespace. Registered names
+/// share their metadata index; four execution-only names follow the catalog.
+/// The unknown-name sentinel never denotes a metadata row or a literal arm.
+#[derive(Clone, Copy)]
+pub(crate) struct NativeIndex(u16);
+
+impl NativeIndex {
+    #[inline]
+    pub(crate) const fn value(self) -> u16 {
+        self.0
+    }
+
+    #[inline]
+    fn in_native_catalog(self, native: bool) -> Option<Option<(usize, &'static Metadata)>> {
+        if !native {
+            return None;
+        }
+        let index = usize::from(self.0);
+        Some(COMMANDS.get(index).map(|metadata| (index, metadata)))
+    }
+}
+
+/// A constant pattern for an admitted dispatch literal. Reject an unregistered
+/// literal at compile time instead of allowing it to match every unknown name.
+pub(crate) struct Literal<const N: u16>;
+
+impl<const N: u16> Literal<N> {
+    pub(crate) const VALUE: u16 = {
+        assert!(N < NATIVE_ID_LIMIT, "unknown native dispatch literal");
+        N
+    };
+}
+
 pub(crate) struct Metadata {
     pub(crate) lookup: &'static str,
     pub(crate) display: &'static str,
@@ -105,11 +138,256 @@ pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
     }
 }
 
+/// One native lookup borrowed from the original arguments. Execution and later
+/// observations share the root identity; no child command is parsed eagerly.
+pub(crate) struct NativeCall<'a> {
+    args: &'a Args<'a>,
+    native: NativeIndex,
+}
+
+impl<'a> NativeCall<'a> {
+    #[inline]
+    pub(crate) fn new(args: &'a Args<'a>) -> Self {
+        let raw = args.at(0);
+        let native = find_in(
+            COMMANDS,
+            COMMANDS_SLOTS,
+            COMMANDS_MAX,
+            raw.iter().copied(),
+            raw.len(),
+        )
+        .map(|(index, _)| NativeIndex(index as u16))
+        .unwrap_or_else(|| {
+            NATIVE_EXECUTION_ONLY
+                .iter()
+                .find(|(name, _)| raw.eq_ignore_ascii_case(name))
+                .map_or(NativeIndex(u16::MAX), |(_, index)| *index)
+        });
+        Self { args, native }
+    }
+
+    #[inline]
+    pub(crate) fn args(&self) -> Args<'a> {
+        *self.args
+    }
+
+    #[inline]
+    pub(crate) fn index(&self) -> u16 {
+        self.native.value()
+    }
+
+    #[inline]
+    pub(crate) fn resolve(&self) -> Option<(usize, &'static Metadata)> {
+        #[cfg(feature = "sentinel")]
+        let native = !crate::sentinel::enabled();
+        #[cfg(not(feature = "sentinel"))]
+        let native = true;
+        // Recheck the current catalog for each observation. A native miss is
+        // reusable only while that same immutable catalog is selected.
+        let Some(entry) = self.native.in_native_catalog(native) else {
+            return resolve(self.args());
+        };
+        let entry = entry?;
+        if entry.1.family
+            && let Some(sub) = self.args.get(1)
+        {
+            // The child lookup retains its independent current-catalog read.
+            Some(child(entry.1, sub).unwrap_or(entry))
+        } else {
+            Some(entry)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::Value;
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    fn with_args(words: &[&[u8]], check: impl FnOnce(&Args<'_>)) {
+        let mut bytes = Vec::new();
+        let spans: Vec<_> = words
+            .iter()
+            .map(|word| {
+                let start = bytes.len();
+                bytes.extend_from_slice(word);
+                (start, bytes.len())
+            })
+            .collect();
+        let args = Args::from_spans(&bytes, &spans);
+        check(&args);
+    }
+
+    fn identity(entry: Option<(usize, &'static Metadata)>) -> Option<(usize, &'static str)> {
+        entry.map(|(index, metadata)| (index, metadata.lookup))
+    }
+
+    #[test]
+    fn native_literal_constants_cover_compiled_catalog_without_aliases() {
+        assert_eq!(NATIVE_LITERAL_INDICES.len(), COMMANDS.len());
+        let mut unique = BTreeSet::new();
+        for (index, literal) in NATIVE_LITERAL_INDICES.iter().enumerate() {
+            assert!(unique.insert(literal.value()));
+            let entry = literal.in_native_catalog(true).unwrap().unwrap();
+            assert_eq!(entry.0, index);
+            assert!(std::ptr::eq(entry.1, &COMMANDS[index]));
+            let raw = COMMANDS[index].lookup.to_ascii_uppercase();
+            assert_eq!(
+                identity(Some(entry)),
+                identity(find_in(
+                    COMMANDS,
+                    COMMANDS_SLOTS,
+                    COMMANDS_MAX,
+                    raw.bytes(),
+                    raw.len(),
+                )),
+            );
+            with_args(&[raw.as_bytes()], |args| {
+                assert_eq!(NativeCall::new(args).index(), literal.value());
+            });
+        }
+        for &(raw, literal) in NATIVE_EXECUTION_ONLY {
+            assert!(unique.insert(literal.value()));
+            assert!(literal.in_native_catalog(true).unwrap().is_none());
+            assert!(literal.value() < NATIVE_ID_LIMIT);
+            assert_eq!(native_literal(raw).value(), literal.value());
+        }
+        assert_eq!(unique.len(), COMMANDS.len() + 4);
+        assert!(!unique.contains(&u16::MAX));
+    }
+
+    #[test]
+    fn execution_only_ids_are_distinct_and_case_insensitive() {
+        for raw in [
+            b"NzSyNc".as_slice(),
+            b"nZcHeCkPoInT",
+            b"BitConvert",
+            b"bitroarop",
+        ] {
+            let uppercase = raw.to_ascii_uppercase();
+            let expected = native_literal(&uppercase).value();
+            assert_ne!(expected, u16::MAX);
+            with_args(&[raw], |args| {
+                let call = NativeCall::new(args);
+                assert_eq!(call.index(), expected);
+                assert!(call.native.in_native_catalog(true).unwrap().is_none());
+                assert!(call.native.in_native_catalog(false).is_none());
+                assert_eq!(identity(call.resolve()), identity(resolve(*args)));
+            });
+        }
+    }
+
+    #[test]
+    fn native_call_preserves_arity_raw_arguments_and_deferred_family_resolution() {
+        const GET: NativeIndex = native_literal(b"GET");
+        const SET: NativeIndex = native_literal(b"SET");
+        const MGET: NativeIndex = native_literal(b"MGET");
+        const CLIENT: NativeIndex = native_literal(b"CLIENT");
+        const CONFIG: NativeIndex = native_literal(b"CONFIG");
+        let cases: &[(&[&[u8]], NativeIndex)] = &[
+            (&[b"gEt", b"\xff\0"], GET),
+            (&[b"GET"], GET),
+            (&[b"sEt", b"key", b"\0\xff"], SET),
+            (&[b"SET", b"key"], SET),
+            (&[b"MgEt", b"\0", b"\xff"], MGET),
+            (&[b"cLiEnT", b"Id"], CLIENT),
+            (&[b"CLIENT", b"unknown"], CLIENT),
+            (&[b"CLIENT", b"\xff"], CLIENT),
+            (&[b"CLIENT"], CLIENT),
+            (&[b"CoNfIg", b"GeT", b"*"], CONFIG),
+        ];
+        for &(words, root) in cases {
+            with_args(words, |args| {
+                let call = NativeCall::new(args);
+                // Argument one cannot change the execution root, even when
+                // a later observation resolves a registered family child.
+                assert_eq!(call.index(), root.value());
+                let expected = identity(resolve(*args));
+                assert_eq!(identity(call.resolve()), expected);
+                assert_eq!(identity(call.resolve()), expected);
+                assert_eq!(call.index(), root.value());
+                for (at, word) in words.iter().enumerate() {
+                    assert_eq!(call.args().at(at), *word);
+                }
+            });
+        }
+    }
+
+    #[test]
+    fn native_call_keeps_full_names_and_unknown_bytes() {
+        let long = [b'X'; 128];
+        let cases: &[&[&[u8]]] = &[
+            &[b"cLiEnT|Id"],
+            &[b"GET\0"],
+            &[b"\xffGET"],
+            &[b"unknown"],
+            &[&long],
+            &[b""],
+        ];
+        for &words in cases {
+            with_args(words, |args| {
+                let call = NativeCall::new(args);
+                let raw = words[0];
+                let expected = find_in(
+                    COMMANDS,
+                    COMMANDS_SLOTS,
+                    COMMANDS_MAX,
+                    raw.iter().copied(),
+                    raw.len(),
+                );
+                assert_eq!(call.index(), expected.map_or(u16::MAX, |(i, _)| i as u16));
+                assert_eq!(identity(call.resolve()), identity(resolve(*args)));
+                assert_eq!(call.args().at(0), raw);
+            });
+        }
+        // Literal registration is deliberately uppercase-only; runtime
+        // lookup accepts mixed case through the verified native catalog.
+        assert_eq!(native_literal(b"get").value(), u16::MAX);
+    }
+
+    #[cfg(feature = "sentinel")]
+    #[test]
+    fn native_call_catalog_gate_revalidates_hits_and_misses() {
+        for raw in [b"GET".as_slice(), b"PING", b"SENTINEL", b"NZSYNC"] {
+            with_args(&[raw], |args| {
+                let call = NativeCall::new(args);
+                let index = call.native;
+                let before = index.in_native_catalog(true).unwrap();
+                assert_eq!(
+                    identity(before),
+                    identity(find_in(
+                        COMMANDS,
+                        COMMANDS_SLOTS,
+                        COMMANDS_MAX,
+                        raw.iter().copied(),
+                        raw.len(),
+                    )),
+                );
+                // Simulate the changing predicate without setting the global
+                // Sentinel OnceLock shared by unrelated parallel tests.
+                assert!(index.in_native_catalog(false).is_none());
+                let after = index.in_native_catalog(false).unwrap_or_else(|| {
+                    find_in(
+                        SENTINEL_COMMANDS,
+                        SENTINEL_COMMANDS_SLOTS,
+                        SENTINEL_COMMANDS_MAX,
+                        raw.iter().copied(),
+                        raw.len(),
+                    )
+                });
+                if raw != b"NZSYNC" {
+                    assert_ne!(identity(before), identity(after));
+                } else {
+                    assert!(after.is_none());
+                }
+                assert_eq!(
+                    identity(index.in_native_catalog(true).unwrap()),
+                    identity(before)
+                );
+            });
+        }
+    }
 
     #[test]
     fn compact_metadata_preserves_compiled_catalogs() {
