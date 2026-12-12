@@ -33,6 +33,10 @@
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
+    ".github/workflows/pr158-usage-bank-owner-r2-ordinary-r1.yml": {
+      "bytes": 4081,
+      "sha256": "cc95cc500a6b08b0b767efb52ff0dec7bedbb1495eb5745a9e40ed7e22d0b8ab"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -10916,6 +10920,46 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/README.md": {
+      "bytes": 5352,
+      "sha256": "496b7e0b6c1e5250ea5599abf4dfe72efc631ed1399edec9d2c9343d105335df"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/frozen.json": {
+      "bytes": 11482,
+      "sha256": "4119f4e80f5f28f0eccfb868b332706d943d60e06b37689e674f44d6e7954897"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/packet/gate-plan.json": {
+      "bytes": 11667,
+      "sha256": "5fdbcce0754db51f4dbc27246890b032244c594b7c2eb472e68eeb0797443fd1"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/packet/layout-policy.json": {
+      "bytes": 3488,
+      "sha256": "ab6d62485137deb61a497c9bffa58ade5d03831d4115890cf4979f3b4bba1385"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/packet/production.patch": {
+      "bytes": 15576,
+      "sha256": "392c96139722ab95ef508f996542f48b6e097e1137b83b743161eccb3be78431"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/packet/source-identities.json": {
+      "bytes": 760,
+      "sha256": "4c76bc9de575d962b14c3595454651d60fe13b403839673d1296bb52bf1ae8e8"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/run.py": {
+      "bytes": 28599,
+      "sha256": "69a9c090bf10cabb97b80ec7a3e0300f86be9fb229aa5db0b4aee2f49754d259"
+    },
+    "tools/research/pr158_usage_bank_owner_r2_ordinary/verify.py": {
+      "bytes": 23681,
+      "sha256": "22e7d3dd99ea13a370946ab1b598d4329e37d661be23f5b64d7e6aedca3d6885"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

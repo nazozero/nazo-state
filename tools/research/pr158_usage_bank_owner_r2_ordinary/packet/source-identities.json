@@ -1,0 +1,22 @@
+{
+  "candidate": {
+    "actual_commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "actual_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+    "manifest_entries": 2730,
+    "sole_parent": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+    "source_manifest": {
+      "bytes": 476027,
+      "sha256": "9321b4556d00233bb22b1a7114e726a986ccf8e2670a7cc1a2dcbe6ab494cbbf"
+    }
+  },
+  "common": {
+    "actual_commit": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+    "actual_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+    "manifest_entries": 2730,
+    "sole_parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+    "source_manifest": {
+      "bytes": 476027,
+      "sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8"
+    }
+  }
+}

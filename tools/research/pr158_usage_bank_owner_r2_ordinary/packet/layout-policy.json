@@ -1,0 +1,153 @@
+{
+  "all_fields_retained": [
+    "table",
+    "table_align",
+    "compact",
+    "deadlines",
+    "width",
+    "short_bank",
+    "wide_bank",
+    "rows_heap",
+    "rows_packed",
+    "table_lock",
+    "shard",
+    "store",
+    "read_guard",
+    "write_guard",
+    "exclusive_guard"
+  ],
+  "all_growth_and_no_growth_truth_retained": true,
+  "incremental_common_commit": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+  "no_growth_fields": [
+    "table",
+    "table_align",
+    "compact",
+    "deadlines",
+    "rows_heap",
+    "rows_packed",
+    "table_lock",
+    "shard",
+    "store",
+    "read_guard",
+    "write_guard",
+    "exclusive_guard"
+  ],
+  "not_an_identity_only_helper_change": true,
+  "original_reference_commit": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c",
+  "prior_actual_reference": {
+    "full_core": {
+      "incremental_common_r1": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 48,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 512,
+        "short_bank": 48,
+        "store": 240,
+        "table": 320,
+        "table_align": 64,
+        "table_lock": 448,
+        "wide_bank": 48,
+        "width": 56,
+        "write_guard": 48
+      },
+      "prior_run": 48963805732,
+      "raw_pair": {
+        "bytes": 1130,
+        "sha256": "dbc833ce7e9a37cef44d182fdbbff95cd6e04eb1a3946b73373fc65d2feb3ace"
+      },
+      "reference_original_common": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 48,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 512,
+        "short_bank": 64,
+        "store": 240,
+        "table": 320,
+        "table_align": 64,
+        "table_lock": 448,
+        "wide_bank": 64,
+        "width": 72,
+        "write_guard": 48
+      }
+    },
+    "minus_search_watch": {
+      "incremental_common_r1": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 48,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 448,
+        "short_bank": 48,
+        "store": 168,
+        "table": 256,
+        "table_align": 64,
+        "table_lock": 384,
+        "wide_bank": 48,
+        "width": 56,
+        "write_guard": 48
+      },
+      "prior_run": 48963805732,
+      "raw_pair": {
+        "bytes": 1138,
+        "sha256": "092478f99c42b09e253e763c2c656633eb96e540c3301a218c90625f1de2d4b7"
+      },
+      "reference_original_common": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 48,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 448,
+        "short_bank": 64,
+        "store": 168,
+        "table": 256,
+        "table_align": 64,
+        "table_lock": 384,
+        "wide_bank": 64,
+        "width": 72,
+        "write_guard": 48
+      }
+    }
+  },
+  "private_expected": {
+    "full_core": {
+      "candidate": {
+        "short_bank": 64,
+        "wide_bank": 64,
+        "width": 72
+      },
+      "common": {
+        "short_bank": 48,
+        "wide_bank": 48,
+        "width": 56
+      }
+    },
+    "minus_search_watch": {
+      "candidate": {
+        "short_bank": 64,
+        "wide_bank": 64,
+        "width": 72
+      },
+      "common": {
+        "short_bank": 48,
+        "wide_bank": 48,
+        "width": 56
+      }
+    }
+  },
+  "private_fields": [
+    "width",
+    "short_bank",
+    "wide_bank"
+  ],
+  "schema": "pr158-bank-owner-r2-prospective-layout/v1"
+}

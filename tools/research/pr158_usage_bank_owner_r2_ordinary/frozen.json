@@ -1,0 +1,344 @@
+{
+  "base": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+  "base_parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "base_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+  "command_stages": [
+    "build",
+    "cargo-version",
+    "fetch",
+    "initial-head",
+    "initial-manifest",
+    "initial-parent",
+    "initial-status",
+    "initial-tree",
+    "layout-source-changed",
+    "layout-source-head",
+    "layout-source-manifest",
+    "layout-source-tree",
+    "layout-source-unstaged",
+    "layout-source-untracked",
+    "list",
+    "manifest-stage",
+    "metadata",
+    "rust-version",
+    "source-after-changed",
+    "source-after-head",
+    "source-after-manifest",
+    "source-after-tree",
+    "source-after-unstaged",
+    "source-after-untracked",
+    "source-before-changed",
+    "source-before-head",
+    "source-before-manifest",
+    "source-before-tree",
+    "source-before-unstaged",
+    "source-before-untracked",
+    "source-diff",
+    "test-layout",
+    "test-ordinary"
+  ],
+  "configs": {
+    "full_core": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution"
+      ]
+    },
+    "minus_search_watch": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,postcard-codec,probabilistic,replication,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution"
+      ]
+    }
+  },
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+    "CARGO_TERM_COLOR": "never",
+    "RUSTC_WORKSPACE_WRAPPER": "",
+    "RUSTC_WRAPPER": "",
+    "RUST_BACKTRACE": "1"
+  },
+  "frozen_files": {
+    "README.md": {
+      "bytes": 5352,
+      "sha256": "496b7e0b6c1e5250ea5599abf4dfe72efc631ed1399edec9d2c9343d105335df"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "packet/gate-plan.json": {
+      "bytes": 11667,
+      "sha256": "5fdbcce0754db51f4dbc27246890b032244c594b7c2eb472e68eeb0797443fd1"
+    },
+    "packet/layout-policy.json": {
+      "bytes": 3488,
+      "sha256": "ab6d62485137deb61a497c9bffa58ade5d03831d4115890cf4979f3b4bba1385"
+    },
+    "packet/production.patch": {
+      "bytes": 15576,
+      "sha256": "392c96139722ab95ef508f996542f48b6e097e1137b83b743161eccb3be78431"
+    },
+    "packet/source-identities.json": {
+      "bytes": 760,
+      "sha256": "4c76bc9de575d962b14c3595454651d60fe13b403839673d1296bb52bf1ae8e8"
+    },
+    "run.py": {
+      "bytes": 28599,
+      "sha256": "69a9c090bf10cabb97b80ec7a3e0300f86be9fb229aa5db0b4aee2f49754d259"
+    },
+    "verify.py": {
+      "bytes": 23681,
+      "sha256": "22e7d3dd99ea13a370946ab1b598d4329e37d661be23f5b64d7e6aedca3d6885"
+    }
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_fields": [
+    "table",
+    "table_align",
+    "compact",
+    "deadlines",
+    "width",
+    "short_bank",
+    "wide_bank",
+    "rows_heap",
+    "rows_packed",
+    "table_lock",
+    "shard",
+    "store",
+    "read_guard",
+    "write_guard",
+    "exclusive_guard"
+  ],
+  "layout_no_growth_fields": [
+    "table",
+    "table_align",
+    "compact",
+    "deadlines",
+    "rows_heap",
+    "rows_packed",
+    "table_lock",
+    "shard",
+    "store",
+    "read_guard",
+    "write_guard",
+    "exclusive_guard"
+  ],
+  "layout_private_expected": {
+    "full_core": {
+      "candidate": {
+        "short_bank": 64,
+        "wide_bank": 64,
+        "width": 72
+      },
+      "common": {
+        "short_bank": 48,
+        "wide_bank": 48,
+        "width": 56
+      }
+    },
+    "minus_search_watch": {
+      "candidate": {
+        "short_bank": 64,
+        "wide_bank": 64,
+        "width": 72
+      },
+      "common": {
+        "short_bank": 48,
+        "wide_bank": 48,
+        "width": 56
+      }
+    }
+  },
+  "layout_private_fields": [
+    "width",
+    "short_bank",
+    "wide_bank"
+  ],
+  "layout_test": "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+  "manifest_path": "docs/convergence/source-manifest.json",
+  "planned_executions": 48,
+  "published_candidate": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+  "reference_original_common": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c",
+  "roles": {
+    "candidate": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476027,
+          "git_blob": "02671bc34421616b8008275e3fc732c6df0874b0",
+          "mode": "100644",
+          "sha256": "9321b4556d00233bb22b1a7114e726a986ccf8e2670a7cc1a2dcbe6ab494cbbf"
+        },
+        "src/byte_memory/table/compact.rs": {
+          "bytes": 61350,
+          "git_blob": "8ce574764e2c6d4aedbd273c3aa67f88dd4458da",
+          "mode": "100644",
+          "sha256": "485537521eefdbc415a1b75cb7cd4451d79acdea26399d8347f269bdaf35dc6a"
+        }
+      },
+      "checkout_head": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+      "checkout_manifest": {
+        "bytes": 476027,
+        "sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8"
+      },
+      "checkout_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+      "index_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+      "manifest_files": 2730,
+      "patches": [
+        "packet/production.patch"
+      ],
+      "source_diff": {
+        "bytes": 16301,
+        "sha256": "84429a2099492fd053d4b84aa812a2412f3b952e6e6633e3028cc0baa6b7237c"
+      }
+    },
+    "common": {
+      "changed_files": {},
+      "checkout_head": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+      "checkout_manifest": {
+        "bytes": 476027,
+        "sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8"
+      },
+      "checkout_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+      "index_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+      "manifest_files": 2730,
+      "patches": [],
+      "source_diff": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "root_lock": {
+    "bytes": 37011,
+    "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+  },
+  "root_manifest": {
+    "bytes": 3586,
+    "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+  },
+  "schema": "pr158-usage-bank-owner-r2-ordinary-frozen/v1",
+  "scope": "Prospective R1-to-R2 ordinary48 gate: exact three private representation values and unchanged twelve outer <= constraints; not an identity-only relabel or complete correctness/performance acceptance. No new fault or abnormal-reproduction scenario.",
+  "toolchain": "1.100.0",
+  "unchanged_helpers": {
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    }
+  }
+}
