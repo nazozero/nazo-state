@@ -448,8 +448,10 @@ fn committed_exec_shares_draft_with_metadata_and_nested_trim() {
 
 #[test]
 fn failed_configuration_publication_fences_committed_keyspace() {
-    let fixture = Fixture::new();
+    let mut fixture = Fixture::new();
     let store = store();
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, false);
     #[cfg(feature = "search")]
     assert_eq!(fixture.cluster().search_topology().unwrap().shards.len(), 1);
     let previous = fixture.image();
@@ -481,6 +483,8 @@ fn failed_configuration_publication_fences_committed_keyspace() {
     assert!(fixture.cluster().state.lock().unwrap().fenced);
     #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, true);
     assert_eq!(fixture.owner(), fixture.own);
     assert_eq!(
         std::fs::read(fixture.directory.join("previous.conf")).unwrap(),
@@ -494,6 +498,8 @@ fn failed_configuration_publication_fences_committed_keyspace() {
 fn shared_configuration_prepare_failure_fences_routing() {
     let mut fixture = Fixture::new();
     let store = Memory::new(4);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, false);
     let previous = fixture.image();
     // A missing configuration parent rejects the real create_new call, before
     // rename is possible. Preserve the last committed image for comparison.
@@ -516,6 +522,8 @@ fn shared_configuration_prepare_failure_fences_routing() {
     );
     #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, true);
     assert!(
         fixture
             .cluster()
@@ -527,8 +535,10 @@ fn shared_configuration_prepare_failure_fences_routing() {
 
 #[test]
 fn shared_configuration_rename_failure_fences_routing() {
-    let fixture = Fixture::new();
+    let mut fixture = Fixture::new();
     let store = Memory::new(4);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, false);
     let previous = fixture.image();
     let target = fixture.cluster().file.clone();
     let saved = fixture.directory.join("previous.conf");
@@ -553,6 +563,8 @@ fn shared_configuration_rename_failure_fences_routing() {
     );
     #[cfg(feature = "search")]
     fixture.assert_search_fenced(&store);
+    #[cfg(feature = "timeseries")]
+    crate::timeseries_cluster::fence_tests::assert_routes(&store, &mut fixture.waiters, true);
 }
 
 #[test]

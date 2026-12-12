@@ -1,4 +1,6 @@
 //! Time-series topology and bounded, asynchronous shard-local query execution.
+#[cfg(all(test, feature = "cluster"))]
+pub(crate) mod fence_tests;
 pub(crate) use crate::topology::{Shard, Topology};
 use crate::{
     acl::Auth,
@@ -209,22 +211,41 @@ pub(crate) fn denied_context() -> io::Error {
     error(CONTEXT)
 }
 impl Coordinator {
-    pub(crate) fn topology(&self) -> Topology {
+    pub(crate) fn check_available(&self) -> io::Result<()> {
+        #[cfg(feature = "cluster")]
+        if self
+            .cluster
+            .get()
+            .and_then(Weak::upgrade)
+            .is_some_and(|cluster| cluster.routing_fenced())
+        {
+            return Err(error(crate::cluster::CLUSTER_DOWN.trim_start_matches('-')));
+        }
+        Ok(())
+    }
+    pub(crate) fn topology(&self) -> io::Result<Topology> {
         match self.source.lock().unwrap().clone() {
-            Source::Explicit(topology) => topology,
+            Source::Explicit(topology) => {
+                self.check_available()?;
+                Ok(topology)
+            }
             Source::Automatic(password) => self.automatic_topology(password),
         }
     }
-    fn automatic_topology(&self, password: Option<Vec<u8>>) -> Topology {
+    fn automatic_topology(&self, password: Option<Vec<u8>>) -> io::Result<Topology> {
         #[cfg(feature = "cluster")]
         {
             self.cluster.get().and_then(Weak::upgrade).map_or_else(
-                || Topology {
-                    own: String::new(),
-                    shards: Vec::new(),
+                || {
+                    Ok(Topology {
+                        own: String::new(),
+                        shards: Vec::new(),
+                    })
                 },
                 |cluster| {
-                    let mut topology = cluster.timeseries_topology();
+                    let mut topology = cluster.timeseries_topology().ok_or_else(|| {
+                        error(crate::cluster::CLUSTER_DOWN.trim_start_matches('-'))
+                    })?;
                     let password = password.unwrap_or_else(|| {
                         self.settings
                             .get()
@@ -234,17 +255,17 @@ impl Coordinator {
                     for shard in &mut topology.shards {
                         shard.password.clone_from(&password);
                     }
-                    topology
+                    Ok(topology)
                 },
             )
         }
         #[cfg(not(feature = "cluster"))]
         {
             let _ = password;
-            Topology {
+            Ok(Topology {
                 own: String::new(),
                 shards: Vec::new(),
-            }
+            })
         }
     }
     fn has_automatic_source(&self) -> bool {
@@ -258,7 +279,7 @@ impl Coordinator {
         }
     }
     pub(crate) fn distributed(&self) -> bool {
-        self.topology().distributed()
+        self.topology().is_ok_and(|topology| topology.distributed())
     }
     pub(crate) fn command(&self, args: Args<'_>, out: &mut Vec<u8>, blocked: Option<&str>) -> bool {
         if args
@@ -308,7 +329,7 @@ impl Coordinator {
         auth: Auth,
         client: &Arc<Record>,
     ) -> io::Result<Option<Pending>> {
-        if !query(args.at(0)) || !self.distributed() {
+        if !query(args.at(0)) || !self.topology()?.distributed() {
             return Ok(None);
         }
         let Some(execute) = self.execute.get() else {
@@ -437,7 +458,7 @@ impl Coordinator {
                 rows.extend(batch);
             }
         }
-        if &self.topology() != topology {
+        if &self.topology()? != topology {
             return Err(error(TOPOLOGY));
         }
         Ok(rows)

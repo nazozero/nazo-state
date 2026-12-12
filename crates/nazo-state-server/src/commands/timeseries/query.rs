@@ -156,7 +156,7 @@ fn topology<E: Engine>(engine: &E) -> io::Result<Option<(&Coordinator, Topology)
     let Some(coordinator) = engine.time_series_cluster() else {
         return Ok(None);
     };
-    let topology = coordinator.topology();
+    let topology = coordinator.topology()?;
     if !topology.distributed() {
         return Ok(None);
     }
