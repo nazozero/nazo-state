@@ -1,0 +1,66 @@
+{
+  "base": "d761c5ad9529f9e4d0351a5d01f1831509f69bd3",
+  "case": {
+    "command": {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/common-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+        "replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-fixed-failover-cleanup-oracle",
+      "elapsed_seconds": 0.015955801000018255,
+      "ended_utc": "2026-12-12T03:41:45.380879+00:00",
+      "returncode": 101,
+      "started_utc": "2026-12-12T03:41:45.364932+00:00",
+      "timed_out": false,
+      "timeout_seconds": 90
+    },
+    "expected_negative": true,
+    "matched_expected": true,
+    "name": "replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target",
+    "summary": {
+      "failed": 1,
+      "filtered_out": 111,
+      "ignored": 0,
+      "measured": 0,
+      "passed": 0,
+      "status": "FAILED"
+    }
+  },
+  "codegen": {
+    "codegen-units": "128",
+    "embed-bitcode": "no",
+    "extra-filename": "-fbeafdce3a088f89",
+    "lto": "off",
+    "metadata": "3d756c92cf5fe0c3",
+    "strip": "debuginfo"
+  },
+  "compiler_profile": {
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "opt_level": "0",
+    "overflow_checks": true,
+    "test": true
+  },
+  "elf": {
+    "bytes": 75394088,
+    "sha256": "729a8221b6b563ffeb7e4b81cf73a1cdf3262ea5ae139ae2a1ff214b8d996cb4"
+  },
+  "expected_negative_verified": true,
+  "features": [
+    "replication"
+  ],
+  "limits": "One direct fixed-result state cleanup case. No bind, initialize, worker, socket, protocol-loop or Native reopen. A original13 unchanged/inherited. F shared heavy lock/CPU6-8/jobs2. Not performance.",
+  "oracle_sha256": "9aea3a5b4d15e27a4ebb092c45428428ffd7f58bbcf6c24c37457716932464d8",
+  "product_pass": false,
+  "raw_result": "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/common-debug/result.json",
+  "raw_result_sha256": "d23a04b7e9217086590a158d9c8ef62749c98a8c50d759536c3b1f8ff58bc833",
+  "raw_source_receipt": "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/common-debug/source.json",
+  "raw_source_receipt_sha256": "12e502e021c69d78f705e2bd771ebca8c95df5336be3911b7b8e4a4a3f915b96",
+  "scope": "F fixed-result in-process cleanup common negative only; no bind, initialize, protocol, sockets or dynamic worker; not default-release performance",
+  "source": "9d3c7670ff6a80608994f88696addc40981cf8e3",
+  "tree": "e7907e26d2f9175d840a1a375bca55dc6634d102"
+}

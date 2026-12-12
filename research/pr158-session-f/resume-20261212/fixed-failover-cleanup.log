@@ -1,0 +1,25 @@
+STDOUT
+
+running 1 test
+test replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target ... FAILED
+
+failures:
+
+failures:
+    replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.01s
+
+
+STDERR
+failover: controlled pre-stop switching error
+
+thread 'replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target' (2153) panicked at crates/nazo-state-server/src/replication/failover/cleanup_tests.rs:108:5:
+F_FAILOVER_STOP_SUPPRESSED_ERROR_CLEANUP: a fixed SWITCHING error lost its role rollback after request_stop changed the phase; local owner and fixture cleanup completed
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target
+   3: nazo_state_server::replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target::{closure#0}
+   4: <nazo_state_server::replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
