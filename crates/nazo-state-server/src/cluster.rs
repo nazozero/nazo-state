@@ -171,6 +171,7 @@ struct Manual {
 }
 pub(crate) struct Cluster {
     state: Mutex<State>,
+    bus: Arc<bus::Owner>,
     file: PathBuf,
     timeout: Duration,
     broker: PubSub,
@@ -657,6 +658,7 @@ impl Cluster {
         lock.try_lock().map_err(io::Error::other)?;
         let cluster = Arc::new(Self {
             state: Mutex::new(State::restore(&config.file, address, bus_port)?),
+            bus: Arc::default(),
             file: config.file.clone(),
             timeout: config.timeout,
             broker,
@@ -668,10 +670,26 @@ impl Cluster {
         cluster.save(&mut cluster.state.lock().unwrap())?;
         Ok(Some(cluster))
     }
-    /// Start transport only after the runtime admission registry and follower
-    /// callbacks have been bound, including the initial replication role.
+    /// Bind weakly without registering a slot, allocating a reaper or spawning.
+    pub(crate) fn bind_service(&self, shared: &Arc<crate::session::Waiters>) -> io::Result<()> {
+        self.bus.bind_service(shared)
+    }
+
+    /// Start transport only after runtime admission and follower callbacks
+    /// have been bound, including the initial replication role.
     pub(crate) fn start(self: &Arc<Self>) -> io::Result<()> {
         bus::start(self)
+    }
+    /// Permanently stop bus admission and request transport cancellation.
+    /// The service owner calls this after its permanent admission fence/drain.
+    pub(crate) fn request_stop(&self) {
+        self.bus.request_stop();
+    }
+    /// External owner only, with no work locks, following the service producer
+    /// dependency order. Normal cold reaping does not replace this actual join
+    /// or release the separately Arc-owned configuration lock.
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.bus.join()
     }
     pub(crate) fn resume(&self) -> io::Result<()> {
         let target = {

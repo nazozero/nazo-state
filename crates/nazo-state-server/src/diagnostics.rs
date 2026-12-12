@@ -139,14 +139,14 @@ impl Probe {
     }
 
     fn report(&self, args: Args<'_>, reply: &[u8], extra_bytes: usize, duration: Duration) {
-        let rejected = ACTIVE.get().is_some_and(|active| {
+        let active = ACTIVE.get();
+        let rejected = active.is_some_and(|active| {
             active.rejected && active.key == (args.at(0).as_ptr() as usize, args.len())
         });
         if !rejected {
             CONTEXT.with(|context| {
                 if let Some(context) = context.borrow().as_ref() {
-                    if !crate::client::monitor::owned(args) {
-                        let active = ACTIVE.get();
+                    if context.stats.monitors.active() && !crate::client::monitor::owned(args) {
                         context.stats.monitors.feed(
                             &context.record,
                             args,
@@ -166,7 +166,7 @@ impl Probe {
                         {
                             #[cfg(feature = "lua")]
                             {
-                                ACTIVE.get().map_or(0, |active| active.reply_errors)
+                                active.map_or(0, |active| active.reply_errors)
                             }
                             #[cfg(not(feature = "lua"))]
                             {
@@ -554,7 +554,7 @@ impl Stats {
             self.reject(args, reply);
             return;
         }
-        if reply_errors == 0 {
+        if reply_errors == 0 && reply.first() == Some(&b'-') {
             self.error(reply);
         }
         let Some(index) = command_index(args) else {
@@ -565,14 +565,19 @@ impl Stats {
             .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
         let stripes =
             counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
-        let micros = duration.as_micros().min(u128::from(u64::MAX)) as u64;
+        let (nanos, micros) = if duration.as_secs() == 0 {
+            let nanos = u64::from(duration.subsec_nanos());
+            (nanos, nanos / 1000)
+        } else {
+            (
+                duration.as_nanos().min(u128::from(u64::MAX)) as u64,
+                duration.as_micros().min(u128::from(u64::MAX)) as u64,
+            )
+        };
         STRIPE.with(|stripe| {
             let c = &stripes[*stripe];
             c.calls.fetch_add(1, Relaxed);
-            c.nanos.fetch_add(
-                duration.as_nanos().min(u128::from(u64::MAX)) as u64,
-                Relaxed,
-            );
+            c.nanos.fetch_add(nanos, Relaxed);
             let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
             if failures != 0 {
                 c.failures.fetch_add(failures, Relaxed);
@@ -678,6 +683,7 @@ impl Stats {
             stripes[*stripe].rejected.fetch_add(1, Relaxed);
         });
     }
+    #[cold]
     fn error(&self, reply: &[u8]) {
         if reply.first() != Some(&b'-') {
             return;
@@ -717,6 +723,7 @@ impl Stats {
         }
         out
     }
+    #[cold]
     pub(crate) fn event(&self, name: &str, millis: u64) {
         let mut events = self.events.lock().unwrap();
         let event = events.entry(name.into()).or_default();

@@ -1,10 +1,11 @@
 use super::{Cluster, Node, State, pending::Effect};
+use crate::native_io::{self, Poller, raw_socket};
 use std::{
     collections::BTreeSet,
     io::{self, Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, Weak,
         atomic::{AtomicUsize, Ordering},
     },
     thread,
@@ -12,12 +13,21 @@ use std::{
 };
 const HEADER: usize = 2256;
 const GOSSIP: usize = 104;
+#[path = "bus/lifecycle.rs"]
+mod lifecycle;
+pub(super) use lifecycle::Owner;
+#[path = "bus/wire.rs"]
+mod wire;
+use wire::Wire;
 #[cfg(test)]
 #[path = "bus/demotion_tests.rs"]
 mod demotion_tests;
 #[cfg(test)]
 #[path = "bus/launch_tests.rs"]
 mod launch_tests;
+#[cfg(test)]
+#[path = "bus/lifecycle_bus_tests.rs"]
+mod lifecycle_bus_tests;
 #[cfg(test)]
 #[path = "bus/update_tests.rs"]
 mod update_tests;
@@ -118,7 +128,7 @@ fn packet(cluster: &Cluster, kind: u16, gossip: bool) -> io::Result<Vec<u8>> {
     }
     Ok(out)
 }
-fn receive(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
+fn receive(stream: &mut impl Read) -> io::Result<Vec<u8>> {
     let mut first = [0; 8];
     stream.read_exact(&mut first)?;
     if &first[..4] != b"RCmb" {
@@ -561,22 +571,25 @@ fn spawn_worker(
 }
 
 fn spawn_incoming(
+    launch: lifecycle::Launcher<'_>,
     active: &Arc<AtomicUsize>,
-    mut work: impl FnMut() + Send + 'static,
+    work: impl FnOnce() + Send + 'static,
 ) -> io::Result<Option<thread::JoinHandle<()>>> {
     if active.fetch_add(1, Ordering::AcqRel) >= 128 {
         active.fetch_sub(1, Ordering::AcqRel);
         return Ok(None);
     }
     let reservation = IncomingSlot(active.clone());
-    spawn_worker("nazo-cluster-link", move || {
-        let _reservation = reservation;
-        work();
-    })
-    .map(Some)
+    launch
+        .spawn("nazo-cluster-link", move || {
+            let _reservation = reservation;
+            work();
+        })
+        .map(Some)
 }
 
-fn spawn_outgoing<F: FnMut() + Send + 'static>(
+fn spawn_outgoing<F: FnOnce() + Send + 'static>(
+    launch: lifecycle::Launcher<'_>,
     running: &Arc<Mutex<BTreeSet<SocketAddr>>>,
     target: SocketAddr,
     work: impl FnOnce() -> F,
@@ -588,15 +601,17 @@ fn spawn_outgoing<F: FnMut() + Send + 'static>(
         running: running.clone(),
         target,
     };
-    let mut work = work();
-    spawn_worker("nazo-cluster-ping", move || {
-        let _reservation = reservation;
-        work();
-    })
-    .map(Some)
+    let work = work();
+    launch
+        .spawn("nazo-cluster-ping", move || {
+            let _reservation = reservation;
+            work();
+        })
+        .map(Some)
 }
 
 pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
+    cluster.bus.check()?;
     let address = {
         let s = cluster.state.lock().unwrap();
         SocketAddr::new(s.own.address.ip(), s.own.bus)
@@ -607,145 +622,237 @@ pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
 
 fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Result<()> {
     let address = listener.local_addr()?;
+    let (wake, stopped) = crate::admission::wake_pair()?;
     // Neither manager may observe a ready runtime until both spawns succeed.
     // On either spawn error these senders drop: an already spawned manager
     // exits before upgrading Cluster, and the accept manager drops listener.
     let (activate_accept, ready_accept) = std::sync::mpsc::channel::<()>();
     let (activate_gossip, ready_gossip) = std::sync::mpsc::channel::<()>();
-    let weak = Arc::downgrade(cluster);
+    let (initialized, ready) = std::sync::mpsc::channel::<io::Result<()>>();
+    let mut startup = cluster.bus.begin_start(wake)?;
+    let result = (|| {
+        let weak = Arc::downgrade(cluster);
+        let owner = cluster.bus.clone();
+        startup.spawn("nazo-cluster-accept", move || {
+            let _panic = owner.panic_guard();
+            // Close ready on setup unwind before waiting for Startup's gate.
+            let initialized = initialized;
+            // Poller is created and destroyed on its native owner; no backend
+            // is required to be Send. Report setup failure before activation.
+            let source = match AcceptSource::new(listener, stopped) {
+                Ok(source) => source,
+                Err(error) => {
+                    let _ = initialized.send(Err(error));
+                    return;
+                }
+            };
+            if initialized.send(Ok(())).is_ok() && ready_accept.recv().is_ok() {
+                let _ = accept_loop(source, weak, &owner);
+            }
+        })?;
+        ready
+            .recv()
+            .map_err(|_| io::Error::other("cluster accept setup was cancelled"))??;
+        let weak = Arc::downgrade(cluster);
+        let owner = cluster.bus.clone();
+        startup.spawn("nazo-cluster-gossip", move || {
+            let _panic = owner.panic_guard();
+            if ready_gossip.recv().is_ok() {
+                let _ = gossip_loop(address, weak, &owner);
+            }
+        })
+    })();
+    drop(startup);
+    let result = result
+        .and_then(|()| {
+            activate_gossip
+                .send(())
+                .and_then(|()| activate_accept.send(()))
+                .map_err(|_| io::Error::other("cluster bus startup was cancelled"))
+        })
+        .and_then(|()| cluster.bus.check());
+    drop(activate_accept);
+    drop(activate_gossip);
+    if let Err(error) = result {
+        // Both handles, including partial startup, already belong to Owner.
+        // Activation channels close before joining and no spawn gate is held.
+        return match cluster.bus.rollback_start() {
+            Ok(()) => Err(error),
+            Err(cleanup) => Err(io::Error::other(format!("{error}; cleanup: {cleanup}"))),
+        };
+    }
+    Ok(())
+}
+
+struct AcceptSource {
+    // Registered sources must outlive Poller::drop on every return and unwind.
+    poll: Poller,
+    listener: TcpListener,
+    _stopped: crate::admission::WakeStream,
+}
+
+impl AcceptSource {
+    fn new(listener: TcpListener, stopped: crate::admission::WakeStream) -> io::Result<Self> {
+        listener.set_nonblocking(true)?;
+        let mut poll = Poller::new(2)?;
+        poll.add(raw_socket(&listener), 0, native_io::READ)?;
+        poll.add(raw_socket(&stopped), 1, native_io::READ)?;
+        Ok(Self {
+            poll,
+            listener,
+            _stopped: stopped,
+        })
+    }
+}
+
+fn accept_loop(
+    mut source: AcceptSource,
+    weak: Weak<Cluster>,
+    owner: &Arc<Owner>,
+) -> io::Result<()> {
     let active = Arc::new(AtomicUsize::new(0));
-    let incoming_worker = spawn_worker("nazo-cluster-accept", move || {
-        if ready_accept.recv().is_err() {
-            return;
+    loop {
+        owner.check()?;
+        #[cfg(test)]
+        if let Some(entered) = owner.accept_wait.lock().unwrap().take() {
+            let _ = entered.send(());
         }
-        for next in listener.incoming() {
-            let Ok(mut stream) = next else {
+        let count = match source.poll.wait(-1) {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            result => result?,
+        };
+        if source
+            .poll
+            .events()
+            .take(count)
+            .any(|(index, _)| index == 1)
+        {
+            return Ok(());
+        }
+        owner.check()?;
+        let (stream, peer) = match source.listener.accept() {
+            Ok(accepted) => accepted,
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => continue,
+            Err(error) if native_io::accept_retry(&error) => continue,
+            Err(error) if native_io::resource_pressure(&error) => {
+                owner.pause(Duration::from_millis(10))?;
                 continue;
-            };
-            let Some(cluster) = weak.upgrade() else {
-                break;
-            };
-            let Ok(peer) = stream.peer_addr() else {
-                continue;
-            };
-            let _ = spawn_incoming(&active, move || {
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-                let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
-                let _ = (|| -> io::Result<()> {
-                    loop {
-                        let bytes = receive(&mut stream)?;
-                        let kind = accept(&cluster, &bytes, peer)?;
-                        if matches!(kind, 0 | 2 | 5 | 8) {
-                            stream.write_all(&packet(
-                                &cluster,
-                                if kind == 5 {
-                                    6
-                                } else if kind == 8 {
-                                    0
-                                } else {
-                                    1
-                                },
-                                kind != 5,
-                            )?)?;
-                        }
+            }
+            Err(_) => continue,
+        };
+        // Windows may inherit nonblocking state from the listening socket.
+        if stream.set_nonblocking(false).is_err() {
+            continue;
+        }
+        let Some(cluster) = weak.upgrade() else {
+            return Ok(());
+        };
+        let _ = owner.spawn_dynamic(|launch| {
+            spawn_incoming(launch, &active, move || {
+                let _ = incoming_loop(stream, peer, cluster);
+            })
+        });
+    }
+}
+
+fn incoming_loop(stream: TcpStream, peer: SocketAddr, cluster: Arc<Cluster>) -> io::Result<()> {
+    let mut stream = Wire::new(stream, &cluster.bus)?;
+    stream.timeouts(Duration::from_secs(3), Duration::from_secs(3))?;
+    loop {
+        let bytes = receive(&mut stream)?;
+        stream.check()?;
+        let kind = accept(&cluster, &bytes, peer)?;
+        stream.check()?;
+        if matches!(kind, 0 | 2 | 5 | 8) {
+            stream.write_all(&packet(
+                &cluster,
+                if kind == 5 {
+                    6
+                } else if kind == 8 {
+                    0
+                } else {
+                    1
+                },
+                kind != 5,
+            )?)?;
+        }
+    }
+}
+
+fn gossip_loop(address: SocketAddr, weak: Weak<Cluster>, owner: &Arc<Owner>) -> io::Result<()> {
+    let running = Arc::new(Mutex::new(BTreeSet::new()));
+    loop {
+        owner.check()?;
+        let Some(cluster) = weak.upgrade() else {
+            return Ok(());
+        };
+        let targets = {
+            let s = cluster.state.lock().unwrap();
+            s.seeds
+                .iter()
+                .copied()
+                .chain(
+                    s.nodes
+                        .values()
+                        .map(|n| SocketAddr::new(n.address.ip(), n.bus)),
+                )
+                .filter(|a| *a != address)
+                .take(128)
+                .collect::<BTreeSet<_>>()
+        };
+        for target in targets {
+            owner.check()?;
+            let _ = owner.spawn_dynamic(|launch| {
+                spawn_outgoing(launch, &running, target, || {
+                    let weak = weak.clone();
+                    let owner = Arc::clone(owner);
+                    move || {
+                        let _ = outgoing_loop(target, weak, owner);
                     }
-                })();
+                })
             });
         }
-    })?;
-    let weak = Arc::downgrade(cluster);
-    let gossip = spawn_worker("nazo-cluster-gossip", move || {
-        if ready_gossip.recv().is_err() {
-            return;
+        owner.check()?;
+        if let Err(error) = cluster.progress() {
+            owner.check()?;
+            eprintln!("cluster election: {error}");
         }
-        let running = Arc::new(Mutex::new(BTreeSet::new()));
-        loop {
-            let Some(cluster) = weak.upgrade() else {
-                break;
-            };
-            let targets = {
-                let s = cluster.state.lock().unwrap();
-                s.seeds
-                    .iter()
-                    .copied()
-                    .chain(
-                        s.nodes
-                            .values()
-                            .map(|n| SocketAddr::new(n.address.ip(), n.bus)),
-                    )
-                    .filter(|a| *a != address)
-                    .take(128)
-                    .collect::<BTreeSet<_>>()
-            };
-            for target in targets {
-                let _ = spawn_outgoing(&running, target, || {
-                    let weak = weak.clone();
-                    move || {
-                        let _ = (|| -> io::Result<()> {
-                            let mut stream =
-                                TcpStream::connect_timeout(&target, Duration::from_millis(500))?;
-                            stream.set_read_timeout(Some(Duration::from_secs(2)))?;
-                            stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-                            let mut meet = true;
-                            loop {
-                                let Some(cluster) = weak.upgrade() else {
-                                    return Ok(());
-                                };
-                                stream.write_all(&packet(
-                                    &cluster,
-                                    if meet { 2 } else { 0 },
-                                    true,
-                                )?)?;
-                                meet = false;
-                                let reply = receive(&mut stream)?;
-                                let kind = accept(&cluster, &reply, target)?;
-                                if matches!(kind, 0 | 2 | 5 | 8) {
-                                    stream.write_all(&packet(
-                                        &cluster,
-                                        if kind == 5 {
-                                            6
-                                        } else if kind == 8 {
-                                            0
-                                        } else {
-                                            1
-                                        },
-                                        kind != 5,
-                                    )?)?;
-                                }
-                                drop(cluster);
-                                thread::sleep(Duration::from_millis(200));
-                            }
-                        })();
-                    }
-                });
-            }
-            if let Err(e) = cluster.progress() {
-                eprintln!("cluster election: {e}");
-            }
-            drop(cluster);
-            thread::sleep(Duration::from_millis(250));
+        drop(cluster);
+        owner.pause(Duration::from_millis(250))?;
+    }
+}
+
+fn outgoing_loop(target: SocketAddr, weak: Weak<Cluster>, owner: Arc<Owner>) -> io::Result<()> {
+    let mut stream = Wire::connect(&owner, &target, Duration::from_millis(500))?;
+    stream.timeouts(Duration::from_secs(2), Duration::from_secs(2))?;
+    let mut meet = true;
+    loop {
+        stream.check()?;
+        let Some(cluster) = weak.upgrade() else {
+            return Ok(());
+        };
+        stream.write_all(&packet(&cluster, if meet { 2 } else { 0 }, true)?)?;
+        meet = false;
+        let reply = receive(&mut stream)?;
+        stream.check()?;
+        let kind = accept(&cluster, &reply, target)?;
+        stream.check()?;
+        if matches!(kind, 0 | 2 | 5 | 8) {
+            stream.write_all(&packet(
+                &cluster,
+                if kind == 5 {
+                    6
+                } else if kind == 8 {
+                    0
+                } else {
+                    1
+                },
+                kind != 5,
+            )?)?;
         }
-    });
-    let gossip = match gossip {
-        Ok(worker) => worker,
-        Err(error) => {
-            drop(activate_accept);
-            drop(activate_gossip);
-            // The first manager cannot enter its I/O loop before activation.
-            // Join its cancelled startup so the listener is already released.
-            let _ = incoming_worker.join();
-            return Err(error);
-        }
-    };
-    activate_gossip
-        .send(())
-        .map_err(|_| io::Error::other("cluster gossip startup was cancelled"))?;
-    activate_accept
-        .send(())
-        .map_err(|_| io::Error::other("cluster accept startup was cancelled"))?;
-    drop(gossip);
-    drop(incoming_worker);
-    Ok(())
+        drop(cluster);
+        owner.pause(Duration::from_millis(200))?;
+    }
 }
 pub(super) fn publish(
     cluster: &Cluster,
@@ -753,6 +860,7 @@ pub(super) fn publish(
     payload: &[u8],
     shard: bool,
 ) -> io::Result<()> {
+    cluster.bus.check()?;
     if cluster.defer_effect(|| Effect::Publish {
         channel: channel.to_vec(),
         payload: payload.to_vec(),
@@ -780,8 +888,9 @@ pub(super) fn publish(
     let len = packet.len() as u32;
     packet[4..8].copy_from_slice(&len.to_be_bytes());
     for target in targets {
-        if let Ok(mut socket) = TcpStream::connect_timeout(&target, Duration::from_millis(100)) {
-            socket.set_write_timeout(Some(Duration::from_millis(100)))?;
+        cluster.bus.check()?;
+        if let Ok(mut socket) = Wire::connect(&cluster.bus, &target, Duration::from_millis(100)) {
+            socket.write_timeout(Duration::from_millis(100))?;
             let _ = socket.write_all(&packet);
         }
     }
@@ -794,6 +903,7 @@ pub(super) fn broadcast(
     payload: &[u8],
     force: bool,
 ) -> io::Result<()> {
+    cluster.bus.check()?;
     if cluster.defer_effect(|| Effect::Broadcast {
         kind,
         payload: payload.to_vec(),
@@ -816,13 +926,14 @@ pub(super) fn broadcast(
     let n = bytes.len() as u32;
     bytes[4..8].copy_from_slice(&n.to_be_bytes());
     for target in targets {
-        if let Ok(mut stream) = TcpStream::connect_timeout(&target, Duration::from_millis(100)) {
-            stream.set_write_timeout(Some(Duration::from_millis(200)))?;
-            stream.set_read_timeout(Some(Duration::from_millis(200)))?;
+        cluster.bus.check()?;
+        if let Ok(mut stream) = Wire::connect(&cluster.bus, &target, Duration::from_millis(100)) {
+            stream.timeouts(Duration::from_millis(200), Duration::from_millis(200))?;
             if stream.write_all(&bytes).is_ok()
                 && kind == 5
                 && let Ok(reply) = receive(&mut stream)
             {
+                stream.check()?;
                 accept_reply(cluster, &reply, target)?;
             }
         }
@@ -831,16 +942,19 @@ pub(super) fn broadcast(
 }
 
 pub(super) fn manual_start(cluster: &Cluster, target: SocketAddr) {
+    if cluster.bus.check().is_err() {
+        return;
+    }
     if cluster.defer_effect(|| Effect::ManualStart(target)) {
         return;
     }
     let _ = (|| -> io::Result<()> {
-        let mut stream = TcpStream::connect_timeout(&target, Duration::from_millis(100))?;
-        stream.set_write_timeout(Some(Duration::from_millis(300)))?;
-        stream.set_read_timeout(Some(Duration::from_millis(300)))?;
+        let mut stream = Wire::connect(&cluster.bus, &target, Duration::from_millis(100))?;
+        stream.timeouts(Duration::from_millis(300), Duration::from_millis(300))?;
         stream.write_all(&packet(cluster, 8, false)?)?;
         for _ in 0..4 {
             let reply = receive(&mut stream)?;
+            stream.check()?;
             let kind = accept_reply(cluster, &reply, target)?;
             if matches!(kind, 0 | 2) {
                 stream.write_all(&packet(cluster, 1, true)?)?;

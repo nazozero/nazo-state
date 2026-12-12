@@ -1,4 +1,4 @@
-//! Direct fixed-result cleanup only; no bind, protocol or worker is initialized.
+//! Fixed-result cleanup with an owned empty receiver; no bind or protocol I/O.
 use super::*;
 use crate::engine::Memory;
 use std::sync::atomic::AtomicBool;
@@ -28,7 +28,7 @@ impl Fixture {
         let observed = replica.clone();
         shared
             .follower
-            .install_failover_cleanup_transport(move |value| {
+            .install_failover_lifecycle_transport(move |value| {
                 role.set_replica_mode(value);
                 observed.store(value, Ordering::Release);
             });
@@ -36,7 +36,7 @@ impl Fixture {
             db,
             shared,
             replica,
-            // State marker only; the installed Start callback does no work.
+            // State marker only; the fixture owns an empty receiver thread.
             target: ([0, 0, 0, 0], 0).into(),
         };
         fixture
@@ -58,14 +58,19 @@ impl Fixture {
     }
 
     fn close(&self) -> io::Result<()> {
+        self.shared.failover.request_stop();
         let owner = self.shared.failover.join();
         let role = self.shared.follower.configure(None);
-        owner.and(role)
+        self.shared.follower.request_stop();
+        // Attempt the actual receiver join even when earlier cleanup failed.
+        let receivers = self.shared.follower.join_receivers();
+        owner.and(role).and(receivers)
     }
 }
 
 impl Drop for Fixture {
     fn drop(&mut self) {
+        // Also own every empty receiver through an assertion's unwind path.
         let _ = self.close();
     }
 }

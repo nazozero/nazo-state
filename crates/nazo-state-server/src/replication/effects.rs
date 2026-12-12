@@ -166,6 +166,13 @@ impl Command {
             self.absent.insert(physical.to_vec());
         }
     }
+    /// Both wire and nested dispatch own independent effect boundaries.
+    /// Sample each one, but only construct and unwind a live capture.
+    #[inline]
+    pub(crate) fn capture(db: &impl Engine, id: u64, args: Args<'_>) -> Option<Self> {
+        db.replication_active()
+            .then(|| Self::begin_enabled(db, id, args, true))
+    }
     pub(crate) fn begin(db: &impl Engine, id: u64, args: Args<'_>) -> Self {
         Self::begin_enabled(db, id, args, db.replication_active())
     }

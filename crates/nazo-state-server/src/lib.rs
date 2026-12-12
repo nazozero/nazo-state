@@ -821,7 +821,7 @@ impl Connection {
                 let effect_db = self.session.db;
                 #[cfg(feature = "replication")]
                 let effect_command =
-                    replication::effects::Command::begin(&effect_database, effect_db, args);
+                    replication::effects::Command::capture(&effect_database, effect_db, args);
                 #[cfg(feature = "cluster")]
                 if let Some(cluster) = delivery.waiters.cluster.as_ref()
                     && cluster.paused()
@@ -971,12 +971,14 @@ impl Connection {
                     }
                 };
                 #[cfg(feature = "replication")]
-                effect_command.finish(
-                    &effect_database,
-                    effect_db,
-                    args,
-                    self.tx.get(reply..).unwrap_or_default(),
-                );
+                if let Some(command) = effect_command {
+                    command.finish(
+                        &effect_database,
+                        effect_db,
+                        args,
+                        self.tx.get(reply..).unwrap_or_default(),
+                    );
+                }
                 #[cfg(feature = "replication")]
                 if let Some(history) = history.as_mut() {
                     let offset = replication.capture(history, db);
