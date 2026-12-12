@@ -1,0 +1,109 @@
+[pr]
+test diagnostics::slow_hold::record_work_for_whole_commands ... threshold=10000 command=SET completed=64 metadata_calls=64
+threshold=10000 command=GET completed=64 metadata_calls=64
+threshold=10000 command=MGET completed=64 metadata_calls=64
+threshold=10000 retained=[58, 48, 13, 10]
+threshold=-1 command=SET completed=64 metadata_calls=64
+threshold=-1 command=GET completed=64 metadata_calls=64
+threshold=-1 command=MGET completed=64 metadata_calls=64
+threshold=-1 retained=[58, 48, 13, 10]
+threshold=0 command=SET completed=64 metadata_calls=64
+threshold=0 command=GET completed=64 metadata_calls=64
+threshold=0 command=MGET completed=64 metadata_calls=64
+threshold=0 retained=[58, 49, 57, 51, 13, 10]
+threshold=0 logged SET=64 GET=64 MGET=64 RESET=1
+test diagnostics::slow_hold::retained_slots ... capacity_full=128 capacity_steady=256 retained=128 entry_bytes=112 newest=255 oldest=128
+test diagnostics::slow_hold::shrink_during_log_preparation ... CONFIG=[43, 79, 75, 13, 10], LEN_after_CONFIG=[58, 48, 13, 10], SET=[43, 79, 75, 13, 10], LEN_after_SET=[58, 49, 13, 10], GET=[36, 53, 13, 10, 118, 97, 108, 117, 101, 13, 10]
+  left: [58, 49, 13, 10]
+ right: [58, 48, 13, 10]
+    diagnostics::slow_hold::shrink_during_log_preparation
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 251 filtered out; finished in 0.01s
+[cap]
+test diagnostics::slow_hold::record_work_for_whole_commands ... threshold=10000 command=SET completed=64 metadata_calls=64
+threshold=10000 command=GET completed=64 metadata_calls=64
+threshold=10000 command=MGET completed=64 metadata_calls=64
+threshold=10000 retained=[58, 48, 13, 10]
+threshold=-1 command=SET completed=64 metadata_calls=64
+threshold=-1 command=GET completed=64 metadata_calls=64
+threshold=-1 command=MGET completed=64 metadata_calls=64
+threshold=-1 retained=[58, 48, 13, 10]
+threshold=0 command=SET completed=64 metadata_calls=64
+threshold=0 command=GET completed=64 metadata_calls=64
+threshold=0 command=MGET completed=64 metadata_calls=64
+threshold=0 retained=[58, 49, 57, 51, 13, 10]
+threshold=0 logged SET=64 GET=64 MGET=64 RESET=1
+test diagnostics::slow_hold::retained_slots ... capacity_full=128 capacity_steady=128 retained=128 entry_bytes=112 newest=255 oldest=128
+test diagnostics::slow_hold::shrink_during_log_preparation ... CONFIG=[43, 79, 75, 13, 10], LEN_after_CONFIG=[58, 48, 13, 10], SET=[43, 79, 75, 13, 10], LEN_after_SET=[58, 48, 13, 10], GET=[36, 53, 13, 10, 118, 97, 108, 117, 101, 13, 10]
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.01s
+[cap-gate]
+test diagnostics::slow_hold::record_work_for_whole_commands ... threshold=10000 command=SET completed=64 metadata_calls=0
+threshold=10000 command=GET completed=64 metadata_calls=0
+threshold=10000 command=MGET completed=64 metadata_calls=0
+threshold=10000 retained=[58, 48, 13, 10]
+threshold=-1 command=SET completed=64 metadata_calls=0
+threshold=-1 command=GET completed=64 metadata_calls=0
+threshold=-1 command=MGET completed=64 metadata_calls=0
+threshold=-1 retained=[58, 48, 13, 10]
+threshold=0 command=SET completed=64 metadata_calls=64
+threshold=0 command=GET completed=64 metadata_calls=64
+threshold=0 command=MGET completed=64 metadata_calls=64
+threshold=0 retained=[58, 49, 57, 51, 13, 10]
+threshold=0 logged SET=64 GET=64 MGET=64 RESET=1
+test diagnostics::slow_hold::retained_slots ... capacity_full=128 capacity_steady=128 retained=128 entry_bytes=112 newest=255 oldest=128
+test diagnostics::slow_hold::shrink_during_log_preparation ... CONFIG=[43, 79, 75, 13, 10], LEN_after_CONFIG=[58, 48, 13, 10], SET=[43, 79, 75, 13, 10], LEN_after_SET=[58, 48, 13, 10], GET=[36, 53, 13, 10, 118, 97, 108, 117, 101, 13, 10]
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.01s
+
+[Windows, rustc 1.100.0, default and no-default-features on H, no hooks]
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-pc-windows-msvc
+release: 1.100.0
+LLVM version: 23.1.5
+[hdiag-default]
+test diagnostics::slow_log_uses_the_current_limit_at_publication ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 427 filtered out; finished in 0.00s
+test protocol::diagnostics::lua_errors_and_exec_restore_tcp_statistics_and_monitor ... ok
+test protocol::diagnostics::slowlog_dynamic_threshold_and_zero_capacity_take_effect_over_tcp ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 3.17s
+[hdiag-core]
+test diagnostics::slow_log_uses_the_current_limit_at_publication ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 153 filtered out; finished in 0.00s
+test protocol::diagnostics::slowlog_dynamic_threshold_and_zero_capacity_take_effect_over_tcp ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.09s
+[hgate-default]
+test diagnostics::slow_log_uses_the_current_limit_at_publication ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 427 filtered out; finished in 0.00s
+test protocol::diagnostics::lua_errors_and_exec_restore_tcp_statistics_and_monitor ... ok
+test protocol::diagnostics::slowlog_dynamic_threshold_and_zero_capacity_take_effect_over_tcp ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.30s
+[hgate-core]
+test diagnostics::slow_log_uses_the_current_limit_at_publication ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 153 filtered out; finished in 0.00s
+test protocol::diagnostics::slowlog_dynamic_threshold_and_zero_capacity_take_effect_over_tcp ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.10s
+[unchanged Windows clippy -D warnings, all features, control and both changes]
+error: this let-binding has unit value
+   --> crates\nazo-state-server\src\admission.rs:274:13
+error: this `.filter_map(..)` can be written more simply using `.map(..)`
+   --> crates\nazo-state-server\src\admission.rs:395:14
+error: this `if` guard returns a bool literal and is followed by another
+    --> crates\nazo-state-server\src\sentinel.rs:1255:5
+
+[test builds with hooks, sha256]
+pr ea9aba2db0f16c21202f0416bbf40bd731680af0849a154d94f8dc4e529974b4 diagnostics.rs
+pr ac25412dfff86abe8e534923429555cb6402cadfd961adfd61b623cf0b70c047 slow_hold.rs
+pr b8ec1ee641cc03660aef8b16365d25b9d89947d32e2f6d39744bb4e807358c6f metadata.rs
+pr 888c9358fb508ae3c186dd2b191d6eae92ff2a3241d2cdf9d11490dd0b9b1043 nazo_state_server-82dcd593cfaed9bb.exe
+pr fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f Cargo.lock
+cap-gate 9a789a5e3e3bb4cc6618f5ba491402141b1948f7f2efb28443036acf1e145dfe diagnostics.rs
+cap-gate ac25412dfff86abe8e534923429555cb6402cadfd961adfd61b623cf0b70c047 slow_hold.rs
+cap-gate b8ec1ee641cc03660aef8b16365d25b9d89947d32e2f6d39744bb4e807358c6f metadata.rs
+cap-gate 0395e9412f73eb9812b549af7e1bfe68b768912a668b7f1022180f03cae54fb2 nazo_state_server-82dcd593cfaed9bb.exe
+cap-gate fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f Cargo.lock
+cap a3247d2d084722004be5d4bd860d73b2ca77624854da3ba825f9bba8ca74bc88 diagnostics.rs
+cap ac25412dfff86abe8e534923429555cb6402cadfd961adfd61b623cf0b70c047 slow_hold.rs
+cap b8ec1ee641cc03660aef8b16365d25b9d89947d32e2f6d39744bb4e807358c6f metadata.rs
+cap 81f3b98ab35f4f2fb597fc2fe3245ca75566a628f02784a0f3b99e5d3b276679 nazo_state_server-82dcd593cfaed9bb.exe
+cap fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f Cargo.lock

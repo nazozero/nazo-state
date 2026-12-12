@@ -8506,16 +8506,16 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-h-joint/NEXT.md": {
-      "bytes": 4550,
-      "sha256": "50698633369d93d3ae92f95d3a5cc2c357f9d51e5eec5c54712b4ca3d6162826"
+      "bytes": 4962,
+      "sha256": "63f5fce2dc75fba8f2dcd2d1729472c0f55d74df366a4dbebb1ec3e523033dd4"
     },
     "research/pr158-session-h-joint/README.md": {
       "bytes": 5428,
       "sha256": "a9fb70d8ab6e5b1dcd241268c8843bca10e1ace6f3bfaf96b3bf3890eb5e9878"
     },
     "research/pr158-session-h-joint/SHA256SUMS": {
-      "bytes": 20227,
-      "sha256": "1bc0f0fea093ae1d2cf9c22ae2ad90555a31610014933acd8378836f4d67a2ce"
+      "bytes": 20568,
+      "sha256": "a79900a5a980860de65e2b26bf713f27f46f6cdf2af5fc04f2e6ea28146ddfde"
     },
     "research/pr158-session-h-joint/contrast.py": {
       "bytes": 2090,
@@ -9492,6 +9492,22 @@
     "research/pr158-session-h-joint/screen.py": {
       "bytes": 1640,
       "sha256": "9a42a96d8952ac9ff12d7b2d1eb2225af3117432f6eb4e8334cd6e2def3b5bed"
+    },
+    "research/pr158-session-h-joint/slowcap/README.md": {
+      "bytes": 3957,
+      "sha256": "78e163b006a7d1d171f2a354644e633bdc9820bb423208e20c52160cfe74b10b"
+    },
+    "research/pr158-session-h-joint/slowcap/replay.py": {
+      "bytes": 3897,
+      "sha256": "19959e876d71faa322668476b27786cc6c3fc6b6b0202a8ad8777a88723e7c06"
+    },
+    "research/pr158-session-h-joint/slowcap/results.txt": {
+      "bytes": 7552,
+      "sha256": "b6d712fe094904d1f30db58ac84aadcf55a78ef6000ec2ef7d7618915adec5f5"
+    },
+    "research/pr158-session-h-joint/slowcap/slow_hold.rs": {
+      "bytes": 5555,
+      "sha256": "ac25412dfff86abe8e534923429555cb6402cadfd961adfd61b623cf0b70c047"
     },
     "research/pr158-session-h-joint/slowreport.py": {
       "bytes": 2483,
