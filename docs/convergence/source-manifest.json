@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-c-deferred-name-default.yml": {
+      "bytes": 2491,
+      "sha256": "08479c15f2133451a4140553082fca301388aa4d8626fe98f73cfbca491010d7"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -7668,6 +7672,14 @@
     "research/pr158-session-a/unpause-contract-20261212/CHECKPOINT.md": {
       "bytes": 2886,
       "sha256": "73cc771bc531a25d8fa8e38e29b8d957e078d1ada8e0bb01620f08eedbb30d7d"
+    },
+    "research/pr158-session-c-deferred-name-study-20261212/pins.json": {
+      "bytes": 4719,
+      "sha256": "f234c02ebb2f73f498e21a85051dd2b70a785a2fedc74ee4de4eada7ae733dc1"
+    },
+    "research/pr158-session-c-deferred-name-study-20261212/run.py": {
+      "bytes": 28328,
+      "sha256": "f075836851fd3a6c6e64f7a5d0321ea9471042c4bca32bf2255899e83fdf05b3"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
