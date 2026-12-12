@@ -1,0 +1,124 @@
+{
+  "cargo_rustc_product_driver_execution": false,
+  "current16_equal_gated_source": true,
+  "engine_ci_body_equals_bbf_except_one_branch_exclusion": true,
+  "files": {
+    "build.py": {
+      "after": {
+        "bytes": 26216,
+        "git_blob": "48e9c5352c6c028e3da8276a45a4d316741f4dd5",
+        "sha256": "782c7bc15dfcecce3ea6851e052f93db089faf30a5b87be320cd98e7823a69d0"
+      },
+      "before": {
+        "bytes": 26216,
+        "git_blob": "831c93f4db93d3802b9316b942c3d6b03fc7ad3c",
+        "sha256": "be37542cfc4b25ff1cca814a1ce4cdf9964b19288dd9e099836ce71f76e399a6"
+      },
+      "inverse_byte_equal": true
+    },
+    "ci-build.py": {
+      "after": {
+        "bytes": 14085,
+        "git_blob": "937523099676d51a2bbde60ccc04a259366e9533",
+        "sha256": "794bafac8f5a40a72a75852b538868ff8385c5645c6d49b8b1535052b5e431a3"
+      },
+      "before": {
+        "bytes": 14085,
+        "git_blob": "8e43ec5738c9b144ea8f1f6669872e7c61435478",
+        "sha256": "c11447ba9c12e5dba642c0adfa8297c8dfde7e8c04063856114f21e7fc2c2b0d"
+      },
+      "inverse_byte_equal": true
+    },
+    "common.py": {
+      "after": {
+        "bytes": 10658,
+        "git_blob": "a0979d2d5e9ca193c54839bf9f6edb7954f26a9b",
+        "sha256": "e8fa77a3c5b30e786645dcf2b2d42fef7f29c93e7f69647ccfc8e7bdbf8c444f"
+      },
+      "before": {
+        "bytes": 10658,
+        "git_blob": "af4c7a68a8d64bda9f854f8611fda45c48ffa983",
+        "sha256": "ecc2b2444248eb39ef39f0091108a750a0cb4c1929825898d10cf2e6eb12f124"
+      },
+      "inverse_byte_equal": true
+    },
+    "engine-ci.yml": {
+      "after": {
+        "bytes": 15293,
+        "git_blob": "28fcfa851cfe972ba6f376f19573c5c2f1427a80",
+        "sha256": "e7851a520a63f921476a8600562cd72b6541000816e2f1c18fc561bb6bbbd57b"
+      },
+      "before": {
+        "bytes": 15293,
+        "git_blob": "dd87cd2b7058b49a7d37e62cfd88430098e9e680",
+        "sha256": "71d1219376f542d8b98b75811ee02f4f52af356fdf28011a4573f7f59d9185e2"
+      },
+      "inverse_byte_equal": true
+    },
+    "pr158-timeseries-native-r4-service-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3018,
+        "git_blob": "d6ae9abd787f300a79f0993eee461e9990a4f0d0",
+        "sha256": "92569d92a833bc941e9c6ff12a573e9dcd61442a6b0e8817645000e2a9914a2b"
+      },
+      "before": {
+        "bytes": 3018,
+        "git_blob": "f154945194ae9fa03657be8575619d69ef9a445d",
+        "sha256": "a5f8bf9a7e58f6f6705cbc2569db92db86b82e684e5296a0169c14d839f88c84"
+      },
+      "inverse_byte_equal": true
+    }
+  },
+  "git_ref_commit_ci_mutation": false,
+  "product_commit_diff_only16_plus_manifest": true,
+  "python_ast_parse": true,
+  "replacements": [
+    [
+      "a8d805bbbefb64f2ea505d516b793ec27530c972",
+      "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68"
+    ],
+    [
+      "f11c468f04edb6e23e6e7f0fef5f3949a4bb9884",
+      "de4ab6a5031ed2db29cc435f156e392ee252e0f1"
+    ],
+    [
+      "27a7c8095e23afb18d01602b10d4157ffda91508",
+      "7f9174f0844d6a698fc6c58b8bd3f87925faab09"
+    ],
+    [
+      "f9effa4e26807f619ad2f6448e315053c9d610b2",
+      "a9b70382c110856c0ccf11795b333fa95caf377a"
+    ],
+    [
+      "timeseries-native-r3",
+      "timeseries-native-r4"
+    ],
+    [
+      "timeseries_native_r3",
+      "timeseries_native_r4"
+    ],
+    [
+      "e08-common",
+      "bbf-common"
+    ],
+    [
+      "e08-default",
+      "bbf-default"
+    ],
+    [
+      "Native TimeSeries R3",
+      "Native TimeSeries R4"
+    ],
+    [
+      "native TimeSeries R3",
+      "native TimeSeries R4"
+    ]
+  ],
+  "shared_a097_320c_bbf_source_bytes_equal": true,
+  "source_only": true,
+  "template_actual_run": 48913788396,
+  "template_helper_commit": "0a582217155eb696d943ace41c48bd261ad92996",
+  "template_source_index_blob": "828c49634e51c169e975c7b819b2b6537fc3e81b",
+  "template_tree": "33a7590f426322c70b3dbdd082da9573e5cd2f55",
+  "workflow_inverse_byte_equal": true
+}

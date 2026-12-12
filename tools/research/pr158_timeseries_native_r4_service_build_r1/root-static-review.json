@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "source_only": true,
+  "template": "0a582217155eb696d943ace41c48bd261ad92996",
+  "files_rehashed": 25,
+  "executable_identity_only_files_inverse_equal_to_actual_git_objects": [
+    "build.py",
+    "ci-build.py",
+    "common.py",
+    "engine-ci.yml",
+    "pr158-timeseries-native-r4-service-artifacts-r1.yml"
+  ],
+  "original_drivers_and_recipe_inputs_byte_equal": true,
+  "normal_profile_and_feature_closure_unchanged": true,
+  "current_engine_ci_only_adds_helper_branch_exclusion": true,
+  "production_scope_16_plus_manifest": true,
+  "gate_root_audit_sha256": "5989e982a4ea04deb745aae990edba6f6d4c4c9e0ed94f388bae45fde861c95d",
+  "note": "This reviews a normal artifact builder, not actual normal artifacts or performance acceptance."
+}

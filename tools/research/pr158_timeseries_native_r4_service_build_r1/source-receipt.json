@@ -1,0 +1,289 @@
+{
+  "branch": "research/pr158-timeseries-native-r4-service-artifacts-r1",
+  "files": [
+    {
+      "bytes": 2193,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/PLAN.md",
+      "git_blob": "b0738adf03408726b641418f2af024603b40e665",
+      "path": "PLAN.md",
+      "sha256": "8313d942aeec4de6c19c406faf3d5c6ad0f1453a28cfd268092c71606be8903a",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 3856,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/author-static-proof.json",
+      "git_blob": "f01b7370310e9b78180b49db4302d15bffce71d2",
+      "path": "author-static-proof.json",
+      "sha256": "91d4b03b40e9aa67642a0fe3d773edcbb09c640880c6fd8e7fe63441547c2be4",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 26216,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/build.py",
+      "git_blob": "48e9c5352c6c028e3da8276a45a4d316741f4dd5",
+      "path": "build.py",
+      "sha256": "782c7bc15dfcecce3ea6851e052f93db089faf30a5b87be320cd98e7823a69d0",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 14085,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/ci-build.py",
+      "git_blob": "937523099676d51a2bbde60ccc04a259366e9533",
+      "path": "ci-build.py",
+      "sha256": "794bafac8f5a40a72a75852b538868ff8385c5645c6d49b8b1535052b5e431a3",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 10658,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/common.py",
+      "git_blob": "a0979d2d5e9ca193c54839bf9f6edb7954f26a9b",
+      "path": "common.py",
+      "sha256": "e8fa77a3c5b30e786645dcf2b2d42fef7f29c93e7f69647ccfc8e7bdbf8c444f",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 69,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "path": "compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 22218,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/driver.rs",
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "path": "driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 15293,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/engine-ci.yml",
+      "git_blob": "28fcfa851cfe972ba6f376f19573c5c2f1427a80",
+      "path": "engine-ci.yml",
+      "sha256": "e7851a520a63f921476a8600562cd72b6541000816e2f1c18fc561bb6bbbd57b",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 422,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/frozen-originals.json",
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "path": "frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 14021,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/integration-source-pins.json",
+      "git_blob": "08e78116a464e211a05c897d8b2497878fcde141",
+      "path": "integration-source-pins.json",
+      "sha256": "eb5dadf8310725075081e6041e11224c4029e98386d357fbea1e0339a5ff0d51"
+    },
+    {
+      "bytes": 713,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "path": "library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 10458,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/panel.json",
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "path": "panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 3018,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/pr158-timeseries-native-r4-service-artifacts-r1.yml",
+      "git_blob": "d6ae9abd787f300a79f0993eee461e9990a4f0d0",
+      "path": "pr158-timeseries-native-r4-service-artifacts-r1.yml",
+      "sha256": "92569d92a833bc941e9c6ff12a573e9dcd61442a6b0e8817645000e2a9914a2b",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 40,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "path": "read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 25071,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/run.py",
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "path": "run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 51,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "path": "set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 37186,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/smoke.json",
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "path": "smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 2160,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/source-pins.json",
+      "git_blob": "a77a9f6339628a498a243d2e0d0998f1d47b286a",
+      "path": "source-pins.json",
+      "sha256": "d106b75e0e4e79aab0bfb2323f92669ce1f9bd2ab31199684143eda450515d6a",
+      "unchanged_from_reviewed_r3": false
+    },
+    {
+      "bytes": 5784,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/summary.py",
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "path": "summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 305,
+      "deploy_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 9426,
+      "deploy_path": "tools/redis_compat/pr158_performance/build.py",
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 19037,
+      "deploy_path": "tools/redis_compat/pr158_performance/driver.rs",
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 19703,
+      "deploy_path": "tools/redis_compat/pr158_performance/run.py",
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 3669,
+      "deploy_path": "tools/redis_compat/pr158_performance/summary.py",
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "unchanged_from_reviewed_r3": true
+    },
+    {
+      "bytes": 165,
+      "deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "path": "write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "unchanged_from_reviewed_r3": true
+    }
+  ],
+  "helper_prefix": "tools/research/pr158_timeseries_native_r4_service_build_r1",
+  "independent_peer": "pending root review; original run is template provenance, not current artifact evidence",
+  "normal_contract": {
+    "cargo": "one normal release service lib+bin closure per source; default features; no profile overrides",
+    "fresh_local_producers": true,
+    "full_core_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "full_service_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "normal_elf_count": 6,
+    "original_driver_links": 5,
+    "original_ordinary_driver_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "product_or_driver_execution": false,
+    "raw_first_party_commands": 3,
+    "rlib_scope": "producer identities/body hashes captured by build; absent archived transitive rlib bodies are not independently rehashed",
+    "rustc": "1.100.0 0ef1bc386; opt-level=3, codegen-units=1, debuginfo=1; bin ThinLTO, lib thin or linker-plugin-lto",
+    "source_directory": "source in each independent job; raw absolute spelling must match"
+  },
+  "publication_extras": [
+    {
+      "bytes": 3018,
+      "deploy_path": ".github/workflows/pr158-timeseries-native-r4-service-artifacts-r1.yml",
+      "git_blob": "d6ae9abd787f300a79f0993eee461e9990a4f0d0",
+      "path": "pr158-timeseries-native-r4-service-artifacts-r1.yml",
+      "sha256": "92569d92a833bc941e9c6ff12a573e9dcd61442a6b0e8817645000e2a9914a2b"
+    },
+    {
+      "bytes": 15293,
+      "deploy_path": ".github/workflows/ci.yml",
+      "git_blob": "28fcfa851cfe972ba6f376f19573c5c2f1427a80",
+      "path": "engine-ci.yml",
+      "sha256": "e7851a520a63f921476a8600562cd72b6541000816e2f1c18fc561bb6bbbd57b"
+    }
+  ],
+  "repository": "nazozero/nazo-state",
+  "schema": "pr158-timeseries-native-r4-bbf-normal-builder-source/v1",
+  "source_pair": {
+    "native": {
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "7f9174f0844d6a698fc6c58b8bd3f87925faab09",
+      "tree": "a9b70382c110856c0ccf11795b333fa95caf377a"
+    },
+    "parent": {
+      "sha": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "tree": "de4ab6a5031ed2db29cc435f156e392ee252e0f1"
+    }
+  },
+  "source_receipt_deploy_path": "tools/research/pr158_timeseries_native_r4_service_build_r1/source-receipt.json",
+  "static_checks": {
+    "cargo_rustc_product_driver_execution": false,
+    "current16_equal_gated_source": true,
+    "engine_ci_body_equals_bbf_except_one_branch_exclusion": true,
+    "git_ref_commit_ci_mutation": false,
+    "product_commit_diff_only16_plus_manifest": true,
+    "python_ast_parse": true,
+    "shared_a097_320c_bbf_source_bytes_equal": true,
+    "source_only": true,
+    "workflow_inverse_byte_equal": true
+  },
+  "status": "source-only; normal pair not built or executed; root owns publication",
+  "template": {
+    "actual_run": 48913788396,
+    "commit": "0a582217155eb696d943ace41c48bd261ad92996",
+    "index_blob": "828c49634e51c169e975c7b819b2b6537fc3e81b",
+    "tree": "33a7590f426322c70b3dbdd082da9573e5cd2f55"
+  }
+}

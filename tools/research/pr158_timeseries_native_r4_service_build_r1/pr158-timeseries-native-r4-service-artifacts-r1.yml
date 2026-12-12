@@ -1,0 +1,98 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-timeseries-native-r4-service-artifacts-r1"
+  },
+  "jobs": {
+    "build": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-service-ubuntu2404-timeseries-native-r4-bbf-default-cgu1-r1",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Build exact checked-in default CGU1 normal service closure",
+          "run": "python3 harness/tools/research/pr158_timeseries_native_r4_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact artifacts and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-o3-timeseries-native-r4-bbf-default-${{ matrix.role }}-${{ github.run_id }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68"
+            },
+            {
+              "role": "native",
+              "sha": "7f9174f0844d6a698fc6c58b8bd3f87925faab09"
+            }
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 native TimeSeries R4: independent normal default CGU1 artifacts r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-timeseries-native-r4-service-artifacts-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}
