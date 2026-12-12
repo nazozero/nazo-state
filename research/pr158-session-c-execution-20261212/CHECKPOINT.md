@@ -235,7 +235,7 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
   fails concurrent RESETSTAT (old calls=0,histogram=1 can persist after both
   finish). These are source/abstract-state conclusions, not service experiments.
 
-## Next / active boundaries (2026-12-12 06:58 UTC)
+## Next / active boundaries (2026-12-12 07:14 UTC)
 
 1. Severe main-to-PR ordinary TCP regression remains unresolved. No C leaf
    is adopted. P5 single-original-match receipt preserves each guard, cfg,
@@ -247,8 +247,11 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    CI48934783794 16/2 passed. One first-failure log each already read.
    P4 had no performance study. Exact history remains in frozen S1 checkpoint.
 3. New independent workdir `nazo-state-c-receipt-boundaries`, branch
-   `research/pr158-session-c-receipt-boundaries-20261212`, currently local,
-   based on P5 with unchanged eight product blobs. Preparing at most nine
+   `research/pr158-session-c-receipt-boundaries-20261212`, frozen S2
+   `9ed7e67502ad52c0dfc21b70b1911c4b710a6702`, tree
+   `6a5be1fcdcab6893613e05430831794aa6767d66`; native identity verified.
+   Default run48945864069 and ordinary48945863894 queued.
+   Based on P5 with unchanged eight product blobs. At most nine
    cases / 144 windows: TCP4/P16 Memory hash50, ping, get-miss;
    Embedded commands/request each get/hash50; TCP mixed50 Write/Sync group.
    Four AA/four AB pairs; 10000 batches/client, 3s target/15s maximum;
@@ -256,8 +259,16 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    Embedded uses original pinned driver and each arm's exact default rlibs;
    CPU/PSS cover the whole process, no fictional service/client split or
    reactor/client-capacity gate. TCP additions are separate minimal helpers.
-   Existing mixed50 alternates values; actual-group witness remains to finalize.
-   If adverse boundary evidence closes the candidate, stop further expansion.
+   Existing mixed50 alternates values. Independent preflight alone uses the
+   existing I/O probe:32 changing SETs, v>=1, 1<=w+v<32, Write s=0 or
+   Sync1<=s<32, replies and SIGKILL/reopen. Scope=preflight_only, never
+   every timed window. Witness shortfall retains diagnostic windows.
+   After first112 Memory/Embedded windows, four strictly adverse eligible
+   pairs with median T<.95/CPU>1.05/P99>1.15 stop the remaining32 and
+   record complete=false. Smaller stable negatives still oppose adoption.
+   Exact-rlib/Embedded and group/recovery independent reviews plus readers,
+   surface N/A, failed-AA/witness and synthetic144/112 scheduler controls
+   passed; actual link/oracle/performance pending. No ELF/WAL uploads.
 4. Correction: the default server dependency itself enables core fixed-clock
    and key-watch. S1 actual default closures match. Compiled capability does
    not mean runtime FixedClock use. Embedded Memory uses ByteStore::new,
@@ -265,7 +276,7 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    alone made the old driver nondefault was wrong. Old runner duration,
    sample count and CPU/AA scope still cannot replace current gates.
 5. H x86 cross-check requested in comments7645750728/7645839838, no reply
-   or frozen C window observed through06:58. C never enters655. A's new
+   or frozen C window observed through07:14. C never enters655. A's new
    counter-bank b01b52aa and typed Lua branches are separate; no stacking.
    Latest c776 contains only measured H pair; no C composition performed.
    Shared diagnostics/engine/lib must retain H optional captures/report
