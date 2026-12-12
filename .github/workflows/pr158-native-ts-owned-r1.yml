@@ -1,0 +1,194 @@
+{
+  "name": "PR158 native TimeSeries original peer contracts and Rust oracles r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-timeseries-native-owned-runner-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pr158-native-ts-owned-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "normal": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 100,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 2,
+        "matrix": {
+          "include": [
+            {
+              "arm": "parent",
+              "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33"
+            },
+            {
+              "arm": "candidate",
+              "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "name": "Read exact helper kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "research/pr158-timeseries-native-owned-runner-r1",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Read frozen source arm",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "${{ matrix.source }}",
+            "path": "source",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0",
+            "components": "rustfmt"
+          }
+        },
+        {
+          "name": "Parse helper sources",
+          "run": "python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for p in pathlib.Path(\"harness/research/pr158-timeseries-native-owned-runner-r1\").glob(\"*.py\")]'"
+        },
+        {
+          "name": "Check complete frozen product manifest",
+          "run": "python3 tools/source_manifest.py check",
+          "working-directory": "source"
+        },
+        {
+          "name": "Check formatter without altering source",
+          "run": "cargo +1.100.0 fmt --all -- --check",
+          "working-directory": "source"
+        },
+        {
+          "name": "Run exact original 204 observations and classify both arms",
+          "if": "always() && !cancelled()",
+          "run": "python3 -B harness/research/pr158-timeseries-native-owned-runner-r1/normal_step.py --arm '${{ matrix.arm }}' --repo source --target \"$RUNNER_TEMP/normal-target\" --output \"$RUNNER_TEMP/normal-evidence\""
+        },
+        {
+          "name": "Retain original replies and normal compiler closures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-native-ts-original-${{ matrix.arm }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/normal-evidence-public",
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 1
+          }
+        }
+      ]
+    },
+    "targeted": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 100,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 3,
+        "matrix": {
+          "include": [
+            {
+              "arm": "parent",
+              "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
+              "kind": "full"
+            },
+            {
+              "arm": "parent",
+              "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
+              "kind": "timeseries"
+            },
+            {
+              "arm": "parent",
+              "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
+              "kind": "minimal"
+            },
+            {
+              "arm": "candidate",
+              "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
+              "kind": "full"
+            },
+            {
+              "arm": "candidate",
+              "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
+              "kind": "timeseries"
+            },
+            {
+              "arm": "candidate",
+              "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
+              "kind": "minimal"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "name": "Read exact helper kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "research/pr158-timeseries-native-owned-runner-r1",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Read frozen source arm",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "${{ matrix.source }}",
+            "path": "source",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0",
+            "components": "rustfmt"
+          }
+        },
+        {
+          "name": "Parse helper sources",
+          "run": "python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for p in pathlib.Path(\"harness/research/pr158-timeseries-native-owned-runner-r1\").glob(\"*.py\")]'"
+        },
+        {
+          "name": "Check complete frozen product manifest",
+          "run": "python3 tools/source_manifest.py check",
+          "working-directory": "source"
+        },
+        {
+          "name": "Run existing exact common and private test names",
+          "run": "python3 -B harness/research/pr158-timeseries-native-owned-runner-r1/targeted_gates.py --arm '${{ matrix.arm }}' --kind '${{ matrix.kind }}' --repo source --target \"$RUNNER_TEMP/targeted-target\" --output \"$RUNNER_TEMP/targeted-evidence\" --execute"
+        },
+        {
+          "name": "Retain actual libtest roster and raw expected-red output",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-native-ts-targeted-${{ matrix.arm }}-${{ matrix.kind }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/targeted-evidence-public",
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 1
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "schema": "timeseries-native-current-owned-runner-source-receipt/v1",
+  "status": "source-only-frozen-no-execution",
+  "repository": "nazozero/nazo-state",
+  "suggested_directory": "research/pr158-timeseries-native-owned-runner-r1",
+  "sources": {
+    "parent": {
+      "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
+      "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c"
+    },
+    "candidate": {
+      "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
+      "tree": "14cdfd497c510f9dcc43833d593fe71983d63727"
+    }
+  },
+  "baseline": {
+    "commit": "a22953e735b788a522636535973ab6ade12b0777",
+    "actual_run": 48897847334,
+    "path": "research/pr158-timeseries-no-lua-peer-r1"
+  },
+  "files": {
+    "probe.py": {
+      "blob": "3c1cb74b4b3b2101cebe5dfc51417834ebfa5d4c",
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837",
+      "bytes": 19401
+    },
+    "wire.py": {
+      "blob": "305b972feb975837d0ee9215b2260d47c47be5e7",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
+      "bytes": 4088
+    },
+    "owned.py": {
+      "blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
+      "bytes": 3663
+    },
+    "cargo_messages.py": {
+      "blob": "b416fd6507a9a3e0e63921b43fc7d0028bf2c83a",
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d",
+      "bytes": 1101
+    },
+    "run.py": {
+      "blob": "14a4417a6cab3eafd8880f3135ce1e28c20c372f",
+      "sha256": "84fc2e747743e1ed210744853f175462fa731e32b5d7499ab1f113c05826a9ed",
+      "bytes": 18568
+    },
+    "targeted_gates.py": {
+      "blob": "9840003e326bd053af7cfcda11ca273c0f3c0e2c",
+      "sha256": "48a3db359382b2726a376e690ee972198ef03b4d16b66413af556ab854a57e9d",
+      "bytes": 12946
+    },
+    "README.md": {
+      "blob": "2eb7fc5026c5783c476c2fc8f3b978ad71880c40",
+      "sha256": "b30cce25f5f4fda97c724232d3fddb85471195b1a57c49e565f87b04a86aaa56",
+      "bytes": 7599
+    },
+    "PEER_TAIL_DESIGN.md": {
+      "blob": "74d2baf99095146850e9c51362a016e2bbfe9f92",
+      "sha256": "c6f726dee93c5a360f54a01c55adb12eb1bc6b2c587d00f4d267affd7752bfa0",
+      "bytes": 5691
+    },
+    "plan.json": {
+      "blob": "ca362d481b2300915d63f7d58d896d496cc3bf48",
+      "sha256": "b5daab6899292230cd8f5211c4fa63d4fddb81c2e48725909e0f361d907f492c",
+      "bytes": 3657
+    },
+    "author-static-proof.json": {
+      "blob": "862ab2b43284f442fd4850cd26a4af288c8e1eaa",
+      "sha256": "0019668f33aa3148ab75ecf39564586f9bcac2e1c9dd5af02cc40c788ceb06f1",
+      "bytes": 2727
+    },
+    "native-source-pins.json": {
+      "blob": "0e98df3a4bbd8c87e5d0f9c3dc8975f9234ba7a0",
+      "sha256": "0c205b44bf83becca1d73396f8dd2d6217fd1f1b6600a2730875bf1ead3abcb4",
+      "bytes": 7561
+    }
+  },
+  "run_delta": {
+    "path": "run-from-actual-r2.patch",
+    "blob": "8e6777ab3b411b454c867c44ab4a7df04ab095af",
+    "bytes": 7312,
+    "sha256": "9ff8255638ec09a654bb48fe84f371cd97c1f14b469e8300d639d8d7b30335b4",
+    "additions": 65,
+    "deletions": 9
+  },
+  "no_product_change": true,
+  "no_source_changes_to_frozen_pair": true,
+  "no_automatic_formatter": true,
+  "no_local_filesystem_or_python_import_or_product_execution": true,
+  "no_commit_ref_or_ci_by_author": true,
+  "scope": {
+    "normal_original_probes": 408,
+    "targeted_rust_candidate_tests": {
+      "full": 18,
+      "timeseries": 17,
+      "minimal": 1
+    },
+    "parent_expected_failed_common": {
+      "full": 3,
+      "timeseries": 3,
+      "minimal": 1
+    },
+    "new_python_supplement_included": false
+  },
+  "author_checks": {
+    "five_original_function_bodies_identical": true,
+    "four_existing_files_byte_identical": true,
+    "git_api_source_trees_and_parent_relationship_read": true,
+    "python_syntax_or_ast_executed": false,
+    "new_helper_actual_process_cleanup_tested": false
+  },
+  "pending_execution": "Root must perform source syntax/format checks and actual gates; a root rustfmt source change needs a newly frozen source pair/pins, not an identity alias.",
+  "preserved_unexecuted_drafts": [
+    {
+      "blob": "92bf98e90fb0025864ce3a1d1b55845b87f37401",
+      "sha256": "88faabfb7b77a6bc0acc7b8af7d5165562b89dcfd25ec3483bf16d333ca6d150",
+      "bytes": 12534,
+      "status": "source-only-unused scripted peer framework; excluded to avoid duplicate Rust coverage"
+    },
+    {
+      "blob": "291b859fdc73c39808945dd2bea06fb359098e55",
+      "sha256": "42f596f6368e2456e8db3f1ae0821d428cb0905d0213f320c19bcf40a2a0541d",
+      "bytes": 22242,
+      "status": "source-only-unused, known wrong public retention expectation; never executed"
+    }
+  ],
+  "performance_claim": false,
+  "legacy_precision_deficit_resolved": false,
+  "reactor_offload_risk_resolved": false
+}

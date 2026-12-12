@@ -1,0 +1,125 @@
+diff --git a/run.py b/run.py
+--- a/run.py
++++ b/run.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Fresh normal service closures, then two-peer diagnostics; no performance claim."""
++"""Fixed native-protocol arm; unchanged 204 peer probes and fresh normal closures."""
+ from __future__ import annotations
+ 
+ import argparse
+@@ -18,8 +18,12 @@
+ 
+ 
+ HERE = Path(__file__).resolve().parent
+-SOURCE = "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+-TREE = "882c9214b327023a414b7ddd898910a3977a2c79"
++SOURCES = {
++    "parent": {"source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
++               "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c"},
++    "candidate": {"source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
++                  "tree": "14cdfd497c510f9dcc43833d593fe71983d63727"},
++}
+ LUA_TARGETS = {"omnilua", "nazo_lua_libraries", "lua_parse", "lua_gc", "lua_types",
+                "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
+ FEATURES = {
+@@ -163,13 +167,64 @@
+                 select_failures_do_not_establish_or_disprove_lua_dependency=True)
+ 
+ 
++def classify_arm(arm, results):
++    original = classify(results)
++    rows = {}
++    for kind, directory in results.items():
++        report = json.loads((directory / "results.json").read_text())
++        checks = [json.loads(line) for line in (directory / "checks.jsonl").read_text().splitlines()]
++        require(len(checks) == report["checks"] == 102 and report["execution_complete"] is True,
++                "original 102-check roster incomplete")
++        failed = [row for row in checks if not row["passed"]]
++        require(report["failed_checks"] == [row["name"] for row in failed],
++                "original summary differs from actual failed checks")
++        require(report["product_contract_passed"] == (not failed), "baseline product result differs")
++        counts = {}
++        for row in checks:
++            counts[row["category"]] = counts.get(row["category"], 0) + 1
++        require(counts == {"fixture": 78, "remote-contract": 14, "context-contract": 1,
++                           "acl-contract": 1, "select-characterization": 2, "state-contract": 6},
++                "original category/roster changed")
++        rows[kind] = failed
++    if arm == "parent":
++        require(original["state"] == "counterexample-observed"
++                and original["exact_lua_dependency_counterexample"] is True,
++                "parent differs from the fixed Lua-dependency counterexample")
++        require(len(rows["full"]) == 2
++                and all(row["category"] == "select-characterization" for row in rows["full"]),
++                "parent full failures are not exactly both DB7 characterizations")
++        reduced = rows["timeseries"]
++        remote = [row for row in reduced if row["category"] == "remote-contract"]
++        require(len(reduced) == 17 and len(remote) == 14, "parent reduced failure roster changed")
++        require(sum("unknown command '" in row["actual"][1] and "eval_ro" in row["actual"][1].lower()
++                    for row in remote) == 2
++                and sum(row["actual"] == ["-", "Multi-keys command failed. ERR command not supported in MULTI"]
++                        for row in remote) == 12,
++                "do not conflate two unknown EVAL_RO and twelve queued-command failures")
++        require(sum(row["category"] == "acl-contract" for row in reduced) == 1
++                and sum(row["category"] == "select-characterization" for row in reduced) == 2,
++                "parent ACL/DB7 failure roster changed")
++        # Preserve original exit 1 and false product_contract_passed. This is
++        # a successfully captured counterexample, not a passing product arm.
++        original["expected_negative_observed"] = True
++    else:
++        original["expected_negative_observed"] = False
++    original["unchanged_probe_source"] = "a22953e735b788a522636535973ab6ade12b0777"
++    original["scripted_fallback_probe_added"] = False
++    original["performance_claim"] = False
++    original["legacy_large_latest_interoperability_resolved"] = False
++    return original
++
++
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--arm", choices=tuple(SOURCES), required=True)
+     parser.add_argument("--repo", type=Path, required=True)
+     parser.add_argument("--output", type=Path, required=True)
+     parser.add_argument("--target", type=Path, required=True)
+     parser.add_argument("--execute", action="store_true")
+     args = parser.parse_args()
++    SOURCE, TREE = SOURCES[args.arm]["source"], SOURCES[args.arm]["tree"]
+     def interrupted(_signal, _frame):
+         raise KeyboardInterrupt("diagnostic runner received termination")
+     signal.signal(signal.SIGTERM, interrupted)
+@@ -178,19 +233,20 @@
+     require(not args.output.exists() and not args.target.exists(), "output and target must both be new")
+     require(not args.output.is_relative_to(args.repo) and not args.target.is_relative_to(args.repo), "outputs must be outside the product source")
+     require(git(args.repo, "rev-parse", "HEAD") == SOURCE and git(args.repo, "rev-parse", "HEAD^{tree}") == TREE,
+-            "fixed e08 source identity mismatch")
++            "fixed normal source-arm identity mismatch")
+     require(not git(args.repo, "status", "--porcelain", "--untracked-files=normal"), "product source must be clean")
+-    pins = json.loads((HERE / "source-pins.json").read_text())
++    pins = json.loads((HERE / "native-source-pins.json").read_text())
++    require(pins["sources"] == SOURCES, "fixed source-arm contract mismatch")
+     for name, expected in pins["helper_files"].items():
+         require(digest(HERE / name) == expected, f"helper source identity changed: {name}")
+-    for name, expected in pins["product_files"].items():
++    for name, expected in pins["product_files"][args.arm].items():
+         require(digest(args.repo / name) == expected, f"product source identity changed: {name}")
+     args.output.mkdir(parents=True)
+     args.target.mkdir(parents=True)
+-    receipt = dict(schema="timeseries-no-lua-diagnostic-execution/v1", source=SOURCE, tree=TREE,
++    receipt = dict(schema="timeseries-native-current-original-probes/v1", arm=args.arm, source=SOURCE, tree=TREE,
+                    started_unix=time.time(), state="running", stages=[], builds={}, probes={},
+                    diagnostic_execution_complete=False, product_contract_passed=False,
+-                   source_pins_sha256=digest(HERE / "source-pins.json"),
++                   source_pins_sha256=digest(HERE / "native-source-pins.json"),
+                    archive_policy="receipt-only-until-owned-stages-quiescent")
+     checkpoint = lambda: save(args.output / "execution.json", receipt)
+     checkpoint()
+@@ -224,7 +280,7 @@
+             require(digest(binary) == identity["sha256"], "executed ELF changed during diagnostic")
+             receipt["probes"][kind] = str(probe_output)
+             checkpoint()
+-        conclusion = classify({kind: Path(path) for kind, path in receipt["probes"].items()})
++        conclusion = classify_arm(args.arm, {kind: Path(path) for kind, path in receipt["probes"].items()})
+         receipt.update(conclusion)
+         receipt["diagnostic_execution_complete"] = True
+         code = conclusion["exit_code"]

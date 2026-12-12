@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15287,
+      "sha256": "63a25a2405a8addd59cae0895cb072604d568896a3dc790a508edac5cbce8aec"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-native-ts-owned-r1.yml": {
+      "bytes": 6419,
+      "sha256": "b5e338bc6e3628bbc53b5a9586dbe22a892b28590edceb4852bed0897cc954db"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -8140,6 +8144,66 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/PEER_TAIL_DESIGN.md": {
+      "bytes": 5691,
+      "sha256": "c6f726dee93c5a360f54a01c55adb12eb1bc6b2c587d00f4d267affd7752bfa0"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/README.md": {
+      "bytes": 7599,
+      "sha256": "b30cce25f5f4fda97c724232d3fddb85471195b1a57c49e565f87b04a86aaa56"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/author-static-proof.json": {
+      "bytes": 2727,
+      "sha256": "0019668f33aa3148ab75ecf39564586f9bcac2e1c9dd5af02cc40c788ceb06f1"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/native-source-pins.json": {
+      "bytes": 7561,
+      "sha256": "0c205b44bf83becca1d73396f8dd2d6217fd1f1b6600a2730875bf1ead3abcb4"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/normal_step.py": {
+      "bytes": 2406,
+      "sha256": "7a3d6e6b11d202dfc49041748b6a986ff2a785ba7299b386d4decdef0ed5a11b"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/plan.json": {
+      "bytes": 3657,
+      "sha256": "b5daab6899292230cd8f5211c4fa63d4fddb81c2e48725909e0f361d907f492c"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/pr158-native-ts-owned-r1.yml": {
+      "bytes": 6419,
+      "sha256": "b5e338bc6e3628bbc53b5a9586dbe22a892b28590edceb4852bed0897cc954db"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/probe.py": {
+      "bytes": 19401,
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/run-from-actual-r2.patch": {
+      "bytes": 7312,
+      "sha256": "9ff8255638ec09a654bb48fe84f371cd97c1f14b469e8300d639d8d7b30335b4"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/run.py": {
+      "bytes": 18568,
+      "sha256": "84fc2e747743e1ed210744853f175462fa731e32b5d7499ab1f113c05826a9ed"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/source-receipt.json": {
+      "bytes": 4805,
+      "sha256": "130d5365099360cb9c71109d8323b726a56872220c1c315e7346053b017e4ef0"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/targeted_gates.py": {
+      "bytes": 12946,
+      "sha256": "48a3db359382b2726a376e690ee972198ef03b4d16b66413af556ab854a57e9d"
+    },
+    "research/pr158-timeseries-native-owned-runner-r1/wire.py": {
+      "bytes": 4088,
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

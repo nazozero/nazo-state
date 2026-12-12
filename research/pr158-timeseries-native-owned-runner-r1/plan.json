@@ -1,0 +1,147 @@
+{
+  "schema": "timeseries-native-current-owned-runner-plan/v1",
+  "status": "frozen-source-only-not-executed",
+  "sources": {
+    "parent": {
+      "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
+      "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c"
+    },
+    "candidate": {
+      "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
+      "tree": "14cdfd497c510f9dcc43833d593fe71983d63727"
+    }
+  },
+  "original": {
+    "commit": "a22953e735b788a522636535973ab6ade12b0777",
+    "path": "research/pr158-timeseries-no-lua-peer-r1",
+    "actual_run_id": 48897847334,
+    "observations_per_configuration": 102,
+    "configurations_per_arm": 2,
+    "observations_per_arm": 204,
+    "planned_all_arms_observations": 408,
+    "probe_unchanged": true
+  },
+  "normal_builds": {
+    "full": {
+      "arguments": [],
+      "core": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "service": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    },
+    "timeseries": {
+      "arguments": [
+        "--no-default-features",
+        "--features",
+        "timeseries"
+      ],
+      "core": [
+        "fixed-clock",
+        "key-watch",
+        "persistence",
+        "timeseries"
+      ],
+      "service": [
+        "timeseries"
+      ]
+    }
+  },
+  "normal_profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "debug_assertions": true,
+    "lto": "off",
+    "opt_level": 0,
+    "overflow_checks": true
+  },
+  "executable_entry": "run.py",
+  "targeted_test_entry": "targeted_gates.py",
+  "expected_normal_exit": {
+    "parent": 1,
+    "candidate": 0
+  },
+  "parent_negative": {
+    "full_failed": 2,
+    "reduced_failed": 17,
+    "reduced_remote_errors": {
+      "unknown_EVAL_RO": 2,
+      "command_not_supported_in_MULTI": 12
+    },
+    "product_pass": false
+  },
+  "expected_targeted": {
+    "parent": {
+      "full": {
+        "common_failed": 3,
+        "private_not_present": 15
+      },
+      "timeseries": {
+        "common_failed": 3,
+        "private_not_present": 14
+      },
+      "minimal": {
+        "common_failed": 1
+      }
+    },
+    "candidate": {
+      "full": {
+        "common_pass": 3,
+        "private_pass": 15
+      },
+      "timeseries": {
+        "common_pass": 3,
+        "private_pass": 14,
+        "active_lua_test_not_applicable": 1
+      },
+      "minimal": {
+        "common_pass": 1
+      }
+    }
+  },
+  "test_source_only": "331c7cd1a78b5ab97383be1b76777348ad87fb58",
+  "readonly_wire_properties": "Original exact RESP2 tags/scalar text and bulk hex, no expectation rewriting; public original raw Python integer records retained byte-for-byte.",
+  "no_normal_absence_from_test_graph": true,
+  "artifact_archival": "Only sibling -public directory: all raw on quiescence, top receipt only otherwise.",
+  "no_extra_python_protocol_framework": true,
+  "inherited_deadlines": {
+    "connection": 8,
+    "normal_build": 1800,
+    "service_KILL": 3,
+    "service_TERM": 3,
+    "startup": 15,
+    "two_peer_probe": 240
+  },
+  "targeted_cargo_stage_seconds": 1800,
+  "runtime_scheduling_risk": {
+    "unresolved": true,
+    "design": "PEER_TAIL_DESIGN.md",
+    "measured": false
+  },
+  "legacy_precision_deficit": {
+    "unresolved": true,
+    "new_rejection_not_added": true,
+    "script_byte_identical": true
+  },
+  "test_functions_not_new": true,
+  "no_refs_or_ci_by_author": true,
+  "performance_claim": false
+}

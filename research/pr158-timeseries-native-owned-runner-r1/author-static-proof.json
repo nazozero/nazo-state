@@ -1,0 +1,77 @@
+{
+  "schema": "ts-native-owned-runner-static-reuse-proof/v1",
+  "status": "source-only-no-python-import-no-parse-no-execution",
+  "baseline": {
+    "commit": "a22953e735b788a522636535973ab6ade12b0777",
+    "run_py_blob": "7f20ab2d10a813e705b13a756b0816ce31ea6c48"
+  },
+  "function_byte_identity": {
+    "digest": {
+      "identical": true,
+      "sha256": "2628afcf45d40a49b88927ced3d387e76bf600faadfe7c8f522bf3fa9d3a7b43"
+    },
+    "git": {
+      "identical": true,
+      "sha256": "19d3e90605825e0e1d37730e24f9a05d88e0069acd234913eb632419d453c277"
+    },
+    "environment": {
+      "identical": true,
+      "sha256": "20cb84343171880271e498ea4a0c6e110543371ca69464f4f32b9fc8105acdf6"
+    },
+    "normal_closure": {
+      "identical": true,
+      "sha256": "a3cbf0e40b7d4ce0d0c709e604d2e4fdce0ab1dd4fdea4433d4060b964c28392"
+    },
+    "classify": {
+      "identical": true,
+      "sha256": "0102ee8270cfe35146b777b0e71f79e5c6d6b5e838c04787fa6acd680f162ffc"
+    }
+  },
+  "helper_byte_identity": {
+    "probe.py": {
+      "identical_to_actual_r2": true,
+      "blob": "3c1cb74b4b3b2101cebe5dfc51417834ebfa5d4c",
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837",
+      "bytes": 19401
+    },
+    "wire.py": {
+      "identical_to_actual_r2": true,
+      "blob": "305b972feb975837d0ee9215b2260d47c47be5e7",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
+      "bytes": 4088
+    },
+    "owned.py": {
+      "identical_to_actual_r2": true,
+      "blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
+      "bytes": 3663
+    },
+    "cargo_messages.py": {
+      "identical_to_actual_r2": true,
+      "blob": "b416fd6507a9a3e0e63921b43fc7d0028bf2c83a",
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d",
+      "bytes": 1101
+    }
+  },
+  "normal_source_contracts": {
+    "parent": {
+      "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
+      "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c",
+      "git_api_tree_confirmed": true,
+      "parent": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+    },
+    "candidate": {
+      "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
+      "tree": "14cdfd497c510f9dcc43833d593fe71983d63727",
+      "git_api_tree_confirmed": true,
+      "parent": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33"
+    }
+  },
+  "known_static_draft_rejections": [
+    {
+      "blob": "291b859fdc73c39808945dd2bea06fb359098e55",
+      "status": "unused-draft-not-executed",
+      "reason": "Physical retained rows are not the public retention-filtered TS.RANGE result; this draft is excluded from executable package."
+    }
+  ]
+}
