@@ -6,13 +6,11 @@ use crate::{
     resp_codec::RespVersion,
     session::{Delivery, Session, Waiters},
 };
-#[cfg(feature = "cluster")]
-use std::sync::Weak;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
     net::{Shutdown, SocketAddr, TcpStream},
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -46,8 +44,81 @@ pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
         .iter()
         .any(|flag| flag == "stale")
 }
-type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
-type SetRole = Box<dyn Fn(bool) + Send + Sync>;
+/// Cold role/receiver control borrows an engine only on its executing thread.
+/// The erased weak pointer refers to the existing source allocation.
+trait ReplicaRuntime: Send + Sync {
+    fn set_role(&self, replica: bool);
+    fn start(
+        self: Arc<Self>,
+        shared: Arc<Waiters>,
+        port: u16,
+        epoch: u64,
+        addr: SocketAddr,
+    ) -> io::Result<()>;
+}
+
+impl<E: EngineSource + Send + Sync + 'static> ReplicaRuntime for E {
+    fn set_role(&self, replica: bool) {
+        self.with_engine(|backend| backend.set_replica_mode(replica));
+    }
+
+    fn start(
+        self: Arc<Self>,
+        shared: Arc<Waiters>,
+        port: u16,
+        epoch: u64,
+        addr: SocketAddr,
+    ) -> io::Result<()> {
+        #[cfg(test)]
+        if let Some(result) = tests::transport_start_override(epoch, addr, port) {
+            return result;
+        }
+        thread::Builder::new()
+            .name("nazo-replica".into())
+            .spawn(move || {
+                self.with_engine(|backend| {
+                    while shared.follower.state.lock().unwrap().epoch == epoch {
+                        let result = receive(backend, &shared, addr, port, epoch);
+                        let mut state = shared.follower.state.lock().unwrap();
+                        if state.epoch != epoch {
+                            break;
+                        }
+                        state.connected = false;
+                        state.socket = None;
+                        drop(state);
+                        if let Err(e) = result {
+                            eprintln!("replica upstream {addr}: {e}");
+                        }
+                        thread::sleep(Duration::from_millis(250));
+                    }
+                })
+            })?;
+        Ok(())
+    }
+}
+
+struct Binding {
+    backend: Weak<dyn ReplicaRuntime>,
+    shared: Weak<Waiters>,
+    port: u16,
+}
+
+impl Binding {
+    fn set_role(&self, replica: bool) {
+        if let Some(backend) = self.backend.upgrade() {
+            backend.set_role(replica);
+        }
+        // This temporary strong reference must end before start's independent
+        // upgrade. Installing a binding must never keep either owner alive.
+    }
+
+    fn start(&self, epoch: u64, addr: SocketAddr) -> io::Result<()> {
+        let backend = self.backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+        let shared = self.shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+        backend.start(shared, self.port, epoch, addr)
+    }
+}
+
 pub(crate) struct Follower {
     active: AtomicBool,
     serve_stale: AtomicBool,
@@ -57,8 +128,7 @@ pub(crate) struct Follower {
     // across storage work. Incoming writers acquire primary history first.
     apply: Mutex<()>,
     state: Mutex<State>,
-    start: OnceLock<Start>,
-    set_role: OnceLock<SetRole>,
+    binding: OnceLock<Binding>,
     #[cfg(feature = "cluster")]
     service: OnceLock<Weak<Waiters>>,
 }
@@ -71,8 +141,7 @@ impl Default for Follower {
             requested_ack: AtomicBool::new(false),
             apply: Mutex::new(()),
             state: Mutex::default(),
-            start: OnceLock::new(),
-            set_role: OnceLock::new(),
+            binding: OnceLock::new(),
             #[cfg(feature = "cluster")]
             service: OnceLock::new(),
         }
@@ -186,7 +255,7 @@ impl Follower {
     }
     #[cfg(feature = "cluster")]
     pub(crate) fn check_target(&self, target: Option<SocketAddr>) -> io::Result<()> {
-        if target.is_some() && self.start.get().is_none() {
+        if target.is_some() && self.binding.get().is_none() {
             Err(io::Error::other("replication transport unavailable"))
         } else {
             Ok(())
@@ -263,7 +332,7 @@ impl Follower {
         if state.upstream == target {
             return Ok(());
         }
-        if target.is_some() && self.start.get().is_none() {
+        if target.is_some() && self.binding.get().is_none() {
             return Err(io::Error::other("replication transport unavailable"));
         }
         if let Some(client) = state.client.take() {
@@ -278,8 +347,8 @@ impl Follower {
         drop(state);
         // Expiry role changes can wait for storage. Keep role metadata readable
         // by an EXEC that already owns storage, even when history is inactive.
-        if let Some(set_role) = self.set_role.get() {
-            set_role(target.is_some());
+        if let Some(binding) = self.binding.get() {
+            binding.set_role(target.is_some());
         }
         let mut state = self.state.lock().unwrap();
         state.epoch = epoch;
@@ -295,15 +364,15 @@ impl Follower {
         self.active.store(target.is_some(), Ordering::Release);
         drop(state);
         if let Some(addr) = target {
-            let start = self
-                .start
+            let binding = self
+                .binding
                 .get()
                 .ok_or_else(|| io::Error::other("replication transport unavailable"))?;
-            if let Err(e) = start(epoch, addr) {
+            if let Err(e) = binding.start(epoch, addr) {
                 self.state.lock().unwrap().upstream = None;
                 self.active.store(false, Ordering::Release);
-                if let Some(set_role) = self.set_role.get() {
-                    set_role(false);
+                if let Some(binding) = self.binding.get() {
+                    binding.set_role(false);
                 }
                 return Err(e);
             }
@@ -387,51 +456,22 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
     port: u16,
 ) -> io::Result<()> {
     if <E::View<'static> as Engine>::ATOMIC_COMMANDS {
-        let backend = Arc::downgrade(db);
-        waiters
-            .follower
-            .set_role
-            .set(Box::new(move |replica| {
-                if let Some(backend) = backend.upgrade() {
-                    backend.with_engine(|backend| backend.set_replica_mode(replica));
-                }
-            }))
-            .map_err(|_| io::Error::other("replication role already configured"))?;
-        let backend = Arc::downgrade(db);
-        let shared = Arc::downgrade(waiters);
-        waiters
-            .follower
-            .start
-            .set(Box::new(move |epoch, addr| {
-                let backend = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
-                let shared = shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
-                #[cfg(test)]
-                if let Some(result) = tests::transport_start_override(epoch, addr, port) {
-                    return result;
-                }
-                thread::Builder::new()
-                    .name("nazo-replica".into())
-                    .spawn(move || {
-                        backend.with_engine(|backend| {
-                            while shared.follower.state.lock().unwrap().epoch == epoch {
-                                let result = receive(backend, &shared, addr, port, epoch);
-                                let mut state = shared.follower.state.lock().unwrap();
-                                if state.epoch != epoch {
-                                    break;
-                                }
-                                state.connected = false;
-                                state.socket = None;
-                                drop(state);
-                                if let Err(e) = result {
-                                    eprintln!("replica upstream {addr}: {e}");
-                                }
-                                thread::sleep(Duration::from_millis(250));
-                            }
-                        })
-                    })?;
-                Ok(())
-            }))
-            .map_err(|_| io::Error::other("replication already configured"))?;
+        let mut installed = false;
+        waiters.follower.binding.get_or_init(|| {
+            // Only the winner creates weak references. Coercing a local Weak
+            // avoids constructing a second Arc or a separately boxed adapter.
+            let backend = Arc::downgrade(db);
+            let backend: Weak<dyn ReplicaRuntime> = backend;
+            installed = true;
+            Binding {
+                backend,
+                shared: Arc::downgrade(waiters),
+                port,
+            }
+        });
+        if !installed {
+            return Err(io::Error::other("replication role already configured"));
+        }
     }
     Ok(())
 }
