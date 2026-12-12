@@ -1317,3 +1317,6 @@ impl Record {
 
 #[cfg(test)]
 mod completion_tests;
+
+#[cfg(test)]
+mod read_tests;
