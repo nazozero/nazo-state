@@ -1,0 +1,132 @@
+{
+  "bounded_rustc_mode": "100755",
+  "compile_or_performance_executed": false,
+  "identity_mapping": {
+    "-usage-bank-owner-default": "-usage-owner-components-default",
+    "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+    "38702aa0be65922c199dbd90cde61d9212fe6d4c": "ef87e5851e5eafa6298b046b1c3c086e6e795433",
+    "5c5fc64819cfcbcec74200dd003ffad7c47ffb64": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+    "PR158 usage bank owner: ordinary full service artifact pair r2": "PR158 usage owner components: ordinary full service artifact pair r1",
+    "c7cc620ab40e973023e3eaa8f85b0d22f17adb37": "b4c02ce6fcd6cc4d6aa55d6ee3dd09cdcda6d4bc",
+    "pr158-usage-bank-owner-artifacts-r2.yml": "pr158-usage-owner-components-artifacts-r1.yml",
+    "research/pr158-usage-bank-owner-artifacts-r2": "research/pr158-usage-owner-components-artifacts-r1",
+    "tools/research/pr158_usage_bank_owner_normal_r2": "tools/research/pr158_usage_owner_components_normal_r1",
+    "usage-bank-owner-r2": "usage-owner-components-r1",
+    "usage-r1-common": "usage-r2-common"
+  },
+  "inverse_byte_proofs": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15287,
+        "git_blob": "007713f96a0ed7a15ff1418c067f5834bf2d86e9",
+        "sha256": "c6149689ae9f31325b0555112a2a70fe524e834d66046bfbcc853c05b848d688"
+      },
+      "before": {
+        "bytes": 15281,
+        "git_blob": "a8d578e5303eb3ae820f825cd8d04750a91d5008",
+        "sha256": "14cdd78d9ace494799426a78667ece928809bf37ae95d2147ee4114b24de24a0"
+      },
+      "inverse_exact": true
+    },
+    ".github/workflows/pr158-usage-owner-components-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3056,
+        "git_blob": "c1b87015f1150634a63aa3ee82b9aeebb63da3bf",
+        "sha256": "a87ab376717c30ea7cf5262f79bdeb61cd0155fce78137310f572911a305d41a"
+      },
+      "before": {
+        "bytes": 3008,
+        "git_blob": "d31efd900cae8e169f62ce121806d027b4698666",
+        "sha256": "77de06e414709c8e7d31a2321b54ef8ad1b48272d9f6145cd4d689d32da406a2"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_owner_components_normal_r1/build.py": {
+      "after": {
+        "bytes": 26298,
+        "git_blob": "201dd27f5099d0c0f75e8c42eb810878e0f7506a",
+        "sha256": "3bfd831a9eb667bb0753d57ea474a6fd222cefddd23c19226c6f00fa8943a26a"
+      },
+      "before": {
+        "bytes": 26256,
+        "git_blob": "79287b908a0691bfe20d1b65babf2d740df9e7d5",
+        "sha256": "bccd94bf5cd902b6e6f5c7bb4b7a4fc604f8b3cdd3d8bc3275328f3d0d151a35"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_owner_components_normal_r1/ci-build.py": {
+      "after": {
+        "bytes": 14098,
+        "git_blob": "5c1fa754ea443349ed6cd12ea6f8fbb5e566d091",
+        "sha256": "35b0b96d493cd978f7ebfd37f7a2881527cadc25160b9f572513e6080daa65e8"
+      },
+      "before": {
+        "bytes": 14062,
+        "git_blob": "36fa1eaf846b8e18ffd10b248ecaad44675684ac",
+        "sha256": "2c753752dbe54951bbfcd9673eca9a8d2398a3fc3785e83c570d61d5885286f8"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_owner_components_normal_r1/common.py": {
+      "after": {
+        "bytes": 10726,
+        "git_blob": "99fb50940c59f45ad6a8fdffa145cf3ca51ce854",
+        "sha256": "b01cfe598f9928fa5ae1c310bbdd974ab44d944ae1d5802b94994778cddf9d79"
+      },
+      "before": {
+        "bytes": 10690,
+        "git_blob": "011b7f736622afed216a66aa15f6d920208cd076",
+        "sha256": "ad6a28721191bb19e55a77d31eff6464374c1ffbe446384e337532fca0372cf1"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_owner_components_normal_r1/engine-ci.yml": {
+      "after": {
+        "bytes": 15287,
+        "git_blob": "007713f96a0ed7a15ff1418c067f5834bf2d86e9",
+        "sha256": "c6149689ae9f31325b0555112a2a70fe524e834d66046bfbcc853c05b848d688"
+      },
+      "before": {
+        "bytes": 15281,
+        "git_blob": "a8d578e5303eb3ae820f825cd8d04750a91d5008",
+        "sha256": "14cdd78d9ace494799426a78667ece928809bf37ae95d2147ee4114b24de24a0"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_owner_components_normal_r1/pr158-usage-owner-components-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3056,
+        "git_blob": "c1b87015f1150634a63aa3ee82b9aeebb63da3bf",
+        "sha256": "a87ab376717c30ea7cf5262f79bdeb61cd0155fce78137310f572911a305d41a"
+      },
+      "before": {
+        "bytes": 3008,
+        "git_blob": "d31efd900cae8e169f62ce121806d027b4698666",
+        "sha256": "77de06e414709c8e7d31a2321b54ef8ad1b48272d9f6145cd4d689d32da406a2"
+      },
+      "inverse_exact": true
+    }
+  },
+  "normal_contract": "Same Rust1.100 O3/debug1/ThinLTO/CGU1/jobs1/full service closure/five drivers/six ELF per arm",
+  "schema": "pr158-owner-components-normal-identity-proof/v1",
+  "template_helper": "944b0d1b5e20881435fdbe3d5cebd98e11a551cb",
+  "template_tree": "8cb6a708ea3628542e707d90bcccbd3b889ef6a0",
+  "unchanged_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_usage_owner_components_normal_r1/compute.lua",
+    "tools/research/pr158_usage_owner_components_normal_r1/driver.rs",
+    "tools/research/pr158_usage_owner_components_normal_r1/frozen-originals.json",
+    "tools/research/pr158_usage_owner_components_normal_r1/library.lua",
+    "tools/research/pr158_usage_owner_components_normal_r1/panel.json",
+    "tools/research/pr158_usage_owner_components_normal_r1/read.lua",
+    "tools/research/pr158_usage_owner_components_normal_r1/run.py",
+    "tools/research/pr158_usage_owner_components_normal_r1/set_value.lua",
+    "tools/research/pr158_usage_owner_components_normal_r1/smoke.json",
+    "tools/research/pr158_usage_owner_components_normal_r1/summary.py",
+    "tools/research/pr158_usage_owner_components_normal_r1/write_read.lua"
+  ]
+}
