@@ -1,0 +1,420 @@
+{
+  "branch": "research/pr158-native-put-isolation-r1-service-artifacts-r1",
+  "files": [
+    {
+      "bytes": 3514,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/PLAN.md",
+      "git_blob": "43534b77de995be350d35dc181dac48e5c959ff4",
+      "path": "PLAN.md",
+      "sha256": "bf637dd073cb78fa80b5562b3e4e25adbb4c3584f572e29f488252d87df03b10",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 4454,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/author-static-proof.json",
+      "git_blob": "a0f752a6d7b07b909b21b6a33e3692906238a7db",
+      "path": "author-static-proof.json",
+      "sha256": "770c7e34b406fc4407b1f8312ffebdd43fcb3b36437a40b5ce6ee5bf30a3a4dc",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 26224,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/build.py",
+      "git_blob": "79a85c2d2dfa3ce46ae1a413d2d2bae9e570ed74",
+      "path": "build.py",
+      "sha256": "566fc646a120c1327f2f79a54749df08e97b758649a884081e8fd6d48dd75348",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 14099,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/ci-build.py",
+      "git_blob": "555a8e90d9a9f8edf08d7d48078912b74a23c7b2",
+      "path": "ci-build.py",
+      "sha256": "7e492c3d5df51fb0aded3bcfe05ee06f87781bb35618eda664ca6a980f7db01f",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 10666,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/common.py",
+      "git_blob": "3a1bdcd6ccf089f87de4a1a1df43bbb2a6794268",
+      "path": "common.py",
+      "sha256": "74a1de6f743a3e55685b2e799406657cacaf217816d7eb5fc54e3e337dd30d59",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 69,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "path": "compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 22218,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/driver.rs",
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "path": "driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 15296,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/engine-ci.yml",
+      "git_blob": "fedfa52b87a6fcd988e75c6a47bc57f1a4c9ffd6",
+      "path": "engine-ci.yml",
+      "sha256": "177b34f6bf084fe0c8c5d5a62e8207c96ac5445af3e6570df0794bbc440b789d",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 422,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/frozen-originals.json",
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "path": "frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 6466,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/integration-source-pins.json",
+      "git_blob": "57b207d86cd30df6e06415d9f018a4884aef9c0b",
+      "path": "integration-source-pins.json",
+      "sha256": "4602513d7be0287c564640d5c8ada8536a40fbacede22145d4296cbc337237ca",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 713,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "path": "library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 10458,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/panel.json",
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "path": "panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 3042,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/pr158-native-put-isolation-r1-service-artifacts-r1.yml",
+      "git_blob": "45a586932a04cb8e9086966c2de6e2be33b5dca5",
+      "path": "pr158-native-put-isolation-r1-service-artifacts-r1.yml",
+      "sha256": "abb546c7a20646ba80836908fadede1480e2712cc07f8c0ac97c3d27f2a94dc1",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 40,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "path": "read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 25071,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/run.py",
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "path": "run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 51,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "path": "set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 37186,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/smoke.json",
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "path": "smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 2162,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/source-pins.json",
+      "git_blob": "2887e5dd8e1c2d586e2fa7b876f0cf98f856fa89",
+      "path": "source-pins.json",
+      "sha256": "567f5ed7bea824860904f4dc1dcbaa1c10910f2d35c636df1e8f0147699022da",
+      "unchanged_from_reviewed_6720": false
+    },
+    {
+      "bytes": 5784,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/summary.py",
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "path": "summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 305,
+      "deploy_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 9426,
+      "deploy_path": "tools/redis_compat/pr158_performance/build.py",
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 19037,
+      "deploy_path": "tools/redis_compat/pr158_performance/driver.rs",
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 19703,
+      "deploy_path": "tools/redis_compat/pr158_performance/run.py",
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 3669,
+      "deploy_path": "tools/redis_compat/pr158_performance/summary.py",
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "unchanged_from_reviewed_6720": true
+    },
+    {
+      "bytes": 165,
+      "deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "path": "write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "unchanged_from_reviewed_6720": true
+    }
+  ],
+  "helper_prefix": "tools/research/pr158_native_put_isolation_r1_service_build_r1",
+  "independent_peer": "Pending root review. This source preparation is not actual normal artifact or performance evidence.",
+  "normal_contract": {
+    "cargo": "one normal release service lib+bin closure per source; default features; no profile overrides",
+    "fresh_local_producers": true,
+    "full_core_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "full_service_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "normal_elf_count": 6,
+    "original_driver_links": 5,
+    "original_ordinary_driver_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "product_or_driver_execution": false,
+    "raw_first_party_commands": 3,
+    "rlib_scope": "producer identities/body hashes captured by build; absent archived transitive rlib bodies are not independently rehashed",
+    "rustc": "1.100.0 0ef1bc386; opt-level=3, codegen-units=1, debuginfo=1; bin ThinLTO, lib thin or linker-plugin-lto",
+    "source_directory": "source in each independent job; raw absolute spelling must match"
+  },
+  "publication_extras": [
+    {
+      "bytes": 3042,
+      "deploy_path": ".github/workflows/pr158-native-put-isolation-r1-service-artifacts-r1.yml",
+      "git_blob": "45a586932a04cb8e9086966c2de6e2be33b5dca5",
+      "path": "pr158-native-put-isolation-r1-service-artifacts-r1.yml",
+      "sha256": "abb546c7a20646ba80836908fadede1480e2712cc07f8c0ac97c3d27f2a94dc1"
+    },
+    {
+      "bytes": 15296,
+      "deploy_path": ".github/workflows/ci.yml",
+      "git_blob": "fedfa52b87a6fcd988e75c6a47bc57f1a4c9ffd6",
+      "path": "engine-ci.yml",
+      "sha256": "177b34f6bf084fe0c8c5d5a62e8207c96ac5445af3e6570df0794bbc440b789d"
+    }
+  ],
+  "repository": "nazozero/nazo-state",
+  "schema": "pr158-native-put-isolation-r1-f1-normal-builder-source/v1",
+  "source_pair": {
+    "native": {
+      "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+      "sha": "71281d711db44acd47f4b7ddd51beb2155377010",
+      "tree": "04387878f928165ef46724896391695aac11207f"
+    },
+    "parent": {
+      "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+      "sha": "cc32d574ba46c9a5d2eceab329068f98e9b22481",
+      "tree": "c9dc84594f35f90eb2b6c1a8ff01beec65a8163f"
+    }
+  },
+  "source_receipt_deploy_path": "tools/research/pr158_native_put_isolation_r1_service_build_r1/source-receipt.json",
+  "static_checks": {
+    "all_other_executable_driver_bytes_unchanged": true,
+    "candidate_only_five_production_sources_plus_manifest_vs_common": true,
+    "driver_links_per_arm": 5,
+    "engine_ci_equals_f1_except_helper_branch": true,
+    "git_ref_commit_ci_mutation": false,
+    "identity_only_files": {
+      "build.py": {
+        "after": {
+          "bytes": 26224,
+          "git_blob": "79a85c2d2dfa3ce46ae1a413d2d2bae9e570ed74",
+          "sha256": "566fc646a120c1327f2f79a54749df08e97b758649a884081e8fd6d48dd75348"
+        },
+        "before": {
+          "bytes": 26228,
+          "git_blob": "1e5e66e5c91221793bae4030e48543f8ca422c98",
+          "sha256": "e093a5c8a681671ece84279030a7d28dabf418615fa3bb62af0d9d6ab783d71d"
+        },
+        "inverse_byte_equal": true
+      },
+      "ci-build.py": {
+        "after": {
+          "bytes": 14099,
+          "git_blob": "555a8e90d9a9f8edf08d7d48078912b74a23c7b2",
+          "sha256": "7e492c3d5df51fb0aded3bcfe05ee06f87781bb35618eda664ca6a980f7db01f"
+        },
+        "before": {
+          "bytes": 14100,
+          "git_blob": "dadedafb5744e5efe0d5817fc4dea387d9e39967",
+          "sha256": "a8f26db05ec39d728b35b75a9b9fb604ec01a8a6d89cea3d4543f425d253cbb8"
+        },
+        "inverse_byte_equal": true
+      },
+      "common.py": {
+        "after": {
+          "bytes": 10666,
+          "git_blob": "3a1bdcd6ccf089f87de4a1a1df43bbb2a6794268",
+          "sha256": "74a1de6f743a3e55685b2e799406657cacaf217816d7eb5fc54e3e337dd30d59"
+        },
+        "before": {
+          "bytes": 10670,
+          "git_blob": "1cc308745126f2a451e25628509bbae01bc99c18",
+          "sha256": "a2102d5db9f92bc165fb96fa8965aca4db2e2badf139d50ecd68f5ac901db887"
+        },
+        "inverse_byte_equal": true
+      },
+      "engine-ci.yml": {
+        "after": {
+          "bytes": 15296,
+          "git_blob": "fedfa52b87a6fcd988e75c6a47bc57f1a4c9ffd6",
+          "sha256": "177b34f6bf084fe0c8c5d5a62e8207c96ac5445af3e6570df0794bbc440b789d"
+        },
+        "before": {
+          "bytes": 15296,
+          "git_blob": "e4b6f7e96613a23378fb8b393d35cf5ed1130e6b",
+          "sha256": "a3f46ef36ebda5df0551fe73d8d4d0e8a04171aff643a27052571548e1f35667"
+        },
+        "inverse_byte_equal": true
+      },
+      "pr158-native-put-isolation-r1-service-artifacts-r1.yml": {
+        "after": {
+          "bytes": 3042,
+          "git_blob": "45a586932a04cb8e9086966c2de6e2be33b5dca5",
+          "sha256": "abb546c7a20646ba80836908fadede1480e2712cc07f8c0ac97c3d27f2a94dc1"
+        },
+        "before": {
+          "bytes": 3036,
+          "git_blob": "5d2d74011fa9c8ab7c892a1e31fac8fab2544a7b",
+          "sha256": "b4e9e6721b7cded275dd8cb87118975355496c94dd4a0279823fe41128b836c1"
+        },
+        "inverse_byte_equal": true
+      }
+    },
+    "normal_build_or_product_driver_execution": false,
+    "normal_elves_expected_per_arm": 6,
+    "normal_profile_feature_closure_dependency_linking_quiescence_unchanged": true,
+    "python_ast_parse": true,
+    "replacements": [
+      [
+        "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+        "cc32d574ba46c9a5d2eceab329068f98e9b22481"
+      ],
+      [
+        "de4ab6a5031ed2db29cc435f156e392ee252e0f1",
+        "c9dc84594f35f90eb2b6c1a8ff01beec65a8163f"
+      ],
+      [
+        "9b7c1bfcb9fa00071b7a68606964b56eab6df2e3",
+        "71281d711db44acd47f4b7ddd51beb2155377010"
+      ],
+      [
+        "28f2edaaf4d2d48ce42fa0490bc729ef0cbc37e2",
+        "04387878f928165ef46724896391695aac11207f"
+      ],
+      [
+        "lua-completion-event-r1",
+        "native-put-isolation-r1"
+      ],
+      [
+        "lua_completion_event_r1",
+        "native_put_isolation_r1"
+      ],
+      [
+        "Lua completion event R1",
+        "Native singleton replacement R1"
+      ],
+      [
+        "bbf-default",
+        "f1-default"
+      ],
+      [
+        "bbf-common",
+        "f1-common"
+      ]
+    ],
+    "roles_parent_native_preserved": true,
+    "schema": "pr158-native-put-normal-author-static-proof/v1",
+    "semantic_pass_claim": false,
+    "shared_common_oracle_sources_identical": true,
+    "source_only": true,
+    "source_pair": {
+      "native": {
+        "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+        "sha": "71281d711db44acd47f4b7ddd51beb2155377010",
+        "tree": "04387878f928165ef46724896391695aac11207f"
+      },
+      "parent": {
+        "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+        "sha": "cc32d574ba46c9a5d2eceab329068f98e9b22481",
+        "tree": "c9dc84594f35f90eb2b6c1a8ff01beec65a8163f"
+      }
+    },
+    "template_all_25_files_equal_published_git_objects": true,
+    "template_commit": "672028f26a0a9d621c8bfd24fc52f79322cbcca9",
+    "template_tree": "afbad176d1c092f3fa7318c6f52e1633e9749792"
+  },
+  "status": "source-only; no normal build/test/product/benchmark executed; root owns publication",
+  "template": {
+    "commit": "672028f26a0a9d621c8bfd24fc52f79322cbcca9",
+    "root_review": {
+      "bytes": 721,
+      "git_blob": "b3220fc66a1bac495e7316f55c19233f599a4fc0",
+      "sha256": "1a6c593426469a71697c177a8dfdae138436c74f01f215941f6a260b35166b7c"
+    },
+    "tree": "afbad176d1c092f3fa7318c6f52e1633e9749792",
+    "upstream_reviewed_ts_commit": "8cc53bba9d8404ae6cabd90aa3b5642a93293b08"
+  }
+}

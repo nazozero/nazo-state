@@ -1,0 +1,151 @@
+{
+  "base": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "base_tree": "b026b898a9700db7d98581e16accf351604a2741",
+  "common_candidate_changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/byte_memory/mod.rs",
+    "src/byte_memory/signals.rs",
+    "src/byte_memory/table.rs",
+    "src/byte_memory/watch.rs",
+    "src/native/mod.rs"
+  ],
+  "common_oracle_patch": {
+    "bytes": 36918,
+    "git_blob": "d135d63d2e36d61b47b23a2b5d65045ac29bcb5c",
+    "sha256": "42558a6bee7798547d3eb892d0da5c7c4f2a41da692cd715a6646c3e51ecea08"
+  },
+  "correctness_scope": "Independent paired semantic CI has been published by root; this normal-builder preparation does not claim a pass. No local Rust compilation, libtest, product or driver was executed.",
+  "native": {
+    "files": {
+      "docs/convergence/source-manifest.json": {
+        "bytes": 475232,
+        "git_blob": "faa1b9c793d57060eabce6932fa1dff46f2dfea4",
+        "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 55537,
+        "git_blob": "d7aab157104cb8040ee5ffccb47ddaf77003799a",
+        "sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2427,
+        "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+        "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 23668,
+        "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+        "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59021,
+        "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+        "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4936,
+        "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+        "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 12227,
+        "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+        "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54502,
+        "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+        "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    },
+    "manifest_files": 2726,
+    "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+    "sha": "71281d711db44acd47f4b7ddd51beb2155377010",
+    "tree": "04387878f928165ef46724896391695aac11207f"
+  },
+  "normal_build_or_performance_claim": false,
+  "normal_parent_scope": "The common formatted oracle leaf on f1 is the exact normal parent. Both arms carry identical cfg(test) source-lock hooks and oracle files; normal Cargo lib/bin producers are required to have profile.test=false.",
+  "not_current_pr_head": "The externally advanced c776ac89d4a645539c3fa47358a83733aeb9d73c service changes are not in this frozen f1 experiment. Later integration requires latest-head revalidation.",
+  "not_stacked": [
+    "plain publication ledger candidate",
+    "entry projection candidate",
+    "Lua completion-event candidate"
+  ],
+  "only_production_diff": [
+    "src/byte_memory/mod.rs",
+    "src/byte_memory/table.rs",
+    "src/byte_memory/signals.rs",
+    "src/byte_memory/watch.rs",
+    "src/native/mod.rs"
+  ],
+  "parent": {
+    "files": {
+      "docs/convergence/source-manifest.json": {
+        "bytes": 475232,
+        "git_blob": "9d4899b0e12465b3a142fbd3dae88977b340e9c0",
+        "sha256": "f8b0e758b5d7060335d756305ca303945142b276fb305bc8e6831134ea73e613"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 53170,
+        "git_blob": "0b03b19cd00d5320d80ff21feb3f00b3fcd38d6d",
+        "sha256": "b4024983c6736570153718c72eb1b77dbdce4658aaf1c74041e14439bce3d478"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2320,
+        "git_blob": "c928b89aa51b88f2cb8d9d3ac68184388e4bbfef",
+        "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 23668,
+        "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+        "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 58829,
+        "git_blob": "c0479924ba19700a4aefc4747d683856b57c152b",
+        "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4936,
+        "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+        "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 11824,
+        "git_blob": "820aeb60ca3199f8c6fc7bf9cee8b1fa822dafd0",
+        "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54545,
+        "git_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58",
+        "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    },
+    "manifest_files": 2726,
+    "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+    "sha": "cc32d574ba46c9a5d2eceab329068f98e9b22481",
+    "tree": "c9dc84594f35f90eb2b6c1a8ff01beec65a8163f"
+  },
+  "production_patch": {
+    "bytes": 5400,
+    "git_blob": "c71561989b3a0dc31a97990935c1617103dc44fc",
+    "sha256": "830ea329843457fe4bf38a7fcd748a074a658ad3bf0ed458030f76f2000a7187"
+  },
+  "schema": "pr158-native-put-normal-source-pair/v1",
+  "semantic_helper_reference": {
+    "head": "1acedc23f9fe02ea525017bf43321cf3939c7dce",
+    "pass_claim": false,
+    "run_id": 48938800091,
+    "tree": "3b30acfacc265e9936f35438ee12e8c8011a0214"
+  }
+}
