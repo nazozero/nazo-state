@@ -2,6 +2,7 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore: [research/pr158-a-native-exit-probe-ci-20261212]
   pull_request:
   workflow_dispatch:
 

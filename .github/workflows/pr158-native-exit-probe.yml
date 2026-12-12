@@ -1,0 +1,49 @@
+name: A native thread exit probe classifications
+
+on:
+  push:
+    branches: [research/pr158-a-native-exit-probe-ci-20261212]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-exit-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  standalone:
+    name: ${{ matrix.backend }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            backend: gnu
+            target: native
+          - os: ubuntu-24.04
+            backend: proc
+            target: x86_64-unknown-linux-musl
+          - os: macos-15
+            backend: macos
+            target: native
+          - os: windows-2022
+            backend: windows
+            target: native
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Install the real musl target and linker
+        if: matrix.backend == 'proc'
+        run: |
+          rustup target add --toolchain 1.100.0 x86_64-unknown-linux-musl
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends musl-tools
+      - name: Run the frozen standalone probe tests
+        run: python tools/research/pr158_native_exit_probe.py ${{ matrix.backend }} ${{ matrix.target }}
