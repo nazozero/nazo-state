@@ -541,6 +541,10 @@ fn receive(
             .ok_or_else(|| io::Error::other("unsupported full sync framing or RDB size"))?;
         let mut snapshot = vec![0; n];
         r.read_exact(&mut snapshot)?;
+        // Bootstrap has no registered client activity yet. Enter the same cold
+        // service gate before history/apply so a closing owner can reject this
+        // late snapshot, while failed shutdowns can reopen admission normally.
+        let _transition = shared.clients.background_transition()?;
         let mut history = shared.primary.lock_if_active();
         let _apply = shared.follower.apply.lock().unwrap();
         if shared.follower.state.lock().unwrap().epoch != epoch {
