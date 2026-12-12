@@ -32,7 +32,7 @@ pub(crate) struct Registry {
 pub(crate) struct Record {
     pub id: i64,
     created: Instant,
-    origin: OnceLock<Instant>,
+    origin: OnceLock<Registration>,
     seen: AtomicU64,
     pub closed: AtomicBool,
     pub tracking: AtomicBool,
@@ -52,6 +52,10 @@ pub(crate) struct Record {
     socket: Mutex<Option<TcpStream>>,
     notification: Mutex<Option<(Weak<Wake>, usize)>>,
     fields: Mutex<Fields>,
+}
+struct Registration {
+    origin: Instant,
+    diagnostics: Arc<crate::diagnostics::Stats>,
 }
 struct Fields {
     name: Vec<u8>,
@@ -83,6 +87,11 @@ pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
     }
 }
 impl Record {
+    pub(crate) fn diagnostics(&self) -> Option<&Arc<crate::diagnostics::Stats>> {
+        self.origin
+            .get()
+            .map(|registration| &registration.diagnostics)
+    }
     pub(crate) fn slow_identity(&self) -> (Vec<u8>, Vec<u8>) {
         let fields = self.fields.lock().unwrap();
         (
@@ -241,7 +250,7 @@ impl Record {
     pub(crate) fn observe_at(&self, at: Instant) {
         if let Some(origin) = self.origin.get() {
             self.seen.store(
-                at.saturating_duration_since(*origin)
+                at.saturating_duration_since(origin.origin)
                     .as_millis()
                     .min(u128::from(u64::MAX)) as u64,
                 Ordering::Relaxed,
@@ -324,10 +333,9 @@ impl Record {
     pub(crate) fn description(&self) -> String {
         let tracking = self.tracking_description();
         let fields = self.fields.lock().unwrap();
-        let now = self
-            .origin
-            .get()
-            .map_or(0, |origin| origin.elapsed().as_millis() as u64);
+        let now = self.origin.get().map_or(0, |registration| {
+            registration.origin.elapsed().as_millis() as u64
+        });
         let idle = now.saturating_sub(self.seen.load(Ordering::Relaxed)) / 1000;
         let subscribed =
             fields.subscriptions + fields.pattern_subscriptions + fields.shard_subscriptions > 0;
@@ -400,7 +408,10 @@ impl Record {
 impl Registry {
     pub(crate) fn register(&self, record: &Arc<Record>) {
         let origin = *self.origin.get_or_init(Instant::now);
-        let _ = record.origin.set(origin);
+        record.origin.get_or_init(|| Registration {
+            origin,
+            diagnostics: self.diagnostics.clone(),
+        });
         self.clients
             .lock()
             .unwrap()

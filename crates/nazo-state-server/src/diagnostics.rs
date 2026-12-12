@@ -29,10 +29,21 @@ thread_local! {
 }
 struct Context {
     record: Arc<Record>,
-    stats: Arc<Stats>,
+    // A registered client owns its statistics already. Keep an independent
+    // owner only for an unregistered client or a different supplied instance.
+    stats: Option<Arc<Stats>>,
     #[cfg(feature = "cluster")]
     cluster: Option<Arc<crate::cluster::Cluster>>,
     cpu: Cell<Option<cpu::Sample>>,
+}
+impl Context {
+    fn stats(&self) -> &Stats {
+        self.stats.as_deref().unwrap_or_else(|| {
+            self.record
+                .diagnostics()
+                .expect("context borrowed its immutable client registration")
+        })
+    }
 }
 #[derive(Clone, Copy)]
 struct Active {
@@ -62,7 +73,10 @@ pub(crate) fn enter(
 ) -> Scope {
     let next = Context {
         record: record.clone(),
-        stats: registry.diagnostics.clone(),
+        stats: (!record
+            .diagnostics()
+            .is_some_and(|stats| Arc::ptr_eq(stats, &registry.diagnostics)))
+        .then(|| registry.diagnostics.clone()),
         #[cfg(feature = "cluster")]
         cluster: cluster.clone(),
         cpu: Cell::new(
@@ -142,7 +156,7 @@ impl Probe {
                     if let Some(context) = context.borrow().as_ref() {
                         if !crate::client::monitor::owned(args) {
                             let active = ACTIVE.get();
-                            context.stats.monitors.feed(
+                            context.stats().monitors.feed(
                                 &context.record,
                                 args,
                                 active.and_then(|active| active.database),
@@ -150,7 +164,7 @@ impl Probe {
                                 false,
                             );
                         }
-                        context.stats.record(
+                        context.stats().record(
                             &context.record,
                             args,
                             duration,
@@ -208,7 +222,7 @@ pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -
     }
     CONTEXT.with_borrow(|context| {
         context.as_ref().is_some_and(|context| {
-            context.stats.command(
+            context.stats().command(
                 args,
                 version,
                 #[cfg(feature = "cluster")]
@@ -221,7 +235,7 @@ pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -
 pub(crate) fn rejected(args: Args<'_>, reply: &[u8]) {
     CONTEXT.with_borrow(|context| {
         if let Some(context) = context {
-            context.stats.reject(args, reply);
+            context.stats().reject(args, reply);
         }
     });
     if let Some(mut active) = ACTIVE.get()
@@ -240,7 +254,7 @@ pub(crate) fn reply_error(reply: &[u8], ignore_stats: bool) {
     if !ignore_stats {
         CONTEXT.with_borrow(|context| {
             if let Some(context) = context {
-                context.stats.error(reply);
+                context.stats().error(reply);
             }
         });
     }
@@ -1140,14 +1154,14 @@ pub(crate) fn monitored() -> bool {
     CONTEXT.with_borrow(|context| {
         context
             .as_ref()
-            .is_some_and(|context| context.stats.monitors.active())
+            .is_some_and(|context| context.stats().monitors.active())
     })
 }
 pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>, script: bool, early: bool) {
     CONTEXT.with_borrow(|context| {
         if let Some(context) = context {
             context
-                .stats
+                .stats()
                 .monitors
                 .feed(&context.record, args, database, script, early);
         }
