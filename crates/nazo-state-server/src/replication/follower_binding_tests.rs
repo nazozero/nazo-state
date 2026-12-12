@@ -609,7 +609,7 @@ fn receiver_epoch_shutdown_releases_backend_and_waiters() {
     peer.unwrap();
     released.unwrap();
     assert!(connected);
-    assert_eq!(installed.unwrap(), Some(value));
+    assert_eq!(installed.unwrap().as_deref(), Some(value.as_ref()));
     assert_eq!(
         borrows, 2,
         "role borrow plus one borrow around both receives"
