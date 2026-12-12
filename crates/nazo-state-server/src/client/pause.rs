@@ -6,7 +6,7 @@ use crate::{
     engine::Engine,
     resp::{self, Args},
 };
-#[cfg(feature = "cluster")]
+#[cfg(feature = "replication")]
 use std::io;
 use std::{
     sync::{
@@ -421,7 +421,7 @@ impl Registry {
     /// Cold entry for a background owner that has no client activity and holds
     /// no history, cluster, apply or storage guard. Command owners must keep
     /// their existing Exclusive instead of entering this boundary again.
-    #[cfg(feature = "cluster")]
+    #[cfg(feature = "replication")]
     pub(crate) fn background_transition(&self) -> io::Result<Exclusive<'_>> {
         let control = self.pause.control.lock().unwrap();
         // A finishing shutdown can leave admission closed after releasing
