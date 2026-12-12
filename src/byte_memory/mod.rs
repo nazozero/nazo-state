@@ -56,6 +56,8 @@ pub(crate) use transaction::RowChange;
 pub use transaction::{BytePreparedRead, SnapshotEntry};
 #[cfg(feature = "key-watch")]
 pub use watch::{KeyObserver, KeyPublication, KeyWatch};
+#[cfg(all(test, feature = "search"))]
+pub(crate) mod singleton_routing_tests;
 #[cfg(test)]
 mod tests;
 pub(crate) use table::Table;

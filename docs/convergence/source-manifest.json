@@ -9130,8 +9130,8 @@
       "sha256": "09b2c6a0ea4c22dc05e28727571b97da91be5b791be9cb6b1a1b9fa392916ece"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 53092,
-      "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      "bytes": 53170,
+      "sha256": "b4024983c6736570153718c72eb1b77dbdce4658aaf1c74041e14439bce3d478"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9222,
@@ -9148,6 +9148,10 @@
     "src/byte_memory/signals.rs": {
       "bytes": 2320,
       "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+    },
+    "src/byte_memory/singleton_routing_tests.rs": {
+      "bytes": 23668,
+      "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11259,
@@ -9178,8 +9182,8 @@
       "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
     },
     "src/byte_memory/usage.rs": {
-      "bytes": 4825,
-      "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+      "bytes": 4936,
+      "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
     },
     "src/byte_memory/watch.rs": {
       "bytes": 11824,
@@ -9486,8 +9490,8 @@
       "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
     },
     "src/native/search/order/tests.rs": {
-      "bytes": 52734,
-      "sha256": "8fe9dde09d561928b61f92d58cb088c8da73ebee19f3b82b1c51330e1caad997"
+      "bytes": 63567,
+      "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
     },
     "src/native/search/positions.rs": {
       "bytes": 3292,
