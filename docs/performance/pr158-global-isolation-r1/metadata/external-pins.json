@@ -1,0 +1,198 @@
+{
+  "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r26.json": {
+    "bytes": 2609,
+    "sha256": "ce657496538b62f9951c40041e1b12acb85c257b7f46df5481a8d165d2283130"
+  },
+  "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r28.json": {
+    "bytes": 2317,
+    "sha256": "7b5e65995bf56c9752e3ed74d0320c8de2f33123937bf7380e02d487e8a29a1f"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-audit/rss-file-state-independent-audit.md": {
+    "bytes": 6354,
+    "sha256": "9c44cba975e105b44dd5147c595f193c4cf8faa5690436bf07b61f744d20303f"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-audit/rss-file-state-wording-addendum.json": {
+    "bytes": 793,
+    "sha256": "e59ea9f5f22d3fa23aadb16b00fefe3babc5cc97fd5e64d0fc7a536a736fa7c3"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel-retry2/owned-execution.json": {
+    "bytes": 1024,
+    "sha256": "91a062cfebedbdfaf6ba4adf2e566345202343d5fa7128f1cd5bd5fb25689307"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel-retry2/plan-identity-preparation-r1.json": {
+    "bytes": 101,
+    "sha256": "58488213b7eaacfbee5daddcf288b4cf04e2d7f88117ac1c57cdfdeef3666361"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel-retry2/plan-identity.json": {
+    "bytes": 217,
+    "sha256": "e9ab5f7cc252175da529e1a28709a903fdf5a11afdb497abcb4c4cacbd3424ab"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel-retry2/plan.json": {
+    "bytes": 21814,
+    "sha256": "b0e768105d3ed9c332fb3192ea738f0705c22f7139761d30114bae7a2ca1b6b3"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel-retry2/retry-provenance.json": {
+    "bytes": 26984,
+    "sha256": "e6a2cd85f389504818edb69aa2600d10a4180368f0ea9d845a51d8fb38d0019d"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel/owned-execution.json": {
+    "bytes": 1081,
+    "sha256": "3df1e167b4b3297878b820f91f31bbc869a7a6e07444d720bf37b0c3c2afd7a6"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel/panel/runs.jsonl": {
+    "bytes": 34628,
+    "sha256": "ed0a2804d3a0cbd7cec137ac8db50e321c5fdaca53f49cd07b4244681fbc364b"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-commands-panel/plan.json": {
+    "bytes": 21758,
+    "sha256": "6898db62c05f7e9234fa0645fc7822accd439b357a9bccd9393b1ff63d64cdfa"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-native-panel/owned-execution.json": {
+    "bytes": 1015,
+    "sha256": "377c4feed0cab06b599607fe995885c3a2ce77d5f557854ce134050de0bd95d7"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-request-panel/owned-execution.json": {
+    "bytes": 1017,
+    "sha256": "552e0df0498a3233f0da8c2d01f0f3742b59d01a78d0421f6cc9a193fa57a6c7"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-memory-tcp-panel/owned-execution.json": {
+    "bytes": 1013,
+    "sha256": "417c563f0426b46a716c356d4b5f81a8978708c90433285801fa946c27d18f12"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-normal-audit/result/binding.json": {
+    "bytes": 1237,
+    "sha256": "a79b570750845369fe0b4d4775dfa266f62f428fe8b1164281bf449e7433b128"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-normal-audit/result/normal-artifact-root-audit.json": {
+    "bytes": 5616,
+    "sha256": "3cd50a9186eb670ebf715690498b22b5219ca578fdfad1384b8fb1b981913979"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2-reader-r1-failure.json": {
+    "bytes": 413,
+    "sha256": "02e4cfa6121fb5ee1560fb725b1f67ea7eab8124154e56369c66c13fa38d2900"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2/adverse-comparisons.csv": {
+    "bytes": 30469,
+    "sha256": "c69f111f9756a4fad1ec372c1f365a88fa4d5e2bebf035b85d4ac5d160cf3b80"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2/audit.json": {
+    "bytes": 262001,
+    "sha256": "c3e49470c2852c444e2b3fc4215f3dbc89c3c2c7cef58efa2df7790caeebbb8f"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2/individual-parent-metrics.csv": {
+    "bytes": 54689,
+    "sha256": "e8afe6ef68368905840cd7ca489e0b48c067c9a807ca5764ad412debf934a5ec"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2/paired-metrics.csv": {
+    "bytes": 43018,
+    "sha256": "7e2238e5a40cf33d77037190e2a78b284912bdd5bf9e86ff1ccc476a8fb286a8"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2/per-client.csv": {
+    "bytes": 5818,
+    "sha256": "dc746b6c46a1659454154df48f10ec4543492b6e27590e80b172bd4f137cc15e"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/commands-retry2/raw-inventory.json": {
+    "bytes": 98173,
+    "sha256": "0a4d658df27abcf22de8abd1c3d6326c8408d30c309637f82a7b30d66e3cdf01"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/native/adverse-comparisons.csv": {
+    "bytes": 28200,
+    "sha256": "c85c0c7487958b958f42e00a170cf905fab068d592e576652bdf6ad81882a4f5"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/native/audit.json": {
+    "bytes": 258529,
+    "sha256": "afb8e42fee6aec3f4be8e715b39b8afb21982b79529547dfdc76bbb35a59ed72"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/native/individual-parent-metrics.csv": {
+    "bytes": 52320,
+    "sha256": "6fc0cbf9347f159b07b034fd28c6fcb37a4bdd8d529c3676b1ce9a626d07be76"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/native/paired-metrics.csv": {
+    "bytes": 41281,
+    "sha256": "1afe6f8fe40396efac748586d786c6fbdd6c1fae4368d9885347cf202c3d5494"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/native/per-client.csv": {
+    "bytes": 5737,
+    "sha256": "f8f871c1c6605cc9ffeb34556dbdfba19f0df4a58c6d3d3f3553af50372953a9"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/native/raw-inventory.json": {
+    "bytes": 93563,
+    "sha256": "62a76414d84ee0a6b3c9cfccb426d5bc301a98104b61f0c93e4300fb2ce5438f"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/request/adverse-comparisons.csv": {
+    "bytes": 30207,
+    "sha256": "1c37987f1cdf69d8c44eccf72f9a932712bf8ed29f14743b9cb00008bff85fb6"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/request/audit.json": {
+    "bytes": 262084,
+    "sha256": "124b6a55bd71a652d05305415c9f89d6e9da2c5826624cd4f59858419e6c0577"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/request/individual-parent-metrics.csv": {
+    "bytes": 54394,
+    "sha256": "117f19e77591dd5a892aa45d2ee849f177b19024313bc2c817bd68913268a94c"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/request/paired-metrics.csv": {
+    "bytes": 42919,
+    "sha256": "64d971be2c0fc384f6a45940f3f8e85dad47b9efd9768737e134c0b9c8004c67"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/request/per-client.csv": {
+    "bytes": 5736,
+    "sha256": "424fa0173f1988cc2a5d6ac6539757dc784adea89f9147a59caa37ece6adec8d"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/request/raw-inventory.json": {
+    "bytes": 94404,
+    "sha256": "43665ead55ae0974bc5f21c7100a5ec8b4337bf033a7e6b5dcc6bcaecfdfa686"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/review_panel.py": {
+    "bytes": 32769,
+    "sha256": "95a40c05758802879139e993f10ca25dbeea05399fcaca21f722057f64388934"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/review_panel_retry2.py": {
+    "bytes": 32776,
+    "sha256": "15dea8ea53efbdf5a29e82413714947cea75bdd4ad41261ffc1b87d6e32e58d2"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/tcp/adverse-comparisons.csv": {
+    "bytes": 51995,
+    "sha256": "b7040cc977c194806ff7ed47eea6b9ead6d5220e1ba63da34ca5e7bb2ac79788"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/tcp/audit.json": {
+    "bytes": 431173,
+    "sha256": "b8d1250dc111c71422777eeea6b74d3e2b00c85a10a9cafbeebec2b5d044fcd6"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/tcp/individual-parent-metrics.csv": {
+    "bytes": 88201,
+    "sha256": "f1db233d2148d1d7952bb5587d8c397471e9a049f3c7f17e713c791ff0ba6c59"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/tcp/paired-metrics.csv": {
+    "bytes": 70231,
+    "sha256": "d44c8cb6e2ec1035629f75b937a624db0b9a20546f722a352897b0685aec11af"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/tcp/per-client.csv": {
+    "bytes": 20058,
+    "sha256": "a074867537a878eb24171fabcf673cafa49f501efd6c18d316be41e271877158"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-independent/tcp/raw-inventory.json": {
+    "bytes": 304921,
+    "sha256": "6fe741fd85a285ecba16117e66eae249584e56f6ea28c1bdcd8bb54d822ff2a7"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/code-size-parent-report.json": {
+    "bytes": 1225,
+    "sha256": "e73bde822059f7b46c4ba21b505827976c3cdd10d7512fd142e8b6276c2594a8"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-semantic-actual-audit/REPORT.md": {
+    "bytes": 10106,
+    "sha256": "169932f3ea74f9e1824cdbd08b6f911cb7b38a2e728b7535dcaf2ed41a22c8fd"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-semantic-actual-audit/source-index.json": {
+    "bytes": 6588,
+    "sha256": "50920be092dd6eccdc573d7849624e2d12cbaab735b6123df92babf8cae69e0b"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2/production.patch": {
+    "bytes": 942,
+    "sha256": "11305c70726d75c7ec8dc80708c15ad0126511d186a85c8195f50c933698157c"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2/source-pins.json": {
+    "bytes": 5402,
+    "sha256": "ba4554274a3c2aee6ee31ae774370b0ea2b1fe1edc607e1213154934c12c55ac"
+  }
+}

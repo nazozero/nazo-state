@@ -1,0 +1,239 @@
+{
+  "actual_full_elf_bodies_verified": 14,
+  "actual_passed_tests": 8,
+  "arms": {
+    "native": {
+      "commit": "eadf6025576493823f10c505c6548a36f7f5607b",
+      "manifest_files": 2729,
+      "tree": "e48e37378af568622b23d760451e6af9577b0275"
+    },
+    "parent": {
+      "commit": "d3569758448c6b810fcdeac5147ad67e0c178495",
+      "manifest_files": 2729,
+      "tree": "9f5da20fff2b67b2f0309918d043f485c3b34bc7"
+    }
+  },
+  "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "compilers_executed_locally": 0,
+  "complete": true,
+  "elf_bodies": {
+    "native": {
+      "normal": {
+        "commands-driver": {
+          "bytes": 254436440,
+          "sha256": "1eb7ce403d22d77d2623faff7419a476a1d6ce00dcce52dc07093756eed3a76f",
+          "storage": {
+            "bytes": 56726879,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/commands-driver.gz",
+            "sha256": "395555ffe3ded97bfd3d01b5eda2a963201bfb018f0c6c0662bc47b12e388abe"
+          }
+        },
+        "control-commands-driver": {
+          "bytes": 254537736,
+          "sha256": "6f91bd7ea59367f93faee006875b421f899f0f038771c578a2bce0df330b566e",
+          "storage": {
+            "bytes": 56750904,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/control-commands-driver.gz",
+            "sha256": "b3eb5061f120c6c488f37d01a439efe964bbdec9f49ed83ecf511b828cea25a2"
+          }
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+          "storage": {
+            "bytes": 11623952,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/control-native-driver.gz",
+            "sha256": "bfa0ac8a98aed530c24d0eef135e0bd56a7be61de50d915cc43e0a1fdf8e7674"
+          }
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8",
+          "storage": {
+            "bytes": 882100,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/control-wire-driver.gz",
+            "sha256": "abf812e35d377d2a9d17456b1749fab535fab683de163ac4ace19e41e3a9f46c"
+          }
+        },
+        "server": {
+          "bytes": 355570608,
+          "sha256": "c59969e176dd3048b516fa790d8d5f02e153203ab66dc7b430df1c79858a2945",
+          "storage": {
+            "bytes": 73517834,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/server.gz",
+            "sha256": "611e500e3776d35bc07605ef6e150cae24c7865eed01009fc201094876b1397b"
+          }
+        },
+        "wire-driver": {
+          "bytes": 2640984,
+          "sha256": "7e8c1f722ac373b2e1994cdd4ecd63a4f9472247c9f5f77443a62aae833a23a9",
+          "storage": {
+            "bytes": 2640984,
+            "kind": "raw",
+            "original_mode": 493,
+            "path": "native/build/wire-driver",
+            "sha256": "7e8c1f722ac373b2e1994cdd4ecd63a4f9472247c9f5f77443a62aae833a23a9"
+          }
+        }
+      },
+      "o0_test": {
+        "bytes": 211129144,
+        "sha256": "fcf97884518ed107e255125af6668d33769162ba64546b5a9ba5496a4cd25324"
+      }
+    },
+    "parent": {
+      "normal": {
+        "commands-driver": {
+          "bytes": 254434168,
+          "sha256": "6498d03d7ed6370a3f9563087c3d29a8a88652a25547c857efd23b9e4258680a",
+          "storage": {
+            "bytes": 56724352,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/commands-driver.gz",
+            "sha256": "7c6a61992582ec360cedb12816691471ca31be602fd7d0e0a02ee4acfe3e3af0"
+          }
+        },
+        "control-commands-driver": {
+          "bytes": 254535464,
+          "sha256": "be44f00531621b5feba6cd055bcd073f1c3a462b09cd2e7511482aeebd27ee02",
+          "storage": {
+            "bytes": 56749195,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/control-commands-driver.gz",
+            "sha256": "579273b6479efad353d88f33c28be22fd88e8b97e0b8442343a3e5211bdc48f7"
+          }
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+          "storage": {
+            "bytes": 11623952,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/control-native-driver.gz",
+            "sha256": "bfa0ac8a98aed530c24d0eef135e0bd56a7be61de50d915cc43e0a1fdf8e7674"
+          }
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8",
+          "storage": {
+            "bytes": 882100,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/control-wire-driver.gz",
+            "sha256": "abf812e35d377d2a9d17456b1749fab535fab683de163ac4ace19e41e3a9f46c"
+          }
+        },
+        "server": {
+          "bytes": 355568448,
+          "sha256": "f39a37af60c425b5112cd72cdc828cfc8d9dc93e589558aa6569183510219a1d",
+          "storage": {
+            "bytes": 73517153,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/server.gz",
+            "sha256": "8bacf67c1118e3e18c4507463c11bd9abf666b5abd8adc1a2bfc8a7512c12bfa"
+          }
+        },
+        "wire-driver": {
+          "bytes": 2640984,
+          "sha256": "7e8c1f722ac373b2e1994cdd4ecd63a4f9472247c9f5f77443a62aae833a23a9",
+          "storage": {
+            "bytes": 2640984,
+            "kind": "raw",
+            "original_mode": 493,
+            "path": "parent/build/wire-driver",
+            "sha256": "7e8c1f722ac373b2e1994cdd4ecd63a4f9472247c9f5f77443a62aae833a23a9"
+          }
+        }
+      },
+      "o0_test": {
+        "bytes": 211127360,
+        "sha256": "ccb13006c00812b332df417c5c39cf2314ec9a686d642030e738178b7259cc22"
+      }
+    }
+  },
+  "free_at_closure": 1106726912,
+  "helper": "c39f950cc8d309643c2441fdc54521158da6e7a1",
+  "local_owned_phases": {
+    "normal-audit": {
+      "execution_sha256": "b67f73061ee1e9e22e91cc45e2fa84b688249723289f7f5ae5f86702dbae345e",
+      "exit_code": 0,
+      "quiescent": true,
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-closure-addendum": {
+      "execution_sha256": "9ee8d7feb5a0d620acd946199a40e0ecc480aa176783e454425703f028f5bb75",
+      "exit_code": 0,
+      "quiescent": true,
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-native": {
+      "execution_sha256": "4afc0f0548043cdc787edf2a83a54ec183f4e3bf87284cf54426e9974e380246",
+      "exit_code": 0,
+      "quiescent": true,
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-parent": {
+      "execution_sha256": "ef744323827b608103dd087509f2be8ab9fcab0707bec372c7a4fc12e1dcdaed",
+      "exit_code": 0,
+      "quiescent": true,
+      "timed_out": false,
+      "waited": true
+    },
+    "semantic-audit": {
+      "execution_sha256": "777a6b2bb55d68ab6e0a3a03531f84de2150a0b2e84fce90815c1cce9ac09d79",
+      "exit_code": 0,
+      "quiescent": true,
+      "timed_out": false,
+      "waited": true
+    },
+    "semantic-ingest": {
+      "execution_sha256": "702baae012456299d7464cbfda6423fceed5533d7357490b9d00c342a42cd0b1",
+      "exit_code": 0,
+      "quiescent": true,
+      "timed_out": false,
+      "waited": true
+    }
+  },
+  "normal_actual_rustc_cargo_joins": 6,
+  "normal_driver_commands_crosschecked": 10,
+  "normal_full_feature_contract_equal": true,
+  "normal_stage_exit0": 22,
+  "performance_windows_executed": 0,
+  "products_executed_locally": 0,
+  "retention": {
+    "native": {
+      "minimum_free_bytes": 410402816,
+      "normal_retained_file_count": 38,
+      "normal_stored_bytes": 205523881,
+      "reserved_free_bytes": 394264576
+    },
+    "parent": {
+      "minimum_free_bytes": 616681472,
+      "normal_retained_file_count": 38,
+      "normal_stored_bytes": 205518964,
+      "reserved_free_bytes": 394264576
+    }
+  },
+  "run_id": 48958936748,
+  "schema": "pr158-lua-evalsha-name-actual-independent-audit-final-r1",
+  "scope": "This frozen 3cc-based pair only; no final composed-PR proof and no performance-adoption conclusion. Unarchived transitive rlib bodies were not independently rehashed. All archived ELF bodies were checked in full.",
+  "semantic_stage_exit0": 22
+}

@@ -1,0 +1,72 @@
+{
+  "all_ten_current_gzip_paths_absent": true,
+  "complete": true,
+  "inversion_restores_original_report_sha256": "ac56761948941552cc835c14de62c66d36ed8375365bb8386c48a9240a3ea22a",
+  "metrics_unchanged": true,
+  "new_report": {
+    "bytes": 17262,
+    "sha256": "72932b08ab94ffec452f8f3f0bbad6eb2453c80ba330c27014e0ff45473be865"
+  },
+  "old_final_freeze": {
+    "bytes": 1220,
+    "sha256": "6d80946ab406fb467b622740fd458f38dc785107d0e8a34b0f2a21e76410e3c8"
+  },
+  "old_index_entries_rechecked": 11,
+  "old_report": {
+    "bytes": 16586,
+    "sha256": "ac56761948941552cc835c14de62c66d36ed8375365bb8386c48a9240a3ea22a"
+  },
+  "old_source_index": {
+    "bytes": 1481,
+    "sha256": "8b88c550a3f15e447533bd46493093c6a9f2bc3a6a7d92aaf9ad614bb2590f4b"
+  },
+  "r27_receipt": {
+    "bytes": 33585,
+    "sha256": "e002d6d0b6493d805a3220c179fe40fe1e97b02305afb33f9411c34766ff4c73"
+  },
+  "remote_artifacts_at_r27": {
+    "16608011383": {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608011383/zip",
+      "created_at": "2026-12-12T08:42:15Z",
+      "digest": "sha256:9e85d0290dc06cec5e39f29738988590df2416a5fbc3c0ca2df842ba5da7abb4",
+      "expired": false,
+      "expires_at": "2027-01-11T08:42:12Z",
+      "id": 16608011383,
+      "name": "pr158-o3-native-service-bridge-r1-bridge-default-parent-48951205058",
+      "size_in_bytes": 200672851,
+      "updated_at": "2026-12-12T08:42:15Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608011383",
+      "workflow_run": {
+        "head_branch": "research/pr158-native-service-bridge-artifacts-r1",
+        "head_repository_id": 1475592348,
+        "head_sha": "bbe17ef38f471d7d1d57e9fe0379b9135527e356",
+        "id": 48951205058,
+        "repository_id": 1475592348
+      }
+    },
+    "16608820252": {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608820252/zip",
+      "created_at": "2026-12-12T08:40:46Z",
+      "digest": "sha256:fce07d98bcf308a53b26305699d1f7fc1f85e200fee2effd5183a3882c16c0f5",
+      "expired": false,
+      "expires_at": "2027-01-11T08:40:43Z",
+      "id": 16608820252,
+      "name": "pr158-o3-native-service-bridge-r1-bridge-default-native-48951205058",
+      "size_in_bytes": 200669020,
+      "updated_at": "2026-12-12T08:40:46Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608820252",
+      "workflow_run": {
+        "head_branch": "research/pr158-native-service-bridge-artifacts-r1",
+        "head_repository_id": 1475592348,
+        "head_sha": "bbe17ef38f471d7d1d57e9fe0379b9135527e356",
+        "id": 48951205058,
+        "repository_id": 1475592348
+      }
+    }
+  },
+  "removed_gzip_bytes": 398817404,
+  "removed_gzip_files": 10,
+  "replacement_count": 2,
+  "schema": "pr158-bridge-ordinary-report-availability-r2/v1",
+  "scope": "Exactly two availability/reference paragraphs changed; all performance, mechanism and scope text unchanged. Original frozen report and all original source-index entries unchanged. No new product, compiler, download, raw replay or large-body read."
+}

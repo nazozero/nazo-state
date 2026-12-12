@@ -1,0 +1,92 @@
+{
+  "all_twelve_paths_now_absent": true,
+  "complete": true,
+  "frozen_report": {
+    "bytes": 22609,
+    "sha256": "3bf100ee302ee23eb5b7750188b515e092cb40edde862ff169bc4b5fba97974c"
+  },
+  "frozen_source_index": {
+    "bytes": 1881,
+    "sha256": "e0803b35839d9086c9da5d3397f5ace0b8751ff40005eea415fa062c9dcdab0c"
+  },
+  "limits": "All raw performance measurements, source, logs, semantic evidence and audit receipts remain. Normal ELF caches no longer remain as local gzip/raw bodies except files outside the stated deletion lists. Recover exact recorded artifacts before future ELF work; original inode/page residency cannot be restored and remote retention is finite. No new binary read or performance run.",
+  "r29": {
+    "complete": false,
+    "files_deleted": 0,
+    "reason_source": "Parent explained preparatory compressed-storage byte count was compared with decompressed body size; first comparison rejected with exit1. R29 receipt has complete=false and empty files. No deletion reconstructed or hidden."
+  },
+  "r30": {
+    "all_full_bodies_verified_in_parent_receipt": true,
+    "compressed_bytes_deleted": 398821301,
+    "normal_gzip_deleted": 10
+  },
+  "r31": {
+    "native_raw_deleted": 2,
+    "raw_bytes_deleted": 101930280
+  },
+  "receipts": {
+    "R29": {
+      "path": "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r29.json",
+      "pin": {
+        "bytes": 1879,
+        "sha256": "693e08550c166e227778bc6daad616790d24941c48a61bdc04cd570410ae93f3"
+      }
+    },
+    "R30": {
+      "path": "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r30.json",
+      "pin": {
+        "bytes": 17380,
+        "sha256": "37ae1925d07e26b38b2a9f4371fb255f1ae78dcd34cecb7e9e70f79b2ab83b8a"
+      }
+    },
+    "R31": {
+      "path": "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r31.json",
+      "pin": {
+        "bytes": 2977,
+        "sha256": "afbae51fe6604943b2782d70db3f840352f294320f596db8f8d26bda6e580155"
+      }
+    }
+  },
+  "remote_artifacts_at_r30": {
+    "16609720458": {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609720458/zip",
+      "created_at": "2026-12-12T09:14:45Z",
+      "digest": "sha256:c1b4be90faa94b1735e088b9df6a1a1584c6c6914283f2d4349b7cf7ba706ac0",
+      "expired": false,
+      "expires_at": "2027-01-11T09:14:42Z",
+      "id": 16609720458,
+      "name": "pr158-o3-native-search-metadata-shell-r2-metadata-shell-default-native-48954327788",
+      "size_in_bytes": 200672455,
+      "updated_at": "2026-12-12T09:14:45Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609720458",
+      "workflow_run": {
+        "head_branch": "research/pr158-native-search-metadata-shell-artifacts-r2",
+        "head_repository_id": 1475592348,
+        "head_sha": "5b8c9e323131a68fc2cffdb48bc939799f6acd09",
+        "id": 48954327788,
+        "repository_id": 1475592348
+      }
+    },
+    "16609940174": {
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609940174/zip",
+      "created_at": "2026-12-12T09:18:40Z",
+      "digest": "sha256:a9e83ec27b997d103816d4ac7ac867d1d7264c6b6290e969f6901ed60c16ebdb",
+      "expired": false,
+      "expires_at": "2027-01-11T09:18:38Z",
+      "id": 16609940174,
+      "name": "pr158-o3-native-search-metadata-shell-r2-metadata-shell-default-parent-48954327788",
+      "size_in_bytes": 200670605,
+      "updated_at": "2026-12-12T09:18:40Z",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609940174",
+      "workflow_run": {
+        "head_branch": "research/pr158-native-search-metadata-shell-artifacts-r2",
+        "head_repository_id": 1475592348,
+        "head_sha": "5b8c9e323131a68fc2cffdb48bc939799f6acd09",
+        "id": 48954327788,
+        "repository_id": 1475592348
+      }
+    }
+  },
+  "schema": "pr158-metadata-shell-r2-availability-r30-r31-addendum/v1",
+  "scope": "Frozen report, all 14 source-index items, measurements, previous addenda and performance values unchanged. Small recovery receipts and existence checks only."
+}

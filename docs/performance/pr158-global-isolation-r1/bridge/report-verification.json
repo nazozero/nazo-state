@@ -1,0 +1,23 @@
+{
+  "adverse_rows_verified_exact_set": 782,
+  "complete": true,
+  "cpu_affinity": [
+    8
+  ],
+  "historical_inode_facts_not_restatted": true,
+  "individual_rows_verified": 1386,
+  "large_bodies_not_reread": true,
+  "no_cross_panel_metric_pooling": true,
+  "no_performance_adoption": true,
+  "pair_rows_recalculated": 693,
+  "prior_row_verifications_all_true": {
+    "commands": 81,
+    "request": 81,
+    "tcp": 135
+  },
+  "product_sources": {
+    "candidate": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+    "parent": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f"
+  },
+  "scope": "Small CSV/JSON recomputation of already independently replayed frozen Bridge results. No new product/compiler/raw-histogram/ELF/ZIP execution or read."
+}

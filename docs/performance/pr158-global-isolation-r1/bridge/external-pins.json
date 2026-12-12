@@ -1,0 +1,106 @@
+{
+  "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r23.json": {
+    "bytes": 2572,
+    "sha256": "4a1b7acdcf2098eca39146d347ee2f652d82b1b29a20af62af35ced0d7bdcb4e"
+  },
+  "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r25.json": {
+    "bytes": 5200,
+    "sha256": "e907905b24933a3a5ed78a6cff24f0922001c026c31efe18bc92c4cdeb0f9532"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-audit/rss-file-state-independent-audit.md": {
+    "bytes": 6354,
+    "sha256": "9c44cba975e105b44dd5147c595f193c4cf8faa5690436bf07b61f744d20303f"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-audit/rss-file-state-wording-addendum.json": {
+    "bytes": 793,
+    "sha256": "e59ea9f5f22d3fa23aadb16b00fefe3babc5cc97fd5e64d0fc7a536a736fa7c3"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-hotpath-review/REPORT.md": {
+    "bytes": 7537,
+    "sha256": "30fdf41e16be418753a9797b9bd13bb168e8a7e8f1941f6d0d418d5fc2bc5137"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-hotpath-review/source-index.json": {
+    "bytes": 13870,
+    "sha256": "c066e87e4da82e39d256f44d2fa31fbca6cc2edca855b259dc314344eab9a25f"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/commands/adverse-comparisons.csv": {
+    "bytes": 40830,
+    "sha256": "7623bf4eb40e400bb65ff5f88860f9eaa9f20595d5eb2cd39486d5cc3fbbd0ec"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/commands/audit.json": {
+    "bytes": 262615,
+    "sha256": "46ee4b8522c092b0d15df240a26b8067d4a394fa0cc36ec66514b75da5ad582e"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/commands/individual-parent-metrics.csv": {
+    "bytes": 54633,
+    "sha256": "723e8b49604a2c9001508977eb495e9cb99c30ef94b373ce20972620218b04fe"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/commands/paired-metrics.csv": {
+    "bytes": 43098,
+    "sha256": "477dc8916b6af6d55d3beea383324562e11497591f233c6e3353c29133f0dc0d"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/commands/per-client.csv": {
+    "bytes": 5822,
+    "sha256": "999968889ec583f4465ae530da8f699855a5d231c90c3c89b7258d8cdc3f1b7a"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/commands/raw-inventory.json": {
+    "bytes": 92245,
+    "sha256": "e77f0f9b65480942bfe00592b3b39191588d57a00709a460c11b3da31140d313"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/request/adverse-comparisons.csv": {
+    "bytes": 41248,
+    "sha256": "d52952d9ebab7b889a4bdb9b8fd81995c5a2104dd07a74dd4d50c67c51e4d17b"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/request/audit.json": {
+    "bytes": 262477,
+    "sha256": "b20f8f65f04a1034db63978ef68b6237918b55ca21e3986c5e75249046d3a6cb"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/request/individual-parent-metrics.csv": {
+    "bytes": 54166,
+    "sha256": "75ee9ff8a78114d83c590086879ac1b7028b9aaa55307bb3e6b74cded7c15908"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/request/paired-metrics.csv": {
+    "bytes": 42870,
+    "sha256": "41409b05e4cebdaf967cc44330a2524b5f05624bc36adb783a161ca25ebe33e1"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/request/per-client.csv": {
+    "bytes": 5738,
+    "sha256": "6a3a74f593b1a100e8314a6375eb0d20b8fbe747b4bf5f586cea1386402c45da"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/request/raw-inventory.json": {
+    "bytes": 91433,
+    "sha256": "602bbaff0e44598ddc89430f8d3d6cb549b255831ce573b39020c938f5c85e8d"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/tcp/adverse-comparisons.csv": {
+    "bytes": 29524,
+    "sha256": "66b6e51eddea44c0a618a70ac8fdd854fae6d582059b913c0d0cf469a71727da"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/tcp/audit.json": {
+    "bytes": 432323,
+    "sha256": "a6ac4c77c92146aa39ad1738dbaf2adb85d7e415aa5712ad3b0c056b828c2c23"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/tcp/individual-parent-metrics.csv": {
+    "bytes": 88855,
+    "sha256": "68ab6040bc2326f57603b13f1c49bd9d1f3243ea32e6d1a62beb12d864e43e3b"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/tcp/paired-metrics.csv": {
+    "bytes": 70368,
+    "sha256": "45e018c435295ac660ad4d48f04842298f6c1be8e8f23362a474358f4f18c692"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/tcp/per-client.csv": {
+    "bytes": 20049,
+    "sha256": "cb91ca29f58dc0eafaea3914b41484016275c780a4b9f5538ed688db64be464c"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-independent/tcp/raw-inventory.json": {
+    "bytes": 294952,
+    "sha256": "b92f862a69a1085112661fb8ff4955b08fb1f98598a0f40d3551d2a0e21b2c26"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-semantic-actual-audit/REPORT.md": {
+    "bytes": 8374,
+    "sha256": "f8cff32a135c42fb6ab4f336e80d4e9dbd7cb4756f50720f39cd2c8a1c9d3504"
+  },
+  "/workspace/scratch/9b095fa4a08b/native-service-bridge-semantic-actual-audit/source-index.json": {
+    "bytes": 5838,
+    "sha256": "a6488253bd9c75b2d58d62d22593c1bcd07c3deecf859e810adf010ec62bd504"
+  }
+}

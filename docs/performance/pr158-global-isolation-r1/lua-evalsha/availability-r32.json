@@ -1,0 +1,87 @@
+{
+  "complete": true,
+  "owner": {
+    "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/owned-execution.json",
+    "sha256": "1b3d431df9cdbf905cd7ea6d32f2b1093e860b982ac7d76feced5cd196d6084a",
+    "exit_code": 0,
+    "quiescent": true
+  },
+  "retained": "All original 144 cells, 252 histograms, protocol/resources, successful owner, raw audit, source and analysis; exact complete local gzip ELF bodies remain.",
+  "limitation": "Historical raw-file stats and inode/page state describe measurement time. Any ELF replay must materialize the retained complete gzip and verify the full body first.",
+  "files": [
+    {
+      "raw_path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/parent/parent/build/server",
+      "body": {
+        "bytes": 355568448,
+        "sha256": "f39a37af60c425b5112cd72cdc828cfc8d9dc93e589558aa6569183510219a1d"
+      },
+      "old_inode": 958949,
+      "retained_gzip": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/parent/parent/build/server.gz",
+      "compressed_body": {
+        "bytes": 73517153,
+        "kind": "gzip",
+        "original_mode": 493,
+        "path": "parent/build/server.gz",
+        "sha256": "8bacf67c1118e3e18c4507463c11bd9abf666b5abd8adc1a2bfc8a7512c12bfa"
+      },
+      "full_raw_and_gzip_bodies_verified": true,
+      "removed": true
+    },
+    {
+      "raw_path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/parent/parent/build/commands-driver",
+      "body": {
+        "bytes": 254434168,
+        "sha256": "6498d03d7ed6370a3f9563087c3d29a8a88652a25547c857efd23b9e4258680a"
+      },
+      "old_inode": 958950,
+      "retained_gzip": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/parent/parent/build/commands-driver.gz",
+      "compressed_body": {
+        "bytes": 56724352,
+        "kind": "gzip",
+        "original_mode": 493,
+        "path": "parent/build/commands-driver.gz",
+        "sha256": "7c6a61992582ec360cedb12816691471ca31be602fd7d0e0a02ee4acfe3e3af0"
+      },
+      "full_raw_and_gzip_bodies_verified": true,
+      "removed": true
+    },
+    {
+      "raw_path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/native/native/build/server",
+      "body": {
+        "bytes": 355570608,
+        "sha256": "c59969e176dd3048b516fa790d8d5f02e153203ab66dc7b430df1c79858a2945"
+      },
+      "old_inode": 958951,
+      "retained_gzip": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/native/native/build/server.gz",
+      "compressed_body": {
+        "bytes": 73517834,
+        "kind": "gzip",
+        "original_mode": 493,
+        "path": "native/build/server.gz",
+        "sha256": "611e500e3776d35bc07605ef6e150cae24c7865eed01009fc201094876b1397b"
+      },
+      "full_raw_and_gzip_bodies_verified": true,
+      "removed": true
+    },
+    {
+      "raw_path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/native/native/build/commands-driver",
+      "body": {
+        "bytes": 254436440,
+        "sha256": "1eb7ce403d22d77d2623faff7419a476a1d6ce00dcce52dc07093756eed3a76f"
+      },
+      "old_inode": 958952,
+      "retained_gzip": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/normal/native/native/build/commands-driver.gz",
+      "compressed_body": {
+        "bytes": 56726879,
+        "kind": "gzip",
+        "original_mode": 493,
+        "path": "native/build/commands-driver.gz",
+        "sha256": "395555ffe3ded97bfd3d01b5eda2a963201bfb018f0c6c0662bc47b12e388abe"
+      },
+      "full_raw_and_gzip_bodies_verified": true,
+      "removed": true
+    }
+  ],
+  "free_before": 230019072,
+  "free_after": 1450045440
+}
