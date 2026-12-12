@@ -438,3 +438,165 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
         Err(mpsc::TryRecvError::Empty)
     ));
 }
+
+thread_local! {
+    static NEXT_WORKER_IDLE: RefCell<Option<WorkerIdle>> = const { RefCell::new(None) };
+}
+
+pub(super) struct WorkerIdle {
+    observed: mpsc::Sender<(usize, usize, usize)>,
+    proceed: mpsc::Receiver<bool>,
+    retired: mpsc::Sender<()>,
+    completed: std::sync::Weak<Completions>,
+    wake: std::sync::Weak<Wake>,
+}
+
+impl WorkerIdle {
+    pub(super) fn before_receive(&self, waiters: &std::sync::Weak<Waiters>) -> bool {
+        self.observed
+            .send((
+                waiters.strong_count(),
+                self.completed.strong_count(),
+                self.wake.strong_count(),
+            ))
+            .unwrap();
+        // Parent cleanup is explicit. The fixed arm continues to the real
+        // recv and exits after the last runtime sender has been dropped.
+        self.proceed.recv().unwrap_or(true)
+    }
+}
+
+impl Drop for WorkerIdle {
+    fn drop(&mut self) {
+        let _ = self.retired.send(());
+    }
+}
+
+pub(super) fn take_worker_idle() -> Option<WorkerIdle> {
+    NEXT_WORKER_IDLE.with(|next| next.borrow_mut().take())
+}
+
+#[test]
+fn healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive() {
+    let db = Arc::new(crate::Memory::default());
+    let waiters = Arc::new(Waiters::default());
+    let weak_waiters = Arc::downgrade(&waiters);
+    let mut delivery = Delivery::new(&waiters.channels, &waiters);
+    let wake = delivery.notifier().unwrap();
+    let completed = Arc::<Completions>::default();
+    let weak_completed = Arc::downgrade(&completed);
+    let weak_wake = Arc::downgrade(&wake);
+    assert_eq!(Arc::strong_count(&waiters), 1);
+    assert_eq!(Arc::strong_count(&completed), 1);
+    assert_eq!(Arc::strong_count(&wake), 2);
+    let (observed, boundary) = mpsc::channel();
+    let (proceed, resumed) = mpsc::channel();
+    let (retired, worker_retired) = mpsc::channel();
+    NEXT_WORKER_IDLE.with(|next| {
+        assert!(
+            next.replace(Some(WorkerIdle {
+                observed,
+                proceed: resumed,
+                retired,
+                completed: weak_completed.clone(),
+                wake: weak_wake.clone(),
+            }))
+            .is_none()
+        );
+    });
+    install(db.clone(), &waiters).unwrap();
+    let (mut peer, mut reader) = connection();
+    peer.rx = b"*3\r\n$4\r\nEVAL\r\n$9\r\nreturn 23\r\n$1\r\n0\r\n".to_vec();
+    assert!(waiters.scripts.executor.claim());
+    waiters
+        .scripts
+        .executor
+        .dispatch(
+            &waiters.clients,
+            peer,
+            Some(Permit::acquire(&waiters).unwrap()),
+            2,
+            completed.clone(),
+            wake.clone(),
+        )
+        .unwrap();
+
+    // Only infrastructure waits have deadlines. They cannot count as the
+    // ownership regression; its target assertion uses the received tuple.
+    let retained = boundary
+        .recv_timeout(Duration::from_secs(5))
+        .expect("infrastructure watchdog: healthy task did not reach its next-receive boundary");
+    assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
+    let mut batch = completed.take();
+    assert_eq!(batch.len(), 1);
+    let mut finished = batch.pop().unwrap();
+    assert_eq!(finished.slot, 2);
+    assert!(matches!(finished.result, Ok(true)));
+    assert!(!finished.connection.script_worker);
+    assert!(!finished.connection.script_offload);
+    assert_eq!(waiters.clients.active.load(Ordering::Acquire), 1);
+    assert!(
+        finished
+            .connection
+            .step_with_session(&*db, 0, false, &mut delivery, finished.slot,)
+            .unwrap()
+    );
+    let mut reply = [0; 5];
+    reader.read_exact(&mut reply).unwrap();
+    assert_eq!(&reply, b":23\r\n");
+    drop(finished);
+    assert_eq!(reader.read(&mut [0]).unwrap(), 0);
+    assert_eq!(waiters.clients.active.load(Ordering::Acquire), 0);
+    assert!(completed.take().is_empty());
+
+    let expected = (1, 1, 2);
+    let natural = retained == expected;
+    println!(
+        "HEALTHY_TASK_BOUNDARY waiters={} completions={} wake={} response=true permit_retired=true natural_shutdown={}",
+        retained.0, retained.1, retained.2, natural
+    );
+    drop(delivery);
+    drop(wake);
+    drop(completed);
+    drop(waiters);
+    let still_owned = (
+        weak_waiters.strong_count(),
+        weak_completed.strong_count(),
+        weak_wake.strong_count(),
+    );
+    println!(
+        "HEALTHY_TASK_AFTER_EXTERNAL_DROP waiters={} completions={} wake={}",
+        still_owned.0, still_owned.1, still_owned.2
+    );
+    // On the fixed arm false means no forced loop exit: real recv observes
+    // the destroyed sender and retires the real Source owner. The parent gets
+    // true only to clean up the already observed erroneous ownership cycle.
+    proceed.send(!natural).unwrap();
+    worker_retired
+        .recv_timeout(Duration::from_secs(5))
+        .expect("infrastructure watchdog: healthy worker test owner did not retire");
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while Arc::strong_count(&db) != 1 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "infrastructure watchdog: healthy worker Source lease did not retire"
+        );
+        std::thread::yield_now();
+    }
+    assert!(weak_waiters.upgrade().is_none());
+    assert!(weak_completed.upgrade().is_none());
+    assert!(weak_wake.upgrade().is_none());
+    if natural {
+        assert_eq!(still_owned, (0, 0, 0));
+    }
+    println!(
+        "HEALTHY_TASK_TERMINAL source_owners=1 runtime_owners=0 completions_owners=0 wake_owners=0 natural_shutdown={} forced_loop_exit={}",
+        natural, !natural
+    );
+    // This exact assertion follows deterministic observation and cleanup.
+    // Neither a watchdog nor a leftover child can be an accepted refutation.
+    assert_eq!(
+        retained, expected,
+        "healthy task owners must retire before the next receive"
+    );
+}

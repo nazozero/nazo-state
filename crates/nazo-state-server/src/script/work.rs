@@ -106,6 +106,8 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
     let shared = Arc::downgrade(waiters);
     #[cfg(test)]
     let worker_panic = tests::take_worker_panic();
+    #[cfg(test)]
+    let worker_idle = tests::take_worker_idle();
     std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
@@ -120,54 +122,65 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
                 db.with_engine(|db| {
                     let mut task = first.take().unwrap();
                     loop {
-                        let Some(waiters) = shared.upgrade() else {
-                            break;
-                        };
-                        let mut delivery = Delivery::remote(&waiters, task.wake.clone());
-                        task.connection.script_worker = true;
-                        task.connection.script_offload = false;
-                        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            #[cfg(test)]
-                            if worker_panic.is_some() {
-                                panic!("test-only Lua worker panic");
+                        {
+                            let mut task = task;
+                            let Some(waiters) = shared.upgrade() else {
+                                break;
+                            };
+                            let mut delivery = Delivery::remote(&waiters, task.wake.clone());
+                            task.connection.script_worker = true;
+                            task.connection.script_offload = false;
+                            let result =
+                                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                                    #[cfg(test)]
+                                    if worker_panic.is_some() {
+                                        panic!("test-only Lua worker panic");
+                                    }
+                                    task.connection.step_with_session(
+                                        db,
+                                        0,
+                                        false,
+                                        &mut delivery,
+                                        task.slot,
+                                    )
+                                }));
+                            task.connection.script_worker = false;
+                            let (result, panic) = match result {
+                                Ok(result) => (result, None),
+                                Err(panic) => (
+                                    Err(io::Error::other("script execution worker terminated")),
+                                    Some(panic),
+                                ),
+                            };
+                            task.completed.0.lock().unwrap().push(Finished {
+                                slot: task.slot,
+                                connection: task.connection,
+                                permit: task.permit,
+                                result,
+                            });
+                            if let Some(panic) = panic {
+                                // Close admission while still owning the claim. Otherwise
+                                // another reactor can enqueue a task after release, only
+                                // for this receiver to discard it during unwinding.
+                                drop(receiver);
+                                waiters.scripts.executor.release(&waiters.clients);
+                                task.wake.ready(task.slot);
+                                #[cfg(test)]
+                                if let Some(worker_panic) = &worker_panic {
+                                    worker_panic.before_unwind();
+                                }
+                                std::panic::resume_unwind(panic);
                             }
-                            task.connection.step_with_session(
-                                db,
-                                0,
-                                false,
-                                &mut delivery,
-                                task.slot,
-                            )
-                        }));
-                        task.connection.script_worker = false;
-                        let (result, panic) = match result {
-                            Ok(result) => (result, None),
-                            Err(panic) => (
-                                Err(io::Error::other("script execution worker terminated")),
-                                Some(panic),
-                            ),
-                        };
-                        task.completed.0.lock().unwrap().push(Finished {
-                            slot: task.slot,
-                            connection: task.connection,
-                            permit: task.permit,
-                            result,
-                        });
-                        if let Some(panic) = panic {
-                            // Close admission while still owning the claim. Otherwise
-                            // another reactor can enqueue a task after release, only
-                            // for this receiver to discard it during unwinding.
-                            drop(receiver);
                             waiters.scripts.executor.release(&waiters.clients);
                             task.wake.ready(task.slot);
-                            #[cfg(test)]
-                            if let Some(worker_panic) = &worker_panic {
-                                worker_panic.before_unwind();
-                            }
-                            std::panic::resume_unwind(panic);
                         }
-                        waiters.scripts.executor.release(&waiters.clients);
-                        task.wake.ready(task.slot);
+                        #[cfg(test)]
+                        if worker_idle
+                            .as_ref()
+                            .is_some_and(|idle| idle.before_receive(&shared))
+                        {
+                            break;
+                        }
                         let Ok(next) = receiver.recv() else {
                             break;
                         };
