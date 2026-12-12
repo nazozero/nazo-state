@@ -491,6 +491,10 @@ impl Connection {
                     self.decoder.consumed(0);
                     break;
                 }
+                #[cfg(test)]
+                if self.decoder.start != request_start {
+                    turn_admission_tests::before_next_frame_parse();
+                }
                 let mut alternate = None;
                 let mut inline = false;
                 let mut end = match self.decoder.parse(&self.rx) {

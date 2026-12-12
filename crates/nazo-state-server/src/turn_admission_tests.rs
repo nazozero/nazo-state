@@ -2,17 +2,23 @@
 use super::*;
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader};
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 
 type Hook = Box<dyn FnOnce()>;
+type WaitingHook = Box<dyn Fn(&dyn Fn() -> bool) -> bool>;
 thread_local! {
     static NEXT_COMMAND: RefCell<Option<Hook>> = const { RefCell::new(None) };
     static TRANSITION: RefCell<Option<Hook>> = const { RefCell::new(None) };
+    static NEXT_FRAME_PARSE: RefCell<Option<Hook>> = const { RefCell::new(None) };
+    static WAITING_ACTIVITY: RefCell<Option<WaitingHook>> = const { RefCell::new(None) };
 }
 
 enum HookKind {
     NextCommand,
     Transition,
+    NextFrameParse,
+    WaitingActivity,
 }
 struct ResetHook(HookKind);
 impl Drop for ResetHook {
@@ -22,6 +28,12 @@ impl Drop for ResetHook {
                 slot.take();
             }),
             HookKind::Transition => TRANSITION.with_borrow_mut(|slot| {
+                slot.take();
+            }),
+            HookKind::NextFrameParse => NEXT_FRAME_PARSE.with_borrow_mut(|slot| {
+                slot.take();
+            }),
+            HookKind::WaitingActivity => WAITING_ACTIVITY.with_borrow_mut(|slot| {
                 slot.take();
             }),
         }
@@ -40,6 +52,33 @@ fn on_transition(run: impl FnOnce() + 'static) -> ResetHook {
         *slot = Some(Box::new(run));
     });
     ResetHook(HookKind::Transition)
+}
+fn on_next_frame_parse(run: impl FnOnce() + 'static) -> ResetHook {
+    NEXT_FRAME_PARSE.with_borrow_mut(|slot| {
+        assert!(slot.is_none());
+        *slot = Some(Box::new(run));
+    });
+    ResetHook(HookKind::NextFrameParse)
+}
+fn on_waiting_activity(run: impl Fn(&dyn Fn() -> bool) -> bool + 'static) -> ResetHook {
+    WAITING_ACTIVITY.with_borrow_mut(|slot| {
+        assert!(slot.is_none());
+        *slot = Some(Box::new(run));
+    });
+    ResetHook(HookKind::WaitingActivity)
+}
+pub(super) fn controller_waiting_for_activity(still_executing: impl Fn() -> bool) {
+    WAITING_ACTIVITY.with_borrow_mut(|slot| {
+        if slot.as_ref().is_some_and(|run| run(&still_executing)) {
+            slot.take();
+        }
+    });
+}
+pub(super) fn before_next_frame_parse() {
+    let run = NEXT_FRAME_PARSE.with_borrow_mut(Option::take);
+    if let Some(run) = run {
+        run();
+    }
 }
 pub(super) fn before_next_command() {
     let run = NEXT_COMMAND.with_borrow_mut(Option::take);
@@ -424,4 +463,160 @@ fn turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume() {
         db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
         Some(b"after-resume".to_vec())
     );
+}
+
+// The parser gate never edits product state. It holds the next decoder call
+// while another real connection publishes PAUSE. A real wait-loop observation
+// or the actual +OK resolves the gate; a watchdog is never a negative oracle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ParseBoundaryObservation {
+    Acknowledged,
+    WaitingForPreviousActivity,
+}
+
+fn pause_ack_does_not_depend_on_next_frame_parse(publish_before_parse: bool) {
+    let mut observations = Vec::new();
+    for mode in [b"ALL".as_slice(), b"WRITE".as_slice()] {
+        for partial in [false, true] {
+            // Scope all sockets and delivery owners inside this case, so both
+            // passing and negative outcomes close them before the final assert.
+            let observation = {
+                let waiters = session::Waiters::default();
+                let db = Memory::new(8);
+                let mut writer = Peer::new(&waiters);
+                let mut controller = Peer::new(&waiters);
+                let first = request(&[b"SET", b"item", b"before"]);
+                writer.queue(&first);
+                let value = if partial {
+                    vec![b'x'; 48 * 1024]
+                } else {
+                    b"after".to_vec()
+                };
+                if partial {
+                    // Below the existing 64 KiB inline limit; no LF yet.
+                    writer.queue(b"SET item \"");
+                    writer.queue(&value);
+                } else {
+                    writer.queue(&request(&[b"SET", b"item", &value]));
+                }
+                controller.queue(&request(&[b"CLIENT", b"PAUSE", b"600000", mode]));
+
+                let parser_entered = Arc::new(AtomicBool::new(false));
+                let (start, started) = mpsc::channel();
+                let (published, seen) = mpsc::channel();
+                let (event, events) = mpsc::channel();
+                let (observed, observation) = mpsc::channel();
+                let (thread_ready, controller_thread) = mpsc::channel();
+                let before_start = start.clone();
+                let _before = publish_before_parse.then(|| {
+                    on_next_command(move || {
+                        before_start.send(()).unwrap();
+                        seen.recv_timeout(WATCHDOG).unwrap();
+                    })
+                });
+                let parse_entered = Arc::clone(&parser_entered);
+                let _parse = on_next_frame_parse(move || {
+                    parse_entered.store(true, Ordering::Release);
+                    if !publish_before_parse {
+                        // Publish only after entering this boundary: checking
+                        // transition once before the parser cannot pass this.
+                        start.send(()).unwrap();
+                    }
+                    let thread: std::thread::Thread =
+                        controller_thread.recv_timeout(WATCHDOG).unwrap();
+                    // Schedule one real rescan if the controller parked on the
+                    // first command before this gate. No product state changes.
+                    thread.unpark();
+                    let result = events
+                        .recv_timeout(WATCHDOG)
+                        .expect("parser-boundary infrastructure produced neither PAUSE reply nor wait observation");
+                    observed.send(result).unwrap();
+                });
+                std::thread::scope(|scope| {
+                    let control = &mut controller;
+                    let database = &db;
+                    let task = scope.spawn(move || {
+                        thread_ready.send(std::thread::current()).unwrap();
+                        started.recv_timeout(WATCHDOG).unwrap();
+                        let waiting = event.clone();
+                        let _waiting = on_waiting_activity(move |still_executing| {
+                            if parser_entered.load(Ordering::Acquire) && still_executing() {
+                                // The actual wait branch is rechecked after the
+                                // parser gate, excluding a stale earlier scan.
+                                let _ = waiting
+                                    .send(ParseBoundaryObservation::WaitingForPreviousActivity);
+                                true
+                            } else {
+                                false
+                            }
+                        });
+                        let _transition = on_transition(move || {
+                            if publish_before_parse {
+                                published.send(()).unwrap();
+                            }
+                        });
+                        control.step(database);
+                        control.expect(resp::OK);
+                        let _ = event.send(ParseBoundaryObservation::Acknowledged);
+                    });
+                    writer.step(&db);
+                    task.join().unwrap();
+                });
+                let observation = observation.recv_timeout(WATCHDOG).unwrap();
+                writer.expect(resp::OK);
+                assert_eq!(writer.connection.decoder.start, first.len());
+                assert_eq!(
+                    db.get(b"item", |current| current.map(<[u8]>::to_vec))
+                        .unwrap(),
+                    Some(b"before".to_vec())
+                );
+                if partial {
+                    assert!(writer.connection.partial.is_some());
+                    assert!(!writer.connection.ready_work());
+                    writer.queue(b"\"\r\n");
+                    writer.step(&db);
+                }
+                assert!(writer.connection.session.wait.is_some());
+                assert_eq!(
+                    db.get(b"item", |current| current.map(<[u8]>::to_vec))
+                        .unwrap(),
+                    Some(b"before".to_vec())
+                );
+                controller.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
+                controller.step(&db);
+                controller.expect(resp::OK);
+                writer.step(&db);
+                writer.expect(resp::OK);
+                assert!(writer.connection.session.wait.is_none());
+                assert_eq!(
+                    db.get(b"item", |current| current.map(<[u8]>::to_vec))
+                        .unwrap(),
+                    Some(value)
+                );
+                observation
+            };
+            println!(
+                "parse-boundary-case mode={} partial={} observation={:?} replies_and_final_value_verified=true controller_joined=true peers_dropped=true",
+                std::str::from_utf8(mode).unwrap(),
+                partial,
+                observation
+            );
+            observations.push(observation);
+        }
+    }
+    assert_eq!(
+        observations,
+        vec![ParseBoundaryObservation::Acknowledged; 4],
+        "PAUSE still awaited previous Activity at next-frame parse"
+    );
+}
+
+#[test]
+fn turn_pause_published_between_commands_finishes_before_next_frame_parse() {
+    pause_ack_does_not_depend_on_next_frame_parse(true);
+}
+
+#[test]
+fn turn_pause_starting_at_next_frame_parse_does_not_await_the_previous_command() {
+    pause_ack_does_not_depend_on_next_frame_parse(false);
 }

@@ -687,6 +687,12 @@ impl Registry {
             .iter()
             .any(|client| client.executing.load(Ordering::SeqCst))
         {
+            #[cfg(test)]
+            crate::turn_admission_tests::controller_waiting_for_activity(|| {
+                clients
+                    .iter()
+                    .any(|client| client.executing.load(Ordering::SeqCst))
+            });
             std::thread::park();
         }
     }

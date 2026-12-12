@@ -1,0 +1,47 @@
+{
+  "actual_common_elf": {
+    "bytes": 202051968,
+    "sha256": "b31ef3a8edbede91acc8e6ef38398a17374ca3ff989bd34c1fce4308328d6472"
+  },
+  "actual_common_positive_tests": 9,
+  "actual_remote_run": 48950493631,
+  "actual_retention_new_target_failures": 2,
+  "actual_retention_old_positive_tests": 7,
+  "base": {
+    "commit": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+    "parents": [
+      "43d4ea930200bb91d903b0a748ca5a66e9059848"
+    ],
+    "tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d"
+  },
+  "common_non_test_production_changes": false,
+  "files": {
+    "crates/nazo-state-server/src/client/pause.rs": {
+      "bytes": 41924,
+      "git_blob": "6db0022abf743341e417165cdc679d7f79afb5dd",
+      "sha256": "7c7b9eb04d63cf2dd2276ef0d3079dd404cd988d6be0e7d059da0de5bb829435"
+    },
+    "crates/nazo-state-server/src/lib.rs": {
+      "bytes": 72880,
+      "git_blob": "921137c4f5fb1f5c2f996e3362bdfc87511294f3",
+      "sha256": "74b80d6dd5d8602dede60ecaf6362e163b4a7541826e99b2d4923d7d14679651"
+    },
+    "crates/nazo-state-server/src/turn_admission_tests.rs": {
+      "bytes": 23823,
+      "git_blob": "fbb4a247d3bbb87dfdd02b8d6e6cac566b9315bc",
+      "sha256": "33026af9275e9f569a157d5cd7afbcc1084201e4f11a7dd53ec148a38993d8bd"
+    }
+  },
+  "helper_commit": "39d528e928c224a335d042f158f1aca4f6ad4b3e",
+  "independent_audit": {
+    "bytes": 513963,
+    "sha256": "8d3e6dc8055fa3e1042a53e897e141c5d8ff3bf3647dd5f870c37c74bf455c2c"
+  },
+  "latest_head_gate_claim": false,
+  "patch": {
+    "bytes": 11326,
+    "sha256": "1d28408353ffe8308b900c254767482bf852604c3e32813bdd9b27d02c506847"
+  },
+  "runtime_production_retention_included": false,
+  "tested_common_tree": "4d7e8698c117b78446fc056df0b53f5406e71756"
+}

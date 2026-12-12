@@ -674,8 +674,8 @@
       "sha256": "6cb21d69dbc6b57d7c40d5f343f1ee48675b2a5682b77c39940594997b4c8f4b"
     },
     "crates/nazo-state-server/src/client/pause.rs": {
-      "bytes": 41678,
-      "sha256": "e3bab0f801f6256bc2531ef89d3ccfa178c738cad15c3bd884cbd86ccf94c44d"
+      "bytes": 41924,
+      "sha256": "7c7b9eb04d63cf2dd2276ef0d3079dd404cd988d6be0e7d059da0de5bb829435"
     },
     "crates/nazo-state-server/src/client/replies.rs": {
       "bytes": 1684,
@@ -1010,8 +1010,8 @@
       "sha256": "ebb077bef44253c8f3df809cdd8c7850129b57d655c13d8c1712b6333dea198d"
     },
     "crates/nazo-state-server/src/lib.rs": {
-      "bytes": 72707,
-      "sha256": "7a938d5552f4ff5a2b030d6cddfea9daca79904366778dcf0ea2044105401076"
+      "bytes": 72880,
+      "sha256": "74b80d6dd5d8602dede60ecaf6362e163b4a7541826e99b2d4923d7d14679651"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 350,
@@ -1494,8 +1494,8 @@
       "sha256": "dab48ed0aedfab1748733850ab23a523f3075397f7eada2edf8c4b0a302757a8"
     },
     "crates/nazo-state-server/src/turn_admission_tests.rs": {
-      "bytes": 15078,
-      "sha256": "332d101ccff8108b652238b8808adaba098623cbc602092a42a735f4fc24b97f"
+      "bytes": 23823,
+      "sha256": "33026af9275e9f569a157d5cd7afbcc1084201e4f11a7dd53ec148a38993d8bd"
     },
     "crates/nazo-state-server/tests/client_replies.rs": {
       "bytes": 5556,
@@ -7192,6 +7192,14 @@
     "research/pr158-20261211-json-boundary/evidence.tar.gz": {
       "bytes": 112318,
       "sha256": "c9a427d982f200ef1226d38a41e6a20e08fb19f5d45e3f76a7d9af83088b4d65"
+    },
+    "research/pr158-performance/activity-parser-boundary-r1/REPORT.zh-CN.md": {
+      "bytes": 7899,
+      "sha256": "105de194e857b0a0e08ee4f8c98c85cb2b747182f4daf07582e5835d9a3b2b91"
+    },
+    "research/pr158-performance/activity-parser-boundary-r1/source-pins.json": {
+      "bytes": 1717,
+      "sha256": "8b8082c7948f7b3b33a0df2302fca84479503531cc595dc710d8b4e5328209b6"
     },
     "research/pr158-performance/capability-isolation-20261211/README.md": {
       "bytes": 9443,
