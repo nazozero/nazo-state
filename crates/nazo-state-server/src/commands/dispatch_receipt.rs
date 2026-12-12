@@ -258,7 +258,7 @@ mod tests {
             }
             #[cfg(any())]
             b"GET" if disabled_guard_must_not_resolve() => disabled_body_must_not_resolve(),
-            #[cfg(all())]
+            #[cfg(test)]
             b"GET"
                 if {
                     baseline_guards.set(baseline_guards.get() + 1);
@@ -278,7 +278,7 @@ mod tests {
             } => panic!("false guard entered its body"),
             #[cfg(any())]
             b"GET" if disabled_guard_must_not_resolve() => disabled_body_must_not_resolve(),
-            #[cfg(all())]
+            #[cfg(test)]
             b"GET" if {
                 assert_eq!(recorder.0.get(), 0);
                 guards.set(guards.get() + 1);
