@@ -1,0 +1,24 @@
+{
+  "label": "Lua compiled-body R2",
+  "helper": "54935c0ae028463567714a4cba93c9125a77e15e",
+  "run": 48907323612,
+  "source_pins": "015681e2b4c3dd32a0ea3d1a456058ca1cc17e0f7893709bf9b7d1d7dec3a501",
+  "artifact_pins": "53d3c7eecd047454dd9b84ad31a53e4850caa5446bff68838fce2db3e76fc051",
+  "candidate_role": "body",
+  "products": {
+    "body": "ebe138e483e6f00db40a590fb00779f72773182e",
+    "parent": "639b16925e0bbbf395a519a79e58d81310f922b8"
+  },
+  "artifacts": {
+    "ordinary-memory": {
+      "id": 16587255247,
+      "bytes": 3143455,
+      "sha256": "9451157ca615d98c15f29de85dda041f040390102332bfcbf742d624120c0f53"
+    },
+    "ordinary-write": {
+      "id": 16587700755,
+      "bytes": 3730035,
+      "sha256": "b6bf7c214a9bd693cdd388fdeae1f40473a2f91e9cb274aeac4a07c1ff022f1a"
+    }
+  }
+}

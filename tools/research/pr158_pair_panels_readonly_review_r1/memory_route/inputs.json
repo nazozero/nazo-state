@@ -1,0 +1,24 @@
+{
+  "label": "Memory put route",
+  "helper": "6aa2d61c10e0ea3f995dcae9a173c46697b50d0b",
+  "run": 48907307821,
+  "source_pins": "265adab454ecc5e26a917780f482e5ccba9b2397c6465f3089fc9ba8da614822",
+  "artifact_pins": "e5c205d0408ac66f13c4df3964334d90f3036a291cc645cc7627cd631455f942",
+  "candidate_role": "route",
+  "products": {
+    "parent": "2292ed18925212a7366de46b8b710fc7aa29a756",
+    "route": "d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0"
+  },
+  "artifacts": {
+    "ordinary-memory": {
+      "id": 16586849504,
+      "bytes": 3196318,
+      "sha256": "cbc5535ce0bf86135606cf26d1d1182dcaaf97da4d84eef7c491a4d0d8dfbf5d"
+    },
+    "ordinary-write": {
+      "id": 16586598999,
+      "bytes": 4178698,
+      "sha256": "86fec83b74cc5014d57c88b56d4336ce4066dd28442f2eaa636d47a10c7f758a"
+    }
+  }
+}

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15284,
+      "sha256": "1ab8916dcfeb6e83456bb1ee3bf7ae59935a83e0d6eb0923d855c2c3fcf3c9ae"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-pair-panels-readonly-review-r1.yml": {
+      "bytes": 4625,
+      "sha256": "beb331e1880b9899ea63458573d46d76a4a11cd03fcb4ba17256b2d0fccaa547"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,46 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/inputs.json": {
+      "bytes": 798,
+      "sha256": "0bf39fe39f083ee15464c902be0df05bb8955b2160fd0cb55887f8461752760b"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/lua_shared.py": {
+      "bytes": 31324,
+      "sha256": "2e20811dd50a4364513b154f894ddf200fe150c106737b9cded3bcbddd84f6b6"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/ordinary_shared.py": {
+      "bytes": 26203,
+      "sha256": "bd68f35e094ad7bd4b0fa7c3a5c2812c42b2364f1abc8a55bdb04ef4185295dd"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/review.py": {
+      "bytes": 10372,
+      "sha256": "71d83e12b79c8322406700f48ab50aef3975caabc7a9129bfd62de1c0442ca30"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/inputs.json": {
+      "bytes": 796,
+      "sha256": "635574b9c5b0eff55cf430770379783128f212c90bb3d3bef00680cd078019b7"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/lua_shared.py": {
+      "bytes": 31324,
+      "sha256": "2e20811dd50a4364513b154f894ddf200fe150c106737b9cded3bcbddd84f6b6"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/ordinary_shared.py": {
+      "bytes": 26203,
+      "sha256": "bd68f35e094ad7bd4b0fa7c3a5c2812c42b2364f1abc8a55bdb04ef4185295dd"
+    },
+    "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/review.py": {
+      "bytes": 10372,
+      "sha256": "71d83e12b79c8322406700f48ab50aef3975caabc7a9129bfd62de1c0442ca30"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

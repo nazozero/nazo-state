@@ -1,0 +1,117 @@
+{
+  "name": "PR158 independent Memory route and Lua body existing-panel numerical review",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-pair-panels-readonly-review-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-pair-panels-readonly-review-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": {
+          "include": [
+            {
+              "group": "memory_route",
+              "job": "ordinary-memory",
+              "id": 16586849504,
+              "bytes": 3196318,
+              "sha256": "cbc5535ce0bf86135606cf26d1d1182dcaaf97da4d84eef7c491a4d0d8dfbf5d",
+              "helper": "6aa2d61c10e0ea3f995dcae9a173c46697b50d0b",
+              "run": 48907307821,
+              "kit": "tools/research/pr158_memory_route_ci_measure_r1"
+            },
+            {
+              "group": "memory_route",
+              "job": "ordinary-write",
+              "id": 16586598999,
+              "bytes": 4178698,
+              "sha256": "86fec83b74cc5014d57c88b56d4336ce4066dd28442f2eaa636d47a10c7f758a",
+              "helper": "6aa2d61c10e0ea3f995dcae9a173c46697b50d0b",
+              "run": 48907307821,
+              "kit": "tools/research/pr158_memory_route_ci_measure_r1"
+            },
+            {
+              "group": "lua_body",
+              "job": "ordinary-memory",
+              "id": 16587255247,
+              "bytes": 3143455,
+              "sha256": "9451157ca615d98c15f29de85dda041f040390102332bfcbf742d624120c0f53",
+              "helper": "54935c0ae028463567714a4cba93c9125a77e15e",
+              "run": 48907323612,
+              "kit": "tools/research/pr158_lua_body_ci_measure_r1"
+            },
+            {
+              "group": "lua_body",
+              "job": "ordinary-write",
+              "id": 16587700755,
+              "bytes": 3730035,
+              "sha256": "b6bf7c214a9bd693cdd388fdeae1f40473a2f91e9cb274aeac4a07c1ff022f1a",
+              "helper": "54935c0ae028463567714a4cba93c9125a77e15e",
+              "run": 48907323612,
+              "kit": "tools/research/pr158_lua_body_ci_measure_r1"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read exact original pair source kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "${{ matrix.helper }}",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "${{ matrix.kit }}"
+          }
+        },
+        {
+          "name": "Parse unchanged reviewed analysis modules",
+          "run": "python3 -B -c 'import ast,pathlib; p=pathlib.Path(\"tools/research/pr158_pair_panels_readonly_review_r1/${{ matrix.group }}\"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob(\"*.py\")]'"
+        },
+        {
+          "name": "Read fixed original archive and every ZIP member body",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_pair_panels_readonly_review_r1/${{ matrix.group }}/download.py --id '${{ matrix.id }}' --run '${{ matrix.run }}' --head '${{ matrix.helper }}' --bytes '${{ matrix.bytes }}' --sha256 '${{ matrix.sha256 }}' --output \"$RUNNER_TEMP/original-evidence\""
+        },
+        {
+          "name": "Repeat original validators and independent numeric kernels",
+          "run": "python3 -B tools/research/pr158_pair_panels_readonly_review_r1/${{ matrix.group }}/review.py --job '${{ matrix.job }}' --kit original-source/${{ matrix.kit }} --archive \"$RUNNER_TEMP/original-evidence/archive\" --zip \"$RUNNER_TEMP/original-evidence/original.zip\" --output \"$RUNNER_TEMP/review\""
+        },
+        {
+          "name": "Retain exact input and separate analysis including failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-${{ matrix.group }}-${{ matrix.job }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original-evidence/original.zip\n${{ runner.temp }}/original-evidence/acquisition.json\n${{ runner.temp }}/review/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
