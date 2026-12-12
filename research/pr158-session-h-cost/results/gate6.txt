@@ -1,0 +1,2 @@
+Sat Dec 12 04:54:00 UTC 2026
+One 6-round panel, no extensions. read6 incremental vs hclean. Require paired throughput gain and CPU decrease exceeding |null6/hclean change| in >=3 of GET, SET, MGET, MIX. Hold for consistent material negatives (>3% with >=5 adverse rounds beyond AA on throughput, CPU or P99 including controls). Report PSS, negatives and standalone lone vs prf1. Correctness, no changes to observability or invalidation required.

@@ -187,3 +187,41 @@ for a in foundation prf1 hsolo hclean hstrict alayout main;do
     size -A "bin/$a"|awk '$1==".text"||$1==".rodata"||$1==".data.rel.ro"{print $1,$2}'
     objcopy -O binary --only-section=.text "bin/$a" /dev/stdout|sha256sum
 done >text5.txt
+
+# Client tracking, default binaries and a separate cancellation oracle.
+if [[ ${H_PROFILE:-0} == 1 ]];then
+    sed "s/^arms=.*/arms=('main','prf1','hclean')/" clocks.py >clocks6.py
+    python3 clocks6.py >clocks6.jsonl
+    python3 clocks6.py --events >events6.jsonl
+    mkdir post5
+    (cd post5
+     for p in bin client libsample.so;do ln -s "../$p" "$p";done
+     python3 ../run.py profile main,prf1,hclean 1 01236 2 >post5.jsonl
+     python3 ../symbols.py *.pc >post5.txt
+     python3 "$here/ledger6.py" >ledger6.jsonl)
+fi
+build lone "$pr" read6
+build hread "$pr" hrep hiobs read6
+for a in lone hread;do
+    python3 wirecheck.py "$a"
+    (cd "$a"
+     export CARGO_PROFILE_TEST_DEBUG=0
+     cargo fmt --all -- --check
+     cargo test --locked -p nazo-state-server --lib --test diagnostics_families --test client_tracking --test client_replies --test embedded_commands --test command_routes
+     cargo test --locked -p nazo-state-server --test tcp -- protocol::diagnostics
+     cargo check --locked --no-default-features -p nazo-state-server
+     cargo clippy --locked --all-features -p nazo-state-server -- -D warnings
+     cargo test --locked --no-default-features -p nazo-state-server --lib -- completion_tests)
+done
+for a in prf1 hread;do
+    git clone -q --local --no-checkout "$repo" "q6-$a"
+    (cd "q6-$a"
+     git -c advice.detachedHead=false checkout -q "$pr"
+     if [[ "$a" == hread ]];then git apply --index ../hrep.diff ../hiobs.diff ../read6.diff;fi
+     git write-tree
+     cat "$here/read_cancel.rs" >>crates/nazo-state-server/src/client/tracking/completion_tests.rs
+     CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -p nazo-state-server --lib h_read_only_its_own_ticket)
+done
+python3 "$here/tracking6.py" >tracking6.jsonl
+ln -s hclean bin/null6
+python3 panel2.py prf1,lone,hclean,null6,hread,main 1 0123467 >matrix6.jsonl

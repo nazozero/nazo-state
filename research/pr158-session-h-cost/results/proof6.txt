@@ -1,0 +1,141 @@
+hread
+Sat Dec 12 04:51:11 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+24528f10f2ba4fadff14110bff55402c18d86f5d
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 02s
+Sat Dec 12 05:04:17 UTC 2026
+a1d0c416713a29599ffcd47fa96b2533f95cde8be294b415ddd2b82af567d0f1  bin/hread
+    Build ID: 7997d511fe8a40a575b9f1a1fb947b1d608a06ca
+hread ok
+lone
+Sat Dec 12 04:51:11 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+c855e79a33c3afb43e2c5033d9f9828fd2cfdb3b
+    Finished `release` profile [optimized + debuginfo] target(s) in 12m 39s
+Sat Dec 12 05:03:54 UTC 2026
+40a010173623114dd318edd58752619c24a26ab63ff85d970dd47bf7c28ad3e3  bin/lone
+    Build ID: 75f621458075fde51c424643e8b66dfb75d884b2
+lone ok
+qa6
+Sat Dec 12 04:51:29 UTC 2026
+24528f10f2ba4fadff14110bff55402c18d86f5d
+    Finished `test` profile [unoptimized] target(s) in 1m 02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.23s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.92s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 1.26s
+test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+    Finished `test` profile [unoptimized] target(s) in 2.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.06s
+    Finished `dev` profile [unoptimized] target(s) in 8.60s
+    Finished `dev` profile [unoptimized] target(s) in 20.31s
+    Finished `test` profile [unoptimized] target(s) in 22.51s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 1.00s
+Sat Dec 12 04:53:32 UTC 2026
+Sat Dec 12 04:53:32 UTC 2026
+c855e79a33c3afb43e2c5033d9f9828fd2cfdb3b
+    Finished `test` profile [unoptimized] target(s) in 59.90s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.91s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 1.26s
+test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+    Finished `test` profile [unoptimized] target(s) in 2.08s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.07s
+    Finished `dev` profile [unoptimized] target(s) in 7.89s
+    Finished `dev` profile [unoptimized] target(s) in 18.25s
+    Finished `test` profile [unoptimized] target(s) in 19.99s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 1.00s
+Sat Dec 12 04:55:26 UTC 2026
+complete
+oracle6
+Sat Dec 12 04:52:04 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b026b898a9700db7d98581e16accf351604a2741
+    Finished `test` profile [unoptimized] target(s) in 59.66s
+test client::tracking::completion_tests::h_read_only_its_own_ticket ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.00s
+Sat Dec 12 04:53:07 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+24528f10f2ba4fadff14110bff55402c18d86f5d
+    Finished `test` profile [unoptimized] target(s) in 56.49s
+test client::tracking::completion_tests::h_read_only_its_own_ticket ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.00s
+complete
+bench6
+Sat Dec 12 05:04:20 UTC 2026
+c855e79a33c3afb43e2c5033d9f9828fd2cfdb3b
+40a010173623114dd318edd58752619c24a26ab63ff85d970dd47bf7c28ad3e3  bin/lone
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  lone/Cargo.lock
+    Build ID: 75f621458075fde51c424643e8b66dfb75d884b2
+24528f10f2ba4fadff14110bff55402c18d86f5d
+a1d0c416713a29599ffcd47fa96b2533f95cde8be294b415ddd2b82af567d0f1  bin/hread
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hread/Cargo.lock
+    Build ID: 7997d511fe8a40a575b9f1a1fb947b1d608a06ca
+nr_periods 122799
+nr_throttled 0
+throttled_time 0
+Sat Dec 12 05:04:25 UTC 2026
+Sat Dec 12 05:07:09 UTC 2026
+nr_periods 124438
+nr_throttled 0
+throttled_time 0
+complete
+e95fd36c814480be7639e434555e4fbe2316a26781095e4326701869ecb3f85c  bin/prf1
+40a010173623114dd318edd58752619c24a26ab63ff85d970dd47bf7c28ad3e3  bin/lone
+c7f2d18a9888376cdd950586f380684ca5e276695714df1ac67b851e094ff2df  bin/hclean
+c7f2d18a9888376cdd950586f380684ca5e276695714df1ac67b851e094ff2df  bin/null6
+a1d0c416713a29599ffcd47fa96b2533f95cde8be294b415ddd2b82af567d0f1  bin/hread
+a5331ed19bc3d9c82ea7deefc6b439d993cde802f5cddcceff6beeb6809d2429  bin/main
+hclean
+0000000001ff8230 00000000000007b6 T <nazo_state_server::client::tracking::Read>::finish
+0000000002139590 00000000000018d9 T nazo_state_server::client::tracking::read
+00000000021fd3f0 00000000000000ad T <nazo_state_server::client::tracking::Read as core::ops::drop::Drop>::drop
+lone
+0000000001ff98d0 000000000000133e T <nazo_state_server::client::tracking::Read>::complete
+0000000002139e80 0000000000001824 T nazo_state_server::client::tracking::read_tracked
+hread
+0000000001ff9c90 000000000000133e T <nazo_state_server::client::tracking::Read>::complete
+000000000213a0e0 0000000000001824 T nazo_state_server::client::tracking::read_tracked
+
+bin/hclean:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000001ff8230 <<nazo_state_server::client::tracking::Read>::finish>:
+ 1ff8230:	55                   	push   %rbp
+ 1ff8231:	41 57                	push   %r15
+ 1ff8233:	41 56                	push   %r14
+ 1ff8235:	41 55                	push   %r13
+ 1ff8237:	41 54                	push   %r12
+ 1ff8239:	53                   	push   %rbx
+ 1ff823a:	48 81 ec 18 01 00 00 	sub    $0x118,%rsp
+ 1ff8241:	89 f0                	mov    %esi,%eax
+ 1ff8243:	48 89 fd             	mov    %rdi,%rbp
+ 1ff8246:	48 8b 3f             	mov    (%rdi),%rdi
+ 1ff8249:	48 8b 75 08          	mov    0x8(%rbp),%rsi
+ 1ff824d:	48 8b 55 10          	mov    0x10(%rbp),%rdx
+ 1ff8251:	4c 8b 7d 18          	mov    0x18(%rbp),%r15
+ 1ff8255:	48 c7 45 00 00 00 00 	movq   $0x0,0x0(%rbp)
+ 1ff825c:	00
+ 1ff825d:	48 85 ff             	test   %rdi,%rdi
+ 1ff8260:	0f 84 cb 03 00 00    	je     1ff8631 <<nazo_state_server::client::tracking::Read>::finish+0x401>

@@ -56,3 +56,20 @@ matrix5 从头配对 main、foundation、ha5（同 ELF）、hsolo、hclean、hst
 复现依赖 18ac31ce 和 8655c235，如本地没有对象，先获取 research/pr158-session-h-chain-20261212 和 research/pr158-a-observation-layout-20261212 两条远程分支。脚本重建所有研究组，通常只需用 python3 tables.py 从原始记录复算。所有带测试时钟、诊断开关和临时 oracle 的树均与默认发布实测程序分离。
 - 第五组第一轮 QA 的共享 CARGO_TARGET_DIR 误复用了 q5-exact 里的模拟时钟单元程序。hstrict 未含 H_TICK，测试输出却有 h_lru_crossing，且原访问时间测试读到 134 秒而非 10 秒。见 results/target-mismatch.txt。这一批 QA 判为无效，未进入计时，产品无修正。所有第五组产品 QA 改用每个源码独立 target，模拟时钟用例始终单独过滤。正式 release 从一开始即每个目录独立构建。第一至四组的历史证据按原执行身份保留，不将共享目标目录的通过记录扩展为最终候选资格。
 - results/gate5.txt 在正式计时之前固定判定条件。主对照为四项 64 B 的 16 连接 P16。A/A 只估计本次波动，未作独立同分布或显著性保证。对新增表示/借用叶也检查 P99 和 PSS。A 的布局单独跑，无共同选择最快组合的事后重排。
+
+## 第六组，跟踪票据及重新直接对照 PR
+
+post5 目录下使用默认发布 ELF 和旧 sample.rs 单独采样，ledger6.py 按进程自己的 maps 和 llvm-symbolizer 的首个仓库内帧将每个样点只分给一个桶。results/post5.txt 为排名，results/ledger6.jsonl 为完整分类。SIGPROF 可能在系统调用返回时交付，libc 样点不等于其自身耗时。收集时没有其他基准并行，未用诊断耗时替代正式数值。以 PING 为例，hclean 2252 个样点中 111 个落在 client/tracking.rs，33 个落在第 389 行。含符号的默认二进制中按 Read::finish 追踪空状态，作为下面的控制起点。
+
+单独的 102400 条 P16 控制见 clocks6.jsonl 和 events6.jsonl。GET、PING 在 main / prf1 / hclean 都是 6400 次 send、6400 次 recv、6400 次 epoll_wait，未计到 glibc 分配或释放。CLOCK_MONOTONIC 的调用次数如下。拦截器用系统调用转发时钟，只用于计数。
+
+|命令|main|prf1|hclean|
+|---|---:|---:|---:|
+|PING|12800|217604|217600|
+|GET|12800|320000|320002|
+|四键 MGET|12800|627200|627200|
+
+差量符合每命令两次计时和每个命中键一次访问时钟。计数包含服务循环及维护，不可按次数直接分摊 CPU 时间。普通路径无逐笔日志落盘的实证，主动移出统计会引入新的跨线程工作，且需要额外协议保证已应答命令的统计、慢日志立即可见。
+
+- lone 直接基于 prf1 加 read6，树 c855e79a33c3afb43e2c5033d9f9828fd2cfdb3b。hread 基于 hclean 加 read6，树 24528f10f2ba4fadff14110bff55402c18d86f5d。该控制只内联资格检查和空状态结束判断，Pending 仍按 ticket 取消，Staged 仍正常释放。通过替换为 None 先解除登记再回调。独立测试目录的 read_cancel.rs 验证同客户端两个票据交叠、出错、异常退出和成功结束，未编进发行程序。
+- 真实 tracking6.py 复用 PR 的 client_tracking.py，逐行对照同轮 prf1 返回值。结果仅保存行数、摘要及不一致索引。matrix6 使用六臂镜像顺序。null6 为 hclean 完全相同文件。先固定 gate6.txt，再测一次，不追加。通过 results/proof6.txt 核查实际执行身份。完整命令见 replay.sh 末段。
