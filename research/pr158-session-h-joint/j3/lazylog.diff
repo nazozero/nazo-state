@@ -1,0 +1,185 @@
+diff --git a/crates/nazo-state-server/src/client.rs b/crates/nazo-state-server/src/client.rs
+index 4de174a23690b2a4ed0b77ca5b5f1876a84cd9a1..a40b5b0b2c2b24834320cc5c541bfb6e78b1083b 100644
+--- a/crates/nazo-state-server/src/client.rs
++++ b/crates/nazo-state-server/src/client.rs
+@@ -83,15 +83,9 @@ pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
+     }
+ }
+ impl Record {
+-    pub(crate) fn slow_identity(&self) -> (Vec<u8>, Vec<u8>) {
++    pub(crate) fn slow_identity(&self) -> (Option<SocketAddr>, Vec<u8>) {
+         let fields = self.fields.lock().unwrap();
+-        (
+-            fields
+-                .remote
+-                .map_or_else(|| "?:0".into(), |address| address.to_string())
+-                .into_bytes(),
+-            fields.name.clone(),
+-        )
++        (fields.remote, fields.name.clone())
+     }
+     pub(crate) fn new(id: i64) -> Arc<Self> {
+         Arc::new(Self {
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index af960c268446994af77159eb4ff9245bdb98d262..f99beab2dc1a4840451c4b9fcaa326e4d9a187d5 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -484,12 +484,20 @@ impl Options {
+         })
+     }
+ }
++// Only retained prefixes are owned. The client may reuse its input as soon
++// as dispatch returns. Redacted and omitted arguments never enter the payload.
++enum SlowArg {
++    Prefix { end: usize, omitted: usize },
++    Redacted,
++    Rest(usize),
++}
+ struct Slow {
+     id: u64,
+     seconds: u64,
+     micros: u64,
+-    args: Vec<Vec<u8>>,
+-    address: Vec<u8>,
++    args: Vec<SlowArg>,
++    data: Vec<u8>,
++    address: Option<std::net::SocketAddr>,
+     name: Vec<u8>,
+     argc: usize,
+     cpu_micros: u64,
+@@ -507,7 +515,7 @@ pub(crate) struct Stats {
+     slow_len: AtomicUsize,
+     latency_ms: AtomicU64,
+     tracking: AtomicBool,
+-    slow: Mutex<VecDeque<Slow>>,
++    slow: Mutex<VecDeque<Arc<Slow>>>,
+     next_id: AtomicU64,
+     events: Mutex<BTreeMap<String, Event>>,
+     hot: Mutex<Option<hotkeys::Session>>,
+@@ -647,33 +655,40 @@ impl Stats {
+         micros: u64,
+         cpu_start: Option<cpu::Sample>,
+     ) {
+-        let options = self.options.lock().unwrap().clone();
+-        let argc = args.len().min(options.slow_argc);
+-        let retained = (0..argc)
++        let (argc, limit) = {
++            let options = self.options.lock().unwrap();
++            (args.len().min(options.slow_argc), options.slow_string)
++        };
++        let mut size = 0;
++        let retained: Vec<_> = (0..argc)
+             .map(|i| {
+                 if i + 1 == argc && argc < args.len() {
+-                    return format!("... ({} more arguments)", args.len() - argc + 1).into_bytes();
+-                }
+-                let raw = args.at(i);
+-                // Authentication material must never enter a retained command log.
+-                if redacted(args, i) {
+-                    return b"(redacted)".to_vec();
+-                }
+-                let mut bytes = raw[..raw.len().min(options.slow_string)].to_vec();
+-                if raw.len() > options.slow_string {
+-                    bytes.extend_from_slice(
+-                        format!("... ({} more bytes)", raw.len() - options.slow_string).as_bytes(),
+-                    );
++                    SlowArg::Rest(args.len() - argc + 1)
++                } else if redacted(args, i) {
++                    SlowArg::Redacted
++                } else {
++                    let len = args.at(i).len();
++                    size += len.min(limit);
++                    SlowArg::Prefix {
++                        end: size,
++                        omitted: len.saturating_sub(limit),
++                    }
+                 }
+-                bytes
+             })
+             .collect();
++        let mut data = Vec::with_capacity(size);
++        for (i, arg) in retained.iter().enumerate() {
++            if let SlowArg::Prefix { end, .. } = arg {
++                data.extend_from_slice(&args.at(i)[..end - data.len()]);
++            }
++        }
+         let (address, name) = client.slow_identity();
+         let entry = Slow {
+             id: self.next_id.fetch_add(1, Relaxed),
+             seconds: unix_millis() / 1000,
+             micros,
+             args: retained,
++            data,
+             address,
+             name,
+             argc: args.len(),
+@@ -701,9 +716,22 @@ impl Stats {
+         self.slow_count.fetch_add(1, Relaxed);
+         self.slow_sum.fetch_add(micros, Relaxed);
+         self.slow_max.fetch_max(micros, Relaxed);
++        let entry = Arc::new(entry);
++        // Keep allocation, eviction destruction and reply construction outside
++        // the publication lock. A concurrent length reduction wins.
+         let mut slow = self.slow.lock().unwrap();
++        let limit = self.slow_len.load(Relaxed);
++        if limit == 0 {
++            return;
++        }
++        let retired = if slow.len() >= limit {
++            slow.pop_back()
++        } else {
++            None
++        };
+         slow.push_front(entry);
+-        slow.truncate(options.slow_len);
++        drop(slow);
++        drop(retired);
+     }
+     fn reject(&self, args: Args<'_>, reply: &[u8]) {
+         self.error(reply);
+@@ -956,17 +984,41 @@ impl Stats {
+             } else {
+                 slow.len().min(count as usize)
+             };
++            let snapshot: Vec<_> = slow.iter().take(n).cloned().collect();
++            drop(slow);
+             array(out, n);
+-            for item in slow.iter().take(n) {
++            for item in snapshot {
+                 array(out, 8);
+                 number(out, item.id);
+                 number(out, item.seconds);
+                 number(out, item.micros);
+                 array(out, item.args.len());
+-                for a in &item.args {
+-                    resp::bulk(out, Some(a));
++                let mut start = 0;
++                for arg in &item.args {
++                    match *arg {
++                        SlowArg::Redacted => {
++                            resp::bulk(out, Some(b"(redacted)"));
++                        }
++                        SlowArg::Rest(n) => {
++                            resp::bulk(out, Some(format!("... ({n} more arguments)").as_bytes()));
++                        }
++                        SlowArg::Prefix { end, omitted } => {
++                            let prefix = &item.data[start..end];
++                            if omitted == 0 {
++                                resp::bulk(out, Some(prefix));
++                            } else {
++                                let mut bytes = prefix.to_vec();
++                                bytes.extend_from_slice(
++                                    format!("... ({omitted} more bytes)").as_bytes(),
++                                );
++                                resp::bulk(out, Some(&bytes));
++                            }
++                            start = end;
++                        }
++                    }
+                 }
+-                resp::bulk(out, Some(&item.address));
++                let addr = item.address.map(|addr| addr.to_string());
++                resp::bulk(out, Some(addr.as_deref().unwrap_or("?:0").as_bytes()));
+                 resp::bulk(out, Some(&item.name));
+                 number(out, item.argc as u64);
+                 number(out, item.cpu_micros);

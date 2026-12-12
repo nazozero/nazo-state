@@ -1,0 +1,519 @@
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index af960c268446994af77159eb4ff9245bdb98d262..42869f9573b6c619a65472b85c51cb88cbaf2140 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -1,6 +1,8 @@
+ //! Command observations belong to the server instance. The usual path writes
+ //! one thread-selected counter stripe; slow-log arguments are copied only after
+ //! the configured duration is reached. No process-global allocator is changed.
++#[cfg(test)]
++mod counter_tests;
+ mod cpu;
+ mod hotkeys;
+
+@@ -14,16 +16,40 @@ use std::{
+     collections::{BTreeMap, VecDeque},
+     sync::{
+         Arc, Mutex, OnceLock,
+-        atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::Relaxed},
++        atomic::{
++            AtomicBool, AtomicI64, AtomicU64, AtomicUsize,
++            Ordering::{Acquire, Relaxed, Release},
++        },
+     },
+     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+ };
+
+ const STRIPES: usize = 16;
+ const BUCKETS: usize = 32;
+-static NEXT_STRIPE: AtomicUsize = AtomicUsize::new(0);
++// A thread may update its own counters with ordinary atomic loads/stores.
++// Additional writers use independent, shared RMW stripes. Never wait for a slot.
++static FREE: AtomicUsize = AtomicUsize::new((1 << STRIPES) - 1);
++static NEXT_SHARED: AtomicUsize = AtomicUsize::new(0);
++struct Writer(usize);
++impl Writer {
++    fn claim() -> Self {
++        match FREE.try_update(Acquire, Relaxed, |bits| {
++            bits.checked_sub(1).map(|b| b & bits)
++        }) {
++            Ok(bits) => Self(bits.trailing_zeros() as usize),
++            Err(_) => Self(STRIPES + NEXT_SHARED.fetch_add(1, Relaxed) % STRIPES),
++        }
++    }
++}
++impl Drop for Writer {
++    fn drop(&mut self) {
++        if self.0 < STRIPES {
++            FREE.fetch_or(1 << self.0, Release);
++        }
++    }
++}
+ thread_local! {
+-    static STRIPE: usize = NEXT_STRIPE.fetch_add(1, Relaxed) % STRIPES;
++    static STRIPE: Writer = Writer::claim();
+     static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) };
+     static ACTIVE: Cell<Option<Active>> = const { Cell::new(None) };
+ }
+@@ -344,7 +370,9 @@ fn command_index_with_call(
+     // subcommand is not a separately registered command identity.
+     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
+ }
++type Counters = [OnceLock<Box<Counter>>; 2 * STRIPES];
+ struct Counter {
++    generation: AtomicU64,
+     calls: AtomicU64,
+     nanos: AtomicU64,
+     failures: AtomicU64,
+@@ -354,6 +382,7 @@ struct Counter {
+ impl Default for Counter {
+     fn default() -> Self {
+         Self {
++            generation: AtomicU64::new(0),
+             calls: AtomicU64::new(0),
+             nanos: AtomicU64::new(0),
+             failures: AtomicU64::new(0),
+@@ -362,6 +391,18 @@ impl Default for Counter {
+         }
+     }
+ }
++impl Counter {
++    fn clear(&self) {
++        self.calls.store(0, Relaxed);
++        self.nanos.store(0, Relaxed);
++        self.failures.store(0, Relaxed);
++        self.rejected.store(0, Relaxed);
++        for bucket in &self.histogram {
++            bucket.store(0, Relaxed);
++        }
++    }
++}
++
+ #[derive(Default)]
+ struct Totals {
+     calls: u64,
+@@ -501,7 +542,8 @@ struct Event {
+ }
+ pub(crate) struct Stats {
+     pub(crate) monitors: crate::client::monitor::Hub,
+-    counters: OnceLock<Vec<OnceLock<Box<[Counter; STRIPES]>>>>,
++    counters: OnceLock<Vec<OnceLock<Box<Counters>>>>,
++    generation: AtomicU64,
+     options: Mutex<Options>,
+     slow_us: AtomicI64,
+     slow_len: AtomicUsize,
+@@ -528,6 +570,7 @@ impl Default for Stats {
+         Self {
+             monitors: Default::default(),
+             counters: OnceLock::new(),
++            generation: AtomicU64::new(0),
+             slow_us: AtomicI64::new(o.slow_us),
+             slow_len: AtomicUsize::new(o.slow_len),
+             latency_ms: AtomicU64::new(o.latency_ms),
+@@ -562,6 +605,24 @@ impl Stats {
+         self.slow.lock().unwrap().truncate(options.slow_len);
+         *self.options.lock().unwrap() = options;
+     }
++    #[inline]
++    fn counter(&self, index: usize) -> (&Counter, bool) {
++        let counters = self
++            .counters
++            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
++        let stripes = counters[index].get_or_init(Box::default);
++        let lane = STRIPE.try_with(|writer| writer.0).unwrap_or(STRIPES);
++        let c = stripes[lane].get_or_init(Box::default);
++        let shared = lane >= STRIPES;
++        if !shared {
++            let generation = self.generation.load(Acquire);
++            if c.generation.load(Relaxed) != generation {
++                c.clear();
++                c.generation.store(generation, Release);
++            }
++        }
++        (c, shared)
++    }
+     #[allow(clippy::too_many_arguments)]
+     fn record(
+         &self,
+@@ -596,11 +657,6 @@ impl Stats {
+         let Some(index) = command_index_with_call(args, call) else {
+             return;
+         };
+-        let counters = self
+-            .counters
+-            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
+-        let stripes =
+-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+         let (nanos, micros) = if duration.as_secs() == 0 {
+             let nanos = u64::from(duration.subsec_nanos());
+             (nanos, nanos / 1000)
+@@ -610,19 +666,24 @@ impl Stats {
+                 duration.as_micros().min(u128::from(u64::MAX)) as u64,
+             )
+         };
+-        STRIPE.with(|stripe| {
+-            let c = &stripes[*stripe];
+-            c.calls.fetch_add(1, Relaxed);
+-            c.nanos.fetch_add(nanos, Relaxed);
+-            let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
+-            if failures != 0 {
+-                c.failures.fetch_add(failures, Relaxed);
+-            }
+-            if self.tracking.load(Relaxed) {
+-                let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;
+-                c.histogram[bucket.min(BUCKETS - 1)].fetch_add(1, Relaxed);
++        let (c, shared) = self.counter(index);
++        let add = |v: &AtomicU64, n| {
++            if shared {
++                v.fetch_add(n, Relaxed);
++            } else {
++                v.store(v.load(Relaxed).wrapping_add(n), Relaxed);
+             }
+-        });
++        };
++        add(&c.calls, 1);
++        add(&c.nanos, nanos);
++        let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
++        if failures != 0 {
++            add(&c.failures, failures);
++        }
++        if self.tracking.load(Relaxed) {
++            let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;
++            add(&c.histogram[bucket.min(BUCKETS - 1)], 1);
++        }
+         let threshold = self.slow_us.load(Relaxed);
+         if !names()[index].skip_slowlog
+             && threshold >= 0
+@@ -710,14 +771,7 @@ impl Stats {
+         let Some(index) = command_index(args) else {
+             return;
+         };
+-        let counters = self
+-            .counters
+-            .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
+-        let stripes =
+-            counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
+-        STRIPE.with(|stripe| {
+-            stripes[*stripe].rejected.fetch_add(1, Relaxed);
+-        });
++        self.counter(index).0.rejected.fetch_add(1, Relaxed);
+     }
+     #[cold]
+     fn error(&self, reply: &[u8]) {
+@@ -780,11 +834,16 @@ impl Stats {
+         let Some(all) = self.counters.get() else {
+             return Vec::new();
+         };
++        let generation = self.generation.load(Acquire);
+         let mut totals = Vec::new();
+         for (index, slot) in all.iter().enumerate() {
+             let Some(stripes) = slot.get() else { continue };
+             let mut t = Totals::default();
+-            for c in stripes.iter() {
++            for (lane, cell) in stripes.iter().enumerate() {
++                let Some(c) = cell.get() else { continue };
++                if lane < STRIPES && c.generation.load(Acquire) != generation {
++                    continue;
++                }
+                 t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
+                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
+                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
+@@ -800,18 +859,13 @@ impl Stats {
+         totals
+     }
+     pub(crate) fn reset(&self) {
++        // Never write another owner's private cell. Retire its generation;
++        // the owner clears it before the next sample. Shared cells keep RMW.
++        self.generation.fetch_add(1, Release);
+         if let Some(all) = self.counters.get() {
+-            for slot in all {
+-                if let Some(stripes) = slot.get() {
+-                    for c in stripes.iter() {
+-                        c.calls.store(0, Relaxed);
+-                        c.nanos.store(0, Relaxed);
+-                        c.failures.store(0, Relaxed);
+-                        c.rejected.store(0, Relaxed);
+-                        for bucket in &c.histogram {
+-                            bucket.store(0, Relaxed);
+-                        }
+-                    }
++            for slots in all.iter().filter_map(OnceLock::get) {
++                for c in slots[STRIPES..].iter().filter_map(OnceLock::get) {
++                    c.clear();
+                 }
+             }
+         }
+diff --git a/crates/nazo-state-server/src/diagnostics/counter_tests.rs b/crates/nazo-state-server/src/diagnostics/counter_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2ed693bf34c84349a44063df564aa2e53897524
+--- /dev/null
++++ b/crates/nazo-state-server/src/diagnostics/counter_tests.rs
+@@ -0,0 +1,268 @@
++//! Shared semantic controls for Stats; no Counter layout or stripe access.
++//! Include as a child of diagnostics on both the unchanged parent and candidate.
++use super::{Options, Stats, Totals};
++use crate::{client::Record, resp::Args};
++use std::{
++    sync::{
++        Arc,
++        atomic::{AtomicBool, Ordering},
++    },
++    thread,
++    time::Duration,
++};
++
++fn get() -> Args<'static> {
++    Args::from_spans(b"GETk", &[(0, 3), (3, 4)])
++}
++
++fn quiet_stats() -> Stats {
++    let stats = Stats::default();
++    stats.configure(options(true));
++    stats
++}
++
++fn options(tracking: bool) -> Options {
++    Options {
++        slow_us: -1,
++        slow_len: 0,
++        latency_ms: 0,
++        tracking,
++        off_cpu: false,
++        ..Options::default()
++    }
++}
++
++fn total(stats: &Stats, command: &str) -> Totals {
++    stats
++        .totals()
++        .into_iter()
++        .find(|(name, _)| name.eq_ignore_ascii_case(command))
++        .unwrap_or_else(|| panic!("missing observed command {command}"))
++        .1
++}
++
++fn record_get(stats: &Stats, client: &Record, duration: Duration, reply: &[u8]) {
++    stats.record(client, get(), duration, reply, 0, false, None, 0, None);
++}
++
++fn one_sample(stats: &Stats, client: &Record, duration: Duration, bucket: usize, nanos: u64) {
++    stats.reset();
++    assert!(stats.totals().is_empty(), "reset must hide zero-only rows");
++    record_get(stats, client, duration, b"$1\r\nv\r\n");
++    assert_eq!(stats.totals().len(), 1);
++    let observed = total(stats, "get");
++    assert_eq!(observed.calls, 1);
++    assert_eq!(observed.nanos, nanos);
++    assert_eq!((observed.failures, observed.rejected), (0, 0));
++    let mut expected = [0; 32];
++    expected[bucket] = 1;
++    assert_eq!(observed.histogram, expected, "duration {duration:?}");
++}
++
++#[test]
++fn stats_histogram_covers_all_boundaries_and_clamped_durations() {
++    let stats = quiet_stats();
++    let client = Record::new(1);
++    one_sample(&stats, &client, Duration::ZERO, 0, 0);
++    one_sample(&stats, &client, Duration::from_nanos(999), 0, 999);
++
++    // Each interval includes its exact lower microsecond and the final
++    // nanosecond before the next interval. This includes 4095.999/4096 us.
++    // Expected buckets express the histogram contract, not its storage banks.
++    for bucket in 0..32 {
++        let lower_nanos = (1_u64 << bucket) * 1000;
++        let upper_nanos = (1_u64 << (bucket + 1)) * 1000 - 1;
++        for nanos in [lower_nanos, upper_nanos] {
++            one_sample(&stats, &client, Duration::from_nanos(nanos), bucket, nanos);
++        }
++    }
++    one_sample(
++        &stats,
++        &client,
++        Duration::from_micros(1_u64 << 32),
++        31,
++        4_294_967_296_000,
++    );
++    // Saturating an individual duration does not alter the terminal bucket.
++    one_sample(&stats, &client, Duration::MAX, 31, u64::MAX);
++}
++
++#[test]
++fn stats_tracking_rejections_failures_and_reset_keep_distinct_contracts() {
++    let stats = quiet_stats();
++    let client = Record::new(2);
++    record_get(&stats, &client, Duration::from_micros(4095), b"$1\r\nv\r\n");
++    record_get(
++        &stats,
++        &client,
++        Duration::from_micros(4096),
++        b"-WRONGTYPE wrong value type\r\n",
++    );
++    stats.reject(get(), b"-NOPERM command denied\r\n");
++    stats.record(
++        &client,
++        Args::from_spans(b"GET", &[(0, 3)]),
++        Duration::from_micros(100),
++        b"-ERR wrong number of arguments\r\n",
++        0,
++        false,
++        None,
++        0,
++        None,
++    );
++
++    stats.configure(options(false));
++    record_get(&stats, &client, Duration::from_micros(8192), b"$1\r\nv\r\n");
++    record_get(
++        &stats,
++        &client,
++        Duration::from_micros(2),
++        b"-ERR command failed\r\n",
++    );
++    let disabled = total(&stats, "get");
++    let mut expected = [0; 32];
++    expected[11] = 1;
++    expected[12] = 1;
++    assert_eq!(disabled.histogram, expected);
++    assert_eq!((disabled.calls, disabled.nanos), (4, 16_385_000));
++    assert_eq!((disabled.failures, disabled.rejected), (2, 2));
++
++    stats.configure(options(true));
++    record_get(&stats, &client, Duration::from_micros(8192), b"$1\r\nv\r\n");
++    let enabled = total(&stats, "get");
++    expected[13] = 1;
++    assert_eq!(enabled.histogram, expected);
++    assert_eq!((enabled.calls, enabled.nanos), (5, 24_577_000));
++    assert_eq!((enabled.failures, enabled.rejected), (2, 2));
++
++    // A completed EXEC can carry several already-counted reply errors.
++    // Failures count those replies; calls and histogram count this one command.
++    stats.record(
++        &client,
++        Args::from_spans(b"EXEC", &[(0, 4)]),
++        Duration::from_micros(5),
++        b"*2\r\n-ERR first\r\n-ERR second\r\n",
++        0,
++        false,
++        None,
++        2,
++        None,
++    );
++    let executed = total(&stats, "exec");
++    let mut exec_histogram = [0; 32];
++    exec_histogram[2] = 1;
++    assert_eq!((executed.calls, executed.nanos), (1, 5000));
++    assert_eq!((executed.failures, executed.rejected), (2, 0));
++    assert_eq!(executed.histogram, exec_histogram);
++    assert_eq!(stats.totals().len(), 2);
++
++    // Reset is quiescent here. Existing storage is reused through Stats only.
++    one_sample(&stats, &client, Duration::from_micros(1), 0, 1000);
++}
++
++struct StartOnDrop(Arc<AtomicBool>);
++impl Drop for StartOnDrop {
++    fn drop(&mut self) {
++        // If spawning or joining a worker panics, release all started workers
++        // before thread::scope performs its mandatory joins.
++        self.0.store(true, Ordering::Release);
++    }
++}
++
++#[test]
++fn stats_many_real_threads_sum_exactly_after_join_and_reset() {
++    const WORKERS: usize = 33;
++    const CALLS: usize = 64;
++    let stats = quiet_stats();
++    thread::scope(|scope| {
++        let start = StartOnDrop(Arc::new(AtomicBool::new(false)));
++        let mut workers = Vec::with_capacity(WORKERS);
++        for worker in 0..WORKERS {
++            let stats = &stats;
++            let ready = start.0.clone();
++            workers.push(scope.spawn(move || {
++                let client = Record::new(worker as i64 + 100);
++                while !ready.load(Ordering::Acquire) {
++                    thread::yield_now();
++                }
++                for call in 0..CALLS {
++                    let reply: &[u8] = if call % 8 == 0 {
++                        b"-ERR command failed\r\n"
++                    } else {
++                        b"$1\r\nv\r\n"
++                    };
++                    record_get(
++                        stats,
++                        &client,
++                        Duration::from_micros(1_u64 << (call % 32)),
++                        reply,
++                    );
++                    if call % 16 == 0 {
++                        stats.reject(get(), b"-NOPERM command denied\r\n");
++                    }
++                }
++            }));
++        }
++        start.0.store(true, Ordering::Release);
++        for worker in workers {
++            worker.join().unwrap();
++        }
++    });
++
++    assert_eq!(stats.totals().len(), 1);
++    let observed = total(&stats, "get");
++    assert_eq!(observed.calls, (WORKERS * CALLS) as u64);
++    assert_eq!(observed.failures, (WORKERS * (CALLS / 8)) as u64);
++    assert_eq!(observed.rejected, (WORKERS * (CALLS / 16)) as u64);
++    assert_eq!(observed.histogram, [2 * WORKERS as u64; 32]);
++    // Each worker recorded the powers 1..2^31 microseconds twice.
++    assert_eq!(
++        observed.nanos,
++        u64::from(u32::MAX) * 2 * 1000 * WORKERS as u64
++    );
++    one_sample(
++        &stats,
++        &Record::new(3),
++        Duration::from_micros(4096),
++        12,
++        4_096_000,
++    );
++}
++
++#[test]
++fn joined_writers_reuse_stripes_across_resets_and_instances() {
++    let primary = quiet_stats();
++    let replica = quiet_stats();
++    for wave in 1..=4 {
++        let phases = std::sync::Barrier::new(41);
++        thread::scope(|s| {
++            for i in 0..40 {
++                let (phases, p, q) = (&phases, &primary, &replica);
++                s.spawn(move || {
++                    let client = Record::new(i);
++                    record_get(p, &client, Duration::from_nanos(9), b"+OK");
++                    record_get(q, &client, Duration::from_nanos(5), b"+OK");
++                    phases.wait();
++                    phases.wait();
++                    for _ in 0..32 {
++                        record_get(p, &client, Duration::from_micros(8), b"+OK");
++                    }
++                });
++            }
++            phases.wait();
++            primary.reset();
++            assert!(primary.totals().is_empty());
++            phases.wait();
++        });
++        let p = total(&primary, "get");
++        assert_eq!(
++            (p.calls, p.nanos, p.histogram[3]),
++            (1280, 1280 * 8000, 1280)
++        );
++        let q = total(&replica, "get");
++        assert_eq!(
++            (q.calls, q.nanos, q.histogram[0]),
++            (40 * wave, 200 * wave, 40 * wave)
++        );
++    }
++}

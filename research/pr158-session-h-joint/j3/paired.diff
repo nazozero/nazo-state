@@ -1,0 +1,157 @@
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index af960c268446994af77159eb4ff9245bdb98d262..7dacf0721e4b10c3ade8f06ef7c0a904caf71352 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -121,7 +121,7 @@ impl Probe {
+             thread: Default::default(),
+         }
+     }
+-    pub(crate) fn location(self, database: u64, script: bool) -> Self {
++    pub(crate) fn location(&self, database: u64, script: bool) {
+         ACTIVE.update(|active| {
+             active.map(|mut active| {
+                 active.database = Some(database);
+@@ -129,7 +129,6 @@ impl Probe {
+                 active
+             })
+         });
+-        self
+     }
+     #[inline]
+     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
+diff --git a/crates/nazo-state-server/src/embedded.rs b/crates/nazo-state-server/src/embedded.rs
+index dbe9cfc9411740eccbcaff769438413d1f8196fe..93eeb70bec942cdc432131379e520989e807901e 100644
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -359,8 +359,13 @@ fn dispatch_inner<E: Engine>(
+             }
+         }
+         let named = Database::new(db, session.db).with_waiters(waiters);
+-        let (result, call) =
+-            engine::execute_observed_version(&named, &args, &mut out, session.version);
++        let (result, call) = engine::execute_observed_version(
++            &named,
++            &args,
++            &observation,
++            &mut out,
++            session.version,
++        );
+         native_call = Some(call);
+         *closed = result?;
+         Ok(())
+diff --git a/crates/nazo-state-server/src/engine.rs b/crates/nazo-state-server/src/engine.rs
+index 07737bcc927a64168023eb033ce5575ca386131f..1775c9884f29483a298e391b5b36d5cbb1e6ed72 100644
+--- a/crates/nazo-state-server/src/engine.rs
++++ b/crates/nazo-state-server/src/engine.rs
+@@ -1419,16 +1419,24 @@ pub fn execute_version(
+ pub(crate) fn execute_observed_version<'a>(
+     db: &impl Engine,
+     args: &'a Args<'a>,
++    observation: &crate::diagnostics::Probe,
+     out: &mut Vec<u8>,
+     version: RespVersion,
+ ) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
+     let _command_clock = crate::command_clock::ensure();
+-    execute_observed(db, args, out, version, |out, reply| match reply {
+-        ReadReply::Value { bytes: value, .. } => {
+-            bulk(out, value);
+-        }
+-        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
+-    })
++    execute_observed(
++        db,
++        args,
++        observation,
++        out,
++        version,
++        |out, reply| match reply {
++            ReadReply::Value { bytes: value, .. } => {
++                bulk(out, value);
++            }
++            ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
++        },
++    )
+ }
+
+ pub enum ReadReply<'a> {
+@@ -1446,21 +1454,26 @@ pub fn execute_with_reply<E: Engine>(
+     version: RespVersion,
+     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+ ) -> io::Result<bool> {
+-    execute_observed(db, &args, out, version, emit).0
++    let observation = crate::diagnostics::Probe::start(args);
++    let start = out.len();
++    let (result, call) = execute_observed(db, &args, &observation, out, version, emit);
++    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
++    result
+ }
+
+-// The call is created only for a real native execution. It stays outside the
+-// dispatcher so early returns and I/O errors retain the same immutable identity.
++// The owner starts and finishes its probe. TCP and embedded dispatch already
++// own the wire command. Independent engine calls (including Lua/EXEC children)
++// enter through execute_with_reply and observe their own argument vector.
+ pub(crate) fn execute_observed<'a, E: Engine>(
+     db: &E,
+     arguments: &'a Args<'a>,
++    observation: &crate::diagnostics::Probe,
+     out: &mut Vec<u8>,
+     version: RespVersion,
+     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+ ) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
+     let args = *arguments;
+-    let observation = crate::diagnostics::Probe::start(args)
+-        .location(db.replication_database(), db.script_mode());
++    observation.location(db.replication_database(), db.script_mode());
+     #[cfg(feature = "replication")]
+     let effects =
+         crate::replication::effects::Command::capture(db, db.replication_database(), args);
+@@ -1482,7 +1495,6 @@ pub(crate) fn execute_observed<'a, E: Engine>(
+         out.truncate(start);
+         out.extend_from_slice(b"_\r\n");
+     }
+-    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
+     (result, call)
+ }
+
+diff --git a/crates/nazo-state-server/src/lib.rs b/crates/nazo-state-server/src/lib.rs
+index 71a251b454a0cbac7dbfe1cf83a434782337ac48..63f59308d64896f465314ab7402920c052b4999f 100644
+--- a/crates/nazo-state-server/src/lib.rs
++++ b/crates/nazo-state-server/src/lib.rs
+@@ -911,6 +911,7 @@ impl Connection {
+                         let (result, call) = execute_observed(
+                             &database,
+                             &args,
++                            &observation,
+                             &mut self.tx,
+                             version,
+                             |out, reply| {
+diff --git a/crates/nazo-state-server/src/search_cluster.rs b/crates/nazo-state-server/src/search_cluster.rs
+index 43e2776ab0c6038257929f393b38451ee90fdafb..c5ac98ee92096456926814619601a68b43dd3631 100644
+--- a/crates/nazo-state-server/src/search_cluster.rs
++++ b/crates/nazo-state-server/src/search_cluster.rs
+@@ -574,7 +574,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
+                 let _clock = crate::command_clock::CommandClock::enter();
+                 let _diagnostics =
+                     crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+-                let observation = crate::diagnostics::Probe::start(args).location(0, false);
++                let observation = crate::diagnostics::Probe::start(args);
++                observation.location(0, false);
+                 let mut denied = Vec::new();
+                 let result = if Instant::now() >= task.deadline {
+                     Outcome::error(TIMEOUT)
+diff --git a/crates/nazo-state-server/src/timeseries_cluster.rs b/crates/nazo-state-server/src/timeseries_cluster.rs
+index 34a52fed61baebd6c9ffa1bee82728f979a48a4a..8b0eb5f1dadcc8aba37bb0258ade08d4b36e47d3 100644
+--- a/crates/nazo-state-server/src/timeseries_cluster.rs
++++ b/crates/nazo-state-server/src/timeseries_cluster.rs
+@@ -599,8 +599,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
+                     &shared.cluster,
+                 );
+                 let _tracking = shared.tracking.enter(&client, false);
+-                let observation =
+-                    crate::diagnostics::Probe::start(args).location(task.database, false);
++                let observation = crate::diagnostics::Probe::start(args);
++                observation.location(task.database, false);
+                 let read = crate::client::tracking::read(args, false);
+                 let mut out = Vec::new();
+                 let result = if Instant::now() >= task.deadline {

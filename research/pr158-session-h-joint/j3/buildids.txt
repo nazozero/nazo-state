@@ -1,0 +1,28 @@
+bin/sessions-composed-builtin
+    Build ID: 54283353875b66f45b4d1bc5115152f12d49ef83
+bin/sessions-directory-builtin
+    Build ID: 10b9a9aa41cd0639fb7e41606d2f6c2177d21665
+bin/sessions-flat-builtin
+    Build ID: 54a1b97d16ff6bbe7c35b9c72f1d016e28f67c42
+bin/sessions-tickA-builtin
+    Build ID: 736e96ead8161f4fce1d38a03315c7f40a63baf5
+bin/sessions-paired-builtin
+    Build ID: c613422155729fbc939e1ff968b7a57e6ed7dacb
+bin/sessions-bank-builtin
+    Build ID: a731ad4840aa8e006b545258b228822774919fd9
+bin/sessions-lazylog-builtin
+    Build ID: 0007c57200c3206a1bbfaed39132834a8b7fa050
+bin/commands-composed-builtin
+    Build ID: 09dd5f2a4ff64dd0d8ac14cbe2a3574aed2e3140
+bin/commands-directory-builtin
+    Build ID: d30695e253f76b64ca9aa7e9f12283de0a1e5eeb
+bin/commands-flat-builtin
+    Build ID: 94679df164cb913045510828a2e8e9a9fe1b5c4e
+bin/commands-tickA-builtin
+    Build ID: 1677d91c81c78478bfdbdf1ef70eb95b83eac569
+bin/commands-paired-builtin
+    Build ID: 0c8a18950e66e395d443533c9cad6a0e2e945c7f
+bin/commands-bank-builtin
+    Build ID: 5713ee3628bf383ccf1532d44bd344fa80b6c9da
+bin/commands-lazylog-builtin
+    Build ID: ddfaf6ae0d829468e57e0a46e98a3361e3e86374

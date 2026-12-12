@@ -8,6 +8,10 @@ case "$study" in
  j2) variants='directory scope bound'
      tcp=composed,self,directory,scope,bound
      large=$tcp;short=$tcp;events=composed,directory,bound,scope,cpuOff;;
+ j3) variants='directory flat tickA paired bank lazylog'
+     tcp=composed,self,flat,tickA,paired,bank,lazylog
+     large=composed,self,flat,tickA,directory;short=$tcp,directory
+     events=composed,flat,directory,tickA,paired,bank,lazylog;;
  *) exit 2;;
 esac
 test ! -e "$2"
@@ -29,7 +33,8 @@ for a in composed $variants;do
     git clone --local --no-checkout -q "$repo" "$a"
     git -C "$a" checkout -q --detach 3737fc35c8efe0d2ec1b2baa2989c8ba59e11959
     if test "$a" != composed;then
-        git -C "$a" apply --index "$tools/$study/$a.diff"
+        phase=$study; if test "$a" = directory;then phase=j2;fi
+        git -C "$a" apply --index "$tools/$phase/$a.diff"
     fi
     tree=$(git -C "$a" write-tree)
     grep -q "\"arm\": \"$a\", \"tree\": \"$tree\"" "$tools/$study/release.jsonl"
@@ -51,6 +56,11 @@ sha256sum bin/* j1/tcp/bin/* j1/tcp/client >"$study/linked.txt"
 sed "s/actual='head-builtin' if arm=='aa'/actual='composed-builtin' if arm=='self'/" arun.py >joint-arun.py
 taskset -c 168-175 python3 -B memory_wire.py composed $variants >"$study/wire.jsonl"
 python3 -B session_panel.py counters "$events" 1 >"$study/events.jsonl"
+if test "$study" = j3;then
+    cp "$tools"/controls/{observe_wire.py,slowbench.py,jmachine.py} .
+    python3 -B jmachine.py composed $variants >j3/machine.jsonl
+    taskset -c 168-175 python3 -B observe_wire.py composed flat tickA paired bank lazylog >j3/oracle.jsonl
+fi
 if test "$study" = j2;then
     python3 -B pcmap.py composed >j2/pcmap.jsonl
     python3 -B session_panel.py cpu composed,self,cpuOff,histOff 6 >j2/options.jsonl
@@ -65,3 +75,7 @@ python3 -B "$tools/report.py" "$study" "$tcp" 01234567 1
 python3 -B "$tools/panel.py" "$study" "$short" short
 python3 -B "$tools/panel.py" "$study" "$large" large
 python3 -B "$tools/panel.py" "$study" "$tcp" api
+if test "$study" = j3;then
+    python3 -B slowbench.py j1/tcp composed,self,lazylog formal >j3/slow.jsonl
+    python3 -B "$tools/slowreport.py" j3 composed,self,lazylog
+fi
