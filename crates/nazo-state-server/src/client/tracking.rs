@@ -269,6 +269,7 @@ enum Reading {
         keys: Vec<Key>,
     },
 }
+#[inline]
 pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
     let eligible = CURRENT.with_borrow(|current| {
         current.as_ref().is_some_and(|c| {
@@ -282,6 +283,13 @@ pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
     if !eligible {
         return Read(Reading::None);
     }
+    read_active(args, staged)
+}
+
+// Keep the existing active read protocol out of the inactive admission path.
+// Do not mark this body cold: tracking-enabled workloads still use it normally.
+#[inline(never)]
+fn read_active(args: Args<'_>, staged: bool) -> Read {
     let Some((keys, _budget)) = command_keys(args) else {
         return Read(Reading::None);
     };
@@ -1317,3 +1325,6 @@ impl Record {
 
 #[cfg(test)]
 mod completion_tests;
+
+#[cfg(test)]
+mod read_tests;
