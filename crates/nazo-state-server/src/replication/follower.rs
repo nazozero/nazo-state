@@ -441,7 +441,11 @@ mod receiver_revoke_tests {
         peer.set_read_timeout(Some(Duration::from_secs(30)))
             .unwrap();
         let follower = Arc::new(super::Follower::default());
-        let client = crate::session::Session::default().record;
+        // Keep Session alive: its Drop disconnects the record, which would
+        // otherwise make the cancellation assertion below vacuously true.
+        let session = crate::session::Session::default();
+        let client = session.record.clone();
+        assert!(!client.closed.load(Ordering::Acquire));
         {
             let mut state = follower.state.lock().unwrap();
             state.epoch = 17;
@@ -462,6 +466,7 @@ mod receiver_revoke_tests {
         })
         .join();
         assert!(panic.is_err());
+        assert!(!client.closed.load(Ordering::Acquire));
         follower.revoke_receiver();
         assert!(follower.apply.is_poisoned());
         assert!(follower.state.is_poisoned());

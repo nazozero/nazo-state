@@ -1,0 +1,18 @@
+error[E0509]: cannot move out of type `session::Session`, which implements the `Drop` trait
+   --> crates/nazo-state-server/src/replication/follower.rs:444:22
+    |
+444 |         let client = crate::session::Session::default().record;
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |                      |
+    |                      cannot move out of here
+    |                      move occurs because value has type `std::sync::Arc<client::Record>`, which does not implement the `Copy` trait
+    |
+help: consider borrowing here
+    |
+444 |         let client = &crate::session::Session::default().record;
+    |                      +
+help: clone the value to increment its reference count
+    |
+444 |         let client = crate::session::Session::default().record.clone();
+    |                                                               ++++++++
+

@@ -1178,8 +1178,8 @@
       "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 35797,
-      "sha256": "44a8b9c6883beb6e68df2ecc17200c18d3f413875560b01a7295cd8896704b78"
+      "bytes": 36101,
+      "sha256": "342efb19f6f9672c472eb75cad3f5009716faf4563be4aea4183268c360248d8"
     },
     "crates/nazo-state-server/src/replication/follower_shutdown_connected_tests.rs": {
       "bytes": 13986,
@@ -8104,6 +8104,14 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-f/resume-20261212/CHECKPOINT.md": {
+      "bytes": 2636,
+      "sha256": "4cdc14b71a36be8dcb54115d6f690a26ac889bdcc21dfd970d8a11d90ab12156"
+    },
+    "research/pr158-session-f/resume-20261212/initial-shutdown-compile-error.txt": {
+      "bytes": 881,
+      "sha256": "77643117350de3dc453dc9d7a776d4fcb9c3f3ab0799039af5cfc5540a567653"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
