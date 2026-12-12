@@ -7670,12 +7670,12 @@
       "sha256": "b430db6ebab793e85fadd0764decdb8acb48ea9cdfc44fb1fb80fc096d0dd1fd"
     },
     "research/pr158-session-a/lua-task-ownership-20261212/CHECKPOINT.md": {
-      "bytes": 11660,
-      "sha256": "eba1c9ff7dc40175b1a5f7980ded44e4def3080497b2ebb0d890f0d9148894c2"
+      "bytes": 2056,
+      "sha256": "ade374c2af06fc78720cc8957fc561ad5716d057e541954a9f56bf4da17ee76d"
     },
     "research/pr158-session-a/lua-typed-start-20261212/CHECKPOINT.md": {
-      "bytes": 13443,
-      "sha256": "d610da31dfa6ee435d9cf3ae46abce9676711597e7a871e05bcc8a5604102ea1"
+      "bytes": 2620,
+      "sha256": "f79bc7d67ca1b74c857c3ecdea5fb9bfc9c1c378d6a277e670fee80011dad791"
     },
     "research/pr158-session-a/lua-worker-integration-20261211/README.md": {
       "bytes": 4030,
