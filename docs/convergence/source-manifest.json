@@ -7482,8 +7482,20 @@
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
     },
     "research/pr158-session-a/continuation-20261212/CHECKPOINT.md": {
-      "bytes": 12214,
-      "sha256": "5dae2566f89798ae2f9ac321bd0c6eaade7833cfc7788a586c21feec80338c77"
+      "bytes": 11166,
+      "sha256": "266406b149c3e9408048f55bc6efa5ccb77d29d65e69d6fd01cab714ba0b3251"
+    },
+    "research/pr158-session-a/continuation-20261212/TYPED-MEMORY.json": {
+      "bytes": 33727,
+      "sha256": "b8a6757764f2569f4d0b8ccaf99e23204b1321457a91190d3f07d8e7e5d70ac3"
+    },
+    "research/pr158-session-a/continuation-20261212/TYPED-MEMORY.md": {
+      "bytes": 9757,
+      "sha256": "50ee7b56762ac54177596c67fd469cc307053bc33eeb0f149042ae5f281086f5"
+    },
+    "research/pr158-session-a/continuation-20261212/TYPED-ORDINARY15.md": {
+      "bytes": 5557,
+      "sha256": "81b18f947e4f735a29ca106f0306de2e8f40b481e0c7389b6e7b183cebab8eb5"
     },
     "research/pr158-session-a/f-acceptance-20261211/COMPOSITION.md": {
       "bytes": 4508,
