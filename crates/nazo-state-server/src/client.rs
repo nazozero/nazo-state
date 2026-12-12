@@ -758,3 +758,6 @@ fn has_type(client: &Record, kind: &[u8]) -> bool {
         kind.eq_ignore_ascii_case(b"normal") && !subscribed
     }
 }
+
+#[cfg(test)]
+mod clock_tests;
