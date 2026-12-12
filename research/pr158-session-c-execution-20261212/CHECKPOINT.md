@@ -20,7 +20,7 @@
 | Private Counter repr(C), unchanged 288 bytes/atomics | `dd01a199969b252b028e69e1d91aa69b3b14075d` | **HOLD** |
 | Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | **REJECT for current adoption** |
 | Lazy command identity, parent bbf4bf8b | `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25` | **REJECT** |
-| Dispatch receipt, parent f1b59373 | `f34ed9bfd79297f9476cbcd9c3ef4cd77e28e775` | **CI pending; not adopted** |
+| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **P5 CI pending; not adopted** |
 
 No other C leaves are combined; Args/runtime/owner semantics are unchanged.
 
@@ -166,29 +166,40 @@ Evidence/decision: PR comments 7643964871, 7644506077.
 
 1. Four completed C panels have no adopted leaf. Severe ordinary main-to-PR
    TCP regression remains unresolved; retain each positive and negative cell.
-2. Dispatch receipt product `f34ed9bfd79297f9476cbcd9c3ef4cd77e28e775`
+2. Current isolated receipt P5 `4b839b235e405fb5a43236d471cbef7ad00c953b`
    is a direct child of f1b59373, tree
-   `c151f1f4342521b642811717a29cf8c47c4a0cfa`. C branch
+   `6c65a49279453438d5c1fc41e1e89b5fd884fe25`. C branch
    `research/pr158-session-c-dispatch-receipt-20261212` head
-   `9bf8d60ce2c543626dffa359b1bc4280cb9505a8` has the same tree.
-   Ordinary CI `48934357095` is pending. Initial 290e0de1 CI48933587095
-   minimal job150501492894 failed unused macro test import under -Dwarnings;
-   only that import was removed. P2 85f7bb9f / 563f7d8b CI48933918359
-   without-search job150502644550 then failed guard-only prefix rebinding
-   as an unused variable. P3 explicitly consumes the borrowed slice and adds
-   that control, without weakening warnings. Other failed jobs were not read.
-3. After ordinary CI passes, publish the frozen default receipt study; it is
-   not launched yet. Reuse 77b controller/oracle/driver; new panel predeclares
-   10,000 client batches and exposes the existing sample lower bound in summary.
-   Receipt uses exact native dispatch to record an opaque index, sharing each
-   handler body once; added integer/guarded-OR dispatch still needs measurement.
-   Prefix/control/early returns fall back; catalog/child checks remain current.
-   Raw Engine/grouped/embedded controls and A's composed tree remain adoption gates.
-4. Generated name trees and OR/AND coarse hash folds remain unimplemented.
-   Native hash mean probes 1.220779 -> OR 1.266955 / AND 1.258297; reachable
-   worst miss slots 9 -> 11 / 12. No runtime claim from these static models.
-   Do not duplicate A/H observer/admission/access or H inactive-effects work.
-5. No C local build/performance or CNB655 entry. Preserve heavy lock inode265119.
+   `a5d57e98d0e068a181dcf197291a300f8b95a913` has exactly that tree.
+   Ordinary CI `48936299553` is pending. P5 preserves one original match/body
+   per arm: single literals record a const index, OR selects an index only
+   with a receipt. Prefix/wildcard bindings, guards and cfg stay original.
+   The ordinal match and fixed 96-entry table were removed before performance
+   publication; six existing semantic controls remain byte-identical.
+3. Prior receipt source gates remain traceable, with only one first-failure
+   job log read per failed revision. P1 290e0de1 / CI48933587095 /
+   job150501492894: unused test macro import; removed. P2 85f7bb9f /
+   CI48933918359 / job150502644550: unused guard-only prefix rebind;
+   P3 added explicit discard and control. P3 f34ed9bf / CI48934357095 /
+   job150504086286: test cfg(all()) triggered non_minimal_cfg; P4 uses cfg(test).
+   P4 `8f15fa25` / head d389bf45 / CI48934783794 completed success:
+   16 successful, native-service and optimized-correctness skipped. P4 had
+   no performance study; its passing CI does not validate P5.
+4. After P5 ordinary CI passes, publish the frozen default receipt study.
+   It remains uncommitted/unpublished. Reuse 77b controller/oracle/driver;
+   the new panel predeclares 10000 batches per client, 3s target / 15s maximum,
+   and reports minima across all eight rows per stage/case. No old rerun.
+   Eight product source blobs must equal P5; manifest may add research entries.
+   OR identity selection and None-path Option checks still require measurement.
+   Catalog/child checks remain current; no eager grouped-command lookup.
+   Raw Engine/grouped/Embedded and A's composed tree remain adoption gates.
+5. Read-only comparison with A's a7e2092a found three shared product files:
+   diagnostics.rs, engine.rs, lib.rs. A must retain H's separate optional
+   effects capture at both execution boundaries and report optimizations;
+   add receipt without overwriting those blocks. No actual combination done.
+   Generated name trees / OR-AND hash folds remain unimplemented; static
+   Native mean probes 1.220779 -> 1.266955 / 1.258297, worst miss 9 -> 11 / 12.
+   Do not duplicate A/H observer/admission/access/tracking/clock research.
+6. No C local build/performance or CNB655 entry. Preserve heavy lock inode265119.
    A alone integrates. Parent bbf behavior failure48920368978 remains a real
-   historical failure without obtained traceback; new f1 comparison success
-   does not retroactively turn it into a pass.
+   historical failure without obtained traceback; f1 success is a new result.
