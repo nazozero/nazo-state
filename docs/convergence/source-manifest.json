@@ -926,8 +926,8 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42022,
-      "sha256": "fea166849dff96b8942141818bf398c80cfbfa2d9685c42737492f5870231f68"
+      "bytes": 42265,
+      "sha256": "c304b68c65ea20a312da2370d4ec79253b8a879d7f5b374343ed30f6d4b98fb4"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -966,8 +966,8 @@
       "sha256": "7950bb18d7baaf36f0aa4c84d55e1b61b4ccea205bb785c52d849508f7d54b9c"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 62311,
-      "sha256": "d630c6066574df06324a551a9b726d4bca2b434c6ca2576c89944f8c35860b82"
+      "bytes": 62338,
+      "sha256": "37fa37e0a278e7f0745473939f00adf148c63f12b1d5c4cbd12089a1811f442d"
     },
     "crates/nazo-state-server/src/engine/conditional.rs": {
       "bytes": 2845,
@@ -1010,8 +1010,8 @@
       "sha256": "ebb077bef44253c8f3df809cdd8c7850129b57d655c13d8c1712b6333dea198d"
     },
     "crates/nazo-state-server/src/lib.rs": {
-      "bytes": 72614,
-      "sha256": "0baf7b6f05220da52d5b0cd280492d62de7e7d98eb57c34baa65af1d7ed9f0e2"
+      "bytes": 72707,
+      "sha256": "7a938d5552f4ff5a2b030d6cddfea9daca79904366778dcf0ea2044105401076"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 350,
@@ -1174,8 +1174,8 @@
       "sha256": "ea7218270943db4346ba0f7bbdc10140176a0809366637b8fd04fbf1664798e2"
     },
     "crates/nazo-state-server/src/replication/effects.rs": {
-      "bytes": 17727,
-      "sha256": "ddb4fd8d45f206a321efc967a331fb685252ea82b960389406bede1d797d9b85"
+      "bytes": 18072,
+      "sha256": "3a5610ed6c0795a211f412e78f47526c81947896e2a82e66d946da7d3df5a638"
     },
     "crates/nazo-state-server/src/replication/effects_tests.rs": {
       "bytes": 12548,
@@ -7484,6 +7484,10 @@
     "research/pr158-session-a/f-acceptance-20261211/verification.json.gz": {
       "bytes": 8799,
       "sha256": "42bdfad8a4e747a455c170b591a0fd97f909cad3049cfed94a099eff9fa86872"
+    },
+    "research/pr158-session-a/h-pair-integration-20261212/CHECKPOINT.md": {
+      "bytes": 2291,
+      "sha256": "337ca50e951cec6e51f550f1b54ab6955813bdec1f4d9a5b62439979a563d0ed"
     },
     "research/pr158-session-a/json-head-composition-20261211/receipt.json": {
       "bytes": 620,
