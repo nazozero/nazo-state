@@ -1,0 +1,128 @@
+{
+  "adapted_control_origin": {
+    "adaptation": "Same reviewed Native ownership/resource boundary, renamed driver environment key and added typed shared-lock check; no machine-code gate or Native product imported.",
+    "commit": "eb2fcd4b1fce39a0d5791868fa35cf34573ad960",
+    "functions": [
+      "measured_topology",
+      "start_ticks",
+      "directory_identity",
+      "validate_launch"
+    ],
+    "git_blob": "919e9bb498dde197875627717bfe6e48b71ad104",
+    "path": "tools/research/pr158_native_put_entry/study.py",
+    "sha256": "5a2f5989ddc099e508023e9ca8a9a90002f5eb14ab85ae192e0197f837811998"
+  },
+  "files": {
+    "contracts.py": {
+      "bytes": 8567,
+      "commit": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+      "git_blob": "ef1a0686a77d024ea72b26a1bbaf44ea107843ec",
+      "path": "tools/research/pr158_global_performance/contracts.py",
+      "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench.rs": {
+      "bytes": 44226,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "2a696981a6229edb7c5716201887c1f6a3c6c483",
+      "path": "crates/nazo-state-server/examples/lua_path_bench.rs",
+      "sha256": "12879af48b81ac7efb046725e9cec5b3fff6726563f379412da1315909663559",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench/cache.rs": {
+      "bytes": 29923,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "7c0943505b17cdb4a9ec648110232f3cf8bf209b",
+      "path": "crates/nazo-state-server/examples/lua_path_bench/cache.rs",
+      "sha256": "cfa1d7b3212189fd0d66ccdceade3a466699820004e8c9bdb7b8247b3881bb85",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench/completion.rs": {
+      "bytes": 13400,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "b090ec67e07c0c196230a2dd4b0f86ea37e12ba7",
+      "path": "crates/nazo-state-server/examples/lua_path_bench/completion.rs",
+      "sha256": "86cc3bdfa58de3ec770c193ec3d2e7504ba0a81bf5989d1ea368d4380ba53075",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench/demand.rs": {
+      "bytes": 24193,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "40eb9fc015f0c08b6bfd89b095e57751aaade9e9",
+      "path": "crates/nazo-state-server/examples/lua_path_bench/demand.rs",
+      "sha256": "8bb32c6e8cfc3a7a9f14d26a6f50b61663a4401e5e36641429b539d127243e96",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench/demand/observe.rs": {
+      "bytes": 7703,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "1d94592f21a9a71950b441b6165820b88e517fec",
+      "path": "crates/nazo-state-server/examples/lua_path_bench/demand/observe.rs",
+      "sha256": "154fafc0ce33adc4515e6957978eb63e05d9ff63f15a632a0ca8ac60fe88ef65",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench/demand/pulse.rs": {
+      "bytes": 9427,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "5ed8819be02362b70c316f817161ebcdb889a886",
+      "path": "crates/nazo-state-server/examples/lua_path_bench/demand/pulse.rs",
+      "sha256": "31fb5c806328afd0fd32f45e356cd5031b90a15efa92df3db930b5d09893ecd5",
+      "transformation": "none; byte-identical"
+    },
+    "demand-driver/lua_path_bench/evalsha.rs": {
+      "bytes": 4285,
+      "commit": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+      "git_blob": "74bff39da61fa6fa920ebcd7b4ed45a0a5522d87",
+      "path": "crates/nazo-state-server/examples/lua_path_bench/evalsha.rs",
+      "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661",
+      "transformation": "none; byte-identical"
+    },
+    "driver.rs": {
+      "bytes": 20682,
+      "commit": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+      "git_blob": "4c3fcbe62a34d20eb36e01c5059a93325b7832a6",
+      "path": "tools/research/pr158_global_performance/driver.rs",
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185",
+      "transformation": "none; byte-identical"
+    },
+    "framework.py": {
+      "bytes": 50148,
+      "commit": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+      "git_blob": "8553a99de95b6d32222a56a1b8110020e484c076",
+      "path": "tools/research/pr158_global_performance/framework.py",
+      "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd",
+      "transformation": "none; byte-identical"
+    },
+    "measurement.py": {
+      "bytes": 25510,
+      "commit": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+      "git_blob": "1472c0c4548d35cfbc36ec05b36b36597685ebb5",
+      "path": "tools/research/pr158_global_performance/measurement.py",
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7",
+      "transformation": "none; byte-identical"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r4-fairness-source/frozen_r2/recovered/owned.py",
+      "transformation": "none; byte-identical CI144 R2 owned-group supervisor"
+    },
+    "process_metrics.py": {
+      "bytes": 4480,
+      "commit": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+      "git_blob": "7b17e365f63e7253a6f2320288158dd2ce22e3c1",
+      "path": "tools/research/pr158_global_performance/process_metrics.py",
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505",
+      "transformation": "none; byte-identical"
+    }
+  },
+  "schema": "pr158-typed-lifecycle-reused-source-v1",
+  "workflow_origin": {
+    "adaptation": "Separate first stock build and committed-review artifact consumption; typed ordinary inventory, no machine-code gate, D execution disabled.",
+    "commit": "eb2fcd4b1fce39a0d5791868fa35cf34573ad960",
+    "paths": [
+      ".github/workflows/pr158-native-put-entry-build.yml",
+      ".github/workflows/pr158-native-put-entry-measure.yml"
+    ]
+  }
+}

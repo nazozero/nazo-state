@@ -1,0 +1,130 @@
+{
+  "blocking_boundaries": [
+    "original load_protocol pins canonical old protocol/private receipts and original source pair",
+    "original cases/plan/load_protocol require 54 logical cases and 1728 cells per panel",
+    "original identities_for requires two same-runtime optimized cache public oracles; current product tree lacks their support/cache_contract.rs and protocol/script_cache_contract.rs bodies",
+    "subset requires explicit new source and correctness identity envelope plus completeness/order/CPU-ledger binding; do not relabel the original 54-case audit as this 12-case audit"
+  ],
+  "blocks": 6,
+  "cases": [
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_hot_get_unused"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_hot_get_active"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_hot_eval"
+    },
+    {
+      "family": "steady",
+      "mode": "write",
+      "path": "embedded",
+      "workload": "demand_hot_get_unused"
+    },
+    {
+      "family": "steady",
+      "mode": "write",
+      "path": "embedded",
+      "workload": "demand_hot_eval"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_hot_get_unused"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_hot_get_active"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_hot_eval"
+    },
+    {
+      "family": "cold",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_cold_eval"
+    },
+    {
+      "family": "cold",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_cold_eval"
+    },
+    {
+      "family": "activation",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_pulse_eval"
+    },
+    {
+      "family": "activation",
+      "mode": "sync",
+      "path": "tcp",
+      "workload": "demand_pulse_eval"
+    }
+  ],
+  "cells_per_phase": 288,
+  "controller_source": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "driver_source": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "execution_enabled": false,
+  "logical_cases": 12,
+  "minimum_next_adapter": "reuse unchanged per-cell driver/collector/validator and paired(...,inventory=selected) where safe; independently review new identity/subset envelope before any run; if that exceeds a small adapter, stop and report rather than build another framework",
+  "not_covered": [
+    "all 54 old cases",
+    "FUNCTION/FCALL cold or activation",
+    "Embedded Sync Lua",
+    "TCP Write first activation",
+    "general Pareto or current-combination acceptance"
+  ],
+  "pairs_per_case_per_phase": {
+    "activation": 24,
+    "cold": 24,
+    "steady": 6
+  },
+  "preserve": {
+    "aa": "all six blocks and both order-strata unchanged original family bounds; all selected AA before any AB; no retry or rethreshold",
+    "activation": "30000 GETs at unchanged 200000ns schedule; first/hot EVAL at2s/4s; three index windows10000 each; both schedule/send latency and all arrivals/spill/overlap retained; fixed offered rate is not throughput",
+    "cold": "fresh process; no wire readiness PING; constructor/controller-before-spawn to first business ACK; defer memory observation until ACK; no cold P99",
+    "cpu": "unique inner PID and waited-child outer ledgers remain alternatives, never summed",
+    "memory": "whole-process RSS/PSS/threads only; no subtraction of estimated sampling costs; no uniform PSS saving inferred from one absent worker",
+    "steady": "at least 5s AND 10000 verified ACKs; prepare/first/warmup/verify/close/reopen included in lifecycle; before/after sample-buffer disclosure",
+    "storage": "Write/Sync normal close and first reopen acknowledged state; no crash/power-loss inference"
+  },
+  "prior_candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+  "prior_common": "f7ca67585c30881278bb97f2153fb146707bac0a",
+  "prior_decision_commit": "89cdb8b3e4bedb28a28ee3a1248743f9eaa0838d",
+  "prior_final_path": "research/pr158-session-d/resume-20261211-2305/on-demand-study/FINAL-20261212.md",
+  "prior_independent_audit_run": "https://github.com/nazozero/nazo-state/actions/runs/48903074435",
+  "prior_study_run": "https://github.com/nazozero/nazo-state/actions/runs/48854468538",
+  "schema": "pr158-typed-lifecycle-demand-subpanel-proposal-v1",
+  "separate_smoke_cells": 24,
+  "sources": {
+    "baseline": {
+      "sha": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4"
+    },
+    "candidate": {
+      "sha": "dfae0a90532da4454c8ae42fa43913fe50793f32",
+      "tree": "3695268251f82fb91822d4db58bcde73fcdb4915"
+    }
+  },
+  "status": "HOLD_IDENTITY_AND_SUBSET_ADAPTER_NOT_IMPLEMENTED",
+  "total_aa_ab_cells": 576
+}

@@ -1,0 +1,114 @@
+name: PR158 typed lifecycle frozen stock build
+on:
+  push:
+    branches: [research/pr158-a-typed-lifecycle-default-plan-20261212]
+    paths:
+      - tools/research/pr158_typed_lifecycle/**
+      - .github/workflows/pr158-typed-lifecycle-build.yml
+permissions:
+  contents: read
+concurrency:
+  group: pr158-typed-lifecycle-stock-build
+  cancel-in-progress: false
+jobs:
+  build-frozen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Resolve only the frozen public P and N sources
+        run: |
+          python3 -B - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          plan = json.loads(Path('tools/research/pr158_typed_lifecycle/frozen-study.json').read_text())
+          subprocess.run(['git', 'fetch', '--quiet', '--filter=blob:none', '--no-tags', 'origin',
+                          plan['sources']['baseline']['sha'], plan['sources']['candidate']['sha']], check=True)
+          PY
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check controller controls without invoking a product or compiler
+        run: python3 -B -m unittest discover -s tools/research/pr158_typed_lifecycle -p test_study.py -v
+      - name: Check short owned-process cancellation controls
+        run: python3 -B -m unittest discover -s tools/research/pr158_typed_lifecycle -p test_owner_signals.py -v
+      - name: Build each exact source once and freeze ordinary and demand drivers
+        run: |
+          python3 -B tools/research/pr158_typed_lifecycle/study.py build \
+            --output "$RUNNER_TEMP/pr158-typed-lifecycle-build" \
+            --work "$RUNNER_TEMP/pr158-typed-lifecycle-build-work" \
+            --lock-path "$RUNNER_TEMP/pr158-typed-lifecycle-heavy.lock"
+      - name: Print bounded source and actual build identities
+        if: always()
+        run: |
+          python3 -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])/'pr158-typed-lifecycle-build'
+          for role in ('baseline','candidate'):
+              path = root/'builds'/role/'manifest.json'
+              if not path.is_file():
+                  print(json.dumps({'role':role,'status':'HOLD_NO_MANIFEST'}))
+                  continue
+              data = json.loads(path.read_text())
+              anchors = data.get('build_anchors',{})
+              print(json.dumps({'role':role,'source':data.get('source'), 'complete':data.get('complete'),
+                  'profile':data.get('profile'),'first_party_count':len(anchors.get('first_party_artifacts',[])),
+                  'all_first_party_fresh_false':bool(anchors.get('first_party_artifacts')) and
+                      all(row['fresh'] is False for row in anchors['first_party_artifacts']),
+                  'source_root':anchors.get('source_root'),'target_root':anchors.get('target_root')}))
+              for command in data.get('actual_rustc_commands',[]):
+                  argv = command['argv']
+                  print(json.dumps({'role':role,'crate':command['crate'],'kind':command['kind'],
+                      'actual_codegen':[argv[i+1] for i,arg in enumerate(argv[:-1]) if arg=='-C']}))
+              for name, binary in data.get('binaries',{}).items():
+                  print(json.dumps({'role':role,'binary':name,'sha256':binary['sha256'],'bytes':binary['bytes']}))
+          status = root/'status.json'
+          print(status.read_text()[:3000] if status.is_file() else 'HOLD: no build status')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('## Typed lifecycle\n\nFirst stock build and ELF freeze only. No timing window or demand panel ran. Root must review exact source correctness, fresh build inputs and actual profile before measurement.\n')
+          PY
+      - name: Retain build receipts and any failure evidence
+        if: always()
+        id: audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: typed-lifecycle-build-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/status.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/plan.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/review-template.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/builds/*/manifest.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/builds/*/first-party-packages.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/commands
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/target-release-*.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+      - name: Retain the first frozen payload for later consumption without rebuilding
+        id: payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: typed-lifecycle-elf-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr158-typed-lifecycle-build/payload
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+      - name: Report immutable artifact references
+        if: always()
+        env:
+          AUDIT_ID: ${{ steps.audit.outputs.artifact-id }}
+          PAYLOAD_ID: ${{ steps.payload.outputs.artifact-id }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os
+          print(json.dumps({'build_run_id':os.environ['GITHUB_RUN_ID'],
+              'audit_artifact_id':os.environ['AUDIT_ID'],'payload_artifact_id':os.environ['PAYLOAD_ID'],
+              'timing_windows':0,'demand_execution_enabled':False,'performance_accepted':False}))
+          PY

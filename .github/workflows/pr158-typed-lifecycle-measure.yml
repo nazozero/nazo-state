@@ -1,0 +1,71 @@
+name: PR158 typed lifecycle reviewed frozen ELF measurement
+on:
+  push:
+    branches: [research/pr158-a-typed-lifecycle-default-plan-20261212]
+    paths:
+      - research/pr158-session-a/typed-lifecycle-default-20261212/REVIEW.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-typed-lifecycle-reviewed-measurement
+  cancel-in-progress: false
+jobs:
+  measure-frozen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEW_PATH: research/pr158-session-a/typed-lifecycle-default-20261212/REVIEW.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Read the committed root review and fixed artifact locator
+        id: reviewed
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          review = json.loads(Path(os.environ['REVIEW_PATH']).read_text())
+          if review['schema'] != 'pr158-typed-lifecycle-measure-review-v1' or review['decision'] != 'PASS_FOR_MEASUREMENT':
+              raise SystemExit('HOLD: exact source correctness and actual build input review is incomplete')
+          artifact = review['artifact']
+          run_id, name = str(artifact['run_id']), artifact['name']
+          binding = review['payload_receipt_sha256']
+          if not re.fullmatch('[0-9]+',run_id) or name != 'typed-lifecycle-elf-'+run_id:
+              raise SystemExit('HOLD: exact producing run and frozen artifact name required')
+          if not re.fullmatch('[0-9a-f]{64}',binding) or artifact['receipt_sha256'] != binding:
+              raise SystemExit('HOLD: exact receipt binding required')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('run_id='+run_id,file=out)
+              print('artifact_name='+name,file=out)
+          print(json.dumps({'producing_run_id':run_id,'artifact_name':name,'receipt_sha256':binding,
+              'compile_allowed':False,'demand_execution_enabled':False}))
+          PY
+      - name: Consume the first frozen ELF artifact without rebuilding
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.reviewed.outputs.artifact_name }}
+          run-id: ${{ steps.reviewed.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/pr158-typed-lifecycle-payload
+      - name: Verify identities and run only original AA then eligible AB cells
+        run: |
+          python3 -B tools/research/pr158_typed_lifecycle/study.py measure \
+            --payload "$RUNNER_TEMP/pr158-typed-lifecycle-payload" \
+            --review "$REVIEW_PATH" \
+            --output "$RUNNER_TEMP/pr158-typed-lifecycle-measure" \
+            --work "$RUNNER_TEMP/pr158-typed-lifecycle-measure-work" \
+            --lock-path "$RUNNER_TEMP/pr158-typed-lifecycle-heavy.lock"
+      - name: Retain every new measurement result and failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: typed-lifecycle-measure-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr158-typed-lifecycle-measure
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6

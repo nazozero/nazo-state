@@ -1,0 +1,142 @@
+{
+  "all_default_capabilities": [
+    "lua",
+    "replication",
+    "cluster",
+    "sentinel",
+    "vector",
+    "timeseries",
+    "probabilistic",
+    "json",
+    "search"
+  ],
+  "build_budget_seconds": 18000,
+  "build_jobs": 2,
+  "case_parameters": "exact d8df memory Native/TCP/TCP4 cells; Commands/Request inherit Native parameters; TCP4 keeps 64-byte values/1024 keys, other paths 32-byte values/64 keys; all pipeline16",
+  "demand_execution_enabled": false,
+  "maximum_windows": 240,
+  "measurement_budget_seconds": 3600,
+  "minimum_build_free_bytes": 2147483648,
+  "ordinary_cases": [
+    [
+      "native",
+      "memory",
+      "get"
+    ],
+    [
+      "native",
+      "memory",
+      "set"
+    ],
+    [
+      "native",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "tcp",
+      "memory",
+      "get"
+    ],
+    [
+      "tcp",
+      "memory",
+      "set"
+    ],
+    [
+      "tcp",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "get"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "set"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "commands",
+      "memory",
+      "get"
+    ],
+    [
+      "commands",
+      "memory",
+      "set"
+    ],
+    [
+      "commands",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "request",
+      "memory",
+      "get"
+    ],
+    [
+      "request",
+      "memory",
+      "set"
+    ],
+    [
+      "request",
+      "memory",
+      "mixed20"
+    ]
+  ],
+  "pairs_per_phase": 4,
+  "performance_accepted": false,
+  "profile": "Rust1.100.0 checked-in default release; O3/CGU1/ThinLTO/debug1; no environment profile override",
+  "reused_controller": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+  "schema": "pr158-typed-lifecycle-default-study-v1",
+  "source_build_enabled": true,
+  "source_gate_evidence": {
+    "actual_test_profile": "O0/debug2; test=true; all three service artifacts fresh=false; zero failures/ignored",
+    "branch_excluded_jobs": 2,
+    "conclusion": "success",
+    "fresh_source_jobs": [
+      {
+        "case": "default",
+        "job_id": 150629820331,
+        "passed": 411
+      },
+      {
+        "case": "without-search",
+        "job_id": 150629820374,
+        "passed": 396
+      },
+      {
+        "case": "without-replication",
+        "job_id": 150629820563,
+        "passed": 210
+      }
+    ],
+    "reviewed_by": "session A /root",
+    "run_id": 48973611126,
+    "scope": "Existing complete source CI; not default performance or native-platform acceptance.",
+    "source_sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+    "successful_jobs": 16
+  },
+  "source_gate_status": "ROOT_VERIFIED_R4_CI_48973611126_COMPLETE",
+  "sources": {
+    "baseline": {
+      "sha": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4"
+    },
+    "candidate": {
+      "sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+      "tree": "079a200217ee08091da616d044044ceed0988419"
+    }
+  },
+  "stopping": "No repeated or replaced cell; partial/timeout/invalid reply/storage/time/sample failures retained. Finish all AA before any eligible AB using unchanged original rules. Retain every AB ratio and alert; no single-noise cancellation or automatic adoption."
+}
