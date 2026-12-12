@@ -1,0 +1,157 @@
+{
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "common_candidate_changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/native/search/order.rs"
+  ],
+  "common_oracle_patch": {
+    "bytes": 1996,
+    "git_blob": "351075f7585027820e34ff4f792835e5cf1885bf",
+    "sha256": "aa7eabdb3f86c8ce55cfc9f6f820068a33f60aae6f3a5ddae536b1d509be6fe4"
+  },
+  "correctness_scope": "268 positive executions/two exact negative controls are prepared in a separate helper; no new gate pass is claimed.",
+  "fixed_head_scope": "Explicit source dependency c776 -> Native-only3213 -> metadata-shell common/candidate; no claim for later PR heads.",
+  "native": {
+    "files": {
+      "docs/convergence/source-manifest.json": {
+        "bytes": 475419,
+        "git_blob": "cc0dea0e7b27024b9801310cc69691e3fc556fc4",
+        "sha256": "2d586b6c808ca23d60613669c43c14b2fd0478f598a534b9b16f4b29725a0f99"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 55537,
+        "git_blob": "d7aab157104cb8040ee5ffccb47ddaf77003799a",
+        "sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2427,
+        "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+        "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 23668,
+        "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+        "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59021,
+        "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+        "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4936,
+        "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+        "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 12227,
+        "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+        "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54502,
+        "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+        "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+      },
+      "src/native/search/order.rs": {
+        "bytes": 68114,
+        "git_blob": "44cb99cfc302ce76433203187b20b95f1f686b52",
+        "sha256": "7535e1f25500f49941d3e58aa877528ebd4843f6e598e5b24c0233c8ef6068d4"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    },
+    "manifest_files": 2727,
+    "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+    "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc",
+    "tree": "903cd1a40c16d25365c5836a9661446e0649f083"
+  },
+  "native_base_parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "normal_build_or_performance_claim": false,
+  "normal_parent_scope": "Both arms already contain precisely Native-only3213. The sole incremental production difference is the note_metadata admission shell in src/native/search/order.rs; the appended common order oracle is identical and normal producers have profile.test=false.",
+  "not_stacked": [
+    "service Memory put bridge",
+    "plain publication ledger",
+    "entry projection",
+    "Lua completion event",
+    "Lua registry Arc",
+    "TimeSeries candidate",
+    "diagnostics layout candidate"
+  ],
+  "only_production_diff": [
+    "src/native/search/order.rs"
+  ],
+  "parent": {
+    "files": {
+      "docs/convergence/source-manifest.json": {
+        "bytes": 475419,
+        "git_blob": "b259782ead113b50ea37c5379619ee9a88116e5f",
+        "sha256": "3f65fe6ddc43cb957b7bf68de9ad824ad6e34b40673f3df30689d0008ae071ab"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 55537,
+        "git_blob": "d7aab157104cb8040ee5ffccb47ddaf77003799a",
+        "sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2427,
+        "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+        "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 23668,
+        "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+        "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59021,
+        "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+        "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4936,
+        "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+        "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 12227,
+        "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+        "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54502,
+        "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+        "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+      },
+      "src/native/search/order.rs": {
+        "bytes": 67954,
+        "git_blob": "4a5862a9d1cc639633bcd8438955cf45fbb18924",
+        "sha256": "a28cdcc1f4a3ec3ef6a530b104f3c9f86649bc7b539ee313e17141854f6e2401"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    },
+    "manifest_files": 2727,
+    "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+    "sha": "2205a94c8bf1692cd995c6487f5436ecc7d4077e",
+    "tree": "fe42060e9165d8290960c683f9aa3f530f52b7fd"
+  },
+  "production_patch": {
+    "bytes": 942,
+    "git_blob": "2f3935e3f8bfacceb29d31f36f0809ebd8265f8d",
+    "sha256": "11305c70726d75c7ec8dc80708c15ad0126511d186a85c8195f50c933698157c"
+  },
+  "schema": "pr158-native-search-metadata-shell-normal-source-pair/v1",
+  "semantic_helper_reference": {
+    "branch": "research/pr158-native-search-metadata-shell-semantic-r2",
+    "pass_claim": false,
+    "published": false
+  }
+}

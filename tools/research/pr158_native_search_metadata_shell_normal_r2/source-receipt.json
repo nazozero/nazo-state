@@ -1,0 +1,33 @@
+{
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "branch": "research/pr158-native-search-metadata-shell-artifacts-r2",
+  "helper_prefix": "tools/research/pr158_native_search_metadata_shell_normal_r2",
+  "integration_source_pins": {
+    "bytes": 6721,
+    "sha256": "7e50bec1ee25cc9b86a13d809fc1c22d1c5e45aaf0e692907c18b29e4337b081"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-native-search-metadata-shell-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "branch": "research/pr158-native-search-metadata-shell-r2-candidate",
+      "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc",
+      "tree": "903cd1a40c16d25365c5836a9661446e0649f083"
+    },
+    "common": {
+      "branch": "research/pr158-native-search-metadata-shell-r2-common",
+      "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "sha": "2205a94c8bf1692cd995c6487f5436ecc7d4077e",
+      "tree": "fe42060e9165d8290960c683f9aa3f530f52b7fd"
+    }
+  },
+  "source_pins": {
+    "bytes": 2159,
+    "sha256": "1f64965eb0eeba252a516843aad0a53cdca3a1b98b8545af0d83f682f54d0d55"
+  },
+  "template_helper": "c01491cfa67788f168d52d4a16c38958efdd851c",
+  "template_tree": "811b4fd54cad4886eb2317b6afc1a873422f15cd"
+}

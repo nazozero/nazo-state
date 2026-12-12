@@ -1,0 +1,121 @@
+{
+  "bounded_rustc_mode": "100755",
+  "compile_or_performance_executed": false,
+  "identity_mapping": {
+    "-c776-default": "-metadata-shell-default",
+    "0140ca1818f95b04c889618bab7d1b26095b717b": "2205a94c8bf1692cd995c6487f5436ecc7d4077e",
+    "3213d1caf9c53f4765212f7211ca6ac4badfb5c7": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc",
+    "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58": "903cd1a40c16d25365c5836a9661446e0649f083",
+    "PR158 Native singleton replacement R1: independent normal default CGU1 artifacts r1": "PR158 metadata admission shell: ordinary full service artifact pair r2",
+    "a3f328bb3c94eb1d1337841874361bf4d675f60d": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+    "c776-common": "native-only-3213-common",
+    "c776ac89d4a645539c3fa47358a83733aeb9d73c": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+    "f616dd39d56472ed0593d2378551053932af2b5d": "fe42060e9165d8290960c683f9aa3f530f52b7fd",
+    "native-put-c776-r1": "native-search-metadata-shell-r2",
+    "pr158-native-put-c776-service-artifacts-r1.yml": "pr158-native-search-metadata-shell-artifacts-r2.yml",
+    "pr158_native_put_c776_service_build_r1": "pr158_native_search_metadata_shell_normal_r2",
+    "research/pr158-native-put-c776-service-artifacts-r1": "research/pr158-native-search-metadata-shell-artifacts-r2",
+    "tools/research/pr158_native_put_c776_service_build_r1": "tools/research/pr158_native_search_metadata_shell_normal_r2"
+  },
+  "inverse_byte_proofs": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15293,
+        "sha256": "2e7eb4f454b0cee29a4eeb8c170397e6138cf9261f1be0f1e7bf947b8c96e996"
+      },
+      "before": {
+        "bytes": 15288,
+        "sha256": "f698db17fab59ff6611f5ba9cabc419cb60596d8a4b7d9a8cdacf1ebb2e1df41"
+      },
+      "inverse_exact": true
+    },
+    ".github/workflows/pr158-native-search-metadata-shell-artifacts-r2.yml": {
+      "after": {
+        "bytes": 3072,
+        "sha256": "1c4300e3f6735a5902567c32ae3434c7c1d01aa57943a39785e036b52aead085"
+      },
+      "before": {
+        "bytes": 3015,
+        "sha256": "7f04f21d8800dd6a1fd559b189c04565a98f8d66036fda3dc4bea2b669c74d09"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/build.py": {
+      "after": {
+        "bytes": 26306,
+        "sha256": "59142ed42f5f8bcad31683ea81aa2d50a152eccaa4169aa9b7e00f893bc6f938"
+      },
+      "before": {
+        "bytes": 26212,
+        "sha256": "f9be90f66ffd273aa10b73c19ada829226fab7bba8fe68bd45e049b4c5c5cdf8"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/ci-build.py": {
+      "after": {
+        "bytes": 14120,
+        "sha256": "5b2b2f810d16b3265f1329677de90ab25b544dfbd227e66bcfbd7d44b16f63de"
+      },
+      "before": {
+        "bytes": 14067,
+        "sha256": "23de53f04dfa86090f2d4d776bf93dbcb53e959efa104cbb29cd7f96d458fb3d"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/common.py": {
+      "after": {
+        "bytes": 10750,
+        "sha256": "15a641ae63ac2f1776db46a0fd57a0f0858bc866513860e6c04ed0e2161e7979"
+      },
+      "before": {
+        "bytes": 10654,
+        "sha256": "b9216567e5661113d23c46ae70314d69e075c288f1535453eb2ef09299928c38"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/engine-ci.yml": {
+      "after": {
+        "bytes": 15293,
+        "sha256": "2e7eb4f454b0cee29a4eeb8c170397e6138cf9261f1be0f1e7bf947b8c96e996"
+      },
+      "before": {
+        "bytes": 15288,
+        "sha256": "f698db17fab59ff6611f5ba9cabc419cb60596d8a4b7d9a8cdacf1ebb2e1df41"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/pr158-native-search-metadata-shell-artifacts-r2.yml": {
+      "after": {
+        "bytes": 3072,
+        "sha256": "1c4300e3f6735a5902567c32ae3434c7c1d01aa57943a39785e036b52aead085"
+      },
+      "before": {
+        "bytes": 3015,
+        "sha256": "7f04f21d8800dd6a1fd559b189c04565a98f8d66036fda3dc4bea2b669c74d09"
+      },
+      "inverse_exact": true
+    }
+  },
+  "normal_contract": "Same Rust1.100 O3/debug1/thin-LTO/CGU1/jobs1/full service closure/five drivers/six ELF",
+  "schema": "pr158-native-search-metadata-shell-normal-identity-proof/v1",
+  "template_helper": "c01491cfa67788f168d52d4a16c38958efdd851c",
+  "template_tree": "811b4fd54cad4886eb2317b6afc1a873422f15cd",
+  "unchanged_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/compute.lua",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/driver.rs",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/frozen-originals.json",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/library.lua",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/panel.json",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/read.lua",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/run.py",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/set_value.lua",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/smoke.json",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/summary.py",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2/write_read.lua"
+  ]
+}
