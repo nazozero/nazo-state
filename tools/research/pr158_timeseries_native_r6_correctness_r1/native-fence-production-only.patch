@@ -1,0 +1,25 @@
+diff --git a/crates/nazo-state-server/src/timeseries_cluster/native.rs b/crates/nazo-state-server/src/timeseries_cluster/native.rs
+index 7eeca966da582e2a184e9d1ab29452cd873d1669..603d3de6d1de2987b7d0079e548fe3371b0ea5e9 100644
+--- a/crates/nazo-state-server/src/timeseries_cluster/native.rs
++++ b/crates/nazo-state-server/src/timeseries_cluster/native.rs
+@@ -68,9 +68,19 @@
+         }
+         let _deadline = Deadline::enter(deadline(milliseconds));
+         super::check_deadline()?;
++        // A shard-local envelope deliberately skips distributed topology
++        // planning, but still obeys publication failure on this shard.
++        let coordinator = engine.time_series_cluster();
++        if let Some(coordinator) = coordinator {
++            coordinator.check_available()?;
++        }
+         // The shared query entry rechecks command and key grants, including
+         // AUTH or ACL changes that preceded this envelope in EXEC.
+-        crate::commands::timeseries::local_query(engine, operation, out)
++        crate::commands::timeseries::local_query(engine, operation, out)?;
++        if let Some(coordinator) = coordinator {
++            coordinator.check_available()?;
++        }
++        Ok(())
+     })();
+     match result {
+         Err(error) if super::is_reply(&error) => {
