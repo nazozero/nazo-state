@@ -8497,6 +8497,98 @@
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
+    "research/pr158-session-h-joint/README.md": {
+      "bytes": 5040,
+      "sha256": "677765987a10128e7aa59808c40bf1806136515631dc016eea33aee9fcf7e399"
+    },
+    "research/pr158-session-h-joint/SHA256SUMS": {
+      "bytes": 1789,
+      "sha256": "39105d7db49281b788c782d40a20d4602bbcaa2cd9d74d24e2e8b588a86b2863"
+    },
+    "research/pr158-session-h-joint/controls/cmdpc.py": {
+      "bytes": 2991,
+      "sha256": "6807ebb61e2c3e387d7c1325783030b4ae5b6f8aee3cc40ebedc873253ae181c"
+    },
+    "research/pr158-session-h-joint/controls/ru_extra.rs": {
+      "bytes": 296,
+      "sha256": "6fcba8dc0d22c54c8816b00a45577b3a03c3f69332c0b8001cb669e68de37a6b"
+    },
+    "research/pr158-session-h-joint/controls/ru_tcp.py": {
+      "bytes": 841,
+      "sha256": "a1fbc2befd4edfd4af01d183c54e73171f5db1c34efbc4ebad25edbdf5b2d62d"
+    },
+    "research/pr158-session-h-joint/j1/cmprofiles.jsonl": {
+      "bytes": 19485,
+      "sha256": "1945a4097e4995f275b1db83373aa98946635beb4bc1750a4c732714558b327b"
+    },
+    "research/pr158-session-h-joint/j1/events.jsonl": {
+      "bytes": 7345,
+      "sha256": "e1afdeeea2cc814ca62aafac30390fa92da399977bfa024cf2d8c1e38bcda476"
+    },
+    "research/pr158-session-h-joint/j1/linked.txt": {
+      "bytes": 964,
+      "sha256": "a57a4ed9ccfda7e19adae98aa586095f100671f6fd1071d6b5d514442771d2ba"
+    },
+    "research/pr158-session-h-joint/j1/medians.csv": {
+      "bytes": 1914,
+      "sha256": "43466040f3f6744e4d95fc73fbc26bdd29d4344691c24a03a352f8b24c8fbb4b"
+    },
+    "research/pr158-session-h-joint/j1/netru.jsonl": {
+      "bytes": 5218,
+      "sha256": "77bda0e6e2084c0e665f5b6055bda65a85fb7f05f18d86638dec2dd7d7aabfac"
+    },
+    "research/pr158-session-h-joint/j1/pairs.csv": {
+      "bytes": 11560,
+      "sha256": "5aa67dc2beca6c1d7032509ae01978e468350749a985b673095d17a3580060c2"
+    },
+    "research/pr158-session-h-joint/j1/profile1.py": {
+      "bytes": 2456,
+      "sha256": "8236e09992f35404458aa3fa0d14f77c6e0ceced77e3b6fea59c39ef3e819839"
+    },
+    "research/pr158-session-h-joint/j1/profiles.jsonl": {
+      "bytes": 26810,
+      "sha256": "1677840ff0e7adccffedaf714ae134c43216e4f8db1809231d573bee4599bc41"
+    },
+    "research/pr158-session-h-joint/j1/release.jsonl": {
+      "bytes": 6795,
+      "sha256": "3fdaed24d38d3cdd9b24c8a99f7309ca60db3b1178c2a2d3b9a8db05dc3e463f"
+    },
+    "research/pr158-session-h-joint/j1/rusage.jsonl": {
+      "bytes": 1933,
+      "sha256": "ab57764b91b7e938401aeaedd3153c50b23f3bc56262a9c32edcd36af4263e86"
+    },
+    "research/pr158-session-h-joint/j1/service.jsonl": {
+      "bytes": 28327,
+      "sha256": "8308d3931f285b6646cc2fc9934449860b3263ce6b9679b25678640b20d08d93"
+    },
+    "research/pr158-session-h-joint/j1/tcp/client.rs": {
+      "bytes": 5285,
+      "sha256": "6f01fb8a4487d7bf7ec5d0314c51066c5e1e7ce2e60f8057f7a3cf10beb80f4f"
+    },
+    "research/pr158-session-h-joint/j1/tcp/panel2.py": {
+      "bytes": 551,
+      "sha256": "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291"
+    },
+    "research/pr158-session-h-joint/j1/tcp/run.py": {
+      "bytes": 3375,
+      "sha256": "5b9af7a74d3f69e05e2132a3e011d2c175fc5fe5fbe8548f5a8c142e101bde25"
+    },
+    "research/pr158-session-h-joint/j1/utc.txt": {
+      "bytes": 292,
+      "sha256": "9ac34572914bf1bf5e24ba091aa4ca1a059f6284743de7a6f17d6eb9d4980dd6"
+    },
+    "research/pr158-session-h-joint/j1/wire.jsonl": {
+      "bytes": 234,
+      "sha256": "d227428a6c936c2ceca640d276054bce6d1f222ae9215327b39878343e398133"
+    },
+    "research/pr158-session-h-joint/replay.sh": {
+      "bytes": 2611,
+      "sha256": "d5f896810176b89acd580621711cc0a2c0e8d2dcf83685d265de95f85c6be3e1"
+    },
+    "research/pr158-session-h-joint/report.py": {
+      "bytes": 2756,
+      "sha256": "add1d52a3636782ac4350e2d5f174acd4a929a1cd54b3ec5397ca2be62ff0283"
+    },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
       "sha256": "d4174e1b402a39b0464b7a02afe443be387d0d61562f618d5f5a0f59a4d3dd26"
