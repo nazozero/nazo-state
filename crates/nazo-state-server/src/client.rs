@@ -192,6 +192,10 @@ impl Record {
     pub(crate) fn bind_notification(&self, wake: &Arc<Wake>, slot: usize) {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
     }
+    #[cfg(all(test, feature = "replication"))]
+    pub(crate) fn notification_lock_for_test(&self) -> &Mutex<Option<(Weak<Wake>, usize)>> {
+        &self.notification
+    }
     pub(crate) fn connection_state(
         &self,
         name: &[u8],
@@ -225,6 +229,36 @@ impl Record {
         {
             wake.ready(*slot);
         }
+    }
+    /// Terminal cancellation can finish notification after an earlier unwind.
+    /// Keep the poison bit and release this guard before touching Wake's slots.
+    pub(crate) fn wake_terminal(&self) {
+        let notification = {
+            let notification = self
+                .notification
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            notification
+                .as_ref()
+                .and_then(|(wake, slot)| wake.upgrade().map(|wake| (wake, *slot)))
+        };
+        if let Some((wake, slot)) = notification {
+            wake.ready_terminal(slot);
+        }
+    }
+    /// Irreversible service teardown. A poisoned notification must not retain
+    /// the socket or suppress the independent wake pipe cancellation.
+    pub(crate) fn close_terminal(&self) {
+        self.closed.store(true, Ordering::Release);
+        let socket = self
+            .socket
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .take();
+        if let Some(socket) = socket {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+        self.wake_terminal();
     }
     fn kill(&self, current: i64) {
         let socket = self.socket.lock().unwrap();
@@ -417,6 +451,21 @@ impl Record {
     }
 }
 impl Registry {
+    #[cfg(all(test, feature = "lua"))]
+    pub(crate) fn waiting_for_test(&self, id: i64) -> Option<bool> {
+        let records = self.clients.lock().unwrap();
+        let record = records.get(&id)?.upgrade()?;
+        Some(record.waiting.load(Ordering::Acquire))
+    }
+    #[cfg(all(test, feature = "lua"))]
+    pub(crate) fn notification_slot_for_test(&self, id: i64) -> Option<usize> {
+        let record = {
+            let records = self.clients.lock().unwrap();
+            records.get(&id)?.upgrade()?
+        };
+        let notification = record.notification.lock().unwrap();
+        notification.as_ref().map(|(_, slot)| *slot)
+    }
     pub(crate) fn register(&self, record: &Arc<Record>) {
         let origin = *self.origin.get_or_init(Instant::now);
         let _ = record.origin.set(origin);

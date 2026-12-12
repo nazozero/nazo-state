@@ -91,8 +91,15 @@ pub(super) struct Scripts {
     cache: Mutex<Cache>,
     lua_config: Arc<nazo_lua_libraries::Config>,
     functions: VmCatalog,
-    active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
+    active: Mutex<Active>,
     watches: Mutex<Option<Arc<watch::Scope>>>,
+}
+#[derive(Default)]
+struct Active {
+    // The terminal owner and late VM registration serialize on the existing
+    // cold script lock. Ordinary command admission needs no additional load.
+    closed: bool,
+    running: Vec<(bool, std::sync::Weak<Running>)>,
 }
 #[derive(Default)]
 struct Cache {
@@ -170,7 +177,21 @@ impl Running {
 }
 impl Scripts {
     pub(crate) fn shutdown(&self) {
-        for (_, weak) in self.active.lock().unwrap().iter() {
+        Self::kill_active(&self.active.lock().unwrap());
+    }
+    /// Irreversible service exit only. A task claimed or queued before the
+    /// first kill may register later; it must not reset its VM to running.
+    /// Failed SAVE and SHUTDOWN ABORT retain the ordinary shutdown semantics.
+    pub(crate) fn shutdown_terminal(&self) {
+        let mut active = self
+            .active
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        active.closed = true;
+        Self::kill_active(&active);
+    }
+    fn kill_active(active: &Active) {
+        for (_, weak) in &active.running {
             if let Some(running) = weak.upgrade() {
                 let _ = running.0.try_update(
                     std::sync::atomic::Ordering::AcqRel,
@@ -195,12 +216,15 @@ impl Scripts {
         admission: crate::client::pause::ScriptHandle,
     ) {
         let mut list = self.active.lock().unwrap();
-        list.retain(|(_, w)| {
+        list.running.retain(|(_, w)| {
             w.upgrade().is_some_and(|r| {
                 !Arc::ptr_eq(&r, running) && r.0.load(std::sync::atomic::Ordering::Acquire) != 3
             })
         });
-        running.0.store(0, std::sync::atomic::Ordering::Release);
+        running.0.store(
+            if list.closed { 2 } else { 0 },
+            std::sync::atomic::Ordering::Release,
+        );
         *running.1.lock().unwrap() = RunDetails {
             started: Instant::now(),
             load_deadline: None,
@@ -217,11 +241,11 @@ impl Scripts {
                 (0, 0)
             },
         };
-        list.push((function, Arc::downgrade(running)));
+        list.running.push((function, Arc::downgrade(running)));
     }
     fn running_stats(&self, v: RespVersion, out: &mut Vec<u8>) -> bool {
         let list = self.active.lock().unwrap();
-        for (function, weak) in list.iter() {
+        for (function, weak) in &list.running {
             let Some(running) = weak.upgrade() else {
                 continue;
             };
@@ -257,7 +281,7 @@ impl Scripts {
     fn kill(&self, function: bool, out: &mut Vec<u8>) {
         let list = self.active.lock().unwrap();
         let mut other = false;
-        for (kind, handle) in list.iter() {
+        for (kind, handle) in &list.running {
             let Some(active) = handle.upgrade() else {
                 continue;
             };

@@ -5,7 +5,7 @@ use super::{
 use std::{
     collections::BTreeMap,
     io,
-    sync::Weak,
+    sync::Arc,
     thread,
     time::{Duration, Instant, SystemTime},
 };
@@ -52,12 +52,13 @@ impl Peer {
         user: &str,
         password: &str,
         timeout: Duration,
+        owner: &super::lifecycle::Owner,
     ) -> io::Result<&mut Link> {
         if self.auth.0 != user || self.auth.1 != password {
             *self = Self::new(user, password);
         }
         if self.command.is_none() {
-            self.command = Some(Link::connect(address, user, password, timeout)?);
+            self.command = Some(Link::connect(address, user, password, timeout, owner)?);
         }
         Ok(self.command.as_mut().unwrap())
     }
@@ -96,6 +97,9 @@ impl Worker {
 
     fn round(&mut self, this: &Sentinel, state: &State) {
         for (name, m) in &state.masters {
+            if this.lifecycle.stopped() {
+                return;
+            }
             if !this.owns_monitor(name, m) {
                 continue;
             }
@@ -104,11 +108,17 @@ impl Worker {
             let group = self.group(name, m);
             let mut keep = std::collections::BTreeSet::new();
             for node in std::iter::once(&m.node).chain(m.replicas.values()) {
+                if this.lifecycle.stopped() {
+                    return;
+                }
                 keep.insert(node.address.clone());
                 let peer = group.node_peer(m, node);
                 poll_node(this, state, name, m, node, peer);
             }
             let peers = &mut group.peers;
+            if this.lifecycle.stopped() {
+                return;
+            }
             let ask_period = state.debug["ASK-PERIOD"].min(m.down_after.max(100));
             if due(group.asked, ask_period) {
                 group.asked = Some(Instant::now());
@@ -129,46 +139,50 @@ impl Worker {
     }
 }
 
-pub(super) fn start(weak: Weak<Sentinel>) -> io::Result<()> {
-    thread::Builder::new()
-        .name("nazo-sentinel".into())
-        .spawn(move || {
-            let mut worker = Worker::default();
-            let mut previous = SystemTime::now();
-            loop {
-                let Some(this) = weak.upgrade() else {
-                    return;
-                };
-                let state = {
-                    let mut s = this.state.lock().unwrap();
-                    let wall = SystemTime::now();
-                    if wall.duration_since(previous).is_err()
-                        || wall
-                            .duration_since(previous)
-                            .is_ok_and(|d| d > Duration::from_millis(s.debug["TILT-TRIGGER"]))
-                    {
-                        s.tilt_until =
-                            Some(Instant::now() + Duration::from_millis(s.debug["TILT-PERIOD"]));
-                    }
-                    previous = wall;
-                    if s.tilt_until.is_some_and(|at| Instant::now() >= at) {
-                        s.tilt_until = None;
-                    }
-                    if this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
-                        let _ = this.save(&s);
-                    }
-                    s.clone()
-                };
-                worker.round(&this, &state);
-                this.scripts.tick(
-                    state.debug["SCRIPT-MAX-RUNTIME"],
-                    state.debug["SCRIPT-RETRY-DELAY"],
-                );
-                drop(this);
-                thread::sleep(Duration::from_millis(50));
+pub(super) fn start(this: &Arc<Sentinel>) -> io::Result<()> {
+    let weak = Arc::downgrade(this);
+    this.lifecycle.spawn(move || {
+        let mut worker = Worker::default();
+        let mut previous = SystemTime::now();
+        loop {
+            let Some(this) = weak.upgrade() else {
+                return;
+            };
+            if this.lifecycle.stopped() {
+                return;
             }
-        })?;
-    Ok(())
+            let state = {
+                let mut s = this.state.lock().unwrap();
+                let wall = SystemTime::now();
+                if wall.duration_since(previous).is_err()
+                    || wall
+                        .duration_since(previous)
+                        .is_ok_and(|d| d > Duration::from_millis(s.debug["TILT-TRIGGER"]))
+                {
+                    s.tilt_until =
+                        Some(Instant::now() + Duration::from_millis(s.debug["TILT-PERIOD"]));
+                }
+                previous = wall;
+                if s.tilt_until.is_some_and(|at| Instant::now() >= at) {
+                    s.tilt_until = None;
+                }
+                if this.unsynced.load(std::sync::atomic::Ordering::Acquire) {
+                    let _ = this.save(&s);
+                }
+                s.clone()
+            };
+            worker.round(&this, &state);
+            if this.lifecycle.stopped() {
+                return;
+            }
+            this.scripts.tick(
+                state.debug["SCRIPT-MAX-RUNTIME"],
+                state.debug["SCRIPT-RETRY-DELAY"],
+            );
+            drop(this);
+            thread::park_timeout(Duration::from_millis(50));
+        }
+    })
 }
 fn due(at: Option<Instant>, period: u64) -> bool {
     at.is_none_or(|at| elapsed(at) >= period)
@@ -206,9 +220,15 @@ fn observe_node(
     let mut health = None;
     if need_ping || need_info {
         let result = (|| {
-            let link = peer.connect(&node.address, &m.auth_user, &m.auth_pass, timeout(m))?;
+            let link = peer.connect(
+                &node.address,
+                &m.auth_user,
+                &m.auth_pass,
+                timeout(m),
+                &this.lifecycle,
+            )?;
             if need_ping {
-                let reply = link.data_command(m, &[b"PING"])?;
+                let reply = link.data_command(m, &[b"PING"], &this.lifecycle)?;
                 match reply {
                     Value::Text(ref raw) if raw == b"PONG" => {}
                     Value::Error(ref raw)
@@ -217,7 +237,7 @@ fn observe_node(
                 }
             }
             if need_info {
-                let reply = link.data_command(m, &[b"INFO"])?;
+                let reply = link.data_command(m, &[b"INFO"], &this.lifecycle)?;
                 if let Some(raw) = reply.text() {
                     answer = Some(String::from_utf8_lossy(raw).into_owned());
                 }
@@ -236,16 +256,22 @@ fn observe_node(
         }
     }
     if peer.subscription.is_none() {
-        peer.subscription = Link::connect(&node.address, &m.auth_user, &m.auth_pass, timeout(m))
-            .and_then(Link::subscribe)
-            .ok();
+        peer.subscription = Link::connect(
+            &node.address,
+            &m.auth_user,
+            &m.auth_pass,
+            timeout(m),
+            &this.lifecycle,
+        )
+        .and_then(|link| link.subscribe(&this.lifecycle))
+        .ok();
         if peer.subscription.is_some() {
             peer.subscribed = Some(Instant::now());
             peer.activity = peer.subscribed;
         }
     }
     if let Some(sub) = peer.subscription.as_mut() {
-        match sub.messages() {
+        match sub.messages(&this.lifecycle) {
             Ok(messages) => {
                 if !messages.is_empty() {
                     peer.activity = Some(Instant::now());
@@ -270,9 +296,19 @@ fn observe_node(
         let hello = this.hello_message_for_monitor(name, Some(m));
         if let Some(hello) = hello {
             let result = peer
-                .connect(&node.address, &m.auth_user, &m.auth_pass, timeout(m))
+                .connect(
+                    &node.address,
+                    &m.auth_user,
+                    &m.auth_pass,
+                    timeout(m),
+                    &this.lifecycle,
+                )
                 .and_then(|link| {
-                    link.data_command(m, &[b"PUBLISH", b"__sentinel__:hello", hello.as_bytes()])
+                    link.data_command(
+                        m,
+                        &[b"PUBLISH", b"__sentinel__:hello", hello.as_bytes()],
+                        &this.lifecycle,
+                    )
                 });
             if result.is_err() {
                 peer.command = None;
@@ -610,7 +646,7 @@ fn check_quorum(
         }
         (state.clone(), m.clone())
     };
-    let observed = observe_quorum(&s, &m, peers, keep);
+    let observed = observe_quorum(&this.lifecycle, &s, &m, peers, keep);
     apply_quorum_observation(this, name, &m, observed);
 }
 
@@ -621,6 +657,7 @@ struct QuorumObservation {
 }
 
 fn observe_quorum(
+    lifecycle: &super::lifecycle::Owner,
     s: &State,
     m: &Master,
     peers: &mut BTreeMap<Address, Peer>,
@@ -649,16 +686,20 @@ fn observe_quorum(
                 &s.config["sentinel-user"],
                 &s.config["sentinel-pass"],
                 timeout(m),
+                lifecycle,
             )
             .and_then(|link| {
-                link.command(&[
-                    b"SENTINEL",
-                    b"IS-MASTER-DOWN-BY-ADDR",
-                    m.node.address.host.as_bytes(),
-                    port.as_bytes(),
-                    epoch.as_bytes(),
-                    ask_id,
-                ])
+                link.command(
+                    &[
+                        b"SENTINEL",
+                        b"IS-MASTER-DOWN-BY-ADDR",
+                        m.node.address.host.as_bytes(),
+                        port.as_bytes(),
+                        epoch.as_bytes(),
+                        ask_id,
+                    ],
+                    lifecycle,
+                )
             });
         let mut good = false;
         let mut voted_for = String::new();
@@ -776,6 +817,7 @@ fn apply_quorum_observation(this: &Sentinel, name: &str, m: &Master, observed: Q
     }
 }
 fn command(
+    owner: &super::lifecycle::Owner,
     peers: &mut BTreeMap<Address, Peer>,
     m: &Master,
     address: &Address,
@@ -785,14 +827,15 @@ fn command(
         .entry(address.clone())
         .or_insert_with(|| Peer::new(&m.auth_user, &m.auth_pass));
     let result = peer
-        .connect(address, &m.auth_user, &m.auth_pass, timeout(m))
-        .and_then(|link| link.data_command(m, args));
+        .connect(address, &m.auth_user, &m.auth_pass, timeout(m), owner)
+        .and_then(|link| link.data_command(m, args, owner));
     if result.is_err() {
         peer.command = None;
     }
     result
 }
 fn follow(
+    owner: &super::lifecycle::Owner,
     peers: &mut BTreeMap<Address, Peer>,
     m: &Master,
     address: &Address,
@@ -800,7 +843,7 @@ fn follow(
 ) -> io::Result<()> {
     let port = target.map_or_else(|| "ONE".into(), |n| n.port.to_string());
     let host = target.map_or("NO", |n| n.host.as_str());
-    if !matches!(command(peers,m,address,&[b"MULTI"] )?,Value::Text(v) if v==b"OK") {
+    if !matches!(command(owner,peers,m,address,&[b"MULTI"] )?,Value::Text(v) if v==b"OK") {
         return Err(io::Error::other(
             "Sentinel reconfiguration transaction rejected",
         ));
@@ -811,12 +854,15 @@ fn follow(
         vec![b"CLIENT".as_slice(), b"KILL", b"TYPE", b"normal"],
         vec![b"CLIENT".as_slice(), b"KILL", b"TYPE", b"pubsub"],
     ] {
-        if !matches!(command(peers,m,address,&args)?,Value::Text(v)if v==b"QUEUED") {
-            let _ = command(peers, m, address, &[b"DISCARD"]);
+        if !matches!(command(owner,peers,m,address,&args)?,Value::Text(v)if v==b"QUEUED") {
+            let _ = command(owner, peers, m, address, &[b"DISCARD"]);
             return Err(io::Error::other("Sentinel reconfiguration queue rejected"));
         }
     }
-    if !matches!(command(peers, m, address, &[b"EXEC"])?, Value::Array(_)) {
+    if !matches!(
+        command(owner, peers, m, address, &[b"EXEC"])?,
+        Value::Array(_)
+    ) {
         return Err(io::Error::other("Sentinel reconfiguration failed"));
     }
     Ok(())
@@ -922,7 +968,13 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
                         && n.master.as_ref().is_some_and(|a| a != &m.node.address)
                         && elapsed(n.config_at) > m.failover_timeout))
             {
-                let _ = follow(peers, &m, &n.address, Some(&m.node.address));
+                let _ = follow(
+                    &this.lifecycle,
+                    peers,
+                    &m,
+                    &n.address,
+                    Some(&m.node.address),
+                );
             }
         }
         return;
@@ -962,7 +1014,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
     }
     if !f.promoted {
         if f.phase == "send_slaveof_noone" {
-            if follow(peers, &m, &f.target, None).is_ok() {
+            if follow(&this.lifecycle, peers, &m, &f.target, None).is_ok() {
                 let mut state = this.state.lock().unwrap();
                 if let Some(current) = state.masters.get_mut(name)
                     && current.incarnation == m.incarnation
@@ -1030,7 +1082,7 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
         }
         pending += 1;
         if sent < m.parallel_syncs {
-            let _ = follow(peers, &m, &n.address, Some(&f.target));
+            let _ = follow(&this.lifecycle, peers, &m, &n.address, Some(&f.target));
             sent += 1;
         }
     }

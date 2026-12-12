@@ -6,6 +6,7 @@ use crate::{EmbeddedCommands, EmbeddedConnection, resp, resp_codec::RespVersion}
 use nazo_state::ByteStore;
 #[cfg(feature = "cluster")]
 use nazo_state::{DurableStore, WriteStore};
+use std::sync::mpsc;
 
 fn ask(client: &mut EmbeddedConnection<'_, '_>, command: &[&[u8]]) -> Vec<u8> {
     client.command(command).unwrap()

@@ -25,7 +25,10 @@ pub(super) fn serve(
     let address = listener.local_addr()?;
     let broker = nazo_state::pubsub::PubSub::default();
     let (db, waiters) = crate::runtime::bind(db, address, broker.clone())?;
-    db.with_engine(|db| {
+    let owner = crate::runtime::Owner::new(waiters.clone());
+    #[cfg(feature = "lua")]
+    let start_script = || script::work::ensure(&db, &waiters);
+    let result = db.with_engine(|db| {
         run(
             admission::Source::Listener(listener),
             db,
@@ -33,12 +36,15 @@ pub(super) fn serve(
             &waiters,
             limit,
             true,
+            #[cfg(feature = "lua")]
+            &start_script,
             || {
                 println!("{address}");
                 io::stdout().flush()
             },
         )
-    })
+    });
+    owner.finish(result)
 }
 
 pub(super) fn run<E: Engine>(
@@ -48,6 +54,7 @@ pub(super) fn run<E: Engine>(
     waiters: &session::Waiters,
     limit: usize,
     sweep: bool,
+    #[cfg(feature = "lua")] start_script: &dyn Fn() -> io::Result<()>,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
@@ -85,7 +92,16 @@ pub(super) fn run<E: Engine>(
         }
         let now = Instant::now();
         #[cfg(feature = "lua")]
-        for finished in script_completions.take() {
+        for completion in script_completions.take() {
+            let finished = match completion {
+                script::work::Completion::Finished(finished) => finished,
+                script::work::Completion::Cancelled { slot } => {
+                    debug_assert!(peers[slot].is_none());
+                    free.push(slot);
+                    waiters.clients.wake_waiting();
+                    continue;
+                }
+            };
             let index = finished.slot;
             let peer = finished.connection;
             debug_assert!(peers[index].is_none());
@@ -201,6 +217,8 @@ pub(super) fn run<E: Engine>(
                     registered = false;
                     retry_wake_at = Some(now + MAINTENANCE);
                     for slot in pubsub.take_ready()? {
+                        #[cfg(all(test, feature = "lua"))]
+                        script::work::ownership_tests::current_join_ready_slot(slot);
                         schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                     }
                     continue;
@@ -219,6 +237,8 @@ pub(super) fn run<E: Engine>(
             }
             if index == 1 {
                 for slot in pubsub.take_ready()? {
+                    #[cfg(all(test, feature = "lua"))]
+                    script::work::ownership_tests::current_join_ready_slot(slot);
                     schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                 }
             } else if index == 0 {
@@ -282,6 +302,7 @@ pub(super) fn run<E: Engine>(
                         index,
                         script_completions.clone(),
                         wake,
+                        start_script,
                     )
                     .is_err()
                 {
@@ -384,6 +405,8 @@ pub(super) fn run<E: Engine>(
             }
             if !registered {
                 for slot in pubsub.take_ready()? {
+                    #[cfg(all(test, feature = "lua"))]
+                    script::work::ownership_tests::current_join_ready_slot(slot);
                     schedule(slot, 0, &mut pending, &mut queued, &mut ready);
                 }
             }

@@ -20,7 +20,6 @@ use std::{
     sync::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicUsize, Ordering},
-        mpsc::{self, SyncSender},
     },
     time::{Duration, Instant},
 };
@@ -203,7 +202,7 @@ impl Progress {
 pub(crate) struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     execute: OnceLock<Arc<Execute>>,
-    queue: Mutex<Option<SyncSender<Task>>>,
+    queue: crate::worker_queue::Queue<Task>,
     bytes: Arc<AtomicUsize>,
 }
 #[cfg(feature = "cluster")]
@@ -257,6 +256,12 @@ impl Pending {
 
 #[cfg(feature = "cluster")]
 impl Coordinator {
+    pub(crate) fn request_stop(&self) {
+        self.queue.request_stop();
+    }
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.queue.join()
+    }
     pub(crate) fn topology(&self) -> Topology {
         if let Some(topology) = self
             .cluster
@@ -347,12 +352,8 @@ impl Coordinator {
             deadline,
             _reservation: reservation,
         };
-        let mut queue = self.queue.lock().unwrap();
-        if queue.is_none() {
-            let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
-            for index in 0..4 {
-                let receive = receive.clone();
+        self.queue
+            .send(task, |index, receive| {
                 let execute = execute.clone();
                 std::thread::Builder::new()
                     .name(format!("nazo-search-{index}"))
@@ -377,14 +378,8 @@ impl Coordinator {
                                 }
                             }
                         }
-                    })?;
-            }
-            *queue = Some(send);
-        }
-        queue
-            .as_ref()
-            .unwrap()
-            .try_send(task)
+                    })
+            })?
             .map_err(|_| io::Error::other("Search command queue is full"))?;
         Ok(Some(Pending { reply, deadline }))
     }

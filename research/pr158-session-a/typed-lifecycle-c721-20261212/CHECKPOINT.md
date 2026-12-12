@@ -1,0 +1,44 @@
+# A: typed Lua/lifecycle joined to current Task retirement
+
+- HOLD: the selected all-feature O0 correctness gate below passed; unchanged full capability/correctness CI and actual default-release performance acceptance remain pending.
+- Frozen parent `c7218b734c300c207c6f69959338aad2eb4e9fb3`; source input `d8f3ac0c83e8278269c8548c3ccb9952272e6f4e`. No old research archive or CI definition imported.
+- Prior evidence remains bound to its tested SHA: [typed checkpoint](https://github.com/nazozero/nazo-state/blob/5c099d22afc5e9f9fd372fc161b5402f5a94aa91/research/pr158-session-a/lua-typed-start-20261212/CHECKPOINT.md), [Task-scope fixed](https://github.com/nazozero/nazo-state/actions/runs/48960274516), [common counterexample](https://github.com/nazozero/nazo-state/actions/runs/48960267753/job/150587612973). Prior independent receipts alone do not validate this combination.
+- Native three-way composition preserves current H diagnostics/engine/effects blobs and lib logic, both parser-boundary hooks and complete current turn_admission_tests.rs. The terminal latch and A/F owner/real-join mechanisms are inherited from d8.
+- Lua keeps Task field-drop order: socket/Permit, unique claim, then one slot-only cancellation. The real reactor consumes cancellation and wakes waiting clients. This wake is unchanged from d8; the new waiting-peer control adds evidence, not a new production wake. Healthy work keeps Finished ownership and ends its entire Task scope before the next receive.
+- Current Source-failure oracle is adapted and renamed for this cancellation protocol; its old Finished-with-active-Permit receipt is not reassigned. The new real-reactor control first observes the second Lua peer's registration self-wake consumed and its Worker wait still blocked, then permits Source failure. It requires both failed sockets, an unaffected ordinary peer, actual worker join and first Native reopen. Its Source-release sender drops before Reactor during assertion unwind.
+- Original typed controls remain exact files or exact prefixes: no old 29-test body rebuilt. Current healthy-owner expectations stay (1,1,2) and natural shutdown. Both legacy infinite-script controls remain ordinary tests, not ignored, and passed in the current selected gate below.
+- Next: unchanged existing full capability/correctness CI on this exact tree. No workflow change or skip-ci marker; neither prior receipts nor this selected 48-test result substitutes for the whole-tree gate. Actual default release throughput/P99/CPU/memory, first-use and unused-Lua resource costs remain pending.
+
+## Local correctness evidence (2026-12-12)
+
+- Tested source `de62a640734bd21b42f76c708b20e91a07a3060d`, tree `deaa5f30720546364a5b26fe133ba27c6adeacc7`; this documentation child keeps every product byte unchanged. Completed at `2026-12-12T10:44:07Z`: **48/48 passed, 0 failed/ignored** (original typed 29 + current 3 + parser 2 + terminal 6 + legacy 2 + F 6). Receipt confirms source and ELF unchanged.
+- Actual all-features server lib test build: Rust 1.100.0, O0/debug0/CGU128/LTO-off; debug assertions and overflow checks enabled; Cargo artifact `fresh=false`. This is correctness evidence only. ELF SHA256 `9075b54f31d81e0bff9f65908e07ee677a4fcbd9b57a16c1b901487d4f0b634d` at `/tmp/nazo-state-a-correctness-20261212/target-lifecycle-o0/debug/build/nazo-state-server/752b67bbcda33e3a/out/nazo_state_server-752b67bbcda33e3a`.
+- Evidence directory: `/tmp/nazo-state-a-correctness-20261212`. Existing receipts and logs are referenced in place; no archive copied or replay performed.
+
+| Existing evidence file | SHA256 |
+| --- | --- |
+| `lifecycle-o0-build-current-lifecycle-de62-all-r3.json` | `469c96771e377812ca861f67c2f6370197b5ad5e0b2e290cf12702e57b4b3a86` |
+| `current-lifecycle-de62-witnesses.json` | `14604cbec51e8c0f7032193752027143eeec6cd3bd673d5f16961dc819a13d15` |
+| `selection-current-lifecycle.json` | `b2679e6317f22e257824b33ff039d8b76144f1d8152e3e1d396dbd572c5e65fd` |
+
+- Original PHASE/affinity witnesses: 29 entries valid, all 8 required observations present and ordered, no rejected observation. The selection records exact test names; the build receipt records per-case logs and actual codegen.
+- Attempts `current-lifecycle-de62-all-r1` and `-r2` stopped at Cargo sparse-worktree target/crate manifest setup (exit 101, zero tests). Product source stayed unchanged; these are not product failures or test passes.
+
+## Focused join boundaries within the existing full suite
+
+New/adapted:
+
+- `script::work::tests::accepted_task_cancelled_once_when_source_panics_before_entering_its_view`
+- `script::work::tests::healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive`
+- `script::work::ownership_tests::source_cancellation_wakes_an_already_waiting_lua_peer`
+
+Existing bodies, unchanged:
+
+- `turn_admission_tests::turn_pause_published_between_commands_finishes_before_next_frame_parse`
+- `turn_admission_tests::turn_pause_starting_at_next_frame_parse_does_not_await_the_previous_command`
+- all six `client::pause::terminal_tests::` controls
+- `runtime::tests::binding_unwind_before_lua_activation_releases_native_on_first_attempt`
+- `runtime::tests::single_view_unwind_releases_all_runtime_owners_before_native_reopen`
+- `runtime::tests::first_lua_source_unwind_is_joined_before_native_reopen`
+
+These 14 boundaries are a review map, not a replacement gate. They and both legacy controls passed in the selected 48-test run; wider lifecycle/interleaving coverage still requires the full-suite result.

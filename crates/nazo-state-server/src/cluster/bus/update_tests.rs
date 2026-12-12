@@ -160,6 +160,7 @@ impl Fixture {
             timeout: Duration::from_secs(3600),
             broker: shared.channels.clone(),
             shards: shared.shards.clone(),
+            bus: Default::default(),
             _lock: std::fs::File::create(directory.join(format!("{name}.lock"))).unwrap(),
             primary: shared.primary.clone(),
             follower: shared.follower.clone(),
