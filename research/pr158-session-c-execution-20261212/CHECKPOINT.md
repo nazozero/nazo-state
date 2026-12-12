@@ -3,8 +3,11 @@
 ## Identities / responsibility
 
 - Main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
-- Latest observed PR: `c776ac89d4a645539c3fa47358a83733aeb9d73c` (H pair).
-  PR CI `48937466697`, push `48937459776` and Redis compare
+- Latest observed PR: `3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a`,
+  parent c776ac89, tree `240513d39ad668c7f80ec7def70b89b473224e58`
+  (observed 2026-12-12 08:35 UTC). This adds pause-frame-boundary tests,
+  test-only hooks and evidence; C has not inspected its pending CI.
+  Production H pair remains c776. Previous c776 PR CI `48937466697`, push `48937459776` and Redis compare
   `48937466629` completed success (verified 2026-12-12 06:58 UTC).
   A reports 19/19 PR, 16/2 conditional skip push, and 81 successful Redis steps.
   Earlier f1 PR CI48927790582 19/19, push48927785041 16/2 skip and
@@ -23,7 +26,7 @@
 | Private Counter repr(C), unchanged 288 bytes/atomics | `dd01a199969b252b028e69e1d91aa69b3b14075d` | **HOLD** |
 | Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | **REJECT for current adoption** |
 | Lazy command identity, parent bbf4bf8b | `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25` | **REJECT** |
-| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **Advance bounded validation; not adopted** |
+| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **HOLD: S3 Embedded GET and memory counterexamples; no x86 expansion** |
 
 No other C leaves are combined; Args/runtime/owner semantics are unchanged.
 
@@ -207,6 +210,79 @@ ELF or logs. Local `new-results-48937970992-receipt/` holds those four.
 Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7646653927).
 **Advance a bounded boundary study, not adoption or overall PR acceptance.**
 
+## Completed receipt boundary study S3
+
+Frozen `be30233ce3c15eaba5f781ef75b221a08d4a3e48`, tree
+`85cd05bce36dde70e76333af970c0a14c5348ba1`, unchanged P5 product.
+[default run48948986221](https://github.com/nazozero/nazo-state/actions/runs/48948986221),
+job150551445119, attempt1: **144/144 complete**, 0 unrun,
+`completed_diagnostic_gates`, error=null. Ordinary48948986202 passed16/2skip.
+Both default service ELF builds and both exact-rlib Embedded drivers succeeded;
+both services passed the same8/8 oracle, including Write/Sync reopen and EIO.
+Actual native ARM Rust1.100 O3/CGU1/debug1, libs linker-plugin-lto and bin ThinLTO;
+first-party fresh=false, default feature closures unchanged. Each Embedded
+uses its arm's exact two rlibs and all122 actual final-bin ordered -L paths,
+original driver SHA e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75.
+No mixed-arm input or FixedClock instantiation in Memory.
+
+AA numerical ratios pass9/9; actual review qualification passes8/9 because
+Write-group reactor geometry / independent witness is unqualified. Retain it
+as diagnostic, no positive claim or gate relaxation. All minimum samples pass;
+Sync-group reaches10000 batches/client, and no TCP case is client-capacity
+limited. Embedded reactor/client-capacity fields correctly remain N/A.
+Four paired medians below are percent P5/f1. TCP totalCPU/PSS include clients;
+Embedded covers the entire same-process driver+service, never raw Engine.
+P99 is whole-batch completion including validation, not per-command.
+
+| Case | T % | totalCPU/op % | batchP99 % | totalPSS % | T/CPU/P99 improvement pairs |
+|---|---:|---:|---:|---:|---|
+| TCP hash50 | +0.170 | -0.233 | -0.265 | -2.357 | 2/2/2 |
+| TCP PING | -0.489 | +0.297 | +0.470 | -3.116 | 1/0/1 |
+| TCP GET miss | +0.713 | -0.215 | -0.570 | -2.425 | 3/2/4 |
+| Embedded commands GET | -0.809 | +0.824 | +1.043 | +1.881 | 0/0/1 |
+| Embedded commands hash50 | +3.411 | -3.301 | -2.912 | +1.378 | 4/4/4 |
+| Embedded request GET | -0.814 | +0.821 | +0.627 | +1.569 | 0/0/0 |
+| Embedded request hash50 | +3.379 | -3.268 | -3.061 | +2.795 | 4/4/4 |
+| Write group (unqualified) | +0.453 | -0.394 | -0.641 | +0.482 | 3/3/3 |
+| Sync group | +0.459 | +0.225 | -0.138 | +0.530 | 4/2/3 |
+
+Embedded GET T/CPU are4/4 adverse through both entrances; request GET P99 also
+4/4 adverse. Embedded PSS increases3/4,3/4,4/4,4/4 respectively. Sync service
+PSS+0.703%, totalPSS+0.530%, RSS likewise, all4 pairs adverse. TCP PING totalCPU
+is4/4 adverse though small. Keep AA drift; no subtraction or strong causal
+claim from small deltas. The preregistered stopping rule (4 adverse pairs with
+T<.95 or CPU>1.05 or P99>1.15 after112 windows) did not trigger; that only permits
+completing32 persistence windows and **does not establish no regression**.
+P5 cannot be adopted from S1 positives alone. Stop its x86 expansion and do one
+bounded structural review before deciding whether a new mechanism is justified.
+
+Group preflight, both arms:64 real commands/32 changing SETs, WAL28712B,
+SIGKILL/same-ELF reopen with four clients verifies phases[5,5,5,5]. Write events
+`vvvv`:0write/4writev/0fdatasync, count_gate=true but reactor presence=false
+(stable and affinity=true). Sync `vsvsvsvs`:0/4/4, presence/stable/affinity=true,
+qualified. Scope is **preflight_only**, no claim of witnessing each timed batch.
+
+Parent/receipt ELF SHA256:
+- ea6a6d4581b7bfdd7c49490e164f450217d1c53ede38873ecaa224f2f80c5994
+- e2f6ff7585bc39d725699d6580ed3a8fededf0ea21c1814ed53889aae46f7bec
+Full ELF355550064 ->355718928B (+168864); .text24116608 ->24175632B (+59024),
+.rodata+128, .data.rel.ro+48, .data/.bss unchanged. Embedded ELF254946208
+->255125416B, SHA55886b867d72e4e5f5a804fa8a008ea42b75275afcaa3e018b72d9f38cab63aa
+/2b2cb5ba8cf77bc0e49461141f947dd0afdf8043675eca39828c7d5004498d9a.
+Build wall648.780/594.252s, child/waited-desc maxRSS11612256/11798676KiB;
+dependency reuse prevents compile-speed comparison. File bytes, .text and runtime
+PSS are distinct evidence, no single-cause attribution.
+
+Artifact16606658944 (2154171B), SHA256
+`3bc3071cfc911f01b18200d2158e0cc29a2d2f1f19af5e4d2d8093eb7fa89bd7`.
+Only four JSON files retained under local new-results-48948986221-boundaries/.
+Initial summary selector matched nested summaries and failed after identity;
+three missing entries were extracted via the same cached tool file reference,
+without another GitHub download API, raw/ELF read, repack or upload. Do not repeat.
+Summary SHA e636877f7f820b3632ed905070075d980351683d4ee092fecdfa849ea326df1a.
+Identity SHA ef81f05fbd77c0486ce2c4bc6efe6c156044ee25b51033910f276d6af732f1eb.
+Results / stop-x86 coordination: comment7648368747.
+
 ## Inherited / rejected directions
 
 - TCP26 consuming-Vec remains HOLD; no repeat. Run `48825438472`, final
@@ -235,7 +311,7 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
   fails concurrent RESETSTAT (old calls=0,histogram=1 can persist after both
   finish). These are source/abstract-state conclusions, not service experiments.
 
-## Next / active boundaries (2026-12-12 07:49 UTC)
+## Next / active boundaries (2026-12-12 08:40 UTC)
 
 1. Severe main-to-PR ordinary TCP regression remains unresolved. No C leaf
    is adopted. P5 single-original-match receipt preserves each guard, cfg,
@@ -261,7 +337,8 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    355550064B, build991.907s, child/descendant maxRSS11574584KiB.
    Repair S3 `be30233ce3c15eaba5f781ef75b221a08d4a3e48`, tree
    `85cd05bce36dde70e76333af970c0a14c5348ba1`, same C branch frozen.
-   Default48948986221 and ordinary48948986202 queued. Only four research
+   Default48948986221 completed144 diagnostic windows as above; ordinary
+   48948986202 passed16/2skip. Only four research
    files+manifest changed: exact final-bin -L/extern reader, builder v2
    early error receipt, pins/checkpoint. Real identity122-path check and
    2 positive/10 rejection reader controls precede the next build. No
@@ -284,7 +361,7 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    record complete=false. Smaller stable negatives still oppose adoption.
    Exact-rlib/Embedded and group/recovery independent reviews plus readers,
    surface N/A, failed-AA/witness and synthetic144/112 scheduler controls
-   passed; actual link/oracle/performance pending. No ELF/WAL uploads.
+   passed; actual link/oracle/144 windows now completed above. No ELF/WAL uploads.
 4. Correction: the default server dependency itself enables core fixed-clock
    and key-watch. S1 actual default closures match. Compiled capability does
    not mean runtime FixedClock use. Embedded Memory uses ByteStore::new,
@@ -292,9 +369,11 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    alone made the old driver nondefault was wrong. Old runner duration,
    sample count and CPU/AA scope still cannot replace current gates.
 5. H x86 cross-check requested in comments7645750728/7645839838, no reply
-   or frozen C window observed through07:49. C never enters655. A's new
+   or frozen C window observed through08:35. Cancelled expansion of this P5
+   after S3 counterexamples in7648368747. C never enters655. A's new
    counter-bank b01b52aa and typed Lua branches are separate; no stacking.
-   Latest c776 contains only measured H pair; no C composition performed.
+   Latest production still measured H pair, with3cc test-only additions;
+   no C composition performed. A separate Counter study48949984427 is not C evidence.
    Shared diagnostics/engine/lib must retain H optional captures/report
    and A owner/runtime rules. A alone integrates and validates composition.
 6. Old f0e607e9 DirectDispatch owner witness is absent from f1/P5/c776,
@@ -315,6 +394,15 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    not started; needs distinct physical domains and conservative physical-
    normalized client-capacity gate. It cannot replace ARM2+2 physical.
    Do not duplicate A/H observer, admission, clock or tracking research.
+   db0 closure: ordinary non-0xff GET/SET borrow key, MGET borrows original
+   views after marker checks; no registry/copy/lock, main already constructs
+   MGET views. Encoding protects nonzero DB/binary-key isolation.
+   Session closure: plain_command only three Option checks; ordinary Native
+   skips transaction/control; PSYNC/SYNC and E/F names short-circuit cold paths.
+   Three-byte route does not identify GET vs SET, so no exact ID available there.
+   No mirror state/unsafe shortcut/cached ACL proposal. A notified7648129123.
+   One bounded post-S3 structural review is active; no P6 or new build justified
+   by evidence yet. Do not rerun old AA, P5 or fallback to seek a favorable result.
 8. No C local service build/performance or CNB655 entry. Preserve lock
    inode265119. Old bbf behavior failure48920368978 remains historical;
    f1 success is a new result. No merge, new PR or fabricated acceptance.
