@@ -184,6 +184,8 @@ impl Deadlines {
     }
 }
 trait Body: Sized + Storage {
+    #[cfg(test)]
+    fn physical_owned_bytes(&self) -> usize;
     const DEADLINE_LIMIT: u32 = BY_KEY;
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
@@ -244,6 +246,10 @@ impl<B: Body> Item<B> {
     }
 }
 impl<const N: usize> Body for Short<N> {
+    #[cfg(test)]
+    fn physical_owned_bytes(&self) -> usize {
+        0
+    }
     const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
     #[inline]
     fn matches(&self, k: &[u8]) -> bool {
@@ -355,6 +361,12 @@ impl<const N: usize> Storage for Wide<N> {
     }
 }
 impl<const N: usize> Body for Wide<N> {
+    #[cfg(test)]
+    fn physical_owned_bytes(&self) -> usize {
+        self.data
+            .as_ref()
+            .map_or(0, |bytes| std::mem::size_of_val(bytes.as_ref()))
+    }
     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
     fn overwrite(&mut self, v: &[u8]) {
         let start = (self.header & 31) as usize;
@@ -865,17 +877,64 @@ impl Compact {
         }
     }
     #[cfg(test)]
+    pub(super) fn physical_layout() -> [usize; 5] {
+        [
+            std::mem::size_of::<Self>(),
+            std::mem::size_of::<Deadlines>(),
+            std::mem::size_of::<Width>(),
+            std::mem::size_of::<Bank<Short<20>>>(),
+            std::mem::size_of::<Bank<Wide<106>>>(),
+        ]
+    }
+    #[cfg(test)]
+    pub(super) fn physical_usage(&self) -> super::super::MemoryUsage {
+        let mut expected = super::super::MemoryUsage::default();
+        visit!(&self.width, bank => {
+            expected.allocated_bytes += bank.rows.allocation_size();
+            if let Some(access) = &bank.access {
+                expected.allocated_bytes += std::mem::size_of::<Access>()
+                    + access.physical_word_capacity() * std::mem::size_of::<u32>();
+            }
+            for row in &bank.rows {
+                expected.allocated_bytes += row.body.physical_owned_bytes();
+                expected.payload_bytes += row.body.key().len() + row.body.value().len();
+                expected.keys += 1;
+            }
+        });
+        expected.allocated_bytes +=
+            self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
+        if let Some(rows) = &self.time.excess {
+            expected.allocated_bytes += std::mem::size_of::<OverflowDeadlines>()
+                + rows.allocation_size()
+                + rows.keys().map(|key| key.len()).sum::<usize>();
+        }
+        expected
+    }
+
+    #[cfg(test)]
     pub(super) fn assert_accounting(&self) {
-        visit!(&self.width,bank=>{
-            assert_eq!(bank.allocated,bank.rows.iter().fold(super::Footprint::default(),|sum,row|sum+row.body.footprint()));
-            if let Some(access)=&bank.access{assert_eq!(access.buckets(),bank.rows.num_buckets());}
+        assert_eq!(
+            self.memory_usage(),
+            self.physical_usage(),
+            "compact accounting differs from physical owners"
+        );
+        visit!(&self.width, bank => {
+            let mut expected = super::Footprint::default();
+            for row in &bank.rows {
+                expected.allocated += row.body.physical_owned_bytes();
+                expected.payload += row.body.key().len() + row.body.value().len();
+            }
+            assert_eq!(bank.allocated, expected, "compact body contribution differs from physical owners");
+            if let Some(access) = &bank.access {
+                assert_eq!(access.buckets(), bank.rows.num_buckets());
+            }
         });
         assert_eq!(
             self.time.excess_keys,
             self.time
                 .excess
                 .as_ref()
-                .map_or(0, |map| map.keys().map(|key| key.len()).sum::<usize>())
+                .map_or(0, |rows| rows.keys().map(|key| key.len()).sum::<usize>())
         );
     }
     pub(super) fn is_empty(&self) -> bool {
@@ -1363,4 +1422,151 @@ mod tests {
                 .is_none_or(|rows| rows.capacity() <= WARM_DEADLINES)
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn physical_owners_follow_every_compact_width_and_access_transition() {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    for tracked in [false, true] {
+        let hash = RandomState::new();
+        let settings = Arc::new(access::Settings::default());
+        settings.set(crate::AccessConfig {
+            mode: crate::AccessMode::Lrm,
+            ..Default::default()
+        });
+        let mut compact = Compact::default();
+        if tracked {
+            compact.configure_access(Some(settings.clone()));
+        }
+        let key = b"stay";
+        let h = hash.hash_bytes(key);
+        let at = Instant::now() + Duration::from_secs(3600);
+        // Four-byte keys give distinct admission boundaries for all eight banks.
+        for length in [0, 17, 33, 49, 51, 67, 83, 99] {
+            let value = vec![length as u8; length];
+            assert!(compact.admit(&hash, key, &value, true));
+            let index = compact.find(h, key);
+            if let Some(index) = index {
+                assert!(compact.physical_entry(index).no_evict);
+                assert_eq!(compact.physical_entry(index).expires_at, Some(at));
+                if tracked {
+                    assert_eq!(compact.access_word(index), 0x1a2b3c42);
+                }
+            }
+            compact.put(&hash, h, index, key, &value, Some(at));
+            let index = compact.find(h, key).unwrap();
+            compact.set_no_evict(index, true);
+            if tracked {
+                compact.set_access_word(index, 0x1a2b3c42);
+            }
+            compact.assert_accounting();
+            assert_eq!(compact.physical_entry(index).value, value);
+            assert_eq!(compact.physical_entry(index).expires_at, Some(at));
+            assert!(compact.physical_entry(index).no_evict);
+        }
+        let keys: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+        for (n, key) in keys.iter().enumerate() {
+            compact.put(&hash, hash.hash_bytes(key), None, key, &[7; 60], Some(at));
+            if n % 31 == 0 {
+                compact.assert_accounting();
+            }
+        }
+        compact.assert_accounting();
+        let index = compact.find(h, key).unwrap();
+        if tracked {
+            assert_eq!(compact.access_word(index), 0x1a2b3c42);
+        }
+        // A borrowed short overwrite retains a wide owner; exchange retires it.
+        assert!(compact.overwrite(h, key, b"s", Some(at)));
+        compact.assert_accounting();
+        assert_eq!(compact.exchange(h, key, b"x"), Some(Some(b"s".to_vec())));
+        compact.assert_accounting();
+        for key in &keys[..500] {
+            compact.take_key(hash.hash_bytes(key), key).unwrap();
+        }
+        compact.assert_accounting();
+        compact.shrink_to_fit(&hash);
+        compact.assert_accounting();
+        compact.configure_access(None);
+        compact.assert_accounting();
+        compact.configure_access(Some(settings));
+        compact.assert_accounting();
+        for key in &keys[500..] {
+            compact.take_key(hash.hash_bytes(key), key).unwrap();
+        }
+        compact.take_key(h, key).unwrap();
+        compact.shrink_to_fit(&hash);
+        compact.assert_accounting();
+        compact.configure_access(None);
+        compact.assert_accounting();
+        assert_eq!(compact.memory_usage(), super::super::MemoryUsage::default());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn physical_deadline_owners_follow_normal_repack_and_reclaim() {
+    use std::time::Duration;
+
+    let hash = RandomState::new();
+    let mut compact = Compact::default();
+    let now = Instant::now();
+    let at = now + Duration::from_secs(3600);
+    let keys: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    for key in &keys {
+        compact.put(&hash, hash.hash_bytes(key), None, key, b"v", Some(at));
+    }
+    compact.assert_accounting();
+    for key in &keys[..508] {
+        let index = compact.find(hash.hash_bytes(key), key).unwrap();
+        compact.set_deadline(index, None);
+    }
+    compact.assert_accounting();
+    assert!(compact.time.sparse());
+    let mut next = None;
+    compact.sweep(now, &mut |at| next = Some(at));
+    assert_eq!(next, Some(at));
+    compact.assert_accounting();
+    assert!(compact.time.slots.capacity() < WARM_DEADLINES);
+    for key in &keys[508..] {
+        let index = compact.find(hash.hash_bytes(key), key).unwrap();
+        assert_eq!(compact.physical_entry(index).expires_at, Some(at));
+        compact.set_deadline(index, None);
+    }
+    compact.shrink_to_fit(&hash);
+    compact.assert_accounting();
+    assert_eq!(compact.time.slots.capacity(), 0);
+
+    for key in &keys {
+        let index = compact.find(hash.hash_bytes(key), key).unwrap();
+        compact.set_deadline(index, Some(at));
+    }
+    compact.assert_accounting();
+    assert!(compact.time.slots.capacity() > WARM_DEADLINES);
+    for key in &keys {
+        let index = compact.find(hash.hash_bytes(key), key).unwrap();
+        compact.set_deadline(index, None);
+    }
+    compact.assert_accounting();
+    assert!(!compact.reclaim_idle());
+    compact.assert_accounting();
+    assert_eq!(compact.time.slots.capacity(), 0);
+
+    // Ordinary expiry retires live rows but keeps bucket capacity until reclaim.
+    for key in &keys {
+        let index = compact.find(hash.hash_bytes(key), key).unwrap();
+        compact.set_deadline(index, Some(now));
+    }
+    compact.assert_accounting();
+    next = None;
+    compact.sweep(now, &mut |at| next = Some(at));
+    assert_eq!(next, None);
+    compact.assert_accounting();
+    assert_eq!(compact.len(), 0);
+    compact.shrink_to_fit(&hash);
+    compact.assert_accounting();
+    assert_eq!(compact.memory_usage(), super::super::MemoryUsage::default());
 }

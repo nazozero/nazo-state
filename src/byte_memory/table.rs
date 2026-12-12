@@ -324,6 +324,18 @@ struct Rows<B, D = Option<Instant>> {
     rows: HashTable<Row<B, D>>,
 }
 impl<B: Storage, D: StoredDeadline> Rows<B, D> {
+    #[cfg(test)]
+    fn assert_accounting(&self) {
+        let mut expected = Footprint::default();
+        for row in &self.rows {
+            expected.allocated += row.body.allocated_bytes();
+            expected.payload += row.body.key().len() + row.body.value().len();
+        }
+        assert_eq!(
+            self.allocated, expected,
+            "row-owner accounting differs from physical rows"
+        );
+    }
     fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
         &mut self,
         h: u64,

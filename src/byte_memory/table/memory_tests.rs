@@ -2,53 +2,69 @@ use super::*;
 use crate::{AccessConfig, AccessMode, AccessNoTouch, ByteStore, MemoryIntrospection};
 use std::time::Duration;
 
+// Expected values come from current owners, not from Footprint, cached totals,
+// or the production memory_usage implementation.
+fn physical_table(table: &Table) -> super::super::MemoryUsage {
+    let mut expected = table.short.physical_usage();
+    expected.allocated_bytes +=
+        table.heap.rows.allocation_size() + table.long.rows.allocation_size();
+    for access in [&table.heap.access, &table.long.access]
+        .into_iter()
+        .flatten()
+    {
+        expected.allocated_bytes += std::mem::size_of::<Access>()
+            + access.physical_word_capacity() * std::mem::size_of::<u32>();
+    }
+    for row in &table.heap.rows {
+        expected.allocated_bytes += row.body.data.capacity();
+        expected.payload_bytes += usize::from(row.body.key_len & 31) + row.body.data.len();
+        expected.keys += 1;
+    }
+    for row in &table.long.rows {
+        expected.allocated_bytes += row.body.bytes.len();
+        expected.payload_bytes += row.body.bytes.len();
+        expected.keys += 1;
+    }
+    expected
+}
+
 // Reconcile the existing table MemoryUsage contract. Process RSS and control
 // allocations outside that contract are measured separately.
 fn check(store: &ByteStore) {
-    let (mut payload, mut keys) = (0, 0);
-    let mut allocated = std::mem::size_of::<ByteStore>()
-        + store.shards.len() * std::mem::size_of::<super::super::Shard>()
-        + std::mem::size_of::<super::super::usage::Totals>()
-        + std::mem::size_of::<super::super::access::Settings>()
-        + 4 * std::mem::size_of::<usize>();
+    let mut expected = super::super::MemoryUsage {
+        allocated_bytes: std::mem::size_of::<ByteStore>()
+            + store.shards.len() * std::mem::size_of::<super::super::Shard>()
+            + std::mem::size_of::<super::super::usage::Totals>()
+            + std::mem::size_of::<super::super::access::Settings>()
+            + 4 * std::mem::size_of::<usize>(),
+        ..Default::default()
+    };
     for shard in &store.shards {
         let table = shard.table.read();
-        allocated += table.memory_usage().allocated_bytes;
+        let physical = physical_table(&table);
+        assert_eq!(
+            table.memory_usage(),
+            physical,
+            "table accounting differs from physical owners"
+        );
         table.short.assert_accounting();
-        assert_eq!(
-            table.heap.allocated,
-            table
-                .heap
-                .rows
-                .iter()
-                .fold(Footprint::default(), |sum, row| sum + row.body.footprint())
-        );
-        assert_eq!(
-            table.long.allocated,
-            table
-                .long
-                .rows
-                .iter()
-                .fold(Footprint::default(), |sum, row| sum + row.body.footprint())
-        );
+        table.heap.assert_accounting();
+        table.long.assert_accounting();
         if let Some(access) = &table.heap.access {
             assert_eq!(access.buckets(), table.heap.rows.num_buckets());
         }
         if let Some(access) = &table.long.access {
             assert_eq!(access.buckets(), table.long.rows.num_buckets());
         }
-        table
-            .visit_rows(|(key, value, _, _)| {
-                keys += 1;
-                payload += key.len() + value.len();
-                Ok(())
-            })
-            .unwrap();
+        expected.allocated_bytes += physical.allocated_bytes;
+        expected.payload_bytes += physical.payload_bytes;
+        expected.keys += physical.keys;
     }
-    assert_eq!(store.memory_usage().keys, keys);
-    assert_eq!(store.memory_usage().payload_bytes, payload);
-    assert_eq!(store.memory_usage().allocated_bytes, allocated);
-    assert!(store.memory_usage().peak_bytes >= allocated);
+    let observed = store.memory_usage();
+    assert_eq!(observed.keys, expected.keys);
+    assert_eq!(observed.payload_bytes, expected.payload_bytes);
+    assert_eq!(observed.allocated_bytes, expected.allocated_bytes);
+    assert!(observed.peak_bytes >= expected.allocated_bytes);
 }
 
 #[test]
@@ -371,4 +387,257 @@ fn deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata() {
             .unwrap()
     );
     check(&store);
+}
+
+#[test]
+fn component_accounting_records_physical_and_guard_layout() {
+    use super::super::{
+        Shard, TableLock,
+        usage::{TableEdit, TableWrite},
+    };
+    use std::mem::{align_of, size_of};
+    let [compact, deadlines, width, short_bank, wide_bank] = Compact::physical_layout();
+    println!(
+        "COMPONENT_LAYOUT {{\"table\":{},\"table_align\":{},\"compact\":{},\"deadlines\":{},\"width\":{},\"short_bank\":{},\"wide_bank\":{},\"rows_heap\":{},\"rows_packed\":{},\"table_lock\":{},\"shard\":{},\"store\":{},\"read_guard\":{},\"write_guard\":{},\"exclusive_guard\":{}}}",
+        size_of::<Table>(),
+        align_of::<Table>(),
+        compact,
+        deadlines,
+        width,
+        short_bank,
+        wide_bank,
+        size_of::<Rows<Heap>>(),
+        size_of::<Rows<Packed>>(),
+        size_of::<TableLock>(),
+        size_of::<Shard>(),
+        size_of::<ByteStore>(),
+        size_of::<parking_lot::RwLockReadGuard<'_, Table>>(),
+        size_of::<TableWrite<'_>>(),
+        size_of::<TableEdit<'_>>(),
+    );
+}
+
+#[test]
+fn stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak() {
+    for mode in [
+        AccessMode::Disabled,
+        AccessMode::Lru,
+        AccessMode::Lfu,
+        AccessMode::Lrm,
+    ] {
+        let store = ByteStore::new(1);
+        store.configure_access(config(mode)).unwrap();
+        for (key, length) in [
+            (b"small".as_slice(), 8),
+            (b"heap", 4096),
+            (b"long:component:stable", 64),
+        ] {
+            let value = vec![11; length];
+            store.set(key, &value);
+            check(&store);
+            let before = store.memory_usage();
+            for _ in 0..16 {
+                store.set(key, &value);
+                let kept = store
+                    .update_borrowed(key, |old| {
+                        assert_eq!(old.unwrap().value, value);
+                        (Change::Keep, true)
+                    })
+                    .unwrap();
+                assert!(kept);
+                assert!(
+                    !crate::native::Native::new(&store)
+                        .set_nx(key, b"not installed")
+                        .unwrap()
+                );
+            }
+            assert_eq!(store.get_owned(key), Some(value));
+            assert_eq!(store.memory_usage(), before);
+            check(&store);
+        }
+    }
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn successful_restore_keeps_physical_owners_and_publication_exact() {
+    let mut store = ByteStore::new(4);
+    let empty = store.memory_usage().allocated_bytes;
+    let now = Instant::now();
+    let deadline = now + Duration::from_secs(3600);
+    let key = b"long:component:restore";
+    store.configure_access(config(AccessMode::Lru)).unwrap();
+    store.restore(b"short", Some(b"value"), None);
+    check(&store);
+    store.restore(b"heap", Some(&[13; 512]), Some(deadline));
+    check(&store);
+    store.restore(key, Some(b"abcd"), None);
+    check(&store);
+    store.restore_no_evict(key, true).unwrap();
+    store.restore_suffix(key, 4, 2, b"XYZ", None, now).unwrap();
+    check(&store);
+    store.restore_field(key, 1, b"Q", None, now).unwrap();
+    check(&store);
+    assert_eq!(store.get_owned(key).as_deref(), Some(b"aQXYZ".as_slice()));
+    store.restore_deadline(key, deadline, now).unwrap();
+    check(&store);
+    assert!(store.restore_renewal(key, 5, Some(None), now).unwrap());
+    check(&store);
+    assert_eq!(store.expiration(key), Some(None));
+    let peak = store.memory_usage().peak_bytes;
+    for key in [b"short".as_slice(), b"heap", key] {
+        store.restore(key, None, None);
+        check(&store);
+    }
+    store
+        .configure_access(config(AccessMode::Disabled))
+        .unwrap();
+    store.shrink_to_fit();
+    check(&store);
+    assert_eq!(store.memory_usage().allocated_bytes, empty);
+    assert_eq!(store.memory_usage().peak_bytes, peak);
+}
+
+#[test]
+fn whole_table_take_and_replace_publish_the_owner_contribution() {
+    let mut store = ByteStore::new(1);
+    let empty = store.memory_usage().allocated_bytes;
+    store.set(b"long:usage:take", &[7; 4096]);
+    store.set(b"small", b"value");
+    let before = store.memory_usage();
+    let detached = {
+        let mut table = store.shards[0].table.write();
+        let old = std::mem::take(&mut *table);
+        assert_eq!(store.memory_usage(), before);
+        old
+    };
+    check(&store);
+    assert_eq!(store.memory_usage().allocated_bytes, empty);
+    assert_eq!(store.memory_usage().keys, 0);
+    assert_eq!(store.memory_usage().payload_bytes, 0);
+    assert_eq!(store.memory_usage().peak_bytes, before.peak_bytes);
+    assert!(physical_table(&detached).allocated_bytes > 0);
+    drop(detached);
+    check(&store);
+
+    store.set(b"long:usage:write-replace", &[8; 8192]);
+    let before = store.memory_usage();
+    {
+        let mut table = store.shards[0].table.write();
+        *table = Table::default();
+        assert_eq!(store.memory_usage(), before);
+    }
+    check(&store);
+    assert_eq!(store.memory_usage().allocated_bytes, empty);
+    assert_eq!(store.memory_usage().peak_bytes, before.peak_bytes);
+
+    store.set(b"long:usage:exclusive-replace", &[9; 16384]);
+    let before = store.memory_usage();
+    let totals = store.totals.clone();
+    {
+        let mut table = store.shards[0].table.get_mut();
+        *table = Table::default();
+        assert_eq!(totals.read(), before);
+    }
+    check(&store);
+    assert_eq!(store.memory_usage().allocated_bytes, empty);
+    assert_eq!(store.memory_usage().peak_bytes, before.peak_bytes);
+}
+
+#[test]
+fn whole_table_swap_keeps_contributions_with_distinct_publication_owners() {
+    use super::super::{TableLock, usage::Totals};
+    use std::sync::Arc;
+
+    let hash = RandomState::new();
+    let left_totals = Arc::new(Totals::default());
+    let right_totals = Arc::new(Totals::default());
+    let left = TableLock::new(left_totals.clone());
+    let right = TableLock::new(right_totals.clone());
+    let put = |lock: &TableLock, key: &[u8], value: &[u8]| {
+        lock.write()
+            .upsert(&hash, hash.hash_bytes(key), key, value, None);
+    };
+    put(&left, b"long:ledger:left", &[1; 64]);
+    put(&right, b"long:ledger:right", &[2; 8192]);
+    put(&right, b"extra", b"payload");
+    let left_before = left_totals.read();
+    let right_before = right_totals.read();
+    let left_after = physical_table(&right.read());
+    let right_after = physical_table(&left.read());
+    let assert_contribution = |actual: crate::MemoryUsage, physical: crate::MemoryUsage| {
+        assert_eq!(actual.allocated_bytes, physical.allocated_bytes);
+        assert_eq!(actual.payload_bytes, physical.payload_bytes);
+        assert_eq!(actual.keys, physical.keys);
+        assert!(actual.peak_bytes >= actual.allocated_bytes);
+    };
+
+    let mut a = left.write();
+    let mut b = right.write();
+    std::mem::swap(&mut *a, &mut *b);
+    assert_eq!(left_totals.read(), left_before);
+    assert_eq!(right_totals.read(), right_before);
+    drop(a);
+    assert_contribution(left_totals.read(), left_after);
+    assert_eq!(right_totals.read(), right_before);
+    drop(b);
+    assert_contribution(right_totals.read(), right_after);
+    assert_eq!(
+        left_totals.read().peak_bytes,
+        left_before.peak_bytes.max(left_after.allocated_bytes)
+    );
+    assert_eq!(
+        right_totals.read().peak_bytes,
+        right_before.peak_bytes.max(right_after.allocated_bytes)
+    );
+}
+
+#[test]
+fn shared_totals_follow_explicit_guard_publication_and_peak_order() {
+    use super::super::{TableLock, usage::Totals};
+    use std::sync::Arc;
+
+    let hash = RandomState::new();
+    let totals = Arc::new(Totals::default());
+    let left = TableLock::new(totals.clone());
+    let right = TableLock::new(totals.clone());
+    let put = |lock: &TableLock, key: &[u8], value: &[u8]| {
+        lock.write()
+            .upsert(&hash, hash.hash_bytes(key), key, value, None);
+    };
+    put(&left, b"long:ledger:small", &[1; 32]);
+    put(&right, b"long:ledger:large", &[2; 8192]);
+    put(&right, b"extra", b"value");
+    let before = totals.read();
+    let a_before = physical_table(&left.read());
+    let b_before = physical_table(&right.read());
+    assert!(b_before.allocated_bytes > a_before.allocated_bytes);
+    let mut a = left.write();
+    let mut b = right.write();
+    std::mem::swap(&mut *a, &mut *b);
+    assert_eq!(totals.read(), before);
+    drop(a);
+    let intermediate = totals.read();
+    assert_eq!(
+        intermediate.allocated_bytes,
+        before.allocated_bytes - a_before.allocated_bytes + b_before.allocated_bytes
+    );
+    assert_eq!(
+        intermediate.payload_bytes,
+        before.payload_bytes - a_before.payload_bytes + b_before.payload_bytes
+    );
+    assert_eq!(
+        intermediate.keys,
+        before.keys - a_before.keys + b_before.keys
+    );
+    assert_eq!(
+        intermediate.peak_bytes,
+        before.peak_bytes.max(intermediate.allocated_bytes)
+    );
+    drop(b);
+    let after = totals.read();
+    assert_eq!(after.allocated_bytes, before.allocated_bytes);
+    assert_eq!(after.payload_bytes, before.payload_bytes);
+    assert_eq!(after.keys, before.keys);
+    assert_eq!(after.peak_bytes, intermediate.peak_bytes);
 }

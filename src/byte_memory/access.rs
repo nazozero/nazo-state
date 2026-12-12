@@ -349,6 +349,10 @@ impl Access {
         self.words.capacity() * std::mem::size_of::<AtomicU32>()
     }
     #[cfg(test)]
+    pub(super) fn physical_word_capacity(&self) -> usize {
+        self.words.capacity()
+    }
+    #[cfg(test)]
     pub(super) fn buckets(&self) -> usize {
         self.words.len()
     }
