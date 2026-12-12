@@ -92,6 +92,7 @@ fn main() {
         writeln!(generated, "static {constant}: &[Metadata] = &[").unwrap();
         for (name, row) in &catalog {
             assert!(name.is_ascii() && *name == name.to_ascii_lowercase());
+            let canonical = name.to_ascii_uppercase();
             let prefix = format!("{name}|");
             let family = catalog
                 .range(prefix.clone()..)
@@ -101,7 +102,7 @@ fn main() {
             let has = |flag: &str| flags.iter().any(|value| value == flag);
             writeln!(
                 generated,
-                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(any(feature = \"lua\", test))] no_script: {} }},",
+                "Metadata {{ lookup: {name:?}, canonical: b{canonical:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(any(feature = \"lua\", test))] no_script: {} }},",
                 row[0].as_str().expect("command name"),
                 row[1].as_i64().expect("command arity"),
                 has("skip_slowlog"),

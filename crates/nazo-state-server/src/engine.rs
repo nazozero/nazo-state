@@ -1415,6 +1415,19 @@ pub fn execute_version(
     })
 }
 
+pub(crate) fn execute_command_version(
+    db: &impl Engine,
+    command: &crate::commands::metadata::Command<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<bool> {
+    let _command_clock = crate::command_clock::ensure();
+    execute_command(db, command, out, version, |out, reply| match reply {
+        ReadReply::Value { bytes: value, .. } => bulk(out, value),
+        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
+    })
+}
+
 pub enum ReadReply<'a> {
     Value {
         bytes: Option<&'a [u8]>,
@@ -1430,13 +1443,34 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    execute_with_reply_inner(db, args, out, version, emit, None)
+}
+
+pub(crate) fn execute_command<E: Engine>(
+    db: &E,
+    command: &crate::commands::metadata::Command<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
+    execute_with_reply_inner(db, command.args(), out, version, emit, Some(command))
+}
+
+fn execute_with_reply_inner<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+    command: Option<&crate::commands::metadata::Command<'_>>,
+) -> io::Result<bool> {
     let observation = crate::diagnostics::Probe::start(args)
         .location(db.replication_database(), db.script_mode());
     #[cfg(feature = "replication")]
     let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
-    let result = execute_inner(db, args, out, version, emit);
+    let result = execute_inner(db, args, out, version, emit, command);
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     read.finish(result.is_ok());
@@ -1453,7 +1487,12 @@ pub fn execute_with_reply<E: Engine>(
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
-    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
+    match command {
+        Some(command) => {
+            observation.finish_command(command, out.get(start..).unwrap_or_default(), 0)
+        }
+        None => observation.finish(args, out.get(start..).unwrap_or_default(), 0),
+    }
     result
 }
 
@@ -1463,19 +1502,24 @@ fn execute_inner<E: Engine>(
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+    command: Option<&crate::commands::metadata::Command<'_>>,
 ) -> io::Result<bool> {
     let verb = args.at(0);
-    // All engine and native command words fit this existing native-dispatch
-    // bound. Fold ASCII case once on the stack; no command-catalog lookup or
-    // unrelated handler is needed to choose the operation.
+    // Preserve the native-dispatch bound and raw Engine entry. Connection
+    // execution can reuse the immutable word already identified by its route.
     let mut buffer = [0; 32];
-    let Some(name) = buffer.get_mut(..verb.len()) else {
+    let Some(fallback) = buffer.get_mut(..verb.len()) else {
         crate::resp::unknown_command(out, args);
         return Ok(false);
     };
-    name.copy_from_slice(verb);
-    name.make_ascii_uppercase();
-    let name = &*name;
+    let name: &[u8] = match command.and_then(|command| command.canonical()) {
+        Some(name) => name,
+        None => {
+            fallback.copy_from_slice(verb);
+            fallback.make_ascii_uppercase();
+            fallback
+        }
+    };
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);

@@ -131,7 +131,24 @@ impl Probe {
         });
         self
     }
-    pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
+    pub(crate) fn finish(self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
+        self.finish_inner(args, reply, extra_bytes, None);
+    }
+    pub(crate) fn finish_command(
+        self,
+        command: &crate::commands::metadata::Command<'_>,
+        reply: &[u8],
+        extra_bytes: usize,
+    ) {
+        self.finish_inner(command.args(), reply, extra_bytes, Some(command));
+    }
+    fn finish_inner(
+        mut self,
+        args: Args<'_>,
+        reply: &[u8],
+        extra_bytes: usize,
+        command: Option<&crate::commands::metadata::Command<'_>>,
+    ) {
         if let Some(start) = self.start.take() {
             let duration = start.elapsed();
             let rejected = ACTIVE.get().is_some_and(|active| {
@@ -158,6 +175,7 @@ impl Probe {
                             extra_bytes,
                             self.hot,
                             self.cpu,
+                            command,
                             {
                                 #[cfg(feature = "lua")]
                                 {
@@ -305,10 +323,16 @@ pub(crate) fn redacted(args: Args<'_>, i: usize) -> bool {
 use crate::commands::metadata::names;
 
 fn command_index(args: Args<'_>) -> Option<usize> {
-    let (index, metadata) = crate::commands::metadata::resolve(args)?;
+    resolved_index(args.len(), crate::commands::metadata::resolve(args))
+}
+fn resolved_index(
+    argc: usize,
+    entry: Option<(usize, &'static crate::commands::metadata::Metadata)>,
+) -> Option<usize> {
+    let (index, metadata) = entry?;
     // A bare parent is observable, including its arity rejection. An unknown
     // subcommand is not a separately registered command identity.
-    (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
+    (!metadata.family || metadata.lookup.contains('|') || argc == 1).then_some(index)
 }
 struct Counter {
     calls: AtomicU64,
@@ -538,10 +562,15 @@ impl Stats {
         extra: usize,
         hot: bool,
         cpu_start: Option<cpu::Sample>,
+        command: Option<&crate::commands::metadata::Command<'_>>,
         reply_errors: u64,
     ) {
+        let resolve = || match command {
+            Some(command) => command.resolve(),
+            None => crate::commands::metadata::resolve(args),
+        };
         if reply.first() == Some(&b'-')
-            && crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
+            && resolve().is_some_and(|(_, metadata)| {
                 let arity = metadata.arity;
                 arity > 0 && args.len() != arity as usize
                     || arity < 0 && args.len() < arity.unsigned_abs() as usize
@@ -553,7 +582,7 @@ impl Stats {
         if reply_errors == 0 {
             self.error(reply);
         }
-        let Some(index) = command_index(args) else {
+        let Some(index) = resolved_index(args.len(), resolve()) else {
             return;
         };
         let counters = self

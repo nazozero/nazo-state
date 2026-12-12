@@ -984,11 +984,14 @@ impl Session {
     }
     /// Native data commands need no connection-control dispatch unless a
     /// transaction or subscription can consume or restrict the command.
-    pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
+    pub(super) fn plain_command(&self, command: &crate::commands::metadata::Command<'_>) -> bool {
         self.transaction.is_none()
             && self.sub.is_none()
             && self.shard_sub.is_none()
-            && route::classify(verb) == route::Route::Native
+            && command.canonical().map_or_else(
+                || route::classify(command.args().at(0)),
+                route::classify_canonical,
+            ) == route::Route::Native
     }
 
     /// Every data command received from a primary uses the same physical-row
