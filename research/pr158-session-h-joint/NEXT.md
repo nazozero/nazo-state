@@ -14,3 +14,7 @@ J4 换到 A 的 H3 组合 f8528fa4f3557bde7b89352c5254baedbc622367（hbase），
 固定 hbase 和 J4 的 flow。neat 用单次分配、时钟和探针复用，移除 tally。self 与 neat 指向同一个文件。settled 在确认 tracking 没有待处理读取时避开空的提交与取消，awake 再分离未开启跟踪的 read 分支。leanlog 从 neat 出发缩短慢日志查询临界区，检查强制写入、读回和清空全部成本。grain 在同一 OS 线程的极短窗口复用 CPU 估计起点，仅用于成本对照，时间区间和实例隔离边界变化使它不能直接采用。
 
 沿用 J4 口径，默认 TCP 八格、嵌入式 short、独立命令驱动均测八臂，large 移除 flow、settled。增加真实 CLIENT TRACKING NOLOOP 开启后的 GET、MGET 和混合，对照 neat、self、settled、awake、hbase。强制慢日志与关闭对照测 neat、self、leanlog。观测读取测 neat、self、flow、awake。采取事先生成顺序的六轮反向配对。不以多改动组合证明某一项单独收益，严格保留跟踪、错误、直方图、重置、内存及读回开销。
+
+## J5 交接
+
+先读 [实际产品增量与保留边界](j5/README.md)。可供 A 挑选的独立提交为 82ad82874597801826f85c285cbd109c6316f9e5。各替代实验均为基于 f8528fa4 的完整单臂差异，不能叠加。普通命令仍即时完成失效、准入、回复和计数。后续分开验证统计提取、冷命令的存储成本和字节表变长写入。仅 A 执行最终集成。

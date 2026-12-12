@@ -1,0 +1,61 @@
+hbase
+tests done
+test result: ok. 428 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.46s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.12s
+flow
+tests done
+test result: ok. 430 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.33s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.15s
+neat
+tests done
+test result: ok. 430 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.79s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.12s
+settled
+tests done
+test result: ok. 430 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.84s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.12s
+awake
+tests done
+test result: ok. 430 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.16s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.15s
+leanlog
+tests done
+test result: ok. 430 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.77s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.14s
+grain
+tests done
+test result: ok. 430 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.27s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.13s
+Sat Dec 12 18:14:12 UTC 2026
+    Finished `test` profile [unoptimized] target(s) in 1m 19s
+test client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop ... ok
+test client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 1.25s
+    Finished `test` profile [unoptimized] target(s) in 27.24s
+test client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop ... ok
+test client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 140 filtered out; finished in 1.02s
+    Finished `test` profile [unoptimized] target(s) in 46.08s
+test client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop ... ok
+test client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 1.03s
+    Finished `test` profile [unoptimized] target(s) in 15.62s
+test client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop ... ok
+test client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 140 filtered out; finished in 1.01s
+Sat Dec 12 18:17:24 UTC 2026
+    Finished `dev` profile [unoptimized] target(s) in 14.63s
+    Finished `dev` profile [unoptimized] target(s) in 5.67s
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+    Finished `dev` profile [unoptimized] target(s) in 0.06s
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+    Finished `dev` profile [unoptimized] target(s) in 0.06s
+Sat Dec 12 18:17:45 UTC 2026
+ready

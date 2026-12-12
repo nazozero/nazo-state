@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash replay-current.sh FULL_REPO NEW_SCRATCH j4
+# Usage: bash replay-current.sh FULL_REPO NEW_SCRATCH j4|j5
 set -euo pipefail
 repo=$(git -C "$1" rev-parse --show-toplevel)
 tools=$(cd "$(dirname "$0")" && pwd)
@@ -14,6 +14,15 @@ case "$phase" in
    sessions=hbase,tally,inline8,pack,flow,head
    controls="hbase tally inline8 pack flow"
    ;;
+ j5)
+   variants="hbase flow neat settled awake leanlog grain"
+   alias=neat
+   tcp=neat,self,hbase,flow,settled,awake,leanlog,grain
+   short="$tcp"
+   large=neat,self,hbase,awake,leanlog,grain
+   sessions=hbase,flow,neat,settled,awake,leanlog,grain
+   controls="neat settled awake leanlog grain"
+   ;;
  *) exit 2;;
 esac
 test ! -e "$2"
@@ -26,6 +35,7 @@ done
 git -C "$repo" show '18ac31ce42226e04e32a0f32d15d85aecbcce5af:research/pr158-session-h/events.rs' >events.rs
 git -C "$repo" show 'f0afb579e1f6cbc8f200f729de229ac10ab45716:tools/research/pr158_native_put_entry/driver.rs' >adriver.rs
 cp "$tools"/controls/{sessions.rs,sessions_link.sh,session_panel.py,observe_wire.py,jmachine.py,counter_wire.py} .
+cp "$tools"/controls/{slowbench.py,tracking_load.py,tracking_wire.py,read_elf.py} .
 cp "$tools"/j1/tcp/{client.rs,run.py,panel2.py} j1/tcp/
 cp j1/tcp/{run.py,panel2.py} "$phase/tcp/"
 rustc --edition 2024 -O j1/tcp/client.rs -o "$phase/tcp/client"
@@ -39,6 +49,7 @@ for a in $variants;do
     git -C "$a" checkout -q --detach "$commit"
     case "$a" in
         base|head|hbase) ;;
+        flow) git -C "$a" apply --index "$tools/j4/flow.diff";;
         *) git -C "$a" apply --index "$tools/$phase/$a.diff";;
     esac
     tree=$(git -C "$a" write-tree)
@@ -71,6 +82,10 @@ taskset -c 168-175 python3 -B observe_wire.py $controls >"$phase/oracle.jsonl"
 taskset -c 168-175 python3 -B memory_wire.py $controls >"$phase/wire.jsonl"
 if [ "$phase" = j4 ];then
    python3 -B counter_wire.py check hbase tally pack flow >j4/reset.jsonl
+else
+   python3 -B tracking_load.py j5 neat,self,settled,awake,hbase build >j5/client-id.txt
+   python3 -B read_elf.py hbase neat settled awake >j5/tracking-elf.jsonl
+   taskset -c 168-175 python3 -B tracking_wire.py hbase $controls >j5/tracking.jsonl
 fi
 python3 -B sessions-current.py counters "$sessions" 1 >"$phase/events.jsonl"
 (cd "$phase/tcp";python3 -B panel2.py "$tcp" 1 01234567) >"$phase/service.jsonl"
@@ -83,7 +98,18 @@ if [ "$phase" = j4 ];then
   H_INIT8=1 python3 -B run.py base,head,hbase,flow builtin core 6 2 >j4/native.jsonl
   python3 -B "$tools/extras.py" j4 read hbase,self,tally,pack,flow
   python3 -B "$tools/extras.py" j4 native base,head,hbase,flow
+else
+  python3 -B tracking_load.py j5 neat,self,settled,awake,hbase formal >j5/active.jsonl
+  python3 -B slowbench.py j5/tcp neat,self,leanlog formal >j5/slow.jsonl
+  sed "s/src='hbase'/src='neat'/" counter_wire.py >r5.py
+  python3 -B r5.py read neat self flow awake >j5/read.jsonl
+  python3 -B "$tools/report.py" j5 neat,self,settled,awake,hbase 012 active
+  python3 -B "$tools/slowreport.py" j5 neat,self,leanlog
+  python3 -B "$tools/extras.py" j5 read neat,self,flow,awake
 fi
 python3 -B "$tools/report.py" "$phase" "$tcp" 01234567 1
 python3 -B "$tools/panel.py" "$phase" "$short" short api
 python3 -B "$tools/panel.py" "$phase" "$large" large
+if [ "$phase" = j5 ];then
+  python3 -B "$tools/contrast.py" j5 service,short,large,api,active neat/hbase,awake/hbase,awake/settled cross.csv
+fi

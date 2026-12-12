@@ -7,11 +7,15 @@ def write(p, rows):
         w=csv.DictWriter(f,fieldnames=rows[0],lineterminator='\n')
         w.writeheader()
         w.writerows(rows)
-def report(directory,arms,ids,scale=1):
+def report(directory,arms,ids,scale=1,active=False):
     cells=[('get',16,16,64),('set',16,16,64),('mget',16,16,64),('mix',16,16,64),('get',64,16,4096),('get',1,1,64),('ping',16,16,64),('miss',16,16,64)]
     blocks=[120,80,45,100,10,6,120,120]
-    rows=[json.loads(line) for line in (directory/'service.jsonl').read_text().splitlines()]
-    rng=random.Random(202612120655)
+    prefix='active-' if active else ''
+    if active:
+        cells=[('get',16,4,64),('mget',16,4,64),('mix',16,4,64)]
+        blocks=[18,7,18]
+    rows=[json.loads(line) for line in (directory/('active.jsonl' if active else 'service.jsonl')).read_text().splitlines()]
+    rng=random.Random(655159 if active else 202612120655)
     by={}
     it=iter(rows)
     for block in range(3):
@@ -44,9 +48,9 @@ def report(directory,arms,ids,scale=1):
                 pairs.append(dict(**meta,candidate=a,reference=b,metric=m,
                     **{f'r{r+1}':round(v,5) for r,v in enumerate(d)},paired=round(md(d),5),
                     median_abs=round(md(map(abs,d)),5),positive=sum(v>0 for v in d)))
-    write(directory/'medians.csv',absolute)
-    write(directory/'pairs.csv',pairs)
+    write(directory/(prefix+'medians.csv'),absolute)
+    write(directory/(prefix+'pairs.csv'),pairs)
     print(directory,len(rows),'windows',len(absolute),'medians',len(pairs),'contrasts')
 if __name__=='__main__':
     p,arms,ids,scale=sys.argv[1:]
-    report(Path(p),arms.split(','),list(map(int,ids)),int(scale))
+    report(Path(p),arms.split(','),list(map(int,ids)),1 if scale=='active' else int(scale),scale=='active')

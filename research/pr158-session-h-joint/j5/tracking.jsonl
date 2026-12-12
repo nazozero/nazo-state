@@ -1,0 +1,48 @@
+{"arm": "hbase", "mode": "memory", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "hbase", "mode": "memory", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "hbase", "mode": "write-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "hbase", "mode": "write-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "hbase", "mode": "sync-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "hbase", "mode": "sync-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "hbase", "mode": "memory", "resp": 2, "slow": {"wall_us": 25303, "cpu_us": 25164, "rounds": 1280000}}
+{"arm": "hbase", "mode": "memory", "resp": 3, "slow": {"wall_us": 23806, "cpu_us": 23465, "rounds": 1280000}}
+{"arm": "neat", "mode": "memory", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "neat", "mode": "memory", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "neat", "mode": "write-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "neat", "mode": "write-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "neat", "mode": "sync-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "neat", "mode": "sync-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "neat", "mode": "memory", "resp": 2, "slow": {"wall_us": 24623, "cpu_us": 23888, "rounds": 1280000}}
+{"arm": "neat", "mode": "memory", "resp": 3, "slow": {"wall_us": 23052, "cpu_us": 22126, "rounds": 1280000}}
+{"arm": "settled", "mode": "memory", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "settled", "mode": "memory", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "settled", "mode": "write-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "settled", "mode": "write-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "settled", "mode": "sync-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "settled", "mode": "sync-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "settled", "mode": "memory", "resp": 2, "slow": {"wall_us": 24315, "cpu_us": 23834, "rounds": 1280000}}
+{"arm": "settled", "mode": "memory", "resp": 3, "slow": {"wall_us": 23810, "cpu_us": 23505, "rounds": 1280000}}
+{"arm": "awake", "mode": "memory", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "awake", "mode": "memory", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "awake", "mode": "write-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "awake", "mode": "write-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "awake", "mode": "sync-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "awake", "mode": "sync-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "awake", "mode": "memory", "resp": 2, "slow": {"wall_us": 25075, "cpu_us": 24402, "rounds": 1280000}}
+{"arm": "awake", "mode": "memory", "resp": 3, "slow": {"wall_us": 24411, "cpu_us": 23524, "rounds": 1280000}}
+{"arm": "leanlog", "mode": "memory", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "leanlog", "mode": "memory", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "leanlog", "mode": "write-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "leanlog", "mode": "write-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "leanlog", "mode": "sync-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "leanlog", "mode": "sync-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "leanlog", "mode": "memory", "resp": 2, "slow": {"wall_us": 23741, "cpu_us": 23366, "rounds": 1280000}}
+{"arm": "leanlog", "mode": "memory", "resp": 3, "slow": {"wall_us": 23651, "cpu_us": 23515, "rounds": 1280000}}
+{"arm": "grain", "mode": "memory", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "grain", "mode": "memory", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "grain", "mode": "write-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "grain", "mode": "write-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "grain", "mode": "sync-group", "resp": 2, "n": 388, "different": 0, "digest": "8fd57882cb813b14ca25399d40e3aee93a9fb58f968cbdf10fa2d03faf43be6b", "bad": []}
+{"arm": "grain", "mode": "sync-group", "resp": 3, "n": 388, "different": 0, "digest": "563df40aaa43dca808bbd3c2e8cfc41f07a32d6de16a02259dac37323c813119", "bad": []}
+{"arm": "grain", "mode": "memory", "resp": 2, "slow": {"wall_us": 25479, "cpu_us": 25162, "rounds": 1280000}}
+{"arm": "grain", "mode": "memory", "resp": 3, "slow": {"wall_us": 22483, "cpu_us": 22214, "rounds": 1280000}}

@@ -1,0 +1,480 @@
+diff --git a/crates/nazo-state-server/src/client.rs b/crates/nazo-state-server/src/client.rs
+index 4de174a23690b2a4ed0b77ca5b5f1876a84cd9a1..aed53d0d6230cba2404733423053cfe89d326d1f 100644
+--- a/crates/nazo-state-server/src/client.rs
++++ b/crates/nazo-state-server/src/client.rs
+@@ -1,4 +1,6 @@
+ //! Live connection records. Registration and management use cold locks.
++#[cfg(test)]
++mod clock_tests;
+ pub(crate) mod monitor;
+ pub(crate) mod pause;
+ mod replies;
+@@ -83,15 +85,9 @@ pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
+     }
+ }
+ impl Record {
+-    pub(crate) fn slow_identity(&self) -> (Vec<u8>, Vec<u8>) {
++    pub(crate) fn slow_identity(&self) -> (Option<SocketAddr>, Vec<u8>) {
+         let fields = self.fields.lock().unwrap();
+-        (
+-            fields
+-                .remote
+-                .map_or_else(|| "?:0".into(), |address| address.to_string())
+-                .into_bytes(),
+-            fields.name.clone(),
+-        )
++        (fields.remote, fields.name.clone())
+     }
+     pub(crate) fn new(id: i64) -> Arc<Self> {
+         Arc::new(Self {
+@@ -478,7 +474,11 @@ impl Registry {
+     pub(crate) fn tick(&self, at: Instant) -> u64 {
+         let origin = self.origin.get_or_init(|| at);
+         let millis = at.saturating_duration_since(*origin).as_millis() as u64;
+-        self.tick.fetch_max(millis, Ordering::Relaxed);
++        // A sample within the published millisecond needs no shared write.
++        // Concurrent newer samples still participate in the atomic maximum.
++        if millis > self.tick.load(Ordering::Relaxed) {
++            self.tick.fetch_max(millis, Ordering::Relaxed);
++        }
+         millis
+     }
+     pub(crate) fn observe(&self, record: &Record) {
+diff --git a/crates/nazo-state-server/src/client/clock_tests.rs b/crates/nazo-state-server/src/client/clock_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a320055f383251d9e211bf410ef9600c6e901fd
+--- /dev/null
++++ b/crates/nazo-state-server/src/client/clock_tests.rs
+@@ -0,0 +1,76 @@
++use super::{Record, Registry};
++use std::{sync::atomic::Ordering, time::Duration};
++
++#[test]
++fn delayed_clock_samples_preserve_idle_timeout_boundaries() {
++    let registry = Registry::default();
++    let origin = std::time::Instant::now();
++    assert_eq!(registry.tick(origin), 0);
++    let client = Record::new(1);
++    registry.register(&client);
++
++    assert_eq!(registry.tick(origin + Duration::from_millis(1_200)), 1_200);
++    registry.observe(&client);
++    assert_eq!(registry.tick(origin + Duration::from_millis(1_199)), 1_199);
++    assert_eq!(registry.tick(origin + Duration::from_millis(1_200)), 1_200);
++    assert!(!registry.idle_expired(&client, 1));
++
++    // Expiry is strictly after the configured idle duration. A late sample
++    // from another reactor must not move this shared boundary backwards.
++    registry.tick(origin + Duration::from_millis(2_200));
++    assert!(!registry.idle_expired(&client, 1));
++    registry.tick(origin + Duration::from_millis(2_201));
++    assert!(registry.idle_expired(&client, 1));
++    assert_eq!(registry.tick(origin), 0);
++    assert!(registry.idle_expired(&client, 1));
++
++    registry.observe(&client);
++    assert!(!registry.idle_expired(&client, 1));
++    registry.tick(origin + Duration::from_millis(3_202));
++    assert!(registry.idle_expired(&client, 1));
++    client.waiting.store(true, Ordering::Release);
++    assert!(!registry.idle_expired(&client, 1));
++    client.waiting.store(false, Ordering::Release);
++    assert!(registry.idle_expired(&client, 1));
++    assert!(!registry.idle_expired(&client, 0));
++}
++
++#[test]
++fn concurrent_clock_samples_keep_the_newest_client_observation() {
++    let registry = Registry::default();
++    let origin = std::time::Instant::now();
++    registry.tick(origin);
++    let client = Record::new(2);
++    registry.register(&client);
++
++    const SAMPLES: u64 = 4_096;
++    std::thread::scope(|scope| {
++        for worker in 0..4 {
++            let registry = &registry;
++            scope.spawn(move || {
++                let observed = Record::new(100 + worker as i64);
++                registry.register(&observed);
++                // The permutation includes the complete range for each
++                // producer, with different order and a deliberately old tail.
++                for sample in 0..SAMPLES {
++                    let millis = (sample * 17 + worker * 29) % SAMPLES + 1;
++                    assert_eq!(
++                        registry.tick(origin + Duration::from_millis(millis)),
++                        millis
++                    );
++                    registry.observe(&observed);
++                    assert!(observed.seen.load(Ordering::Relaxed) >= millis);
++                }
++                assert_eq!(registry.tick(origin), 0);
++            });
++        }
++    });
++
++    registry.observe(&client);
++    registry.tick(origin + Duration::from_millis(SAMPLES + 1_000));
++    assert!(!registry.idle_expired(&client, 1));
++    registry.tick(origin + Duration::from_millis(SAMPLES + 1_001));
++    assert!(registry.idle_expired(&client, 1));
++    registry.observe(&client);
++    assert!(!registry.idle_expired(&client, 1));
++}
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index af960c268446994af77159eb4ff9245bdb98d262..579f09080383c591368af91e47463c9c12f04674 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -121,7 +121,7 @@ impl Probe {
+             thread: Default::default(),
+         }
+     }
+-    pub(crate) fn location(self, database: u64, script: bool) -> Self {
++    pub(crate) fn location(&self, database: u64, script: bool) {
+         ACTIVE.update(|active| {
+             active.map(|mut active| {
+                 active.database = Some(database);
+@@ -129,7 +129,6 @@ impl Probe {
+                 active
+             })
+         });
+-        self
+     }
+     #[inline]
+     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
+@@ -484,12 +483,20 @@ impl Options {
+         })
+     }
+ }
++// Only retained prefixes are owned. The client may reuse its input as soon
++// as dispatch returns. Redacted and omitted arguments never enter the payload.
++enum SlowArg {
++    Prefix { end: usize, omitted: usize },
++    Redacted,
++    Rest(usize),
++}
+ struct Slow {
+     id: u64,
+     seconds: u64,
+     micros: u64,
+-    args: Vec<Vec<u8>>,
+-    address: Vec<u8>,
++    args: Vec<SlowArg>,
++    data: Vec<u8>,
++    address: Option<std::net::SocketAddr>,
+     name: Vec<u8>,
+     argc: usize,
+     cpu_micros: u64,
+@@ -507,7 +514,7 @@ pub(crate) struct Stats {
+     slow_len: AtomicUsize,
+     latency_ms: AtomicU64,
+     tracking: AtomicBool,
+-    slow: Mutex<VecDeque<Slow>>,
++    slow: Mutex<VecDeque<Arc<Slow>>>,
+     next_id: AtomicU64,
+     events: Mutex<BTreeMap<String, Event>>,
+     hot: Mutex<Option<hotkeys::Session>>,
+@@ -647,33 +654,40 @@ impl Stats {
+         micros: u64,
+         cpu_start: Option<cpu::Sample>,
+     ) {
+-        let options = self.options.lock().unwrap().clone();
+-        let argc = args.len().min(options.slow_argc);
+-        let retained = (0..argc)
++        let (argc, limit) = {
++            let options = self.options.lock().unwrap();
++            (args.len().min(options.slow_argc), options.slow_string)
++        };
++        let mut size = 0;
++        let retained: Vec<_> = (0..argc)
+             .map(|i| {
+                 if i + 1 == argc && argc < args.len() {
+-                    return format!("... ({} more arguments)", args.len() - argc + 1).into_bytes();
+-                }
+-                let raw = args.at(i);
+-                // Authentication material must never enter a retained command log.
+-                if redacted(args, i) {
+-                    return b"(redacted)".to_vec();
+-                }
+-                let mut bytes = raw[..raw.len().min(options.slow_string)].to_vec();
+-                if raw.len() > options.slow_string {
+-                    bytes.extend_from_slice(
+-                        format!("... ({} more bytes)", raw.len() - options.slow_string).as_bytes(),
+-                    );
++                    SlowArg::Rest(args.len() - argc + 1)
++                } else if redacted(args, i) {
++                    SlowArg::Redacted
++                } else {
++                    let len = args.at(i).len();
++                    size += len.min(limit);
++                    SlowArg::Prefix {
++                        end: size,
++                        omitted: len.saturating_sub(limit),
++                    }
+                 }
+-                bytes
+             })
+             .collect();
++        let mut data = Vec::with_capacity(size);
++        for (i, arg) in retained.iter().enumerate() {
++            if let SlowArg::Prefix { end, .. } = arg {
++                data.extend_from_slice(&args.at(i)[..end - data.len()]);
++            }
++        }
+         let (address, name) = client.slow_identity();
+         let entry = Slow {
+             id: self.next_id.fetch_add(1, Relaxed),
+             seconds: unix_millis() / 1000,
+             micros,
+             args: retained,
++            data,
+             address,
+             name,
+             argc: args.len(),
+@@ -701,9 +715,22 @@ impl Stats {
+         self.slow_count.fetch_add(1, Relaxed);
+         self.slow_sum.fetch_add(micros, Relaxed);
+         self.slow_max.fetch_max(micros, Relaxed);
++        let entry = Arc::new(entry);
++        // Keep payload allocation, eviction and reply construction outside
++        // the publication lock. A concurrent length reduction wins.
+         let mut slow = self.slow.lock().unwrap();
++        let limit = self.slow_len.load(Relaxed);
++        if limit == 0 {
++            return;
++        }
++        let retired = if slow.len() >= limit {
++            slow.pop_back()
++        } else {
++            None
++        };
+         slow.push_front(entry);
+-        slow.truncate(options.slow_len);
++        drop(slow);
++        drop(retired);
+     }
+     fn reject(&self, args: Args<'_>, reply: &[u8]) {
+         self.error(reply);
+@@ -956,17 +983,55 @@ impl Stats {
+             } else {
+                 slow.len().min(count as usize)
+             };
++            let snapshot: Vec<_> = slow.iter().take(n).cloned().collect();
++            drop(slow);
+             array(out, n);
+-            for item in slow.iter().take(n) {
++            use std::io::Write as _;
++            let mut text = Vec::new();
++            let mut previous = None;
++            let mut address = Vec::new();
++            for item in snapshot {
+                 array(out, 8);
+                 number(out, item.id);
+                 number(out, item.seconds);
+                 number(out, item.micros);
+                 array(out, item.args.len());
+-                for a in &item.args {
+-                    resp::bulk(out, Some(a));
++                let mut start = 0;
++                for arg in &item.args {
++                    match *arg {
++                        SlowArg::Redacted => {
++                            resp::bulk(out, Some(b"(redacted)"));
++                        }
++                        SlowArg::Rest(n) => {
++                            text.clear();
++                            write!(text, "... ({n} more arguments)").unwrap();
++                            resp::bulk(out, Some(&text));
++                        }
++                        SlowArg::Prefix { end, omitted } => {
++                            let prefix = &item.data[start..end];
++                            if omitted == 0 {
++                                resp::bulk(out, Some(prefix));
++                            } else {
++                                text.clear();
++                                text.extend_from_slice(prefix);
++                                write!(text, "... ({omitted} more bytes)").unwrap();
++                                resp::bulk(out, Some(&text));
++                            }
++                            start = end;
++                        }
++                    }
+                 }
+-                resp::bulk(out, Some(&item.address));
++                let addr = if let Some(addr) = item.address {
++                    if previous != Some(addr) {
++                        address.clear();
++                        write!(address, "{addr}").unwrap();
++                        previous = Some(addr);
++                    }
++                    address.as_slice()
++                } else {
++                    b"?:0"
++                };
++                resp::bulk(out, Some(addr));
+                 resp::bulk(out, Some(&item.name));
+                 number(out, item.argc as u64);
+                 number(out, item.cpu_micros);
+diff --git a/crates/nazo-state-server/src/embedded.rs b/crates/nazo-state-server/src/embedded.rs
+index dbe9cfc9411740eccbcaff769438413d1f8196fe..f04c7d940f97a483e42deb473074fa2a29f8e3f0 100644
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -81,18 +81,22 @@ impl EmbeddedConnection<'_, '_> {
+                 "invalid argument count",
+             ));
+         }
+-        let mut data = Vec::new();
++        let mut bytes = 0;
+         let mut spans = Vec::with_capacity(argv.len());
+         for arg in argv {
+-            let start = data.len();
++            let start = bytes;
+             if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - start {
+                 return Err(io::Error::new(
+                     io::ErrorKind::InvalidInput,
+                     "command too large",
+                 ));
+             }
++            bytes += arg.len();
++            spans.push((start, bytes));
++        }
++        let mut data = Vec::with_capacity(bytes);
++        for arg in argv {
+             data.extend_from_slice(arg);
+-            spans.push((start, data.len()));
+         }
+         self.execute(Args::from_spans(&data, &spans))
+     }
+@@ -359,8 +363,13 @@ fn dispatch_inner<E: Engine>(
+             }
+         }
+         let named = Database::new(db, session.db).with_waiters(waiters);
+-        let (result, call) =
+-            engine::execute_observed_version(&named, &args, &mut out, session.version);
++        let (result, call) = engine::execute_observed_version(
++            &named,
++            &args,
++            &observation,
++            &mut out,
++            session.version,
++        );
+         native_call = Some(call);
+         *closed = result?;
+         Ok(())
+diff --git a/crates/nazo-state-server/src/engine.rs b/crates/nazo-state-server/src/engine.rs
+index 07737bcc927a64168023eb033ce5575ca386131f..1775c9884f29483a298e391b5b36d5cbb1e6ed72 100644
+--- a/crates/nazo-state-server/src/engine.rs
++++ b/crates/nazo-state-server/src/engine.rs
+@@ -1419,16 +1419,24 @@ pub fn execute_version(
+ pub(crate) fn execute_observed_version<'a>(
+     db: &impl Engine,
+     args: &'a Args<'a>,
++    observation: &crate::diagnostics::Probe,
+     out: &mut Vec<u8>,
+     version: RespVersion,
+ ) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
+     let _command_clock = crate::command_clock::ensure();
+-    execute_observed(db, args, out, version, |out, reply| match reply {
+-        ReadReply::Value { bytes: value, .. } => {
+-            bulk(out, value);
+-        }
+-        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
+-    })
++    execute_observed(
++        db,
++        args,
++        observation,
++        out,
++        version,
++        |out, reply| match reply {
++            ReadReply::Value { bytes: value, .. } => {
++                bulk(out, value);
++            }
++            ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
++        },
++    )
+ }
+
+ pub enum ReadReply<'a> {
+@@ -1446,21 +1454,26 @@ pub fn execute_with_reply<E: Engine>(
+     version: RespVersion,
+     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+ ) -> io::Result<bool> {
+-    execute_observed(db, &args, out, version, emit).0
++    let observation = crate::diagnostics::Probe::start(args);
++    let start = out.len();
++    let (result, call) = execute_observed(db, &args, &observation, out, version, emit);
++    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
++    result
+ }
+
+-// The call is created only for a real native execution. It stays outside the
+-// dispatcher so early returns and I/O errors retain the same immutable identity.
++// The owner starts and finishes its probe. TCP and embedded dispatch already
++// own the wire command. Independent engine calls (including Lua/EXEC children)
++// enter through execute_with_reply and observe their own argument vector.
+ pub(crate) fn execute_observed<'a, E: Engine>(
+     db: &E,
+     arguments: &'a Args<'a>,
++    observation: &crate::diagnostics::Probe,
+     out: &mut Vec<u8>,
+     version: RespVersion,
+     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+ ) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
+     let args = *arguments;
+-    let observation = crate::diagnostics::Probe::start(args)
+-        .location(db.replication_database(), db.script_mode());
++    observation.location(db.replication_database(), db.script_mode());
+     #[cfg(feature = "replication")]
+     let effects =
+         crate::replication::effects::Command::capture(db, db.replication_database(), args);
+@@ -1482,7 +1495,6 @@ pub(crate) fn execute_observed<'a, E: Engine>(
+         out.truncate(start);
+         out.extend_from_slice(b"_\r\n");
+     }
+-    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
+     (result, call)
+ }
+
+diff --git a/crates/nazo-state-server/src/lib.rs b/crates/nazo-state-server/src/lib.rs
+index 71a251b454a0cbac7dbfe1cf83a434782337ac48..63f59308d64896f465314ab7402920c052b4999f 100644
+--- a/crates/nazo-state-server/src/lib.rs
++++ b/crates/nazo-state-server/src/lib.rs
+@@ -911,6 +911,7 @@ impl Connection {
+                         let (result, call) = execute_observed(
+                             &database,
+                             &args,
++                            &observation,
+                             &mut self.tx,
+                             version,
+                             |out, reply| {
+diff --git a/crates/nazo-state-server/src/search_cluster.rs b/crates/nazo-state-server/src/search_cluster.rs
+index 43e2776ab0c6038257929f393b38451ee90fdafb..c5ac98ee92096456926814619601a68b43dd3631 100644
+--- a/crates/nazo-state-server/src/search_cluster.rs
++++ b/crates/nazo-state-server/src/search_cluster.rs
+@@ -574,7 +574,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
+                 let _clock = crate::command_clock::CommandClock::enter();
+                 let _diagnostics =
+                     crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
+-                let observation = crate::diagnostics::Probe::start(args).location(0, false);
++                let observation = crate::diagnostics::Probe::start(args);
++                observation.location(0, false);
+                 let mut denied = Vec::new();
+                 let result = if Instant::now() >= task.deadline {
+                     Outcome::error(TIMEOUT)
+diff --git a/crates/nazo-state-server/src/timeseries_cluster.rs b/crates/nazo-state-server/src/timeseries_cluster.rs
+index 34a52fed61baebd6c9ffa1bee82728f979a48a4a..8b0eb5f1dadcc8aba37bb0258ade08d4b36e47d3 100644
+--- a/crates/nazo-state-server/src/timeseries_cluster.rs
++++ b/crates/nazo-state-server/src/timeseries_cluster.rs
+@@ -599,8 +599,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
+                     &shared.cluster,
+                 );
+                 let _tracking = shared.tracking.enter(&client, false);
+-                let observation =
+-                    crate::diagnostics::Probe::start(args).location(task.database, false);
++                let observation = crate::diagnostics::Probe::start(args);
++                observation.location(task.database, false);
+                 let read = crate::client::tracking::read(args, false);
+                 let mut out = Vec::new();
+                 let result = if Instant::now() >= task.deadline {

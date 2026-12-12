@@ -1,0 +1,28 @@
+bin/sessions-hbase-builtin
+    Build ID: e9e702bb5304fa26fe7e450a4145f9d26b5d16e2
+bin/sessions-flow-builtin
+    Build ID: f03a001da6a4f7f03400ef448e6bcc42814b4fa7
+bin/sessions-neat-builtin
+    Build ID: 540109bac92e679205e038d149b8c798764b5e19
+bin/sessions-settled-builtin
+    Build ID: aa8672eeeadcd96baea752792af312a337293acc
+bin/sessions-awake-builtin
+    Build ID: 72feca4a60bfd1bfb9574f113076adc6be97439b
+bin/sessions-leanlog-builtin
+    Build ID: 34d2902d5c385318655f023255f2453619b1a267
+bin/sessions-grain-builtin
+    Build ID: 872e929d97b79e2ef077c1dac2d6762106c9a340
+bin/commands-hbase-builtin
+    Build ID: c57b4b66700b45caaa550d5c8cdd414d5e8fb3f8
+bin/commands-flow-builtin
+    Build ID: ae02c46d016eff8029a2876211ee056e9f69c797
+bin/commands-neat-builtin
+    Build ID: e65e293a81ec9a3abe479af23f1206afeeddbcdf
+bin/commands-settled-builtin
+    Build ID: ad80daeb4e8f41e4916c4858d184df0f08872cce
+bin/commands-awake-builtin
+    Build ID: 453e146d16a445a2db0183a3d5d355c044e23f09
+bin/commands-leanlog-builtin
+    Build ID: 6f1e5ed347ac1113b323a7638347083a925ac703
+bin/commands-grain-builtin
+    Build ID: ed91b3e29f713982070dd55983e28cbb0799454f
