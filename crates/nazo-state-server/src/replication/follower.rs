@@ -9,21 +9,23 @@ use crate::{
 #[cfg(feature = "cluster")]
 use std::sync::Weak;
 use std::{
-    any::Any,
     io::{self, BufRead, BufReader, Read, Write},
     net::{Shutdown, SocketAddr, TcpStream},
-    panic::{AssertUnwindSafe, catch_unwind},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
-    thread::{self, JoinHandle, ThreadId},
+    thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 pub(crate) static INITIAL: OnceLock<SocketAddr> = OnceLock::new();
 pub(crate) static INITIAL_SERVE_STALE: OnceLock<bool> = OnceLock::new();
 pub(crate) const STALE_ERROR: &str =
     "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.";
+
+#[path = "receiver_reap.rs"]
+mod receiver_reap;
+use receiver_reap::ReceiverOwner;
 
 #[cfg(test)]
 #[path = "follower_tests.rs"]
@@ -64,7 +66,8 @@ pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
         .iter()
         .any(|flag| flag == "stale")
 }
-type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<JoinHandle<()>> + Send + Sync>;
+type Start =
+    Box<dyn Fn(u64, SocketAddr, Arc<ReceiverOwner>) -> io::Result<JoinHandle<()>> + Send + Sync>;
 type SetRole = Box<dyn Fn(bool) + Send + Sync>;
 pub(crate) struct Follower {
     active: AtomicBool,
@@ -75,9 +78,8 @@ pub(crate) struct Follower {
     // across storage work. Incoming writers acquire primary history first.
     apply: Mutex<()>,
     state: Mutex<State>,
-    // Correctness baseline only: completed receivers accumulate until terminal
-    // join. Resource gate HOLD; this registry is not an adoption candidate.
-    terminal: Mutex<bool>,
+    // No owner allocation or reaper registration until a receiver is needed.
+    receivers: OnceLock<Arc<ReceiverOwner>>,
     start: OnceLock<Start>,
     set_role: OnceLock<SetRole>,
     #[cfg(feature = "cluster")]
@@ -92,7 +94,7 @@ impl Default for Follower {
             requested_ack: AtomicBool::new(false),
             apply: Mutex::new(()),
             state: Mutex::default(),
-            terminal: Mutex::new(false),
+            receivers: OnceLock::new(),
             start: OnceLock::new(),
             set_role: OnceLock::new(),
             #[cfg(feature = "cluster")]
@@ -103,7 +105,6 @@ impl Default for Follower {
 #[derive(Default)]
 struct State {
     closed: bool,
-    receivers: Vec<Receiver>,
     epoch: u64,
     upstream: Option<SocketAddr>,
     socket: Option<TcpStream>,
@@ -116,22 +117,6 @@ struct State {
     failover_refused: bool,
 }
 
-struct Receiver {
-    id: ThreadId,
-    handle: Option<JoinHandle<()>>,
-    // Keep arbitrary panic-payload destructors outside the terminal gate.
-    panic: Option<Box<dyn Any + Send + 'static>>,
-}
-
-impl Receiver {
-    fn new(handle: JoinHandle<()>) -> Self {
-        Self {
-            id: handle.thread().id(),
-            handle: Some(handle),
-            panic: None,
-        }
-    }
-}
 /// A cold command view captured before entering an atomic storage scope.
 #[derive(Clone)]
 pub(crate) struct RoleView {
@@ -201,10 +186,11 @@ impl Follower {
         assert!(self.set_role.set(Box::new(role)).is_ok());
         assert!(
             self.start
-                .set(Box::new(|_, _| {
+                .set(Box::new(|_, _, owner| {
+                    owner.use_manual_reaping();
                     thread::Builder::new()
                         .name("nazo-failover-test-receiver".into())
-                        .spawn(|| {})
+                        .spawn(owner.wrap(|| {}))
                 }))
                 .is_ok()
         );
@@ -243,6 +229,11 @@ impl Follower {
     }
     #[cfg(feature = "cluster")]
     pub(crate) fn check_target(&self, target: Option<SocketAddr>) -> io::Result<()> {
+        if target.is_some() {
+            if let Some(owner) = self.receivers.get() {
+                owner.check_start()?;
+            }
+        }
         if target.is_some() && self.start.get().is_none() {
             Err(io::Error::other("replication transport unavailable"))
         } else {
@@ -316,6 +307,11 @@ impl Follower {
                 .lock()
                 .unwrap_or_else(|poison| poison.into_inner());
             state.closed |= terminal;
+            if terminal {
+                if let Some(owner) = self.receivers.get() {
+                    owner.request_stop();
+                }
+            }
             state.epoch = state.epoch.wrapping_add(1);
             state.connected = false;
             (state.client.take(), state.socket.take())
@@ -333,92 +329,22 @@ impl Follower {
         }
     }
 
-    /// Correctness baseline, resource gate HOLD: join every retained receiver.
-    /// Only an external owner may call this, without active/history/control/
-    /// storage or replication work locks. This also requests permanent stop.
-    /// A receiver, including its TLS destructors, must never wait on this gate.
+    /// Join every actual receiver outside all service working locks. Normal
+    /// reclamation and terminal ownership share one handle-consumption gate.
     pub(crate) fn join_receivers(&self) -> io::Result<()> {
-        // Some targets can no longer provide current() in late TLS cleanup.
-        // Reject that caller before taking any lock instead of guessing an ID.
-        let current = catch_unwind(|| thread::current().id())
-            .map_err(|_| io::Error::other("receiver join caller identity unavailable"))?;
         {
-            // Synchronize with spawn -> publication, including a worker that
-            // calls us before Builder::spawn has returned to configure.
+            // Preserve the old spawn/publication synchronization before the
+            // self-join check, including receiver body and TLS reentry.
             let _apply = self
                 .apply
                 .lock()
                 .unwrap_or_else(|poison| poison.into_inner());
-            let state = self
-                .state
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner());
-            if state
-                .receivers
-                .iter()
-                .any(|receiver| receiver.id == current)
-            {
-                return Err(io::Error::new(
-                    io::ErrorKind::WouldBlock,
-                    "receiver cannot join itself",
-                ));
+            if let Some(owner) = self.receivers.get() {
+                owner.check_external()?;
             }
         }
         self.request_stop();
-        let mut failed = self.terminal.lock().unwrap_or_else(|poison| {
-            let mut failed = poison.into_inner();
-            *failed = true;
-            failed
-        });
-        let count = self
-            .state
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner())
-            .receivers
-            .len();
-        for index in 0..count {
-            let handle = self
-                .state
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner())
-                .receivers[index]
-                .handle
-                .take();
-            if let Some(handle) = handle {
-                // No apply/state or service work lock is held here. Retain
-                // every ID until all native joins (including TLS) complete.
-                if let Err(payload) = handle.join() {
-                    *failed = true;
-                    self.state
-                        .lock()
-                        .unwrap_or_else(|poison| poison.into_inner())
-                        .receivers[index]
-                        .panic = Some(payload);
-                }
-            }
-        }
-        let completed = std::mem::take(
-            &mut self
-                .state
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner())
-                .receivers,
-        );
-        let panicked = *failed;
-        drop(failed);
-        // A payload may run user Drop code or reenter this owner. All handles
-        // have been joined and all locks released before any such destructor.
-        let payload_cleanup = catch_unwind(AssertUnwindSafe(|| drop(completed)));
-        if let Err(payload) = payload_cleanup {
-            // Resource cleanup is already complete; preserve ordinary Rust
-            // unwind semantics for a panic in the panic payload's destructor.
-            std::panic::resume_unwind(payload);
-        }
-        if panicked {
-            Err(io::Error::other("a receiver or terminal owner panicked"))
-        } else {
-            Ok(())
-        }
+        self.receivers.get().map_or(Ok(()), |owner| owner.join())
     }
     pub(crate) fn configure_failover(
         &self,
@@ -442,6 +368,11 @@ impl Follower {
         if state.closed {
             return Err(io::Error::other("replication receiver owner is stopped"));
         }
+        if target.is_some() {
+            if let Some(owner) = self.receivers.get() {
+                owner.check_start()?;
+            }
+        }
         if let Some(expected) = expected {
             if state.upstream.is_none() {
                 return Err(io::Error::other(
@@ -463,7 +394,7 @@ impl Follower {
         if target.is_some() {
             // No fallible allocation is allowed between a successful spawn
             // and publication of its sole JoinHandle owner.
-            state.receivers.try_reserve(1).map_err(io::Error::other)?;
+            self.receivers.get_or_init(Default::default).reserve()?;
         }
         if let Some(client) = state.client.as_ref() {
             client.closed.store(true, Ordering::Release);
@@ -498,17 +429,12 @@ impl Follower {
                 .start
                 .get()
                 .ok_or_else(|| io::Error::other("replication transport unavailable"))?;
-            match start(epoch, addr) {
-                Ok(handle) => {
-                    // apply still serializes this publication with terminal
-                    // stop. Recover only to retain the successfully spawned
-                    // owner if the new worker has already poisoned metadata.
-                    self.state
-                        .lock()
-                        .unwrap_or_else(|poison| poison.into_inner())
-                        .receivers
-                        .push(Receiver::new(handle));
-                }
+            let owner = self
+                .receivers
+                .get()
+                .expect("receiver capacity was reserved");
+            match owner.start(|owner| start(epoch, addr, owner)) {
+                Ok(()) => {}
                 Err(e) => {
                     self.state.lock().unwrap().upstream = None;
                     self.active.store(false, Ordering::Release);
@@ -682,14 +608,15 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
         waiters
             .follower
             .start
-            .set(Box::new(move |epoch, addr| {
+            .set(Box::new(move |epoch, addr, owner| {
                 let backend = backend.upgrade().ok_or(io::ErrorKind::NotConnected)?;
                 let shared = shared.upgrade().ok_or(io::ErrorKind::NotConnected)?;
+                owner.prepare(&shared)?;
                 #[cfg(all(test, feature = "cluster"))]
                 tests::reject_transport_if_armed()?;
                 thread::Builder::new()
                     .name("nazo-replica".into())
-                    .spawn(move || {
+                    .spawn(owner.wrap(move || {
                         backend.with_engine(|backend| {
                             while shared.follower.state.lock().unwrap().epoch == epoch {
                                 let result = receive(backend, &shared, addr, port, epoch);
@@ -708,7 +635,7 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
                                 thread::sleep(Duration::from_millis(250));
                             }
                         })
-                    })
+                    }))
             }))
             .map_err(|_| io::Error::other("replication already configured"))?;
     }

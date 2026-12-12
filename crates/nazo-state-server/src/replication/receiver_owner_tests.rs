@@ -1,5 +1,6 @@
-//! Candidate-only lifecycle oracles. The registry remains resource-gate HOLD:
-//! these tests prove ownership/exit, not bounded completed-handle retention.
+//! Inherited terminal ownership controls, adapted to the private reaping owner.
+//! Local fixtures reclaim manually; the inherited transport fixture also owns
+//! and joins its shared cold reaper.
 use super::*;
 use crate::engine::Memory;
 use std::{
@@ -97,6 +98,8 @@ struct Owner {
     follower: Arc<Follower>,
     plans: Arc<Mutex<VecDeque<io::Result<Work>>>>,
     exits: Vec<Arc<Exit>>,
+    body_gates: Vec<Arc<Gate>>,
+    service: Option<Arc<Waiters>>,
     joiners: Vec<JoinHandle<()>>,
 }
 
@@ -106,6 +109,8 @@ impl Owner {
             follower,
             plans: Arc::default(),
             exits: Vec::new(),
+            body_gates: Vec::new(),
+            service: None,
             joiners: Vec::new(),
         }
     }
@@ -117,13 +122,14 @@ impl Owner {
             owner
                 .follower
                 .start
-                .set(Box::new(move |_, _| {
+                .set(Box::new(move |_, _, receiver| {
+                    receiver.use_manual_reaping();
                     let work = plans
                         .lock()
                         .unwrap()
                         .pop_front()
                         .expect("an explicit worker plan")?;
-                    thread::Builder::new().spawn(work)
+                    thread::Builder::new().spawn(receiver.wrap(work))
                 }))
                 .is_ok()
         );
@@ -153,10 +159,17 @@ impl Owner {
     fn finish(&mut self) -> io::Result<()> {
         // Release every controlled destructor before any cleanup join, also
         // when a fixture assertion or a guarded channel receive fails.
+        for gate in &self.body_gates {
+            gate.release();
+        }
         for exit in &self.exits {
             exit.release.release();
         }
         self.follower.request_stop();
+        let reaper = self.service.as_ref().map_or(Ok(()), |shared| {
+            shared.reaper.request_stop();
+            shared.reaper.join()
+        });
         let result = self.follower.join_receivers();
         let mut joiner_panicked = false;
         for joiner in self.joiners.drain(..) {
@@ -165,7 +178,7 @@ impl Owner {
         if joiner_panicked {
             return Err(io::Error::other("test terminal caller panicked"));
         }
-        result
+        reaper.and(result)
     }
 }
 
@@ -191,11 +204,28 @@ fn all_generations_and_concurrent_terminal_callers_wait_for_tls() {
     }
     // The intentionally blocked oldest TLS does not keep successor threads
     // alive. Their completed handles do remain in this HOLD registry.
-    let retained = owner.follower.state.lock().unwrap().receivers.len();
+    let retained = owner
+        .follower
+        .receivers
+        .get()
+        .unwrap()
+        .state
+        .lock()
+        .unwrap()
+        .receivers
+        .len();
     let one = owner.join_in_thread();
     let two = owner.join_in_thread();
     let joining = until(|| {
-        owner.follower.state.lock().unwrap().receivers[0]
+        owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .state
+            .lock()
+            .unwrap()
+            .receivers[0]
             .handle
             .is_none()
     });
@@ -214,7 +244,18 @@ fn all_generations_and_concurrent_terminal_callers_wait_for_tls() {
     assert_eq!(retained, 3);
     assert!(joining && apply_free && state_free && one_waited && two_waited);
     assert!(late_same_target && late_promotion);
-    assert!(owner.follower.state.lock().unwrap().receivers.is_empty());
+    assert!(
+        owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .state
+            .lock()
+            .unwrap()
+            .receivers
+            .is_empty()
+    );
     assert!(
         owner
             .exits
@@ -254,19 +295,37 @@ fn panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate() {
         last_exited: last_exited.clone(),
         observed: send,
     };
-    let first = owner.enqueue(move || std::panic::panic_any(payload), None);
+    let release_panic = Arc::new(Gate::default());
+    owner.body_gates.push(release_panic.clone());
+    let gate = release_panic.clone();
+    let first = owner.enqueue(
+        move || {
+            assert!(gate.wait());
+            std::panic::panic_any(payload);
+        },
+        None,
+    );
     first.release.release();
     owner.follower.configure(Some(target(0))).unwrap();
-    assert!(first.finished.wait());
     let last = owner.enqueue(
         || {},
         Some(Box::new(move || last_exited.store(true, Ordering::Release))),
     );
     owner.follower.configure(Some(target(1))).unwrap();
     assert!(last.entered.wait());
+    // Both generations are admitted before the worker panic seals new starts.
+    release_panic.release();
+    assert!(first.finished.wait());
     let joined = owner.join_in_thread();
     let waiting_for_last = until(|| {
-        let state = owner.follower.state.lock().unwrap();
+        let state = owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .state
+            .lock()
+            .unwrap();
         state.receivers[0].panic.is_some() && state.receivers[1].handle.is_none()
     });
     let payload_deferred = matches!(receive.try_recv(), Err(mpsc::TryRecvError::Empty));
@@ -279,7 +338,18 @@ fn panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate() {
     assert_eq!(observed.unwrap(), (true, io::ErrorKind::Other));
     assert!(waiting_for_last && payload_deferred && caller_waited);
     assert!(!last.timed_out.load(Ordering::Acquire));
-    assert!(owner.follower.state.lock().unwrap().receivers.is_empty());
+    assert!(
+        owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .state
+            .lock()
+            .unwrap()
+            .receivers
+            .is_empty()
+    );
     assert_eq!(
         owner.follower.join_receivers().unwrap_err().kind(),
         io::ErrorKind::Other
@@ -307,7 +377,16 @@ fn receiver_body_and_tls_cannot_self_join_but_other_owners_can_join() {
     owner.follower.configure(Some(target(0))).unwrap();
     assert!(exit.entered.wait());
     let joined = owner.join_in_thread();
-    let terminal_active = until(|| owner.follower.terminal.try_lock().is_err());
+    let terminal_active = until(|| {
+        owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .terminal
+            .try_lock()
+            .is_err()
+    });
     owner.finish().unwrap();
     joined.recv_timeout(GUARD).unwrap().unwrap();
     assert!(terminal_active);
@@ -345,7 +424,16 @@ fn failed_spawn_preserves_previous_receiver_owner_and_role_rollback() {
         .unwrap()
         .push_back(Err(io::Error::other("controlled spawn failure")));
     let rejected = owner.follower.configure(Some(target(1)));
-    let retained = owner.follower.state.lock().unwrap().receivers.len();
+    let retained = owner
+        .follower
+        .receivers
+        .get()
+        .unwrap()
+        .state
+        .lock()
+        .unwrap()
+        .receivers
+        .len();
     let upstream = owner.follower.role_view().upstream;
     let active = owner.follower.active();
     owner.finish().unwrap();
@@ -377,7 +465,7 @@ fn poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning() 
         thread::spawn(move || {
             let _apply = poison.apply.lock().unwrap();
             let _state = poison.state.lock().unwrap();
-            let _terminal = poison.terminal.lock().unwrap();
+            let _terminal = poison.receivers.get().unwrap().terminal.lock().unwrap();
             panic!("controlled owner lock poison");
         })
         .join()
@@ -387,13 +475,33 @@ fn poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning() 
     assert_eq!(cleanup.unwrap_err().kind(), io::ErrorKind::Other);
     assert!(owner.follower.apply.is_poisoned());
     assert!(owner.follower.state.is_poisoned());
-    assert!(owner.follower.terminal.is_poisoned());
+    assert!(
+        owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .terminal
+            .is_poisoned()
+    );
     let state = owner
         .follower
         .state
         .lock()
         .unwrap_or_else(|p| p.into_inner());
-    assert!(state.closed && state.receivers.is_empty());
+    assert!(state.closed);
+    assert!(
+        owner
+            .follower
+            .receivers
+            .get()
+            .unwrap()
+            .state
+            .lock()
+            .unwrap()
+            .receivers
+            .is_empty()
+    );
     assert_eq!(state.upstream, Some(target(0)));
     assert_eq!(state.replid, "a".repeat(40));
     assert_eq!((state.offset, state.db), (73, 2));
@@ -415,7 +523,8 @@ fn worker_poison_before_spawn_publication_does_not_lose_its_handle() {
         owner
             .follower
             .start
-            .set(Box::new(move |_, _| {
+            .set(Box::new(move |_, _, receiver| {
+                receiver.use_manual_reaping();
                 let follower = weak.upgrade().ok_or(io::ErrorKind::NotConnected)?;
                 let ready = start_entered.clone();
                 let handle = thread::Builder::new().spawn(move || {
@@ -432,9 +541,12 @@ fn worker_poison_before_spawn_publication_does_not_lose_its_handle() {
     let configured = owner.follower.configure(Some(target(0)));
     let retained = owner
         .follower
+        .receivers
+        .get()
+        .unwrap()
         .state
         .lock()
-        .unwrap_or_else(|p| p.into_inner())
+        .unwrap()
         .receivers
         .len();
     let cleanup = owner.finish();
@@ -478,6 +590,7 @@ fn real_handshake_stop_releases_source_before_join_finishes_tls() {
     let address = listener.local_addr().unwrap();
     let shared = Arc::new(Waiters::default());
     let mut owner = Owner::bound(shared.follower.clone());
+    owner.service = Some(shared.clone());
     let exit = Arc::new(Exit::default());
     owner.exits.push(exit.clone());
     let dropped = Arc::new(Gate::default());

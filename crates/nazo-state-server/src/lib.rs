@@ -32,6 +32,10 @@ mod published;
 mod pubsub;
 mod rdb;
 mod reactor;
+#[cfg(feature = "replication")]
+mod reaper;
+#[cfg(feature = "replication")]
+mod thread_exit;
 mod replay;
 #[cfg(feature = "replication")]
 mod replication;

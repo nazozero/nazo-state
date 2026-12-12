@@ -321,7 +321,10 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
         shared
             .follower
             .start
-            .set(Box::new(|_, _| thread::Builder::new().spawn(|| {})))
+            .set(Box::new(|_, _, owner| {
+                owner.use_manual_reaping();
+                thread::Builder::new().spawn(owner.wrap(|| {}))
+            }))
             .is_ok()
     );
     let role_db = db.clone();
