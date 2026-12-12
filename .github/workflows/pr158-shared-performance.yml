@@ -1,0 +1,97 @@
+name: PR158 shared mechanisms default performance
+on:
+  push:
+    branches: ['research/pr158-a-shared-measure-20261212']
+    paths:
+      - 'tools/research/pr158_shared_performance/**'
+      - '.github/workflows/pr158-shared-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pr158-shared-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: tools/research/pr158_shared_performance
+      - id: plan
+        run: |
+          echo "matrix=$(python3 -B tools/research/pr158_shared_performance/run.py matrix)" >> "$GITHUB_OUTPUT"
+  common-oracle:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      receipt_sha256: ${{ steps.oracle.outputs.receipt_sha256 }}
+      config_sha256: ${{ steps.oracle.outputs.config_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Run the new common source oracles once, O0 debug0
+        id: oracle
+        run: |
+          python3 -B tools/research/pr158_shared_performance/oracle.py \
+            --output "$RUNNER_TEMP/pr158-shared-oracle-output" \
+            --work "$RUNNER_TEMP/pr158-shared-oracle-work"
+      - name: Preserve original common-oracle logs and source identities
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-oracle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-shared-oracle-output
+          if-no-files-found: error
+          retention-days: 30
+  performance:
+    needs: [plan, common-oracle]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      ORACLE_RECEIPT_SHA256: ${{ needs.common-oracle.outputs.receipt_sha256 }}
+      ORACLE_CONFIG_SHA256: ${{ needs.common-oracle.outputs.config_sha256 }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PAIR: ${{ matrix.pair }}
+      PANEL: ${{ matrix.panel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Run unchanged default-profile AA then eligible AB, and print numeric tables
+        run: |
+          python3 -B tools/research/pr158_shared_performance/run.py performance \
+            --pair "$PAIR" --panel "$PANEL" \
+            --output "$RUNNER_TEMP/pr158-shared-output" \
+            --work "$RUNNER_TEMP/pr158-shared-work" \
+            --export "$RUNNER_TEMP/pr158-shared-export"
+      - name: Upload compact raw records and summaries once, without ELF or source archives
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-default-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pr158-shared-export
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30

@@ -1,0 +1,62 @@
+{
+  "adapter_files": {
+    ".github/workflows/pr158-shared-performance.yml": {
+      "bytes": 3477,
+      "sha256": "56cf2fc02791c936b0f52bd1d8e59842a3d1ea2684206bfaeace2cdde90feb3c"
+    },
+    "tools/research/pr158_shared_performance/README.md": {
+      "bytes": 3169,
+      "sha256": "49345c7589324adf0c56bb5dd20f33a7cd0e49469c9e64b1e9930d2f06803900"
+    },
+    "tools/research/pr158_shared_performance/oracle.py": {
+      "bytes": 8957,
+      "sha256": "b03f4f81e29e07a8b0e0f8940426713fca1614d7c82b15c41b2ad25bf4f16a4a"
+    },
+    "tools/research/pr158_shared_performance/pairs.json": {
+      "bytes": 1171,
+      "sha256": "8dda511890201d5757e867e8318b256c52df0a22452598d3dd0cf1cc856af37c"
+    },
+    "tools/research/pr158_shared_performance/run.py": {
+      "bytes": 13157,
+      "sha256": "534f692fe7a8bf7c7a23576f642d739f1b1fe0f95bfb34c602504c94d5766da7"
+    }
+  },
+  "checks": [
+    "10 frozen helper files byte-identical to d8df4941",
+    "4 exact public source/default feature/profile contracts",
+    "original 22/6 cells and all-AA-before-AB 4-pair schedules unchanged",
+    "designated negative accepted; missing/unexpected/ignored/duplicate rejected",
+    "raw bytes preserved; ELF and rlib excluded with explicit inventory",
+    "Python/YAML parsed; exact four performance jobs depend on common oracle"
+  ],
+  "ci_launched": false,
+  "product_execution": false,
+  "sources": {
+    "tick": {
+      "oracle_blob": "2a320055f383251d9e211bf410ef9600c6e901fd",
+      "sources": {
+        "baseline": {
+          "sha": "8adf6251dcd740bae6691fce80611548a2cf115e",
+          "tree": "e34f850f22672d6a2ca391ac5bb2e39e00def9b4"
+        },
+        "candidate": {
+          "sha": "36d060c702686233685aa0a2077259e73378d810",
+          "tree": "687b24ac84ec5e2d6ecc2b80e72f9d21408d42bc"
+        }
+      }
+    },
+    "tracking": {
+      "oracle_blob": "1d4fb9b59b798d788ecdd7b7de08219289d28d99",
+      "sources": {
+        "baseline": {
+          "sha": "be399348fc25a5041a51b5aee1afe8209c765aca",
+          "tree": "b74a5068c8bd7a85e2fdaf76fb47cbe8c66bcff2"
+        },
+        "candidate": {
+          "sha": "451ca27d5d907c74524a82aa1206e2859ddebc6c",
+          "tree": "312eb46cf83f747385084cd453c08689b348f9f7"
+        }
+      }
+    }
+  }
+}

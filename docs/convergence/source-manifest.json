@@ -33,6 +33,10 @@
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
+    ".github/workflows/pr158-shared-performance.yml": {
+      "bytes": 3477,
+      "sha256": "56cf2fc02791c936b0f52bd1d8e59842a3d1ea2684206bfaeace2cdde90feb3c"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -10816,6 +10820,26 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_shared_performance/README.md": {
+      "bytes": 3169,
+      "sha256": "49345c7589324adf0c56bb5dd20f33a7cd0e49469c9e64b1e9930d2f06803900"
+    },
+    "tools/research/pr158_shared_performance/oracle.py": {
+      "bytes": 8957,
+      "sha256": "b03f4f81e29e07a8b0e0f8940426713fca1614d7c82b15c41b2ad25bf4f16a4a"
+    },
+    "tools/research/pr158_shared_performance/pairs.json": {
+      "bytes": 1171,
+      "sha256": "8dda511890201d5757e867e8318b256c52df0a22452598d3dd0cf1cc856af37c"
+    },
+    "tools/research/pr158_shared_performance/run.py": {
+      "bytes": 13157,
+      "sha256": "534f692fe7a8bf7c7a23576f642d739f1b1fe0f95bfb34c602504c94d5766da7"
+    },
+    "tools/research/pr158_shared_performance/static-validation.json": {
+      "bytes": 2246,
+      "sha256": "452dc239a2eb1ff158ea59ca4b751f8921f61bdd3dce7e50d240b0078c0f0177"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
