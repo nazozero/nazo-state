@@ -2,12 +2,12 @@
   "schema": "timeseries-native-current-owned-runner-source-pins/v1",
   "sources": {
     "parent": {
-      "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
-      "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c"
+      "source": "a8d805bbbefb64f2ea505d516b793ec27530c972",
+      "tree": "f11c468f04edb6e23e6e7f0fef5f3949a4bb9884"
     },
     "candidate": {
-      "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
-      "tree": "14cdfd497c510f9dcc43833d593fe71983d63727"
+      "source": "27a7c8095e23afb18d01602b10d4157ffda91508",
+      "tree": "f9effa4e26807f619ad2f6448e315053c9d610b2"
     }
   },
   "helper_files": {
@@ -15,11 +15,11 @@
     "wire.py": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
     "owned.py": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
     "cargo_messages.py": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d",
-    "run.py": "84fc2e747743e1ed210744853f175462fa731e32b5d7499ab1f113c05826a9ed",
+    "run.py": "cdb98043b976b97cd4f01b7cdd000038f1e756905ac83a4f7e5bb214bba1a161",
     "targeted_gates.py": "48a3db359382b2726a376e690ee972198ef03b4d16b66413af556ab854a57e9d",
-    "README.md": "b30cce25f5f4fda97c724232d3fddb85471195b1a57c49e565f87b04a86aaa56",
+    "README.md": "237614fc8fc86e1f1563bbe1f5291915ff96a7d06e11499b18bd0a50b1282511",
     "PEER_TAIL_DESIGN.md": "c6f726dee93c5a360f54a01c55adb12eb1bc6b2c587d00f4d267affd7752bfa0",
-    "plan.json": "b5daab6899292230cd8f5211c4fa63d4fddb81c2e48725909e0f361d907f492c",
+    "plan.json": "20a24bcd18276640d52f917350f191bc8402f65d16b5cff1cd8213d3ee0f1d75",
     "author-static-proof.json": "0019668f33aa3148ab75ecf39564586f9bcac2e1c9dd5af02cc40c788ceb06f1"
   },
   "product_files": {
@@ -43,8 +43,8 @@
       "tools/research/pr158_session_f_capabilities/capability_probe.py": "830f3e2def58f6a6d8bcc3bea029c1caab6f88eda7a66fcc810f1e550003c6d5",
       "tools/research/pr158_session_f_capabilities/matrix.json": "f0213f1b4f3ebb5eba235990ff6e42765c7f96436e31f38aa17cc6aac115e2f9",
       "crates/nazo-state-server/tests/protocol/mod.rs": "7d91ce0ad380aa4ceec01dc3825092d24aca0fdd31cad96e1b051b0be932a2e6",
-      "crates/nazo-state-server/tests/protocol/timeseries_native.rs": "844c9e98673891f51b8744d177d403ea3a6ab72e15aa073856207ce285726721",
-      "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": "6c2a0498af305bce616ca5eb6b43c587b9a911f1dca8b3925cc3460b4dc3385d",
+      "crates/nazo-state-server/tests/protocol/timeseries_native.rs": "548f49e42ba172e9f7ffda727c6cc61b0af61a111b00e2a44c5e589bf00c2900",
+      "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": "c6636a1577415a61c46dcab211e3139edfd565563f467bac305b687d4d5c5d49",
       "crates/nazo-state-server/src/commands/metadata.rs": "785948fa22c20c706598312b597303678fb21dc4af115ae515553b15b41dc811",
       "crates/nazo-state-server/src/transaction/scope.rs": "aafb06db61e1fe00f518577b5e765d056251a3a52bd0c1cc3003cc756b3cf080"
     },
@@ -57,19 +57,19 @@
       "crates/nazo-state-server/src/commands/timeseries.rs": "c31ebbf5fb6ba6a36a202ba5f6567d0089da4496b1f37fcdfc6f15023cb4f477",
       "crates/nazo-state-server/src/commands/timeseries/query.rs": "c3ab37213b5a1916c90ae4fa14255fd56017352b65077b7788ff26b4d1fa66dc",
       "crates/nazo-state-server/src/database.rs": "a265aa348ed0f7e800652985930f004f5af439cdabcebc2be1d84afbfd20f325",
-      "crates/nazo-state-server/src/resp.rs": "a24792e2e97c6603698754ae51c153f40f427d0254e2380b265600c87665c599",
+      "crates/nazo-state-server/src/resp.rs": "9ce140ba5754a489c018f30ebed4345f8b416baf8888729798a037d01bf26c55",
       "crates/nazo-state-server/src/session.rs": "bbc4879260a2205520a71c5938fa8315df98e010a4d9f5fb8b87575932ec9130",
       "crates/nazo-state-server/src/timeseries_cluster.rs": "60e41a254c903244ec54ef61b282e3f9c893bab90030ca3cd3654c52db7414ea",
       "crates/nazo-state-server/src/timeseries_cluster/query.lua": "e808a592578d9a037cc8ac12a79e416b4a8392bf98fb9ff9575c6b61f90d55ee",
-      "crates/nazo-state-server/src/transaction.rs": "9d07133bfc10858754dafdd384115d4a0f3c443cf4415d30ab70f844d2ae490a",
+      "crates/nazo-state-server/src/transaction.rs": "1ff3fb7711d465b18353112fc9d8ef52c7a164627a208cd87b2b842e0320b8de",
       "src/byte_memory/scan.rs": "3c81a4d2ee8a2fe889d6c68eb0a4782c8cb834e5af24a28dadf31f801c268883",
       "src/native/timeseries/rules.rs": "75db4c0984aa4339c5e894058db8ed4d4c048c2b7e5d9079766fcc661bdb4b39",
       "tools/redis_compat/wire.py": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
       "tools/research/pr158_session_f_capabilities/capability_probe.py": "830f3e2def58f6a6d8bcc3bea029c1caab6f88eda7a66fcc810f1e550003c6d5",
       "tools/research/pr158_session_f_capabilities/matrix.json": "f0213f1b4f3ebb5eba235990ff6e42765c7f96436e31f38aa17cc6aac115e2f9",
       "crates/nazo-state-server/tests/protocol/mod.rs": "7d91ce0ad380aa4ceec01dc3825092d24aca0fdd31cad96e1b051b0be932a2e6",
-      "crates/nazo-state-server/tests/protocol/timeseries_native.rs": "844c9e98673891f51b8744d177d403ea3a6ab72e15aa073856207ce285726721",
-      "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": "6c2a0498af305bce616ca5eb6b43c587b9a911f1dca8b3925cc3460b4dc3385d",
+      "crates/nazo-state-server/tests/protocol/timeseries_native.rs": "548f49e42ba172e9f7ffda727c6cc61b0af61a111b00e2a44c5e589bf00c2900",
+      "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": "c6636a1577415a61c46dcab211e3139edfd565563f467bac305b687d4d5c5d49",
       "crates/nazo-state-server/src/commands/metadata.rs": "6b2d2a54f19b6f596b3782b015f556e4263e4c2a793e604b5eab29ee9c60a565",
       "crates/nazo-state-server/src/transaction/scope.rs": "a7a548e8b69bce1e8f4f98caaf5f4381ec4cad6a9c2882159a64b0ac2c48a50d",
       "crates/nazo-state-server/src/timeseries_cluster/native.rs": "e736e5e300d3213021d8fdf97faaafd940d9ce94d7705a6ded7809387d4592fb",

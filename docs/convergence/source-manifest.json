@@ -31,7 +31,7 @@
     },
     ".github/workflows/pr158-native-ts-owned-r1.yml": {
       "bytes": 6419,
-      "sha256": "b5e338bc6e3628bbc53b5a9586dbe22a892b28590edceb4852bed0897cc954db"
+      "sha256": "221ccaf760de2e8b42025928f62eb6c70910c7e57ddf7d757a871db7a7970d71"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -8150,8 +8150,8 @@
       "sha256": "c6f726dee93c5a360f54a01c55adb12eb1bc6b2c587d00f4d267affd7752bfa0"
     },
     "research/pr158-timeseries-native-owned-runner-r1/README.md": {
-      "bytes": 7599,
-      "sha256": "b30cce25f5f4fda97c724232d3fddb85471195b1a57c49e565f87b04a86aaa56"
+      "bytes": 8521,
+      "sha256": "237614fc8fc86e1f1563bbe1f5291915ff96a7d06e11499b18bd0a50b1282511"
     },
     "research/pr158-timeseries-native-owned-runner-r1/author-static-proof.json": {
       "bytes": 2727,
@@ -8163,7 +8163,7 @@
     },
     "research/pr158-timeseries-native-owned-runner-r1/native-source-pins.json": {
       "bytes": 7561,
-      "sha256": "0c205b44bf83becca1d73396f8dd2d6217fd1f1b6600a2730875bf1ead3abcb4"
+      "sha256": "569a3981b10a8128bb321637415e7542b877b8b7ebd70b229c03a9beb2e969a3"
     },
     "research/pr158-timeseries-native-owned-runner-r1/normal_step.py": {
       "bytes": 2406,
@@ -8174,12 +8174,12 @@
       "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
     },
     "research/pr158-timeseries-native-owned-runner-r1/plan.json": {
-      "bytes": 3657,
-      "sha256": "b5daab6899292230cd8f5211c4fa63d4fddb81c2e48725909e0f361d907f492c"
+      "bytes": 4028,
+      "sha256": "20a24bcd18276640d52f917350f191bc8402f65d16b5cff1cd8213d3ee0f1d75"
     },
     "research/pr158-timeseries-native-owned-runner-r1/pr158-native-ts-owned-r1.yml": {
       "bytes": 6419,
-      "sha256": "b5e338bc6e3628bbc53b5a9586dbe22a892b28590edceb4852bed0897cc954db"
+      "sha256": "221ccaf760de2e8b42025928f62eb6c70910c7e57ddf7d757a871db7a7970d71"
     },
     "research/pr158-timeseries-native-owned-runner-r1/probe.py": {
       "bytes": 19401,
@@ -8191,11 +8191,11 @@
     },
     "research/pr158-timeseries-native-owned-runner-r1/run.py": {
       "bytes": 18568,
-      "sha256": "84fc2e747743e1ed210744853f175462fa731e32b5d7499ab1f113c05826a9ed"
+      "sha256": "cdb98043b976b97cd4f01b7cdd000038f1e756905ac83a4f7e5bb214bba1a161"
     },
     "research/pr158-timeseries-native-owned-runner-r1/source-receipt.json": {
-      "bytes": 4805,
-      "sha256": "130d5365099360cb9c71109d8323b726a56872220c1c315e7346053b017e4ef0"
+      "bytes": 4958,
+      "sha256": "f4f748d3fd0690855ee64774f94278ded8993a9f41f69dfd021f977dc66105cd"
     },
     "research/pr158-timeseries-native-owned-runner-r1/targeted_gates.py": {
       "bytes": 12946,

@@ -1,16 +1,16 @@
 {
-  "schema": "timeseries-native-current-owned-runner-source-receipt/v1",
-  "status": "source-only-frozen-no-execution",
+  "schema": "timeseries-native-owned-runner-r3-source-receipt/v1",
+  "status": "r3-source-only-awaiting-exact-source-gates",
   "repository": "nazozero/nazo-state",
   "suggested_directory": "research/pr158-timeseries-native-owned-runner-r1",
   "sources": {
     "parent": {
-      "source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
-      "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c"
+      "source": "a8d805bbbefb64f2ea505d516b793ec27530c972",
+      "tree": "f11c468f04edb6e23e6e7f0fef5f3949a4bb9884"
     },
     "candidate": {
-      "source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
-      "tree": "14cdfd497c510f9dcc43833d593fe71983d63727"
+      "source": "27a7c8095e23afb18d01602b10d4157ffda91508",
+      "tree": "f9effa4e26807f619ad2f6448e315053c9d610b2"
     }
   },
   "baseline": {
@@ -19,60 +19,49 @@
     "path": "research/pr158-timeseries-no-lua-peer-r1"
   },
   "files": {
-    "probe.py": {
-      "blob": "3c1cb74b4b3b2101cebe5dfc51417834ebfa5d4c",
-      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837",
-      "bytes": 19401
-    },
-    "wire.py": {
-      "blob": "305b972feb975837d0ee9215b2260d47c47be5e7",
-      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622",
-      "bytes": 4088
-    },
-    "owned.py": {
-      "blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
-      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
-      "bytes": 3663
-    },
-    "cargo_messages.py": {
-      "blob": "b416fd6507a9a3e0e63921b43fc7d0028bf2c83a",
-      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d",
-      "bytes": 1101
-    },
-    "run.py": {
-      "blob": "14a4417a6cab3eafd8880f3135ce1e28c20c372f",
-      "sha256": "84fc2e747743e1ed210744853f175462fa731e32b5d7499ab1f113c05826a9ed",
-      "bytes": 18568
+    "plan.json": {
+      "bytes": 4028,
+      "sha256": "20a24bcd18276640d52f917350f191bc8402f65d16b5cff1cd8213d3ee0f1d75"
     },
     "targeted_gates.py": {
-      "blob": "9840003e326bd053af7cfcda11ca273c0f3c0e2c",
-      "sha256": "48a3db359382b2726a376e690ee972198ef03b4d16b66413af556ab854a57e9d",
-      "bytes": 12946
+      "bytes": 12946,
+      "sha256": "48a3db359382b2726a376e690ee972198ef03b4d16b66413af556ab854a57e9d"
     },
-    "README.md": {
-      "blob": "2eb7fc5026c5783c476c2fc8f3b978ad71880c40",
-      "sha256": "b30cce25f5f4fda97c724232d3fddb85471195b1a57c49e565f87b04a86aaa56",
-      "bytes": 7599
+    "run.py": {
+      "bytes": 18568,
+      "sha256": "cdb98043b976b97cd4f01b7cdd000038f1e756905ac83a4f7e5bb214bba1a161"
     },
     "PEER_TAIL_DESIGN.md": {
-      "blob": "74d2baf99095146850e9c51362a016e2bbfe9f92",
-      "sha256": "c6f726dee93c5a360f54a01c55adb12eb1bc6b2c587d00f4d267affd7752bfa0",
-      "bytes": 5691
-    },
-    "plan.json": {
-      "blob": "ca362d481b2300915d63f7d58d896d496cc3bf48",
-      "sha256": "b5daab6899292230cd8f5211c4fa63d4fddb81c2e48725909e0f361d907f492c",
-      "bytes": 3657
+      "bytes": 5691,
+      "sha256": "c6f726dee93c5a360f54a01c55adb12eb1bc6b2c587d00f4d267affd7752bfa0"
     },
     "author-static-proof.json": {
-      "blob": "862ab2b43284f442fd4850cd26a4af288c8e1eaa",
-      "sha256": "0019668f33aa3148ab75ecf39564586f9bcac2e1c9dd5af02cc40c788ceb06f1",
-      "bytes": 2727
+      "bytes": 2727,
+      "sha256": "0019668f33aa3148ab75ecf39564586f9bcac2e1c9dd5af02cc40c788ceb06f1"
+    },
+    "probe.py": {
+      "bytes": 19401,
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+    },
+    "wire.py": {
+      "bytes": 4088,
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "README.md": {
+      "bytes": 8521,
+      "sha256": "237614fc8fc86e1f1563bbe1f5291915ff96a7d06e11499b18bd0a50b1282511"
     },
     "native-source-pins.json": {
-      "blob": "0e98df3a4bbd8c87e5d0f9c3dc8975f9234ba7a0",
-      "sha256": "0c205b44bf83becca1d73396f8dd2d6217fd1f1b6600a2730875bf1ead3abcb4",
-      "bytes": 7561
+      "bytes": 7561,
+      "sha256": "569a3981b10a8128bb321637415e7542b877b8b7ebd70b229c03a9beb2e969a3"
     }
   },
   "run_delta": {
@@ -84,7 +73,7 @@
     "deletions": 9
   },
   "no_product_change": true,
-  "no_source_changes_to_frozen_pair": true,
+  "no_source_changes_to_frozen_pair": false,
   "no_automatic_formatter": true,
   "no_local_filesystem_or_python_import_or_product_execution": true,
   "no_commit_ref_or_ci_by_author": true,
@@ -109,7 +98,7 @@
     "python_syntax_or_ast_executed": false,
     "new_helper_actual_process_cleanup_tested": false
   },
-  "pending_execution": "Root must perform source syntax/format checks and actual gates; a root rustfmt source change needs a newly frozen source pair/pins, not an identity alias.",
+  "pending_execution": "Run exact R3 gates. No result from the prior source is relabeled as passing for R3.",
   "preserved_unexecuted_drafts": [
     {
       "blob": "92bf98e90fb0025864ce3a1d1b55845b87f37401",
@@ -126,5 +115,20 @@
   ],
   "performance_claim": false,
   "legacy_precision_deficit_resolved": false,
-  "reactor_offload_risk_resolved": false
+  "reactor_offload_risk_resolved": false,
+  "original_author_receipt": {
+    "helper": "62b346857b0eb1c124ca1dfb6cf6ddb99c232600",
+    "path": "research/pr158-timeseries-native-owned-runner-r1/source-receipt.json",
+    "sha256": "130d5365099360cb9c71109d8323b726a56872220c1c315e7346053b017e4ef0"
+  },
+  "original_r2_outcomes": {
+    "helper": "62b346857b0eb1c124ca1dfb6cf6ddb99c232600",
+    "run": 48909720826,
+    "full_native_tests_passed": 18,
+    "full_original_probes_passed": 102,
+    "timeseries_only_compilation": "failed E0599 Args::skip unavailable",
+    "formatter": "actual formatting differences applied only",
+    "passed_for_new_source": false
+  },
+  "author_checks_scope": "Inherited checks describe original R2 source preparation only; current R3 changes are limited to identity pins, README/receipt, observed formatting and one compiler cfg fix. Runtime tests remain required."
 }

@@ -19,10 +19,10 @@ from cargo_messages import parse_cargo_output
 
 HERE = Path(__file__).resolve().parent
 SOURCES = {
-    "parent": {"source": "c4130c70efda4d751c1dad8ea3e1204bb8a19c33",
-               "tree": "4ad4e3956c0572e6a8abf4dad2da5c09a506406c"},
-    "candidate": {"source": "2192b62bd7cf2ba795e3b1d1dec24e520eb2b64e",
-                  "tree": "14cdfd497c510f9dcc43833d593fe71983d63727"},
+    "parent": {"source": "a8d805bbbefb64f2ea505d516b793ec27530c972",
+               "tree": "f11c468f04edb6e23e6e7f0fef5f3949a4bb9884"},
+    "candidate": {"source": "27a7c8095e23afb18d01602b10d4157ffda91508",
+                  "tree": "f9effa4e26807f619ad2f6448e315053c9d610b2"},
 }
 LUA_TARGETS = {"omnilua", "nazo_lua_libraries", "lua_parse", "lua_gc", "lua_types",
                "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}

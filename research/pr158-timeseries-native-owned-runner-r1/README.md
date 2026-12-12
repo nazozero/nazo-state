@@ -1,3 +1,9 @@
+# Exact-source R3 update
+
+R2 helper `62b346857b0eb1c124ca1dfb6cf6ddb99c232600` actually ran in Actions 48909720826. Full candidate normal probes passed 102/102 and full targeted Rust tests passed 18/18. The TimeSeries-only candidate failed compilation because `Args::skip` was available only to Search+Cluster, and the normal jobs reported formatter differences. Those observations remain failures for that exact R2 source.
+
+This R3 pair changes the observed formatting on both common test files and the candidate transaction module, then extends the existing `Args::skip` cfg to TimeSeries. Original probes, targeted selectors, helper process ownership, expected parent failures and feature contracts are unchanged. Updated source identities are in `plan.json` and `native-source-pins.json`. New source gates must run; R2 success does not certify R3. The following author material describes the original R2 preparation.
+
 # Current native TimeSeries owned-node gate, R1
 
 This package is source-only. It has not been parsed by Python, formatted,
