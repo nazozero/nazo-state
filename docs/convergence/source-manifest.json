@@ -922,8 +922,8 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42098,
-      "sha256": "4898e13d5f71f610c5526f6ff1a806a58dc4c06757a1b0b4b32c035acd946da3"
+      "bytes": 42322,
+      "sha256": "a5ab8f077ba05d8b2941273690cb128598e2ac9ac386b4bb475906fac7174e2e"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -7572,6 +7572,18 @@
     "research/pr158-session-a/sorted-pop-integration-20261211/verification.json.gz": {
       "bytes": 54241,
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
+    },
+    "research/pr158-session-c-counter-layout-20261212/CHECKPOINT.md": {
+      "bytes": 1824,
+      "sha256": "5d0ae4af1a90f110a6703c784932a7c4c68fdff39590011569cdafed304b527c"
+    },
+    "research/pr158-session-c-counter-layout-20261212/counter_layout.rs": {
+      "bytes": 2804,
+      "sha256": "51c4e4667cd0668c9bd8bca681d4974c1991570eb65cfb2ac3e9197fc107a8ee"
+    },
+    "research/pr158-session-c-counter-layout-20261212/layout-evidence.json": {
+      "bytes": 2450,
+      "sha256": "9c1ec566e1e632cf7a917ff673d715d9a2d066841c7c56b41727dfe725e2a503"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,

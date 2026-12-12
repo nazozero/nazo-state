@@ -1,0 +1,37 @@
+{
+  "source": {
+    "source": "crates/nazo-state-server/src/diagnostics.rs",
+    "sha256": "4898e13d5f71f610c5526f6ff1a806a58dc4c06757a1b0b4b32c035acd946da3",
+    "counter_declaration_sha256": "65795b287883b7b724168dc1798edf6976ef1f0b35e9f06651788b8292a5dd17",
+    "status": "compiled and executed after successful nonblocking exclusive acquisition; no performance workload",
+    "baseline": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "lock_inode": 265119
+  },
+  "probe": {
+    "command": [
+      "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "/workspace/scratch/96bf9c3c9758/layout-audit/counter_layout.rs",
+      "--edition=2024",
+      "-Copt-level=3",
+      "-Clto=thin",
+      "-Ccodegen-units=1",
+      "-Cdebuginfo=1",
+      "--emit=link,asm",
+      "--out-dir",
+      "/workspace/scratch/96bf9c3c9758/layout-audit"
+    ],
+    "seconds": 3.66744590899998,
+    "exit": 0,
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "elf_sha256": "a35ec64c48cebcdaf4f7006d6f03deebad9f16f79aa35cb3f6d547da6cb86e88"
+  },
+  "probe_source_sha256": "51c4e4667cd0668c9bd8bca681d4974c1991570eb65cfb2ac3e9197fc107a8ee",
+  "observed_layout_lines": [
+    "counter size=288 align=8 calls=256 nanos=264 failures=272 rejected=280 histogram=0",
+    "repr_c size=288 align=8 calls=0 nanos=8 histogram=32",
+    "padded size=320 align=64 bytes_per_16=5120",
+    "allocated_base_mod64=32 bytes_per_16=4608"
+  ],
+  "hot_assembly": "\n/workspace/scratch/96bf9c3c9758/layout-audit/counter_layout:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n00000000000186e0 <counter_hot>:\n   186e0:\tf0 48 ff 87 00 01 00 \tlock incq 0x100(%rdi)\n   186e7:\t00 \n   186e8:\tf0 48 01 b7 08 01 00 \tlock add %rsi,0x108(%rdi)\n   186ef:\t00 \n   186f0:\t48 83 fa 01          \tcmp    $0x1,%rdx\n   186f4:\t48 83 d2 00          \tadc    $0x0,%rdx\n   186f8:\t48 0f bd c2          \tbsr    %rdx,%rax\n   186fc:\t48 83 f8 1f          \tcmp    $0x1f,%rax\n   18700:\tb9 1f 00 00 00       \tmov    $0x1f,%ecx\n   18705:\t48 0f 42 c8          \tcmovb  %rax,%rcx\n   18709:\tf0 48 ff 04 cf       \tlock incq (%rdi,%rcx,8)\n   1870e:\tc3                   \tret\n\nDisassembly of section .init:\n\nDisassembly of section .fini:\n\nDisassembly of section .plt:\n",
+  "scope": "standalone original declaration; no service workload; cache-line analysis assumes 64 bytes; source preserved beside receipt"
+}

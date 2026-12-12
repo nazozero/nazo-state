@@ -310,6 +310,10 @@ fn command_index(args: Args<'_>) -> Option<usize> {
     // subcommand is not a separately registered command identity.
     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
 }
+// Keep frequent scalar updates beside the low-latency histogram buckets. The
+// default layout can put the histogram first and make adjacent stripes share
+// a hot cache line without reducing the counter's size.
+#[repr(C)]
 struct Counter {
     calls: AtomicU64,
     nanos: AtomicU64,
