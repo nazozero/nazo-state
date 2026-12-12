@@ -706,12 +706,12 @@
       "sha256": "59c5ebddae0f7e19d021ce8d2d1f0249fd7f4bec977cecc55345bf7d83813cd1"
     },
     "crates/nazo-state-server/src/cluster/bus/lifecycle_bus_tests.rs": {
-      "bytes": 9891,
-      "sha256": "05a490c427a46c6d5cfec4644bf1b42090719f0d5ab1111704d754318f7ccfcc"
+      "bytes": 10288,
+      "sha256": "15494cf7f0f6d8d7e7a1a008883c8b671634b3ee53c746eb2cef209f9f5081c6"
     },
     "crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs": {
-      "bytes": 8504,
-      "sha256": "5fcec64ba1398680a4072b4214177fbf610e2d39650eba4371e81b53f0a97588"
+      "bytes": 9907,
+      "sha256": "eab87d4d88680474a2339c6da77815b3b9b4a2de07e0ee4c27e2678a72019765"
     },
     "crates/nazo-state-server/src/cluster/bus/update_tests.rs": {
       "bytes": 18484,
@@ -8162,8 +8162,8 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-f/cluster-lifecycle-baseline-20261212/README.md": {
-      "bytes": 5321,
-      "sha256": "2d80c17da63401498b2fef529b63ae4cf59d34507495c49afdc936b8299f39d2"
+      "bytes": 5851,
+      "sha256": "fb9f4c6f835dff78f33d3dde7d1ff2d10695cf095487b622bbb04736efaa8b3e"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

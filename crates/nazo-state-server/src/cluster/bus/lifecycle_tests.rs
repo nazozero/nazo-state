@@ -185,10 +185,12 @@ fn panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins() {
     struct Payload {
         owner: Arc<Owner>,
         finished: Arc<AtomicBool>,
+        dropped: Arc<AtomicBool>,
         report: mpsc::Sender<bool>,
     }
     impl Drop for Payload {
         fn drop(&mut self) {
+            self.dropped.store(true, Ordering::Release);
             let all_exited = self.finished.load(Ordering::Acquire);
             let reentered = self.owner.join().is_err();
             let _ = self.report.send(all_exited && reentered);
@@ -199,6 +201,16 @@ fn panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins() {
     cleanup.gates.push(gate.clone());
     let (entered, ready) = mpsc::channel();
     let finished = Arc::new(AtomicBool::new(false));
+    let dropped = Arc::new(AtomicBool::new(false));
+    let (report, reports) = mpsc::channel();
+    let payload = Payload {
+        owner: cleanup.owner.clone(),
+        finished: finished.clone(),
+        dropped: dropped.clone(),
+        report,
+    };
+    // The panic precedes a still-blocked native/TLS join in registry order.
+    worker(&cleanup.owner, move || std::panic::panic_any(payload)).unwrap();
     let done = finished.clone();
     worker(&cleanup.owner, move || {
         EXIT.with(|exit| {
@@ -211,13 +223,6 @@ fn panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins() {
         })
     })
     .unwrap();
-    let (report, reports) = mpsc::channel();
-    let payload = Payload {
-        owner: cleanup.owner.clone(),
-        finished,
-        report,
-    };
-    worker(&cleanup.owner, move || std::panic::panic_any(payload)).unwrap();
     ready.recv_timeout(WAIT).unwrap();
     let registry_poison = catch_unwind(AssertUnwindSafe(|| {
         let _guard = cleanup.owner.registry.lock().unwrap();
@@ -227,9 +232,37 @@ fn panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins() {
         let _guard = cleanup.owner.terminal.lock().unwrap();
         panic!("cluster terminal poison oracle");
     }));
+    let owner = cleanup.owner.clone();
+    cleanup.joins.push(thread::spawn(move || owner.join()));
+    let deadline = Instant::now() + WAIT;
+    let waiting_on_later = loop {
+        let registry = cleanup
+            .owner
+            .registry
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let waiting = registry
+            .workers
+            .first()
+            .is_some_and(|worker| worker.panic.is_some())
+            && registry
+                .workers
+                .get(1)
+                .is_some_and(|worker| worker.handle.is_none());
+        drop(registry);
+        if waiting || Instant::now() >= deadline {
+            break waiting;
+        }
+        thread::yield_now();
+    };
+    // The first panic has been retained and the later handle taken for join;
+    // its TLS gate remains closed. A destructor marker precedes payload reentry.
+    let dropped_before_release = dropped.load(Ordering::Acquire);
+    let tls_finished_before_release = finished.load(Ordering::Acquire);
     let (result, _) = cleanup.finish();
     let payload_after_threads = reports.recv_timeout(WAIT).unwrap();
     assert!(registry_poison.is_err() && terminal_poison.is_err());
+    assert!(waiting_on_later && !dropped_before_release && !tls_finished_before_release);
     assert!(result.is_err() && cleanup.owner.join().is_err());
     assert!(payload_after_threads);
     assert!(cleanup.owner.registry.is_poisoned() && cleanup.owner.terminal.is_poisoned());

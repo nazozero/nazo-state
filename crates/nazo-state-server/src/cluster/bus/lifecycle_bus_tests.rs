@@ -192,11 +192,21 @@ fn failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener() {
     let failed = super::launch_tests::reject_next("nazo-cluster-gossip", || {
         start_with_listener(fixture.cluster(), listener)
     });
+    // Observe ownership at the failed-start return boundary, before a second
+    // join can repair a missing rollback join in the startup implementation.
+    let immediate_rebind = TcpListener::bind(address);
+    let released_before_cleanup = immediate_rebind.is_ok();
     let joined = fixture.cluster().join();
-    let listener = TcpListener::bind(address).unwrap();
+    let listener = immediate_rebind.unwrap_or_else(|_| TcpListener::bind(address).unwrap());
     let rejected = start_with_listener(fixture.cluster(), listener);
     let rebound = TcpListener::bind(address);
-    assert!(failed.is_err() && rejected.is_err() && joined.is_ok() && rebound.is_ok());
+    assert!(
+        failed.is_err()
+            && released_before_cleanup
+            && rejected.is_err()
+            && joined.is_ok()
+            && rebound.is_ok()
+    );
 }
 
 #[test]

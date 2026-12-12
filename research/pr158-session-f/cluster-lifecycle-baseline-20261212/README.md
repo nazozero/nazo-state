@@ -64,13 +64,21 @@ around network I/O or ordinary routing/commands.
 ## Evidence and remaining work
 
 Candidate-only tests are in `cluster/bus/lifecycle_tests.rs` (4) and
-`cluster/bus/lifecycle_bus_tests.rs` (5): controlled real TLS exit; two concurrent
+`cluster/bus/lifecycle_bus_tests.rs` (5): controlled real TLS exit; two
 terminal callers; body/TLS self-join rejection; poison and panic payload reentry;
 spawn rejection and permanent late-launch rejection; idle listener wake with
 external Arc; config-lock ownership; real incoming and outgoing traffic;
 second-manager rollback; and cancellation within a buffered next frame after a
 complete positive frame. Cleanup releases every fixture gate and performs real
 joins before assertions. No Weak-count or sleep-based completion oracle is used.
+
+Pre-run controls after unexecuted `0022ceddd2c3d99741adaf6dd841ed28bc6b226c`: failed-start
+listener rebinding is recorded before supplemental cleanup; the panic worker
+precedes a gated TLS worker, and payload Drop is checked before gate release.
+The two-caller test does not prove the second caller reached terminal-gate
+contention before the first completed. Final native joins have no internal
+test deadline; root must enforce its external 90 s per-exact / 600 s group
+process limits. These limits are not production lifecycle deadlines.
 
 Only static formatting was executed: rustfmt 1.11.0-stable
 `(20ddd01716 2026-11-25)`, absolute binary under
