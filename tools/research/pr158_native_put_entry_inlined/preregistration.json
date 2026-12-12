@@ -1,0 +1,728 @@
+{
+  "artifact": {
+    "created_at": "2026-12-12T12:11:54Z",
+    "digest": "sha256:f6d968cb470e1054ea2fe5964888ae1b47a25219677a3478e7fe7eff4e25df38",
+    "expires_at": "2027-03-12T11:33:11Z",
+    "id": 16616246841,
+    "name": "native-put-entry-elf-48969211634",
+    "size": 235657314
+  },
+  "audit_artifact": {
+    "created_at": "2026-12-12T12:11:28Z",
+    "digest": "sha256:06b74d05657b7a20f86770cc48810f63e7e1c790974c6cdcf6faa59533d6cf82",
+    "expires_at": "2027-03-12T11:33:11Z",
+    "id": 16616306338,
+    "name": "native-put-entry-audit-48969211634",
+    "size": 1606701
+  },
+  "audit_file_pins": {
+    "audit/binding.json": {
+      "bytes": 7755,
+      "sha256": "59c734faaac7b7adfaa7debeefe79919ef95b68567f54cfb46d9bd0d40530f1b"
+    },
+    "audit/build-plan.json": {
+      "bytes": 10908,
+      "sha256": "f3a4ae51abb1a37605055c9267ccf986131d2ab133c7ba4ef031e4d9416be192"
+    },
+    "audit/machine/dossier.json": {
+      "bytes": 6310602,
+      "sha256": "d7121a66bacc096d4df140a4d7e856972dc38196ca5265f4530e918cc23199a0"
+    },
+    "audit/review-template.json": {
+      "bytes": 1194,
+      "sha256": "4594cdd28c9e15452d4d3fa82c6583a45e0803c7ec4adbe6b64d15f76516e923"
+    },
+    "status.json": {
+      "bytes": 268,
+      "sha256": "bf10924774028f922ad3198e1bc57733c092973292b6e965efff7c482c12415c"
+    }
+  },
+  "build_run": {
+    "attempt": 1,
+    "completed_at_utc": "2026-12-12T12:11:56Z",
+    "controller_sha": "f0afb579e1f6cbc8f200f729de229ac10ab45716",
+    "controller_tree": "80b9672fd657fecd20a78c891e78d89e9f6fc051",
+    "job_id": 150615915278,
+    "repo": "nazozero/nazo-state",
+    "run_id": 48969211634,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/48969211634/job/150615915278"
+  },
+  "frozen_binary_pins": {
+    "baseline": {
+      "commands-driver": {
+        "bytes": 254563448,
+        "path": "baseline/commands-driver",
+        "sha256": "25245de2aa1871738f7703843d4ec06ec75c318940b7e1ba302c1b6e8784ee74"
+      },
+      "native-driver": {
+        "bytes": 51138968,
+        "path": "baseline/native-driver",
+        "sha256": "f6d4a847ab095fb48d5565a482678b1ee70ab2d303367b4df0360683522373f7"
+      },
+      "server": {
+        "bytes": 355636088,
+        "path": "baseline/server",
+        "sha256": "8b85df363de9661dd4dc931cf4f843e53faedddeb255ddcea27bb74285a96d6c"
+      },
+      "wire-driver": {
+        "bytes": 2649544,
+        "path": "shared/wire-driver",
+        "sha256": "9ddf5c8d9244eb4dccbb3685e6e43f73e2f063c7580c46a332cb21ca34c4187f"
+      }
+    },
+    "candidate": {
+      "commands-driver": {
+        "bytes": 254377688,
+        "path": "candidate/commands-driver",
+        "sha256": "c066b2168cd4731c7942995e2f66d62b66f2f5561792b66c6eb28ad62085d64b"
+      },
+      "native-driver": {
+        "bytes": 50988488,
+        "path": "candidate/native-driver",
+        "sha256": "9d867134105772fd3164638496e5fac318368f04b840b2edc4e93c3664946d9e"
+      },
+      "server": {
+        "bytes": 355511112,
+        "path": "candidate/server",
+        "sha256": "06309c7de0c4b74af252920394d3970adcf2238163cc8f02e2858f091ca7e72c"
+      },
+      "wire-driver": {
+        "bytes": 2649544,
+        "path": "shared/wire-driver",
+        "sha256": "9ddf5c8d9244eb4dccbb3685e6e43f73e2f063c7580c46a332cb21ca34c4187f"
+      }
+    }
+  },
+  "old_controller_commit": "f0afb579e1f6cbc8f200f729de229ac10ab45716",
+  "old_machine_gate_passed": false,
+  "original_frozen_study_sha256": "cc6574a514a4be7580b30b2fb279b66e08672f538ed8c7f7a37449c5bdf8695b",
+  "original_package": {
+    "CHECKPOINT.md": {
+      "bytes": 3794,
+      "git_blob": "09db6455f7ed639e24f62c03e9c7ca882f556038",
+      "sha256": "27e81c5a645a0dbb975d6717fcb61901a8e658a152074b13ec4586af72adeb57"
+    },
+    "README.md": {
+      "bytes": 12523,
+      "git_blob": "cf26495b496f06ec1f5588c48f2702f026ef6f8c",
+      "sha256": "c23ede0c735719499a0822f2dd125e2e300c01dc96850013fc4219fe42bc5091"
+    },
+    "contracts.py": {
+      "bytes": 8567,
+      "git_blob": "ef1a0686a77d024ea72b26a1bbaf44ea107843ec",
+      "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb"
+    },
+    "controller-validation.log": {
+      "bytes": 1300,
+      "git_blob": "7e7efea56cf3a3956e85746983c98ac7a1c07758",
+      "sha256": "2c2bbbbe372dd40f0b463cea209bf43907b60eb0ee3981116c797b933ab36950"
+    },
+    "driver.rs": {
+      "bytes": 20682,
+      "git_blob": "4c3fcbe62a34d20eb36e01c5059a93325b7832a6",
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "framework.py": {
+      "bytes": 50148,
+      "git_blob": "8553a99de95b6d32222a56a1b8110020e484c076",
+      "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
+    },
+    "frozen-study.json": {
+      "bytes": 2722,
+      "git_blob": "59770a6ee4217184431303e5f6daf6afea1494f3",
+      "sha256": "cc6574a514a4be7580b30b2fb279b66e08672f538ed8c7f7a37449c5bdf8695b"
+    },
+    "machine.py": {
+      "bytes": 13859,
+      "git_blob": "ab0547def8b2422bd8230db8017f22c16a42ecc7",
+      "sha256": "76e69db13f923b704423380705ca35f1c1afc26735ffb061d7af30674d6ce729"
+    },
+    "measurement.py": {
+      "bytes": 25510,
+      "git_blob": "1472c0c4548d35cfbc36ec05b36b36597685ebb5",
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "git_blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "process_metrics.py": {
+      "bytes": 4480,
+      "git_blob": "7b17e365f63e7253a6f2320288158dd2ce22e3c1",
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "provenance.json": {
+      "bytes": 2238,
+      "git_blob": "43d5e5971582947dbd8ae4addeb6098a37fe5b81",
+      "sha256": "32e5cb23067caf155fdba674002864e377b584ca293a5c846551af876d7bf2d7"
+    },
+    "study.py": {
+      "bytes": 33098,
+      "git_blob": "919e9bb498dde197875627717bfe6e48b71ad104",
+      "sha256": "5a2f5989ddc099e508023e9ca8a9a90002f5eb14ab85ae192e0197f837811998"
+    },
+    "test_study.py": {
+      "bytes": 8331,
+      "git_blob": "933292a67b75551594fb17e459f1ab73edd5d495",
+      "sha256": "0bfcbd2d6c7da133e7ad8c0acaeda608c882b3835189ebca41c86d4d2f6caf85"
+    }
+  },
+  "performance_accepted": false,
+  "protocol": {
+    "cases": [
+      [
+        "native",
+        "memory",
+        "get"
+      ],
+      [
+        "native",
+        "memory",
+        "set"
+      ],
+      [
+        "native",
+        "memory",
+        "mixed20"
+      ],
+      [
+        "tcp",
+        "memory",
+        "get"
+      ],
+      [
+        "tcp",
+        "memory",
+        "set"
+      ],
+      [
+        "tcp",
+        "memory",
+        "mixed20"
+      ],
+      [
+        "tcp4",
+        "memory",
+        "get"
+      ],
+      [
+        "tcp4",
+        "memory",
+        "set"
+      ],
+      [
+        "tcp4",
+        "memory",
+        "mixed20"
+      ],
+      [
+        "commands",
+        "memory",
+        "get"
+      ],
+      [
+        "commands",
+        "memory",
+        "set"
+      ],
+      [
+        "commands",
+        "memory",
+        "mixed20"
+      ],
+      [
+        "request",
+        "memory",
+        "get"
+      ],
+      [
+        "request",
+        "memory",
+        "set"
+      ],
+      [
+        "request",
+        "memory",
+        "mixed20"
+      ],
+      [
+        "request",
+        "memory",
+        "queue8192"
+      ],
+      [
+        "tcp4",
+        "memory",
+        "mixed50"
+      ],
+      [
+        "request",
+        "memory",
+        "mixed50"
+      ]
+    ],
+    "cell_parameters": {
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "ms": 5000,
+      "pipeline": 16,
+      "tail_min_batches": 10000,
+      "value_bytes": 32
+    },
+    "client_capacity_policy": {
+      "maximum_observed_busy_fraction_per_client_pin": 0.8,
+      "meaning": "A TCP window exceeding this preregistered headroom bound is HOLD for service-improvement interpretation. This extra diagnostic never relaxes original AA gates and is not a standalone bottleneck proof."
+    },
+    "maximum_windows": 288,
+    "measurement_budget_seconds": 3600,
+    "pairs_per_phase": 4,
+    "topology_policy": "unchanged global topology() physical-group halves; require known disjoint physical groups and >=4 logical CPUs before measurement; record actual host, masks and TCP client pin sharing"
+  },
+  "qualification_source": {
+    "code_review_path": "/workspace/scratch/c381dc448f24/native-stock-48969211634/CODE_REVIEW.md",
+    "code_review_sha256": "5a29c4e2bd9e1f1cbf3ad3c933da2528f0fd4f1a8899b7821151ed3a1e4fc9c7",
+    "path": "/workspace/scratch/c381dc448f24/native-stock-48969211634/qualification.json",
+    "root_execution_approval": false,
+    "sha256": "75fb82931742c8625beb91e0724a83af1f61a3037afc5907da48e036d60cd532"
+  },
+  "receipt_pins": {
+    "build_manifests": {
+      "baseline": "4ad48ba69a049c3f47b661a70feecdf060b10dc4d31f7a2bfb4e0c01ee135c58",
+      "candidate": "c7cc0301ce1a56183826c7cc9354eaaf67ed6eae037244a5daef766d58bf274b"
+    },
+    "compiler_elf_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "controller_inputs": {
+      "contracts.py": {
+        "bytes": 8567,
+        "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb"
+      },
+      "driver.rs": {
+        "bytes": 20682,
+        "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+      },
+      "framework.py": {
+        "bytes": 50148,
+        "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
+      },
+      "frozen-study.json": {
+        "bytes": 2722,
+        "sha256": "cc6574a514a4be7580b30b2fb279b66e08672f538ed8c7f7a37449c5bdf8695b"
+      },
+      "machine.py": {
+        "bytes": 13859,
+        "sha256": "76e69db13f923b704423380705ca35f1c1afc26735ffb061d7af30674d6ce729"
+      },
+      "measurement.py": {
+        "bytes": 25510,
+        "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+      },
+      "owned.py": {
+        "bytes": 3663,
+        "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+      },
+      "process_metrics.py": {
+        "bytes": 4480,
+        "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+      },
+      "provenance.json": {
+        "bytes": 2238,
+        "sha256": "32e5cb23067caf155fdba674002864e377b584ca293a5c846551af876d7bf2d7"
+      },
+      "study.py": {
+        "bytes": 33098,
+        "sha256": "5a2f5989ddc099e508023e9ca8a9a90002f5eb14ab85ae192e0197f837811998"
+      }
+    },
+    "driver_source_sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185",
+    "github": {
+      "GITHUB_RUN_ATTEMPT": "1",
+      "GITHUB_RUN_ID": "48969211634",
+      "GITHUB_SHA": "f0afb579e1f6cbc8f200f729de229ac10ab45716"
+    },
+    "machine_dossier_sha256": "d7121a66bacc096d4df140a4d7e856972dc38196ca5265f4530e918cc23199a0",
+    "machine_gate_must_remain": {
+      "caller_comparisons": {
+        "commands-driver/database_memory_put": {
+          "after": {
+            "max_rsp_reservation": 136,
+            "prefix_pushes": 6,
+            "prefix_reservation": 136,
+            "prefix_stack_writes": 6
+          },
+          "before": {
+            "max_rsp_reservation": 136,
+            "prefix_pushes": 4,
+            "prefix_reservation": 136,
+            "prefix_stack_writes": 5
+          },
+          "growth": [
+            "prefix_pushes",
+            "prefix_stack_writes"
+          ],
+          "normalized_equal": false
+        },
+        "commands-driver/embedded_command": {
+          "after": {
+            "max_rsp_reservation": 120,
+            "prefix_pushes": 6,
+            "prefix_reservation": 120,
+            "prefix_stack_writes": 0
+          },
+          "before": {
+            "max_rsp_reservation": 120,
+            "prefix_pushes": 6,
+            "prefix_reservation": 120,
+            "prefix_stack_writes": 0
+          },
+          "growth": [],
+          "normalized_equal": false
+        },
+        "commands-driver/embedded_execute": {
+          "after": {
+            "max_rsp_reservation": 1016,
+            "prefix_pushes": 6,
+            "prefix_reservation": 1016,
+            "prefix_stack_writes": 0
+          },
+          "before": {
+            "max_rsp_reservation": 1016,
+            "prefix_pushes": 6,
+            "prefix_reservation": 1016,
+            "prefix_stack_writes": 0
+          },
+          "growth": [],
+          "normalized_equal": false
+        },
+        "commands-driver/embedded_memory_closure": {
+          "after": {
+            "max_rsp_reservation": 664,
+            "prefix_pushes": 6,
+            "prefix_reservation": 664,
+            "prefix_stack_writes": 1
+          },
+          "before": {
+            "max_rsp_reservation": 664,
+            "prefix_pushes": 6,
+            "prefix_reservation": 664,
+            "prefix_stack_writes": 1
+          },
+          "growth": [],
+          "normalized_equal": false
+        },
+        "commands-driver/embedded_request": {
+          "after": {
+            "max_rsp_reservation": 248,
+            "prefix_pushes": 6,
+            "prefix_reservation": 248,
+            "prefix_stack_writes": 7
+          },
+          "before": {
+            "max_rsp_reservation": 248,
+            "prefix_pushes": 6,
+            "prefix_reservation": 248,
+            "prefix_stack_writes": 7
+          },
+          "growth": [],
+          "normalized_equal": false
+        },
+        "commands-driver/engine_memory_execute_inner": {
+          "after": {
+            "max_rsp_reservation": 1240,
+            "prefix_pushes": 6,
+            "prefix_reservation": 1240,
+            "prefix_stack_writes": 1
+          },
+          "before": {
+            "max_rsp_reservation": 1224,
+            "prefix_pushes": 6,
+            "prefix_reservation": 1224,
+            "prefix_stack_writes": 1
+          },
+          "growth": [
+            "max_rsp_reservation",
+            "prefix_reservation"
+          ],
+          "normalized_equal": false
+        },
+        "commands-driver/memory_dispatch": {
+          "after": {
+            "max_rsp_reservation": 760,
+            "prefix_pushes": 6,
+            "prefix_reservation": 760,
+            "prefix_stack_writes": 1
+          },
+          "before": {
+            "max_rsp_reservation": 760,
+            "prefix_pushes": 6,
+            "prefix_reservation": 760,
+            "prefix_stack_writes": 1
+          },
+          "growth": [],
+          "normalized_equal": false
+        },
+        "server/database_memory_put": {
+          "after": {
+            "max_rsp_reservation": 136,
+            "prefix_pushes": 6,
+            "prefix_reservation": 136,
+            "prefix_stack_writes": 6
+          },
+          "before": {
+            "max_rsp_reservation": 136,
+            "prefix_pushes": 4,
+            "prefix_reservation": 136,
+            "prefix_stack_writes": 5
+          },
+          "growth": [
+            "prefix_pushes",
+            "prefix_stack_writes"
+          ],
+          "normalized_equal": false
+        },
+        "server/engine_memory_execute_inner": {
+          "after": {
+            "max_rsp_reservation": 1224,
+            "prefix_pushes": 6,
+            "prefix_reservation": 1224,
+            "prefix_stack_writes": 0
+          },
+          "before": {
+            "max_rsp_reservation": 1208,
+            "prefix_pushes": 6,
+            "prefix_reservation": 1208,
+            "prefix_stack_writes": 0
+          },
+          "growth": [
+            "max_rsp_reservation",
+            "prefix_reservation"
+          ],
+          "normalized_equal": false
+        },
+        "server/memory_dispatch": {
+          "after": {
+            "max_rsp_reservation": 760,
+            "prefix_pushes": 6,
+            "prefix_reservation": 760,
+            "prefix_stack_writes": 1
+          },
+          "before": {
+            "max_rsp_reservation": 760,
+            "prefix_pushes": 6,
+            "prefix_reservation": 760,
+            "prefix_stack_writes": 1
+          },
+          "growth": [],
+          "normalized_equal": false
+        }
+      },
+      "failures": [
+        "candidate/server/memory_put: missing, empty or ambiguous actual symbol",
+        "server/database_memory_put: caller frame/spill cost grew or is unresolved",
+        "server/engine_memory_execute_inner: caller frame/spill cost grew or is unresolved",
+        "candidate/commands-driver/memory_put: missing, empty or ambiguous actual symbol",
+        "commands-driver/database_memory_put: caller frame/spill cost grew or is unresolved",
+        "commands-driver/engine_memory_execute_inner: caller frame/spill cost grew or is unresolved"
+      ],
+      "necessary_conditions_passed": false,
+      "reason": "Root must inspect the actual None branch and selected caller bodies. No source-level, prefix-only, or CI-success substitution.",
+      "sufficient_for_measurement": false
+    },
+    "path_in_payload": "receipt.json",
+    "performance_accepted": false,
+    "profile": "production-default-thinlto",
+    "receipt_timing_windows_field": "Absent in original schema; do not add, infer, or require it. Zero-history proof is in original binding.json and status.json.",
+    "schema": "native-put-entry-frozen-elf-v1",
+    "sha256": "ea0cc6b7baecd460ec272659b9fa7f22b45bd463b98146291bc14d5dc0fdcdbc"
+  },
+  "risks_and_boundaries": [
+    "GET shares the unconditional execute_inner frame reservation increase of 16 bytes. Prefix instruction count and saved-register count are unchanged; this is not a proven latency, CPU, RSS, or throughput change.",
+    "Database saves two additional registers; ordinary SET writes one extra None sentinel at the caller. Reduced shallow stack space does not imply faster execution.",
+    "Long prefixed keys enter with_long_key; its body was not captured in the small audit. Do not claim all key shapes are machine-code-closed.",
+    "Active Search and observed deeper paths cannot inherit the ordinary None 320-byte figure.",
+    "The product comparison combines singleton, Bridge, and new entry. Neither previous Native gains nor this static frame delta establish independent or combined performance gain.",
+    "No performance data was produced. Existing GET, TCP4 SET/mixed50, commands mixed20, request SET/queue8192/mixed50 counterexamples remain mandatory."
+  ],
+  "root_review_required": true,
+  "schema": "pr158-native-put-entry-inlined-first-screen-v1",
+  "scope": {
+    "deep_tree_paths_covered": false,
+    "general_adoption_covered": false,
+    "key_bytes": 8,
+    "keys": 64,
+    "kind": "first-fixed-short-key-ordinary-screen",
+    "long_prefix_keys_covered": false,
+    "memory_only": true,
+    "no_active_search_indexes": true,
+    "pipeline": 16,
+    "value_bytes": 32
+  },
+  "sources": {
+    "baseline": {
+      "sha": "891f29c29b688577e89af75128fa0ad25aaea83b",
+      "tree": "ef5ff7c1ec864ba78bc338cf73f31d805bc33613"
+    },
+    "candidate": {
+      "sha": "b0ed86cabe24c761bcf6df81d4eba8b1385c0b78",
+      "tree": "88e5d31bcbc8956659e7b829a8024bd5a1175a61"
+    }
+  },
+  "static_path_counts": {
+    "conditions": [
+      "ordinary SET with three arguments",
+      "database 0",
+      "nonempty key whose first byte is not 0xff",
+      "None deadline",
+      "no Search match",
+      "valid shard and uncontended first lock attempt"
+    ],
+    "database_branch_decisions": {
+      "N": {
+        "0x51": "taken",
+        "0xe9": "fallthrough",
+        "0xee": "fallthrough",
+        "0xf7": "taken",
+        "terminal_store_call": "0x182"
+      },
+      "P": {
+        "0x38": "taken",
+        "0xb1": "fallthrough",
+        "0xb6": "fallthrough",
+        "terminal_store_call": "0xcb"
+      }
+    },
+    "instruction_scope": "Visible instructions, including call instructions but excluding called Cache::matches/hash_bytes bodies. Not dynamic cycles or whole-operation instruction count.",
+    "same_in_both_elfs": {
+      "calls_from_database_entry_through_lock": {
+        "N": 3,
+        "P": 3
+      },
+      "combined_through_first_matches_call": {
+        "N": 51,
+        "P": 48
+      },
+      "database_entry_through_first_lock": {
+        "N": 73,
+        "P": 73
+      },
+      "database_entry_through_store_call": {
+        "N": 35,
+        "P": 25
+      },
+      "set_after_encoding_through_first_lock": {
+        "N": 84,
+        "P": 83
+      },
+      "set_caller_extra_none_sentinel_store_in_N": 1,
+      "store_entry_through_first_matches_call": {
+        "N": 16,
+        "P": 23
+      }
+    },
+    "stack_components": {
+      "N_database": {
+        "pushes": 6,
+        "reservation": 136
+      },
+      "N_replace_one": {
+        "pushes": 6,
+        "reservation": 136
+      },
+      "P_database": {
+        "pushes": 4,
+        "reservation": 136
+      },
+      "P_memory_put": {
+        "pushes": 6,
+        "reservation": 488
+      },
+      "call_return_addresses": 16,
+      "execute_inner_commands": {
+        "N_reservation": 1240,
+        "P_reservation": 1224,
+        "pushes_each": 6
+      },
+      "execute_inner_server": {
+        "N_reservation": 1224,
+        "P_reservation": 1208,
+        "pushes_each": 6
+      }
+    },
+    "stack_scope": "Visible live frames from execute_inner entry through Database::put and Memory::put/replace_one, including two 8-byte call return addresses; excludes deeper callee frames and allocation peaks.",
+    "visible_stack_bytes": {
+      "commands-driver": {
+        "N": 1672,
+        "P": 1992,
+        "delta_N_minus_P": -320
+      },
+      "server": {
+        "N": 1656,
+        "P": 1976,
+        "delta_N_minus_P": -320
+      }
+    }
+  },
+  "timing_windows_before_this_study": 0,
+  "verified_routes": {
+    "candidate_database_put": {
+      "long_prefixed_key": {
+        "call_offset": "0x1e1",
+        "callee": "with_long_key",
+        "callee_body_in_this_audit": false
+      },
+      "ordinary_db0_nonempty_non_ff_key": {
+        "none_compare_offset": "0xf4",
+        "none_replace_one_call_offset": "0x182",
+        "none_taken_jump_offset": "0xf7",
+        "none_target_offset": "0x170",
+        "some_helper_call_offset": "0x10e"
+      },
+      "short_prefixed_key": {
+        "none_compare_offset": "0xb5",
+        "none_replace_one_call_offset": "0x12f",
+        "none_taken_jump_offset": "0xb8",
+        "none_target_offset": "0x11e",
+        "some_helper_call_offset": "0xd6"
+      }
+    },
+    "candidate_memory_put_independent_symbol_matches": {
+      "commands-driver": 0,
+      "server": 0
+    },
+    "candidate_replace_one": {
+      "indexed_tail_jump_offset": "0x10e",
+      "indexed_tail_releases_own_frame_first": true,
+      "observed_call_offset": "0x176",
+      "ordinary_none_does_not_call_deadline_helper": true
+    },
+    "ordinary_set_caller": {
+      "commands-driver": {
+        "database_call_offset": "0xa3c",
+        "function": "engine_memory_execute_inner",
+        "none_sentinel_offset": "0xa2b"
+      },
+      "server": {
+        "database_call_offset": "0x85e",
+        "function": "engine_memory_execute_inner",
+        "none_sentinel_offset": "0x84d"
+      }
+    }
+  },
+  "zero_history": {
+    "necessary_conditions_passed": false,
+    "no_receipt_or_old_gate_mutation_permitted": true,
+    "performance_accepted": false,
+    "proof_files": [
+      "audit/binding.json",
+      "status.json"
+    ],
+    "stage": "build-code-complete",
+    "status": "HOLD_PENDING_ROOT_REVIEW",
+    "sufficient_for_measurement": false,
+    "timing_windows": 0
+  }
+}

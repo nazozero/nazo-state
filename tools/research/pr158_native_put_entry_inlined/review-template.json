@@ -1,0 +1,62 @@
+{
+  "artifact": {
+    "id": 16616246841,
+    "name": "native-put-entry-elf-48969211634",
+    "run_id": "48969211634"
+  },
+  "binding_sha256": "ea0cc6b7baecd460ec272659b9fa7f22b45bd463b98146291bc14d5dc0fdcdbc",
+  "controller_input_sha256": "",
+  "decision": "HOLD",
+  "first_screen_only": true,
+  "inline_paths": {
+    "commands-driver": {
+      "evidence": "",
+      "helper_bytes": 7611,
+      "none_direct_replace_one": false,
+      "some_out_of_line_helper": false
+    },
+    "server": {
+      "evidence": "",
+      "helper_bytes": 7611,
+      "none_direct_replace_one": false,
+      "some_out_of_line_helper": false
+    }
+  },
+  "known_caller_cost_growth": false,
+  "known_risks_acknowledged": [],
+  "no_prior_measurement_of_this_study": false,
+  "old_gate_failures_acknowledged": [],
+  "old_gate_passed": false,
+  "performance_accepted": false,
+  "qualification_sha256": "75fb82931742c8625beb91e0724a83af1f61a3037afc5907da48e036d60cd532",
+  "reviewed_at": "",
+  "reviewed_by": "",
+  "schema": "native-put-entry-inlined-first-screen-review-v1",
+  "scope": {
+    "deep_tree_paths_covered": false,
+    "general_adoption_covered": false,
+    "key_bytes": 8,
+    "keys": 64,
+    "kind": "first-fixed-short-key-ordinary-screen",
+    "long_prefix_keys_covered": false,
+    "memory_only": true,
+    "no_active_search_indexes": true,
+    "pipeline": 16,
+    "value_bytes": 32
+  },
+  "semantic_oracles": {
+    "baseline": {
+      "evidence": "",
+      "passed": false,
+      "sha": "891f29c29b688577e89af75128fa0ad25aaea83b",
+      "tree": "ef5ff7c1ec864ba78bc338cf73f31d805bc33613"
+    },
+    "candidate": {
+      "evidence": "",
+      "passed": false,
+      "sha": "b0ed86cabe24c761bcf6df81d4eba8b1385c0b78",
+      "tree": "88e5d31bcbc8956659e7b829a8024bd5a1175a61"
+    }
+  },
+  "static_counts_reviewed": false
+}

@@ -1,0 +1,87 @@
+name: PR158 Native inlined path first frozen ELF screen
+on:
+  push:
+    branches: [research/pr158-a-native-put-entry-inlined-study-20261212]
+    paths:
+      - research/pr158-session-a/native-put-entry-inlined-study-20261212/REVIEW.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-native-put-entry-inlined-first-screen
+  cancel-in-progress: false
+jobs:
+  first-screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEW_PATH: research/pr158-session-a/native-put-entry-inlined-study-20261212/REVIEW.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - name: Require the first review addition and first workflow attempt
+        run: |
+          python3 -B - <<'PY'
+          import os, subprocess
+          if os.environ['GITHUB_RUN_ATTEMPT'] != '1':
+              raise SystemExit('HOLD: reruns cannot replace the first attempt')
+          path = os.environ['REVIEW_PATH']
+          change = subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD','--',path],text=True).strip()
+          if change != 'A\t'+path:
+              raise SystemExit('HOLD: this workflow only accepts the first committed addition of REVIEW.json')
+          PY
+      - name: Check only lightweight verifier and cancellation controls
+        run: |
+          python3 -B -m unittest discover -s tools/research/pr158_native_put_entry_inlined -p test_study.py -v
+          python3 -B -m unittest discover -s tools/research/pr158_native_put_entry_inlined -p test_owner_signals.py -v
+      - name: Validate the independent root qualification before downloading a payload
+        id: reviewed
+        run: |
+          python3 -B - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0,str(Path('tools/research/pr158_native_put_entry_inlined').resolve()))
+          import study
+          registration = study.frozen()
+          study.validate_review(study.read(os.environ['REVIEW_PATH']),registration,study.controller_inputs())
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('run_id='+study.RUN_ID,file=out)
+              print('artifact_id='+str(study.ARTIFACT_ID),file=out)
+          print(json.dumps({'producing_run_id':study.RUN_ID,'artifact_id':study.ARTIFACT_ID,
+              'artifact_name':study.ARTIFACT_NAME,'receipt_sha256':study.RECEIPT_SHA,
+              'old_machine_gate_passed':False,'historical_timing_windows':0,
+              'compile_allowed':False,'performance_accepted':False}))
+          PY
+      - name: Consume the original frozen ELF payload once without any build
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.reviewed.outputs.artifact_id }}
+          run-id: ${{ steps.reviewed.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/pr158-native-inlined-payload
+      - name: Run only the new first-screen protocol with original AA AB and headroom rules
+        run: |
+          set -o pipefail
+          python3 -B tools/research/pr158_native_put_entry_inlined/study.py measure \
+            --payload "$RUNNER_TEMP/pr158-native-inlined-payload" \
+            --review "$REVIEW_PATH" \
+            --output "$RUNNER_TEMP/pr158-native-inlined-measure" \
+            --work "$RUNNER_TEMP/pr158-native-inlined-measure-work" \
+            --lock-path "$RUNNER_TEMP/pr158-native-inlined-heavy.lock" \
+            2>&1 | tee "$RUNNER_TEMP/pr158-native-inlined-console.log"
+      - name: Preserve every new result and failure without replacing windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-put-entry-inlined-first-screen-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/pr158-native-inlined-measure
+            ${{ runner.temp }}/pr158-native-inlined-console.log
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6

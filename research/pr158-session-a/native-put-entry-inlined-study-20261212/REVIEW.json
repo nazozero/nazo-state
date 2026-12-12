@@ -1,0 +1,76 @@
+{
+  "artifact": {
+    "id": 16616246841,
+    "name": "native-put-entry-elf-48969211634",
+    "run_id": "48969211634"
+  },
+  "binding_sha256": "ea0cc6b7baecd460ec272659b9fa7f22b45bd463b98146291bc14d5dc0fdcdbc",
+  "controller_input_sha256": "356f6667165620bd2dc419b9f6b046e8a0551789a3d066aa5d502f4b5c0a89e2",
+  "decision": "QUALIFIED_FOR_FIRST_SCREEN",
+  "first_screen_only": true,
+  "inline_paths": {
+    "commands-driver": {
+      "evidence": "Producing run48969211634, original small audit artifact16616306338 (already read once); audit/machine/candidate/commands-driver/{database_memory_put,engine_memory_execute_inner,deadline_helper,replace_one,replace_one_indexed,replace_one_observed}.asm. Root inspected actual None/Some branch and shallow caller routes; independent CODE_REVIEW.md SHA256 5a29c4e2bd9e1f1cbf3ad3c933da2528f0fd4f1a8899b7821151ed3a1e4fc9c7 and qualification SHA256 75fb82931742c8625beb91e0724a83af1f61a3037afc5907da48e036d60cd532. GET caller +16B and DB saved-register growth retained; fixed short-key/no-active-index scope only.",
+      "helper_bytes": 7611,
+      "none_direct_replace_one": true,
+      "some_out_of_line_helper": true
+    },
+    "server": {
+      "evidence": "Producing run48969211634, original small audit artifact16616306338 (already read once); audit/machine/candidate/server/{database_memory_put,engine_memory_execute_inner,deadline_helper,replace_one,replace_one_indexed,replace_one_observed}.asm. Root inspected actual None/Some branch and shallow caller routes; independent CODE_REVIEW.md SHA256 5a29c4e2bd9e1f1cbf3ad3c933da2528f0fd4f1a8899b7821151ed3a1e4fc9c7 and qualification SHA256 75fb82931742c8625beb91e0724a83af1f61a3037afc5907da48e036d60cd532. GET caller +16B and DB saved-register growth retained; fixed short-key/no-active-index scope only.",
+      "helper_bytes": 7611,
+      "none_direct_replace_one": true,
+      "some_out_of_line_helper": true
+    }
+  },
+  "known_caller_cost_growth": true,
+  "known_risks_acknowledged": [
+    "GET shares the unconditional execute_inner frame reservation increase of 16 bytes. Prefix instruction count and saved-register count are unchanged; this is not a proven latency, CPU, RSS, or throughput change.",
+    "Database saves two additional registers; ordinary SET writes one extra None sentinel at the caller. Reduced shallow stack space does not imply faster execution.",
+    "Long prefixed keys enter with_long_key; its body was not captured in the small audit. Do not claim all key shapes are machine-code-closed.",
+    "Active Search and observed deeper paths cannot inherit the ordinary None 320-byte figure.",
+    "The product comparison combines singleton, Bridge, and new entry. Neither previous Native gains nor this static frame delta establish independent or combined performance gain.",
+    "No performance data was produced. Existing GET, TCP4 SET/mixed50, commands mixed20, request SET/queue8192/mixed50 counterexamples remain mandatory."
+  ],
+  "no_prior_measurement_of_this_study": true,
+  "old_gate_failures_acknowledged": [
+    "candidate/server/memory_put: missing, empty or ambiguous actual symbol",
+    "server/database_memory_put: caller frame/spill cost grew or is unresolved",
+    "server/engine_memory_execute_inner: caller frame/spill cost grew or is unresolved",
+    "candidate/commands-driver/memory_put: missing, empty or ambiguous actual symbol",
+    "commands-driver/database_memory_put: caller frame/spill cost grew or is unresolved",
+    "commands-driver/engine_memory_execute_inner: caller frame/spill cost grew or is unresolved"
+  ],
+  "old_gate_passed": false,
+  "performance_accepted": false,
+  "qualification_sha256": "75fb82931742c8625beb91e0724a83af1f61a3037afc5907da48e036d60cd532",
+  "reviewed_at": "2026-12-12T13:12:22.938255+00:00",
+  "reviewed_by": "session A /root",
+  "schema": "native-put-entry-inlined-first-screen-review-v1",
+  "scope": {
+    "deep_tree_paths_covered": false,
+    "general_adoption_covered": false,
+    "key_bytes": 8,
+    "keys": 64,
+    "kind": "first-fixed-short-key-ordinary-screen",
+    "long_prefix_keys_covered": false,
+    "memory_only": true,
+    "no_active_search_indexes": true,
+    "pipeline": 16,
+    "value_bytes": 32
+  },
+  "semantic_oracles": {
+    "baseline": {
+      "evidence": "Fresh local O0/debug0/CGU128/LTOoff all-features gate, seven controls passed; executed a038a2a0ddbbebbbd4f9fc8565eb86f6227cd9e2 has exact P tree ef5ff7c1ec864ba78bc338cf73f31d805bc33613. Receipt /tmp/nazo-state-a-correctness-20261212/lifecycle-o0-build-native-put-common-all-r1.json SHA256 332c7347a07d293d81bc04142770db1a757f7241ad06d522b8af339392223ae3; ELF 29b68630d474ecf36ff5d24f5047de70b5aadabfce5dca046ea536f25f7b205b. Includes research-uring; not public default-release CI or performance proof.",
+      "passed": true,
+      "sha": "891f29c29b688577e89af75128fa0ad25aaea83b",
+      "tree": "ef5ff7c1ec864ba78bc338cf73f31d805bc33613"
+    },
+    "candidate": {
+      "evidence": "Exact b0ed86cabe24c761bcf6df81d4eba8b1385c0b78 source CI https://github.com/nazozero/nazo-state/actions/runs/48964682386 completed16 success/2 existing branch skips. Root read fresh default job150601652054 and without-Search job150601651978; each seven semantic controls passed. The local cached-parent N attempt remains disqualified and is not used. CI correctness only, not performance acceptance.",
+      "passed": true,
+      "sha": "b0ed86cabe24c761bcf6df81d4eba8b1385c0b78",
+      "tree": "88e5d31bcbc8956659e7b829a8024bd5a1175a61"
+    }
+  },
+  "static_counts_reviewed": true
+}
