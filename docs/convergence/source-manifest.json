@@ -294,8 +294,8 @@
       "sha256": "d48e1b098b180f006dd53ab2da93a2f167898122dac0d39f5dc028926139e9e6"
     },
     "crates/nazo-lua-runtime/src/lib.rs": {
-      "bytes": 279317,
-      "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+      "bytes": 279181,
+      "sha256": "5ff9de71bab2bd95d21e26241c67ad8a16328ffb385de3876d69bd050b1abfa1"
     },
     "crates/nazo-lua-runtime/src/serde_impl.rs": {
       "bytes": 35212,
@@ -10864,6 +10864,10 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs": {
+      "bytes": 10221,
+      "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
