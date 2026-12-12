@@ -1,4 +1,4 @@
-//! Research-only native exit witness; not wired into the service.
+//! Native exit witness for owned service workers.
 //!
 //! Capture in the worker before publishing it to its owner. Keep the witness
 //! and the original, unconsumed JoinHandle together until standard join ends.
@@ -71,6 +71,7 @@ impl ExitWitness {
     }
 
     /// Compatibility view: only a native exit witness returns true.
+    #[cfg(test)]
     pub(crate) fn exited<T>(&self, handle: &JoinHandle<T>) -> bool {
         matches!(self.probe(handle), ExitProbe::Exited)
     }

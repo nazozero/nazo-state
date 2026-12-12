@@ -1,4 +1,4 @@
-//! Research-only per-service cold reaper; no product wiring.
+//! Per-service cold reaper for dynamically enabled worker owners.
 //!
 //! Bind the two module owners weakly, then activate before the module's first
 //! dynamic worker spawn. Activation failure leaves the module responsible for
@@ -33,12 +33,14 @@ const RETRY: Duration = Duration::from_millis(25);
 #[derive(Clone, Copy)]
 pub(crate) enum Slot {
     Receiver,
+    #[cfg(any(feature = "cluster", test))]
     Cluster,
 }
 impl Slot {
     fn index(self) -> usize {
         match self {
             Self::Receiver => 0,
+            #[cfg(any(feature = "cluster", test))]
             Self::Cluster => 1,
         }
     }

@@ -1190,8 +1190,8 @@
       "sha256": "66fd71d6e51c005a63d323a6431755d09e3341c4d2c0b352b15d48d609313a8c"
     },
     "crates/nazo-state-server/src/reaper.rs": {
-      "bytes": 12856,
-      "sha256": "33500c8ce4829343114042451b49723e22278687a99d099c771b247aa56990fd"
+      "bytes": 12955,
+      "sha256": "d73f2fe315645c941628f33fcc437be33965f780c5b33ef631f776d5f288810a"
     },
     "crates/nazo-state-server/src/reaper/tests.rs": {
       "bytes": 20857,
@@ -1566,8 +1566,8 @@
       "sha256": "fa28723e9e042e35bb835060ac438f2e46427e9076dc90aacec07f5fb70cd2bd"
     },
     "crates/nazo-state-server/src/thread_exit.rs": {
-      "bytes": 16607,
-      "sha256": "af83c7f4eb71e42cab49af85968003091be4d1ff4357257bb89b5c2ae8208362"
+      "bytes": 16608,
+      "sha256": "ceab1a4be5242691915e061976f4a26011cdc8f42bd9856c76f6dbe803253a7e"
     },
     "crates/nazo-state-server/src/thread_exit/tests.rs": {
       "bytes": 4488,
@@ -7618,8 +7618,8 @@
       "sha256": "151c8ee23a07f72c92216860c8035af570925a19b0ae329c2fb40ac3058aa0b3"
     },
     "research/pr158-session-a/lifecycle-reaper-integration-20261212/CHECKPOINT.md": {
-      "bytes": 14479,
-      "sha256": "1e01d345e869ae28562f69a97867bdde47a6a9022bef99c3e2eaad34b228ae58"
+      "bytes": 15590,
+      "sha256": "2d3581d4d2a2019dda8d0c0dca9ad7f850d57a326e0546fcbe2552788dc69fa7"
     },
     "research/pr158-session-a/lifecycle-unpause-sentinel-20261212/CHECKPOINT.md": {
       "bytes": 2883,
