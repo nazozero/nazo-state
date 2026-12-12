@@ -1,7 +1,0 @@
-{
-  "available_packages": 57,
-  "lockfile_registry_packages": 57,
-  "checked_files": 2300,
-  "errors": [],
-  "boundary": "Local archives match lock SHA256 and unpacked files match archives; not dated RustSec/CVE or dependency-code audit"
-}

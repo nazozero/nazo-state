@@ -1,0 +1,74 @@
+name: Frozen lifecycle combination correctness
+
+on:
+  push:
+    branches:
+      - research/pr158-a-lifecycle-ci-20261212
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-lifecycle-combination-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lifecycle:
+    name: Linux all-features O0 lifecycle
+    if: github.ref == 'refs/heads/research/pr158-a-lifecycle-ci-20261212'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_OPT_LEVEL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_TEST_CODEGEN_UNITS: '128'
+      CARGO_PROFILE_TEST_LTO: 'off'
+      CARGO_TERM_COLOR: never
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout isolated study definition
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: study
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout frozen combined product
+        uses: actions/checkout@v4
+        with:
+          ref: a7e2092a81bf037e620a57199e7b5548bf0eb1a3
+          path: source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install exact Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+
+      - name: Build one ELF and run selected correctness controls
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py
+          --source source
+          --source-sha a7e2092a81bf037e620a57199e7b5548bf0eb1a3
+          --selection study/selection.json
+          --output evidence
+
+      - name: Retain this run's bounded evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifecycle-o0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/receipt.json
+            evidence/build.log
+            evidence/tests-list.log
+            evidence/case-*.log
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

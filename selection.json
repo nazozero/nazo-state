@@ -1,0 +1,246 @@
+{
+  "schema": "pr158-lifecycle-selection-v1",
+  "test_timeout_seconds": 40,
+  "groups": [
+    {
+      "prefix": "runtime::owner::tests::",
+      "count": 2,
+      "reason": "All-feature outer-owner aggregation: later cleanup must finish before error display or nonfirst error payload destruction."
+    },
+    {
+      "prefix": "runtime::tests::single_",
+      "count": 2,
+      "reason": "Actual single public serve shutdown and Source-view unwind; join owners before the first Native reopen."
+    },
+    {
+      "prefix": "runtime::tests::multiple_sync_owners_shutdown_and_reopen_native_on_first_attempt",
+      "count": 1,
+      "reason": "Actual public serve/startup ownership and first Native reopen; process/Source cleanup, without listener fault injection."
+    },
+    {
+      "prefix": "runtime::tests::binding_unwind_after_actual_lua_entry_releases_native_on_first_attempt",
+      "count": 1,
+      "reason": "Actual public serve/startup ownership and first Native reopen; process/Source cleanup, without listener fault injection."
+    },
+    {
+      "prefix": "runtime::tests::second_io_startup_failure_stops_existing_owner_before_native_reopen",
+      "count": 1,
+      "reason": "Actual public serve/startup ownership and first Native reopen; process/Source cleanup, without listener fault injection."
+    },
+    {
+      "prefix": "worker_queue::tests::unused_stop_does_not_start_and_late_activation_is_rejected",
+      "count": 1,
+      "reason": "Shared queue terminal seal, retained Source ownership, complete joins and payload publication used by the composed owners."
+    },
+    {
+      "prefix": "worker_queue::tests::retained_queue_joins_every_worker_and_releases_inflight_source",
+      "count": 1,
+      "reason": "Shared queue terminal seal, retained Source ownership, complete joins and payload publication used by the composed owners."
+    },
+    {
+      "prefix": "worker_queue::tests::panic_payload_drops_only_after_every_join_and_final_state_publication",
+      "count": 1,
+      "reason": "Shared queue terminal seal, retained Source ownership, complete joins and payload publication used by the composed owners."
+    },
+    {
+      "prefix": "worker_queue::tests::partial_startup_payload_drop_cannot_leave_starting_or_detach_a_worker",
+      "count": 1,
+      "reason": "Shared queue terminal seal, retained Source ownership, complete joins and payload publication used by the composed owners."
+    },
+    {
+      "prefix": "script::work::lifecycle_tests::terminal_before_install_and_duplicate_install_never_spawn_an_extra_owner",
+      "count": 1,
+      "reason": "Composed Lua terminal sealing must stop queued/claimed work while preserving real completions and the reversible ordinary shutdown path."
+    },
+    {
+      "prefix": "script::work::lifecycle_tests::late_dispatch_after_queued_stop_or_join_never_creates_a_fake_completion",
+      "count": 1,
+      "reason": "Composed Lua terminal sealing must stop queued/claimed work while preserving real completions and the reversible ordinary shutdown path."
+    },
+    {
+      "prefix": "script::work::lifecycle_tests::stop_behind_a_queued_task_preserves_its_real_completion_and_permit",
+      "count": 1,
+      "reason": "Composed Lua terminal sealing must stop queued/claimed work while preserving real completions and the reversible ordinary shutdown path."
+    },
+    {
+      "prefix": "script::work::lifecycle_tests::terminal_kill_covers_queued_and_claimed_infinite_scripts",
+      "count": 1,
+      "reason": "Composed Lua terminal sealing must stop queued/claimed work while preserving real completions and the reversible ordinary shutdown path."
+    },
+    {
+      "prefix": "script::work::lifecycle_tests::ordinary_shutdown_scan_keeps_late_execution_available",
+      "count": 1,
+      "reason": "Composed Lua terminal sealing must stop queued/claimed work while preserving real completions and the reversible ordinary shutdown path."
+    },
+    {
+      "prefix": "script::work::lifecycle_tests::terminal_kill_recovers_poison_without_reopening_business_paths",
+      "count": 1,
+      "reason": "Composed Lua terminal sealing must stop queued/claimed work while preserving real completions and the reversible ordinary shutdown path."
+    },
+    {
+      "prefix": "shutdown::owner_tests::failed_save_reuses_worker_without_retaining_source_while_idle",
+      "count": 1,
+      "reason": "Failed SAVE remains retryable; actual Native join and terminal publication precede panic-payload disposal."
+    },
+    {
+      "prefix": "shutdown::owner_tests::panic_payload_destructor_observes_joined_native_and_published_failure",
+      "count": 1,
+      "reason": "Failed SAVE remains retryable; actual Native join and terminal publication precede panic-payload disposal."
+    },
+    {
+      "prefix": "client::pause::terminal_tests::",
+      "count": 6,
+      "reason": "Terminal latch/drain and late Failover or shutdown restoration must remain closed, while failed finishing SAVE stays reversible."
+    },
+    {
+      "prefix": "turn_admission_tests::turn_unpause_",
+      "count": 3,
+      "reason": "UNPAUSE retains controller, Lua admission and FINISHING/failure-resume boundaries after owner composition."
+    },
+    {
+      "prefix": "replication::follower::tests::fullsync_admission_tests::",
+      "count": 2,
+      "reason": "Existing ordinary FULLRESYNC transfer checks late publication rejection and failed-shutdown resume; no new transport fault."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::unused_queries_abort_and_stop_leave_the_owner_uninitialized",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::stop_before_publication_prevents_a_valid_late_command_from_spawning",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::real_waiting_stop_and_concurrent_join_wait_for_native_lease_and_tls",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::real_abort_retries_keep_one_worker_and_one_replaceable_pending_generation",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::another_join_finishes_a_stopper_paused_after_permanent_publication",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::self_join_preserves_another_callers_actual_join_responsibility",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::poisoned_owner_retains_the_handle_native_lease_and_sticky_join_failure",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::owner_tests::panic_payload_destructor_observes_joined_native_and_published_failure",
+      "count": 1,
+      "reason": "Retain bounded Failover ownership, ABORT reuse, real Native/TLS joins and terminal error publication; transport-failure case excluded."
+    },
+    {
+      "prefix": "replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history",
+      "count": 1,
+      "reason": "Existing local history/active-lock ABORT and generation ordering; exclude the transport-failure control."
+    },
+    {
+      "prefix": "replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history",
+      "count": 1,
+      "reason": "Existing local history/active-lock ABORT and generation ordering; exclude the transport-failure control."
+    },
+    {
+      "prefix": "replication::failover::lock_tests::a_cancelled_attempt_cannot_switch_or_resume_its_replacement",
+      "count": 1,
+      "reason": "Existing local history/active-lock ABORT and generation ordering; exclude the transport-failure control."
+    },
+    {
+      "prefix": "replication::failover::phase_tests::",
+      "count": 3,
+      "reason": "Existing pure local fixed phase/role controls; no bind, network protocol or worker startup."
+    },
+    {
+      "prefix": "replication::failover::cleanup_tests::",
+      "count": 1,
+      "reason": "Existing fixed-result local cleanup after stop; no network-failure reproduction or replacement scenario."
+    },
+    {
+      "prefix": "replication::follower::receiver_reap::tests::",
+      "count": 9,
+      "reason": "New Receiver normal/terminal handle arbitration, Weak binding and native ownership using local threads/TLS/state."
+    },
+    {
+      "prefix": "replication::follower::receiver_owner_tests::",
+      "count": 7,
+      "reason": "Retain real Receiver handle/TLS/source cleanup and local startup rollback; inherited ordinary handshake-stop case unchanged."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle::reclaim_tests::",
+      "count": 8,
+      "reason": "New Cluster normal/terminal native ownership, provisional identity, fixed-manager cleanup and sticky fault publication; local state/threads."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle::tests::",
+      "count": 5,
+      "reason": "Retained Cluster terminal lifecycle ownership and startup rollback needed by outer-owner ordering."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner",
+      "count": 1,
+      "reason": "Existing ordinary Cluster bus lifecycle or local manager-start cleanup; continuing/partial-frame cancellation control excluded."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained",
+      "count": 1,
+      "reason": "Existing ordinary Cluster bus lifecycle or local manager-start cleanup; continuing/partial-frame cancellation control excluded."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc",
+      "count": 1,
+      "reason": "Existing ordinary Cluster bus lifecycle or local manager-start cleanup; continuing/partial-frame cancellation control excluded."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener",
+      "count": 1,
+      "reason": "Existing ordinary Cluster bus lifecycle or local manager-start cleanup; continuing/partial-frame cancellation control excluded."
+    },
+    {
+      "prefix": "cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster",
+      "count": 1,
+      "reason": "Existing ordinary Cluster bus lifecycle or local manager-start cleanup; continuing/partial-frame cancellation control excluded."
+    },
+    {
+      "prefix": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+      "count": 1,
+      "reason": "Actual owned child reaping, retryable cleanup and payload publication; child listener is only a process-resource witness."
+    },
+    {
+      "prefix": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+      "count": 1,
+      "reason": "Actual owned child reaping, retryable cleanup and payload publication; child listener is only a process-resource witness."
+    },
+    {
+      "prefix": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+      "count": 1,
+      "reason": "Actual owned child reaping, retryable cleanup and payload publication; child listener is only a process-resource witness."
+    },
+    {
+      "prefix": "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+      "count": 1,
+      "reason": "Actual owned child reaping, retryable cleanup and payload publication; child listener is only a process-resource witness."
+    },
+    {
+      "prefix": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+      "count": 1,
+      "reason": "Actual monitor owner joins with external ownership retained; no protocol-fault scenario."
+    },
+    {
+      "prefix": "replication::follower::configure_record_tests::",
+      "count": 2,
+      "reason": "Receiver normal configure poison must retain the real Session record for terminal revoke/wake, exact Delivery completion and native join. Local process-state poison with a connected socket only as a terminal EOF ownership witness; no network fault injection or retry reproduction."
+    }
+  ]
+}
