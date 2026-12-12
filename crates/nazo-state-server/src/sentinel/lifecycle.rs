@@ -148,6 +148,15 @@ impl Owner {
         self.completed.notify_all();
         outcome
     }
+
+    #[cfg(test)]
+    pub(super) fn publication_for_payload_test(&self) -> (bool, bool) {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        (state.joining, state.joined)
+    }
 }
 
 fn result(error: &Option<(io::ErrorKind, String)>) -> io::Result<()> {

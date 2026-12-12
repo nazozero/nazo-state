@@ -186,3 +186,136 @@ fn script_poll_error_keeps_the_live_child_and_does_not_restart_it() {
     assert_eq!(queue.counts(), (0, 0));
     let _released = TcpListener::bind(address).unwrap();
 }
+
+#[test]
+fn monitor_panic_payload_follows_script_reap_and_terminal_publication() {
+    use super::super::lifecycle::Owner;
+    use std::sync::{Arc, mpsc};
+
+    const WAIT: Duration = Duration::from_secs(5);
+    const PROBE: Duration = Duration::from_secs(2);
+    const NEGATIVE: &str = "F_SENTINEL_PAYLOAD_ORDER_NEGATIVE";
+
+    struct Observation {
+        publication: (bool, bool),
+        scripts: (usize, usize),
+        port_released: bool,
+        caller_started: bool,
+        during_drop: Result<bool, mpsc::RecvTimeoutError>,
+        after_drop: mpsc::Receiver<bool>,
+    }
+    struct Payload {
+        owner: Arc<Owner>,
+        scripts: Arc<Queue>,
+        address: SocketAddr,
+        waiter: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
+        report: mpsc::Sender<Observation>,
+    }
+    impl Drop for Payload {
+        fn drop(&mut self) {
+            let publication = self.owner.publication_for_payload_test();
+            let scripts = self.scripts.counts();
+            let port_released = TcpListener::bind(self.address).is_ok();
+            let owner = self.owner.clone();
+            let queue = self.scripts.clone();
+            let (entered, started) = mpsc::channel();
+            let (send, completed) = mpsc::channel();
+            let waiter = thread::spawn(move || {
+                let _ = entered.send(());
+                let sticky_error = owner.join(&queue).is_err_and(|error| {
+                    error.kind() == io::ErrorKind::Other
+                        && error.to_string() == "sentinel monitor panicked"
+                });
+                let _ = send.send(sticky_error);
+            });
+            *self.waiter.lock().unwrap() = Some(waiter);
+            let caller_started = started.recv_timeout(WAIT).is_ok();
+            let during_drop = completed.recv_timeout(PROBE);
+            // The old implementation must be allowed to leave this destructor,
+            // reap its real child and complete the other caller before failing.
+            let _ = self.report.send(Observation {
+                publication,
+                scripts,
+                port_released,
+                caller_started,
+                during_drop,
+                after_drop: completed,
+            });
+        }
+    }
+    struct Cleanup {
+        owner: Arc<Owner>,
+        scripts: Arc<Queue>,
+        waiter: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
+    }
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            self.scripts.request_stop();
+            self.owner.request_stop();
+            let _ = self.owner.join(&self.scripts);
+            let waiter = self.waiter.lock().unwrap().take();
+            if let Some(waiter) = waiter {
+                let _ = waiter.join();
+            }
+        }
+    }
+    let owner = Arc::<Owner>::default();
+    let scripts = Arc::<Queue>::default();
+    let waiter = Arc::new(Mutex::new(None));
+    let _cleanup = Cleanup {
+        owner: owner.clone(),
+        scripts: scripts.clone(),
+        waiter: waiter.clone(),
+    };
+    let address = with_running_child(&scripts);
+    let (report, reports) = mpsc::channel();
+    let payload = Payload {
+        owner: owner.clone(),
+        scripts: scripts.clone(),
+        address,
+        waiter: waiter.clone(),
+        report,
+    };
+    let (entered, started) = mpsc::channel();
+    owner
+        .spawn(move || {
+            let _ = entered.send(());
+            std::panic::panic_any(payload);
+        })
+        .unwrap();
+    started.recv_timeout(WAIT).unwrap();
+    owner.request_stop();
+    let result = owner.join(&scripts);
+    let observed = reports.recv_timeout(WAIT).unwrap();
+    let returned_in_drop = matches!(&observed.during_drop, Ok(true));
+    let blocked_in_drop = matches!(&observed.during_drop, Err(mpsc::RecvTimeoutError::Timeout));
+    let callback_result = match observed.during_drop {
+        Ok(result) => result,
+        Err(mpsc::RecvTimeoutError::Timeout) => observed.after_drop.recv_timeout(WAIT).unwrap(),
+        Err(mpsc::RecvTimeoutError::Disconnected) => panic!("payload join caller disconnected"),
+    };
+    let waiter = waiter.lock().unwrap().take().unwrap();
+    waiter.join().unwrap();
+    assert!(result.is_err_and(|error| {
+        error.kind() == io::ErrorKind::Other && error.to_string() == "sentinel monitor panicked"
+    }));
+    assert!(
+        callback_result,
+        "payload join caller did not return the sticky error"
+    );
+    assert_eq!(scripts.counts(), (0, 0));
+    let _released = TcpListener::bind(address).unwrap();
+    // Only this causal state, after real cleanup and both joins, earns the
+    // negative marker. An ordinary readiness/receive/process timeout does not.
+    assert!(
+        !(observed.publication == (true, false)
+            && observed.scripts == (1, 1)
+            && !observed.port_released
+            && observed.caller_started
+            && blocked_in_drop),
+        "{NEGATIVE}: payload preceded script reap and terminal publication; its join caller completed only after Drop returned and real cleanup finished"
+    );
+    assert_eq!(observed.publication, (false, true));
+    assert_eq!(observed.scripts, (0, 0));
+    assert!(observed.port_released && observed.caller_started && returned_in_drop);
+}
