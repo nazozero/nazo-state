@@ -1190,8 +1190,8 @@
       "sha256": "764a9b29feb4beda66a13e036641456a5de417bd45e208a1940cfefa0a06b7ba"
     },
     "crates/nazo-state-server/src/replication/follower_binding_tests.rs": {
-      "bytes": 24694,
-      "sha256": "6be7d5acf5029328de3c31e83a31bea13df8f4d782195dfcb544319ec0fe1977"
+      "bytes": 24714,
+      "sha256": "c742e65ff10de2b2e0521978e94a0bcbd8c378b779d6f660a4d9f2a1715afaf2"
     },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
       "bytes": 18348,
@@ -10769,9 +10769,17 @@
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
+    "tools/research/pr158_session_f_replication_binding/README-local.md": {
+      "bytes": 1571,
+      "sha256": "fa70b1b47df59286cbadba9e7b5c844fa9c90e667b4bcab755caea5eb90ed4fc"
+    },
     "tools/research/pr158_session_f_replication_binding/README.md": {
-      "bytes": 7480,
-      "sha256": "193c9e2f89c0cbe22fc20e36f4844425b76eec69b1c53cd8bdfc70975909f654"
+      "bytes": 11289,
+      "sha256": "39f965987f1519d41e77ef7b5bc40ce5ea9745f21369f61be41cc4a9b03c602a"
+    },
+    "tools/research/pr158_session_f_replication_binding/audit_local.py": {
+      "bytes": 7502,
+      "sha256": "17f36c2492c813c07bf6f7c396300312f2b37f9f5115636d238a422ce96b26ef"
     },
     "tools/research/pr158_session_f_replication_binding/controls/20261211-initial/receipt.json": {
       "bytes": 583,
@@ -10801,21 +10809,33 @@
       "bytes": 141,
       "sha256": "ae5e415c9b64f0ea78824973c48223d8860031858002d5ec469e6923606de629"
     },
+    "tools/research/pr158_session_f_replication_binding/ownership_probe.py": {
+      "bytes": 5676,
+      "sha256": "c3ca2a0601ca99367c44c9629359797d24d54eab367985490bb7caa32d85e2a6"
+    },
+    "tools/research/pr158_session_f_replication_binding/ownership_probe.rs": {
+      "bytes": 7125,
+      "sha256": "781907d00bf3028cbcb84bbb942d525edbe78b596ae83fa12786093458d35560"
+    },
     "tools/research/pr158_session_f_replication_binding/plan.json": {
       "bytes": 2662,
-      "sha256": "95947eb519d56d706cca6a458af673c543f9344545dafe8ac57da9e020019345"
+      "sha256": "04fc6a12a334d87a2b3e1b152890f03a89e2e739acfb78aa5d53bd7bc03cc596"
     },
     "tools/research/pr158_session_f_replication_binding/preserve.py": {
       "bytes": 9120,
       "sha256": "5900f8593e244c70d4c6bddbb03bb6b281824414d36d6d1139f2ea99472775c7"
     },
     "tools/research/pr158_session_f_replication_binding/run_gate.py": {
-      "bytes": 42682,
-      "sha256": "5fa50074f091bd9ac8636310e7788485605f9aaba0a6bf9506aabcef7c4fbd95"
+      "bytes": 46508,
+      "sha256": "2a8c2bf0c74e7ebda548f9415358a31b4bb10f767e92eaffe8875558f3e8c861"
+    },
+    "tools/research/pr158_session_f_replication_binding/run_local.py": {
+      "bytes": 13868,
+      "sha256": "9c5bf3744a797a837f6426948747942dd9865aa3205a6d54cf782fbfe4d499f9"
     },
     "tools/research/pr158_session_f_replication_binding/test_gate.py": {
-      "bytes": 14377,
-      "sha256": "b066c5a85f2e24651c0c7c5049b355460cdcacf2472fec7e4df869c87a721e5c"
+      "bytes": 16501,
+      "sha256": "b02e221054179ea5f726d6c7ad12952b1c3182f5f5eb15813a88504f29dd045c"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

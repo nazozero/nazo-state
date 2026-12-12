@@ -16,6 +16,33 @@ import run_gate as gate
 
 
 class GateControls(unittest.TestCase):
+    def test_outer_stdout_requires_every_selected_name_and_one_summary(self):
+        names = ["replication::first", "replication::second"]
+        text = ("running 2 tests\ntest replication::first ... ok\n"
+                "test replication::second ... emitted metric\nok\n"
+                "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s\n")
+        self.assertEqual(gate.passing_outer_stdout(text, names, 5)["tests"], names)
+        for changed in (text.replace("second", "first"), text.replace("second", "unexpected"),
+                        text.replace("emitted metric\nok", "FAILED"), text + text.splitlines()[-1] + "\n",
+                        text.replace("running 2", "running 1"), text.replace("3 filtered", "4 filtered")):
+            with self.subTest(changed=changed), self.assertRaises(gate.GateError):
+                gate.passing_outer_stdout(changed, names, 5)
+
+    def test_nested_stderr_must_be_a_successful_selected_bounded_child(self):
+        name = "replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history"
+        text = ("FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0\n"
+                f"running 1 test\ntest {name} ... "
+                "FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=false\n"
+                "FAILOVER_LOCK_ORACLE completed exec=false\nok\n"
+                "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.01s\n")
+        self.assertEqual(gate.nested_stderr_receipts(text, [name], 5)[0]["name"], name)
+        for changed in (text.replace("child_timed_out=false", "child_timed_out=true"),
+                        text.replace("status: 0", "status: 1"), text.replace("completed exec=false", "omitted"),
+                        text.replace(name, "replication::unexpected"), text + text,
+                        text.split("\n", 1)[1]):
+            with self.subTest(changed=changed), self.assertRaises(gate.GateError):
+                gate.nested_stderr_receipts(changed, [name], 5)
+
     def plan(self):
         return {"parent": "a" * 40, "candidate": "b" * 40,
                 "oracle_files": ["crates/example/oracle.rs"], "production_delta": ["crates/example/runtime.rs"],

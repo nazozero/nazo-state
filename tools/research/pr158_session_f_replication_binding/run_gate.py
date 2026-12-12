@@ -452,6 +452,58 @@ def summaries(text):
                     (match[1], *(int(match[i]) for i in range(2, 7)))))
 
 
+def passing_outer_stdout(text, selected, total_tests):
+    """Validate one outer libtest stream, including every selected test name."""
+    summary = summaries(text)
+    require(summary["status"] == "ok" and summary["failed"] == summary["ignored"] == summary["measured"] == 0,
+            "outer libtest failed or skipped tests")
+    require(selected and summary["passed"] == len(selected)
+            and summary["filtered_out"] == total_tests - len(selected), "outer libtest counts differ from its actual test list")
+    running = re.findall(r"^running ([0-9]+) tests?$", text, re.MULTILINE)
+    require(running == [str(len(selected))], "outer libtest running count differs")
+    starts = list(re.finditer(r"^test ([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+) \.\.\. ", text, re.MULTILINE))
+    names = [match[1] for match in starts]
+    require(len(names) == len(set(names)) and sorted(names) == sorted(selected),
+            "outer libtest names are missing, duplicated or unexpected")
+    summary_start = next(SUMMARY.finditer(text)).start()
+    for index, match in enumerate(starts):
+        end = starts[index + 1].start() if index + 1 < len(starts) else summary_start
+        require(match.start() < end <= summary_start, "outer test appears after the summary")
+        body = text[match.end():end].strip().splitlines()
+        require(body and body[-1] == "ok", "outer test did not finish with ok: " + match[1])
+    return {"summary": summary, "tests": names, "summary_stream": "stdout"}
+
+
+def nested_stderr_receipts(text, selected, total_tests):
+    """Keep the existing bounded failover child reports separate from the outer process."""
+    markers = list(re.finditer(r"^FAILOVER_LOCK_ORACLE child_timed_out=.*$", text, re.MULTILINE))
+    nested = list(SUMMARY.finditer(text))
+    require(len(markers) == len(nested), "stderr has an unrecognized or incomplete nested libtest report")
+    known = {
+        "replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history": "false",
+        "replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history": "true",
+    }
+    receipts = []
+    for index, marker in enumerate(markers):
+        require(marker[0] == "FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0",
+                "nested failover child failed, timed out or did not reach its schedule")
+        end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
+        block = text[marker.end():end]
+        names = re.findall(r"^test (\S+) \.\.\. ", block, re.MULTILINE)
+        require(len(names) == 1 and names[0] in known and names[0] in selected,
+                "stderr nested child is not a selected bounded failover test")
+        parsed = passing_outer_stdout(block, names, total_tests)
+        execution = known[names[0]]
+        require("FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=" + execution in block
+                and "FAILOVER_LOCK_ORACLE completed exec=" + execution in block,
+                "nested child omitted the real lock schedule/completion observations")
+        receipts.append({"source_stream": "stderr", "wrapper": "replication/failover/lock_tests.rs::bounded",
+                         "marker_line": text.count("\n", 0, marker.start()) + 1,
+                         "name": names[0], "summary": parsed["summary"]})
+    require(len({row["name"] for row in receipts}) == len(receipts), "duplicate bounded child reports")
+    return receipts
+
+
 def list_tests(executable, source, directory, env):
     receipt = run([str(executable), "--list", "--color=never"], cwd=source,
                   directory=directory, timeout=60, env=env)
@@ -589,8 +641,13 @@ def regression(args, executable, source, env, names, prefix, minimum, directory)
               "filter": prefix, "minimum_passed": minimum}
     try:
         successful(receipt, "candidate " + prefix + " regression")
-        text = (directory / "stdout.log").read_text(errors="replace") + "\n" + (directory / "stderr.log").read_text(errors="replace")
-        summary = summaries(text)
+        stdout = (directory / "stdout.log").read_text(errors="replace")
+        stderr = (directory / "stderr.log").read_text(errors="replace")
+        parsed = passing_outer_stdout(stdout, selected, len(names))
+        summary = parsed["summary"]
+        result["observed_tests"] = parsed["tests"]
+        result["summary_stream"] = parsed["summary_stream"]
+        result["nested_stderr_reports"] = nested_stderr_receipts(stderr, selected, len(names))
         result["summary"] = summary
         require(summary["status"] == "ok" and summary["failed"] == summary["ignored"] == summary["measured"] == 0,
                 prefix + " regression failed or skipped tests")

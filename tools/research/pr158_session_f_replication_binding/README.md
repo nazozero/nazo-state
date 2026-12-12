@@ -114,3 +114,64 @@ only repository-relative destinations.
 ## Independently reviewed execution authorization
 
 2026-12-11T17:19:49.053927+00:00 — Session F verified registration ec8b6621d0534e596444a6db5f060dc0810b92c3 / tree e4becf9d362e4ce218081583fcea6684a1a64aec by native Git. The unchanged plan compares 9ce9715c08311171f75e078337aa11da04f208b6 and fb9277d0300a060c3fd534ba13a69d37984d43c9 with all ten common oracles, the three declared configurations, exact source/build/ELF proofs and the frozen measured-resource policy. This authorizes the first real execution; no product correctness, allocation or layout result is claimed before observations.
+
+## Local continuation (2026-12-12)
+
+The original six build arms stopped before any test because the common snapshot
+oracle compared `Option<Vec<u8>>` with `Option<Cow<[u8]>>`. The old run and its
+failure receipts remain at run 48835058102 / evidence commit aecec671. The new
+common parent `a3a4030c4e9d520e42107cfdc7b59432741e3c10` compares borrowed byte
+slices; candidate `8749d9d1a95a1588827ef893b97bf93b8d6a674f` carries the unchanged
+production leaf. Only the two source references in `plan.json` changed. No test,
+resource policy, build profile or threshold was removed or weakened.
+
+`run_local.py` reuses the unchanged gate's Cargo JSON/compiler validation, exact
+case list, libtest counts, candidate replication/cluster regressions and complete
+resource receipt comparison. It identifies itself as `local-linux` and refuses a
+GitHub Actions identity. The old CI-only `execute` function is not modified or
+called. The shared lock must already exist with inode 265119; the tool takes an
+exclusive nonblocking lease and pins all build/test descendants to CPUs 6–8 with
+at most two Cargo jobs. Every configuration uses fresh independent targets.
+
+Point it at the already materialized immutable common/product worktrees, a
+Rust 1.100.0 `bin` directory and a new results directory outside both worktrees:
+
+```sh
+python3 -B tools/research/pr158_session_f_replication_binding/run_local.py \
+  --parent-source /absolute/path/nazo-state-f-binding-common \
+  --candidate-source /absolute/path/nazo-state-f-binding-product \
+  --toolchain-bin /absolute/path/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin \
+  --features all --profile debug --output /absolute/path/results/all-debug
+```
+
+The remaining frozen configurations are `all/optimized` and
+`replication/optimized`, each with a separate new output directory. Source
+receipts verify all 601 materialized build-input files against each immutable
+manifest and verify the full Git pair has only the declared production leaf and
+manifest delta. Historical evidence blobs are excluded explicitly; this is not
+an assertion that the old all-files CI manifest procedure ran locally. ELFs stay
+in their original targets, command logs stay in the result directory, and no
+copy/archive/upload or remote mutation is performed. The single-line fix and
+local runner preparation alone do not establish product acceptance.
+
+### Outer/child stream correction after the first local O0 run
+
+The actual all/debug regression exited 0 with 34 named outer tests passing.
+Its existing bounded failover tests copied two successful 1-test child reports
+to stderr. Concatenating stdout and stderr wrongly counted three summaries.
+The reader now checks the unique outer stdout summary plus every selected name
+and its final `ok`. It separately requires each stderr libtest report to belong
+to a selected, successful bounded failover child with real schedule/completion
+markers. Unknown, missing, failed, duplicated or timed-out child reports remain
+errors; child test counts are never added to the outer total.
+
+`audit_local.py RESULT_ROOT` applies that reader to existing command/log files
+without building or executing product code. It preserves original results,
+binds the child wrapper to the compiled-source receipt, rechecks all exact
+names and resource JSON, and writes only `corrected-audit.json`. The first
+all/debug audit proved 20 exact passes plus candidate replication 34/34 and
+cluster 82/82, but the unchanged resource policy still failed: both cold scopes
+ended with four live allocations / 280 requested-layout bytes rather than zero.
+The observed initialize 2→0 allocations and Follower 184→176 bytes do not make
+the full resource gate pass, identify those retained allocations, or prove RSS,
+throughput, CPU or P99 gains. No original product run was repeated.

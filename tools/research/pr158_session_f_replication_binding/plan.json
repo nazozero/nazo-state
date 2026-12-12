@@ -1,5 +1,5 @@
 {
-  "candidate": "fb9277d0300a060c3fd534ba13a69d37984d43c9",
+  "candidate": "89d475f5fd22fb0b4e6111f8de79199f0c3e9668",
   "cases": [
     {
       "name": "replication::follower::tests::binding::duplicate_initialization_preserves_original_backend_and_port"
@@ -44,7 +44,7 @@
     "crates/nazo-state-server/src/replication/follower_binding_tests.rs",
     "crates/nazo-state-server/src/replication/follower_binding_alloc.rs"
   ],
-  "parent": "9ce9715c08311171f75e078337aa11da04f208b6",
+  "parent": "d6e4b28af9b36d8576ea9b018c0b5840d79f1f0e",
   "production_delta": [
     "crates/nazo-state-server/src/replication/follower.rs"
   ],
