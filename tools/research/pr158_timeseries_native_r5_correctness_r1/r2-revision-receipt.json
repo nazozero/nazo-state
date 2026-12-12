@@ -1,0 +1,60 @@
+{
+  "actual_feature_closure": [
+    "cluster",
+    "replication",
+    "timeseries"
+  ],
+  "actual_patch_check_exit": 0,
+  "actual_published_files_verified": 14,
+  "changed_files": [
+    "helper-pins.json",
+    "plan.json",
+    "run.py"
+  ],
+  "cluster_cli": [
+    "--no-default-features",
+    "--features",
+    "timeseries,cluster"
+  ],
+  "cluster_selected_assertions": 9,
+  "common": {
+    "commit": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+    "tree": "b026b898a9700db7d98581e16accf351604a2741"
+  },
+  "existing_ref_mutation": false,
+  "expected_counts": {
+    "expected_negative": 3,
+    "positive": 57,
+    "real_peer_checks": 204
+  },
+  "helper_parent": "4891ec15b0912036db966701c8e30d95a89a784d",
+  "helper_parent_tree": "eb42fd22c5d6f622d00af242d10ae4bb0b1c8066",
+  "patch": {
+    "bytes": 2644,
+    "git_blob": "1f9603e1e5799188b7eb8f9afa7cb35ae0d65408",
+    "sha256": "f633c1dab51522b9931d19b70200fd968ea4ebc2f0b0cbdcf79eebc11143cd4b"
+  },
+  "preserved_oracles_and_owned_harness": true,
+  "preserved_workflow_and_cli": true,
+  "product_or_compiler_execution": false,
+  "product_source_ids": {
+    "commit": "9c1e50f2120936f48e332957222ed827c9daa4a6",
+    "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+    "tree": "f5cecd37d457a888b1d302a7f04124f5e0aab5bd"
+  },
+  "shallow_object_check": {
+    "actual_commit_parents": [
+      "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+    ],
+    "new_check_passed": true,
+    "old_check_passed": false,
+    "traversal": [
+      "9c1e50f2120936f48e332957222ed827c9daa4a6"
+    ]
+  },
+  "source_index": {
+    "bytes": 6063,
+    "git_blob": "9dd2d120885c67b45919682d1ff08f9a8e586fb1",
+    "sha256": "8b4d1aac9b06c85f88a41c5cf7e53b0290b2b447d4de507e110e833f620398b6"
+  }
+}

@@ -10911,7 +10911,7 @@
     },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/helper-pins.json": {
       "bytes": 2495,
-      "sha256": "b9979c998a0646d60a051b1b50ff9ee49274a8ef3234ad45dbaf1e4e4bef9385"
+      "sha256": "f2034d7f579dd8bb6876d6fd6759674a891493f413a6a11e69bdb60dfa3c3bee"
     },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/historical/GATES.md": {
       "bytes": 4087,
@@ -10938,8 +10938,8 @@
       "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
     },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/plan.json": {
-      "bytes": 26937,
-      "sha256": "9f0a23cb4b58e62ba98fa62a4f143fe8e80b860f173b379227d8987a33377143"
+      "bytes": 26960,
+      "sha256": "59b72233adf651d415c5497f4dad34c58715cdf307ab73ed23ecc9a2438a6e49"
     },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/pr158-timeseries-native-r5-correctness-r1.yml": {
       "bytes": 2850,
@@ -10949,13 +10949,21 @@
       "bytes": 19401,
       "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
     },
+    "tools/research/pr158_timeseries_native_r5_correctness_r1/r2-revision-receipt.json": {
+      "bytes": 1722,
+      "sha256": "a47e9ee5e4c281074c25ac0d023d5da4d9ca3baec56f24566df018aacd9c953f"
+    },
+    "tools/research/pr158_timeseries_native_r5_correctness_r1/r2-root-review.json": {
+      "bytes": 677,
+      "sha256": "8f555308a9d2cd4774d6ab080cb4e5cd0da3e6aa9a4089f47e43b0feb6bf6959"
+    },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/run.py": {
-      "bytes": 20547,
-      "sha256": "46c222573a2c4e7bb79383d10cba7d4bfd0877d8dc98d2a70a49da4a13c33a05"
+      "bytes": 20715,
+      "sha256": "2713449884f2965663106371fcc58a31465413e6ef4b4ea7f3f3cab476a69a5a"
     },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/source-receipt.json": {
-      "bytes": 5867,
-      "sha256": "81a4665c90704522d0bac27a8bf9a895f9a67d77c3f5f27b8921d5acce7a9bb6"
+      "bytes": 6063,
+      "sha256": "8b4d1aac9b06c85f88a41c5cf7e53b0290b2b447d4de507e110e833f620398b6"
     },
     "tools/research/pr158_timeseries_native_r5_correctness_r1/wire.py": {
       "bytes": 4088,

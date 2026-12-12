@@ -1,0 +1,18 @@
+{
+  "complete": true,
+  "source_only": true,
+  "changed_executable_logic": "Read immutable commit parent header instead of shallow traversal.",
+  "changed_plan_expectation": "Cluster includes its declared Replication feature dependency.",
+  "body_files_checked": 14,
+  "unchanged_oracles_and_workflow": true,
+  "actual_parent_header": [
+    "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+  ],
+  "expected_counts": {
+    "expected_negative": 3,
+    "positive": 57,
+    "real_peer_checks": 204
+  },
+  "failed_run_preserved": 48939476164,
+  "failed_scope": "All five semantic runner source guards stopped before compile/test/peer stages; workflow dependency fetch had already run."
+}

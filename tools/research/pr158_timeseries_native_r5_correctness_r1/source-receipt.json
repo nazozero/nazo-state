@@ -23,9 +23,9 @@
     {
       "bytes": 2495,
       "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/helper-pins.json",
-      "git_blob": "15d312ef4616aca2ce6ff679c99c1d874a031c81",
+      "git_blob": "9c5dc207058b854bc193035a5173dfd99dc8a85c",
       "path": "helper-pins.json",
-      "sha256": "b9979c998a0646d60a051b1b50ff9ee49274a8ef3234ad45dbaf1e4e4bef9385"
+      "sha256": "f2034d7f579dd8bb6876d6fd6759674a891493f413a6a11e69bdb60dfa3c3bee"
     },
     {
       "bytes": 4087,
@@ -70,11 +70,11 @@
       "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
     },
     {
-      "bytes": 26937,
+      "bytes": 26960,
       "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/plan.json",
-      "git_blob": "57c134032fe1e9c0558d4227495e2ecaafb86f6b",
+      "git_blob": "ff1c2070145d91f3e3d100d4ce6d0f0c56ff16a8",
       "path": "plan.json",
-      "sha256": "9f0a23cb4b58e62ba98fa62a4f143fe8e80b860f173b379227d8987a33377143"
+      "sha256": "59b72233adf651d415c5497f4dad34c58715cdf307ab73ed23ecc9a2438a6e49"
     },
     {
       "bytes": 2850,
@@ -91,11 +91,11 @@
       "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
     },
     {
-      "bytes": 20547,
+      "bytes": 20715,
       "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/run.py",
-      "git_blob": "b3d8b5561852f8a7990b107ec207354619613d08",
+      "git_blob": "baba7c83f39fdf90b358811e34eebaf91fb22a11",
       "path": "run.py",
-      "sha256": "46c222573a2c4e7bb79383d10cba7d4bfd0877d8dc98d2a70a49da4a13c33a05"
+      "sha256": "2713449884f2965663106371fcc58a31465413e6ef4b4ea7f3f3cab476a69a5a"
     },
     {
       "bytes": 4088,
@@ -106,7 +106,10 @@
     }
   ],
   "git_ref_or_ci_mutation": false,
+  "helper_parent": "4891ec15b0912036db966701c8e30d95a89a784d",
+  "helper_parent_tree": "eb42fd22c5d6f622d00af242d10ae4bb0b1c8066",
   "helper_prefix": "tools/research/pr158_timeseries_native_r5_correctness_r1",
+  "original_failed_run": 48939476164,
   "product_commit": "9c1e50f2120936f48e332957222ed827c9daa4a6",
   "product_or_compiler_execution": false,
   "product_parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
@@ -127,7 +130,8 @@
       "sha256": "454961bc811efbf248b0176ae988ea7f493139c7d3910148df013b2f6d5989ba"
     }
   ],
+  "revision": "r2-parent-header-and-feature-closure",
   "schema": "pr158-timeseries-native-r5-correctness-source-v1",
   "source_receipt_deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/source-receipt.json",
-  "status": "Source-only, unexecuted; original 48+3+204 retained plus nine new dependency-combination selections."
+  "status": "Source-only helper correction; no new product compilation or gate result."
 }

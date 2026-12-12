@@ -40,8 +40,10 @@ def source_state(repo, plan, red=False):
     candidate = plan['candidate']
     require(git(repo, 'rev-parse', 'HEAD').strip() == candidate['commit'], 'wrong product HEAD')
     require(git(repo, 'rev-parse', 'HEAD^{tree}').strip() == candidate['tree'], 'wrong product tree')
-    require(git(repo, 'rev-list', '--parents', '-n', '1', 'HEAD').split() ==
-            [candidate['commit'], candidate['parent']], 'wrong composition parent')
+    # A depth-one checkout hides ancestry from rev-list, not the commit header.
+    headers = git(repo, 'cat-file', 'commit', 'HEAD').split('\n\n', 1)[0].splitlines()
+    parents = [line[len('parent '):] for line in headers if line.startswith('parent ')]
+    require(parents == [candidate['parent']], 'wrong composition parent')
     require(not git(repo, 'diff', '--cached', '--name-only').strip(), 'unexpected index mutation')
     require(not git(repo, 'ls-files', '--others', '--exclude-standard').strip(), 'untracked product source')
     changed = git(repo, 'diff', '--name-only', 'HEAD').splitlines()

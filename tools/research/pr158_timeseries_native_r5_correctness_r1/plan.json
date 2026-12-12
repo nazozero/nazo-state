@@ -434,6 +434,7 @@
       ],
       "features": [
         "cluster",
+        "replication",
         "timeseries"
       ],
       "gates": [
