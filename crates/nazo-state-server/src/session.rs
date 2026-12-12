@@ -2,6 +2,9 @@ pub(crate) mod controls;
 pub(crate) mod info;
 pub(crate) mod pubsub;
 mod route;
+#[cfg(all(test, feature = "replication"))]
+#[path = "session_terminal_wake_tests.rs"]
+mod terminal_wake_tests;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -24,6 +27,23 @@ pub(super) struct Wake {
 }
 
 impl Wake {
+    #[cfg(all(test, feature = "replication"))]
+    pub(crate) fn pair_for_test() -> io::Result<(Arc<Self>, WakeStream)> {
+        let (writer, reader) = wake_pair()?;
+        writer.set_nonblocking(true)?;
+        reader.set_nonblocking(true)?;
+        Ok((
+            Arc::new(Self {
+                writer,
+                slots: Mutex::default(),
+            }),
+            reader,
+        ))
+    }
+    #[cfg(all(test, feature = "replication"))]
+    pub(crate) fn slots_lock_for_test(&self) -> &Mutex<HashSet<usize>> {
+        &self.slots
+    }
     pub(super) fn ready(&self, slot: usize) {
         let mut slots = self.slots.lock().unwrap();
         let empty = slots.is_empty();
@@ -37,6 +57,26 @@ impl Wake {
             }
         }
     }
+    /// Complete a terminal wake without allowing poisoned bookkeeping to skip
+    /// notification. An earlier unwind can leave a slot without its wake byte.
+    pub(super) fn ready_terminal(&self, slot: usize) {
+        {
+            let mut slots = self
+                .slots
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            slots.insert(slot);
+        }
+        // The writer is nonblocking. Always attempt this byte, even for an
+        // existing slot: WouldBlock coalesces an existing notification, while
+        // a closed reader needs no further wake. Preserve the normal EINTR retry.
+        loop {
+            match (&self.writer).write(&[1]) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                _ => break,
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -46,6 +86,8 @@ pub(super) struct Waiters {
     pub(super) memory: crate::memory_controls::Manager,
     pub(super) migrations: crate::commands::migrate::Cache,
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
+    #[cfg(any(feature = "replication", feature = "cluster"))]
+    pub(super) reaper: crate::reaper::Reaper,
     #[cfg(feature = "replication")]
     pub(super) failover: Arc<crate::replication::failover::Failover>,
     #[cfg(feature = "timeseries")]

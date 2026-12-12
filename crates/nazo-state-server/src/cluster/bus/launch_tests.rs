@@ -1,5 +1,22 @@
 //! Exercise the launchers used by the real bus, not a reservation's Drop in isolation.
-use super::{spawn_incoming, spawn_outgoing};
+use super::lifecycle::Launcher;
+
+// Preserve the original capacity/retry controls with real native handles.
+// These fixture launchers do not claim cold-reaper or capture acceptance.
+fn spawn_incoming(
+    active: &std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    work: impl FnOnce() + Send + 'static,
+) -> std::io::Result<Option<std::thread::JoinHandle<()>>> {
+    super::spawn_incoming(Launcher::untracked(), active, work)
+}
+
+fn spawn_outgoing<F: FnOnce() + Send + 'static>(
+    running: &std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<std::net::SocketAddr>>>,
+    target: std::net::SocketAddr,
+    work: impl FnOnce() -> F,
+) -> std::io::Result<Option<std::thread::JoinHandle<()>>> {
+    super::spawn_outgoing(Launcher::untracked(), running, target, work)
+}
 use std::{
     cell::Cell,
     collections::BTreeSet,
@@ -26,7 +43,7 @@ pub(super) fn reject_if_armed(name: &'static str) -> io::Result<()> {
     }
 }
 
-fn reject_next<R>(name: &'static str, run: impl FnOnce() -> R) -> R {
+pub(super) fn reject_next<R>(name: &'static str, run: impl FnOnce() -> R) -> R {
     struct Reset;
     impl Drop for Reset {
         fn drop(&mut self) {

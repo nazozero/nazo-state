@@ -6,7 +6,7 @@ use crate::{
     engine::Engine,
     resp::{self, Args},
 };
-#[cfg(feature = "replication")]
+#[cfg(any(feature = "cluster", feature = "replication"))]
 use std::io;
 use std::{
     sync::{
@@ -77,7 +77,9 @@ pub(crate) struct Pause {
     shutdown: AtomicU64,
     #[cfg(feature = "replication")]
     failover: AtomicU64,
-    control: Mutex<()>,
+    // True permanently closes this owner. The latch reuses the cold lock's
+    // payload; ordinary admission still reads the existing transition atomic.
+    control: Mutex<bool>,
     controller: Mutex<Option<std::thread::Thread>>,
     #[cfg(feature = "lua")]
     script: AtomicU8,
@@ -142,7 +144,7 @@ pub(crate) struct Activity<'a> {
 }
 pub(crate) struct Exclusive<'a> {
     registry: &'a Registry,
-    control: Option<MutexGuard<'a, ()>>,
+    control: Option<MutexGuard<'a, bool>>,
 }
 pub(crate) struct Wait {
     pause: Arc<Pause>,
@@ -395,6 +397,10 @@ impl Wait {
         };
         if !ready {
             self.refresh_deadline();
+            #[cfg(all(test, feature = "lua"))]
+            if matches!(self.kind, WaitKind::Worker) {
+                crate::script::work::ownership_tests::current_join_worker_wait_pending();
+            }
         }
         ready
     }
@@ -439,10 +445,12 @@ impl Drop for Exclusive<'_> {
         {
             *self.registry.pause.script_deadline.lock().unwrap() = None;
         }
-        self.registry
-            .pause
-            .transition
-            .store(false, Ordering::SeqCst);
+        if !self.control.as_deref().copied().unwrap_or(true) {
+            self.registry
+                .pause
+                .transition
+                .store(false, Ordering::SeqCst);
+        }
         *self.registry.pause.controller.lock().unwrap() = None;
         drop(self.control.take());
         for client in self.registry.live() {
@@ -457,12 +465,12 @@ impl Registry {
     /// Cold entry for a background owner that has no client activity and holds
     /// no history, cluster, apply or storage guard. Command owners must keep
     /// their existing Exclusive instead of entering this boundary again.
-    #[cfg(feature = "replication")]
+    #[cfg(any(feature = "cluster", feature = "replication"))]
     pub(crate) fn background_transition(&self) -> io::Result<Exclusive<'_>> {
         let control = self.pause.control.lock().unwrap();
         // A finishing shutdown can leave admission closed after releasing
         // control. Do not take over that owner's transition or reopen it.
-        if self.pause.transition.load(Ordering::SeqCst) {
+        if *control || self.pause.transition.load(Ordering::SeqCst) {
             return Err(io::Error::other("service admission is already closing"));
         }
         let exclusive = Exclusive {
@@ -491,8 +499,9 @@ impl Registry {
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_quiesce(&self, db: &impl Engine, generation: u64) {
-        let _control = self.pause.control.lock().unwrap();
-        if self.pause.failover.load(Ordering::SeqCst) != generation
+        let control = self.pause.control.lock().unwrap();
+        if *control
+            || self.pause.failover.load(Ordering::SeqCst) != generation
             || self.pause.shutdown.load(Ordering::Acquire) != 0
         {
             return;
@@ -507,12 +516,13 @@ impl Registry {
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_resume(&self, db: &impl Engine, generation: u64) {
-        let _control = self.pause.control.lock().unwrap();
-        if self
-            .pause
-            .failover
-            .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
-            .is_ok()
+        let control = self.pause.control.lock().unwrap();
+        if !*control
+            && self
+                .pause
+                .failover
+                .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
         {
             db.set_expiry_pause(if self.pause.lifecycle_pending() {
                 DEADLINE
@@ -533,8 +543,8 @@ impl Registry {
         self.pause.shutdown.store(generation, Ordering::SeqCst);
     }
     pub(crate) fn shutdown_quiesce(&self, db: &impl Engine, generation: u64, finishing: bool) {
-        let _control = self.pause.control.lock().unwrap();
-        if self.pause.shutdown.load(Ordering::SeqCst) != generation {
+        let control = self.pause.control.lock().unwrap();
+        if *control || self.pause.shutdown.load(Ordering::SeqCst) != generation {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
@@ -550,7 +560,10 @@ impl Registry {
     pub(crate) fn shutdown_resume(&self, db: &impl Engine, generation: u64, quiesced: bool) {
         // An aborted grace period must leave a busy Lua loop running. That
         // loop owns control and no expiry deadline was changed on this path.
-        let _control = quiesced.then(|| self.pause.control.lock().unwrap());
+        let control = quiesced.then(|| self.pause.control.lock().unwrap());
+        if control.as_deref().is_some_and(|terminal| *terminal) {
+            return;
+        }
         if self
             .pause
             .shutdown
@@ -569,6 +582,74 @@ impl Registry {
                 *self.pause.controller.lock().unwrap() = None;
             }
             self.wake_waiting();
+        }
+    }
+    /// Permanently close normal command and background transition admission.
+    /// Call only after shutdown has succeeded, or once the service owner has
+    /// committed to returning without resuming this instance. A failed SAVE
+    /// must use shutdown_resume instead and must never reach this boundary.
+    ///
+    /// The caller owns no activity/Exclusive, shutdown-active, history, apply
+    /// or storage guard. Stop a busy Lua owner before waiting for control.
+    /// This drains admitted activities; transport cancellation and worker
+    /// joins remain the service owner's responsibility after this call returns.
+    pub(crate) fn shutdown_terminal(&self, db: &impl Engine) {
+        self.shutdown_terminal_admission();
+        db.set_expiry_pause(DEADLINE);
+    }
+    /// Close admission without acquiring a second EngineSource view. The
+    /// outer service owner uses this before scoped I/O threads have returned;
+    /// their existing views may hold a caller-provided source lock.
+    /// Lua's permanent registration fence must already be closed.
+    pub(crate) fn shutdown_terminal_admission(&self) {
+        // An Exclusive may have unwound. Only this irreversible cleanup may
+        // recover the guard; ordinary users still observe the poison. Repeat
+        // the drain/expiry steps if an earlier terminal cleanup unwound too.
+        let mut control = self
+            .pause
+            .control
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *control = true;
+        self.pause.transition.store(true, Ordering::SeqCst);
+        *self
+            .pause
+            .controller
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner()) = Some(std::thread::current());
+        let clients = self.terminal_records();
+        while clients
+            .iter()
+            .any(|client| client.executing.load(Ordering::SeqCst))
+        {
+            // An activity can have unwound while notifying a poisoned
+            // controller. Only terminal cleanup needs this fallback; command
+            // barriers retain their existing notification protocol.
+            std::thread::park_timeout(std::time::Duration::from_millis(1));
+        }
+        *self
+            .pause
+            .controller
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner()) = None;
+        drop(control);
+        for client in clients {
+            client.wake_terminal();
+        }
+    }
+    fn terminal_records(&self) -> Vec<Arc<Record>> {
+        self.clients
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .values()
+            .filter_map(std::sync::Weak::upgrade)
+            .collect()
+    }
+    pub(crate) fn shutdown_close_terminal(&self) {
+        // Unlike live(), terminal traversal must also cover already-closed
+        // upstream records whose Delivery notification still needs a wake.
+        for client in self.terminal_records() {
+            client.close_terminal();
         }
     }
     pub(crate) fn shutdown_close(&self) {
@@ -740,8 +821,8 @@ impl Registry {
     pub(crate) fn with_replication_active<T>(&self, run: impl FnOnce() -> T) -> Option<T> {
         // A cold control lock orders this background action with PAUSE/BUSY.
         // try_lock prevents a reactor from blocking on a transition it serves.
-        let _control = self.pause.control.try_lock().ok()?;
-        if self.replication_paused() {
+        let control = self.pause.control.try_lock().ok()?;
+        if *control || self.replication_paused() {
             return None;
         }
         Some(run())
@@ -750,8 +831,9 @@ impl Registry {
         // IDMP cleanup continues during CLIENT PAUSE; the storage scheduler
         // independently suspends ordinary key/field expiry. Still order the
         // whole cycle with pause publication and every phase of a Lua scope.
-        let _control = self.pause.control.try_lock().ok()?;
-        if self.pause.transition.load(Ordering::Acquire)
+        let control = self.pause.control.try_lock().ok()?;
+        if *control
+            || self.pause.transition.load(Ordering::Acquire)
             || self.script_active()
             || self.pause.lifecycle_pending()
         {
@@ -907,6 +989,17 @@ impl Registry {
                 panic!("client admission control poisoned: {error}")
             }
         };
+        if *control {
+            return Admission::Blocked(Wait::new(
+                self.pause.clone(),
+                classify().is_some_and(|class| class.writes),
+                if command {
+                    WaitKind::Command
+                } else {
+                    WaitKind::Work
+                },
+            ));
+        }
         if let Some(class) = classify()
             && barrier.blocked(&self.pause, class.writes, interrupt)
         {
@@ -972,6 +1065,10 @@ impl Registry {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "pause/terminal_tests.rs"]
+mod terminal_tests;
 
 #[inline]
 pub(crate) fn changes_replication_role(word: &[u8]) -> bool {

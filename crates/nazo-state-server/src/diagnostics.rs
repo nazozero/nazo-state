@@ -134,11 +134,30 @@ impl Probe {
     #[inline]
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
         if let Some(start) = self.start.take() {
-            self.report(args, reply, extra_bytes, start.elapsed());
+            self.report(args, reply, extra_bytes, start.elapsed(), None);
         }
     }
 
-    fn report(&self, args: Args<'_>, reply: &[u8], extra_bytes: usize, duration: Duration) {
+    #[inline]
+    pub(crate) fn finish_call(
+        mut self,
+        call: &crate::commands::metadata::NativeCall<'_>,
+        reply: &[u8],
+        extra_bytes: usize,
+    ) {
+        if let Some(start) = self.start.take() {
+            self.report(call.args(), reply, extra_bytes, start.elapsed(), Some(call));
+        }
+    }
+
+    fn report(
+        &self,
+        args: Args<'_>,
+        reply: &[u8],
+        extra_bytes: usize,
+        duration: Duration,
+        call: Option<&crate::commands::metadata::NativeCall<'_>>,
+    ) {
         let active = ACTIVE.get();
         let rejected = active.is_some_and(|active| {
             active.rejected && active.key == (args.at(0).as_ptr() as usize, args.len())
@@ -173,6 +192,7 @@ impl Probe {
                                 0
                             }
                         },
+                        call,
                     );
                 }
             });
@@ -309,7 +329,17 @@ pub(crate) fn redacted(args: Args<'_>, i: usize) -> bool {
 use crate::commands::metadata::names;
 
 fn command_index(args: Args<'_>) -> Option<usize> {
-    let (index, metadata) = crate::commands::metadata::resolve(args)?;
+    command_index_with_call(args, None)
+}
+
+fn command_index_with_call(
+    args: Args<'_>,
+    call: Option<&crate::commands::metadata::NativeCall<'_>>,
+) -> Option<usize> {
+    let (index, metadata) = call.map_or_else(
+        || crate::commands::metadata::resolve(args),
+        crate::commands::metadata::NativeCall::resolve,
+    )?;
     // A bare parent is observable, including its arity rejection. An unknown
     // subcommand is not a separately registered command identity.
     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
@@ -543,13 +573,19 @@ impl Stats {
         hot: bool,
         cpu_start: Option<cpu::Sample>,
         reply_errors: u64,
+        call: Option<&crate::commands::metadata::NativeCall<'_>>,
     ) {
         if reply.first() == Some(&b'-')
-            && crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
-                let arity = metadata.arity;
-                arity > 0 && args.len() != arity as usize
-                    || arity < 0 && args.len() < arity.unsigned_abs() as usize
-            })
+            && call
+                .map_or_else(
+                    || crate::commands::metadata::resolve(args),
+                    crate::commands::metadata::NativeCall::resolve,
+                )
+                .is_some_and(|(_, metadata)| {
+                    let arity = metadata.arity;
+                    arity > 0 && args.len() != arity as usize
+                        || arity < 0 && args.len() < arity.unsigned_abs() as usize
+                })
         {
             self.reject(args, reply);
             return;
@@ -557,7 +593,7 @@ impl Stats {
         if reply_errors == 0 && reply.first() == Some(&b'-') {
             self.error(reply);
         }
-        let Some(index) = command_index(args) else {
+        let Some(index) = command_index_with_call(args, call) else {
             return;
         };
         let counters = self

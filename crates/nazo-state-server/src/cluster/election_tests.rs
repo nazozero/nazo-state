@@ -145,6 +145,7 @@ impl Fixture {
             timeout: Duration::from_secs(3600),
             broker: waiters.channels.clone(),
             shards: waiters.shards.clone(),
+            bus: Default::default(),
             _lock: std::fs::File::create(directory.join("nodes.lock")).unwrap(),
             primary: waiters.primary.clone(),
             follower: waiters.follower.clone(),

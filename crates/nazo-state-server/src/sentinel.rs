@@ -1,6 +1,7 @@
 //! Sentinel wire protocol and durable election state. Monitoring never holds
 //! the command-state lock across network I/O, and a vote is durable before it
 //! is returned to another Sentinel.
+mod lifecycle;
 mod monitor;
 mod scripts;
 mod wire;
@@ -342,8 +343,16 @@ pub(crate) struct Sentinel {
     address: SocketAddr,
     channels: nazo_state::pubsub::PubSub,
     scripts: scripts::Queue,
+    lifecycle: lifecycle::Owner,
     unsynced: AtomicBool,
     _file_lock: File,
+}
+impl Drop for Sentinel {
+    fn drop(&mut self) {
+        // The last Arc can be released by the monitor itself. Explicit outer
+        // owner join is separate; Drop only wakes it and Queue reaps children.
+        self.lifecycle.request_stop();
+    }
 }
 fn elapsed(at: Instant) -> u64 {
     at.elapsed().as_millis().min(u128::from(u64::MAX)) as u64
@@ -423,12 +432,29 @@ impl Sentinel {
             address,
             channels,
             scripts: scripts::Queue::default(),
+            lifecycle: lifecycle::Owner::default(),
             unsynced: AtomicBool::new(false),
             _file_lock: file_lock,
         });
         this.save(&this.state.lock().unwrap())?;
-        monitor::start(Arc::downgrade(&this))?;
+        monitor::start(&this)?;
         Ok(Some(this))
+    }
+    /// Permanently stop monitor work and script admission. This does not wait
+    /// for a round already in progress or for a process to exit.
+    pub(crate) fn request_stop(&self) {
+        // Publish monitor cancellation only after script admission is closed.
+        // A round observing cancellation cannot launch a queued child afterward.
+        self.scripts.request_stop();
+        self.lifecycle.request_stop();
+    }
+
+    /// Wait for the actual monitor and all owned script children. Call without
+    /// activity/control/active/history/apply/storage or Sentinel state locks held.
+    #[allow(dead_code, reason = "cold entry point for the outer terminal owner")]
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.request_stop();
+        self.lifecycle.join(&self.scripts)
     }
     fn save(&self, state: &State) -> io::Result<()> {
         let result = self.write_state(state);

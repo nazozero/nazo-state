@@ -114,6 +114,67 @@ fn main() {
         }
         writeln!(generated, "];\n").unwrap();
         assert!(catalog.len() < u16::MAX as usize);
+        if constant == "COMMANDS" {
+            // These native handlers intentionally have no introspection row.
+            // Keep their execution identities distinct from one another and
+            // from both registered commands and the unknown-name sentinel.
+            let execution_only = ["NZSYNC", "NZCHECKPOINT", "BITCONVERT", "BITROAROP"];
+            assert!(catalog.len() + execution_only.len() < u16::MAX as usize);
+            for name in execution_only {
+                assert!(!catalog.contains_key(&name.to_ascii_lowercase()));
+            }
+            writeln!(
+                generated,
+                "const NATIVE_ID_LIMIT: u16 = {};",
+                catalog.len() + execution_only.len()
+            )
+            .unwrap();
+            writeln!(
+                generated,
+                "pub(crate) const fn native_literal(uppercase: &[u8]) -> NativeIndex {{ match uppercase {{"
+            )
+            .unwrap();
+            for (index, name) in catalog.keys().enumerate() {
+                writeln!(
+                    generated,
+                    "b{:?} => NativeIndex({index}),",
+                    name.to_ascii_uppercase()
+                )
+                .unwrap();
+            }
+            for (offset, name) in execution_only.iter().enumerate() {
+                writeln!(
+                    generated,
+                    "b{name:?} => NativeIndex({}),",
+                    catalog.len() + offset
+                )
+                .unwrap();
+            }
+            writeln!(generated, "_ => NativeIndex(u16::MAX), }} }}").unwrap();
+            writeln!(
+                generated,
+                "static NATIVE_EXECUTION_ONLY: &[(&[u8], NativeIndex)] = &["
+            )
+            .unwrap();
+            for name in execution_only {
+                writeln!(generated, "(b{name:?}, native_literal(b{name:?})),").unwrap();
+            }
+            writeln!(generated, "];\n").unwrap();
+            writeln!(
+                generated,
+                "#[cfg(test)] static NATIVE_LITERAL_INDICES: &[NativeIndex] = &["
+            )
+            .unwrap();
+            for name in catalog.keys() {
+                writeln!(
+                    generated,
+                    "native_literal(b{:?}),",
+                    name.to_ascii_uppercase()
+                )
+                .unwrap();
+            }
+            writeln!(generated, "];\n").unwrap();
+        }
         let mut slots = vec![u16::MAX; (catalog.len() * 2).next_power_of_two()];
         for (index, name) in catalog.keys().enumerate() {
             let hash = name.bytes().fold(0xcbf29ce484222325u64, |hash, byte| {

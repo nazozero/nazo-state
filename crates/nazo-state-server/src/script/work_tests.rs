@@ -34,7 +34,7 @@ pub(super) fn take_worker_panic() -> Option<WorkerPanic> {
     PANIC_NEXT_WORKER.with(|hook| hook.borrow_mut().take())
 }
 
-fn connection() -> (Connection, TcpStream) {
+pub(super) fn connection() -> (Connection, TcpStream) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
     reader
@@ -79,13 +79,14 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
             2,
             completed.clone(),
             wake.clone(),
+            &unavailable_start,
         )
         .unwrap();
     ready.recv_timeout(Duration::from_secs(3)).unwrap();
     assert!(!executor.busy.load(Ordering::Acquire));
     let mut finished = completed.take();
     assert_eq!(finished.len(), 1);
-    let failed = finished.pop().unwrap();
+    let failed = finished.pop().unwrap().into_finished();
     assert_eq!(failed.slot, 2);
     assert!(failed.result.is_err());
     assert!(!failed.connection.script_worker);
@@ -105,6 +106,7 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
                 3,
                 completed.clone(),
                 wake,
+                &unavailable_start,
             )
             .is_err()
     );
@@ -120,13 +122,16 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
         Err(mpsc::TryRecvError::Empty)
     ));
 
+    // A disconnected receive loop still needs its actual owner joined. Stop
+    // must not wait for this paused unwind or manufacture a successful join.
+    executor.request_stop().unwrap();
     resume.send(()).unwrap();
     worker_exited.recv_timeout(Duration::from_secs(3)).unwrap();
-    let deadline = std::time::Instant::now() + Duration::from_secs(3);
-    while Arc::strong_count(&db) != 1 || Arc::strong_count(&waiters) != 1 {
-        assert!(std::time::Instant::now() < deadline);
-        std::thread::yield_now();
-    }
+    assert!(executor.join().is_err());
+    executor.request_stop().unwrap();
+    assert!(executor.join().is_err());
+    assert_eq!(Arc::strong_count(&db), 1);
+    assert_eq!(Arc::strong_count(&waiters), 1);
 }
 
 #[test]
@@ -138,6 +143,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
             let (sender, receiver) = mpsc::sync_channel(1);
             drop(receiver);
             assert!(executor.sender.set(sender).is_ok());
+            assert!(executor.configuration.set(None).is_ok());
         }
         let mut delivery = Delivery::new(&waiters.channels, &waiters);
         let wake = delivery.notifier().unwrap();
@@ -159,6 +165,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
                 2,
                 completed.clone(),
                 wake,
+                &unavailable_start,
             )
             .unwrap_err();
         assert_eq!(
@@ -179,7 +186,77 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
     }
 }
 
-fn admit_to_reactor(
+#[test]
+fn old_worker_unwind_does_not_release_a_later_claim() {
+    struct Cleanup<'a> {
+        executor: &'a Executor,
+        resume: Option<mpsc::Sender<()>>,
+    }
+    impl Drop for Cleanup<'_> {
+        fn drop(&mut self) {
+            drop(self.resume.take());
+            let _ = self.executor.request_stop();
+            let _ = self.executor.join();
+        }
+    }
+
+    let db = Arc::new(crate::Memory::default());
+    let waiters = Arc::new(Waiters::default());
+    let executor = &waiters.scripts.executor;
+    let (released, ready) = mpsc::channel();
+    let (resume, resume_worker) = mpsc::channel();
+    let (exited, worker_exited) = mpsc::channel();
+    let mut cleanup = Cleanup {
+        executor,
+        resume: Some(resume),
+    };
+    PANIC_NEXT_WORKER.with(|hook| {
+        assert!(
+            hook.replace(Some(WorkerPanic {
+                released,
+                resume: resume_worker,
+                exited,
+            }))
+            .is_none()
+        );
+    });
+    install(db, &waiters).unwrap();
+    let mut delivery = Delivery::new(&waiters.channels, &waiters);
+    let completed = Arc::<Completions>::default();
+    let (connection, mut peer) = connection();
+    assert!(executor.claim());
+    super::ownership_tests::dispatch_existing(
+        executor,
+        &waiters.clients,
+        connection,
+        Some(Permit::acquire(&waiters).unwrap()),
+        2,
+        completed.clone(),
+        delivery.notifier().unwrap(),
+    )
+    .unwrap();
+    ready.recv_timeout(Duration::from_secs(3)).unwrap();
+    let finished = completed.take();
+    assert_eq!(finished.len(), 1);
+    // The first worker is paused after release but before its Task locals
+    // unwind. A second generation can already own this same busy flag.
+    assert!(executor.claim());
+    cleanup.resume.take().unwrap().send(()).unwrap();
+    worker_exited.recv_timeout(Duration::from_secs(3)).unwrap();
+    executor.request_stop().unwrap();
+    assert!(executor.join().is_err());
+    assert!(
+        executor.busy.load(Ordering::Acquire),
+        "LUA_TASK_OWNER_BAD_GENERATION old-unwind-cleared-new-claim"
+    );
+    executor.release(&waiters.clients);
+    assert!(completed.take().is_empty());
+    drop(finished);
+    assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+}
+
+pub(super) fn admit_to_reactor(
     listener: &TcpListener,
     sender: &mpsc::Sender<(TcpStream, Permit)>,
     wake: &mut crate::admission::WakeStream,
@@ -200,7 +277,7 @@ fn admit_to_reactor(
     reader
 }
 
-fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
+pub(super) fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
     reader.write_all(wire).unwrap();
     let mut reply = vec![0; expected.len()];
     reader.read_exact(&mut reply).unwrap();
@@ -219,6 +296,7 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     let (worker_sender, worker_receiver) = mpsc::sync_channel(1);
     drop(worker_receiver);
     assert!(waiters.scripts.executor.sender.set(worker_sender).is_ok());
+    assert!(waiters.scripts.executor.configuration.set(None).is_ok());
     let (sender, receiver) = mpsc::channel();
     let (mut wake, source) = crate::admission::wake_pair().unwrap();
     source.set_nonblocking(true).unwrap();
@@ -233,6 +311,7 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
             &shared,
             2,
             false,
+            &unavailable_start,
             || initialized.send(()).map_err(io::Error::other),
         )
     });
@@ -322,7 +401,7 @@ impl Drop for ReleaseSourcePrelude {
 }
 
 #[test]
-fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
+fn accepted_task_cancelled_once_when_source_panics_before_entering_its_view() {
     let waiters = Arc::new(Waiters::default());
     let executor = &waiters.scripts.executor;
     let (entered, observe_entry) = mpsc::channel();
@@ -337,9 +416,6 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
     });
     let mut delivery = Delivery::new(&waiters.channels, &waiters);
     let wake = delivery.notifier().unwrap();
-    let waiting = crate::client::Record::new(91);
-    waiters.clients.register(&waiting);
-    waiting.wait(&wake, 19);
     let completed = Arc::<Completions>::default();
     install(db.clone(), &waiters).unwrap();
 
@@ -356,6 +432,7 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
             2,
             completed.clone(),
             wake.clone(),
+            &unavailable_start,
         )
         .unwrap();
     // The sender has actually accepted the Task. The Source then fails before
@@ -367,7 +444,7 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
 
     // The deadline only bounds infrastructure retirement; it is not the
     // lost-Task oracle. Once the worker's Source Arc has gone, no producer
-    // remains that could later publish a Finished or release this claim.
+    // remains that could later publish a completion or release this claim.
     let deadline = std::time::Instant::now() + Duration::from_secs(3);
     while Arc::strong_count(&db) != 1 {
         assert!(
@@ -383,30 +460,29 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
         observe_callback_drop.try_recv(),
         Err(mpsc::TryRecvError::Empty)
     ));
-    let mut finished = completed.take();
-    let mut ready: Vec<_> = delivery.take_ready().unwrap().into_iter().collect();
-    ready.sort_unstable();
+    let mut completions = completed.take();
+    let ready = delivery.take_ready().unwrap();
     let busy = executor.busy.load(Ordering::Acquire);
     let active = waiters.clients.active.load(Ordering::Relaxed);
     println!(
-        "SOURCE_PRELUDE_TERMINAL finished={} busy={busy} active={active} ready={ready:?} callback_dropped=true source_owners=1 waiters_owners=1",
-        finished.len(),
+        "SOURCE_PRELUDE_CANCELLED completions={} busy={busy} active={active} callback_dropped=true source_owners=1 waiters_owners=1",
+        completions.len(),
     );
+    // The combined Task guard releases socket/Permit/claim before publishing
+    // one slot-only cancellation. This new oracle does not reuse the old
+    // Finished-with-Permit receipt. A separate real-reactor control covers
+    // cancellation while a second Lua peer is already waiting for the worker.
     assert_eq!(
-        (finished.len(), busy, active),
-        (1, false, 1),
-        "accepted Task retirement after Source producer exited",
+        (completions.len(), busy, active),
+        (1, false, 0),
+        "accepted Task cancellation after Source producer exited",
     );
     assert!(ready.contains(&2));
-    assert!(ready.contains(&19));
-    let failed = finished.pop().unwrap();
-    assert_eq!(failed.slot, 2);
-    assert!(failed.result.is_err());
-    assert!(!failed.connection.script_worker);
-    assert!(!failed.connection.script_offload);
+    assert!(matches!(
+        completions.pop().unwrap(),
+        Completion::Cancelled { slot: 2 }
+    ));
     assert!(pause.poll());
-    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
-    drop(failed);
     assert_eq!(reader.read(&mut [0]).unwrap(), 0);
     assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
 
@@ -423,6 +499,7 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
                 3,
                 completed.clone(),
                 wake,
+                &unavailable_start,
             )
             .is_err()
     );
@@ -437,6 +514,8 @@ fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
         observe_entry.try_recv(),
         Err(mpsc::TryRecvError::Empty)
     ));
+    executor.request_stop().unwrap();
+    assert!(executor.join().is_err());
 }
 
 thread_local! {
@@ -518,6 +597,7 @@ fn healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive
             2,
             completed.clone(),
             wake.clone(),
+            &unavailable_start,
         )
         .unwrap();
 
@@ -529,7 +609,7 @@ fn healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive
     assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
     let mut batch = completed.take();
     assert_eq!(batch.len(), 1);
-    let mut finished = batch.pop().unwrap();
+    let mut finished = batch.pop().unwrap().into_finished();
     assert_eq!(finished.slot, 2);
     assert!(matches!(finished.result, Ok(true)));
     assert!(!finished.connection.script_worker);
