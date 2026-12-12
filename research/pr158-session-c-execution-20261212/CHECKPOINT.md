@@ -3,9 +3,10 @@
 ## Identities / responsibility
 
 - Main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
-- Latest observed PR: `f1b59373a5bdf80f66356704ddfb9b82a5a06b51`.
-  PR CI `48927790582` 19/19; push `48927785041` 16/2 skip; Redis compare
-  `48927790553` all steps passed. These are correctness, not performance gates.
+- Latest observed PR: `c776ac89d4a645539c3fa47358a83733aeb9d73c` (H pair).
+  PR CI `48937466697` and Redis compare `48937466629` were running/queued.
+  Earlier f1 PR CI48927790582 19/19, push48927785041 16/2 skip and
+  Redis48927790553 passed; these are correctness, not performance gates.
 - First three C leaves share frozen parent: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`.
 - A integrates; C does not merge or open another PR. No local performance load.
   Shared heavy lock `/workspace/scratch/nazo-state-pr158-heavy.lock`, inode
@@ -20,7 +21,7 @@
 | Private Counter repr(C), unchanged 288 bytes/atomics | `dd01a199969b252b028e69e1d91aa69b3b14075d` | **HOLD** |
 | Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | **REJECT for current adoption** |
 | Lazy command identity, parent bbf4bf8b | `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25` | **REJECT** |
-| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **P5 CI pending; not adopted** |
+| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **Default study running; not adopted** |
 
 No other C leaves are combined; Args/runtime/owner semantics are unchanged.
 
@@ -171,7 +172,8 @@ Evidence/decision: PR comments 7643964871, 7644506077.
    `6c65a49279453438d5c1fc41e1e89b5fd884fe25`. C branch
    `research/pr158-session-c-dispatch-receipt-20261212` head
    `a5d57e98d0e068a181dcf197291a300f8b95a913` has exactly that tree.
-   Ordinary CI `48936299553` is pending. P5 preserves one original match/body
+   Ordinary CI `48936299553` passed 16 jobs, with two conditional skips.
+   P5 preserves one original match/body
    per arm: single literals record a const index, OR selects an index only
    with a receipt. Prefix/wildcard bindings, guards and cfg stay original.
    The ordinal match and fixed 96-entry table were removed before performance
@@ -185,20 +187,30 @@ Evidence/decision: PR comments 7643964871, 7644506077.
    P4 `8f15fa25` / head d389bf45 / CI48934783794 completed success:
    16 successful, native-service and optimized-correctness skipped. P4 had
    no performance study; its passing CI does not validate P5.
-4. After P5 ordinary CI passes, publish the frozen default receipt study.
-   It remains uncommitted/unpublished. Reuse 77b controller/oracle/driver;
-   the new panel predeclares 10000 batches per client, 3s target / 15s maximum,
-   and reports minima across all eight rows per stage/case. No old rerun.
-   Eight product source blobs must equal P5; manifest may add research entries.
-   OR identity selection and None-path Option checks still require measurement.
-   Catalog/child checks remain current; no eager grouped-command lookup.
-   Raw Engine/grouped/Embedded and A's composed tree remain adoption gates.
+4. Frozen default ARM study S `99fb708241bee56d335e764388159dd0a5c48365`
+   (tree2813dedb) is published; run `48937970992` is in progress. S normal
+   CI `48937970930` also runs under existing repository rules. Do not push
+   this active branch or silently change its f1 baseline to latest PR head.
+   Reuse 77b controller/oracle/driver; 12 cases / 192 windows, 10000 batches
+   per client, 3s target / 15s maximum, minima over all eight stage/case rows.
+   All eight product source blobs equal P5; only six study files and their
+   manifest entries were added. No current performance result or adoption.
+   At completion obtain only the new four small identity/summary/oracle files
+   once; retain failed AA, insufficient batches, client-bound and adverse cells.
+   Only if favorable: use existing hash50 for a guarded OR, default-feature
+   Embedded commands/request get/hash50, and actual mixed50 Write/Sync group.
+   Old embedded build enables fixed-clock and cannot serve as default evidence;
+   hash50 does not enter the real ordered group. Raw Engine/combination gates stay.
 5. Read-only comparison with A's a7e2092a found three shared product files:
    diagnostics.rs, engine.rs, lib.rs. A must retain H's separate optional
    effects capture at both execution boundaries and report optimizations;
-   add receipt without overwriting those blocks. No actual combination done.
+   add receipt without overwriting those blocks. Latest c776 includes only
+   the measured H pair; no actual C combination has been done.
    Generated name trees / OR-AND hash folds remain unimplemented; static
    Native mean probes 1.220779 -> 1.266955 / 1.258297, worst miss 9 -> 11 / 12.
+   Normalization-only reuse stays unimplemented: GET/SET/mixed have no
+   route fold; MGET repeats four bytes but reuse extends a 32B buffer lifetime
+   across group/control boundaries. This is source reasoning, not a perf rejection.
    Do not duplicate A/H observer/admission/access/tracking/clock research.
 6. No C local build/performance or CNB655 entry. Preserve heavy lock inode265119.
    A alone integrates. Parent bbf behavior failure48920368978 remains a real
