@@ -1,0 +1,150 @@
+hsolo
+Sat Dec 12 04:26:06 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+af1d3b01eac457afeb6ff953b0a3941e9a8f5bab
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 07s
+Sat Dec 12 04:39:18 UTC 2026
+39ab1a7a855166096834af43c10b53941bf77ebbf3348667dcfa69701e9756ba  bin/hsolo
+    Build ID: 4db548cf4fa1503496f44c8110fdeb88dcf9c874
+hsolo ok
+hstrict
+Sat Dec 12 04:26:06 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+0e26eba24df5146330ccff3a84b5b4b8e2afb5c0
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 10s
+Sat Dec 12 04:39:20 UTC 2026
+7fa782e7d0ec0d299ee8f59031fff15a98f0c41856079d90dcd6ca3fb979e8cd  bin/hstrict
+    Build ID: 5c90e8bb8c7447e6d47da11fef2c085cbd51ee0e
+hstrict ok
+hclean
+Sat Dec 12 04:26:06 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+47838eb3dc9151f6a608a263e72c21d683b5f5ca
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 39s
+Sat Dec 12 04:39:48 UTC 2026
+c7f2d18a9888376cdd950586f380684ca5e276695714df1ac67b851e094ff2df  bin/hclean
+    Build ID: 497444ab698b91291e43aa0fa47fe185f468c347
+hclean ok
+qa5
+Sat Dec 12 04:29:48 UTC 2026
+af1d3b01eac457afeb6ff953b0a3941e9a8f5bab
+    Finished `test` profile [unoptimized] target(s) in 1m 08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.91s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 1.27s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 1.26s
+test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+    Finished `test` profile [unoptimized] target(s) in 2.15s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.11s
+    Finished `dev` profile [unoptimized] target(s) in 8.76s
+    Finished `dev` profile [unoptimized] target(s) in 23.34s
+Sat Dec 12 04:31:37 UTC 2026
+Sat Dec 12 04:31:37 UTC 2026
+0e26eba24df5146330ccff3a84b5b4b8e2afb5c0
+    Finished `test` profile [unoptimized] target(s) in 1m 04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.10s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.23s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.91s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 1.26s
+test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+    Finished `test` profile [unoptimized] target(s) in 2.10s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.06s
+    Finished `dev` profile [unoptimized] target(s) in 8.54s
+    Finished `dev` profile [unoptimized] target(s) in 21.07s
+    Finished `test` profile [unoptimized] target(s) in 27.12s
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.07s
+Sat Dec 12 04:33:46 UTC 2026
+Sat Dec 12 04:33:46 UTC 2026
+47838eb3dc9151f6a608a263e72c21d683b5f5ca
+    Finished `test` profile [unoptimized] target(s) in 1m 01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.10s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.23s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 0.96s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 245 filtered out; finished in 1.29s
+test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+    Finished `test` profile [unoptimized] target(s) in 2.36s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.09s
+    Finished `dev` profile [unoptimized] target(s) in 8.73s
+    Finished `dev` profile [unoptimized] target(s) in 23.73s
+Sat Dec 12 04:35:29 UTC 2026
+complete
+witness5
+Sat Dec 12 04:26:06 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b026b898a9700db7d98581e16accf351604a2741
+    Finished `test` profile [unoptimized] target(s) in 26.33s
+cross-second sorted idle_seconds=[0, 1]
+test byte_memory::table::memory_tests::h_lru_crossing ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.00s
+    Finished `test` profile [unoptimized] target(s) in 0.07s
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+Sat Dec 12 04:26:36 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+443a583330f77ced0fef527e99c6d5e27243fb46
+    Finished `test` profile [unoptimized] target(s) in 22.45s
+cross-second sorted idle_seconds=[1, 1]
+test byte_memory::table::memory_tests::h_lru_crossing ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.00s
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.00s
+Sat Dec 12 04:27:02 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+03bd49981c2f87dbb1ed42e6047588234d59d9e1
+    Finished `test` profile [unoptimized] target(s) in 27.22s
+cross-second sorted idle_seconds=[0, 1]
+test byte_memory::table::memory_tests::h_lru_crossing ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.00s
+    Finished `test` profile [unoptimized] target(s) in 0.04s
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+complete
+bench5
+Sat Dec 12 04:41:42 UTC 2026
+af1d3b01eac457afeb6ff953b0a3941e9a8f5bab
+39ab1a7a855166096834af43c10b53941bf77ebbf3348667dcfa69701e9756ba  bin/hsolo
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hsolo/Cargo.lock
+    Build ID: 4db548cf4fa1503496f44c8110fdeb88dcf9c874
+47838eb3dc9151f6a608a263e72c21d683b5f5ca
+c7f2d18a9888376cdd950586f380684ca5e276695714df1ac67b851e094ff2df  bin/hclean
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hclean/Cargo.lock
+    Build ID: 497444ab698b91291e43aa0fa47fe185f468c347
+0e26eba24df5146330ccff3a84b5b4b8e2afb5c0
+7fa782e7d0ec0d299ee8f59031fff15a98f0c41856079d90dcd6ca3fb979e8cd  bin/hstrict
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hstrict/Cargo.lock
+    Build ID: 5c90e8bb8c7447e6d47da11fef2c085cbd51ee0e
+Sat Dec 12 04:42:16 UTC 2026
+nr_throttled 0
+throttled_time 0
+Sat Dec 12 04:45:57 UTC 2026
+nr_throttled 0
+throttled_time 0
+complete

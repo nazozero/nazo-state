@@ -1,0 +1,6 @@
+{"arm": "hrep", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "hrep", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "hrep", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "hrep", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "hrep", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "hrep", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}

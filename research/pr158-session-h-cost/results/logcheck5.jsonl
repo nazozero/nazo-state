@@ -1,0 +1,18 @@
+{"arm": "hsolo", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "hsolo", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "hsolo", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "hsolo", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "hsolo", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "hsolo", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}
+{"arm": "hclean", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "hclean", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "hclean", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "hclean", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "hclean", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "hclean", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}
+{"arm": "hstrict", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "hstrict", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "hstrict", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "hstrict", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "hstrict", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "hstrict", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}

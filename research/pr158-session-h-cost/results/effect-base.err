@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/root/h158/effect_wire.py", line 19, in <module>
+    assert all(x == [":", 1] for x in values[:5])
+AssertionError

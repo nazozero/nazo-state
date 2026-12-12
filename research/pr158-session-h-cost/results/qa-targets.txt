@@ -1,0 +1,14 @@
+qa5.log:     Running unittests src/lib.rs (/root/h158/test5-hsolo/
+qa5.log:test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+qa5.log:     Running unittests src/lib.rs (/root/h158/test5-hstrict/
+qa5.log:test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+qa5.log:     Running unittests src/lib.rs (/root/h158/test5-hstrict/
+qa5.log:test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.07s
+qa5.log:     Running unittests src/lib.rs (/root/h158/test5-hclean/
+qa5.log:test result: ok. 246 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+qa5.log:complete
+qa-layout.log:     Running unittests src/lib.rs (/root/h158/test5-prf1/
+qa-layout.log:     Running unittests src/lib.rs (/root/h158/test5-prf1/
+qa-layout.log:     Running unittests src/lib.rs (/root/h158/test5-alayout/
+qa-layout.log:     Running unittests src/lib.rs (/root/h158/test5-alayout/
+qa-layout.log:complete

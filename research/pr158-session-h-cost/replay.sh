@@ -103,3 +103,87 @@ git clone -q --local --no-checkout "$repo" check-f1
  cargo test --locked -p nazo-state-server --lib -- completion_tests turn_admission_tests
  cargo test --locked -p nazo-state-server --test tcp -- protocol::diagnostics)
 python3 "$here/pause.py" check-f1 hpair hfinal >pause3.jsonl
+build hrep "$parent" hiobs hgate hisolate hrep
+test "$(git -C hrep write-tree)" = acb649784db6ccf8244c1ce623b85bf9d1444ac5
+python3 wirecheck.py hrep
+(cd hrep
+ cargo fmt --all -- --check
+ CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -p nazo-state-server --lib -- replication::effects
+ cargo check --locked --no-default-features -p nazo-state-server
+ cargo clippy --locked --all-features -p nazo-state-server -- -D warnings)
+(cd check-f1
+ git apply --index ../hrep.diff
+ test "$(git write-tree)" = 5b4d42b8c1b9b9e80ced85360de2a7bbbb43a21f
+ python3 "$here/effect_oracle.py"
+ export CARGO_PROFILE_TEST_DEBUG=0
+ cargo test --locked -p nazo-state-server --lib -- replication::effects
+ cargo test --locked -p nazo-state-server --test tcp -- protocol::diagnostics)
+python3 "$here/effect_asm.py" hfinal hrep >effectasm4.txt
+python3 "$here/effect_wire.py" check-f1 hfinal >effect4a.jsonl
+ln -s hfinal bin/hnull
+sed "s/('latest','joined')/('hrep',)/" logcheck.py >logcheck4.py
+python3 logcheck4.py >logcheck4.jsonl
+python3 panel2.py hfinal,hnull,hrep,main 1 0123467 >matrix4.jsonl
+python3 "$here/effect_wire.py" check-f1 hrep >effect4b.jsonl
+python3 panel2.py foundation,hpair,hrep 2 01234 >confirm4.jsonl
+pr=f1b59373a5bdf80f66356704ddfb9b82a5a06b51
+for kind in base shared exact;do
+    git clone -q --local --no-checkout "$repo" "q5-$kind"
+    (cd "q5-$kind"
+     git -c advice.detachedHead=false checkout -q "$pr"
+     if [[ "$kind" == shared ]];then git apply --index ../hisolate.diff;fi
+     if [[ "$kind" == exact ]];then git apply --index ../value5.diff;fi
+     git write-tree
+     python3 "$here/tick_witness.py" "$kind"
+     cat ../stamp.rs >>src/byte_memory/table/memory_tests.rs
+     export CARGO_PROFILE_TEST_DEBUG=0
+     cargo test --locked -p nazo-state --all-features --lib h_lru_crossing -- --nocapture
+     cargo test --locked -p nazo-state --all-features --lib h_atomic_access_metadata)
+done
+build hsolo "$pr" hrep
+build hstrict "$pr" hrep value5
+build hclean "$pr" hrep hiobs
+for a in hsolo hstrict hclean;do
+    (cd "$a"
+     export CARGO_PROFILE_TEST_DEBUG=0
+     cargo fmt --all -- --check
+     cargo test --locked -p nazo-state-server --lib --test diagnostics_families --test client_tracking --test client_replies --test embedded_commands --test command_routes
+     cargo test --locked -p nazo-state-server --test tcp -- protocol::diagnostics
+     cargo check --locked --no-default-features -p nazo-state-server
+     cargo clippy --locked --all-features -p nazo-state-server -- -D warnings
+     if [[ "$a" == hstrict ]];then cargo test --locked -p nazo-state --all-features --lib byte_memory::;fi)
+    python3 wirecheck.py "$a"
+done
+ln -s foundation bin/ha5
+sed "s/('latest','joined')/('hsolo','hclean','hstrict')/" logcheck.py >logcheck5.py
+python3 logcheck5.py >logcheck5.jsonl
+python3 "$here/effect_wire.py" check-f1 hsolo hclean hstrict >effect5.jsonl
+python3 panel2.py main,foundation,ha5,hsolo,hclean,hstrict 1 0123467 >matrix5.jsonl
+if [[ ${H_PROFILE:-0} == 1 ]];then
+    sed "s/^arms=.*/arms=('hsolo','hstrict')/" clocks.py >clocks5.py
+    python3 clocks5.py >clocks5.jsonl
+fi
+python3 "$here/effect_asm.py" hsolo >effectasm5.txt
+# A's isolated control uses an exact f1b59373 rebuild, without H changes.
+build prf1 "$pr"
+build alayout 8655c235fb4ce9f28a8f139874507d5dadfe3644
+for a in prf1 alayout;do
+    python3 wirecheck.py "$a"
+    (cd "$a"
+     export CARGO_PROFILE_TEST_DEBUG=0
+     python3 "$here/layout_oracle.py" "$a"
+     cargo test --locked -p nazo-state-server --lib -- nested_observation_restores_visibility_on_cancel_and_unwind
+     cargo test --locked -p nazo-state-server --test tcp -- protocol::diagnostics
+     cargo test --locked -p nazo-state-server --no-default-features --lib -- nested_observation_restores_visibility_on_cancel_and_unwind
+     git restore --worktree -- crates/nazo-state-server/src/diagnostics.rs)
+done
+ln -s prf1 bin/nullf1
+sed "s/('latest','joined')/('prf1','alayout')/" logcheck.py >loglayout5.py
+python3 loglayout5.py >loglayout5.jsonl
+python3 panel2.py prf1,nullf1,alayout 1 01234 >layout5.jsonl
+for a in foundation prf1 hsolo hclean hstrict alayout main;do
+    echo "$a"
+    sha256sum "bin/$a"
+    size -A "bin/$a"|awk '$1==".text"||$1==".rodata"||$1==".data.rel.ro"{print $1,$2}'
+    objcopy -O binary --only-section=.text "bin/$a" /dev/stdout|sha256sum
+done >text5.txt

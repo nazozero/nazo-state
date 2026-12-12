@@ -1,0 +1,12 @@
+{"arm": "prf1", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "prf1", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "prf1", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "prf1", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "prf1", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "prf1", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}
+{"arm": "alayout", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "alayout", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "alayout", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "alayout", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "alayout", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "alayout", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}

@@ -1,0 +1,24 @@
+af1d3b01eac457afeb6ff953b0a3941e9a8f5bab
+   Compiling nazo-state-server v0.1.0 (/root/h158/hsolo/crates/nazo-state-server)
+   Compiling nazo-state v0.1.0 (/root/h158/hsolo)
+     Running unittests src/lib.rs (/root/h158/qa4/debug/build/nazo-state-server/552410e2de893b69/out/nazo_state_server-552410e2de893b69)
+   Compiling nazo-state-server v0.1.0 (/root/h158/hsolo/crates/nazo-state-server)
+   Compiling nazo-state-server v0.1.0 (/root/h158/hsolo/crates/nazo-state-server)
+   Compiling nazo-state-server v0.1.0 (/root/h158/hsolo/crates/nazo-state-server)
+0e26eba24df5146330ccff3a84b5b4b8e2afb5c0
+     Running unittests src/lib.rs (/root/h158/qa4/debug/build/nazo-state-server/552410e2de893b69/out/nazo_state_server-552410e2de893b69)
+     Running unittests src/lib.rs (/root/h158/qa4/debug/build/nazo-state/da218a14e183ff17/out/nazo_state-da218a14e183ff17)
+failures:
+---- byte_memory::table::memory_tests::h_lru_crossing stdout ----
+cross-second sorted idle_seconds=[0, 0]
+assertion `left == right` failed
+  left: [0, 0]
+ right: [0, 1]
+---- byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch stdout ----
+assertion `left == right` failed
+  left: 134
+ right: 10
+failures:
+test result: FAILED. 61 passed; 2 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.08s
+error: test failed, to rerun pass `-p nazo-state --lib`
+hstrict has no h_lru_crossing or H_TICK

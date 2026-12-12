@@ -29,3 +29,30 @@ panel2.py 使用固定种子，每两轮重新洗牌并反序执行，保留所�
 results 内 id2、receipt-h2、after2、verify3 记录构建与验证。wire2 是实际发行服务的正确性响应。logcheck、checklane 在最后的 ACK 后从另一条连接读统计。race.rs 以两轮 40 线程覆盖退出与槽位复用、并发清零、静止后精确计数；不证明任意并发历史的线性化。stamp.rs 检查 LRU/LRM/LFU、NO-TOUCH、长键、重复键、缺失和不同保护规模。另沿用 nested.rs 检查取消和异常退出。
 
 clocks 文件的 calls 为单调、实时、其他时钟；events 依次为 malloc、calloc、realloc、非空 free、申请字节、send、recv、writev、epoll_wait。只采用计数，不采用注入后的时长。costs2 是 SIGPROF 抽样，保留 ELF 外的未归属样点；usage.rs:81 是取得表读锁，不能据其样点数断言统计记账或缓存一致性是根因。asm 文件是静态函数内指令统计。所有 profile 均与正式计时分开。
+
+## 第四组，复制未启用时的公共记录
+
+本组仅对照 hfinal 和它的单项差异 hrep。实际 release 树 acb649784db6ccf8244c1ce623b85bf9d1444ac5，应用于 f1b59373 加三项修改的复核树 5b4d42b8c1b9b9e80ced85360de2a7bbbb43a21f。hnull 是 hfinal 的符号链接。固定六轮随机顺序和反向顺序，七项 TCP 场景，吞吐、CPU、批延迟、内存测量同 matrix3。门槛在该组计时前记录在 results/gate4.txt，供 H 筛选单项，不是产品总体门槛。
+
+- C 的 d7553f34 尝试对 plain native 命令省略外层收集器，保留其 HOLD 结论和 ARM P1、RESP3 SET 的不利结果。H 的 hrep 不看命令种类。仍在连接与执行引擎各查询一次复制状态，不缓存或跨越其中一个启用点，保留自定义 Engine 的 database 方法调用次序。只在本层未激活时不构造 Command。活跃时仍调用 begin_enabled(true) 并保留 Drop、恢复父上下文和执行错误。不能把两个不同处理的收益叠加。
+- effect_asm.py 从真实二进制提取 ByteStore 的 step_with_session 与 execute_with_reply，两处原有调用都向 begin_enabled 传状态位。反汇编用于确认代码选择，不能据静态指令或栈帧宣称节省了多少周期。
+- 原来四项 effects 测试保持不变先运行。effect_oracle.py 只在测试副本将活跃调用导入 capture，增加一次活跃、未活跃、再活跃的嵌套控制。在持有 CURRENT 可变借用时验证关闭分支不碰父状态，重新打开时另行查询。检查父所有者、子操作和 panic 后恢复。证据树不含该临时测试修改。
+- effect_wire.py 对两版真实 ELF 运行同一复制客户端，在 Memory、Write-group、Sync-group 上各跑 RESP2/3。每组检查 14 个结果，包括各连接各自的 WAIT 目标、暂停、GETACK、发布及后台过期。初次驱动把整数回复期待为 Python int，实际 wire.py 返回十进制字符串。保留 effect-base.err 和初始行，修订驱动后重新跑全组，未改服务。帧收据仅记录操作名，不能证明逐字节复制完全相等。
+
+## 第五组，严格逐键采样与独立复核
+
+A 在 [7644304286](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7644304286) 提出的跨秒反例成立。tick_witness.py 只替换测试副本的访问秒源，读两个访问秒同为 123 的活键，第一调用返回 123，此后为 124。读完检查两个键的空闲秒，排序以去除桶位差别。f1b59373 是 [0,1]，只叠加 hisolate 是 [1,1]，只叠加 value5 恢复 [0,1]。三者原先的 h_atomic_access_metadata 都通过，说明这个测试不能覆盖跨秒。撤回 f555，不用近似的新定义替代既有行为。
+
+|实测标签|树|相对 f1b59373 的变更|
+|---|---|---|
+|hsolo|af1d3b01eac457afeb6ff953b0a3941e9a8f5bab|只在两层复制效果记录未激活时跳过空构造，hrep 的单独移植|
+|hclean|47838eb3dc9151f6a608a263e72c21d683b5f5ca|hsolo 加 hiobs|
+|hstrict|0e26eba24df5146330ccff3a84b5b4b8e2afb5c0|hsolo 加 value5，只借值时保留逐键 observe，省去返回访问元数据视图的填充|
+|prf1|b026b898a9700db7d98581e16accf351604a2741|A 的单项筛查对照，直接构建 PR 原树|
+|alayout|b36bccfe420055f63987f1c45e7ef21b77363907|A 的 8655c235，独立替换 Active.database 的内部表示，未叠加 H 的任何改动|
+
+matrix5 从头配对 main、foundation、ha5（同 ELF）、hsolo、hclean、hstrict，另在 layout5 单独比较 prf1、nullf1（同 ELF）、alayout。均使用前述基准。不要把不同窗口绝对数直接相除作为配对结果。独立分支推送同时含复验脚本和清单，与实测源码树的非产品差异另列。布局复核额外检查 database 的 None、0 和 u64::MAX 及取消、异常恢复和真实 TCP 查询。布局源码归 A，H 不合入。
+
+复现依赖 18ac31ce 和 8655c235，如本地没有对象，先获取 research/pr158-session-h-chain-20261212 和 research/pr158-a-observation-layout-20261212 两条远程分支。脚本重建所有研究组，通常只需用 python3 tables.py 从原始记录复算。所有带测试时钟、诊断开关和临时 oracle 的树均与默认发布实测程序分离。
+- 第五组第一轮 QA 的共享 CARGO_TARGET_DIR 误复用了 q5-exact 里的模拟时钟单元程序。hstrict 未含 H_TICK，测试输出却有 h_lru_crossing，且原访问时间测试读到 134 秒而非 10 秒。见 results/target-mismatch.txt。这一批 QA 判为无效，未进入计时，产品无修正。所有第五组产品 QA 改用每个源码独立 target，模拟时钟用例始终单独过滤。正式 release 从一开始即每个目录独立构建。第一至四组的历史证据按原执行身份保留，不将共享目标目录的通过记录扩展为最终候选资格。
+- results/gate5.txt 在正式计时之前固定判定条件。主对照为四项 64 B 的 16 连接 P16。A/A 只估计本次波动，未作独立同分布或显著性保证。对新增表示/借用叶也检查 P99 和 PSS。A 的布局单独跑，无共同选择最快组合的事后重排。

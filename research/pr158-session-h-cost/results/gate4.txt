@@ -1,0 +1,2 @@
+4x default release, hfinal + symlink hnull + hrep + main, n=6 0123467. Primary 64 B 16xP16 GET SET MGET4 mix80. Accept hrep as a separate leaf only with 3/4 positive paired throughput and paired CPU improvement above 2% in at least two, no consistent (>3% paired, >=5 adverse of 6) throughput or CPU regressions outside AA. Check P99 and activation before adoption; 4K P64 and PING/miss secondary.
+Sat Dec 12 04:17:57 UTC 2026

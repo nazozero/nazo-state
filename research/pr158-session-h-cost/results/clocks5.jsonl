@@ -1,0 +1,12 @@
+{"arm": "hsolo", "op": "get", "work": 102400, "calls": [320000, 2, 0]}
+{"arm": "hsolo", "op": "set", "work": 102400, "calls": [422400, 2, 0]}
+{"arm": "hsolo", "op": "mget", "work": 102400, "calls": [627204, 4, 0]}
+{"arm": "hsolo", "op": "mix", "work": 102400, "calls": [340480, 2, 0]}
+{"arm": "hsolo", "op": "ping", "work": 102400, "calls": [217600, 2, 0]}
+{"arm": "hsolo", "op": "miss", "work": 102400, "calls": [217604, 2, 0]}
+{"arm": "hstrict", "op": "get", "work": 102400, "calls": [320000, 2, 0]}
+{"arm": "hstrict", "op": "set", "work": 102400, "calls": [422400, 2, 0]}
+{"arm": "hstrict", "op": "mget", "work": 102400, "calls": [627200, 2, 0]}
+{"arm": "hstrict", "op": "mix", "work": 102400, "calls": [340480, 2, 0]}
+{"arm": "hstrict", "op": "ping", "work": 102400, "calls": [217604, 2, 0]}
+{"arm": "hstrict", "op": "miss", "work": 102400, "calls": [217602, 2, 0]}

@@ -1,0 +1,53 @@
+prf1
+Sat Dec 12 04:28:08 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b026b898a9700db7d98581e16accf351604a2741
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 16s
+Sat Dec 12 04:41:27 UTC 2026
+e95fd36c814480be7639e434555e4fbe2316a26781095e4326701869ecb3f85c  bin/prf1
+    Build ID: d9ec61052821a63d3e2cddd55fe610d9497505da
+prf1 ok
+alayout
+Sat Dec 12 04:28:08 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b36bccfe420055f63987f1c45e7ef21b77363907
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 26s
+Sat Dec 12 04:41:38 UTC 2026
+761f828a48d3e83b61c0fc63a0ca70ef06cb58843730d6b86af98162bd63c728  bin/alayout
+    Build ID: a7df7231c5737bc8c39dc89fafef1e9062556793
+alayout ok
+qa-layout
+Sat Dec 12 04:29:59 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b026b898a9700db7d98581e16accf351604a2741
+    Finished `test` profile [unoptimized] target(s) in 56.69s
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.00s
+    Finished `test` profile [unoptimized] target(s) in 38.59s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.10s
+    Finished `test` profile [unoptimized] target(s) in 20.17s
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.00s
+Sat Dec 12 04:31:58 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b36bccfe420055f63987f1c45e7ef21b77363907
+    Finished `test` profile [unoptimized] target(s) in 1m 05s
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 246 filtered out; finished in 0.00s
+    Finished `test` profile [unoptimized] target(s) in 39.18s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.12s
+    Finished `test` profile [unoptimized] target(s) in 24.45s
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.00s
+complete
+layout5
+Sat Dec 12 04:46:02 UTC 2026
+nr_throttled 0
+throttled_time 0
+Sat Dec 12 04:47:25 UTC 2026
+nr_throttled 0
+throttled_time 0
+complete
+e95fd36c814480be7639e434555e4fbe2316a26781095e4326701869ecb3f85c  bin/prf1
+e95fd36c814480be7639e434555e4fbe2316a26781095e4326701869ecb3f85c  bin/nullf1
+761f828a48d3e83b61c0fc63a0ca70ef06cb58843730d6b86af98162bd63c728  bin/alayout

@@ -1,0 +1,41 @@
+check4.log:Sat Dec 12 04:08:21 UTC 2026
+check4.log:    Finished `test` profile [unoptimized] target(s) in 49.53s
+check4.log:test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 228 filtered out; finished in 0.01s
+check4.log:    Finished `dev` profile [unoptimized] target(s) in 8.22s
+check4.log:    Finished `dev` profile [unoptimized] target(s) in 17.87s
+check4.log:Sat Dec 12 04:09:39 UTC 2026
+check4.log:ok
+oracle4.log:Sat Dec 12 04:11:54 UTC 2026
+oracle4.log:Sat Dec 12 04:11:54 UTC 2026
+oracle4.log:7f1dec952db2a143b1da88cd40106b47eec66004
+oracle4.log:5b4d42b8c1b9b9e80ced85360de2a7bbbb43a21f
+oracle4.log:    Finished `test` profile [unoptimized] target(s) in 39.61s
+oracle4.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 242 filtered out; finished in 0.01s
+oracle4.log:    Finished `test` profile [unoptimized] target(s) in 36.98s
+oracle4.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.08s
+oracle4.log:Sat Dec 12 04:13:15 UTC 2026
+oracle4.log:ok
+Sat Dec 12 04:07:36 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+ab7f76928a53902afe0cb353a7b0152c71b69dd2
+acb649784db6ccf8244c1ce623b85bf9d1444ac5
+    Finished `release` profile [optimized + debuginfo] target(s) in 12m 38s
+Sat Dec 12 04:20:22 UTC 2026
+a317b1de82caafdec271619e425e2d4fdbd2bee21115d3cd419f4c8af2da4706  bin/hrep
+    Build ID: 3efd510890921285c306c3f20d3c113c9ba41976
+hrep ok
+a5331ed19bc3d9c82ea7deefc6b439d993cde802f5cddcceff6beeb6809d2429  bin/main
+56aa73d6191ace8a870815d3f7fa35b417eac7f0ca8c725348d742bbeeaf2f6a  bin/hfinal
+56aa73d6191ace8a870815d3f7fa35b417eac7f0ca8c725348d742bbeeaf2f6a  bin/hnull
+a317b1de82caafdec271619e425e2d4fdbd2bee21115d3cd419f4c8af2da4706  bin/hrep
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hrep/Cargo.lock
+Sat Dec 12 04:08:21 UTC 2026
+Sat Dec 12 04:20:27 UTC 2026
+Sat Dec 12 04:22:58 UTC 2026
+ok
+memory 2 14 ok, same ordered opcode list: True
+memory 3 14 ok, same ordered opcode list: True
+write-group 2 14 ok, same ordered opcode list: True
+write-group 3 14 ok, same ordered opcode list: True
+sync-group 2 14 ok, same ordered opcode list: True
+sync-group 3 14 ok, same ordered opcode list: True
