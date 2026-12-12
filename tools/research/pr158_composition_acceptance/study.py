@@ -14,7 +14,7 @@ from common import (CANDIDATE, HERE, KINDS, PANELS, ROOT, canonical, config,
                     contracts, framework, inputs, measurement, owner_signals,
                     r2, read, require, review_gate, save, sha, snapshot,
                     source_gate, verify_snapshots)
-from legacy import current_payload, legacy_payload
+from legacy import compatible_builds, current_payload, legacy_payload
 
 
 class Build(r2.Build):
@@ -111,6 +111,7 @@ def qualify(args, review):
     candidate, current_evidence, receipt = current_payload(args.candidate_payload, review)
     require(receipt['sources']['candidate'] == expected['main-memory']['sources']['candidate'],
             'composition source contract differs between build and measurement')
+    compatible_builds({'main': main, 'api': api, 'candidate': candidate})
     # All TCP comparisons share this one original main wire file and inode.
     wire = main['binaries']['wire-driver']
     for manifest in (api, candidate):
@@ -304,20 +305,28 @@ def run_phase(args, owner, panel, phase, template, manifests, topology, snapshot
 
 
 def measure(args):
-    review = read(args.review)
-    expected, manifests, evidence, recovery = qualify(args, review)
-    topology = r2.measured_topology()
     output, work = args.output.resolve(), args.work.resolve()
     require(not output.is_relative_to(work) and not work.is_relative_to(output), 'output/work overlap')
-    output.mkdir(parents=True, exist_ok=False)
-    work.mkdir(parents=True, exist_ok=False)
-    owner = command_owner(output, work, args.owner_signals)
-    save(output / 'input-mappings.json', evidence)
-    save(output / 'plans.json', expected)
-    save(output / 'host.json', {'uname': list(os.uname()), 'topology': topology, 'resources': framework.memory_limits()})
-    state = {'status': 'RUNNING', 'performance_accepted': False, 'completed_phases': [], 'maximum_windows': 1120}
+    if output.exists():
+        require(read(output / 'consumption-status.json')['status'] == 'READY_FOR_INPUT_QUALIFICATION'
+                and not (output / 'phases').exists() and not (output / 'result.json').exists(),
+                'only the first prepared consumer may enter measurement')
+    else:
+        output.mkdir(parents=True, exist_ok=False)
+    state = {'status': 'HOLD_INPUT_QUALIFICATION', 'stage': 'metadata-and-retained-inputs',
+             'performance_accepted': False, 'completed_phases': [], 'maximum_windows': 1120}
     save(output / 'status.json', state)
     try:
+        work.mkdir(parents=True, exist_ok=False)
+        review = read(args.review)
+        expected, manifests, evidence, recovery = qualify(args, review)
+        topology = r2.measured_topology()
+        owner = command_owner(output, work, args.owner_signals)
+        save(output / 'input-mappings.json', evidence)
+        save(output / 'plans.json', expected)
+        save(output / 'host.json', {'uname': list(os.uname()), 'topology': topology, 'resources': framework.memory_limits()})
+        state.update(status='RUNNING', stage='actual-host-and-recovery')
+        save(output / 'status.json', state)
         save(output / 'native-shards.json', qualify_host(owner, manifests, topology))
         recovery_storage = work / 'recovery-storage'
         recovery_storage.mkdir()
@@ -328,6 +337,8 @@ def measure(args):
         barrier, eligibility, results = [], {}, {}
         for phase in ('aa', 'ab'):
             for panel, _, _, _, baseline in PANELS:
+                state['stage'] = 'measure-' + panel + '-' + phase
+                save(output / 'status.json', state)
                 runtime = {'baseline': manifests[baseline], 'candidate': manifests['candidate']}
                 result = run_phase(args, owner, panel, phase, expected[panel], runtime, topology,
                                    snapshots, barrier, eligibility.get(panel, set()))
@@ -355,7 +366,8 @@ def measure(args):
                      results=results, automatic_adoption=False)
         save(output / 'result.json', state)
     except BaseException as error:
-        state.update(status='HOLD_PARTIAL_OR_FAILURE', error=repr(error))
+        state.update(status='HOLD_INPUT_FAILURE' if state['stage'] == 'metadata-and-retained-inputs'
+                     else 'HOLD_PARTIAL_OR_FAILURE', error=repr(error))
         raise
     finally:
         save(output / 'status.json', state)

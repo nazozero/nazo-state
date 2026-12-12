@@ -23,104 +23,59 @@ jobs:
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
-      - name: Require source gate and complete committed review before fetching
+      - name: Record HOLD and require complete source and reader review before fetching
         run: |
-          python3 -B - <<'PY'
-          import os, sys
-          sys.path.insert(0,'tools/research/pr158_composition_acceptance')
-          from common import config, read, review_gate, source_gate
-          source_gate(config())
-          review_gate(read(os.environ['REVIEW_PATH']))
-          PY
-      - name: Complete exact source ancestry before consuming any artifact
+          python3 -B tools/research/pr158_composition_acceptance/consume.py prepare \
+            --review "$REVIEW_PATH" --output "$RUNNER_TEMP/pr158-composition-measure"
+      - name: Complete exact source ancestry and immutable producer objects before any archive
+        id: ancestry
         run: |
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
             git fetch --quiet --unshallow --filter=blob:none --no-tags origin \
               6b95449d493b72690265a5ec23ec0c7dcad1bf8e \
               3207c15d75d926846fde6d3e368d4de81a4dca3d \
               3737fc35c8efe0d2ec1b2baa2989c8ba59e11959 \
-              d8df4941aa7664b40768b5d2bd1c87f6d8d58676
+              d8df4941aa7664b40768b5d2bd1c87f6d8d58676 \
+              97764df00d520f61beedd7202b8f2ca41bf16393
           else
             git fetch --quiet --filter=blob:none --no-tags origin \
               6b95449d493b72690265a5ec23ec0c7dcad1bf8e \
               3207c15d75d926846fde6d3e368d4de81a4dca3d \
               3737fc35c8efe0d2ec1b2baa2989c8ba59e11959 \
-              d8df4941aa7664b40768b5d2bd1c87f6d8d58676
+              d8df4941aa7664b40768b5d2bd1c87f6d8d58676 \
+              97764df00d520f61beedd7202b8f2ca41bf16393
           fi
-          python3 -B - <<'PY'
+          python3 -B - <<'PYCODE'
           import sys
           sys.path.insert(0,'tools/research/pr158_composition_acceptance')
+          from common import fixed_git_inputs
           from study import plans
           plans()
-          PY
-      - name: Validate actual artifact API identities before consuming any archive
-        id: inputs
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          fixed_git_inputs()
+          PYCODE
+      - name: Preserve bounded ancestry failure
+        if: ${{ failure() && steps.ancestry.outcome == 'failure' }}
         run: |
-          python3 -B - <<'PY'
-          import json, os, sys, urllib.request
-          from pathlib import Path
-          sys.path.insert(0,'tools/research/pr158_composition_acceptance')
-          from common import artifact_metadata, config, read, review_gate, source_gate
-          source_gate(config())
-          review = read(os.environ['REVIEW_PATH'])
-          review_gate(review)
-          pins = {**review['legacy'],'candidate':review['candidate']}
-          for label in ('main','api','candidate'):
-              pin = pins[label]
-              destination = Path(os.environ['RUNNER_TEMP'])/('pr158-composition-'+label)
-              destination.mkdir(exist_ok=False)
-              request = urllib.request.Request(
-                  'https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/'+str(pin['artifact_id']),
-                  headers={'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'],
-                           'Accept':'application/vnd.github+json','User-Agent':'pr158-composition-identity'})
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  data = response.read(1024*1024+1)
-              if len(data)>1024*1024:
-                  raise RuntimeError('HOLD: oversized artifact metadata')
-              path = destination/'artifact-api.json'
-              path.write_bytes(data)
-              artifact_metadata(path,pin)
-              with open(os.environ['GITHUB_OUTPUT'],'a') as output:
-                  print(label+'_artifact='+str(pin['artifact_id']),file=output)
-                  print(label+'_run='+str(pin['run_id']),file=output)
-          PY
-      - name: Consume original main artifact once
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ steps.inputs.outputs.main_artifact }}
-          run-id: ${{ steps.inputs.outputs.main_run }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/pr158-composition-main
-      - name: Consume original API artifact once
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ steps.inputs.outputs.api_artifact }}
-          run-id: ${{ steps.inputs.outputs.api_run }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/pr158-composition-api
-      - name: Consume the single reviewed composition build
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ steps.inputs.outputs.candidate_artifact }}
-          run-id: ${{ steps.inputs.outputs.candidate_run }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/pr158-composition-candidate
-      - name: Original recovery then five AA and five eligible AB phases
+          python3 -B tools/research/pr158_composition_acceptance/consume.py failed \
+            --stage exact-source-ancestry --output "$RUNNER_TEMP/pr158-composition-measure"
+      - name: Consume each fixed ZIP once and verify complete bytes before selected extraction
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -B tools/research/pr158_composition_acceptance/consume.py consume \
+            --review "$REVIEW_PATH" --output "$RUNNER_TEMP/pr158-composition-measure" \
+            --payload-root "$RUNNER_TEMP/pr158-composition-payloads" \
+            --work "$RUNNER_TEMP/pr158-composition-consume-work"
+      - name: Qualify exact retained inputs then original recovery and five AA before five AB phases
         run: |
           python3 -B tools/research/pr158_composition_acceptance/study.py measure \
-            --main-payload "$RUNNER_TEMP/pr158-composition-main" \
-            --api-payload "$RUNNER_TEMP/pr158-composition-api" \
-            --candidate-payload "$RUNNER_TEMP/pr158-composition-candidate" \
-            --review "$REVIEW_PATH" \
-            --output "$RUNNER_TEMP/pr158-composition-measure" \
+            --main-payload "$RUNNER_TEMP/pr158-composition-payloads/main" \
+            --api-payload "$RUNNER_TEMP/pr158-composition-payloads/api" \
+            --candidate-payload "$RUNNER_TEMP/pr158-composition-payloads/candidate" \
+            --review "$REVIEW_PATH" --output "$RUNNER_TEMP/pr158-composition-measure" \
             --work "$RUNNER_TEMP/pr158-composition-measure-work" \
             --lock-path "$RUNNER_TEMP/pr158-composition-heavy.lock"
-      - name: Retain new results and failures without republishing old ELF
+      - name: Retain new small receipts and results without republishing original payloads
         if: always()
         uses: actions/upload-artifact@v4
         with:

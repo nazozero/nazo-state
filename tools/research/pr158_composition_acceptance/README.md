@@ -30,7 +30,13 @@ failed or ignored cases in those groups. Its correctness build was O0/debug2,
 not default-release performance. The gate now allows the first stock build.
 The generated current artifact has its own
 `pr158-composition-current-elf-v1` receipt and still requires an actual-input
-review before any measurement.
+qualification before any measurement. Its first producer is
+`97764df00d520f61beedd7202b8f2ca41bf16393`, tree
+`4b2ebda5e8f20168f338c7b212092a98ca87fe44`. `producer-inputs.json` preserves
+the original 29 inputs, digest
+`0ab2b48770a651e95baaae2f7632bffc04f284b4ab1ecca307224d601710d77b`.
+These inputs are independently checked against that immutable Git object;
+they are never replaced with the later consumer's input map.
 
 ## Original artifacts and the path mapping
 
@@ -44,15 +50,56 @@ The final measurement job consumes each original artifact once:
 The actual main manifest is known at `builds/baseline/manifest.json`, SHA256
 `3058eb349e3ca2dec285b01c1ebadc114f50fe1ffea87d6e57ea5a1a8341436a`.
 Other missing actual manifest, plan and recovery receipt hashes remain null
-in the review template. Missing identities stop before artifact consumption.
+in the review template. This does not assert they were previously observed.
+Root must review the explicit first-use reader and pin every artifact's
+actual ID, run and complete ZIP digest before consumption. A current receipt
+SHA may also be null until that first consumption; its producer, source and
+all actual-input fields remain required. A known member hash is an extra
+check, and the already observed main manifest hash cannot be dropped.
+
+After source/review gates, native Git completes the exact source ancestry
+and retrieves the first producer and original `d8df4941` controller objects.
+The original ancestor check is retained. For each of main, API and current,
+the consumer invokes authenticated `gh api` for its ZIP exactly once under
+the unchanged pending-signal command owner. There is no retry. The owner
+streams SHA256 over the complete stdout file after joining the downloader.
+Both this digest and its byte count must match the fixed artifact/API
+identity before any extraction. API metadata's digest string alone is
+insufficient. Authentication tokens and signed redirect URLs are not placed
+in result records.
+
+ZIP paths reject absolute/traversing/aliased names, links, duplicates and
+special entries. Old packages extract only their original small records and
+selected baseline/shared executable paths. The current package retains its
+complete input closure. ZIPs stay in private transport work, are removed
+only after downloader quiescence and successful extraction, and are never
+rearchived or uploaded. `download_count=1` denotes one archive command
+invocation, not HTTP redirects. Every unknown small-file hash is recorded
+as `first-use-observed` after archive-byte verification. The original run is
+`48827667082`, attempt 1, producer `d8df4941`; its entire ten-file harness,
+including the existing recovery source, must match the fixed Git objects.
+
 The reader accepts only each artifact's baseline source; old candidate 7b is
 not a comparison arm. Original manifests and absolute producer paths remain
 unchanged. A separate mapping uses only validated `retained_path` values and
 actual byte hashes to supply runtime paths. Original vanished rlib paths are
 never passed to the old `validate_builds` method.
 
+Each source's manifest must match its exact checked-in default features and
+release profile. Ordinary driver arguments are reconstructed exactly,
+including O3, ThinLTO, CGU1, debug1, edition, the real driver cfg, dependency
+directories and actual reported runtime extern paths/hashes. Main, API and
+current must have identical full `rustc -Vv`, Cargo, profile, driver hash,
+Cargo configuration and compiler ELF hash/size. Historical shard counts and
+vanished producer filesystem locations are excluded from cross-host
+equality; this never weakens the actual source or executable-byte checks.
+
 All TCP cells use the same original main wire file, including its inode. The
 original main 48-case group-sync recovery evidence is referenced, not rerun.
+`old_main_recovery_reader_reviewed` authorizes this strict reader; it does not
+claim root has already read the archived 48-case result. CI first validates
+the actual stored combinations through the unchanged original predicate,
+and binds their server hash, fixed recovery source and executable identity.
 Its retained, product-independent oracle ELF is executed once against the
 composition server through `NAZO_SERVER_UNDER_TEST`; it is not recompiled.
 The new output records its 48 combinations and exact candidate server hash.
@@ -91,29 +138,37 @@ the actual full result, including adverse pairs, CPU, memory and tails.
 
 ## Review and execution
 
-The review template is illustrative and stays frozen with the producer.
+The review template belongs to this consumer version.
 Write the actual review outside this package at
 `research/pr158-session-a/composition-acceptance-20261212/REVIEW.json`.
-The first build binds its complete current input map. A follow-up consumer
-must separately pin that original producer head, input-map digest and
-receipt SHA; it must not rewrite the old receipt or compare it with the
-later consumer's own input map. The consumer review binds its own version.
+The first build binds its complete original input map. This consumer pins
+that original producer head and map separately, and observes or verifies the
+actual receipt SHA inside the digest-verified archive. It does not rewrite
+the receipt or compare its original map with the consumer's own map. The
+consumer review independently binds the later consumer version.
 Only `frozen-study.json` and the build workflow trigger a build. Later
 consumer/review edits must leave those two files unchanged, so they cannot
-silently rebuild the product. The review binds real artifact IDs/digests, original
-manifest and recovery hashes, source correctness, and all controller inputs.
+silently rebuild the product. The review binds real artifact IDs/digests,
+known member hashes, explicit first-use readers, source correctness and all
+consumer inputs. Unknown member hashes remain null until observed.
 
 `study.py inspect` only reports the current frozen scope. The build and
 measurement workflows are separate; the latter triggers only on that exact
 review path. Neither a green CI job nor an artifact upload accepts performance.
 All local Python commands must use `-B`.
 
-The first publication freezes only the single-source build. Measurement
-remains held pending strict archive-byte verification, first-use observation
-of missing historical metadata, and the separate producer/consumer binding.
-Its follow-up must also retain cross-arm complete compiler/driver equality
-and preserve metadata qualification failures before attempting any product.
-No unknown historical file hash is predeclared as observed.
+Measurement remains held until root commits the actual artifact identities
+and reviewed-reader authorization. A HOLD record exists before Git/archive
+qualification; metadata, byte, mapping or topology failures retain their
+stage before any product is run. The main measurement path rechecks complete
+transport receipts, the independent producer binding, all mapped ELF bytes,
+the full compiler/driver contract and the current cache evidence before
+running the shard probes, recovery oracle or a timing phase. Consumer
+preparation and archive qualification run no product or compiler.
+Verified ZIP identity and extracted member path/size/hash checkpoints are
+written to the small result tree before first-use readers run, including on
+failure. Private ZIPs, legacy payloads and unused original timing cells are
+not uploaded with that evidence.
 
 Preparation controls use synthetic files and existing small metadata only.
 No product, Rust compiler, old archive download or timing window is part of

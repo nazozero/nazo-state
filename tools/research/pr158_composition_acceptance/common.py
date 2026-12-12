@@ -1,5 +1,6 @@
 """Identity-only adapter around frozen d497/d8df code; no product execution."""
 import copy
+import functools
 import hashlib
 import importlib.util
 import json
@@ -22,6 +23,14 @@ PANELS = [('main-memory', 'main-native-tcp', 'memory', 22, 'main'),
           ('main-large', 'main-native-tcp', 'large', 4, 'main'),
           ('api', 'pr-commands-request', 'api', 6, 'api')]
 WORKFLOWS = ('pr158-composition-build.yml', 'pr158-composition-measure.yml')
+FIRST_PRODUCER = {'head': '97764df00d520f61beedd7202b8f2ca41bf16393',
+                  'tree': '4b2ebda5e8f20168f338c7b212092a98ca87fe44',
+                  'inputs_sha256': '0ab2b48770a651e95baaae2f7632bffc04f284b4ab1ecca307224d601710d77b'}
+LEGACY_PRODUCER = 'd8df4941aa7664b40768b5d2bd1c87f6d8d58676'
+LEGACY_PREFIX = 'tools/research/pr158_global_performance/'
+LEGACY_HARNESS = ('framework.py', 'contracts.py', 'measurement.py', 'driver.rs', 'process_metrics.py',
+                  'sync_group_recovery.rs', 'test_controls.py', 'test_framework.py',
+                  'global-performance.workflow.yml', 'frozen-runs.json')
 
 
 def require(value, reason):
@@ -122,6 +131,38 @@ def inputs():
     return result
 
 
+def first_producer():
+    value = read(HERE / 'producer-inputs.json')
+    require(value['schema'] == 'pr158-composition-first-producer-inputs-v1'
+            and all(value[key] == expected for key, expected in FIRST_PRODUCER.items())
+            and len(value['inputs']) == 29 and canonical(value['inputs']) == value['inputs_sha256'],
+            'first producer identity/input map changed')
+    return value
+
+
+@functools.lru_cache(maxsize=1)
+def fixed_git_inputs():
+    """Resolve immutable Git blobs before any archive or product is consumed."""
+    producer = first_producer()
+    require(contracts.git(ROOT, 'rev-parse', producer['head'] + '^{tree}') == producer['tree'],
+            'first producer Git tree differs')
+    import subprocess
+    for name, pin in producer['inputs'].items():
+        body = subprocess.check_output(['git', 'show', producer['head'] + ':' + name], cwd=ROOT)
+        require(len(body) == pin['bytes'] and hashlib.sha256(body).hexdigest() == pin['sha256'],
+                'first producer Git input differs: ' + name)
+    harness = {}
+    for name in LEGACY_HARNESS:
+        body = subprocess.check_output(['git', 'show', LEGACY_PRODUCER + ':' + LEGACY_PREFIX + name], cwd=ROOT)
+        harness[name] = {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest()}
+    for name in ('framework.py', 'contracts.py', 'measurement.py', 'driver.rs', 'process_metrics.py'):
+        require(harness[name] == {'bytes': (REUSED / name).stat().st_size, 'sha256': sha(REUSED / name)},
+                'legacy controller is not the reused original input: ' + name)
+    return {'producer': {'head': producer['head'], 'tree': producer['tree'], 'inputs_sha256': producer['inputs_sha256']},
+            'legacy': {'head': LEGACY_PRODUCER, 'tree': contracts.git(ROOT, 'rev-parse', LEGACY_PRODUCER + '^{tree}'),
+                       'harness': harness}}
+
+
 def payload_file(root, reference):
     require(isinstance(reference, dict) and isinstance(reference.get('path'), str)
             and re.fullmatch('[0-9a-f]{64}', str(reference.get('sha256'))), 'missing actual payload reference')
@@ -156,7 +197,28 @@ def artifact_metadata(path, pin):
     expected = pin.get('archive_sha256')
     require(isinstance(expected, str) and re.fullmatch('[0-9a-f]{64}', expected)
             and value.get('digest') == 'sha256:' + expected, 'actual archive digest is still unknown or changed')
+    if 'archive_bytes' in pin:
+        require(value['size_in_bytes'] == pin['archive_bytes'], 'actual archive size differs from reviewed API fact')
+    if 'artifact_name' in pin:
+        require(value['name'] == pin['artifact_name'], 'actual artifact name differs from reviewed API fact')
     return value
+
+
+def verified_transport(root, pin, complete=True):
+    root = Path(root).resolve()
+    api = artifact_metadata(root / 'artifact-api.json', pin)
+    receipt = read(root / 'transport.json')
+    require(receipt['schema'] == 'pr158-composition-archive-consumption-v1'
+            and receipt['archive_verified'] is True and (not complete or receipt['complete'] is True)
+            and receipt['download_count'] == 1
+            and receipt['artifact_id'] == pin['artifact_id'] and receipt['run_id'] == pin['run_id']
+            and receipt['archive_sha256'] == pin['archive_sha256']
+            and receipt['archive_bytes'] == api['size_in_bytes']
+            and receipt['api_sha256'] == sha(root / 'artifact-api.json')
+            and receipt['consumer_inputs_sha256'] == canonical(inputs())
+            and receipt['download_quiescent'] is True and receipt['zip_republished'] is False,
+            'archive bytes were not verified by this single consumer')
+    return api, receipt
 
 
 def snapshot(path):
@@ -188,22 +250,36 @@ def review_gate(review):
     require(gate['sha'] == CANDIDATE['sha'] and gate['tree'] == CANDIDATE['tree']
             and gate['passed'] is True and isinstance(gate['run_id'], int) and bool(gate['evidence']),
             'reviewed source correctness is missing')
-    require(review['all_actual_sources_profiles_and_elf_bytes_reviewed'] is True
-            and review['old_main_recovery_48_reviewed'] is True,
-            'actual artifacts or inherited main recovery are not reviewed')
+    require(review['current_reader_reviewed'] is True
+            and review['legacy_reader_reviewed'] is True
+            and review['old_main_recovery_reader_reviewed'] is True,
+            'required first-use readers are not reviewed')
     for label, pin in [('candidate', review['candidate']), *review['legacy'].items()]:
-        require(pin['actual_inputs_reviewed'] is True
-                and type(pin['run_id']) is int and pin['run_id'] > 0
+        require(type(pin['run_id']) is int and pin['run_id'] > 0
                 and type(pin['artifact_id']) is int and pin['artifact_id'] > 0
                 and re.fullmatch('[0-9a-f]{64}', str(pin['archive_sha256'])),
                 'reviewed artifact identity is incomplete: ' + label)
     require(set(review['legacy']) == {'main', 'api'}
-            and re.fullmatch('[0-9a-f]{64}', str(review['candidate']['receipt_sha256'])),
+            and review['candidate']['reader_reviewed'] is True
+            and review['candidate']['qualification'] == 'first-use-from-verified-zip'
+            and review['candidate']['producer'] == FIRST_PRODUCER
+            and (review['candidate']['receipt_sha256'] is None or
+                 re.fullmatch('[0-9a-f]{64}', str(review['candidate']['receipt_sha256']))),
             'actual legacy inventory or current receipt is missing')
     for label in ('main', 'api'):
+        pin = review['legacy'][label]
+        frozen = config()['legacy'][label]
+        require(all(pin[key] == frozen[key] for key in ('source_sha', 'run_id', 'artifact_id', 'archive_sha256'))
+                and pin['qualification'] == 'first-use-from-verified-zip'
+                and pin['reader_reviewed'] is True,
+                'legacy fixed archive or first-use reader review differs')
         for name in ('manifest', 'plan', *(['recovery'] if label == 'main' else [])):
-            ref = review['legacy'][label][name]
-            require(isinstance(ref.get('path'), str) and bool(ref['path'])
-                    and not Path(ref['path']).is_absolute() and '..' not in Path(ref['path']).parts
-                    and re.fullmatch('[0-9a-f]{64}', str(ref.get('sha256'))),
-                    'actual legacy layout is still unknown: ' + label + '/' + name)
+            ref = pin[name]
+            expected = {'manifest': 'builds/baseline/manifest.json', 'plan': 'plan.json',
+                        'recovery': 'recovery-oracle.json'}[name]
+            require(ref['path'] == expected and (ref['sha256'] is None or
+                    re.fullmatch('[0-9a-f]{64}', str(ref['sha256']))), 'legacy original locator changed')
+        if label == 'main':
+            require(pin['manifest']['sha256'] ==
+                    '3058eb349e3ca2dec285b01c1ebadc114f50fe1ffea87d6e57ea5a1a8341436a',
+                    'previously observed main manifest must remain pinned')

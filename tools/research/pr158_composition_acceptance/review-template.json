@@ -1,33 +1,41 @@
 {
-  "all_actual_sources_profiles_and_elf_bytes_reviewed": false,
   "candidate": {
-    "actual_inputs_reviewed": false,
-    "archive_sha256": null,
-    "artifact_id": null,
+    "archive_bytes": 479766822,
+    "archive_sha256": "cdb16bedf055f767c21310f7f8ba6446ea9997165637bbec0d222a1021e75146",
+    "artifact_id": 16623387104,
+    "artifact_name": "composition-current-48987863818",
+    "producer": {
+      "head": "97764df00d520f61beedd7202b8f2ca41bf16393",
+      "inputs_sha256": "0ab2b48770a651e95baaae2f7632bffc04f284b4ab1ecca307224d601710d77b",
+      "tree": "4b2ebda5e8f20168f338c7b212092a98ca87fe44"
+    },
+    "qualification": "first-use-from-verified-zip",
+    "reader_reviewed": false,
     "receipt_sha256": null,
-    "run_id": null
+    "run_id": 48987863818
   },
   "controller_inputs_sha256": null,
+  "current_reader_reviewed": false,
   "decision": "HOLD",
   "legacy": {
     "api": {
-      "actual_inputs_reviewed": false,
       "archive_sha256": "d7340eaf4c04524a77573085211d4146528dc8c8abe9cec0f85fdc7d6931df69",
       "artifact_id": 16552380400,
       "manifest": {
-        "path": null,
+        "path": "builds/baseline/manifest.json",
         "sha256": null
       },
       "plan": {
-        "path": null,
+        "path": "plan.json",
         "sha256": null
       },
+      "qualification": "first-use-from-verified-zip",
+      "reader_reviewed": false,
       "recovery": null,
       "run_id": 48827667082,
       "source_sha": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
     },
     "main": {
-      "actual_inputs_reviewed": false,
       "archive_sha256": "d9477f2337cad9da34e9f1e8c51391ade99924fcfb25aa9d99e203282f74c805",
       "artifact_id": 16550829399,
       "manifest": {
@@ -35,18 +43,21 @@
         "sha256": "3058eb349e3ca2dec285b01c1ebadc114f50fe1ffea87d6e57ea5a1a8341436a"
       },
       "plan": {
-        "path": null,
+        "path": "plan.json",
         "sha256": null
       },
+      "qualification": "first-use-from-verified-zip",
+      "reader_reviewed": false,
       "recovery": {
-        "path": null,
+        "path": "recovery-oracle.json",
         "sha256": null
       },
       "run_id": 48827667082,
       "source_sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
     }
   },
-  "old_main_recovery_48_reviewed": false,
+  "legacy_reader_reviewed": false,
+  "old_main_recovery_reader_reviewed": false,
   "reviewed_at": "",
   "reviewed_by": "",
   "schema": "pr158-composition-measure-review-v1",
