@@ -7578,8 +7578,8 @@
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
     },
     "research/pr158-session-c-execution-20261212/CHECKPOINT.md": {
-      "bytes": 25785,
-      "sha256": "37e514f0524abca40c810ff6e1132cc9e65d7a929b68941d2796d1ecf2508265"
+      "bytes": 11760,
+      "sha256": "964a562296c27956c90e389985f5c370f7f13f78ce2e524fdfe9c1865686692b"
     },
     "research/pr158-session-c-execution-20261212/effects_oracle.py": {
       "bytes": 27686,
