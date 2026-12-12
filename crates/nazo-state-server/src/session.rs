@@ -24,6 +24,23 @@ pub(super) struct Wake {
 }
 
 impl Wake {
+    #[cfg(all(test, feature = "replication"))]
+    pub(crate) fn pair_for_test() -> io::Result<(Arc<Self>, WakeStream)> {
+        let (writer, reader) = wake_pair()?;
+        writer.set_nonblocking(true)?;
+        reader.set_nonblocking(true)?;
+        Ok((
+            Arc::new(Self {
+                writer,
+                slots: Mutex::default(),
+            }),
+            reader,
+        ))
+    }
+    #[cfg(all(test, feature = "replication"))]
+    pub(crate) fn slots_lock_for_test(&self) -> &Mutex<HashSet<usize>> {
+        &self.slots
+    }
     pub(super) fn ready(&self, slot: usize) {
         let mut slots = self.slots.lock().unwrap();
         let empty = slots.is_empty();

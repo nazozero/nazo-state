@@ -192,6 +192,10 @@ impl Record {
     pub(crate) fn bind_notification(&self, wake: &Arc<Wake>, slot: usize) {
         *self.notification.lock().unwrap() = Some((Arc::downgrade(wake), slot));
     }
+    #[cfg(all(test, feature = "replication"))]
+    pub(crate) fn notification_lock_for_test(&self) -> &Mutex<Option<(Weak<Wake>, usize)>> {
+        &self.notification
+    }
     pub(crate) fn connection_state(
         &self,
         name: &[u8],

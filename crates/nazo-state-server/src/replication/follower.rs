@@ -31,6 +31,10 @@ mod tests;
 #[path = "follower_shutdown_tests.rs"]
 mod shutdown_tests;
 
+#[cfg(test)]
+#[path = "follower_terminal_wake_tests.rs"]
+mod terminal_wake_tests;
+
 #[cfg(all(test, feature = "cluster"))]
 pub(crate) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
     tests::with_rejected_transport(run)
