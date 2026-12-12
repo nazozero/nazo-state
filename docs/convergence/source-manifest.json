@@ -34,8 +34,8 @@
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 24870,
-      "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
+      "bytes": 24938,
+      "sha256": "00a4620c218b6aa34443c1539f715cc66fab450d638b7c2295eaf3ec7d09c4b6"
     },
     ".gitignore": {
       "bytes": 122,
@@ -2468,6 +2468,10 @@
     "docs/performance/pr158-global-isolation-r2/usage-resident/evidence-index.json": {
       "bytes": 7446,
       "sha256": "0a3d65f82f44f28647cd2b3ed87c0b3c5e5a941179f908718331101e39f00740"
+    },
+    "docs/research/pr158-redis-failure-observability-r1.md": {
+      "bytes": 2048,
+      "sha256": "20deb94cc294514c2525502c87f31c6267b272b2f44690516d986fd44bc8fcc4"
     },
     "docs/results.md": {
       "bytes": 4007,
