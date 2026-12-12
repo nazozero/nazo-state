@@ -31,8 +31,8 @@ def main():
     for artifact in read(HERE/"inputs.json"):
         directory = out/str(artifact["id"])
         command = [sys.executable, "-B", str(HERE/"download.py"),
-                   "--id",str(artifact["id"]),"--run","48909720826",
-                   "--head","62b346857b0eb1c124ca1dfb6cf6ddb99c232600",
+                   "--id",str(artifact["id"]),"--run","48911788108",
+                   "--head","950d52333cd4e7778e771336f53a8f8b29d9a3bd",
                    "--bytes",str(artifact["bytes"]),"--sha256",artifact["sha256"],
                    "--output",str(directory)]
         subprocess.run(command, check=True)
@@ -68,9 +68,21 @@ def main():
             raw = path.read_text(errors="replace").splitlines()
             # Preserve every actual test result, error, panic and its context.
             selected = set()
+            compiler_errors = []
             for index,line in enumerate(raw):
-                if line.startswith("error") or any(word in line for word in ('"level":"error"', "error[E", "Error:", "panicked", "assertion", "test result:", "test protocol::", "test timeseries_cluster::", "test commands::timeseries::", "test transaction::", "running 0 tests")):
-                    selected.update(range(max(0,index-3),min(len(raw),index+9)))
+                if line.lstrip().startswith("{"):
+                    try:
+                        message = json.loads(line)
+                    except json.JSONDecodeError:
+                        message = {}
+                    if message.get("reason") == "compiler-message" and message.get("message", {}).get("level") == "error":
+                        error = message["message"]
+                        compiler_errors.append(dict(number=index+1,code=error.get("code"),rendered=error.get("rendered")))
+                    continue
+                if line.startswith("error") or any(word in line for word in ("error[E", "Error:", "panicked", "assertion failed", "test result:", "test protocol::", "test timeseries_cluster::", "test commands::timeseries::", "test transaction::", "running 0 tests")):
+                    selected.update(i for i in range(max(0,index-3),min(len(raw),index+9)) if not raw[i].lstrip().startswith("{"))
+            if compiler_errors:
+                print("TS_GATE_COMPILER_ERRORS "+json.dumps(dict(artifact=artifact["id"],path=path.relative_to(root).as_posix(),errors=compiler_errors),sort_keys=True),flush=True)
             if selected:
                 print("TS_GATE_LOG "+json.dumps(dict(artifact=artifact["id"],path=path.relative_to(root).as_posix(),
                       body=pin(path),selected_lines=[dict(number=index+1,text=raw[index]) for index in sorted(selected)],

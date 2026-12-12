@@ -10826,12 +10826,12 @@
       "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
     },
     "tools/research/pr158_ts_native_actual_read_r1/inputs.json": {
-      "bytes": 1598,
-      "sha256": "209a408c9bdb9b446707be84345f3104d71bd9935e7bc742d76d777502fe8ccb"
+      "bytes": 1067,
+      "sha256": "1603915946725dc4b80332a524f8e39d51a559a9a8c2bdca391f67f66b32fa30"
     },
     "tools/research/pr158_ts_native_actual_read_r1/inspect.py": {
-      "bytes": 4413,
-      "sha256": "6a29ca4863ec45fa7443c459a3a0d93ae3091d5740c093ce6dbcbbbfada13dbc"
+      "bytes": 5234,
+      "sha256": "a30debf4a2d8253938ad7cee07831e1508fff4c247bdf442381e39c81bc8f88a"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
