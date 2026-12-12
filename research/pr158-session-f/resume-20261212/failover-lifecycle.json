@@ -1,0 +1,492 @@
+{
+  "product": "16f0c2ea39db056bdefb1d0b7919db1021921213",
+  "runs": [
+    {
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::waiting_attempt_stop_joins_bound_source_with_external_runtime_retained",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.007797600001140381,
+            "ended_utc": "2026-12-12T02:33:51.086643+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.078848+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::waiting_attempt_stop_joins_bound_source_with_external_runtime_retained",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::retired_attempt_tls_does_not_serialize_replacement_but_terminal_joins_both",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.003557399999408517,
+            "ended_utc": "2026-12-12T02:33:51.091099+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.087543+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::retired_attempt_tls_does_not_serialize_replacement_but_terminal_joins_both",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::rejected_spawn_rolls_back_publication_and_later_attempt_can_be_joined",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.0036695689996122383,
+            "ended_utc": "2026-12-12T02:33:51.095393+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.091725+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::rejected_spawn_rolls_back_publication_and_later_attempt_can_be_joined",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::self_join_is_rejected_while_external_join_owns_the_handle",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.0036171609990560682,
+            "ended_utc": "2026-12-12T02:33:51.099621+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.096004+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::self_join_is_rejected_while_external_join_owns_the_handle",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.01583948900042742,
+            "ended_utc": "2026-12-12T02:33:51.116263+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.100426+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::panic_payload_drops_after_all_native_joins_and_reenters_terminal_join",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.003858333000607672,
+            "ended_utc": "2026-12-12T02:33:51.121034+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.117176+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::panic_payload_drops_after_all_native_joins_and_reenters_terminal_join",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::terminal_stop_fences_handoff_after_history_capture_without_changing_role",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.003586966000511893,
+            "ended_utc": "2026-12-12T02:33:51.125238+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.121652+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::terminal_stop_fences_handoff_after_history_capture_without_changing_role",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::failover::lifecycle_tests::stopping_switching_attempt_preserves_published_replica_target",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-lifecycle",
+            "elapsed_seconds": 0.003593544999603182,
+            "ended_utc": "2026-12-12T02:33:51.129485+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:33:51.125893+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::failover::lifecycle_tests::stopping_switching_attempt_preserves_published_replica_target",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 109,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-fbeafdce3a088f89",
+        "lto": "off",
+        "metadata": "3d756c92cf5fe0c3",
+        "strip": "debuginfo"
+      },
+      "directory": "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug",
+      "elf": {
+        "bytes": 75268544,
+        "sha256": "229ebc542a750754216d9e242ace6f6d8d07d9b1698bd22024cc3b16b734abe1"
+      },
+      "ended_utc": "2026-12-12T02:33:51.299479+00:00",
+      "executable": "/workspace/scratch/9769885248d9/f-failover-lifecycle-results/failover-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+      "features": [
+        "replication"
+      ],
+      "manifest": {
+        "bytes": 471929,
+        "sha256": "5e12c71c4e082b6576f29f0e4eb40c0f0789ea191fe8868557205ba0b9a3eb8e"
+      },
+      "original_driver_passed": true,
+      "original_receipts": {
+        "build/artifact.json": {
+          "bytes": 19419,
+          "sha256": "233214af6c09bc0582d3114cf9d47c1424c5ed3e816a896ffd95197f7224f2f3"
+        },
+        "build/cargo-script-lines.json": {
+          "bytes": 3,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "build/command.json": {
+          "bytes": 733,
+          "sha256": "06127956731a0029a4d9357e369b1a316c53e6c6d73f03a2913c12b5796de084"
+        },
+        "build/stderr.log": {
+          "bytes": 96951,
+          "sha256": "0fba16d5def567ac44f3e01b0dfb806e77a315d8005199279f0c12c2028c552f"
+        },
+        "build/stdout.log": {
+          "bytes": 74507,
+          "sha256": "1b695861a6e2feb9a2c859e5a26b410b21527104624ebcd6680c7864b2acb282"
+        },
+        "cases/000/command.json": {
+          "bytes": 684,
+          "sha256": "644f46709820e435d3af3aff5d55b73fa803c8d559db515a8f9f432fcdd943ef"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 237,
+          "sha256": "9948fce2a46f737ee06c2ad20b1b05782aaaf0c0edbb51e6cfc14fb20b662821"
+        },
+        "cases/001/command.json": {
+          "bytes": 688,
+          "sha256": "77a34de74b7f95ea1bc55e3506a95b21dc16264d237471d62d9d61c2dfe4558f"
+        },
+        "cases/001/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/001/stdout.log": {
+          "bytes": 241,
+          "sha256": "fa5243e789cc07e679acc87217d50f8c2b1f0fd26d49b3672e9caa2489d882c2"
+        },
+        "cases/002/command.json": {
+          "bytes": 684,
+          "sha256": "5eec4024c6fa1e5324b07796480d68316fc44264a74145f08ac9905b5654e769"
+        },
+        "cases/002/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/002/stdout.log": {
+          "bytes": 236,
+          "sha256": "ca22778eb0bdc2876c15ff28afbe59a341019b3b8fd1f6da7e6602239c6f3c00"
+        },
+        "cases/003/command.json": {
+          "bytes": 672,
+          "sha256": "5d052d8e2bed174c04d60f9535bf01afab050ae4f8555f59a61fc5a2262f35a8"
+        },
+        "cases/003/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/003/stdout.log": {
+          "bytes": 224,
+          "sha256": "f506ac24af97c66e346380235d0dcaa31232a1a128ca9eb64be843de6c8f9c83"
+        },
+        "cases/004/command.json": {
+          "bytes": 680,
+          "sha256": "fc83dce7a13505dbcbe33978a860927b769cd6709f6da6e330e1534a4f259c80"
+        },
+        "cases/004/stderr.log": {
+          "bytes": 4544,
+          "sha256": "276583f4e36b300951d0ac52dd3899e12df8175c95a2163e4496156c8796c93d"
+        },
+        "cases/004/stdout.log": {
+          "bytes": 234,
+          "sha256": "448a9687ccb1fcac90cb7d327d1c60717f2af882f39416cf4fa489e8486e5b46"
+        },
+        "cases/005/command.json": {
+          "bytes": 683,
+          "sha256": "f9fd6dbc338a2f97ec45a1771ae8197d7382c3fe881c5a47e1a21d5a3a392e98"
+        },
+        "cases/005/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/005/stdout.log": {
+          "bytes": 236,
+          "sha256": "717fc6628dba79ee4d809fd094a225dc275c5705c2e9ca984db8714ff2a448f6"
+        },
+        "cases/006/command.json": {
+          "bytes": 686,
+          "sha256": "5535caea48cf7fd21e71f5906e799415cea5b7ff0272e3cd4b5e93f6718092bf"
+        },
+        "cases/006/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/006/stdout.log": {
+          "bytes": 239,
+          "sha256": "cefaaa045c4be8c63133c7d34fb590bcf20d43bbca3c06a44c47dfb8ef7d6804"
+        },
+        "cases/007/command.json": {
+          "bytes": 675,
+          "sha256": "14e46b48f60b753da99e2f1d0ec3e3201980158dfad32fd73437b63c99f1ede8"
+        },
+        "cases/007/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/007/stdout.log": {
+          "bytes": 228,
+          "sha256": "43dec4242e65038908f208bece15cedaf1fb1f1eb54f365570f60815ad2e47bf"
+        },
+        "list/command.json": {
+          "bytes": 522,
+          "sha256": "627764b268ba43120647093696f325495c7acdf095f67ae7155ae59876077999"
+        },
+        "list/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "list/stdout.log": {
+          "bytes": 10152,
+          "sha256": "951e0aa64ec253c570fa67ce8b8f63e98368fc20b74bb21ee0240307200747ba"
+        },
+        "list/tests.json": {
+          "bytes": 10020,
+          "sha256": "88deba7e9c6e9e6fedb1073a9f8fd097a47c8666a4684ca4532007467a713028"
+        },
+        "replication-failover-regression/command.json": {
+          "bytes": 582,
+          "sha256": "144326ff4ab1fcdd90819c6dc98e83b580adcb410fe0711d80a9663da7f682d9"
+        },
+        "replication-failover-regression/result.json": {
+          "bytes": 4421,
+          "sha256": "22e16d8eedc07f76c555c19787076d57764e3f9993585ec37d6dd7a00ea9a331"
+        },
+        "replication-failover-regression/stderr.log": {
+          "bytes": 5394,
+          "sha256": "eb2391676c443fecb4ff4e8be025cffcf944f3088e251be03b99c5be8cf84d8b"
+        },
+        "replication-failover-regression/stdout.log": {
+          "bytes": 1500,
+          "sha256": "98a8978d23484bd75d2e4c5b6bd487a2e6fa8882da7675c9cf1618673ae0ae45"
+        },
+        "result.json": {
+          "bytes": 31848,
+          "sha256": "060d3a033ecc9715042ffb905d0c9185d7f5ba447eddde2b561e242c9183e9c7"
+        },
+        "source.json": {
+          "bytes": 97335,
+          "sha256": "3f5517f7b746d0be2dfa08a1cc944d9b31e3344b00c1ee9701e0dc7066b0ed42"
+        }
+      },
+      "plan": {
+        "cases": [
+          {
+            "name": "replication::failover::lifecycle_tests::waiting_attempt_stop_joins_bound_source_with_external_runtime_retained"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::retired_attempt_tls_does_not_serialize_replacement_but_terminal_joins_both"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::rejected_spawn_rolls_back_publication_and_later_attempt_can_be_joined"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::self_join_is_rejected_while_external_join_owns_the_handle"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::panic_payload_drops_after_all_native_joins_and_reenters_terminal_join"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::terminal_stop_fences_handoff_after_history_capture_without_changing_role"
+          },
+          {
+            "name": "replication::failover::lifecycle_tests::stopping_switching_attempt_preserves_published_replica_target"
+          }
+        ],
+        "features": "replication",
+        "profile": "debug",
+        "regressions": [
+          "replication::failover::"
+        ],
+        "scope": "Candidate-only owned failover attempts, TLS/true join, panic payload and stop-fence controls. No-op receiver role fixture is not production PSYNC refusal cleanup; independent receiver-order combination pending. Completed-handle growth remains resource HOLD. No public serve/Native reopen/performance/platform-matrix claim.",
+        "source": "16f0c2ea39db056bdefb1d0b7919db1021921213"
+      },
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "regressions": [
+        {
+          "passed": true,
+          "prefix": "replication::failover::",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 98,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 12,
+            "status": "ok"
+          }
+        }
+      ],
+      "source_commit": "16f0c2ea39db056bdefb1d0b7919db1021921213",
+      "source_tree": "bf2fbfcc3871d937bfc5abaf091dc5e02de37091",
+      "started_utc": "2026-12-12T02:33:11.212047+00:00"
+    }
+  ],
+  "schema": "pr158-f-failover-lifecycle-v1",
+  "scope": "Candidate-only Linux replication/O0. Real attempt ownership/TLS/true joins, panic-payload reentry and phase preservation controls. The no-op receiver fixture is not production PSYNC refusal or composed receiver-fence evidence. Normal completed-handle growth remains HOLD. No full public serve, Native reopen, release-performance or cross-platform claim.",
+  "scoped_correctness_passed": true
+}
