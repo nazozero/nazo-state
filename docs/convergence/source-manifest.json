@@ -7225,6 +7225,38 @@
       "bytes": 13687,
       "sha256": "89d7ff175db32cc006b5f7d7130ef405b6135a3fc026eb8dfedbdaf28c22799b"
     },
+    "research/pr158-performance/continuation-r1/LEDGER_R2_MEMORY.md": {
+      "bytes": 14673,
+      "sha256": "b16dfc84fbebaba4efafe73ba4c0f9284337e2da207372fd2a4099df9bfae33f"
+    },
+    "research/pr158-performance/continuation-r1/README.md": {
+      "bytes": 1306,
+      "sha256": "441ecc4fefe0cc92a81c98891b57d2d1084ff534b57a141f2db2235cceef0c8b"
+    },
+    "research/pr158-performance/continuation-r1/TIMESERIES_R3.md": {
+      "bytes": 14105,
+      "sha256": "3af9f98891e872755e33016a4b3f8107ae5771a986bb9a60a39c7eaa8865debf"
+    },
+    "research/pr158-performance/continuation-r1/ledger-r2-memory-blocks.csv": {
+      "bytes": 96909,
+      "sha256": "f674a09d884d47fa4dab3c55eb341780e02756b201e40fbf6391068c0cbd490b"
+    },
+    "research/pr158-performance/continuation-r1/ledger-r2-memory-independent-audit.json": {
+      "bytes": 932244,
+      "sha256": "2f169f908f274cbd603994262f8957dfbfea3525459aa6dd22552e7bc220145f"
+    },
+    "research/pr158-performance/continuation-r1/timeseries-r3-archive.json": {
+      "bytes": 329,
+      "sha256": "fe4a0faace36055fa6bcbb7634772c003f8a6f02e907c89960c5f32f9b4a9c57"
+    },
+    "research/pr158-performance/continuation-r1/timeseries-r3-evidence.zip": {
+      "bytes": 702153,
+      "sha256": "8695186d026eb8475f44dbc9ae1c82053982cc122a5df01807dbd6a02d5ac1dd"
+    },
+    "research/pr158-performance/continuation-r1/timeseries-r3-package-index.json": {
+      "bytes": 48655,
+      "sha256": "9bfdb5ee20adc54c2294c157908dab6093915e8a84df9f951e4df7f0f20bd720"
+    },
     "research/pr158-performance/isolation-20261211/README.md": {
       "bytes": 5398,
       "sha256": "4ef6e7529ced332c94b9f2a6b68c8a7018154a93b8f50d186b8b46f9848d58ca"
