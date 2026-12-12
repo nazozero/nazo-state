@@ -1,0 +1,59 @@
+{
+  "name": "PR158 Lua body supplemental std client type and link gate r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-body-supplement-std-link-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pr158-lua-body-supplement-std-link-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "link": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "name": "Compile and link the frozen std-only diagnostic client",
+          "run": "python3 -B tools/research/pr158_lua_body_supplement_std_link_r1/link_gate.py --rustc \"$(rustup which --toolchain 1.100.0 rustc)\" --output \"${RUNNER_TEMP}/std-link\""
+        },
+        {
+          "name": "Select quiescent outputs without scanning a live compiler group",
+          "if": "always()",
+          "id": "archive",
+          "run": "python3 -B tools/research/pr158_lua_body_supplement_std_link_r1/archive_path.py \"${RUNNER_TEMP}/std-link\""
+        },
+        {
+          "name": "Preserve actual link result and diagnostics",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-lua-body-supplement-std-link-r1-${{ github.run_id }}",
+            "path": "${{ steps.archive.outputs.path }}",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
