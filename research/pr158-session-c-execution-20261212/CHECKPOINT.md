@@ -4,7 +4,7 @@
 - Frozen PR baseline: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`.
 - Branch: `research/pr158-session-c-execution-20261212`; A integrates into #158.
 - Prior C study: `a5f2d4a`; prior C results: `5f7d3e3c`.
-- Current work: independent direct-native effects-collector candidate. Only
+- Effects product: `d7553f347a775dc0c4da8552094f81f189e6fc17`, parent e08. Only
   `Connection::step_with_session` changes: Engine keeps its existing collector;
   Session/control/transaction dispatch keeps the outer collector. No acceptance
   or performance result yet. Shared boundary registered in #158 comment
@@ -46,13 +46,29 @@
 - Existing raw artifacts remain at their existing URLs. They are not copied,
   downloaded, repackaged or recomputed by this continuation.
 
+## Current frozen acceptance
+
+- Independent Counter layout product: `dd01a199969b252b028e69e1d91aa69b3b14075d`,
+  parent e08, branch `research/pr158-session-c-counter-layout-20261212`.
+  Private repr(C), unchanged 288-byte type and atomic/statistics semantics.
+  Standalone layout evidence is not a service performance result.
+- `plan.json`, `study.py` and branch-only `session-c-execution-study.yml`: one
+  isolated runner, baseline built once, independent effects/layout builds with
+  original default O3/ThinLTO/debug1/CGU1 and full default feature closure.
+- Common `effects_oracle.py`: Memory/Write/Sync x RESP2/3, active PSYNC/WAIT,
+  expired predecessors, EXEC/Lua/errors/MONITOR and ACK-before-SIGKILL recovery;
+  Write/Sync actual WAL-header EIO controls reuse the original fault fixture.
+- 12 ordinary TCP cases, shared four-pair AA and independent four-pair AB,
+  3-second windows. Actual reactor CPU/affinity, client capacity, CPU/op,
+  whole-batch P99, RSS/PSS and post-window command histograms retained.
+- Static script/plan/import checks passed; no service correctness or
+  performance result yet. Run/artifact receipt will be added after CI starts.
+
 ## Next
 
-1. Review the independent effects candidate for active replication, expired
-   predecessors, partial failures, unwind and nested Lua/EXEC boundaries.
-2. Reuse existing relevant correctness oracles; add only missing semantic cases.
-3. Freeze exact parent/candidate and run default full-feature TCP GET/SET/MGET,
-   P1/P16 and mixed workload comparisons with AA and balanced AB, server/client
-   CPU, P99 and memory. Retain all negative and inconclusive cells.
-4. Keep MGET's erased read callback bridge as a separate, unimplemented fallback;
-   do not combine it with the effects candidate.
+1. Run the frozen branch workflow; baseline oracle first, then each candidate.
+2. Inspect exceptions and retain all AA failures/negative AB. Do not adopt from
+   standalone layout, single metric or client-limited throughput.
+3. Keep MGET's erased read callback and idle Lua completion polling as separate,
+   unimplemented hypotheses; coordinate overlapping leaves before experiments.
+4. Send exact adopted/HOLD SHAs and evidence to A; do not merge #158.

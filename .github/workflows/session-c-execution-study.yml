@@ -1,0 +1,62 @@
+name: Session C default execution study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-c-execution-20261212
+    paths:
+      - crates/nazo-state-server/src/lib.rs
+      - docs/convergence/source-manifest.json
+      - research/pr158-session-c-execution-20261212/**
+      - .github/workflows/session-c-execution-study.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-c-execution-20261212
+  cancel-in-progress: false
+
+jobs:
+  default-release-tcp:
+    if: github.ref == 'refs/heads/research/pr158-session-c-execution-20261212'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out frozen study inputs
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/workflows
+            research/pr158-session-c-execution-20261212
+            tools/redis_compat
+            tools/acceptance
+            crates/nazo-state-server/tests/linux
+      - name: Install the unchanged compiler
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
+      - name: Build, verify, and measure sequentially
+        env:
+          STUDY_CANDIDATE: ${{ github.sha }}
+        run: |
+          python3 research/pr158-session-c-execution-20261212/study.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --work "$RUNNER_TEMP/pr158-session-c-work" \
+            --output "$RUNNER_TEMP/pr158-session-c-evidence" \
+            --candidate "$STUDY_CANDIDATE"
+      - name: Retain bounded evidence, including negative and partial runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-c-execution-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pr158-session-c-evidence/**/*.json
+            ${{ runner.temp }}/pr158-session-c-evidence/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-c-evidence/**/*.log
+            ${{ runner.temp }}/pr158-session-c-evidence/**/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

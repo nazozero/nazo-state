@@ -1,0 +1,55 @@
+{
+  "schema": "pr158-session-c-execution-v1",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "effects": "GITHUB_SHA",
+  "layout": "dd01a199969b252b028e69e1d91aa69b3b14075d",
+  "oracle_sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b",
+  "wire": {
+    "commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+    "path": "research/pr158-session-c-ci-20261211/runtime/driver.rs",
+    "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+  },
+  "milliseconds": 3000,
+  "minimum_batches": 1000,
+  "aa_first": ["A", "B", "B", "A"],
+  "ab_first": ["A", "B", "B", "A"],
+  "deadline_seconds": 6600,
+  "build_timeout_seconds": 2400,
+  "oracle_timeout_seconds": 300,
+  "client_capacity_warning_fraction": 0.9,
+  "core_features": ["fixed-clock", "json", "key-watch", "persistence", "probabilistic", "replication", "search", "timeseries", "vector"],
+  "server_features": ["cluster", "default", "json", "lua", "probabilistic", "replication", "search", "sentinel", "timeseries", "vector"],
+  "aa_bounds": {
+    "commands_per_second": [0.95, 1.05],
+    "server_cpu_ns_per_command": [0.95, 1.05],
+    "client_cpu_ns_per_command": [0.95, 1.05],
+    "total_cpu_ns_per_command": [0.95, 1.05],
+    "batch_p99_us": [0.85, 1.15]
+  },
+  "cases": [
+    {"label": "r2-tcp4-p16-get", "protocol": 2, "clients": 4, "pipeline": 16, "workload": "get", "mget_keys": 1},
+    {"label": "r2-tcp4-p16-set", "protocol": 2, "clients": 4, "pipeline": 16, "workload": "set", "mget_keys": 1},
+    {"label": "r2-tcp4-p16-mixed20", "protocol": 2, "clients": 4, "pipeline": 16, "workload": "mixed20", "mget_keys": 1},
+    {"label": "r2-tcp4-p16-mixed50", "protocol": 2, "clients": 4, "pipeline": 16, "workload": "mixed50", "mget_keys": 1},
+    {"label": "r2-tcp4-p16-mget4", "protocol": 2, "clients": 4, "pipeline": 16, "workload": "mget", "mget_keys": 4},
+    {"label": "r2-tcp4-p16-mget64", "protocol": 2, "clients": 4, "pipeline": 16, "workload": "mget", "mget_keys": 64},
+    {"label": "r2-tcp1-p1-get", "protocol": 2, "clients": 1, "pipeline": 1, "workload": "get", "mget_keys": 1},
+    {"label": "r2-tcp1-p1-set", "protocol": 2, "clients": 1, "pipeline": 1, "workload": "set", "mget_keys": 1},
+    {"label": "r3-tcp4-p16-get", "protocol": 3, "clients": 4, "pipeline": 16, "workload": "get", "mget_keys": 1},
+    {"label": "r3-tcp4-p16-set", "protocol": 3, "clients": 4, "pipeline": 16, "workload": "set", "mget_keys": 1},
+    {"label": "r3-tcp4-p16-mget4", "protocol": 3, "clients": 4, "pipeline": 16, "workload": "mget", "mget_keys": 4},
+    {"label": "r3-tcp4-p16-mget64", "protocol": 3, "clients": 4, "pipeline": 16, "workload": "mget", "mget_keys": 64}
+  ],
+  "policy": {
+    "build": "Original Cargo defaults, Rust 1.100.0, O3/ThinLTO/debug1/CGU1, complete default features; identical absolute source/target path; sequential builds, no build overlap with performance.",
+    "arms": "One parent ELF; one effects ELF from GITHUB_SHA; independent layout ELF from the frozen direct child of parent. Never combine production changes.",
+    "ordering": "Shared parent/parent AA first. Separate effects/parent and layout/parent AB panels, four balanced pairs per case. Run all planned pairs even when AA fails; preserve every negative.",
+    "resources": "Prefer independent physical representatives. Four or five available representatives use three server CPUs and one client CPU; six or more use at most four server CPUs and at least two client CPUs. Record actual reactor identities, affinity, CPU deltas and client saturation. Insufficient physical concurrency skips layout sampling only.",
+    "layout": "Three actual reactors, at least two with measured work, are required for multi-connection mechanism interpretation. Stripe assignment is unknown and is not instrumented or forced. Declaration offsets are evidence of layout, not evidence of a speedup.",
+    "correctness": "Same frozen eight-case effects oracle after each default build, before all performance. Driver byte-checks every reply and verifies final state; SET/mixed values change.",
+    "denominators": "MGET is one command regardless of returned key count. Aggregate throughput uses coordinator wall time. CPU sums all service threads plus all clients. P99 is nearest-rank pooled whole-batch latency including validation, never per-command latency.",
+    "gates": "Frozen AA median bounds; all raw pairs retained. No retries, trimming, AA subtraction, workload pooling, or automatic adoption. Fewer than 10000 samples/client is diagnostic tail evidence. Client saturation limits both positive and negative throughput conclusions.",
+    "memory": "Live server and client RSS/PSS before final verification and teardown; memory is reported but is not an AA eligibility gate.",
+    "artifacts": "Only new small JSON/raw histograms/identity/necessary logs. No existing artifact download/reprocessing and no ELF, source bundle, or archive in uploaded evidence."
+  }
+}
