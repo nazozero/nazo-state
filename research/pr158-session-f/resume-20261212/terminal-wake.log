@@ -1,0 +1,897 @@
+=== parent/cases/000/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification ... FAILED
+
+failures:
+
+failures:
+    replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 2.03s
+
+
+=== parent/cases/000/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::client::Record>::wake
+   4: <nazo_state_server::replication::follower::Follower>::revoke_receiver
+   5: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}
+   6: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4} as core::ops::function::FnOnce<()>>::call_once
+   7: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}> as core::ops::function::FnOnce<()>>::call_once
+   8: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+   9: __rust_try
+  10: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+  11: nazo_state_server::replication::follower::terminal_wake_tests::check
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  14: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:122:5:
+terminal revocation panicked before completing cancellation
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::check
+   3: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+   4: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== parent/cases/001/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots ... FAILED
+
+failures:
+
+failures:
+    replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 2.04s
+
+
+=== parent/cases/001/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/session.rs:45:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::session::Wake>::ready
+   4: <nazo_state_server::client::Record>::wake
+   5: <nazo_state_server::replication::follower::Follower>::revoke_receiver
+   6: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}
+   7: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4} as core::ops::function::FnOnce<()>>::call_once
+   8: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}> as core::ops::function::FnOnce<()>>::call_once
+   9: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+  10: __rust_try
+  11: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+  12: nazo_state_server::replication::follower::terminal_wake_tests::check
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  14: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  15: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:122:5:
+terminal revocation panicked before completing cancellation
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::check
+   3: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+   4: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== parent/cases/002/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte ... FAILED
+
+failures:
+
+failures:
+    replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 2.06s
+
+
+=== parent/cases/002/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/session.rs:45:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::session::Wake>::ready
+   4: <nazo_state_server::client::Record>::wake
+   5: <nazo_state_server::replication::follower::Follower>::revoke_receiver
+   6: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}
+   7: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4} as core::ops::function::FnOnce<()>>::call_once
+   8: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}> as core::ops::function::FnOnce<()>>::call_once
+   9: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+  10: __rust_try
+  11: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+  12: nazo_state_server::replication::follower::terminal_wake_tests::check
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  14: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  15: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:122:5:
+terminal revocation panicked before completing cancellation
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::check
+   3: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+   4: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== parent/cases/003/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader ... FAILED
+
+failures:
+
+failures:
+    replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 107 filtered out; finished in 2.10s
+
+
+=== parent/cases/003/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::client::Record>::wake
+   4: <nazo_state_server::replication::follower::Follower>::revoke_receiver
+   5: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}
+   6: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4} as core::ops::function::FnOnce<()>>::call_once
+   7: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}> as core::ops::function::FnOnce<()>>::call_once
+   8: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+   9: __rust_try
+  10: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#4}>, ()>
+  11: nazo_state_server::replication::follower::terminal_wake_tests::check
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  14: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:122:5:
+terminal revocation panicked before completing cancellation
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::check
+   3: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+   4: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== candidate/cases/000/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.01s
+
+
+=== candidate/cases/000/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/replication/follower.rs:291:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::replication::follower::Follower>::configure_inner
+   4: <nazo_state_server::replication::follower::Follower>::configure
+   5: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}
+   6: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8} as core::ops::function::FnOnce<()>>::call_once
+   7: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}> as core::ops::function::FnOnce<()>>::call_once
+   8: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+   9: __rust_try
+  10: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+  11: nazo_state_server::replication::follower::terminal_wake_tests::check
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  14: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification' (2153) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::client::Record>::wake
+   4: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}>, ()>
+  10: nazo_state_server::replication::follower::terminal_wake_tests::check
+  11: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0}
+  13: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== candidate/cases/001/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.01s
+
+
+=== candidate/cases/001/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/replication/follower.rs:291:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::replication::follower::Follower>::configure_inner
+   4: <nazo_state_server::replication::follower::Follower>::configure
+   5: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}
+   6: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8} as core::ops::function::FnOnce<()>>::call_once
+   7: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}> as core::ops::function::FnOnce<()>>::call_once
+   8: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+   9: __rust_try
+  10: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+  11: nazo_state_server::replication::follower::terminal_wake_tests::check
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  14: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots' (2155) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::session::Wake>::ready
+   4: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}>, ()>
+  10: nazo_state_server::replication::follower::terminal_wake_tests::check
+  11: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0}
+  13: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== candidate/cases/002/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.01s
+
+
+=== candidate/cases/002/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/replication/follower.rs:291:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::replication::follower::Follower>::configure_inner
+   4: <nazo_state_server::replication::follower::Follower>::configure
+   5: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}
+   6: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8} as core::ops::function::FnOnce<()>>::call_once
+   7: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}> as core::ops::function::FnOnce<()>>::call_once
+   8: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+   9: __rust_try
+  10: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+  11: nazo_state_server::replication::follower::terminal_wake_tests::check
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  14: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte' (2157) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::session::Wake>::ready
+   4: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}>, ()>
+  10: nazo_state_server::replication::follower::terminal_wake_tests::check
+  11: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0}
+  13: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== candidate/cases/003/stdout.log ===
+
+running 1 test
+test replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.01s
+
+
+=== candidate/cases/003/stderr.log ===
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<(), nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#0}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<nazo_state_server::replication::follower::State, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#1}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<core::option::Option<(alloc::sync::Weak<nazo_state_server::session::Wake>, usize)>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#2}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower_terminal_wake_tests.rs:29:13:
+test-only poison before terminal wake
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::poison<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>::{closure#0}>, !>
+   7: nazo_state_server::replication::follower::terminal_wake_tests::poison::<std::collections::hash::set::HashSet<usize>, nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#3}>
+   8: nazo_state_server::replication::follower::terminal_wake_tests::check
+   9: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  10: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  11: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/replication/follower.rs:291:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::replication::follower::Follower>::configure_inner
+   4: <nazo_state_server::replication::follower::Follower>::configure
+   5: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}
+   6: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8} as core::ops::function::FnOnce<()>>::call_once
+   7: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}> as core::ops::function::FnOnce<()>>::call_once
+   8: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+   9: __rust_try
+  10: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#8}>, core::result::Result<(), core::io::error::Error>>
+  11: nazo_state_server::replication::follower::terminal_wake_tests::check
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  13: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  14: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::client::Record>::wake
+   4: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#9}>, ()>
+  10: nazo_state_server::replication::follower::terminal_wake_tests::check
+  11: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  13: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader' (2159) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: <nazo_state_server::session::Wake>::ready
+   4: nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}
+   5: <nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::follower::terminal_wake_tests::check::{closure#10}>, ()>
+  10: nazo_state_server::replication::follower::terminal_wake_tests::check
+  11: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader
+  12: nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0}
+  13: <nazo_state_server::replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== candidate/cases/004/stdout.log ===
+
+running 1 test
+test session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.01s
+
+
+=== candidate/cases/004/stderr.log ===
+
+thread 'session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer' (2161) panicked at crates/nazo-state-server/src/session_terminal_wake_tests.rs:34:13:
+test-only poison before a closed terminal writer
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#1}
+   3: <nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#1} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#1}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#1}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#1}>, !>
+   8: nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer
+   9: nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#0}
+  10: <nazo_state_server::session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+=== candidate/cases/005/stdout.log ===
+
+running 1 test
+test replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.00s
+
+
+=== candidate/cases/005/stderr.log ===
+F_SHUTDOWN_CLEANUP {"owners":{"caller":{"entered":2,"exited":2,"active":0,"thread_entered":0,"thread_exited":0},"f-shutdown-reactor":{"entered":2,"exited":2,"active":0,"thread_entered":1,"thread_exited":1},"nazo-replica":{"entered":1,"exited":1,"active":0,"thread_entered":1,"thread_exited":1},"nazo-shutdown":{"entered":1,"exited":1,"active":0,"thread_entered":1,"thread_exited":1}},"events":["view_enter:caller","view_exit:caller","view_enter:caller","view_exit:caller","thread_enter:f-shutdown-reactor","view_enter:f-shutdown-reactor","reactor_ready","view_enter:f-shutdown-reactor","view_exit:f-shutdown-reactor","thread_enter:nazo-replica","view_enter:nazo-replica","upstream_ping_then_silence","thread_enter:nazo-shutdown","view_enter:nazo-shutdown","view_exit:nazo-shutdown","thread_exit:nazo-shutdown","view_exit:f-shutdown-reactor","reactor_returned","thread_exit:f-shutdown-reactor","observation_complete","receive_result:UnexpectedEof","view_exit:nazo-replica","source_drop","thread_exit:nazo-replica","candidate_receiver_revoked_role_preserved","cleanup_configure_none","cleanup_drop_shared","total_cleanup_complete"],"ready":true,"reactor_returned":true,"upstream_ping":true,"source_dropped":true,"receive_results":[{"kind":"UnexpectedEof","raw_os_error":null}]}
+
+=== candidate/cases/006/stdout.log ===
+
+running 1 test
+test replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.01s
+
+
+=== candidate/cases/006/stderr.log ===
+
+thread '<unnamed>' (2170) panicked at crates/nazo-state-server/src/replication/follower.rs:471:13:
+test-only poison before terminal receiver cancellation
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

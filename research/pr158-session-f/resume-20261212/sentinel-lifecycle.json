@@ -1,0 +1,2135 @@
+{
+  "schema": "pr158-f-sentinel-lifecycle-evidence-v1",
+  "product": "85a30ce4b1da2fc81a45568b740a4a4c814553c7",
+  "product_tree": "19af71b4dd328012cbe86d5ca13889bfa2ae6735",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "decision": "SCOPED_LINUX_CORRECTNESS_PASS; A outer-owner integration, complete public serve exit and Native reopen remain pending",
+  "scope": [
+    "actual Sentinel monitor and concurrent terminal callers",
+    "permanent script admission, real child kill/wait/rebind, failed wait ownership retry",
+    "real TCP PING/PUBSUB cancellation at existing deadline and every read/write boundary"
+  ],
+  "not_claimed": [
+    "performance improvement or default release profile",
+    "instant cancellation of a currently blocking network syscall or DNS resolution",
+    "configuration lock release while an external Sentinel Arc is retained",
+    "whole-service completion, cross-platform test pass, or Native reopen"
+  ],
+  "formatter": "rustfmt 1.11.0-stable / Rust stable1.100.1 only; product compilation fixed Rust1.100.0",
+  "runs": [
+    {
+      "directory": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected",
+      "plan": {
+        "cases": [
+          {
+            "name": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it"
+          },
+          {
+            "name": "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket"
+          },
+          {
+            "name": "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+          }
+        ],
+        "features": "sentinel",
+        "profile": "debug",
+        "regressions": [
+          "sentinel::"
+        ],
+        "scope": "candidate-only real monitor, controlled script process, and loopback wire shutdown; no A outer service or Native reopen claim; not a performance run",
+        "source": "85a30ce4b1da2fc81a45568b740a4a4c814553c7"
+      },
+      "started_utc": "2026-12-12T01:12:00.945547+00:00",
+      "ended_utc": "2026-12-12T01:12:40.415978+00:00",
+      "original_driver_passed": false,
+      "original_driver_error": null,
+      "scoped_correctness_passed": true,
+      "elf": {
+        "bytes": 68832808,
+        "sha256": "93850c4bd28619990e433c4fa90db86c11f67d487198bba3fbe1700415acf29f"
+      },
+      "executable": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+      "cargo_profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "features": [
+        "sentinel"
+      ],
+      "rustc": {
+        "codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-8ec9d269db4bbfe1",
+          "lto": "off",
+          "metadata": "3c43debcb7b4c346",
+          "strip": "debuginfo"
+        },
+        "features": [
+          "sentinel"
+        ],
+        "actual_command_sha256": "6e75ce12c870e72d5ad4f6925933c9e54119f090b4ebacd09602c716d181e9a5",
+        "full_receipt": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/build/artifact.json"
+      },
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.06400315900009446,
+            "ended_utc": "2026-12-12T01:12:36.757479+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.693488+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.008224223000070197,
+            "ended_utc": "2026-12-12T01:12:36.766547+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.758325+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.003585878999729175,
+            "ended_utc": "2026-12-12T01:12:36.770750+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.767165+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.17669243499949516,
+            "ended_utc": "2026-12-12T01:12:36.947652+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.771341+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.017969897000511992,
+            "ended_utc": "2026-12-12T01:12:36.978617+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.960647+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.007912051999483083,
+            "ended_utc": "2026-12-12T01:12:36.987341+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.979519+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.034429123000336403,
+            "ended_utc": "2026-12-12T01:12:37.022725+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:36.988310+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.03198744299970713,
+            "ended_utc": "2026-12-12T01:12:37.056247+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:37.024270+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.007892892999734613,
+            "ended_utc": "2026-12-12T01:12:37.065060+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:37.057168+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.007778121000228566,
+            "ended_utc": "2026-12-12T01:12:37.073696+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:37.065924+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 1.016601995000201,
+            "ended_utc": "2026-12-12T01:12:38.091213+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:37.074625+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.007824288999472628,
+            "ended_utc": "2026-12-12T01:12:38.100349+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:12:38.092527+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 99,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "nested_regression_audit": {
+        "actual_test_count": 100,
+        "auditor": {
+          "bytes": 15433,
+          "sha256": "ba7fe4593a9dc20b80dd8bec07874e9543da59cfb35c949ca609ca58bc3ef59f"
+        },
+        "child_exit_check": "same-ELF --exact via source-bound current_exe/status.success(), matched child and outer ok; no separate child receipt",
+        "child_timeout_seconds": null,
+        "children": [
+          {
+            "child_line": 10,
+            "name": "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+            "outer_completed_line": 15,
+            "outer_line": 8,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 13,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 18,
+            "name": "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+            "outer_completed_line": 28,
+            "outer_line": 16,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 26,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 31,
+            "name": "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+            "outer_completed_line": 35,
+            "outer_line": 29,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 33,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 38,
+            "name": "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+            "outer_completed_line": 42,
+            "outer_line": 36,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 40,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 45,
+            "name": "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+            "outer_completed_line": 49,
+            "outer_line": 43,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 47,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 52,
+            "name": "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+            "outer_completed_line": 56,
+            "outer_line": 50,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 54,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 59,
+            "name": "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+            "outer_completed_line": 63,
+            "outer_line": 57,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 61,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 66,
+            "name": "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+            "outer_completed_line": 70,
+            "outer_line": 64,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 99,
+              "ignored": 0,
+              "line": 68,
+              "measured": 0,
+              "passed": 1
+            }
+          }
+        ],
+        "codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-8ec9d269db4bbfe1",
+          "lto": "off",
+          "metadata": "3c43debcb7b4c346",
+          "strip": "debuginfo"
+        },
+        "command_receipt": {
+          "command": [
+            "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+            "sentinel::",
+            "--nocapture",
+            "--test-threads=1",
+            "--color=never"
+          ],
+          "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+          "elapsed_seconds": 2.18368433500018,
+          "ended_utc": "2026-12-12T01:12:40.285166+00:00",
+          "returncode": 0,
+          "started_utc": "2026-12-12T01:12:38.101809+00:00",
+          "timed_out": false,
+          "timeout_seconds": 600
+        },
+        "elf": {
+          "bytes": 68832808,
+          "path": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+          "sha256": "93850c4bd28619990e433c4fa90db86c11f67d487198bba3fbe1700415acf29f"
+        },
+        "expected_controlled_panics": [
+          "nazo-sentinel",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process"
+        ],
+        "features": [
+          "sentinel"
+        ],
+        "input_hashes": {
+          "build/artifact.json": {
+            "bytes": 19407,
+            "sha256": "5bd1c7aaae273704077c2885374580ecb7fad21c90a4a583b6e1f2d8d7d9fefb"
+          },
+          "list/command.json": {
+            "bytes": 522,
+            "sha256": "389bceaa754bf395fbb5cef0c0da63c1664e691a35a11ee01f5df508d19707ac"
+          },
+          "list/stderr.log": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "list/stdout.log": {
+            "bytes": 9036,
+            "sha256": "e13f2064abd6536d76aec2d55c9b2ac1d0e1426fda59876597489b0dd77f5b03"
+          },
+          "list/tests.json": {
+            "bytes": 8914,
+            "sha256": "eaa13080717b245722ac064a52f6c8a79ab0a4479b827dbeed96503d8a273509"
+          },
+          "sentinel-regression/command.json": {
+            "bytes": 566,
+            "sha256": "49430a15fecc64a8585b4c336185f7a07dfa43e934447b3e0ea26140e9244141"
+          },
+          "sentinel-regression/result.json": {
+            "bytes": 3094,
+            "sha256": "e44de79fad946af8c29b196f1eaf46e21a5e4c3f6194930a926509732e2531ea"
+          },
+          "sentinel-regression/stderr.log": {
+            "bytes": 3674,
+            "sha256": "640b278f6d24f610a3080ea53f8482bd80c48f446705119662e2809acb6f1009"
+          },
+          "sentinel-regression/stdout.log": {
+            "bytes": 5199,
+            "sha256": "9501e7db2ecd253a94ff4ee6fe1f7f440f00a4ad3457ab82088b6cb14f53e9bc"
+          },
+          "source.json": {
+            "bytes": 97493,
+            "sha256": "5e38a528f878cf741af5d03cd9c7fa8cc5f3a2381be95ecff2c3a91330af58d7"
+          }
+        },
+        "negative_parser_controls_rejected": [
+          "missing_outer",
+          "duplicate_outer",
+          "unknown_test",
+          "wrong_nested_count",
+          "child_failure",
+          "child_filter",
+          "outer_filter",
+          "extra_output",
+          "timeout_receipt"
+        ],
+        "original_inputs_unchanged": true,
+        "original_reader_error": "expected one libtest summary, found 9",
+        "original_result_passed": false,
+        "original_results_rewritten": false,
+        "outer_summary": {
+          "failed": 0,
+          "filtered_out": 77,
+          "ignored": 0,
+          "line": 82,
+          "measured": 0,
+          "passed": 23
+        },
+        "outer_tests": [
+          "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+          "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+          "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+          "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+          "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+          "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+          "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+          "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+          "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+          "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+          "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+          "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+          "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+          "sentinel::monitor::transition_tests::stale_completion_cannot_replace_a_newer_master_or_decision",
+          "sentinel::monitor::transition_tests::stale_timeout_cannot_abort_a_later_election_or_phase",
+          "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+          "sentinel::scripts::lifecycle_tests::owned_script_child",
+          "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+          "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+          "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+        ],
+        "outer_timeout_seconds": 600,
+        "passed": true,
+        "product_reruns": 0,
+        "profile": {
+          "debug_assertions": true,
+          "debuginfo": 0,
+          "opt_level": "0",
+          "overflow_checks": true,
+          "test": true
+        },
+        "run_directory": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-corrected",
+        "schema": "pr158-f-sentinel-nested-log-audit-v1",
+        "scope": "one-level Sentinel stdout attribution only; no original gate rewrite or performance claim",
+        "selected_count": 23,
+        "source_commit": "85a30ce4b1da2fc81a45568b740a4a4c814553c7",
+        "source_tree": "19af71b4dd328012cbe86d5ca13889bfa2ae6735",
+        "timeout_scope": "existing outer command boundary; wrappers have no independent child deadline",
+        "wrapper_sources": {
+          "crates/nazo-state-server/src/sentinel/incarnation_tests.rs": {
+            "bytes": 29551,
+            "environment_guard": "NAZO_SENTINEL_INCARNATION_ORACLE",
+            "sha256": "8c8979f52b18a4663764e52d531d21b22cddcab4658f19f35ae04349d057e2b6",
+            "test_names": [
+              "remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+              "stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor"
+            ],
+            "wrapper_sha256": "8a0522b478b70950a0a3f2b7e2f613ada291434ff79b50675f1df824e1e1c17b"
+          },
+          "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs": {
+            "bytes": 19658,
+            "environment_guard": "NAZO_SENTINEL_PEER_IDENTITY_ORACLE",
+            "sha256": "670c2fa94a77122e45d1c535649fd16d87d4276e637392ba9ddb79fd5f175023",
+            "test_names": [
+              "same_address_monitors_each_receive_health_and_info",
+              "same_address_monitors_keep_auth_rename_and_connection_reuse"
+            ],
+            "wrapper_sha256": "602e3a781027e42a9f1a4a8b29cae9e632e801ce5b1fa7abc5ca3777378bb66c"
+          },
+          "crates/nazo-state-server/src/sentinel/timeout_tests.rs": {
+            "bytes": 14401,
+            "environment_guard": "NAZO_SENTINEL_TIMEOUT_ORACLE",
+            "sha256": "bfbfeb70e833f62e518dde4551946e3e86608561ce8f08eeb4209221aa66e29c",
+            "test_names": [
+              "promoted_reconfiguration_completes_before_timeout",
+              "promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+              "promoted_timeout_save_failure_preserves_durable_recovery_target",
+              "unpromoted_timeout_aborts_without_publishing_candidate"
+            ],
+            "wrapper_sha256": "99fad3781db5809aab4a6f754655c85894b2cee0da61341cadeb008ab0037c44"
+          }
+        }
+      },
+      "original_receipts": {
+        "result.json": {
+          "bytes": 36284,
+          "sha256": "1eca8ec8cdea078f76a7de6159ce93149d9a540d075f10628c136c8c28e502d8"
+        },
+        "source.json": {
+          "bytes": 97493,
+          "sha256": "5e38a528f878cf741af5d03cd9c7fa8cc5f3a2381be95ecff2c3a91330af58d7"
+        },
+        "build/artifact.json": {
+          "bytes": 19407,
+          "sha256": "5bd1c7aaae273704077c2885374580ecb7fad21c90a4a583b6e1f2d8d7d9fefb"
+        },
+        "build/command.json": {
+          "bytes": 730,
+          "sha256": "eb37470db366fd6716e3b976bfd8dbd6d0f0660f5e2a8c055b8c3652ccc61895"
+        },
+        "list/tests.json": {
+          "bytes": 8914,
+          "sha256": "eaa13080717b245722ac064a52f6c8a79ab0a4479b827dbeed96503d8a273509"
+        },
+        "sentinel-regression/nested-audit.json": {
+          "bytes": 11475,
+          "sha256": "48525a91eb248d2281e62ee65c6639675ccc7068ccbd6e6d1579e996cf06e28a"
+        },
+        "cases/000/command.json": {
+          "bytes": 670,
+          "sha256": "ce0a2fe3b20a8a7380169065b4edafb667f3c23009ccd448795b22152e459dca"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 223,
+          "sha256": "4b6cb6dfc3bfccf4ec12221d6724b8a863d5f2088c1a8309ad5daed992783565"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/001/command.json": {
+          "bytes": 670,
+          "sha256": "6fd2ef053170e42d1d15ed5140220591c9eb0a9bcb9a86586357784b40864996"
+        },
+        "cases/001/stdout.log": {
+          "bytes": 222,
+          "sha256": "e09e1e889ec1d52f3f0252964f91986f4bdf383b037e739042d81c584443b920"
+        },
+        "cases/001/stderr.log": {
+          "bytes": 450,
+          "sha256": "85ab9f2d0ff86448a5e576a096afd3f9f3ec1588902b116a57e364c162eea30d"
+        },
+        "cases/002/command.json": {
+          "bytes": 667,
+          "sha256": "d16809e700d299ecb7a52c3b19fc1576d53a09803d4aea099e6803719f040e35"
+        },
+        "cases/002/stdout.log": {
+          "bytes": 219,
+          "sha256": "ba08982afafd6439eaa86ad73d6415bb593083ce950b21e6e0608bcc4075d50d"
+        },
+        "cases/002/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/003/command.json": {
+          "bytes": 668,
+          "sha256": "58ddcc58c7e3263e12fba5ea13ff466c8648ad5abcd4408e184fab5cbc80612f"
+        },
+        "cases/003/stdout.log": {
+          "bytes": 221,
+          "sha256": "4219f09df93ecc19ff29e1ad21619dc1ce598f9844125b77ed556670e6f0c1db"
+        },
+        "cases/003/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/004/command.json": {
+          "bytes": 668,
+          "sha256": "eaaf2d431a80ee08e3d3e1a047643d4b0e53184ced4c8f7f0e39d62672335e87"
+        },
+        "cases/004/stdout.log": {
+          "bytes": 220,
+          "sha256": "1c2cdd203b389efa2f818bf9a2321ecdbd7325ba5a2f0982e77f13b00cc19d27"
+        },
+        "cases/004/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/005/command.json": {
+          "bytes": 665,
+          "sha256": "68c5ddbd29f8217492aeaa9dbd9c84380eca713c8a00692c8f46db68feb149b4"
+        },
+        "cases/005/stdout.log": {
+          "bytes": 217,
+          "sha256": "6a40faef318ba6adb50f8026e0dce6c9d32561477ab2bcf9a470daea24ffb0c9"
+        },
+        "cases/005/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/006/command.json": {
+          "bytes": 669,
+          "sha256": "477db8fcad3b17c66190f1c8500a8473dbb33e2c710c3e557d5e968a673526c9"
+        },
+        "cases/006/stdout.log": {
+          "bytes": 221,
+          "sha256": "25cb0f75bf786918c0f8bcd7eab9bfda1fe162d031cc1120e0caf22c20096d7e"
+        },
+        "cases/006/stderr.log": {
+          "bytes": 1630,
+          "sha256": "155060b775fbae6a1988b0a379da3fa0ae22f5b9f8139dd85843882632d59192"
+        },
+        "cases/007/command.json": {
+          "bytes": 659,
+          "sha256": "feb250f914bf7bc0ab22610a766e107d55c38a75337ed53edf49c0d37c1e196e"
+        },
+        "cases/007/stdout.log": {
+          "bytes": 212,
+          "sha256": "eeff0bf7ca5a23aa0e7285c2aa19e757733986ac3664fd85e5c2df480461af73"
+        },
+        "cases/007/stderr.log": {
+          "bytes": 1594,
+          "sha256": "0f1684465c354fa5f0889210ddb9d65039cea02eaef861d2dfc8670efdab7c9c"
+        },
+        "cases/008/command.json": {
+          "bytes": 670,
+          "sha256": "c20853fc9e386372029d64ee85f13a9dfc33740bf87949e59e43c300ea912152"
+        },
+        "cases/008/stdout.log": {
+          "bytes": 222,
+          "sha256": "b47ee5037873cf7110410dd16dab38d5b5584f75e94c137df2fc6dc1f0e45966"
+        },
+        "cases/008/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/009/command.json": {
+          "bytes": 672,
+          "sha256": "e73a45b860f625c6a5aa1e59624ec6174bcdc3651d65a894926a8b4d1426aa51"
+        },
+        "cases/009/stdout.log": {
+          "bytes": 224,
+          "sha256": "eb8adac31901fd19d15549ee3c1307db19222db977259b7bc6105a540159c2c4"
+        },
+        "cases/009/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/010/command.json": {
+          "bytes": 675,
+          "sha256": "fb13a3f01dac4d06a5fa9fe762f995f97f7b9a0bdf8f88070922f1c8ae512427"
+        },
+        "cases/010/stdout.log": {
+          "bytes": 230,
+          "sha256": "0c4d12014eabd1439f87f72b48f099478a23cd0b3817fe276d1be7b8a61609f5"
+        },
+        "cases/010/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/011/command.json": {
+          "bytes": 676,
+          "sha256": "eeb736a216bcfe20ca0210756f12cc925a7d657d81349153b00c1f2a4d95e43a"
+        },
+        "cases/011/stdout.log": {
+          "bytes": 228,
+          "sha256": "ad3a2ecea2bd441a8bf8be6495c9d6f904c75d21b2b5b2e547fc261232a0feb7"
+        },
+        "cases/011/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "sentinel-regression/command.json": {
+          "bytes": 566,
+          "sha256": "49430a15fecc64a8585b4c336185f7a07dfa43e934447b3e0ea26140e9244141"
+        },
+        "sentinel-regression/stdout.log": {
+          "bytes": 5199,
+          "sha256": "9501e7db2ecd253a94ff4ee6fe1f7f440f00a4ad3457ab82088b6cb14f53e9bc"
+        },
+        "sentinel-regression/stderr.log": {
+          "bytes": 3674,
+          "sha256": "640b278f6d24f610a3080ea53f8482bd80c48f446705119662e2809acb6f1009"
+        }
+      }
+    },
+    {
+      "directory": "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized",
+      "plan": {
+        "cases": [
+          {
+            "name": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread"
+          },
+          {
+            "name": "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it"
+          },
+          {
+            "name": "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it"
+          },
+          {
+            "name": "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket"
+          },
+          {
+            "name": "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+          }
+        ],
+        "features": "all",
+        "profile": "optimized",
+        "regressions": [
+          "sentinel::"
+        ],
+        "scope": "Sentinel lifecycle exact controls and existing Sentinel regressions, all-feature O3/debug0/LTOoff/CGU128 correctness configuration. Not default release performance, public serve terminal integration, or Native reopen. Nested stdout summaries require the separately frozen strict Sentinel audit; the original generic driver result remains intact.",
+        "source": "85a30ce4b1da2fc81a45568b740a4a4c814553c7"
+      },
+      "started_utc": "2026-12-12T01:17:51.060035+00:00",
+      "ended_utc": "2026-12-12T01:23:29.981858+00:00",
+      "original_driver_passed": false,
+      "original_driver_error": null,
+      "scoped_correctness_passed": true,
+      "elf": {
+        "bytes": 78152456,
+        "sha256": "7467f116b9738a5265a400e7a1885c94c64ec3d71d01c68bf02ec410fb7aee71"
+      },
+      "executable": "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+      "cargo_profile": {
+        "debug_assertions": false,
+        "debuginfo": 0,
+        "opt_level": "3",
+        "overflow_checks": false,
+        "test": true
+      },
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "research-uring",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "rustc": {
+        "codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-23247b84189778d2",
+          "lto": "off",
+          "metadata": "9b56d36022810f72",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "features": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "research-uring",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "actual_command_sha256": "021c4c30cbd6731690d88a78debd063c1468e3a26604c1536cf3928e1aa19193",
+        "full_receipt": "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/build/artifact.json"
+      },
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.06414093300008972,
+            "ended_utc": "2026-12-12T01:23:26.998484+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:26.934356+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.01074390800022229,
+            "ended_utc": "2026-12-12T01:23:27.010351+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:26.999608+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.0037034199995105155,
+            "ended_utc": "2026-12-12T01:23:27.014911+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.011209+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.11439224800051306,
+            "ended_utc": "2026-12-12T01:23:27.130023+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.015647+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.00363726100022177,
+            "ended_utc": "2026-12-12T01:23:27.134953+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.131316+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.0036240509998606285,
+            "ended_utc": "2026-12-12T01:23:27.139313+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.135690+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.01062893400012399,
+            "ended_utc": "2026-12-12T01:23:27.150629+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.140013+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.015834148000067216,
+            "ended_utc": "2026-12-12T01:23:27.167569+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.151739+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.007741593999526231,
+            "ended_utc": "2026-12-12T01:23:27.176184+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.168444+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.0076925900002606795,
+            "ended_utc": "2026-12-12T01:23:27.184669+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.176980+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 1.0540874569996959,
+            "ended_utc": "2026-12-12T01:23:28.239432+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:27.185771+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+              "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+            "elapsed_seconds": 0.03348728699984349,
+            "ended_utc": "2026-12-12T01:23:28.288965+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:23:28.255483+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 235,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "nested_regression_audit": {
+        "actual_test_count": 236,
+        "auditor": {
+          "bytes": 15433,
+          "sha256": "ba7fe4593a9dc20b80dd8bec07874e9543da59cfb35c949ca609ca58bc3ef59f"
+        },
+        "child_exit_check": "same-ELF --exact via source-bound current_exe/status.success(), matched child and outer ok; no separate child receipt",
+        "child_timeout_seconds": null,
+        "children": [
+          {
+            "child_line": 10,
+            "name": "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+            "outer_completed_line": 15,
+            "outer_line": 8,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 13,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 18,
+            "name": "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+            "outer_completed_line": 28,
+            "outer_line": 16,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 26,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 31,
+            "name": "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+            "outer_completed_line": 35,
+            "outer_line": 29,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 33,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 38,
+            "name": "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+            "outer_completed_line": 42,
+            "outer_line": 36,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 40,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 45,
+            "name": "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+            "outer_completed_line": 49,
+            "outer_line": 43,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 47,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 52,
+            "name": "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+            "outer_completed_line": 56,
+            "outer_line": 50,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 54,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 59,
+            "name": "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+            "outer_completed_line": 63,
+            "outer_line": 57,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 61,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 66,
+            "name": "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+            "outer_completed_line": 70,
+            "outer_line": 64,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 235,
+              "ignored": 0,
+              "line": 68,
+              "measured": 0,
+              "passed": 1
+            }
+          }
+        ],
+        "codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-23247b84189778d2",
+          "lto": "off",
+          "metadata": "9b56d36022810f72",
+          "opt-level": "3",
+          "strip": "debuginfo"
+        },
+        "command_receipt": {
+          "command": [
+            "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+            "sentinel::",
+            "--nocapture",
+            "--test-threads=1",
+            "--color=never"
+          ],
+          "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+          "elapsed_seconds": 1.3878973139999289,
+          "ended_utc": "2026-12-12T01:23:29.678373+00:00",
+          "returncode": 0,
+          "started_utc": "2026-12-12T01:23:28.290908+00:00",
+          "timed_out": false,
+          "timeout_seconds": 600
+        },
+        "elf": {
+          "bytes": 78152456,
+          "path": "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized/target/release/build/nazo-state-server/23247b84189778d2/out/nazo_state_server-23247b84189778d2",
+          "sha256": "7467f116b9738a5265a400e7a1885c94c64ec3d71d01c68bf02ec410fb7aee71"
+        },
+        "expected_controlled_panics": [
+          "nazo-sentinel",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process"
+        ],
+        "features": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "research-uring",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ],
+        "input_hashes": {
+          "build/artifact.json": {
+            "bytes": 42273,
+            "sha256": "304f5c067ad02fedacd8c11c334f5aabff1e03cadfc9e9b1678c26f12950dbb5"
+          },
+          "list/command.json": {
+            "bytes": 514,
+            "sha256": "7f2d9a1c53044a4b7a1ead42c101a87804856fc923d9b06acb623b42046df047"
+          },
+          "list/stderr.log": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "list/stdout.log": {
+            "bytes": 21668,
+            "sha256": "b91d68b9f33d380b3ff5b092b04bbd0278ee2867c8cebfd8f9746b13c47e1231"
+          },
+          "list/tests.json": {
+            "bytes": 21410,
+            "sha256": "e817c88a4328609874759878448e9d89670daa0d9b9735a762b9bb10ac5cbaac"
+          },
+          "sentinel-regression/command.json": {
+            "bytes": 559,
+            "sha256": "0a2f1f8b3c5d8cdee9a13acce23d4fa3ec318b084f263645f7507ae1bf89f0c3"
+          },
+          "sentinel-regression/result.json": {
+            "bytes": 3087,
+            "sha256": "3e0729810c687526ebbc791c2705eaecc15fe60c900196c1f20128030f2a0922"
+          },
+          "sentinel-regression/stderr.log": {
+            "bytes": 2630,
+            "sha256": "46e079e0f453c77e9c5ece743591ee2f378fc1f256f6e6ec6e17653999cd1c86"
+          },
+          "sentinel-regression/stdout.log": {
+            "bytes": 5208,
+            "sha256": "51fd96554d03272bbad1ccb977ed974c296f5f0c16fb3a19627b0194b28b2f13"
+          },
+          "source.json": {
+            "bytes": 97493,
+            "sha256": "5e38a528f878cf741af5d03cd9c7fa8cc5f3a2381be95ecff2c3a91330af58d7"
+          }
+        },
+        "negative_parser_controls_rejected": [
+          "missing_outer",
+          "duplicate_outer",
+          "unknown_test",
+          "wrong_nested_count",
+          "child_failure",
+          "child_filter",
+          "outer_filter",
+          "extra_output",
+          "timeout_receipt"
+        ],
+        "original_inputs_unchanged": true,
+        "original_reader_error": "expected one libtest summary, found 9",
+        "original_result_passed": false,
+        "original_results_rewritten": false,
+        "outer_summary": {
+          "failed": 0,
+          "filtered_out": 213,
+          "ignored": 0,
+          "line": 82,
+          "measured": 0,
+          "passed": 23
+        },
+        "outer_tests": [
+          "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+          "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+          "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+          "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+          "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+          "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+          "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+          "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+          "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+          "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+          "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+          "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+          "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+          "sentinel::monitor::transition_tests::stale_completion_cannot_replace_a_newer_master_or_decision",
+          "sentinel::monitor::transition_tests::stale_timeout_cannot_abort_a_later_election_or_phase",
+          "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+          "sentinel::scripts::lifecycle_tests::owned_script_child",
+          "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+          "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+          "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+        ],
+        "outer_timeout_seconds": 600,
+        "passed": true,
+        "product_reruns": 0,
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 0,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": true
+        },
+        "run_directory": "/workspace/scratch/9769885248d9/f-sentinel-results/all-optimized",
+        "schema": "pr158-f-sentinel-nested-log-audit-v1",
+        "scope": "one-level Sentinel stdout attribution only; no original gate rewrite or performance claim",
+        "selected_count": 23,
+        "source_commit": "85a30ce4b1da2fc81a45568b740a4a4c814553c7",
+        "source_tree": "19af71b4dd328012cbe86d5ca13889bfa2ae6735",
+        "timeout_scope": "existing outer command boundary; wrappers have no independent child deadline",
+        "wrapper_sources": {
+          "crates/nazo-state-server/src/sentinel/incarnation_tests.rs": {
+            "bytes": 29551,
+            "environment_guard": "NAZO_SENTINEL_INCARNATION_ORACLE",
+            "sha256": "8c8979f52b18a4663764e52d531d21b22cddcab4658f19f35ae04349d057e2b6",
+            "test_names": [
+              "remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+              "stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor"
+            ],
+            "wrapper_sha256": "8a0522b478b70950a0a3f2b7e2f613ada291434ff79b50675f1df824e1e1c17b"
+          },
+          "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs": {
+            "bytes": 19658,
+            "environment_guard": "NAZO_SENTINEL_PEER_IDENTITY_ORACLE",
+            "sha256": "670c2fa94a77122e45d1c535649fd16d87d4276e637392ba9ddb79fd5f175023",
+            "test_names": [
+              "same_address_monitors_each_receive_health_and_info",
+              "same_address_monitors_keep_auth_rename_and_connection_reuse"
+            ],
+            "wrapper_sha256": "602e3a781027e42a9f1a4a8b29cae9e632e801ce5b1fa7abc5ca3777378bb66c"
+          },
+          "crates/nazo-state-server/src/sentinel/timeout_tests.rs": {
+            "bytes": 14401,
+            "environment_guard": "NAZO_SENTINEL_TIMEOUT_ORACLE",
+            "sha256": "bfbfeb70e833f62e518dde4551946e3e86608561ce8f08eeb4209221aa66e29c",
+            "test_names": [
+              "promoted_reconfiguration_completes_before_timeout",
+              "promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+              "promoted_timeout_save_failure_preserves_durable_recovery_target",
+              "unpromoted_timeout_aborts_without_publishing_candidate"
+            ],
+            "wrapper_sha256": "99fad3781db5809aab4a6f754655c85894b2cee0da61341cadeb008ab0037c44"
+          }
+        }
+      },
+      "original_receipts": {
+        "result.json": {
+          "bytes": 59680,
+          "sha256": "a405fab72629db9415ee2f9037bc8af581a78501f50a45f73b45b7cb046e2d7e"
+        },
+        "source.json": {
+          "bytes": 97493,
+          "sha256": "5e38a528f878cf741af5d03cd9c7fa8cc5f3a2381be95ecff2c3a91330af58d7"
+        },
+        "build/artifact.json": {
+          "bytes": 42273,
+          "sha256": "304f5c067ad02fedacd8c11c334f5aabff1e03cadfc9e9b1678c26f12950dbb5"
+        },
+        "build/command.json": {
+          "bytes": 695,
+          "sha256": "9eb1a18d3839c0d4b285318dac3d21728faa628c154a4411831e5f564062ad1b"
+        },
+        "list/tests.json": {
+          "bytes": 21410,
+          "sha256": "e817c88a4328609874759878448e9d89670daa0d9b9735a762b9bb10ac5cbaac"
+        },
+        "sentinel-regression/nested-audit.json": {
+          "bytes": 11644,
+          "sha256": "c06c6686b9128c10d2f5a40627d99f5b2b2dc5abad7f0dd70dc30ef7c42d1e18"
+        },
+        "cases/000/command.json": {
+          "bytes": 661,
+          "sha256": "6f62a329ab2f4e835eee5619ff9312a0d55280f31d9564ed7fe54fb79b5eaf1c"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 224,
+          "sha256": "e14907e3d5ea4267d68f3cbc2c75a603bea742fb18d384c501b0ce8150ab3763"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/001/command.json": {
+          "bytes": 660,
+          "sha256": "9053a866cf1617c77b45c32a24d2a2e6035be6d89129dba87b79462051e709f8"
+        },
+        "cases/001/stdout.log": {
+          "bytes": 223,
+          "sha256": "573597fccccbda47b746323c2b6206bc06af75bb20fb9ed7363a9f9197c9420b"
+        },
+        "cases/001/stderr.log": {
+          "bytes": 315,
+          "sha256": "14d9181d42dc9c71692302c758a14db1f7f940d38079b0e13536198e30abfe94"
+        },
+        "cases/002/command.json": {
+          "bytes": 659,
+          "sha256": "0b516832011db3749012a684a3d44cb307b6e79edaa493732a21b17d08a72b3f"
+        },
+        "cases/002/stdout.log": {
+          "bytes": 220,
+          "sha256": "4d6ddb506b4f7ad3c5c6d725088dbad188394335aab74ebf4ab52766c209ce83"
+        },
+        "cases/002/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/003/command.json": {
+          "bytes": 659,
+          "sha256": "336573f09d378f0985309b8384b1eb50cf60e41716cb63e9a4a65ae545500b46"
+        },
+        "cases/003/stdout.log": {
+          "bytes": 222,
+          "sha256": "ed5e2a1f93f8596c8022737098bb51152aacb3f8670fd98048017d84cce7644b"
+        },
+        "cases/003/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/004/command.json": {
+          "bytes": 658,
+          "sha256": "e72f5f037a8a16ff5ceb0701c2921c19942aa2696c275696b80bfb39370f6c43"
+        },
+        "cases/004/stdout.log": {
+          "bytes": 221,
+          "sha256": "b54ca71a1b8f9fc67d386ea47357706b8614790a92eb598714fdaf4cc039e134"
+        },
+        "cases/004/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/005/command.json": {
+          "bytes": 657,
+          "sha256": "5b41a79c3ffaeb9816f3e7844f29cbad06feda2e79b0d2798bf8e97104454608"
+        },
+        "cases/005/stdout.log": {
+          "bytes": 218,
+          "sha256": "54ae8fe59be966bd45efe081ff07fce924e61f4cfae9177bce61ed0a6f67e20d"
+        },
+        "cases/005/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/006/command.json": {
+          "bytes": 659,
+          "sha256": "69c1f2d29b41cd8f76c5907ab2bf1828a9f16649469d6ca8f5ffeb0e55bb3520"
+        },
+        "cases/006/stdout.log": {
+          "bytes": 222,
+          "sha256": "743d2e28f233cd33260c8c1a7374cc8e0fe241f55613dc0a282ad5f60871f445"
+        },
+        "cases/006/stderr.log": {
+          "bytes": 1171,
+          "sha256": "0ad3ba737fca0786da6e24a7332059e501d401612aa6fab4c74d75a18517ca08"
+        },
+        "cases/007/command.json": {
+          "bytes": 651,
+          "sha256": "ac77e6ed0092fd759298550e3173fd24b8badcc39c76db744a5878cef6738990"
+        },
+        "cases/007/stdout.log": {
+          "bytes": 213,
+          "sha256": "1409653cf83a22ef72821feed21dd2fc455c9cd947ae598de151f0e29420c83c"
+        },
+        "cases/007/stderr.log": {
+          "bytes": 1144,
+          "sha256": "f9641a829dffd21fc46e1a6d8ca3abc1f78f745ce82289328427c63b42bd56a5"
+        },
+        "cases/008/command.json": {
+          "bytes": 661,
+          "sha256": "26129f4dc9694001131c4a54f1a1bd29f21f62ca0610f4df909210e84aa5bdcc"
+        },
+        "cases/008/stdout.log": {
+          "bytes": 223,
+          "sha256": "217d642b7415abcc38f2d5a1ef7685fe420cd324d312a3fc8aaf1d91249304ee"
+        },
+        "cases/008/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/009/command.json": {
+          "bytes": 664,
+          "sha256": "ca6cc5d163bfed8958338fc8af1b76b80bd4e613db4dbeb7d4bc9bce3abb7843"
+        },
+        "cases/009/stdout.log": {
+          "bytes": 225,
+          "sha256": "4db5d56f430429d12f576d0760018f314e316ac1bd4281b9a342bba5e25fbf29"
+        },
+        "cases/009/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/010/command.json": {
+          "bytes": 667,
+          "sha256": "ef66516507823400a40cb3f561d02b6120dfed8bfce1ef791e4389f96af2fc45"
+        },
+        "cases/010/stdout.log": {
+          "bytes": 231,
+          "sha256": "68e95cfc83b87483045f0b606dc62e676ddd89824ae36f545b3c9e668b5dc8bd"
+        },
+        "cases/010/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "cases/011/command.json": {
+          "bytes": 666,
+          "sha256": "3407fd2e55da355cf2abe66f9f4bc48f25d41deedeb0721846ba2ad10f9536e5"
+        },
+        "cases/011/stdout.log": {
+          "bytes": 229,
+          "sha256": "891421023123798db30523832d96281f57a22e7aa91d7828250a7052f893b1d3"
+        },
+        "cases/011/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "sentinel-regression/command.json": {
+          "bytes": 559,
+          "sha256": "0a2f1f8b3c5d8cdee9a13acce23d4fa3ec318b084f263645f7507ae1bf89f0c3"
+        },
+        "sentinel-regression/stdout.log": {
+          "bytes": 5208,
+          "sha256": "51fd96554d03272bbad1ccb977ed974c296f5f0c16fb3a19627b0194b28b2f13"
+        },
+        "sentinel-regression/stderr.log": {
+          "bytes": 2630,
+          "sha256": "46e079e0f453c77e9c5ece743591ee2f378fc1f256f6e6ec6e17653999cd1c86"
+        }
+      }
+    }
+  ],
+  "initial_failures": [
+    {
+      "directory": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug",
+      "result": {
+        "cases": [],
+        "ended_utc": "2026-12-12T01:07:51.480600+00:00",
+        "environment": {
+          "removed_inherited_keys": [],
+          "set": {
+            "CARGO_BUILD_JOBS": "2",
+            "CARGO_INCREMENTAL": "0",
+            "CARGO_PROFILE_TEST_CODEGEN_UNITS": "128",
+            "CARGO_PROFILE_TEST_DEBUG": "0",
+            "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+            "CARGO_PROFILE_TEST_INCREMENTAL": "false",
+            "CARGO_PROFILE_TEST_LTO": "off",
+            "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+            "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+            "CARGO_TERM_COLOR": "never",
+            "LC_ALL": "C",
+            "RUST_BACKTRACE": "1",
+            "TZ": "UTC"
+          }
+        },
+        "error": "GateError('missing or linked local build input: examples/bounded_write.rs')",
+        "passed": false,
+        "plan": {
+          "cases": [
+            {
+              "name": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it"
+            },
+            {
+              "name": "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket"
+            },
+            {
+              "name": "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+            }
+          ],
+          "features": "sentinel",
+          "profile": "debug",
+          "regressions": [
+            "sentinel::"
+          ],
+          "scope": "candidate-only real monitor, controlled script process, and loopback wire shutdown; no A outer service or Native reopen claim; not a performance run",
+          "source": "cfbaced02ff4a468f8b248ec4cd9370838e735b6"
+        },
+        "regressions": [],
+        "schema": "pr158-f-lifecycle-local-v1",
+        "started_utc": "2026-12-12T01:07:51.366604+00:00"
+      },
+      "result_identity": {
+        "bytes": 2799,
+        "sha256": "757ced2e8fdd0e07e6714727583fb4086d2eb07d173e570407625375c52fc2a4"
+      },
+      "tests_executed": 0
+    },
+    {
+      "directory": "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-ready",
+      "result": {
+        "cases": [],
+        "ended_utc": "2026-12-12T01:08:37.102257+00:00",
+        "environment": {
+          "removed_inherited_keys": [],
+          "set": {
+            "CARGO_BUILD_JOBS": "2",
+            "CARGO_INCREMENTAL": "0",
+            "CARGO_PROFILE_TEST_CODEGEN_UNITS": "128",
+            "CARGO_PROFILE_TEST_DEBUG": "0",
+            "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+            "CARGO_PROFILE_TEST_INCREMENTAL": "false",
+            "CARGO_PROFILE_TEST_LTO": "off",
+            "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+            "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+            "CARGO_TERM_COLOR": "never",
+            "LC_ALL": "C",
+            "RUST_BACKTRACE": "1",
+            "TZ": "UTC"
+          }
+        },
+        "error": "GateError('lifecycle compilation failed; see retained command/logs')",
+        "passed": false,
+        "plan": {
+          "cases": [
+            {
+              "name": "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread"
+            },
+            {
+              "name": "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it"
+            },
+            {
+              "name": "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it"
+            },
+            {
+              "name": "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket"
+            },
+            {
+              "name": "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+            }
+          ],
+          "features": "sentinel",
+          "profile": "debug",
+          "regressions": [
+            "sentinel::"
+          ],
+          "scope": "candidate-only real monitor, controlled script process, and loopback wire shutdown; no A outer service or Native reopen claim; not a performance run",
+          "source": "cfbaced02ff4a468f8b248ec4cd9370838e735b6"
+        },
+        "regressions": [],
+        "schema": "pr158-f-lifecycle-local-v1",
+        "started_utc": "2026-12-12T01:08:13.031047+00:00"
+      },
+      "result_identity": {
+        "bytes": 2792,
+        "sha256": "d77b255e4e15865a63cb3ce8bff881a852879202d09e003ddf925b5e4f4cfcb7"
+      },
+      "tests_executed": 0,
+      "actual_compiler_errors": [
+        "error[E0425]: cannot find value `this` in this scope\n   --> crates/nazo-state-server/src/sentinel/monitor.rs:688:18\n    |\n688 |                 &this.lifecycle,\n    |                  ^^^^ not found in this scope\n\n",
+        "error[E0425]: cannot find value `this` in this scope\n   --> crates/nazo-state-server/src/sentinel/monitor.rs:700:22\n    |\n700 |                     &this.lifecycle,\n    |                      ^^^^ not found in this scope\n\n",
+        "error[E0308]: mismatched types\n   --> crates/nazo-state-server/src/sentinel/peer_identity_tests.rs:380:15\n    |\n380 |         start(Arc::downgrade(&sentinel)).unwrap();\n    |         ----- ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&Arc<Sentinel>`, found `Weak<Sentinel>`\n    |         |\n    |         arguments to this function are incorrect\n    |\n    = note: expected reference `&std::sync::Arc<sentinel::Sentinel>`\n                  found struct `std::sync::Weak<sentinel::Sentinel>`\nnote: function defined here\n   --> crates/nazo-state-server/src/sentinel/monitor.rs:142:15\n    |\n142 | pub(super) fn start(this: &Arc<Sentinel>) -> io::Result<()> {\n    |               ^^^^^ --------------------\n\n"
+      ],
+      "build_command": {
+        "command": [
+          "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+          "test",
+          "-p",
+          "nazo-state-server",
+          "--lib",
+          "--no-default-features",
+          "--features",
+          "sentinel",
+          "--no-run",
+          "--locked",
+          "--message-format=json",
+          "--verbose",
+          "--target-dir",
+          "/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-ready/target"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-lifecycle",
+        "elapsed_seconds": 23.972238311999718,
+        "ended_utc": "2026-12-12T01:08:37.101524+00:00",
+        "returncode": 101,
+        "started_utc": "2026-12-12T01:08:13.129290+00:00",
+        "timed_out": false,
+        "timeout_seconds": 1500
+      },
+      "compiler_log_identity": {
+        "bytes": 83430,
+        "sha256": "55ccb710916d31d107d714bb1237e58c8748603e9f72cdc8a82fefe4b60fb8b7"
+      }
+    }
+  ],
+  "format_receipt": {
+    "formatter": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt",
+    "version": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25)",
+    "before_exit": 1,
+    "before_lines": 126,
+    "after_exit": 0,
+    "scope": [
+      "crates/nazo-state-server/src/sentinel.rs",
+      "crates/nazo-state-server/src/sentinel/incarnation_tests.rs",
+      "crates/nazo-state-server/src/sentinel/lifecycle.rs",
+      "crates/nazo-state-server/src/sentinel/lifecycle_tests.rs",
+      "crates/nazo-state-server/src/sentinel/monitor.rs",
+      "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs",
+      "crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs",
+      "crates/nazo-state-server/src/sentinel/scripts.rs",
+      "crates/nazo-state-server/src/sentinel/timeout_tests.rs",
+      "crates/nazo-state-server/src/sentinel/wire.rs",
+      "crates/nazo-state-server/src/sentinel/wire_lifecycle_tests.rs"
+    ],
+    "note": "formatter stable1.100.1; product compile uses fixed Rust1.100.0",
+    "head": "45f8f214bc20b59c3ac85e2d62704269ad8f27cf"
+  }
+}

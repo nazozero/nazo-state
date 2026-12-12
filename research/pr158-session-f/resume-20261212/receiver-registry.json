@@ -1,0 +1,391 @@
+{
+  "schema": "pr158-f-receiver-registry-evidence-v1",
+  "decision": "SCOPED_CORRECTNESS_PASS; RESOURCE_HOLD; not an adoptable bounded production design",
+  "product": "c03e8ed2148d5fcc4240bb0d7134eb9cb3360284",
+  "tree": "86248b41395ff096debe160f0b41b686b4c4a76d",
+  "manifest": {
+    "bytes": 469759,
+    "sha256": "acffda30851a138f0c17f0662f9f7ff0139475d6bec0fe41644e446f7999ab1e"
+  },
+  "directory": "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug",
+  "plan": {
+    "cases": [
+      {
+        "name": "replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls"
+      }
+    ],
+    "features": "replication",
+    "profile": "debug",
+    "regressions": [],
+    "scope": "Correctness-only cold handle ownership baseline with true thread/TLS/real handshake controls. Retains all completed entries until terminal: resource HOLD, not adoptable production design. No public serve or Native reopen claim.",
+    "source": "c03e8ed2148d5fcc4240bb0d7134eb9cb3360284"
+  },
+  "started_utc": "2026-12-12T01:29:16.605667+00:00",
+  "ended_utc": "2026-12-12T01:29:57.371537+00:00",
+  "passed": true,
+  "cases": [
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.00791512599971611,
+        "ended_utc": "2026-12-12T01:29:57.206589+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.198676+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.015810111000064353,
+        "ended_utc": "2026-12-12T01:29:57.223028+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.207221+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.0036355769998408505,
+        "ended_utc": "2026-12-12T01:29:57.227397+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.223764+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.0035562590001063654,
+        "ended_utc": "2026-12-12T01:29:57.231508+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.227953+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.015793677000147,
+        "ended_utc": "2026-12-12T01:29:57.247849+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.232060+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.009990522999942186,
+        "ended_utc": "2026-12-12T01:29:57.258515+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.248529+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-join",
+        "elapsed_seconds": 0.007792692000293755,
+        "ended_utc": "2026-12-12T01:29:57.267051+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T01:29:57.259261+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 110,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    }
+  ],
+  "elf": {
+    "bytes": 76343696,
+    "sha256": "bbee48beed573b8ad1f69014c63418390d381f1c923415254e344425712c79cf"
+  },
+  "executable": "/workspace/scratch/9769885248d9/f-receiver-registry-results/registry-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+  "profile": {
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "opt_level": "0",
+    "overflow_checks": true,
+    "test": true
+  },
+  "features": [
+    "replication"
+  ],
+  "codegen": {
+    "codegen-units": "128",
+    "embed-bitcode": "no",
+    "extra-filename": "-fbeafdce3a088f89",
+    "lto": "off",
+    "metadata": "3d756c92cf5fe0c3",
+    "strip": "debuginfo"
+  },
+  "limitations": [
+    "completed handles accumulate until terminal",
+    "published base does not yet compose terminal-wake or configure Record retention",
+    "all native handles/TLS joined does not imply arbitrary panic payload resource cleanup completed on every concurrent Err return",
+    "not a public serve shutdown, Native reopen, platform matrix, or performance gate"
+  ],
+  "original_receipts": {
+    "result.json": {
+      "bytes": 30060,
+      "sha256": "7f36f21222435bb5785491fd3ebd4bc144ef3a45c368409d16b81380d3b6afdc"
+    },
+    "source.json": {
+      "bytes": 96517,
+      "sha256": "a727e51d565bec20d01958e09b77659009a0f5a4ff1f0339db9b6d3d28fd0404"
+    },
+    "build/artifact.json": {
+      "bytes": 19299,
+      "sha256": "2fd7e7aa50754a28dccee7a14a964b13832e36de924fd3c055a675041f7d092c"
+    },
+    "build/command.json": {
+      "bytes": 727,
+      "sha256": "0d382b25c46907f4c18289b689ec14b70b2d17cf57c992c640db0e0ec9974abc"
+    },
+    "list/tests.json": {
+      "bytes": 10102,
+      "sha256": "15a44b67e8b82448c311aecf24b4ebca3e0cb9d48ea62ec31a0210c8829df6f9"
+    },
+    "cases/000/command.json": {
+      "bytes": 672,
+      "sha256": "c3e3722a3189e83ccfdb065396dafe6ad8313f95fe59fd5f1905036a85590c88"
+    },
+    "cases/000/stdout.log": {
+      "bytes": 232,
+      "sha256": "4fc82ee8d145fd612f37ca9be9b7feeb38678341372355343c7b405fe2bab7ed"
+    },
+    "cases/000/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cases/001/command.json": {
+      "bytes": 686,
+      "sha256": "6e046d16fdd9639ba5d3de98e41b7b7ca8362cb0173bddee41434f308eca462c"
+    },
+    "cases/001/stdout.log": {
+      "bytes": 245,
+      "sha256": "318fdd3b4d644994efb14fb6920ecd5a50d55e9856495aca3bf442a24842e74c"
+    },
+    "cases/001/stderr.log": {
+      "bytes": 1325,
+      "sha256": "1d5816088c8c3202fc4e1371131a52e79ebd79690068e918e922c6021ec1c887"
+    },
+    "cases/002/command.json": {
+      "bytes": 678,
+      "sha256": "306d742f15c77667a48df1413567d5908902f8783f48ae93cc66134ef66ab095"
+    },
+    "cases/002/stdout.log": {
+      "bytes": 236,
+      "sha256": "8873dc42c622d6332735833217750c9e8414703334d6fe12008b4fe8a24c7185"
+    },
+    "cases/002/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cases/003/command.json": {
+      "bytes": 678,
+      "sha256": "34ec378abbb6c631415dc1e51b297ca3407fde47f39da3bb0a6af76cfcb592b2"
+    },
+    "cases/003/stdout.log": {
+      "bytes": 236,
+      "sha256": "832a70c4c2898a94d851876832ddae12451442d70a94d71acac1305dbdab27bd"
+    },
+    "cases/003/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cases/004/command.json": {
+      "bytes": 684,
+      "sha256": "c791ac08927daae5d0cc243aa90d39e25687172cc3505016421209027c6a2f9d"
+    },
+    "cases/004/stdout.log": {
+      "bytes": 246,
+      "sha256": "6feb34a3d9d1a33d27879cf8d41f4cbf94d6a59aef1c1fc8912753a780b2cf13"
+    },
+    "cases/004/stderr.log": {
+      "bytes": 470,
+      "sha256": "ed6ba8d36dcf15c699aff82824b9c361ed54f0c77bc1f4742dbec603648fd80d"
+    },
+    "cases/005/command.json": {
+      "bytes": 676,
+      "sha256": "6ac762c636d09f7079fc374b9d4edeab335c2c29f601942d02e2e15e1f5897dd"
+    },
+    "cases/005/stdout.log": {
+      "bytes": 235,
+      "sha256": "1d9b9dcb235ae9e9012113af88722225ce78a99521b4e1aa854a40506bc0d8ef"
+    },
+    "cases/005/stderr.log": {
+      "bytes": 494,
+      "sha256": "a31826aa5c5d4cb8d3e159ebcf48e32d8ae02aeffbd816555e9672d039db8e5f"
+    },
+    "cases/006/command.json": {
+      "bytes": 673,
+      "sha256": "9a5dbd5b1bf1303934adc9b2383c5ba68fd063ebdb14c3aa24ee35a790622fed"
+    },
+    "cases/006/stdout.log": {
+      "bytes": 232,
+      "sha256": "dcb3645bb3d97d52eb4cf07ccf357961e2919177a228686a6d1b53b1504d01a9"
+    },
+    "cases/006/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

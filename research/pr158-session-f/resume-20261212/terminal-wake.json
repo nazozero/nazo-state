@@ -1,0 +1,647 @@
+{
+  "schema": "pr158-f-terminal-wake-evidence-v1",
+  "common": "7805e166dfe85ae1257cd0b13029263f0959d784",
+  "product": "06826451ecb948aea0bcb07d46102777c94af63d",
+  "scope": "Replication-only/O0 same-oracle actual TCP/notification pipe and poison pair. Does not cover earlier normal configure losing Record, full public serve stop/join, Native reopen, platform matrices or performance.",
+  "common_oracle_sha256": "58da38f525d59fff8e07e5fd4b5fb56233de3ad6c07445e3e6ec824660013249",
+  "scoped_correctness_passed": true,
+  "runs": [
+    {
+      "role": "parent",
+      "directory": "/workspace/scratch/9769885248d9/f-terminal-wake-results/parent-debug",
+      "plan": {
+        "cases": [
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification",
+            "negative_marker": "terminal revocation panicked before completing cancellation"
+          },
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots",
+            "negative_marker": "terminal revocation panicked before completing cancellation"
+          },
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte",
+            "negative_marker": "terminal revocation panicked before completing cancellation"
+          },
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader",
+            "negative_marker": "terminal revocation panicked before completing cancellation"
+          }
+        ],
+        "features": "replication",
+        "profile": "debug",
+        "regressions": [],
+        "scope": "Same-feature, same-profile common actual TCP/wake oracle pair. Parent expected failure marker is frozen before execution. Candidate also validates its closed-writer helper and two unchanged revoke controls. Does not claim public serve terminal integration, Native reopen, or performance.",
+        "source": "7805e166dfe85ae1257cd0b13029263f0959d784"
+      },
+      "source_commit": "7805e166dfe85ae1257cd0b13029263f0959d784",
+      "source_tree": "b60eecbbf55dbb177d5f78883d7ff806b3525e35",
+      "manifest": {
+        "bytes": 469753,
+        "sha256": "b051b41be73c95ac7ac5a1bca178aed2d281d2fee851c6da0b206c9d506a56d5"
+      },
+      "started_utc": "2026-12-12T01:24:59.336172+00:00",
+      "ended_utc": "2026-12-12T01:25:45.902016+00:00",
+      "passed": true,
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/parent-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake-common",
+            "elapsed_seconds": 2.0806106649997673,
+            "ended_utc": "2026-12-12T01:25:39.359163+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-12T01:25:37.278965+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": true,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification",
+          "summary": {
+            "failed": 1,
+            "filtered_out": 107,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/parent-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake-common",
+            "elapsed_seconds": 2.082533468999827,
+            "ended_utc": "2026-12-12T01:25:41.455009+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-12T01:25:39.372705+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": true,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots",
+          "summary": {
+            "failed": 1,
+            "filtered_out": 107,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/parent-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake-common",
+            "elapsed_seconds": 2.0893616390003444,
+            "ended_utc": "2026-12-12T01:25:43.557676+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-12T01:25:41.468676+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": true,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte",
+          "summary": {
+            "failed": 1,
+            "filtered_out": 107,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/parent-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake-common",
+            "elapsed_seconds": 2.142876339000395,
+            "ended_utc": "2026-12-12T01:25:45.713612+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-12T01:25:43.571211+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": true,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader",
+          "summary": {
+            "failed": 1,
+            "filtered_out": 107,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        }
+      ],
+      "elf": {
+        "bytes": 75966968,
+        "sha256": "080cf059ac187b30131ff7f1d0abd41f49a29744444a2060babd51f91861af66"
+      },
+      "executable": "/workspace/scratch/9769885248d9/f-terminal-wake-results/parent-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "features": [
+        "replication"
+      ],
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-fbeafdce3a088f89",
+        "lto": "off",
+        "metadata": "3d756c92cf5fe0c3",
+        "strip": "debuginfo"
+      },
+      "original_receipts": {
+        "result.json": {
+          "bytes": 25720,
+          "sha256": "9608da0c7fdda9260f55e672b01f2ac537daf6ef5b348f0694e54ab9977a902f"
+        },
+        "source.json": {
+          "bytes": 96524,
+          "sha256": "058e58e8021f61e59159db305439fe9afac85c7dbc79be8eb6cc3b580e44d3b2"
+        },
+        "build/artifact.json": {
+          "bytes": 18690,
+          "sha256": "7cf25c61558600713ccac7329ef0e8dc36a004ac4b4c558a35838b63a3dcd73c"
+        },
+        "build/command.json": {
+          "bytes": 728,
+          "sha256": "429c6a0a8cfebbda31f255873120f561a598091d23e693576f6ce4e80fab07ab"
+        },
+        "list/tests.json": {
+          "bytes": 9676,
+          "sha256": "b41d158077165507ed52e27447628d3dc9141a0685edfb450f17139639b948bc"
+        },
+        "cases/000/command.json": {
+          "bytes": 659,
+          "sha256": "1735d360b23a9916719c196f906ab85683d06f48b54dc51de8b31904b303bd6d"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 342,
+          "sha256": "46d6dd31f77b8b3c186e482b7a5913967d606432da817db2e2e937b0cfaf6156"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 9519,
+          "sha256": "23e30c1435066abf3325c28ae434eb821fe04b42260dc15168d1123bad3c4dbe"
+        },
+        "cases/001/command.json": {
+          "bytes": 656,
+          "sha256": "239abeb9eb9788ce1cc7bd4b4c8cc123f4a778d954a325508a7803365f4fae74"
+        },
+        "cases/001/stdout.log": {
+          "bytes": 338,
+          "sha256": "7191a248e509e95204dc1adddb13d2999a02d8d5bdc36a91790fec7067022b7f"
+        },
+        "cases/001/stderr.log": {
+          "bytes": 9332,
+          "sha256": "1fe5be95e2ebe6a02b22a511b9326a800b12d2ad0ade5d9073f6e3d2ba91a97e"
+        },
+        "cases/002/command.json": {
+          "bytes": 666,
+          "sha256": "eb5d909872920d6cdf13ba9858d068dfeb2e983f09f52a10d7b03a095eb5f8bd"
+        },
+        "cases/002/stdout.log": {
+          "bytes": 356,
+          "sha256": "9fa86f4859f7aaa9288708070d474942d8cedb3eccfe935ae488d82b15f4e515"
+        },
+        "cases/002/stderr.log": {
+          "bytes": 9512,
+          "sha256": "380f75be6b72eaebc5031e3743aabe61c8d3932e34f7b3aa35d205e3dcee0c7c"
+        },
+        "cases/003/command.json": {
+          "bytes": 658,
+          "sha256": "887e54e9c6fe539731a3c7ca9dd76e76075c613001c6cbc0f7b0b95c77c924ed"
+        },
+        "cases/003/stdout.log": {
+          "bytes": 342,
+          "sha256": "e0f41f6cd3000512f5b993ece2b3a46ba0e67137dea374257dff213cf6821b4e"
+        },
+        "cases/003/stderr.log": {
+          "bytes": 11773,
+          "sha256": "c6aaa499b7af2adb8e2f519a1a05a148f16b04ab059ecb76d81d4d11a39a3266"
+        }
+      }
+    },
+    {
+      "role": "candidate",
+      "directory": "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug",
+      "plan": {
+        "cases": [
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification"
+          },
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots"
+          },
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte"
+          },
+          {
+            "name": "replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader"
+          },
+          {
+            "name": "session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer"
+          },
+          {
+            "name": "replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker"
+          },
+          {
+            "name": "replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning"
+          }
+        ],
+        "features": "replication",
+        "profile": "debug",
+        "regressions": [],
+        "scope": "Same-feature, same-profile common actual TCP/wake oracle pair. Parent expected failure marker is frozen before execution. Candidate also validates its closed-writer helper and two unchanged revoke controls. Does not claim public serve terminal integration, Native reopen, or performance.",
+        "source": "06826451ecb948aea0bcb07d46102777c94af63d"
+      },
+      "source_commit": "06826451ecb948aea0bcb07d46102777c94af63d",
+      "source_tree": "e1a0ea5f8cd6e1f0ee1f73f9c2f56eca1754a4c0",
+      "manifest": {
+        "bytes": 469933,
+        "sha256": "9bd026f2e05b62828b96131ca08fe97b6c06c058c3d562faa9e0f7bfe412ae5b"
+      },
+      "started_utc": "2026-12-12T01:27:51.854535+00:00",
+      "ended_utc": "2026-12-12T01:28:36.272682+00:00",
+      "passed": true,
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.015810923999197257,
+            "ended_utc": "2026-12-12T01:28:36.069029+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.053221+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_notification",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.015904384000350547,
+            "ended_utc": "2026-12-12T01:28:36.086210+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.070308+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_recovers_poisoned_wake_slots",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.015798684999936086,
+            "ended_utc": "2026-12-12T01:28:36.102829+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.087035+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_notifies_existing_slot_without_a_byte",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.015723452000202087,
+            "ended_utc": "2026-12-12T01:28:36.119312+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.103593+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::follower::terminal_wake_tests::revoke_receiver_tolerates_a_closed_wake_reader",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.01579942199987272,
+            "ended_utc": "2026-12-12T01:28:36.135925+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.120129+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "session::terminal_wake_tests::ready_terminal_preserves_poison_with_a_shutdown_writer",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.007700973999817506,
+            "ended_utc": "2026-12-12T01:28:36.144322+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.136624+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        },
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+              "replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-terminal-wake",
+            "elapsed_seconds": 0.015718755000307283,
+            "ended_utc": "2026-12-12T01:28:36.160882+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T01:28:36.145165+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 108,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "elf": {
+        "bytes": 75980120,
+        "sha256": "89d2375ac8b5a5608fc5375a7f9e424cec7c869d507b8798c6f23fcd8bb280c3"
+      },
+      "executable": "/workspace/scratch/9769885248d9/f-terminal-wake-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "features": [
+        "replication"
+      ],
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-fbeafdce3a088f89",
+        "lto": "off",
+        "metadata": "3d756c92cf5fe0c3",
+        "strip": "debuginfo"
+      },
+      "original_receipts": {
+        "result.json": {
+          "bytes": 29422,
+          "sha256": "998f47d496bc496186c76e8ca58046479728d945d27d1413a4c4c69d3c10dc76"
+        },
+        "source.json": {
+          "bytes": 96704,
+          "sha256": "40ecff695e29414ebbbbd1d2a26e04c5d67a6ac8a80956bc17997d6e443a14b8"
+        },
+        "build/artifact.json": {
+          "bytes": 18984,
+          "sha256": "b7deb317acbe4f2b77d7442d1a9ab79d293c7652e427b452df042d24bc860751"
+        },
+        "build/command.json": {
+          "bytes": 725,
+          "sha256": "477156488bac7e173af7446d24f47ae972d64608b83cfc9b75f8c0aa7961d06f"
+        },
+        "list/tests.json": {
+          "bytes": 9766,
+          "sha256": "e6fc56fdd12566d8ecc5b078e27f5b07671bc68a8a44c1de0fedee588c0401ca"
+        },
+        "cases/000/command.json": {
+          "bytes": 655,
+          "sha256": "f0ec960fa72f193e1a95b6a2d7d2ce014764ab032a124d3fb7f96dcbc5dd01ea"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 217,
+          "sha256": "aecc0a0ac4db84aea112bf2536240f7183bde2138fb241668ede7ae965624a19"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 10462,
+          "sha256": "449f80105c75ad375e14c1f351d185df1de5571cda9009f02176bcf5261dcf44"
+        },
+        "cases/001/command.json": {
+          "bytes": 653,
+          "sha256": "4abe1e539ac3533e33efb7d1becf61f66b7217de0ea1bca1ab06d8c86029285a"
+        },
+        "cases/001/stdout.log": {
+          "bytes": 215,
+          "sha256": "b13f46d15bb4d4842dec2fbd03332237511f1b958d8ecc0c970bbf7313c4cc8f"
+        },
+        "cases/001/stderr.log": {
+          "bytes": 10232,
+          "sha256": "f5fcdd24add8b969f3f85e49677894cd66ee4785d17430e61794546f6ee68b2e"
+        },
+        "cases/002/command.json": {
+          "bytes": 662,
+          "sha256": "06b44d7720eb537e8149fc504450fb5b34162bcc1e472b8ad9decdec69db6aa8"
+        },
+        "cases/002/stdout.log": {
+          "bytes": 224,
+          "sha256": "5e4bd6617392cf0fe5efe04fadab274c118bf0c8871051eba6fccb7c36e182c3"
+        },
+        "cases/002/stderr.log": {
+          "bytes": 10412,
+          "sha256": "836c96212acf3abbf90ad4184690fc398f6f09e4a5be8658eb4bd8216521d068"
+        },
+        "cases/003/command.json": {
+          "bytes": 655,
+          "sha256": "36ea10127eb0ba3ef4aaf5c10f50e942152debec0a7869166074572ba870d431"
+        },
+        "cases/003/stdout.log": {
+          "bytes": 217,
+          "sha256": "aa4889c3f8ce6e59d26f34571e3a3ed2862007f0069ba9a6b545d5d1db368328"
+        },
+        "cases/003/stderr.log": {
+          "bytes": 14464,
+          "sha256": "61ed8fe840dcf2b552aca12affec160ef8c46f77f8d0feb351e26ff6f7f6b67a"
+        },
+        "cases/004/command.json": {
+          "bytes": 648,
+          "sha256": "825794cfaa4d4c9cf6eeccbb56b6f085f343d78d4728b57ef27caeeff55fb840"
+        },
+        "cases/004/stdout.log": {
+          "bytes": 211,
+          "sha256": "fb612ef384c47564dfc70fbba85b706e476ddd32f83af01661d7549ddc51a46a"
+        },
+        "cases/004/stderr.log": {
+          "bytes": 1740,
+          "sha256": "07485c6a7a9ed0106ecefd9d430712a8d5b83e24217409bbd564d9184ff935a9"
+        },
+        "cases/005/command.json": {
+          "bytes": 664,
+          "sha256": "feebc308a6bc728b89ebdab11765b06364ddc32b5eb9ad09438ab2b886be544a"
+        },
+        "cases/005/stdout.log": {
+          "bytes": 226,
+          "sha256": "9431f38301152a69c0dc59b0261cfe5da6cfe48926e2cd698d071fb4104fdbcc"
+        },
+        "cases/005/stderr.log": {
+          "bytes": 1276,
+          "sha256": "7c61a972414cc9782c94fba37a5be6111f158932b7224190bd457228968eb42f"
+        },
+        "cases/006/command.json": {
+          "bytes": 669,
+          "sha256": "d109a2d157016a77d23e09522ebc8340429d78ebb5f0bf6523f838ddee289298"
+        },
+        "cases/006/stdout.log": {
+          "bytes": 231,
+          "sha256": "5e8f47448e510023a0c70cb4fcfed242d4f64c6a30d2bc0c7c7b4eb2c9fb4dd5"
+        },
+        "cases/006/stderr.log": {
+          "bytes": 469,
+          "sha256": "38b958d439bb363287d11acc3e62e0e318a2df1701fb86e55f8e7b429e2dd8b4"
+        }
+      }
+    }
+  ]
+}

@@ -8106,8 +8106,8 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-f/resume-20261212/CHECKPOINT.md": {
-      "bytes": 5048,
-      "sha256": "d4c34da24fab1cef786eac41e8becaaf1c2fb182843b3b84368a77e3053c4d42"
+      "bytes": 7371,
+      "sha256": "9bc89c6f96e57537cb5821664eb82622bfdaa0fae0024e59b285db6aa0d48799"
     },
     "research/pr158-session-f/resume-20261212/fullsync.json": {
       "bytes": 30587,
@@ -8121,6 +8121,26 @@
       "bytes": 881,
       "sha256": "77643117350de3dc453dc9d7a776d4fcb9c3f3ab0799039af5cfc5540a567653"
     },
+    "research/pr158-session-f/resume-20261212/receiver-owner-alternatives.md": {
+      "bytes": 11147,
+      "sha256": "2ca2de2f83c3458bacd9bf7fa215891b7b209f6ca6c3fd575f553bce70c72bad"
+    },
+    "research/pr158-session-f/resume-20261212/receiver-registry.json": {
+      "bytes": 14945,
+      "sha256": "cbaba21cacc9e0e79cd66447764818afa2ad96ea948864607960af1a32757461"
+    },
+    "research/pr158-session-f/resume-20261212/receiver-registry.log": {
+      "bytes": 4370,
+      "sha256": "876c6847e88e3a1d60fa90d8b8d422f86cb3c3f7bcf34c6fa51e9333f11e6a38"
+    },
+    "research/pr158-session-f/resume-20261212/sentinel-lifecycle.json": {
+      "bytes": 90563,
+      "sha256": "4c8666450dbff16c6659b9a4f255060deab835801b8bfb24cb166843023e7acc"
+    },
+    "research/pr158-session-f/resume-20261212/sentinel-lifecycle.log": {
+      "bytes": 32149,
+      "sha256": "0c6aca80f68ff26afe3eac0db73174632ee3fbff3276eda903c53110028198a1"
+    },
     "research/pr158-session-f/resume-20261212/shutdown-o0.json": {
       "bytes": 10295,
       "sha256": "7054e4e88038ed127c92a2bc0e119840a4669ff74f1fb6589e567ccba937ab9f"
@@ -8128,6 +8148,14 @@
     "research/pr158-session-f/resume-20261212/shutdown-o0.log": {
       "bytes": 23492,
       "sha256": "cb6e797aeb6ff222b568d14c25af3035df85065ec5296730737626cd7681a8f2"
+    },
+    "research/pr158-session-f/resume-20261212/terminal-wake.json": {
+      "bytes": 26663,
+      "sha256": "cb37b167e1a4e4cd6677c8957f241b2fba476e3e455e87b59bb8e957468b4e3a"
+    },
+    "research/pr158-session-f/resume-20261212/terminal-wake.log": {
+      "bytes": 92965,
+      "sha256": "982efba26f4c659d839ada20b17cabc1808021ce1c809d53ad2fcc8b97b13feb"
     },
     "research/pr158-session-f/resume-20261212/weak-o0-candidate-resource.log": {
       "bytes": 4335,
@@ -10824,6 +10852,14 @@
     "tools/research/pr158_session_f_resume/fullsync_gate.py": {
       "bytes": 6197,
       "sha256": "eef1673a57a1dfdfee05e145a5fec810e945e4bde1e0a31391b2b126c34d522c"
+    },
+    "tools/research/pr158_session_f_resume/lifecycle_gate.py": {
+      "bytes": 7935,
+      "sha256": "c4a1c13bdd6eb842f04ca1bccaeeb99b4bbe036e3f692ce7774cac503f564fbf"
+    },
+    "tools/research/pr158_session_f_resume/sentinel_log_audit.py": {
+      "bytes": 15433,
+      "sha256": "ba7fe4593a9dc20b80dd8bec07874e9543da59cfb35c949ca609ca58bc3ef59f"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
