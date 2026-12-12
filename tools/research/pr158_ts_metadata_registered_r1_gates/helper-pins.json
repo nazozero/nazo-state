@@ -1,0 +1,54 @@
+{
+  "README.md": {
+    "bytes": 3036,
+    "sha256": "31c3c0810782ae3c57689ac6fc20828739c9c7be59eef3738c2ada5aef612445"
+  },
+  "cargo_messages.py": {
+    "bytes": 1101,
+    "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+  },
+  "compare.py": {
+    "bytes": 5922,
+    "sha256": "61fa8a9418722d5f0ca1b829a89723c3af726f1ecb9a821d2fad8546bcf511cd"
+  },
+  "contract.py": {
+    "bytes": 6485,
+    "sha256": "75e334a9ec9c0545875e99191a689f742e6997a0a301b9f84b6a9d9e5a7b2d72"
+  },
+  "correctness.py": {
+    "bytes": 17781,
+    "sha256": "f71ee678071e13ba18173e3d0468249c218bcd6709969d4c650419cf17440edc"
+  },
+  "engine-ci.yml": {
+    "bytes": 15283,
+    "sha256": "ea6d44533e646424d985b0efbd03c391dd39d9e542e402dad0a3ff65aeade782"
+  },
+  "evidence.py": {
+    "bytes": 6332,
+    "sha256": "a5aeee8ddbff2abb67d9ec66806c077f0651246d023b524410b5aa50d2c3ff7d"
+  },
+  "gate-plan.json": {
+    "bytes": 22846,
+    "sha256": "2a725f3b7ba7e11db1b4842ef3c1681092cce4049d34d1bbf33c5083f92b6f4b"
+  },
+  "owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "patches/common-oracles.patch": {
+    "bytes": 4197,
+    "sha256": "e59f7d2fa25bf973e39a67f33a922221717b911e993d7bf2b0221af299f972ad"
+  },
+  "patches/production.patch": {
+    "bytes": 976,
+    "sha256": "16d23b66a19337e2b4bbe0157715be4cb408697217dc855b08aab798cc3bd685"
+  },
+  "pr158-ts-metadata-registered-r1-gates.yml": {
+    "bytes": 5184,
+    "sha256": "1dcd629cd9c0807660c3d54c84d44b088e09bf5166533383aea42df77caae1e6"
+  },
+  "product-pins.json": {
+    "bytes": 8384,
+    "sha256": "0233ebf6622bc5ed2268845a79c6aab4c159bd10e3cbfe762ed12ff582de22dc"
+  }
+}

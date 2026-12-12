@@ -1,0 +1,507 @@
+{
+  "base": {
+    "commit": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+    "tree": "d318b840bc25ed1d5470937a35405b0c2b89e083"
+  },
+  "expected_negative_processes": 0,
+  "new_common_tests": 2,
+  "normal_O3_falsification": {
+    "active_if_ordinary_survives": "Root can then reuse frozen active27 and embedded18 contracts with explicit new source/normal identities; include API and validation/drop, all server/client/observer CPU scopes, missed TS slots, A/A, P99/RSS/PSS/Anonymous and all adverse comparisons. No new matrix or shifted initialization cost.",
+    "adoption_limit": "Independent research pair on ec86 only. Current PR source composition must receive its own final gates; no publication or adoption is authorized by this source packet.",
+    "assembly_check": "After new normal bodies are actually verified, use a bounded same-profile read of resolve/registered/unregistered and exact demangled public entry symbols; test whether call-cycle removal alters code generation. No claim from source or size alone.",
+    "negative_constraint": "Original Commands SET P99 +13.40/+16.28% vs p0/p1 (three of three blocks worse than both) remains an adoption constraint. A new positive local benchmark does not discharge other ordinary negatives.",
+    "new_normal_both_arms_required": true,
+    "ordinary_first": "Original Commands81/Request81 may be scheduled first as rejection gates, then TCP135/Native81 to complete the same378 contract if the proposal survives. Preserve exact workloads, p0/c0/p1, three blocks, order and per-case metric definitions; do not pool or replace original c776/ec86 results.",
+    "producer": "Reuse checked-in normal 0030 full-feature O3/CGU1/ThinLTO/debug1/jobs1 exact recipe and unchanged five drivers, server plus five ELF per arm. Only new source identities and labels; no feature disabling, profile change, synthetic ELF or benchmark specialization.",
+    "status": "Proposed next step only; root review/publication/build scheduling required."
+  },
+  "normal_parameter_rejections_are_pass_assertions_not_expected_process_failures": true,
+  "oracle_sources": {
+    "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs": {
+      "bytes": 5492,
+      "sha256": "78154983dae50a48711ca92a740c473dcb0f906bde87b1564e13126e6285d392",
+      "source": "ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+    },
+    "crates/nazo-state-server/src/commands/metadata.rs": {
+      "bytes": 10508,
+      "sha256": "6b90fb1dfe6de3e32e0e328f6908ddca468b2ed306b09784df597e4f4ec6e494",
+      "source": "common frozen body"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
+      "bytes": 16484,
+      "sha256": "f9d83ce205adc77ca0a591b09ca71bbc6ee3052a94e7d554c413957df81bbf6d",
+      "source": "ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+    },
+    "crates/nazo-state-server/tests/embedded_commands.rs": {
+      "bytes": 20244,
+      "sha256": "b133f8895e89ea432cd51702ee880e358f2d3665fe88d21d71bcf72b3f296fe5",
+      "source": "ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+    },
+    "crates/nazo-state-server/tests/protocol/sentinel.rs": {
+      "bytes": 8210,
+      "sha256": "2c4a1040b59d91cf95b512cd9e4220b3109b7e14e9194c01f34aca287fb366d1",
+      "source": "ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+    },
+    "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": {
+      "bytes": 7354,
+      "sha256": "c6636a1577415a61c46dcab211e3139edfd565563f467bac305b687d4d5c5d49",
+      "source": "ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+    },
+    "crates/nazo-state-server/tests/protocol/timeseries_native.rs": {
+      "bytes": 21303,
+      "sha256": "548f49e42ba172e9f7ffda727c6cc61b0af61a111b00e2a44c5e589bf00c2900",
+      "source": "ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+    }
+  },
+  "positive_tests_both_arms": 62,
+  "positive_tests_per_arm": 31,
+  "producer_adapter": {
+    "scope": "Six fresh source/profile cells; three test ELFs plus the actual TCP server ELF per cell. Whole actual test inventories are retained; the frozen selected roster must be present once. Only the 62 selected names execute. This does not relabel older TS gates.",
+    "template": "3c4e6850c7b48694cf5d1a0b3e87902eaebbea25",
+    "template_prefix": "tools/research/pr158_tracking_read_shell_r1_gates",
+    "unchanged": [
+      "owned.py",
+      "cargo_messages.py",
+      "actual_test predicate except scope/error label and 240s existing TS limit"
+    ]
+  },
+  "producer_contract": {
+    "feature_proof": "Require actual target rustc --cfg feature set equals corresponding Cargo artifact.features and exact expected server/core closures for this profile.",
+    "freshness": "Each affected server crate must have actual rustc invocation and fresh=false Cargo artifact; source tree/manifest/helper body/mode pinned. Never accept a reused common libtest from another worktree.",
+    "ownership": "Use existing owned group/subreaper and per-stage bounded waits from the accepted template. All libtest descendants/services joined and reaped; collect raw stdout/stderr, all exits, signals, source/ELF identities and final quiescence.",
+    "performance_claims": false,
+    "semantic_profile": {
+      "codegen_units": 256,
+      "debug": 0,
+      "incremental": false,
+      "lto": "off",
+      "opt_level": "0"
+    },
+    "test_proof": "Preserve actual --list --format terse; each exact run must report the specified name and 1 passed/0 failed/0 ignored, exit0. Reject zero-test matches, unrelated failures, watchdog and unclosed owners.",
+    "toolchain": "Rust 1.100.0, exact rustc commit captured by accepted producer"
+  },
+  "profiles": {
+    "full": {
+      "expected_core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "expected_server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "feature_args": [],
+      "gates": [
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::compact_metadata_preserves_compiled_catalogs",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::ordinary_arguments_are_never_subcommands",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::resolved_registered_commands_preserve_their_complete_identity",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::resolved_native_envelopes_keep_the_feature_and_operation_boundary",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::catalog::family_arity_tests::family_validation_preserves_exact_errors_and_subcommand_identity",
+          "source": "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::catalog::family_arity_tests::every_compiled_family_child_keeps_its_declared_arity_boundary",
+          "source": "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_native.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::timeseries_native::native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen",
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_native.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec",
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_native.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::sentinel::sentinel_capability_preserves_mode_catalog_and_persisted_identity",
+          "source": "crates/nazo-state-server/tests/protocol/sentinel.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ],
+      "groups": [
+        {
+          "exact": [
+            "commands::metadata::tests::compact_metadata_preserves_compiled_catalogs",
+            "commands::metadata::tests::ordinary_arguments_are_never_subcommands",
+            "commands::metadata::tests::resolved_registered_commands_preserve_their_complete_identity",
+            "commands::metadata::tests::resolved_native_envelopes_keep_the_feature_and_operation_boundary",
+            "commands::catalog::family_arity_tests::family_validation_preserves_exact_errors_and_subcommand_identity",
+            "commands::catalog::family_arity_tests::every_compiled_family_child_keeps_its_declared_arity_boundary",
+            "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+            "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+            "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax",
+            "timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context"
+          ],
+          "label": "server-lib-test",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+            "protocol::timeseries_native::native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen",
+            "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec",
+            "protocol::sentinel::sentinel_capability_preserves_mode_catalog_and_persisted_identity"
+          ],
+          "label": "tcp-integration",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "label": "embedded-commands-integration",
+          "target": "embedded_commands"
+        }
+      ],
+      "positive_tests_per_arm": 15
+    },
+    "lua-no-timeseries": {
+      "expected_core_features": [
+        "fixed-clock",
+        "key-watch",
+        "persistence"
+      ],
+      "expected_server_features": [
+        "lua"
+      ],
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "lua"
+      ],
+      "gates": [
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::compact_metadata_preserves_compiled_catalogs",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::ordinary_arguments_are_never_subcommands",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::resolved_registered_commands_preserve_their_complete_identity",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::resolved_native_envelopes_keep_the_feature_and_operation_boundary",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry",
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ],
+      "groups": [
+        {
+          "exact": [
+            "commands::metadata::tests::compact_metadata_preserves_compiled_catalogs",
+            "commands::metadata::tests::ordinary_arguments_are_never_subcommands",
+            "commands::metadata::tests::resolved_registered_commands_preserve_their_complete_identity",
+            "commands::metadata::tests::resolved_native_envelopes_keep_the_feature_and_operation_boundary"
+          ],
+          "label": "server-lib-test",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry"
+          ],
+          "label": "tcp-integration",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "label": "embedded-commands-integration",
+          "target": "embedded_commands"
+        }
+      ],
+      "positive_tests_per_arm": 6
+    },
+    "timeseries-cluster-no-lua": {
+      "expected_core_features": [
+        "fixed-clock",
+        "key-watch",
+        "persistence",
+        "replication",
+        "timeseries"
+      ],
+      "expected_server_features": [
+        "cluster",
+        "replication",
+        "timeseries"
+      ],
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "timeseries,cluster"
+      ],
+      "gates": [
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::compact_metadata_preserves_compiled_catalogs",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::ordinary_arguments_are_never_subcommands",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::resolved_registered_commands_preserve_their_complete_identity",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "commands::metadata::tests::resolved_native_envelopes_keep_the_feature_and_operation_boundary",
+          "source": "crates/nazo-state-server/src/commands/metadata.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax",
+          "source": "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+          "target": "lib"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_native.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec",
+          "source": "crates/nazo-state-server/tests/protocol/timeseries_native.rs",
+          "target": "tcp"
+        },
+        {
+          "exact": true,
+          "expected_exit": 0,
+          "expected_passed": 1,
+          "name": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "source": "crates/nazo-state-server/tests/embedded_commands.rs",
+          "target": "embedded_commands"
+        }
+      ],
+      "groups": [
+        {
+          "exact": [
+            "commands::metadata::tests::compact_metadata_preserves_compiled_catalogs",
+            "commands::metadata::tests::ordinary_arguments_are_never_subcommands",
+            "commands::metadata::tests::resolved_registered_commands_preserve_their_complete_identity",
+            "commands::metadata::tests::resolved_native_envelopes_keep_the_feature_and_operation_boundary",
+            "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+            "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+            "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax"
+          ],
+          "label": "server-lib-test",
+          "target": "lib"
+        },
+        {
+          "exact": [
+            "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+            "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec"
+          ],
+          "label": "tcp-integration",
+          "target": "tcp"
+        },
+        {
+          "exact": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "label": "embedded-commands-integration",
+          "target": "embedded_commands"
+        }
+      ],
+      "positive_tests_per_arm": 10
+    }
+  },
+  "reuse": "Exact test bodies already in ec86 except the two identical metadata parameter oracles. Use the accepted c776 correctness producer/owned/libtest parsing mechanisms; no new peer matrix, codec fuzzing, altered native protocol, fault injection or unrelated configuration-failure reproduction.",
+  "roles": {
+    "candidate": {
+      "commit": "4122058f62439f85c22223839a4e56d24cc1f077",
+      "tree": "de4d27cfce7495e57b42b21dc37de2ffcfa6ece0"
+    },
+    "parent": {
+      "commit": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+      "tree": "a569866097b8715d02ccd94b2ea3735691585b85"
+    }
+  },
+  "schema": "pr158-ts-metadata-registered-gate-plan-v1",
+  "status": "Frozen real source leaves; this helper has not compiled or run any product.",
+  "why_this_selection": "Metadata named/family/child and complete identity, envelope feature/name/operation boundary, ACL/auth/DB/EXEC, actual public TCP+embedded Memory/Write/Sync/reopen and Sentinel runtime catalog. No storage, native wire codec, routing fence, transport, data layout or deadline production path changed; their old full gates remain history rather than being relabeled as this pair."
+}

@@ -1,0 +1,105 @@
+--- a/crates/nazo-state-server/src/commands/metadata.rs
++++ b/crates/nazo-state-server/src/commands/metadata.rs
+@@ -190,4 +190,101 @@
+         assert_eq!(child(config, b"GeT").unwrap().1.lookup, "config|get");
+         assert_eq!(child(config, b"SeT").unwrap().1.lookup, "config|set");
+     }
+-}
++
++    fn resolved(arguments: &[&[u8]]) -> Option<(usize, &'static Metadata)> {
++        let mut bytes = Vec::new();
++        let mut spans = Vec::new();
++        for argument in arguments {
++            let start = bytes.len();
++            bytes.extend_from_slice(argument);
++            spans.push((start, bytes.len()));
++        }
++        resolve(Args::from_spans(&bytes, &spans))
++    }
++
++    #[test]
++    fn resolved_registered_commands_preserve_their_complete_identity() {
++        let cases: &[(&[&[u8]], &[u8])] = &[
++            (&[b"gEt", b"CONFIG|GET"], b"get"),
++            (&[b"GET"], b"get"),
++            (&[b"SET", b"GET", b"CONFIG|SET"], b"set"),
++            (&[b"CoNfIg", b"GeT", b"*"], b"config|get"),
++            (&[b"CONFIG", b"SET", b"maxmemory", b"0"], b"config|set"),
++            (&[b"CONFIG"], b"config"),
++            (&[b"CONFIG", b"NoSuchSubcommand"], b"config"),
++        ];
++        for &(arguments, identity) in cases {
++            let actual = resolved(arguments).expect("registered command identity");
++            let expected = named(identity).expect("compiled reference identity");
++            assert_eq!(actual.0, expected.0, "arguments: {arguments:?}");
++            assert!(
++                std::ptr::eq(actual.1, expected.1),
++                "every metadata field must be the same catalog entry: {arguments:?}",
++            );
++        }
++        assert!(resolved(&[b"NO_SUCH_COMMAND", b"GET"]).is_none());
++    }
++
++    #[test]
++    fn resolved_native_envelopes_keep_the_feature_and_operation_boundary() {
++        let operations: &[&[&[u8]]] = &[
++            &[b"TS.QUERYINDEX", b"sensor=temperature"],
++            &[
++                b"TS.QUERYLABELS",
++                b"LABELS",
++                b"FILTER",
++                b"sensor=temperature",
++            ],
++            &[b"TS.MGET", b"FILTER", b"sensor=temperature"],
++            &[
++                b"TS.MRANGE",
++                b"-",
++                b"+",
++                b"COUNT",
++                b"128",
++                b"FILTER",
++                b"sensor=temperature",
++            ],
++            &[
++                b"TS.MREVRANGE",
++                b"-",
++                b"+",
++                b"COUNT",
++                b"128",
++                b"FILTER",
++                b"sensor=temperature",
++            ],
++        ];
++        for operation in operations {
++            let command = operation[0].to_ascii_lowercase();
++            let mut envelope: Vec<&[u8]> = vec![b"tS._LoCaL", b"1", b"5000"];
++            envelope.extend_from_slice(operation);
++            envelope[3] = &command;
++            let actual = resolved(&envelope);
++            #[cfg(feature = "timeseries")]
++            {
++                let actual = actual.expect("compiled native envelope identity");
++                let expected = named(operation[0]).expect("underlying registered operation");
++                assert_eq!(actual.0, expected.0);
++                assert!(
++                    std::ptr::eq(actual.1, expected.1),
++                    "native transport must inherit all metadata of {:?}",
++                    operation[0],
++                );
++            }
++            #[cfg(not(feature = "timeseries"))]
++            assert!(actual.is_none(), "uncompiled native envelope is unknown");
++        }
++        let invalid: &[&[&[u8]]] = &[
++            &[b"TS._LOCAL"],
++            &[b"TS._LOCAL", b"2", b"5000", b"TS.QUERYINDEX", b"sensor=x"],
++            &[b"TS._LOCAL", b"1", b"later", b"TS.QUERYINDEX", b"sensor=x"],
++            &[b"TS._LOCAL", b"1", b"5000", b"SET", b"key", b"value"],
++            &[b"TS._LOCAL", b"1", b"5000", b"TS._LOCAL"],
++            &[b"TS._LOCAL", b"1", b"5000", b"TS.NO_SUCH_OPERATION"],
++        ];
++        for arguments in invalid {
++            assert!(resolved(arguments).is_none(), "arguments: {arguments:?}");
++        }
++    }
++}

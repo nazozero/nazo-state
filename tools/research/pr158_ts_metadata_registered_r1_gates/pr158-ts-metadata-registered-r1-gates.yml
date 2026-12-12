@@ -1,0 +1,161 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-ts-metadata-registered-r1-gates"
+  },
+  "jobs": {
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": "gate",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-ts-metadata-registered-r1-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require six actual cells and sixty-two positive tests",
+          "run": "python3 harness/tools/research/pr158_ts_metadata_registered_r1_gates/compare.py --summaries summaries --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact pair outcome or refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-ts-metadata-registered-r1-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    },
+    "gate": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout reviewed helper",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.source }}"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Fresh profile, three test ELFs plus actual TCP server, exact positive roster",
+          "run": "python3 harness/tools/research/pr158_ts_metadata_registered_r1_gates/correctness.py --repo source --harness harness --target test-target --output evidence --role ${{ matrix.role }} --profile ${{ matrix.profile }}"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw failures, producers, owners and full test ELF bodies",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-ts-metadata-registered-r1-raw-${{ matrix.role }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence.tar.gz\nevidence.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact small summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-ts-metadata-registered-r1-summary-${{ matrix.role }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "profile": "full",
+              "role": "parent",
+              "source": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44"
+            },
+            {
+              "profile": "timeseries-cluster-no-lua",
+              "role": "parent",
+              "source": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44"
+            },
+            {
+              "profile": "lua-no-timeseries",
+              "role": "parent",
+              "source": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44"
+            },
+            {
+              "profile": "full",
+              "role": "candidate",
+              "source": "4122058f62439f85c22223839a4e56d24cc1f077"
+            },
+            {
+              "profile": "timeseries-cluster-no-lua",
+              "role": "candidate",
+              "source": "4122058f62439f85c22223839a4e56d24cc1f077"
+            },
+            {
+              "profile": "lua-no-timeseries",
+              "role": "candidate",
+              "source": "4122058f62439f85c22223839a4e56d24cc1f077"
+            }
+          ]
+        },
+        "max-parallel": 2
+      },
+      "timeout-minutes": 75
+    }
+  },
+  "name": "Registered metadata: exact full/no-Lua/no-TimeSeries semantics",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-ts-metadata-registered-r1-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

@@ -1,0 +1,28 @@
+--- a/crates/nazo-state-server/src/commands/metadata.rs
++++ b/crates/nazo-state-server/src/commands/metadata.rs
+@@ -95,9 +95,13 @@
+ 
+ #[inline]
+ pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
+-    let Some(entry) = named(args.at(0)) else {
+-        return unregistered(args);
+-    };
++    registered(args).or_else(|| unregistered(args))
++}
++
++// Share the registered lookup without re-entering transport-envelope dispatch.
++#[inline]
++fn registered(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
++    let entry = named(args.at(0))?;
+     if entry.1.family
+         && let Some(sub) = args.get(1)
+     {
+@@ -113,7 +117,7 @@
+ fn unregistered(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
+     #[cfg(feature = "timeseries")]
+     if let Some((_, operation)) = crate::timeseries_cluster::native::operation_args(args) {
+-        return resolve(operation);
++        return registered(operation);
+     }
+     let _ = args;
+     None

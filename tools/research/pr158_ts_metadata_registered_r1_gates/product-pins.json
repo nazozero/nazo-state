@@ -1,0 +1,185 @@
+{
+  "arms": {
+    "candidate": {
+      "commit": "4122058f62439f85c22223839a4e56d24cc1f077",
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "mode": "100644",
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+          "mode": "100644",
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+          "mode": "100644",
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs": {
+          "bytes": 5492,
+          "git_blob": "32af2681486f2efbcee87f3a188610df28f748fd",
+          "mode": "100644",
+          "sha256": "78154983dae50a48711ca92a740c473dcb0f906bde87b1564e13126e6285d392"
+        },
+        "crates/nazo-state-server/src/commands/metadata.rs": {
+          "bytes": 10673,
+          "git_blob": "6cd150b9bbdc3a492a7a9e86da0c3917e45f2266",
+          "mode": "100644",
+          "sha256": "9269101d259c5e072af3f72d185157c92a07270d18c668e1e80d64b5e7f50b4b"
+        },
+        "crates/nazo-state-server/src/timeseries_cluster/native.rs": {
+          "bytes": 11534,
+          "git_blob": "603d3de6d1de2987b7d0079e548fe3371b0ea5e9",
+          "mode": "100644",
+          "sha256": "eb87003dd09779fd7b0c4b7d06458fd6465e722bfbcbd966335a2be68910eaf2"
+        },
+        "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
+          "bytes": 16484,
+          "git_blob": "efc41019d65d6b8b09998b4ad832bca6860bf258",
+          "mode": "100644",
+          "sha256": "f9d83ce205adc77ca0a591b09ca71bbc6ee3052a94e7d554c413957df81bbf6d"
+        },
+        "crates/nazo-state-server/tests/embedded_commands.rs": {
+          "bytes": 20244,
+          "git_blob": "4bc1a5cde791666d04b077d28d96d74d51e195ff",
+          "mode": "100644",
+          "sha256": "b133f8895e89ea432cd51702ee880e358f2d3665fe88d21d71bcf72b3f296fe5"
+        },
+        "crates/nazo-state-server/tests/protocol/sentinel.rs": {
+          "bytes": 8210,
+          "git_blob": "b2b65e5552ede5b64984e0dab66d26675f2bee79",
+          "mode": "100644",
+          "sha256": "2c4a1040b59d91cf95b512cd9e4220b3109b7e14e9194c01f34aca287fb366d1"
+        },
+        "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": {
+          "bytes": 7354,
+          "git_blob": "11a92db938629f6840b4b2d35396828356231b82",
+          "mode": "100644",
+          "sha256": "c6636a1577415a61c46dcab211e3139edfd565563f467bac305b687d4d5c5d49"
+        },
+        "crates/nazo-state-server/tests/protocol/timeseries_native.rs": {
+          "bytes": 21303,
+          "git_blob": "5219aa4483dbb1b7e408caacfa6c5711f35802b4",
+          "mode": "100644",
+          "sha256": "548f49e42ba172e9f7ffda727c6cc61b0af61a111b00e2a44c5e589bf00c2900"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476370,
+          "git_blob": "d07afe841b2545a4cf8bea9c5de487309be65cb4",
+          "mode": "100644",
+          "sha256": "af87b3f517440d463deb8fc99902630751de54d013c613cf089d00693318cebc"
+        }
+      },
+      "tree": "de4d27cfce7495e57b42b21dc37de2ffcfa6ece0"
+    },
+    "parent": {
+      "commit": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "mode": "100644",
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+          "mode": "100644",
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+          "mode": "100644",
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs": {
+          "bytes": 5492,
+          "git_blob": "32af2681486f2efbcee87f3a188610df28f748fd",
+          "mode": "100644",
+          "sha256": "78154983dae50a48711ca92a740c473dcb0f906bde87b1564e13126e6285d392"
+        },
+        "crates/nazo-state-server/src/commands/metadata.rs": {
+          "bytes": 10508,
+          "git_blob": "2441983c37643d88a48f9021aaebc8146309cb7e",
+          "mode": "100644",
+          "sha256": "6b90fb1dfe6de3e32e0e328f6908ddca468b2ed306b09784df597e4f4ec6e494"
+        },
+        "crates/nazo-state-server/src/timeseries_cluster/native.rs": {
+          "bytes": 11534,
+          "git_blob": "603d3de6d1de2987b7d0079e548fe3371b0ea5e9",
+          "mode": "100644",
+          "sha256": "eb87003dd09779fd7b0c4b7d06458fd6465e722bfbcbd966335a2be68910eaf2"
+        },
+        "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
+          "bytes": 16484,
+          "git_blob": "efc41019d65d6b8b09998b4ad832bca6860bf258",
+          "mode": "100644",
+          "sha256": "f9d83ce205adc77ca0a591b09ca71bbc6ee3052a94e7d554c413957df81bbf6d"
+        },
+        "crates/nazo-state-server/tests/embedded_commands.rs": {
+          "bytes": 20244,
+          "git_blob": "4bc1a5cde791666d04b077d28d96d74d51e195ff",
+          "mode": "100644",
+          "sha256": "b133f8895e89ea432cd51702ee880e358f2d3665fe88d21d71bcf72b3f296fe5"
+        },
+        "crates/nazo-state-server/tests/protocol/sentinel.rs": {
+          "bytes": 8210,
+          "git_blob": "b2b65e5552ede5b64984e0dab66d26675f2bee79",
+          "mode": "100644",
+          "sha256": "2c4a1040b59d91cf95b512cd9e4220b3109b7e14e9194c01f34aca287fb366d1"
+        },
+        "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": {
+          "bytes": 7354,
+          "git_blob": "11a92db938629f6840b4b2d35396828356231b82",
+          "mode": "100644",
+          "sha256": "c6636a1577415a61c46dcab211e3139edfd565563f467bac305b687d4d5c5d49"
+        },
+        "crates/nazo-state-server/tests/protocol/timeseries_native.rs": {
+          "bytes": 21303,
+          "git_blob": "5219aa4483dbb1b7e408caacfa6c5711f35802b4",
+          "mode": "100644",
+          "sha256": "548f49e42ba172e9f7ffda727c6cc61b0af61a111b00e2a44c5e589bf00c2900"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476370,
+          "git_blob": "6387bb2a0eab7fe017a2421b2b8e8ccc69139610",
+          "mode": "100644",
+          "sha256": "6c4fd0d16f3318ae27108f889a572034d272bb0d7b59350638c914fb542f7d1d"
+        }
+      },
+      "tree": "a569866097b8715d02ccd94b2ea3735691585b85"
+    }
+  },
+  "base": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+  "base_tree": "d318b840bc25ed1d5470937a35405b0c2b89e083",
+  "common_oracle_files": [
+    "crates/nazo-state-server/src/commands/catalog/family_arity_tests.rs",
+    "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+    "crates/nazo-state-server/tests/embedded_commands.rs",
+    "crates/nazo-state-server/tests/protocol/sentinel.rs",
+    "crates/nazo-state-server/tests/protocol/timeseries_capability.rs",
+    "crates/nazo-state-server/tests/protocol/timeseries_native.rs"
+  ],
+  "common_oracle_regions": {
+    "crates/nazo-state-server/src/commands/metadata.rs": {
+      "bytes": 6834,
+      "sha256": "baec581158a76a216f81410a47dcfac973980ee36ed6b90e959b3b89b044f3e4",
+      "start_utf8": "#[cfg(test)]\nmod tests {"
+    }
+  },
+  "frozen": true,
+  "local_commit_headers_claimed": false,
+  "provenance": "Real published commits were checked through official canonical API; actual local Git tree/blob bodies and modes are checked here. CI must independently read real checked-out commit headers, trees, source manifests and all pinned files. No raw Git header is synthesized from API metadata.",
+  "source_publication_receipt": {
+    "bytes": 5789,
+    "sha256": "a0384afe6f3e25d3fd0748f64130aecf3a692d893127436d8f5951d3ad0cb021"
+  },
+  "workflow": "pr158-ts-metadata-registered-r1-gates.yml"
+}
