@@ -375,23 +375,6 @@ impl Access {
         }
         self.touch(index, false);
     }
-    pub(super) fn observe_snapshot(&self, index: usize, second: &mut Option<u32>) {
-        if CAPTURE.get() != 0 {
-            return;
-        }
-        self.settings
-            .touch_with(&self.words[index], false, |previous| {
-                // Only a matching LRU word can avoid the clock. A changed word
-                // requires a fresh reading, never a store of an older sample.
-                if *second == Some(previous) {
-                    previous
-                } else {
-                    let now = seconds();
-                    *second = Some(now);
-                    now
-                }
-            });
-    }
     fn touch(&self, index: usize, write: bool) {
         self.settings.touch(&self.words[index], write);
     }
@@ -471,9 +454,6 @@ impl Drop for ReclaimOnExit<'_> {
 
 impl Settings {
     fn touch(&self, slot: &AtomicU32, write: bool) {
-        self.touch_with(slot, write, |_| seconds());
-    }
-    fn touch_with(&self, slot: &AtomicU32, write: bool, lru: impl FnOnce(u32) -> u32) {
         if !write && AccessNoTouch::is_active() {
             return;
         }
@@ -482,11 +462,7 @@ impl Settings {
             return;
         }
         let previous = slot.load(Ordering::Relaxed);
-        let now = if mode == 1 {
-            lru(previous >> 8)
-        } else {
-            self.seconds()
-        };
+        let now = self.seconds();
         if mode == 1 || mode == 3 {
             if previous >> 8 != now {
                 slot.store((now << 8) | (previous & 255), Ordering::Relaxed);

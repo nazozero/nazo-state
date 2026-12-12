@@ -900,7 +900,6 @@ impl Session {
             );
         }
     }
-    #[inline]
     pub(super) fn pause_barrier(&self, args: Args<'_>) -> crate::client::pause::Barrier {
         use crate::client::pause::Barrier;
         if let Some(transaction) = &self.transaction {
@@ -917,25 +916,24 @@ impl Session {
                 Barrier::None
             };
         }
-        let verb = args.at(0);
-        match verb.first().map(u8::to_ascii_uppercase) {
-            #[cfg(feature = "lua")]
-            Some(b'E' | b'F') if crate::commands::script_barrier(args) => Barrier::Script,
-            Some(b'C') if crate::client::pause::control(args) => {
-                if args.len() == 2 && args.at(1).eq_ignore_ascii_case(b"UNPAUSE") {
-                    Barrier::Resume
-                } else {
-                    Barrier::Pause
-                }
-            }
-            Some(b'C') if crate::hash_slot::changes_slots(args) => Barrier::Pause,
-            Some(b'R' | b'S') if crate::client::pause::changes_replication_role(verb) => {
+        #[cfg(feature = "lua")]
+        if crate::commands::script_barrier(args) {
+            return Barrier::Script;
+        }
+        if crate::client::pause::control(args) {
+            return if args.len() == 2 && args.at(1).eq_ignore_ascii_case(b"UNPAUSE") {
+                Barrier::Resume
+            } else {
                 Barrier::Pause
-            }
-            Some(b'M') if args.len() == 1 && verb.eq_ignore_ascii_case(b"MONITOR") => {
-                Barrier::Pause
-            }
-            _ => Barrier::None,
+            };
+        }
+        if crate::hash_slot::changes_slots(args)
+            || crate::client::pause::changes_replication_role(args.at(0))
+            || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
+        {
+            Barrier::Pause
+        } else {
+            Barrier::None
         }
     }
     pub(super) fn pause_classification(

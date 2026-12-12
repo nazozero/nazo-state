@@ -789,7 +789,6 @@ impl Registry {
         )
     }
 
-    #[inline]
     pub(crate) fn admit_command<'a>(
         &'a self,
         record: &'a Record,
@@ -800,7 +799,6 @@ impl Registry {
         self.admit_inner(record, barrier, interrupt, true, classify)
     }
 
-    #[inline]
     fn admit_inner<'a>(
         &'a self,
         record: &'a Record,
@@ -810,38 +808,15 @@ impl Registry {
         classify: impl Fn() -> Option<Classification>,
     ) -> Admission<'a> {
         record.executing.store(true, Ordering::SeqCst);
-        let activity = Activity {
+        let mut activity = Activity {
             record,
             pause: &self.pause,
             monitor: None,
         };
-        // Publish before sampling control state. Keep the sampled script phase
-        // and the same Activity until the command either leaves or is parked.
+        // Classification is cold: no catalog lookup or command-clock sample
+        // is needed while admission is open and no pause is configured.
+        #[cfg(feature = "lua")]
         let phase = self.pause.script_phase(Ordering::SeqCst);
-        if phase == 0
-            && barrier == Barrier::None
-            && !self.pause.transition.load(Ordering::SeqCst)
-            && !self.pause.lifecycle_pending()
-            && self.pause.state.load(Ordering::Acquire) == 0
-            && !self.diagnostics.monitors.active()
-        {
-            return Admission::Active {
-                _activity: activity,
-                #[cfg(all(feature = "lua", feature = "replication"))]
-                during_script: false,
-            };
-        }
-        self.admit_controlled(activity, (barrier, interrupt, command), phase, classify)
-    }
-
-    #[inline(never)]
-    fn admit_controlled<'a>(
-        &'a self,
-        mut activity: Activity<'a>,
-        (barrier, interrupt, command): (Barrier, bool, bool),
-        #[cfg_attr(not(feature = "lua"), allow(unused_variables))] phase: u8,
-        classify: impl Fn() -> Option<Classification>,
-    ) -> Admission<'a> {
         #[cfg(feature = "lua")]
         if phase != 0 {
             let class = classify();
@@ -1013,9 +988,9 @@ pub(crate) fn control(args: Args<'_>) -> bool {
 
 pub(crate) fn interrupt(args: Args<'_>) -> bool {
     args.len() == 2
+        && args.at(1).eq_ignore_ascii_case(b"KILL")
         && (args.at(0).eq_ignore_ascii_case(b"SCRIPT")
             || args.at(0).eq_ignore_ascii_case(b"FUNCTION"))
-        && args.at(1).eq_ignore_ascii_case(b"KILL")
 }
 
 #[derive(Clone, Copy)]
