@@ -169,24 +169,42 @@ impl<'a> Prepared<'a> {
 }
 
 impl super::ByteStore {
+    // Native admission is specialized at compile time. Recheck Search under
+    // the original source guard before any observation or expiry scheduling.
     #[inline]
-    pub(super) fn store_if(
+    pub(super) fn store_bytes_if<const NATIVE: bool>(
         &self,
         key: &[u8],
         val: &[u8],
         at: Option<std::time::Instant>,
-        admit: impl FnOnce(&Table) -> bool,
     ) -> bool {
         let (h, id) = self.write_route(key);
         let s = &self.shards[id];
         let mut pending = s.table.prepare();
-        if !admit(&pending) {
-            return false;
+        let observed = pending.needs_write_observation();
+        if NATIVE {
+            #[cfg(feature = "search")]
+            {
+                if self.search.generation() != 0 {
+                    return false;
+                }
+                if observed {
+                    self.put_observed((h, pending), key, val);
+                    return true;
+                }
+            }
+            #[cfg(not(feature = "search"))]
+            if self.opaque_search_catalog() {
+                return false;
+            }
+            if crate::native::has_subexpiry(val) {
+                self.note_subexpiry(key)
+            }
         }
         // Metadata and subscribers retain their normal notification ordering.
         // A successful reuse changes at most the payload length. On a miss or
         // promotion, pass the original lookup to the accounting guard.
-        let found = if !pending.needs_write_observation() && !Self::search_metadata_key(key) {
+        let found = if !observed && !Self::search_metadata_key(key) {
             match pending.guard.overwrite_in_place(h, key, val, at) {
                 Ok(prev) => {
                     self.note(s, key, at);
