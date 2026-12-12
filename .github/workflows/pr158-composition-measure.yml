@@ -1,0 +1,131 @@
+name: PR158 main and original API against reviewed composition ELF
+on:
+  push:
+    branches: [research/pr158-a-composition-acceptance-20261212]
+    paths:
+      - research/pr158-session-a/composition-acceptance-20261212/REVIEW.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-composition-acceptance-measure
+  cancel-in-progress: false
+jobs:
+  five-panels-one-owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEW_PATH: research/pr158-session-a/composition-acceptance-20261212/REVIEW.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Require source gate and complete committed review before fetching
+        run: |
+          python3 -B - <<'PY'
+          import os, sys
+          sys.path.insert(0,'tools/research/pr158_composition_acceptance')
+          from common import config, read, review_gate, source_gate
+          source_gate(config())
+          review_gate(read(os.environ['REVIEW_PATH']))
+          PY
+      - name: Complete exact source ancestry before consuming any artifact
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --quiet --unshallow --filter=blob:none --no-tags origin \
+              6b95449d493b72690265a5ec23ec0c7dcad1bf8e \
+              3207c15d75d926846fde6d3e368d4de81a4dca3d \
+              3737fc35c8efe0d2ec1b2baa2989c8ba59e11959 \
+              d8df4941aa7664b40768b5d2bd1c87f6d8d58676
+          else
+            git fetch --quiet --filter=blob:none --no-tags origin \
+              6b95449d493b72690265a5ec23ec0c7dcad1bf8e \
+              3207c15d75d926846fde6d3e368d4de81a4dca3d \
+              3737fc35c8efe0d2ec1b2baa2989c8ba59e11959 \
+              d8df4941aa7664b40768b5d2bd1c87f6d8d58676
+          fi
+          python3 -B - <<'PY'
+          import sys
+          sys.path.insert(0,'tools/research/pr158_composition_acceptance')
+          from study import plans
+          plans()
+          PY
+      - name: Validate actual artifact API identities before consuming any archive
+        id: inputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, sys, urllib.request
+          from pathlib import Path
+          sys.path.insert(0,'tools/research/pr158_composition_acceptance')
+          from common import artifact_metadata, config, read, review_gate, source_gate
+          source_gate(config())
+          review = read(os.environ['REVIEW_PATH'])
+          review_gate(review)
+          pins = {**review['legacy'],'candidate':review['candidate']}
+          for label in ('main','api','candidate'):
+              pin = pins[label]
+              destination = Path(os.environ['RUNNER_TEMP'])/('pr158-composition-'+label)
+              destination.mkdir(exist_ok=False)
+              request = urllib.request.Request(
+                  'https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/'+str(pin['artifact_id']),
+                  headers={'Authorization':'Bearer '+os.environ['GITHUB_TOKEN'],
+                           'Accept':'application/vnd.github+json','User-Agent':'pr158-composition-identity'})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  data = response.read(1024*1024+1)
+              if len(data)>1024*1024:
+                  raise RuntimeError('HOLD: oversized artifact metadata')
+              path = destination/'artifact-api.json'
+              path.write_bytes(data)
+              artifact_metadata(path,pin)
+              with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+                  print(label+'_artifact='+str(pin['artifact_id']),file=output)
+                  print(label+'_run='+str(pin['run_id']),file=output)
+          PY
+      - name: Consume original main artifact once
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.inputs.outputs.main_artifact }}
+          run-id: ${{ steps.inputs.outputs.main_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/pr158-composition-main
+      - name: Consume original API artifact once
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.inputs.outputs.api_artifact }}
+          run-id: ${{ steps.inputs.outputs.api_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/pr158-composition-api
+      - name: Consume the single reviewed composition build
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.inputs.outputs.candidate_artifact }}
+          run-id: ${{ steps.inputs.outputs.candidate_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/pr158-composition-candidate
+      - name: Original recovery then five AA and five eligible AB phases
+        run: |
+          python3 -B tools/research/pr158_composition_acceptance/study.py measure \
+            --main-payload "$RUNNER_TEMP/pr158-composition-main" \
+            --api-payload "$RUNNER_TEMP/pr158-composition-api" \
+            --candidate-payload "$RUNNER_TEMP/pr158-composition-candidate" \
+            --review "$REVIEW_PATH" \
+            --output "$RUNNER_TEMP/pr158-composition-measure" \
+            --work "$RUNNER_TEMP/pr158-composition-measure-work" \
+            --lock-path "$RUNNER_TEMP/pr158-composition-heavy.lock"
+      - name: Retain new results and failures without republishing old ELF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: composition-measure-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr158-composition-measure
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6

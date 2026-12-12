@@ -1,0 +1,54 @@
+name: PR158 composition single-source default build
+on:
+  push:
+    branches: [research/pr158-a-composition-acceptance-20261212]
+    paths:
+      - tools/research/pr158_composition_acceptance/frozen-study.json
+      - .github/workflows/pr158-composition-build.yml
+permissions:
+  contents: read
+concurrency:
+  group: pr158-composition-stock-build
+  cancel-in-progress: false
+jobs:
+  frozen-composition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Require reviewed exact-source CI before any compiler setup
+        run: |
+          python3 -B - <<'PY'
+          import sys
+          sys.path.insert(0,'tools/research/pr158_composition_acceptance')
+          from common import config, source_gate
+          source_gate(config())
+          PY
+      - name: Fetch only the frozen composition source
+        run: git fetch --quiet --filter=blob:none --no-tags origin 3737fc35c8efe0d2ec1b2baa2989c8ba59e11959
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check only the new controller contracts
+        run: python3 -B -m unittest discover -s tools/research/pr158_composition_acceptance -p test_study.py -v
+      - name: Build one source and its exact ordinary and cache inputs
+        run: |
+          python3 -B tools/research/pr158_composition_acceptance/study.py build \
+            --output "$RUNNER_TEMP/pr158-composition-build" \
+            --work "$RUNNER_TEMP/pr158-composition-build-work" \
+            --lock-path "$RUNNER_TEMP/pr158-composition-heavy.lock"
+      - name: Retain one complete current payload including failure link inputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: composition-current-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr158-composition-build
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6

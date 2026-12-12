@@ -1,0 +1,60 @@
+{
+  "all_actual_sources_profiles_and_elf_bytes_reviewed": false,
+  "candidate": {
+    "actual_inputs_reviewed": false,
+    "archive_sha256": null,
+    "artifact_id": null,
+    "receipt_sha256": null,
+    "run_id": null
+  },
+  "controller_inputs_sha256": null,
+  "decision": "HOLD",
+  "legacy": {
+    "api": {
+      "actual_inputs_reviewed": false,
+      "archive_sha256": "d7340eaf4c04524a77573085211d4146528dc8c8abe9cec0f85fdc7d6931df69",
+      "artifact_id": 16552380400,
+      "manifest": {
+        "path": null,
+        "sha256": null
+      },
+      "plan": {
+        "path": null,
+        "sha256": null
+      },
+      "recovery": null,
+      "run_id": 48827667082,
+      "source_sha": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    },
+    "main": {
+      "actual_inputs_reviewed": false,
+      "archive_sha256": "d9477f2337cad9da34e9f1e8c51391ade99924fcfb25aa9d99e203282f74c805",
+      "artifact_id": 16550829399,
+      "manifest": {
+        "path": "builds/baseline/manifest.json",
+        "sha256": "3058eb349e3ca2dec285b01c1ebadc114f50fe1ffea87d6e57ea5a1a8341436a"
+      },
+      "plan": {
+        "path": null,
+        "sha256": null
+      },
+      "recovery": {
+        "path": null,
+        "sha256": null
+      },
+      "run_id": 48827667082,
+      "source_sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+    }
+  },
+  "old_main_recovery_48_reviewed": false,
+  "reviewed_at": "",
+  "reviewed_by": "",
+  "schema": "pr158-composition-measure-review-v1",
+  "source_correctness": {
+    "evidence": null,
+    "passed": false,
+    "run_id": null,
+    "sha": "3737fc35c8efe0d2ec1b2baa2989c8ba59e11959",
+    "tree": "ad1ba607171d26c909f746cb6d6ece449edf5fd8"
+  }
+}

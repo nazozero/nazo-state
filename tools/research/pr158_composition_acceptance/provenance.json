@@ -1,0 +1,80 @@
+{
+  "base_helper_commit": "d497d587b68a35388b5d02838c7069befcfa99c5",
+  "directory": "tools/research/pr158_typed_lifecycle",
+  "files": {
+    "cache-oracles/README.md": {
+      "bytes": 3890,
+      "sha256": "a14b09afafaa498fb6e335a6397d79feb64c6171a7c0c15bd52d38ec38f01dbf"
+    },
+    "cache-oracles/embedded.rs": {
+      "bytes": 211,
+      "sha256": "bcf81391bd04bb1eca4567c7753a5ca61e68090c1d205037a88102417298b14f"
+    },
+    "cache-oracles/protocol.rs": {
+      "bytes": 4144,
+      "sha256": "ec64657a9eae000edb3fd7566af900f0b7ab991c1dc8a047f441cfefac676dc4"
+    },
+    "cache-oracles/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "cache-oracles/provenance.json": {
+      "bytes": 5946,
+      "sha256": "635af5f4f9c4c3c17c1f608cb337ca4d848a15aa5b457266e681481108ba2bf7"
+    },
+    "cache-oracles/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "cache-oracles/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "cache-oracles/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    },
+    "cache-oracles/tcp.rs": {
+      "bytes": 166,
+      "sha256": "33eed0f27169c56d3379107ce3e31753f9593bba64d124fd0c8c6efda68adb8b"
+    },
+    "contracts.py": {
+      "bytes": 8567,
+      "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb"
+    },
+    "driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "framework.py": {
+      "bytes": 50148,
+      "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
+    },
+    "measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "owner_signals.py": {
+      "bytes": 11635,
+      "sha256": "821e2afcdd3e89e809bab9b968fdc8963ef94e6550780938a204f4f02982e7cf"
+    },
+    "process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "stock_inputs.py": {
+      "bytes": 12617,
+      "sha256": "70472387896e0b033df8106d14184cb5cac640ae52b4e294d64db4c02a94364e"
+    },
+    "study.py": {
+      "bytes": 43684,
+      "sha256": "7ae2a59fbcf076e539063c8a0812ffe3e2d0267b05856486cc8e3091d3bf726b"
+    }
+  },
+  "reuse": "Original d8df framework/driver/contracts/measurement/process metrics and d497 R2 owner/retention/cache code remain unchanged. Only this new identity adapter selects one candidate and five original panels.",
+  "schema": "pr158-composition-reused-inputs-v1"
+}

@@ -1,0 +1,89 @@
+{
+  "base_helper_commit": "d497d587b68a35388b5d02838c7069befcfa99c5",
+  "build_budget_seconds": 18000,
+  "candidate": {
+    "sha": "3737fc35c8efe0d2ec1b2baa2989c8ba59e11959",
+    "src_tree": "6f0fa0b871539d4f67d80412da77d8819231b437",
+    "tree": "ad1ba607171d26c909f746cb6d6ece449edf5fd8"
+  },
+  "cases": 70,
+  "coordinator_budget_seconds": 18000,
+  "legacy": {
+    "api": {
+      "archive_sha256": "d7340eaf4c04524a77573085211d4146528dc8c8abe9cec0f85fdc7d6931df69",
+      "artifact_id": 16552380400,
+      "run_id": 48827667082,
+      "source_sha": "3207c15d75d926846fde6d3e368d4de81a4dca3d"
+    },
+    "main": {
+      "archive_sha256": "d9477f2337cad9da34e9f1e8c51391ade99924fcfb25aa9d99e203282f74c805",
+      "artifact_id": 16550829399,
+      "run_id": 48827667082,
+      "source_sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+    }
+  },
+  "maximum_windows": 1120,
+  "minimum_build_free_bytes": 8589934592,
+  "native_shards_policy": "same-measurement-host-affinity-environment-equal-arms",
+  "pairs_per_phase": 4,
+  "panels": [
+    [
+      "main-memory",
+      "main-native-tcp",
+      "memory",
+      22,
+      "main"
+    ],
+    [
+      "main-write",
+      "main-native-tcp",
+      "write",
+      19,
+      "main"
+    ],
+    [
+      "main-sync",
+      "main-native-tcp",
+      "sync",
+      19,
+      "main"
+    ],
+    [
+      "main-large",
+      "main-native-tcp",
+      "large",
+      4,
+      "main"
+    ],
+    [
+      "api",
+      "pr-commands-request",
+      "api",
+      6,
+      "api"
+    ]
+  ],
+  "performance_accepted": false,
+  "phase_budget_seconds": 3600,
+  "recovery_budget_seconds": 600,
+  "schema": "pr158-composition-acceptance-config-v1",
+  "source_build_enabled": true,
+  "source_ci": {
+    "evidence": "https://github.com/nazozero/nazo-state/actions/runs/48983936068",
+    "head": "3737fc35c8efe0d2ec1b2baa2989c8ba59e11959",
+    "main_suite": {
+      "default_lib": 428,
+      "default_tcp": 78,
+      "failures": 0,
+      "ignored": 0,
+      "without_replication_lib": 226,
+      "without_replication_tcp": 79,
+      "without_search_lib": 413,
+      "without_search_tcp": 73
+    },
+    "observed": "16 success, 2 original skips; all 29 server compiler artifacts fresh=false; source correctness profile opt0/debug2, not default-release performance",
+    "passed": true,
+    "run_id": 48983936068
+  },
+  "status": "SOURCE_CORRECTNESS_REVIEWED_MEASUREMENT_HOLD"
+}
