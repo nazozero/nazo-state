@@ -36,7 +36,38 @@ impl ExitWitness {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod native {
+    use super::*;
+    use std::os::unix::thread::JoinHandleExt;
+
+    #[derive(Debug)]
+    pub(super) struct Witness;
+
+    impl Witness {
+        pub(super) fn capture() -> io::Result<Self> {
+            // GNU's query borrows the original handle, so no per-worker file
+            // or native reference needs to be acquired at capture.
+            Ok(Self)
+        }
+
+        pub(super) fn exited<T>(&self, handle: &JoinHandle<T>) -> bool {
+            let mut clock: libc::clockid_t = 0;
+            // SAFETY: the unconsumed, joinable Rust handle retains the pthread
+            // descriptor. No native detach/join is permitted by our contract.
+            // glibc's ESRCH checks its cleared tid (2.17/2.39/2.41/2.42), or
+            // cleared joinstate (audited master), after kernel child-tid clear.
+            // This is an implementation-specific GNU witness, not a POSIX or
+            // musl inference. Other results remain unknown, including success.
+            unsafe {
+                libc::pthread_getcpuclockid(handle.as_pthread_t() as libc::pthread_t, &mut clock)
+                    == libc::ESRCH
+            }
+        }
+    }
+}
+
+#[cfg(all(target_os = "linux", not(target_env = "gnu")))]
 mod native {
     use super::*;
     use std::{fs::File, mem::MaybeUninit, os::fd::AsRawFd};
