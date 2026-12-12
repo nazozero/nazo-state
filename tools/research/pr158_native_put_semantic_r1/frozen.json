@@ -1,0 +1,779 @@
+{
+  "base": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "base_entries": 2726,
+  "base_source_manifest": {
+    "bytes": 475068,
+    "sha256": "1352ebd2c1fe4cce39d4c7cfb1f333bea23b0f7f1f57a72d4d3ce9286dbecdaa"
+  },
+  "base_tree": "b026b898a9700db7d98581e16accf351604a2741",
+  "cells": {
+    "candidate-full": {
+      "config": "full",
+      "role": "candidate"
+    },
+    "candidate-minus_search_watch": {
+      "config": "minus_search_watch",
+      "role": "candidate"
+    },
+    "candidate-search": {
+      "config": "search",
+      "role": "candidate"
+    },
+    "common-full": {
+      "config": "full",
+      "role": "common"
+    },
+    "common-minus_search_watch": {
+      "config": "minus_search_watch",
+      "role": "common"
+    },
+    "common-search": {
+      "config": "search",
+      "role": "common"
+    },
+    "omit_guarded_admission-full": {
+      "config": "full",
+      "negative": true,
+      "role": "omit_guarded_admission"
+    },
+    "omit_metadata_publication-full": {
+      "config": "full",
+      "negative": true,
+      "role": "omit_metadata_publication"
+    },
+    "omit_observed_route-full": {
+      "config": "full",
+      "negative": true,
+      "role": "omit_observed_route"
+    },
+    "omit_subexpiry_note-full": {
+      "config": "full",
+      "negative": true,
+      "role": "omit_subexpiry_note"
+    }
+  },
+  "compiler_identity_contract": "Reparse actual rustc/cargo -Vv stdout, verify release 1.100.0 and x86_64-unknown-linux-gnu host, retain banner/commit identity and Rust LLVM version, compare both controls and each mutant against matching full candidate.",
+  "configs": {
+    "full": {
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "negative": false,
+      "prefixes": [
+        "byte_memory::",
+        "durable::",
+        "native::search::order::tests::"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint",
+        "native::tests::client_pause_preserves_expired_fields_until_resume_without_changing_controls",
+        "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions"
+      ],
+      "singleton_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions"
+      ]
+    },
+    "minus_search_watch": {
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "timeseries",
+        "vector"
+      ],
+      "negative": false,
+      "prefixes": [
+        "byte_memory::table::memory_tests::"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "native::tests::byte_strings_are_disjoint_from_every_collection_tag"
+      ],
+      "singleton_exact": []
+    },
+    "search": {
+      "expected_features": [
+        "json",
+        "key-watch",
+        "search"
+      ],
+      "negative": false,
+      "prefixes": [
+        "byte_memory::singleton_routing_tests::"
+      ],
+      "requested_features": [
+        "search"
+      ],
+      "required_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind"
+      ],
+      "singleton_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind"
+      ]
+    }
+  },
+  "expected_accounting_layout_test": "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+  "frozen_files": {
+    "README.md": {
+      "bytes": 7550,
+      "sha256": "a133228b1309a0d079a6124f440c1b8b83f5424b27a2a7a672566cb5ea41174e"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "packet/common-oracles.patch": {
+      "bytes": 36918,
+      "sha256": "42558a6bee7798547d3eb892d0da5c7c4f2a41da692cd715a6646c3e51ecea08"
+    },
+    "packet/gate-plan.json": {
+      "bytes": 11668,
+      "sha256": "10a2347324092bd84ac4d15ae3a3a188e9818fbe66fb3a74900423fb8d18c716"
+    },
+    "packet/negative-controls/omit_guarded_admission.patch": {
+      "bytes": 677,
+      "sha256": "fd3434f0df96be77ad8bf316c1cadfa0b83d53b382743f6d52405a0a70b9a5e9"
+    },
+    "packet/negative-controls/omit_metadata_publication.patch": {
+      "bytes": 552,
+      "sha256": "19261b0410af0c71824899980048979bcbd66207754fc2d3d51a67197602adab"
+    },
+    "packet/negative-controls/omit_observed_route.patch": {
+      "bytes": 553,
+      "sha256": "8c1fa184477f507ec15af8942b68adae8a6257f93fd8c9e7cef6bd36e213914e"
+    },
+    "packet/negative-controls/omit_subexpiry_note.patch": {
+      "bytes": 1052,
+      "sha256": "970320e8a88b631e58eed8a9eb6c9055c08937435145b83e096a6d9d1f1c6788"
+    },
+    "packet/production.patch": {
+      "bytes": 5400,
+      "sha256": "830ea329843457fe4bf38a7fcd748a074a658ad3bf0ed458030f76f2000a7187"
+    },
+    "packet/publication-candidate-pins.json": {
+      "bytes": 2694,
+      "sha256": "e3ff70c80307dc793f0424f27b6bdbc697d7d176ef6cde8af8307d57290184a0"
+    },
+    "packet/publication-common-pins.json": {
+      "bytes": 2571,
+      "sha256": "f1a202e35ecfd749f97a9ec40d55d1248ccc9a115489d49384b54a86608876b9"
+    },
+    "packet/source-pins.json": {
+      "bytes": 33544,
+      "sha256": "60de6ca620f9307a1b1388b3f79f41a4adb054df2d67c7611d683646b18767d1"
+    },
+    "run.py": {
+      "bytes": 25499,
+      "sha256": "4f445cc4a7a843014c2d50fa0fe9f6f65fc672ca9f5cfc4d6497faa488e6f211"
+    },
+    "verify.py": {
+      "bytes": 18464,
+      "sha256": "211cb2449998815eee350cf5dd1f80cd08d2cccbbd203eecad9975e408b0eaa7"
+    }
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_scope": "Existing common memory oracle prints TableLock, Shard, ByteStore and owned-memory sizes. No new layout oracle is silently added to the frozen patches. Full Table/guard absolute-layout proof remains a separate gate before adoption.",
+  "manifest_path": "docs/convergence/source-manifest.json",
+  "negative_controls": {
+    "omit_guarded_admission": {
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "src/native/search/order/tests.rs",
+              "line": 1706,
+              "text": "assert!(singleton_query_names(&store, b\"value\").is_empty());"
+            },
+            {
+              "expression": "singleton_query_names(&store, b\"replacement\") == [key.to_vec()]",
+              "file": "src/native/search/order/tests.rs",
+              "line": 1707,
+              "text": "assert_eq!("
+            },
+            {
+              "file": "src/native/search/order/tests.rs",
+              "line": 1711,
+              "text": "assert!(sequence(&store, key).is_some());"
+            }
+          ],
+          "name": "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    },
+    "omit_metadata_publication": {
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "src/native/search/order/tests.rs",
+              "line": 725,
+              "text": "assert!(store.search_cache().matches(&source));"
+            }
+          ],
+          "name": "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
+        },
+        {
+          "assertion_sites": [
+            {
+              "file": "src/native/search/order/tests.rs",
+              "line": 664,
+              "text": "assert!(store.native_search_cache().unwrap().generation() > before);"
+            }
+          ],
+          "name": "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    },
+    "omit_observed_route": {
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "src/byte_memory/singleton_routing_tests.rs",
+              "line": 181,
+              "text": "assert_eq!(row.0, old);"
+            },
+            {
+              "file": "src/byte_memory/singleton_routing_tests.rs",
+              "line": 182,
+              "text": "assert_eq!((row.1, row.2), (Some(deadline), true));"
+            },
+            {
+              "file": "src/byte_memory/singleton_routing_tests.rs",
+              "line": 183,
+              "text": "assert_eq!(store.memory_usage(), before);"
+            }
+          ],
+          "name": "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    },
+    "omit_subexpiry_note": {
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "src/byte_memory/singleton_routing_tests.rs",
+              "line": 546,
+              "text": "assert!(!scheduler_is_uninitialized(&store));"
+            }
+          ],
+          "name": "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    }
+  },
+  "roles": {
+    "candidate": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475232,
+          "git_blob": "faa1b9c793d57060eabce6932fa1dff46f2dfea4",
+          "mode": "100644",
+          "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 55537,
+          "git_blob": "d7aab157104cb8040ee5ffccb47ddaf77003799a",
+          "mode": "100644",
+          "sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2427,
+          "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+          "mode": "100644",
+          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 23668,
+          "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+          "mode": "100644",
+          "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59021,
+          "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+          "mode": "100644",
+          "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4936,
+          "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+          "mode": "100644",
+          "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 12227,
+          "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+          "mode": "100644",
+          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54502,
+          "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+          "mode": "100644",
+          "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 63567,
+          "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+          "mode": "100644",
+          "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+        }
+      },
+      "checkout_head": "71281d711db44acd47f4b7ddd51beb2155377010",
+      "checkout_manifest": {
+        "bytes": 475232,
+        "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+      },
+      "checkout_tree": "04387878f928165ef46724896391695aac11207f",
+      "index_tree": "04387878f928165ef46724896391695aac11207f",
+      "manifest_files": 2726,
+      "patches": [],
+      "reproduction_patches_from_f1": [
+        "packet/common-oracles.patch",
+        "packet/production.patch"
+      ],
+      "source_entries": 2727
+    },
+    "common": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475232,
+          "git_blob": "9d4899b0e12465b3a142fbd3dae88977b340e9c0",
+          "mode": "100644",
+          "sha256": "f8b0e758b5d7060335d756305ca303945142b276fb305bc8e6831134ea73e613"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 53170,
+          "git_blob": "0b03b19cd00d5320d80ff21feb3f00b3fcd38d6d",
+          "mode": "100644",
+          "sha256": "b4024983c6736570153718c72eb1b77dbdce4658aaf1c74041e14439bce3d478"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 23668,
+          "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+          "mode": "100644",
+          "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4936,
+          "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+          "mode": "100644",
+          "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 63567,
+          "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+          "mode": "100644",
+          "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+        }
+      },
+      "checkout_head": "cc32d574ba46c9a5d2eceab329068f98e9b22481",
+      "checkout_manifest": {
+        "bytes": 475232,
+        "sha256": "f8b0e758b5d7060335d756305ca303945142b276fb305bc8e6831134ea73e613"
+      },
+      "checkout_tree": "c9dc84594f35f90eb2b6c1a8ff01beec65a8163f",
+      "index_tree": "c9dc84594f35f90eb2b6c1a8ff01beec65a8163f",
+      "manifest_files": 2726,
+      "patches": [],
+      "reproduction_patches_from_f1": [
+        "packet/common-oracles.patch"
+      ],
+      "source_entries": 2727
+    },
+    "omit_guarded_admission": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475232,
+          "git_blob": "76205a546f74f86abbafb56a9b939f7cc1264a65",
+          "mode": "100644",
+          "sha256": "76d69c91abcca009fc7caa38356de5f88f4bfa19c62f02a1b7ab0dafd09a31e3"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 55425,
+          "git_blob": "14be5c5a12c9b68ae07def53564fb36e29362bb0",
+          "mode": "100644",
+          "sha256": "d8926986bc4504d6602f8af96d17f3fb89d95c7edc7d45dd86f56932cad119ad"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2427,
+          "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+          "mode": "100644",
+          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 23668,
+          "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+          "mode": "100644",
+          "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59021,
+          "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+          "mode": "100644",
+          "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4936,
+          "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+          "mode": "100644",
+          "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 12227,
+          "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+          "mode": "100644",
+          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54502,
+          "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+          "mode": "100644",
+          "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 63567,
+          "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+          "mode": "100644",
+          "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+        }
+      },
+      "checkout_head": "71281d711db44acd47f4b7ddd51beb2155377010",
+      "checkout_manifest": {
+        "bytes": 475232,
+        "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+      },
+      "checkout_tree": "04387878f928165ef46724896391695aac11207f",
+      "index_tree": "99753bd22eada331e9f40dbfc4a9fc87331fb089",
+      "manifest_files": 2726,
+      "patches": [
+        "packet/negative-controls/omit_guarded_admission.patch"
+      ],
+      "reproduction_patches_from_f1": [
+        "packet/common-oracles.patch",
+        "packet/production.patch",
+        "packet/negative-controls/omit_guarded_admission.patch"
+      ],
+      "source_entries": 2727
+    },
+    "omit_metadata_publication": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475232,
+          "git_blob": "712038ce2109c820f1940165943545d87e4f85af",
+          "mode": "100644",
+          "sha256": "d8886165c1e4d5b6c3a5df6777babca44bf4320712239c3a4217ce0fa4d9a907"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 55553,
+          "git_blob": "5853020bd7e1b7aa98563e281b0f8fb3767fc13c",
+          "mode": "100644",
+          "sha256": "5f617482a94a6644709797c1a568eb435550332d2ccb4fd6ea5a93839f56faef"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2427,
+          "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+          "mode": "100644",
+          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 23668,
+          "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+          "mode": "100644",
+          "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59021,
+          "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+          "mode": "100644",
+          "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4936,
+          "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+          "mode": "100644",
+          "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 12227,
+          "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+          "mode": "100644",
+          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54502,
+          "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+          "mode": "100644",
+          "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 63567,
+          "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+          "mode": "100644",
+          "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+        }
+      },
+      "checkout_head": "71281d711db44acd47f4b7ddd51beb2155377010",
+      "checkout_manifest": {
+        "bytes": 475232,
+        "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+      },
+      "checkout_tree": "04387878f928165ef46724896391695aac11207f",
+      "index_tree": "5e1370463906ed1e2bc2505c7fd3da6ae3ca9de7",
+      "manifest_files": 2726,
+      "patches": [
+        "packet/negative-controls/omit_metadata_publication.patch"
+      ],
+      "reproduction_patches_from_f1": [
+        "packet/common-oracles.patch",
+        "packet/production.patch",
+        "packet/negative-controls/omit_metadata_publication.patch"
+      ],
+      "source_entries": 2727
+    },
+    "omit_observed_route": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475232,
+          "git_blob": "0cfbc40f3c48b0262c6722fab850db76d11df89f",
+          "mode": "100644",
+          "sha256": "a93b54dada7504fa7c2c4e177f43be678338990fe11dee095b641d6d9b21a4e9"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 55511,
+          "git_blob": "507d86e3d5658c569cb4d9153c51c76424ed296d",
+          "mode": "100644",
+          "sha256": "2f4d55e13537eb30e7a81024a7189164e53c8fbdf5b75c792dbf4e5c290bc698"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2427,
+          "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+          "mode": "100644",
+          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 23668,
+          "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+          "mode": "100644",
+          "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59021,
+          "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+          "mode": "100644",
+          "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4936,
+          "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+          "mode": "100644",
+          "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 12227,
+          "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+          "mode": "100644",
+          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54502,
+          "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+          "mode": "100644",
+          "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 63567,
+          "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+          "mode": "100644",
+          "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+        }
+      },
+      "checkout_head": "71281d711db44acd47f4b7ddd51beb2155377010",
+      "checkout_manifest": {
+        "bytes": 475232,
+        "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+      },
+      "checkout_tree": "04387878f928165ef46724896391695aac11207f",
+      "index_tree": "28db233fdf1d2e89953f0ffb33f14c6807b72fa6",
+      "manifest_files": 2726,
+      "patches": [
+        "packet/negative-controls/omit_observed_route.patch"
+      ],
+      "reproduction_patches_from_f1": [
+        "packet/common-oracles.patch",
+        "packet/production.patch",
+        "packet/negative-controls/omit_observed_route.patch"
+      ],
+      "source_entries": 2727
+    },
+    "omit_subexpiry_note": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475232,
+          "git_blob": "e25a3009042e4616ba608064c96bf335d159a061",
+          "mode": "100644",
+          "sha256": "bbbc2137f16f852021975d2ebe4e709d1e2590b715342ae5c8a0abe28020a124"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 55271,
+          "git_blob": "2f3dcb45059493c5dc0c3a7e1adfab8bd974d7a9",
+          "mode": "100644",
+          "sha256": "70d75d2072a1a8a4000c5e69b18f7670ce53368d76deeec0c13973d1ed09b9c1"
+        },
+        "src/byte_memory/signals.rs": {
+          "bytes": 2427,
+          "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00",
+          "mode": "100644",
+          "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+        },
+        "src/byte_memory/singleton_routing_tests.rs": {
+          "bytes": 23668,
+          "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537",
+          "mode": "100644",
+          "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59021,
+          "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953",
+          "mode": "100644",
+          "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 4936,
+          "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f",
+          "mode": "100644",
+          "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+        },
+        "src/byte_memory/watch.rs": {
+          "bytes": 12227,
+          "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a",
+          "mode": "100644",
+          "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+        },
+        "src/native/mod.rs": {
+          "bytes": 54502,
+          "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef",
+          "mode": "100644",
+          "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+        },
+        "src/native/search/order/tests.rs": {
+          "bytes": 63567,
+          "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+          "mode": "100644",
+          "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+        }
+      },
+      "checkout_head": "71281d711db44acd47f4b7ddd51beb2155377010",
+      "checkout_manifest": {
+        "bytes": 475232,
+        "sha256": "827223c1f4e49a1cd1e16dd70540cbaee33d32f8d1e12096868bf16ea686e0dd"
+      },
+      "checkout_tree": "04387878f928165ef46724896391695aac11207f",
+      "index_tree": "b602aad48929764d5970c81ea2f7bf453d5a8ebc",
+      "manifest_files": 2726,
+      "patches": [
+        "packet/negative-controls/omit_subexpiry_note.patch"
+      ],
+      "reproduction_patches_from_f1": [
+        "packet/common-oracles.patch",
+        "packet/production.patch",
+        "packet/negative-controls/omit_subexpiry_note.patch"
+      ],
+      "source_entries": 2727
+    }
+  },
+  "safe_upload_contract": "After outer finally: full raw inventory/copy only with supervisor quiescent is True; otherwise read/copy only supervisor execution.json. Workflow gets a safe path only after handoff manifest completion.",
+  "schema": "pr158-native-put-semantic-frozen/v1",
+  "scope": "O0 core semantic gates only; never normal service/performance adoption. Search-only closure includes json/key-watch. minus_search_watch is a core feature control, not full server minus Lua.",
+  "source_binding": "Common/candidate are independently fetched committed leaves with sole parent f1. Controls build the clean leaf. Mutants apply only their one frozen patch to the committed candidate, restage the exact whole-source manifest, and require the computed full tree.",
+  "source_packet": {
+    "bytes": 33544,
+    "sha256": "60de6ca620f9307a1b1388b3f79f41a4adb054df2d67c7611d683646b18767d1"
+  },
+  "status": "prepared_not_executed",
+  "toolchain": "1.100.0"
+}

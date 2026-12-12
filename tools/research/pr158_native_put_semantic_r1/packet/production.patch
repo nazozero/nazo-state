@@ -1,0 +1,149 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -1042,13 +1042,78 @@
+         self.replace_many_slice(&entries)
+     }
+ 
++    /// Unconditional replacements do not need a general old-value view.
++    #[cfg(feature = "search")]
++    pub(crate) fn replace_one(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
++        let generation = self.search.generation();
++        if !self.search.matches(key) {
++            let (hash, shard) = self.write_route(key);
++            let mut table = self.shards[shard].table.write();
++            // Keep borrowed_update's exact admission policy under the source guard.
++            if self.search.generation() == generation
++                && (generation == 0 || !self.search.matches(key))
++            {
++                let retired = if table.needs_write_observation() {
++                    self.replace_one_observed(&mut table, hash, key, value)
++                } else {
++                    if crate::native::has_subexpiry(value) {
++                        self.note_subexpiry(key);
++                    }
++                    table.upsert_inner(&self.hash, hash, key, value, None)
++                };
++                // This replacement's post-image is known without another lookup.
++                self.note_search_catalog(key, Some(value));
++                drop(table);
++                drop(retired);
++                return Ok(());
++            }
++        }
++        self.replace_one_indexed(key, value)
++    }
++
++    #[cfg(feature = "search")]
++    #[inline(never)]
++    fn replace_one_observed(
++        &self,
++        table: &mut Table,
++        hash: u64,
++        key: &[u8],
++        value: &[u8],
++    ) -> Option<Vec<u8>> {
++        table
++            .update(
++                &self.hash,
++                hash,
++                key,
++                |_, expired| {
++                    // Preserve the old callback's policy and scheduler ordering.
++                    if expired {
++                        let _ = self.lazy_expiry_enabled();
++                    }
++                    if crate::native::has_subexpiry(value) {
++                        self.note_subexpiry(key);
++                    }
++                    (Change::set(value), ())
++                },
++                table::Heap::replace_value,
++                Table::put,
++            )
++            .2
++    }
++
++    #[cfg(feature = "search")]
++    #[inline(never)]
++    fn replace_one_indexed(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
++        crate::native::search::order::update(self, key, crate::native::WriteIntent::All, |_| {
++            (Change::set(value.to_vec()), ())
++        })
++    }
++
+     /// Atomically replace a slice of byte pairs. Repeated keys use the last value.
+     pub fn replace_many_slice(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
+         if let [(key, value)] = entries {
+             #[cfg(feature = "search")]
+-            return crate::native::search::order::borrowed_update(self, key, |_| {
+-                (Change::set(*value), ())
+-            });
++            return self.replace_one(key, value);
+             #[cfg(not(feature = "search"))]
+             {
+                 self.set(key, value);
+diff --git a/src/byte_memory/signals.rs b/src/byte_memory/signals.rs
+--- a/src/byte_memory/signals.rs
++++ b/src/byte_memory/signals.rs
+@@ -35,6 +35,11 @@
+ pub(super) struct Signals(Option<Box<SignalMap>>);
+ 
+ impl Signals {
++    #[cfg(feature = "search")]
++    pub(super) fn is_empty(&self) -> bool {
++        self.0.is_none()
++    }
++
+     pub(super) fn register(&mut self, key: Arc<[u8]>) -> Arc<ChangeSignal> {
+         let signal = Arc::new(ChangeSignal::default());
+         self.0
+diff --git a/src/byte_memory/table.rs b/src/byte_memory/table.rs
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -775,6 +775,11 @@
+ 
+     pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
+         self.short.reclaim_idle()
++    }
++
++    #[cfg(feature = "search")]
++    pub(super) fn needs_write_observation(&self) -> bool {
++        self.heap.access.is_some() || !self.signals.is_empty() || self.watches.has_listeners()
+     }
+ 
+     pub(super) fn update<R, V: AsRef<[u8]>>(
+diff --git a/src/byte_memory/watch.rs b/src/byte_memory/watch.rs
+--- a/src/byte_memory/watch.rs
++++ b/src/byte_memory/watch.rs
+@@ -117,6 +117,18 @@
+ }
+ 
+ impl Watches {
++    #[cfg(feature = "search")]
++    pub(super) fn has_listeners(&self) -> bool {
++        self.0.as_ref().is_some_and(|tracking| {
++            tracking.epoch != 0
++                || !tracking.observers.is_empty()
++                || tracking
++                    .watches
++                    .as_ref()
++                    .is_some_and(|registry| registry.nonempty.load(Ordering::Relaxed))
++        })
++    }
++
+     #[cold]
+     fn register(&mut self, key: &[u8], deadline: Option<Instant>) -> io::Result<KeyWatch> {
+         let registry = self
+diff --git a/src/native/mod.rs b/src/native/mod.rs
+--- a/src/native/mod.rs
++++ b/src/native/mod.rs
+@@ -990,7 +990,7 @@
+     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+         #[cfg(feature = "search")]
+         {
+-            search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
++            self.replace_one(key, value)
+         }
+         #[cfg(not(feature = "search"))]
+         {

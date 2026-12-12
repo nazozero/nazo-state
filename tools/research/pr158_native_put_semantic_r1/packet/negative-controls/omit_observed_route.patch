@@ -1,0 +1,12 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -1053,7 +1053,7 @@
+             if self.search.generation() == generation
+                 && (generation == 0 || !self.search.matches(key))
+             {
+-                let retired = if table.needs_write_observation() {
++                let retired = if false {
+                     self.replace_one_observed(&mut table, hash, key, value)
+                 } else {
+                     if crate::native::has_subexpiry(value) {

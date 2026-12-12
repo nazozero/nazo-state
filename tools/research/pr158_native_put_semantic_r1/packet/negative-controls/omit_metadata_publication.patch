@@ -1,0 +1,12 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -1062,7 +1062,7 @@
+                     table.upsert_inner(&self.hash, hash, key, value, None)
+                 };
+                 // This replacement's post-image is known without another lookup.
+-                self.note_search_catalog(key, Some(value));
++                // Negative control: omit the required metadata post-image.
+                 drop(table);
+                 drop(retired);
+                 return Ok(());
