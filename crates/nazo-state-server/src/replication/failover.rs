@@ -24,8 +24,13 @@ mod lock_tests;
 #[cfg(test)]
 #[path = "failover/owner_tests.rs"]
 mod owner_tests;
+#[cfg(test)]
+#[path = "failover/phase_tests.rs"]
+mod phase_tests;
 
 const WAITING: u8 = 0;
+// Cancellation stops work without erasing the role change that error cleanup
+// must undo. Both facts fit in the existing phase atomic.
 const SWITCHING: u8 = 1;
 const CANCELLED: u8 = 2;
 const OWNER_IDLE: u8 = 0;
@@ -109,7 +114,8 @@ impl Failover {
         }
     }
     /// Permanently cancel handoff work without changing the follower's role.
-    /// The service owner separately stops the follower before and after this.
+    /// Join this producer before permanently stopping the follower, so an
+    /// already determined switching error can still restore the primary role.
     pub(crate) fn request_stop(&self) {
         let _ = self.stop_owner();
     }
@@ -136,10 +142,10 @@ impl Failover {
             let mut state = owner.recover();
             state.closed = true;
             if let Some(attempt) = active.as_ref() {
-                attempt.phase.store(CANCELLED, Ordering::Release);
+                attempt.phase.fetch_or(CANCELLED, Ordering::Release);
             }
             if let Some(attempt) = state.pending.as_ref() {
-                attempt.phase.store(CANCELLED, Ordering::Release);
+                attempt.phase.fetch_or(CANCELLED, Ordering::Release);
             }
             state.worker.as_ref().map(|worker| worker.thread.clone())
         };
@@ -215,16 +221,16 @@ impl Failover {
             .lock()
             .unwrap()
             .as_ref()
-            .is_some_and(|attempt| attempt.phase.load(Ordering::Acquire) != CANCELLED)
+            .is_some_and(|attempt| attempt.phase.load(Ordering::Acquire) & CANCELLED == 0)
     }
     pub(crate) fn state(&self) -> &'static str {
         self.active
             .lock()
             .unwrap()
             .as_ref()
-            .filter(|attempt| attempt.phase.load(Ordering::Acquire) != CANCELLED)
+            .filter(|attempt| attempt.phase.load(Ordering::Acquire) & CANCELLED == 0)
             .map_or("no-failover", |a| {
-                if a.phase.load(Ordering::Acquire) == SWITCHING {
+                if a.phase.load(Ordering::Acquire) & SWITCHING != 0 {
                     "failover-in-progress"
                 } else {
                     "waiting-for-sync"
@@ -243,7 +249,7 @@ impl Failover {
         let (id, offset) = capture();
         let active = self.active.lock().unwrap();
         if self.publication.load(Ordering::Acquire) == OWNER_CLOSED
-            || attempt.phase.load(Ordering::Acquire) == CANCELLED
+            || attempt.phase.load(Ordering::Acquire) & CANCELLED != 0
             || !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt))
         {
             return Ok(false);
@@ -261,7 +267,7 @@ impl Failover {
         let Some(attempt) = current.take() else {
             return false;
         };
-        if attempt.phase.swap(CANCELLED, Ordering::AcqRel) == SWITCHING {
+        if attempt.phase.fetch_or(CANCELLED, Ordering::AcqRel) & SWITCHING != 0 {
             let _ = shared.follower.configure(None);
         }
         shared.follower.coordinating(false);
@@ -410,7 +416,7 @@ impl Failover {
             state
                 .pending
                 .as_ref()
-                .is_none_or(|pending| { pending.phase.load(Ordering::Acquire) == CANCELLED })
+                .is_none_or(|pending| { pending.phase.load(Ordering::Acquire) & CANCELLED != 0 })
         );
         state.pending = Some(attempt.clone());
         if state.worker.is_none() {
@@ -428,7 +434,7 @@ impl Failover {
                 Err(error) => {
                     active.take();
                     state.pending.take();
-                    attempt.phase.store(CANCELLED, Ordering::Release);
+                    attempt.phase.fetch_or(CANCELLED, Ordering::Release);
                     shared.follower.coordinating(false);
                     shared.clients.failover_cancel(attempt.generation);
                     return Err(error);
@@ -450,7 +456,7 @@ fn run(owner: Arc<Owner>, execute: Arc<Execute>) {
             let mut state = self.0.recover();
             state.closed = true;
             if let Some(pending) = state.pending.take() {
-                pending.phase.store(CANCELLED, Ordering::Release);
+                pending.phase.fetch_or(CANCELLED, Ordering::Release);
             }
             drop(state);
             self.0.changed.notify_all();
@@ -486,7 +492,7 @@ fn finish_attempt(
     {
         let mut active = shared.failover.active.lock().unwrap();
         if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
-            if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
+            if result.is_err() && attempt.phase.load(Ordering::Acquire) & SWITCHING != 0 {
                 let _ = shared.follower.configure(None);
             }
             active.take();
@@ -513,18 +519,18 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 return;
             };
             db.with_engine(|db| {
-                if attempt.phase.load(Ordering::Acquire) != CANCELLED {
+                if attempt.phase.load(Ordering::Acquire) & CANCELLED == 0 {
                     shared.clients.failover_quiesce(db, attempt.generation);
                 }
                 let result = (|| -> io::Result<()> {
-                    if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                    if attempt.phase.load(Ordering::Acquire) & CANCELLED != 0 {
                         return Ok(());
                     }
                     let (_, target_offset) = shared.primary.failover_cursor(db);
                     shared.primary.getack();
                     shared.primary.flush_getack(&shared.clients);
                     let target = loop {
-                        if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                        if attempt.phase.load(Ordering::Acquire) & CANCELLED != 0 {
                             return Ok(());
                         }
                         if attempt.deadline.is_some_and(|at| Instant::now() >= at) {
@@ -556,7 +562,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                         return Ok(());
                     }
                     loop {
-                        if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                        if attempt.phase.load(Ordering::Acquire) & CANCELLED != 0 {
                             return Ok(());
                         }
                         if shared.follower.connected() {
