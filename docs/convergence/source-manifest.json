@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15280,
+      "sha256": "5371abae4a92c88728d301272ac6831334b8ddce775e77e69d6d1ed87d2d0e8c"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-zero-r4-readonly-review-r1.yml": {
+      "bytes": 3332,
+      "sha256": "d1c40b39af0790aa0fb8b57a0befd1503b85e9d71b2e54e0738d3fb4af4d8f6b"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10816,6 +10820,30 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_zero_r4_readonly_review_r1/README.md": {
+      "bytes": 2039,
+      "sha256": "03bcd3b57fd5ee4202ce848f85f0abd6846248ed980c453d50caeab57a8b88a5"
+    },
+    "tools/research/pr158_zero_r4_readonly_review_r1/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_zero_r4_readonly_review_r1/inputs.json": {
+      "bytes": 796,
+      "sha256": "3d6c365b13a63ffa14f51897693134e76587f8414ec5fd8db6ed7a3fcc578dda"
+    },
+    "tools/research/pr158_zero_r4_readonly_review_r1/lua_shared.py": {
+      "bytes": 31324,
+      "sha256": "2e20811dd50a4364513b154f894ddf200fe150c106737b9cded3bcbddd84f6b6"
+    },
+    "tools/research/pr158_zero_r4_readonly_review_r1/ordinary_shared.py": {
+      "bytes": 26203,
+      "sha256": "bd68f35e094ad7bd4b0fa7c3a5c2812c42b2364f1abc8a55bdb04ef4185295dd"
+    },
+    "tools/research/pr158_zero_r4_readonly_review_r1/review.py": {
+      "bytes": 10372,
+      "sha256": "71d83e12b79c8322406700f48ab50aef3975caabc7a9129bfd62de1c0442ca30"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

@@ -1,0 +1,89 @@
+{
+  "name": "PR158 Zero R4 exact existing panels read-only review r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-zero-r4-readonly-review-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-zero-r4-readonly-review-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 2,
+        "matrix": {
+          "include": [
+            {
+              "job": "ordinary-write",
+              "id": 16584927401,
+              "bytes": 3694361,
+              "sha256": "a22665e74d020a56f6d2d0a4df4d4f9523dc46f82e0686aadb79b6fcbeec6dbb"
+            },
+            {
+              "job": "ordinary-memory",
+              "id": 16584443422,
+              "bytes": 2993581,
+              "sha256": "074c5127576c23d45714a0720ea00242db95f622cad7f5c31b81b1061b27671e"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read the exact original measurement source kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_zero_r4_ci_measure_r2"
+          }
+        },
+        {
+          "name": "Parse the reviewed analysis definitions",
+          "run": "python3 -B -c 'import ast,pathlib; p=pathlib.Path(\"tools/research/pr158_zero_r4_readonly_review_r1\"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob(\"*.py\")]'"
+        },
+        {
+          "name": "Acquire the fixed original archive and verify every ZIP body",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_zero_r4_readonly_review_r1/download.py --id \"${{ matrix.id }}\" --run 48902017618 --head 6a4bed84e2002d12250b7210bcf80237d24f929b --bytes \"${{ matrix.bytes }}\" --sha256 \"${{ matrix.sha256 }}\" --output \"$RUNNER_TEMP/original-evidence\""
+        },
+        {
+          "name": "Repeat unchanged verifier and raw numeric calculations",
+          "run": "python3 -B tools/research/pr158_zero_r4_readonly_review_r1/review.py --job \"${{ matrix.job }}\" --kit original-source/tools/research/pr158_zero_r4_ci_measure_r2 --archive \"$RUNNER_TEMP/original-evidence/archive\" --zip \"$RUNNER_TEMP/original-evidence/original.zip\" --output \"$RUNNER_TEMP/review\""
+        },
+        {
+          "name": "Retain exact input and separate new analysis including failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-zero-r4-${{ matrix.job }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original-evidence/original.zip\n${{ runner.temp }}/original-evidence/acquisition.json\n${{ runner.temp }}/review/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

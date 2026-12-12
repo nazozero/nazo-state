@@ -1,0 +1,24 @@
+{
+  "label": "Zero generation R4",
+  "helper": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+  "run": 48902017618,
+  "source_pins": "933b104bf726a80115dc8e3683fcae262de2b2789c07e2e6372f0aa27d74a4d7",
+  "artifact_pins": "7074e315ab538b31c439ca061f92c83ebea2eee2b3a7e20758084af40f3e9556",
+  "candidate_role": "zero",
+  "products": {
+    "parent": "5c45bdab9931321fef099f0af18342bec340ef7e",
+    "zero": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b"
+  },
+  "artifacts": {
+    "ordinary-write": {
+      "id": 16584927401,
+      "bytes": 3694361,
+      "sha256": "a22665e74d020a56f6d2d0a4df4d4f9523dc46f82e0686aadb79b6fcbeec6dbb"
+    },
+    "ordinary-memory": {
+      "id": 16584443422,
+      "bytes": 2993581,
+      "sha256": "074c5127576c23d45714a0720ea00242db95f622cad7f5c31b81b1061b27671e"
+    }
+  }
+}
