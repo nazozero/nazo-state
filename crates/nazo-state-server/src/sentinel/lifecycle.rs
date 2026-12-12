@@ -123,8 +123,10 @@ impl Owner {
         // The owner mutex, Sentinel.state and all service locks are absent.
         // Script cleanup still runs after a monitor panic. It is part of the
         // same completion: another joiner cannot return while children remain.
-        let failed_join = handle.is_some_and(|worker| worker.join().is_err());
-        let panicked = previous_panic || failed_join;
+        // A panic payload can wait for or reenter this terminal owner in Drop.
+        // Keep it until scripts are cleaned and the completion gate is open.
+        let panic_payload = handle.and_then(|worker| worker.join().err());
+        let panicked = previous_panic || panic_payload.is_some();
         let scripts_result = scripts.join();
         let scripts_reaped = scripts_result.is_ok();
         let outcome = if panicked {
@@ -145,7 +147,9 @@ impl Owner {
         // join retries remaining children without restarting the monitor.
         state.joined = scripts_reaped;
         state.joining = false;
+        drop(state);
         self.completed.notify_all();
+        drop(panic_payload);
         outcome
     }
 

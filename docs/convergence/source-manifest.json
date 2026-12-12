@@ -1394,8 +1394,8 @@
       "sha256": "8c8979f52b18a4663764e52d531d21b22cddcab4658f19f35ae04349d057e2b6"
     },
     "crates/nazo-state-server/src/sentinel/lifecycle.rs": {
-      "bytes": 5228,
-      "sha256": "d5fd77607a32bed389e65f189d723fa2105e04aa4b14e31e912e07394d632d43"
+      "bytes": 5444,
+      "sha256": "5342ecff682197a85d19782706e04ecd714fab0bab16426dc29872883c669e69"
     },
     "crates/nazo-state-server/src/sentinel/lifecycle_tests.rs": {
       "bytes": 7011,
@@ -8162,8 +8162,8 @@
       "sha256": "791905450d5110cda49572c079291a3beea18b8370569b2257cd64063ddc8532"
     },
     "research/pr158-session-f/sentinel-payload-lifecycle-20261212/README.md": {
-      "bytes": 2501,
-      "sha256": "e71e1a105dd35c4709c21dd599673e27b06f842423bd588dc716ab4202ca34e9"
+      "bytes": 2627,
+      "sha256": "6aa6042e4038f2ba5750a82960334cd8e62562fb93ce2528859757043b782e29"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

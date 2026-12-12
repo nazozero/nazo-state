@@ -33,6 +33,9 @@ neither outcome is claimed until root executes the frozen pair.
 
 ## Product boundary
 
+Common-only checkpoint: `239c7c3faf99f822ae11729aba693b016d9b0d8a`.
+The product keeps the common oracle file byte-identical.
+
 The repair retains the single monitor panic payload on the joiner's stack until
 the native monitor join and script cleanup have completed and terminal state has
 been published without holding its mutex. Payload destructors then run outside
