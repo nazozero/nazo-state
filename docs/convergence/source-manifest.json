@@ -8106,12 +8106,56 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-f/resume-20261212/CHECKPOINT.md": {
-      "bytes": 2636,
-      "sha256": "4cdc14b71a36be8dcb54115d6f690a26ac889bdcc21dfd970d8a11d90ab12156"
+      "bytes": 5048,
+      "sha256": "d4c34da24fab1cef786eac41e8becaaf1c2fb182843b3b84368a77e3053c4d42"
+    },
+    "research/pr158-session-f/resume-20261212/fullsync.json": {
+      "bytes": 30587,
+      "sha256": "f08ff123fcb9e8b65eab206b1116a0adaab36974eaa89999c4b4ba7e97e61f40"
+    },
+    "research/pr158-session-f/resume-20261212/fullsync.log": {
+      "bytes": 54879,
+      "sha256": "bca369a188b27ca07018f8f18dfeb09568fb93fe89d510a28a59f5a1c1b3a6f9"
     },
     "research/pr158-session-f/resume-20261212/initial-shutdown-compile-error.txt": {
       "bytes": 881,
       "sha256": "77643117350de3dc453dc9d7a776d4fcb9c3f3ab0799039af5cfc5540a567653"
+    },
+    "research/pr158-session-f/resume-20261212/shutdown-o0.json": {
+      "bytes": 10295,
+      "sha256": "7054e4e88038ed127c92a2bc0e119840a4669ff74f1fb6589e567ccba937ab9f"
+    },
+    "research/pr158-session-f/resume-20261212/shutdown-o0.log": {
+      "bytes": 23492,
+      "sha256": "cb6e797aeb6ff222b568d14c25af3035df85065ec5296730737626cd7681a8f2"
+    },
+    "research/pr158-session-f/resume-20261212/weak-o0-candidate-resource.log": {
+      "bytes": 4335,
+      "sha256": "78221bc518ffd38ca6beb16a468c580ef84e1260688d6f995370ac7af2373c19"
+    },
+    "research/pr158-session-f/resume-20261212/weak-o0-evidence.json": {
+      "bytes": 27666,
+      "sha256": "8918e9f457afef976c7498295760daa58f243688323807be65102f5ca2a946b1"
+    },
+    "research/pr158-session-f/resume-20261212/weak-o0-parent-resource.log": {
+      "bytes": 4637,
+      "sha256": "91467c7565c92bc3acfe64af346811fe60667c94158416d997f209f57683d01b"
+    },
+    "research/pr158-session-f/resume-20261212/weak-ownership-control.jsonl": {
+      "bytes": 568,
+      "sha256": "874531002f760f5be07e64ec3d8c0a9db2d5948ba87697c3aba9fff0d4d89445"
+    },
+    "research/pr158-session-f/resume-20261212/weak-ownership-core.jsonl": {
+      "bytes": 1514,
+      "sha256": "22015f22bf5672a05f4759783ccd2608322c08628c45d9848f01003191ade237"
+    },
+    "research/pr158-session-f/resume-20261212/weak-ownership-deps.jsonl": {
+      "bytes": 1512,
+      "sha256": "6622f61b036f6945a16949d05ce7844dfec0557c5788c5ce1ef5425b38fb0ce0"
+    },
+    "research/pr158-session-f/resume-20261212/weak-ownership.json": {
+      "bytes": 9989,
+      "sha256": "eb33252b56f576519ad5f1ee3674b7091480a12f1736548ae9d475f42641db8b"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
@@ -10776,6 +10820,10 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_session_f_resume/fullsync_gate.py": {
+      "bytes": 6197,
+      "sha256": "eef1673a57a1dfdfee05e145a5fec810e945e4bde1e0a31391b2b126c34d522c"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

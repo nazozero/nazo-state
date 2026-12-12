@@ -1,0 +1,574 @@
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug/parent/case-0/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=false Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+
+thread 'replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected' (5376) panicked at crates/nazo-state-server/src/replication/follower_fullsync_admission_tests.rs:166:5:
+F_FULLSYNC_FINISHING_ADMISSION_BYPASSED: Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected
+   3: nazo_state_server::replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected::{closure#0}
+   4: <nazo_state_server::replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug/parent/case-0/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected ... FAILED
+
+failures:
+
+failures:
+    replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.01s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug/parent/case-1/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=true Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug/parent/case-1/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_failed_shutdown_resume_is_applied ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.00s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/case-0/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=false Observation { receive_error: "Other:service admission is already closing", response: [], original: Some([117, 110, 99, 104, 97, 110, 103, 101, 100]), incoming: None, replid: "", offset: 0 }
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/case-0/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.00s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/case-1/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=true Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/case-1/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_failed_shutdown_resume_is_applied ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.00s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/cluster-regression/stderr.log =====
+
+thread 'cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission' (5454) panicked at crates/nazo-state-server/src/cluster/bus/demotion_tests.rs:44:5:
+interrupted cluster routing publication
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::demotion_tests::after_observation_if_armed
+   3: nazo_state_server::cluster::bus::accept_with
+   4: nazo_state_server::cluster::bus::accept_with::{closure#2}
+   5: <nazo_state_server::replication::follower::Follower>::with_service_transition::<u16, nazo_state_server::cluster::bus::accept_with::{closure#2}>
+   6: nazo_state_server::cluster::bus::accept_with
+   7: nazo_state_server::cluster::bus::accept
+   8: nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}
+   9: <nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+  10: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+  11: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}>, core::result::Result<u16, core::io::error::Error>>
+  12: __rust_try
+  13: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}>, core::result::Result<u16, core::io::error::Error>>
+  14: nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission
+  15: nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}
+  16: <nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-link' (5491) panicked at crates/nazo-state-server/src/cluster/bus/launch_tests.rs:68:45:
+incoming worker oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry::{closure#0}
+   3: nazo_state_server::cluster::bus::spawn_incoming::<nazo_state_server::cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry::{closure#0}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-ping' (5499) panicked at crates/nazo-state-server/src/cluster/bus/launch_tests.rs:119:57:
+outgoing worker oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry::{closure#0}::{closure#0}
+   3: nazo_state_server::cluster::bus::spawn_outgoing::<nazo_state_server::cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry::{closure#0}::{closure#0}, nazo_state_server::cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry::{closure#0}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+replica upstream 127.0.0.1:40739: unexpected end of file
+replica upstream 127.0.0.1:43875: unexpected end of file
+
+thread 'cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission' (5613) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:49:9:
+injected promotion storage-role unwind
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::cluster::promotion_tests::RoleEngine as nazo_state_server::engine::Engine>::set_replica_mode
+   3: nazo_state_server::replication::follower::initialize::<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#0}::{closure#0}
+   4: <nazo_state_server::cluster::promotion_tests::RoleEngine as nazo_state_server::engine::EngineSource>::with_engine::<(), nazo_state_server::replication::follower::initialize<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#0}::{closure#0}>
+   5: nazo_state_server::replication::follower::initialize::<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#0}
+   6: <alloc::boxed::Box<dyn core::ops::function::Fn<(bool,), Output = ()> + core::marker::Send + core::marker::Sync> as core::ops::function::Fn<(bool,)>>::call
+   7: <nazo_state_server::replication::follower::Follower>::configure_inner
+   8: <nazo_state_server::replication::follower::Follower>::configure
+   9: <nazo_state_server::cluster::Cluster>::configure_follower
+  10: <nazo_state_server::cluster::Cluster>::promote_local
+  11: <nazo_state_server::cluster::Cluster>::progress::{closure#10}
+  12: <nazo_state_server::replication::follower::Follower>::with_service_transition::<bool, <nazo_state_server::cluster::Cluster>::progress::{closure#10}>
+  13: <nazo_state_server::cluster::Cluster>::progress
+  14: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}
+  15: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+  16: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+  17: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}>, core::result::Result<(), core::io::error::Error>>
+  18: __rust_try
+  19: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}>, core::result::Result<(), core::io::error::Error>>
+  20: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission
+  21: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}
+  22: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/cluster-regression/stdout.log =====
+
+running 93 tests
+test cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_with_history ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=4 promote=true update=false early=false gate_closed=true state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_without_history ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=false peer=4 promote=true update=false early=false gate_closed=true state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::failed_demotion_transport_fences_or_preserves_the_previous_role ... ok
+test cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission ... ok
+test cluster::bus::demotion_tests::manager_start_failure_releases_listener_before_return ... ok
+test cluster::bus::demotion_tests::remote_slot_transfer_does_not_drain_a_local_service_write ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=5 promote=true update=false early=true gate_closed=false state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::steady_synchronous_heartbeat_and_vote_reply_keep_control_progress ... ok
+test cluster::bus::demotion_tests::synchronous_manual_pause_reply_records_current_primary_offset ... ok
+test cluster::bus::demotion_tests::synchronous_reply_after_pending_publish_does_not_reenter_admission ... CLUSTER_UPDATE_REPLY_BACKGROUND_FINAL_UPSTREAM live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:39977) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:39977)
+ok
+test cluster::bus::demotion_tests::unchanged_heartbeat_does_not_drain_an_admitted_service_write ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=4 promote=false update=false early=true gate_closed=false state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::update_target_waits_for_admitted_service_write_when_sender_is_unchanged ... CLUSTER_UPDATE_ADMISSION_FINAL_UPSTREAM live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:34715) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:34715)
+CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=3 promote=false update=true early=false gate_closed=true state_available=true replica_before_write=false
+ok
+test cluster::bus::launch_tests::incoming_limit_still_rejects_the_129th_slot_and_recovers ... ok
+test cluster::bus::launch_tests::incoming_spawn_failure_releases_capacity_and_allows_retry ... ok
+test cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry ... ok
+test cluster::bus::launch_tests::outgoing_duplicate_keeps_one_worker_and_does_not_block_another_target ... ok
+test cluster::bus::launch_tests::outgoing_spawn_failure_releases_target_and_allows_retry ... ok
+test cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry ... ok
+test cluster::bus::update_tests::failed_update_transport_fences_routes_and_retains_the_saved_target ... ok
+test cluster::bus::update_tests::metadata_changed_reporter_update_follows_payload_winner ... CLUSTER_UPDATE_CHANGED_REPORTER_ROLE live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:40739) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:40739)
+ok
+test cluster::bus::update_tests::ordinary_successor_announcement_preserves_existing_demotion ... CLUSTER_UPDATE_ORDINARY_HEARTBEAT_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:35233) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:35233)
+ok
+test cluster::bus::update_tests::partial_update_preserves_the_remaining_local_primary_slots ... ok
+test cluster::bus::update_tests::payload_finishes_a_partial_header_transfer_and_becomes_the_upstream ... CLUSTER_UPDATE_FINAL_TRANSFER_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:41889) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:41889)
+ok
+test cluster::bus::update_tests::payload_leaves_the_final_local_slot_with_the_reporter ... CLUSTER_UPDATE_RETAINED_WITNESS_CONTROL live_master=Some("0000000000000000000000000000000000000003") live_epoch=5 live_upstream=Some(127.0.0.1:42627) reopened_master=Some("0000000000000000000000000000000000000003") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:42627)
+ok
+test cluster::bus::update_tests::payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary ... CLUSTER_UPDATE_FINAL_WITNESS_ROLE live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:46621) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:46621)
+ok
+test cluster::bus::update_tests::same_sender_and_update_target_preserves_existing_demotion ... CLUSTER_UPDATE_SAME_TARGET_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:44933) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:44933)
+CLUSTER_UPDATE_EXISTING_REPLICA_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:44933) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:44933)
+ok
+test cluster::bus::update_tests::stale_update_keeps_local_primary_and_replica_target_unchanged ... ok
+test cluster::bus::update_tests::unchanged_reporter_update_follows_payload_winner ... CLUSTER_UPDATE_UNCHANGED_REPORTER_ROLE live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:33637) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:33637)
+ok
+test cluster::bus::update_tests::unknown_or_empty_update_target_does_not_create_a_follower ... ok
+test cluster::election_tests::force_requires_current_unique_quorum_votes ... ok
+test cluster::election_tests::progress_does_not_consume_a_newer_certified_election ... ok
+test cluster::election_tests::progress_does_not_promote_a_replacement_force_election ... ok
+test cluster::election_tests::progress_rechecks_current_quorum ... ok
+test cluster::election_tests::progress_rechecks_current_voter_roles ... ok
+test cluster::election_tests::progress_rechecks_current_voter_slots ... ok
+test cluster::election_tests::progress_rejects_an_election_older_than_current_epoch ... ok
+test cluster::election_tests::quorum_progress_promotes_and_persists_normal_election ... ok
+test cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes ... ok
+test cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries ... ok
+test cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness ... ok
+test cluster::health_tests::health_matches_reference_during_slot_and_role_transitions ... ok
+test cluster::health_tests::health_matches_reference_with_five_primaries ... ok
+test cluster::pending_tests::cluster_offset_reads_the_published_prefix_while_history_is_held ... ok
+test cluster::pending_tests::committed_exec_shares_draft_with_metadata_and_nested_trim ... ok
+test cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace ... ok
+test cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing ... ok
+test cluster::pending_tests::rejected_durable_exec_reopens_with_original_key_and_slot_owner ... ok
+test cluster::pending_tests::rejected_exec_keeps_keys_routing_and_configuration_unpublished ... ok
+test cluster::pending_tests::save_current::direct_saveconfig_prepare_failure_keeps_service_and_can_retry ... ok
+test cluster::pending_tests::save_current::direct_saveconfig_rename_failure_keeps_service_and_can_retry ... ok
+test cluster::pending_tests::save_current::direct_saveconfig_success_keeps_routing_and_native_search ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_postcommit_publish_failure_keeps_existing_fence ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_storage_rejection_discards_the_prepared_image ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_success_respects_the_prepared_commit_boundary ... ok
+test cluster::pending_tests::save_current::saveconfig_cannot_clear_an_existing_mutation_fence ... ok
+test cluster::pending_tests::shared_configuration_prepare_failure_fences_routing ... ok
+test cluster::pending_tests::shared_configuration_rename_failure_fences_routing ... ok
+test cluster::pending_tests::shared_configuration_save_publishes_before_success ... ok
+test cluster::pending_tests::unchanged_role_keeps_metadata_on_the_captured_view ... ok
+test cluster::pending_tests::watched_abort_does_not_prepare_cluster_configuration ... ok
+test cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain ... ok
+test cluster::promotion_tests::automatic_promotion_keeps_valid_manual_election_after_admission_drain ... ok
+test cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain ... ok
+test cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission ... ok
+test cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission ... ok
+test cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history ... ok
+test cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history ... ok
+test cluster::promotion_tests::automatic_promotion_without_quorum_does_not_drain_service ... ok
+test cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner ... ok
+test cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining ... ok
+test cluster::promotion_tests::pending_takeover_keeps_existing_exclusive_owner ... ok
+test cluster::slot_tests::claims_require_newer_epochs_and_do_not_close_a_local_import ... ok
+test cluster::slot_tests::closing_import_bumps_only_the_local_epoch_when_needed ... ok
+test cluster::slot_tests::repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored ... ok
+test cluster::slot_tests::withdrawing_owner_remains_routable_until_another_claims_the_slot ... ok
+test search_cluster::query::tests::aggregate_reduces_only_the_global_nearest_documents ... ok
+test search_cluster::query::tests::aggregate_uses_global_weighted_statistics_and_keeps_numeric_fields_typed ... ok
+test search_cluster::query::tests::ordinary_connections_cannot_request_internal_search_candidates ... ok
+test search_cluster::query::tests::search_knn_distance_order_and_range_use_distinct_global_cutoffs ... ok
+test search_cluster::query::tests::search_knn_selects_global_neighbours_before_field_order_and_limit ... ok
+test search_cluster::query::tests::search_merge_applies_global_numeric_order_and_page_in_both_protocols ... ok
+test search_cluster::query::tests::search_merge_keeps_local_tie_cutoff_before_global_key_tie ... ok
+test search_cluster::query::tests::search_merge_preserves_per_shard_normalized_scores ... ok
+test search_cluster::query::tests::search_merge_sums_withoutcount_shard_counts_instead_of_page_length ... ok
+test search_cluster::query::tests::search_merge_uses_hidden_scores_without_changing_local_optimized_order ... ok
+test search_cluster::query::tests::search_shard_encoding_error_keeps_local_commit_offset_and_response_frame ... ok
+test search_cluster::query::tests::search_shard_timeout_returns_protocol_error_or_warning_without_losing_catalog ... ok
+test search_cluster::tests::denied_commands_use_registered_module_and_core_names ... ok
+test search_cluster::tests::index_permissions_cover_prefixes_and_require_read_access ... ok
+test search_cluster::tests::shard_directory_changes_reopen_from_native_wal ... ok
+test search_cluster::tests::shard_reply_retains_error_and_exact_local_commit_offset ... ok
+test search_cluster::tests::standalone_search_keeps_native_catalog_without_cluster_services ... ok
+test search_cluster::tests::timeout_retains_local_commit_while_remote_result_is_pending ... ok
+
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 132 filtered out; finished in 7.74s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/replication-regression/stderr.log =====
+
+thread 'replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits' (5391) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:340:25:
+injected command panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#1}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#1}> as core::ops::function::FnOnce<()>>::call_once
+   4: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#1}>, !>
+   5: __rust_try
+   6: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#1}>, !>
+   7: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits
+   8: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#0}
+   9: <nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits' (5391) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:92:9:
+injected publication panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::effects::tests::Probe as nazo_state_server::engine::Engine>::replicate_effect
+   3: <nazo_state_server::replication::effects::Command>::finish_to::<nazo_state_server::replication::effects::tests::Probe>
+   4: <nazo_state_server::replication::effects::Command>::finish::<nazo_state_server::replication::effects::tests::Probe>
+   5: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#2}
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#2}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#2}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#2}>, ()>
+  10: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits
+  11: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#0}
+  12: <nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls' (5392) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:252:13:
+injected command panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1}
+   3: <nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1}>, !>
+   8: nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls
+   9: nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#0}
+  10: <nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects' (5393) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:77:9:
+injected metadata panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::effects::tests::Probe as nazo_state_server::engine::Engine>::replication_entry::<bool, <nazo_state_server::replication::effects::Command>::begin_enabled<nazo_state_server::replication::effects::tests::Probe>::{closure#2}>
+   3: <nazo_state_server::replication::effects::Command>::begin_enabled::<nazo_state_server::replication::effects::tests::Probe>
+   4: nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0}
+   5: <nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0}>, ()>
+  10: nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects
+  11: nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0}
+  12: <nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context' (5394) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:77:9:
+injected metadata panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::effects::tests::Probe as nazo_state_server::engine::Engine>::replication_entry::<bool, <nazo_state_server::replication::effects::Command>::begin_enabled<nazo_state_server::replication::effects::tests::Probe>::{closure#2}>
+   3: <nazo_state_server::replication::effects::Command>::begin_enabled::<nazo_state_server::replication::effects::tests::Probe>
+   4: nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0}
+   5: <nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+   6: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   7: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0}>, ()>
+   8: __rust_try
+   9: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0}>, ()>
+  10: nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context
+  11: nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0}
+  12: <nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0
+
+running 1 test
+test replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history ... FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=false
+FAILOVER_LOCK_ORACLE completed exec=false
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.00s
+
+
+FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0
+
+running 1 test
+test replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history ... FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=true
+FAILOVER_LOCK_ORACLE completed exec=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 224 filtered out; finished in 0.01s
+
+
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=true Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=false Observation { receive_error: "Other:service admission is already closing", response: [], original: Some([117, 110, 99, 104, 97, 110, 103, 101, 100]), incoming: None, replid: "", offset: 0 }
+
+thread 'nazo-primary-replica' (5442) panicked at crates/nazo-state-server/src/replication/primary/tests.rs:148:9:
+downstream worker unwind oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::primary::tests::worker_unwind_releases_registration_ack_and_client::{closure#0}
+   3: nazo_state_server::replication::primary::spawn_peer::<nazo_state_server::replication::primary::tests::worker_unwind_releases_registration_ack_and_client::{closure#0}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/all-debug-candidate/candidate/replication-regression/stdout.log =====
+
+running 27 tests
+test replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits ... ok
+test replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls ... ok
+test replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects ... ok
+test replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context ... ok
+test replication::failover::lock_tests::a_cancelled_attempt_cannot_switch_or_resume_its_replacement ... ok
+test replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history ... ok
+test replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history ... ok
+test replication::failover::lock_tests::handoff_captures_current_native_history_before_transport_failure ... ok
+test replication::follower::tests::configure_keeps_the_previous_metadata_visible_until_storage_role_changes ... ok
+test replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish ... ok
+test replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish ... ok
+test replication::follower::tests::full_sync_does_not_hold_metadata_while_waiting_for_active_history ... ok
+test replication::follower::tests::full_sync_does_not_hold_metadata_while_waiting_for_storage_without_history ... ok
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_failed_shutdown_resume_is_applied ... ok
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected ... ok
+test replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission ... ok
+test replication::primary::effect_tests::an_earlier_host_write_remains_visible_after_a_later_command_write ... ok
+test replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable ... ok
+test replication::primary::effect_tests::excluded_commands_remain_reachable_while_history_is_owned ... ok
+test replication::primary::effect_tests::foreign_writes_cannot_be_suppressed_by_command_coverage ... ok
+test replication::primary::effect_tests::omitted_effect_prefix_is_never_replayed_as_a_complete_transaction ... ok
+test replication::primary::effect_tests::ordered_commands_preserve_history_without_a_dataset_snapshot ... ok
+test replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered ... ok
+test replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client ... ok
+test replication::primary::tests::partial_rdb_only_stays_registered_until_its_transport_exits ... ok
+test replication::primary::tests::spawn_failure_releases_registration_ack_and_client ... ok
+test replication::primary::tests::worker_unwind_releases_registration_ack_and_client ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 198 filtered out; finished in 0.20s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/candidate/case-0/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=false Observation { receive_error: "Other:service admission is already closing", response: [], original: Some([117, 110, 99, 104, 97, 110, 103, 101, 100]), incoming: None, replid: "", offset: 0 }
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/candidate/case-0/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/candidate/case-1/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=true Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/candidate/case-1/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_failed_shutdown_resume_is_applied ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/candidate/replication-regression/stderr.log =====
+
+thread 'replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits' (2887) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:340:25:
+injected command panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#1}
+   3: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#1}> as core::ops::function::FnOnce<()>>::call_once
+   4: <nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits' (2887) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:92:9:
+injected publication panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::effects::tests::Probe as nazo_state_server::engine::Engine>::replicate_effect
+   3: <nazo_state_server::replication::effects::Command>::finish_to::<nazo_state_server::replication::effects::tests::Probe>
+   4: <nazo_state_server::replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls' (2888) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:252:13:
+injected command panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1}
+   3: <nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#1}> as core::ops::function::FnOnce<()>>::call_once
+   5: <nazo_state_server::replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects' (2889) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:77:9:
+injected metadata panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::effects::tests::Probe as nazo_state_server::engine::Engine>::replication_entry::<bool, <nazo_state_server::replication::effects::Command>::observe<nazo_state_server::replication::effects::tests::Probe>::{closure#0}>
+   3: <nazo_state_server::replication::effects::Command>::begin_enabled::<nazo_state_server::replication::effects::tests::Probe>
+   4: <nazo_state_server::replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context' (2890) panicked at crates/nazo-state-server/src/replication/effects_tests.rs:77:9:
+injected metadata panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::effects::tests::Probe as nazo_state_server::engine::Engine>::replication_entry::<bool, <nazo_state_server::replication::effects::Command>::observe<nazo_state_server::replication::effects::tests::Probe>::{closure#0}>
+   3: <nazo_state_server::replication::effects::Command>::begin_enabled::<nazo_state_server::replication::effects::tests::Probe>
+   4: nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context
+   5: <nazo_state_server::replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0
+
+running 1 test
+test replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history ... FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=false
+FAILOVER_LOCK_ORACLE completed exec=false
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+
+
+FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0
+
+running 1 test
+test replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history ... FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=true
+FAILOVER_LOCK_ORACLE completed exec=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+
+
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=true Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=false Observation { receive_error: "Other:service admission is already closing", response: [], original: Some([117, 110, 99, 104, 97, 110, 103, 101, 100]), incoming: None, replid: "", offset: 0 }
+
+thread 'nazo-primary-replica' (2938) panicked at crates/nazo-state-server/src/replication/primary/tests.rs:148:9:
+downstream worker unwind oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::primary::tests::worker_unwind_releases_registration_ack_and_client::{closure#0}
+   3: nazo_state_server::replication::primary::spawn_peer::<nazo_state_server::replication::primary::tests::worker_unwind_releases_registration_ack_and_client::{closure#0}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/candidate/replication-regression/stdout.log =====
+
+running 27 tests
+test replication::effects::tests::active_effect_scopes_restore_context_before_publication_and_after_all_exits ... ok
+test replication::effects::tests::inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls ... ok
+test replication::effects::tests::nested_metadata_panic_preserves_accepted_outer_effects ... ok
+test replication::effects::tests::root_metadata_panic_restores_the_inactive_effect_context ... ok
+test replication::failover::lock_tests::a_cancelled_attempt_cannot_switch_or_resume_its_replacement ... ok
+test replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history ... ok
+test replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history ... ok
+test replication::failover::lock_tests::handoff_captures_current_native_history_before_transport_failure ... ok
+test replication::follower::tests::configure_keeps_the_previous_metadata_visible_until_storage_role_changes ... ok
+test replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish ... ok
+test replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish ... ok
+test replication::follower::tests::full_sync_does_not_hold_metadata_while_waiting_for_active_history ... ok
+test replication::follower::tests::full_sync_does_not_hold_metadata_while_waiting_for_storage_without_history ... ok
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_failed_shutdown_resume_is_applied ... ok
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected ... ok
+test replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission ... ok
+test replication::primary::effect_tests::an_earlier_host_write_remains_visible_after_a_later_command_write ... ok
+test replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable ... ok
+test replication::primary::effect_tests::excluded_commands_remain_reachable_while_history_is_owned ... ok
+test replication::primary::effect_tests::foreign_writes_cannot_be_suppressed_by_command_coverage ... ok
+test replication::primary::effect_tests::omitted_effect_prefix_is_never_replayed_as_a_complete_transaction ... ok
+test replication::primary::effect_tests::ordered_commands_preserve_history_without_a_dataset_snapshot ... ok
+test replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered ... ok
+test replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client ... ok
+test replication::primary::tests::partial_rdb_only_stays_registered_until_its_transport_exits ... ok
+test replication::primary::tests::spawn_failure_releases_registration_ack_and_client ... ok
+test replication::primary::tests::worker_unwind_releases_registration_ack_and_client ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.17s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/parent/case-0/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=false Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+
+thread 'replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected' (1436) panicked at crates/nazo-state-server/src/replication/follower_fullsync_admission_tests.rs:166:5:
+F_FULLSYNC_FINISHING_ADMISSION_BYPASSED: Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/parent/case-0/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected ... FAILED
+
+failures:
+
+failures:
+    replication::follower::tests::fullsync_admission_tests::fullsync_body_after_finishing_gate_is_rejected
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/parent/case-1/stderr.log =====
+F_FULLSYNC_ADMISSION_OBSERVATION resume_after_failure=true Observation { receive_error: "UnexpectedEof:unexpected end of file", response: [42, 51, 13, 10, 36, 56, 13, 10, 82, 69, 80, 76, 67, 79, 78, 70, 13, 10, 36, 51, 13, 10, 65, 67, 75, 13, 10, 36, 50, 13, 10, 51, 55, 13, 10], original: None, incoming: Some([115, 110, 97, 112, 115, 104, 111, 116]), replid: "1111111111111111111111111111111111111111", offset: 37 }
+
+===== /workspace/scratch/9769885248d9/f-fullsync-results/replication-optimized/parent/case-1/stdout.log =====
+
+running 1 test
+test replication::follower::tests::fullsync_admission_tests::fullsync_body_after_failed_shutdown_resume_is_applied ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+

@@ -1,0 +1,783 @@
+{
+  "audit_scope": {
+    "auditor": {
+      "bytes": 7502,
+      "sha256": "17f36c2492c813c07bf6f7c396300312f2b37f9f5115636d238a422ce96b26ef"
+    },
+    "build_reruns": 0,
+    "errors": [],
+    "nested_wrapper_source": {
+      "bytes": 11082,
+      "commit": "89d475f5fd22fb0b4e6111f8de79199f0c3e9668",
+      "path": "crates/nazo-state-server/src/replication/failover/lock_tests.rs",
+      "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
+    },
+    "original_input_count": 76,
+    "original_inputs_unchanged_at_audit": true,
+    "original_results_rewritten": false,
+    "product_reruns": 0,
+    "reader": {
+      "bytes": 46508,
+      "sha256": "2a8c2bf0c74e7ebda548f9415358a31b4bb10f767e92eaffe8875558f3e8c861"
+    }
+  },
+  "builds": {
+    "candidate": {
+      "artifact_record": {
+        "bytes": 43073,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/candidate/build/artifact.json",
+        "sha256": "70cdcc16a18a73d7a7a88c12ecd0b71eb540dedb9461589bf2c9f7ab0372936b"
+      },
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-752b67bbcda33e3a",
+        "lto": "off",
+        "metadata": "22d972577853f66a",
+        "strip": "debuginfo"
+      },
+      "elf": {
+        "bytes": 201133568,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/target/candidate/debug/build/nazo-state-server/752b67bbcda33e3a/out/nazo_state_server-752b67bbcda33e3a",
+        "sha256": "5587731ebc9355b52b8bba36732b100ba00609c19839a5561749aa54dfdc4822"
+      },
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "research-uring",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "fresh": false,
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "source": {
+        "commit": "89d475f5fd22fb0b4e6111f8de79199f0c3e9668",
+        "scope": "src/crates/tests/examples/.cargo and root Cargo/toolchain files; no historical evidence blobs",
+        "tree": "2171d12da9e9662be742561d30d3fbf2daa66e42"
+      }
+    },
+    "parent": {
+      "artifact_record": {
+        "bytes": 42275,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/parent/build/artifact.json",
+        "sha256": "18a4b0325f344ca8dc706d3b2358b76a6b531d234cdb41445438b7e79e940dad"
+      },
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-752b67bbcda33e3a",
+        "lto": "off",
+        "metadata": "22d972577853f66a",
+        "strip": "debuginfo"
+      },
+      "elf": {
+        "bytes": 201146432,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/target/parent/debug/build/nazo-state-server/752b67bbcda33e3a/out/nazo_state_server-752b67bbcda33e3a",
+        "sha256": "3694eee8795d1b5c581768617b990897594cb024641e15c42399151dc260cbdb"
+      },
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "research-uring",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "fresh": false,
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "source": {
+        "commit": "d6e4b28af9b36d8576ea9b018c0b5840d79f1f0e",
+        "scope": "src/crates/tests/examples/.cargo and root Cargo/toolchain files; no historical evidence blobs",
+        "tree": "edd01815fae247419d92a712c71bbc1e7b59ead7"
+      }
+    }
+  },
+  "cold_zero_scope_violations": [
+    {
+      "actual": 4,
+      "expected": 0,
+      "field": "live_allocations",
+      "role": "parent"
+    },
+    {
+      "actual": 280,
+      "expected": 0,
+      "field": "live_bytes",
+      "role": "parent"
+    },
+    {
+      "actual": 4,
+      "expected": 0,
+      "field": "live_allocations",
+      "role": "candidate"
+    },
+    {
+      "actual": 280,
+      "expected": 0,
+      "field": "live_bytes",
+      "role": "candidate"
+    }
+  ],
+  "corrected_audit": {
+    "bytes": 35466,
+    "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/corrected-audit.json",
+    "sha256": "04920a06993f4ccf64ebfceee46cacd8d5ce24719876db01a185dcd4bad5fd09"
+  },
+  "correctness": {
+    "candidate_regressions": {
+      "cluster::": {
+        "nested_stderr_reports": [],
+        "original_passed": true,
+        "original_reader_error": null,
+        "summary": {
+          "failed": 0,
+          "filtered_out": 134,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 82,
+          "status": "ok"
+        },
+        "summary_stream": "stdout"
+      },
+      "replication::": {
+        "nested_stderr_reports": [
+          {
+            "marker_line": 86,
+            "name": "replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history",
+            "source_stream": "stderr",
+            "summary": {
+              "failed": 0,
+              "filtered_out": 215,
+              "ignored": 0,
+              "measured": 0,
+              "passed": 1,
+              "status": "ok"
+            },
+            "wrapper": "replication/failover/lock_tests.rs::bounded"
+          },
+          {
+            "marker_line": 96,
+            "name": "replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history",
+            "source_stream": "stderr",
+            "summary": {
+              "failed": 0,
+              "filtered_out": 215,
+              "ignored": 0,
+              "measured": 0,
+              "passed": 1,
+              "status": "ok"
+            },
+            "wrapper": "replication/failover/lock_tests.rs::bounded"
+          }
+        ],
+        "original_passed": false,
+        "original_reader_error": "expected one libtest summary, found 3",
+        "summary": {
+          "failed": 0,
+          "filtered_out": 182,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 34,
+          "status": "ok"
+        },
+        "summary_stream": "stdout"
+      }
+    },
+    "checked_commands": 22,
+    "counts_are_invocations_not_a_claim_of_distinct_tests": true,
+    "exact_invocations_total": 20,
+    "exact_names": [
+      "replication::follower::tests::binding::duplicate_initialization_preserves_original_backend_and_port",
+      "replication::follower::tests::binding::concurrent_initialization_publishes_one_consistent_binding",
+      "replication::follower::tests::binding::non_atomic_source_does_not_publish_replication_binding",
+      "replication::follower::tests::binding::dropped_backend_is_role_noop_and_start_not_connected",
+      "replication::follower::tests::binding::dropped_waiters_rolls_back_role_without_retaining_runtime",
+      "replication::follower::tests::binding::backend_dropped_after_role_is_not_retained_for_start",
+      "replication::follower::tests::binding::transport_start_failure_rolls_back_role_and_published_state",
+      "replication::follower::tests::binding::receiver_epoch_shutdown_releases_backend_and_waiters",
+      "replication::follower::tests::binding::binding_layout_and_allocation_receipts",
+      "replication::follower::tests::configure_keeps_the_previous_metadata_visible_until_storage_role_changes"
+    ],
+    "exact_per_arm": 10,
+    "ignored": 0,
+    "nonzero_exits": 0,
+    "parent_regressions_run": false,
+    "timeouts": 0
+  },
+  "decision": "HOLD",
+  "ended_utc": "2026-12-12T00:12:45.972735+00:00",
+  "environment": "local-linux",
+  "feature_set": "all",
+  "host": {
+    "affinity": [
+      6,
+      7,
+      8
+    ],
+    "cpu_count": 9,
+    "lock": "/workspace/scratch/nazo-state-pr158-heavy.lock",
+    "lock_inode": 265119,
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "limits": [
+    "The original reader mixed two known bounded failover child summaries from stderr with the outer stdout summary. The existing 76 inputs were read once by the corrected audit; no product/build rerun or original-result rewrite occurred.",
+    "Both cold scopes retain four allocations / 280 requested bytes. Successful pointer attribution does not change the original zero-live requirement or turn its failure green.",
+    "Cold requested bytes are 6701 versus 6662; different worktree cwd lengths produce the 59-versus-60-byte current_dir allocation, so the 39-byte aggregate difference is not solely the binding change.",
+    "Only all-features O0/debug0/LTO-off/CGU128 ran. Weak O3 and other feature/profile rows have not run. No throughput, P99, CPU, RSS, or default-release performance conclusion."
+  ],
+  "original_gate_passed": false,
+  "original_inputs": {
+    "candidate/cases/000/command.json": {
+      "bytes": 664,
+      "sha256": "ab014750344cb9636f5eeca84fec6f711c7dbd9a44a8fbaaa43f7acbc386553b"
+    },
+    "candidate/cases/000/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/000/stdout.log": {
+      "bytes": 226,
+      "sha256": "098b5b731353053da5628f215798ff4d11893f02efaa43ebd13820bec85df14f"
+    },
+    "candidate/cases/001/command.json": {
+      "bytes": 662,
+      "sha256": "bb1371a35d8816efe2288a7c487bfcc990ac628973fc9b96229a093eceddf11b"
+    },
+    "candidate/cases/001/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/001/stdout.log": {
+      "bytes": 224,
+      "sha256": "e58efffe9e7a31b5a94a4effd19616f55830a1e26892ff54ead721c059de5c19"
+    },
+    "candidate/cases/002/command.json": {
+      "bytes": 658,
+      "sha256": "fe1e8d99c290bc3bbea467c4c75c46a20869fe2d8137d5272415dc274b5d1d36"
+    },
+    "candidate/cases/002/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/002/stdout.log": {
+      "bytes": 220,
+      "sha256": "7dc9f448433657550ea34b37d80dd72c248d6c7e21be689b044f03375f49af8b"
+    },
+    "candidate/cases/003/command.json": {
+      "bytes": 657,
+      "sha256": "1d98a5be9f7bddce4edaea3b80013b2ec626b61543da8436f4464a5f1aad6bc1"
+    },
+    "candidate/cases/003/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/003/stdout.log": {
+      "bytes": 218,
+      "sha256": "38b28ff2dfef7840a97fdcac305900f736309a2a53caaf3e851093d94205ee07"
+    },
+    "candidate/cases/004/command.json": {
+      "bytes": 661,
+      "sha256": "7a37dac0a6faba09aa52d0644d3cdeb25a30894559f056bfa590b69f1789e748"
+    },
+    "candidate/cases/004/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/004/stdout.log": {
+      "bytes": 223,
+      "sha256": "10a6f26da6d1cca07d335c4bc60e087f878176f969767b60358031f40aa432a8"
+    },
+    "candidate/cases/005/command.json": {
+      "bytes": 656,
+      "sha256": "cb9e758fd55261ab76b3344ce0f390e41c8929b4de3d9c103c8406e93bfcf2da"
+    },
+    "candidate/cases/005/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/005/stdout.log": {
+      "bytes": 218,
+      "sha256": "8cb65c4c7664f04efbb51b3bd084aaedbd1b62f8e9d86d359416d322f1837f69"
+    },
+    "candidate/cases/006/command.json": {
+      "bytes": 663,
+      "sha256": "494ebae4ca93c50eb367597759965d7a3ba6754041f86aece040a4968536c6d2"
+    },
+    "candidate/cases/006/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/006/stdout.log": {
+      "bytes": 225,
+      "sha256": "7779c61c1699552903cd4956c52793ae68dc9fcb96a19bc1b59ceba553923371"
+    },
+    "candidate/cases/007/command.json": {
+      "bytes": 654,
+      "sha256": "0839887dd5aa6ad4f79d8a4a7b334af3d9b6b1e2c730c8a30258dbf503f97422"
+    },
+    "candidate/cases/007/stderr.log": {
+      "bytes": 57,
+      "sha256": "216f8ceb31487e4dafcf9a188104b970d4fff8c6bd6c6a0632777c9996d91655"
+    },
+    "candidate/cases/007/stdout.log": {
+      "bytes": 218,
+      "sha256": "1a0477d49c8befcc565356adbdf45db86bdc5519eea7f37fde68f965a6064375"
+    },
+    "candidate/cases/008/command.json": {
+      "bytes": 642,
+      "sha256": "eb0653e4407157992dc595a73e82616e52cd3c7d281d0b7bf4d98722e5ce0662"
+    },
+    "candidate/cases/008/resource-receipt.json": {
+      "bytes": 6561,
+      "sha256": "19b0feeac3d43cced50314c6f7e1e3b162b2a091401edcf0a9049892bfae22cf"
+    },
+    "candidate/cases/008/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/008/stdout.log": {
+      "bytes": 4335,
+      "sha256": "78221bc518ffd38ca6beb16a468c580ef84e1260688d6f995370ac7af2373c19"
+    },
+    "candidate/cases/009/command.json": {
+      "bytes": 667,
+      "sha256": "9ed79ac789648a128dc51cdcfff5048498707bb62b2113e8cb7510ec9ac3fddf"
+    },
+    "candidate/cases/009/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "candidate/cases/009/stdout.log": {
+      "bytes": 229,
+      "sha256": "63d03704124726a63444e500bdb30865735d012195ca2eaf78d60fdd207ade0b"
+    },
+    "candidate/cluster-regression/command.json": {
+      "bytes": 557,
+      "sha256": "4383b65ec057e32f86446f8a7cde7eeb74874b1342589817ad3969771e86848b"
+    },
+    "candidate/cluster-regression/result.json": {
+      "bytes": 8525,
+      "sha256": "6cfb3e1b81fa8ca66da037a7413368efe7752813338f2658b1ef5caa24f569f9"
+    },
+    "candidate/cluster-regression/stderr.log": {
+      "bytes": 3727,
+      "sha256": "3f15bdcbd69f8e4163e7db0a85f9415ddc5bd9294b2f06c341f871e2c8268f92"
+    },
+    "candidate/cluster-regression/stdout.log": {
+      "bytes": 11749,
+      "sha256": "feb8f4d42fb7f5d23c43c0b2cfa4d8a86cd0311f5b31fef8fae7d1c8c0985a90"
+    },
+    "candidate/replication-regression/command.json": {
+      "bytes": 560,
+      "sha256": "a72a8202ba7fabcd8f15580bb6a2fb643367e545a3b9dac6e7df81ff74512c56"
+    },
+    "candidate/replication-regression/result.json": {
+      "bytes": 4167,
+      "sha256": "a2f7f63a06f17213c56bc947ef09760cf8247e45519d45b816897f3ed56b8365"
+    },
+    "candidate/replication-regression/stderr.log": {
+      "bytes": 11501,
+      "sha256": "d4f2300a3405705e661219286795703ae090e2eca54be269b7efe7a214647d85"
+    },
+    "candidate/replication-regression/stdout.log": {
+      "bytes": 7525,
+      "sha256": "865a8a7aa72494806e2f37cacc86e446680b11f50804e91428fadee029be4d8b"
+    },
+    "candidate/test-list/stdout.log": {
+      "bytes": 19723,
+      "sha256": "cd81e61685d3a2c00d5ace9c8235a98a5287172e1959fd080cbbafd201439bb5"
+    },
+    "candidate/test-list/tests.json": {
+      "bytes": 19485,
+      "sha256": "a70ed594f55e5f1d9672b92624b62ba74e1d6d15f66c1fa22d6dedbf827292ff"
+    },
+    "parent/cases/000/command.json": {
+      "bytes": 660,
+      "sha256": "d2e65915db603a7919df9275aece90938ab24f94ec2da5044d5e36bfb675d8b0"
+    },
+    "parent/cases/000/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/000/stdout.log": {
+      "bytes": 226,
+      "sha256": "098b5b731353053da5628f215798ff4d11893f02efaa43ebd13820bec85df14f"
+    },
+    "parent/cases/001/command.json": {
+      "bytes": 658,
+      "sha256": "de2026895410f0efda952bd4120f074f1cfc49d0eb298b085149252590d64ddc"
+    },
+    "parent/cases/001/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/001/stdout.log": {
+      "bytes": 224,
+      "sha256": "e58efffe9e7a31b5a94a4effd19616f55830a1e26892ff54ead721c059de5c19"
+    },
+    "parent/cases/002/command.json": {
+      "bytes": 655,
+      "sha256": "d4f99b5364af5c9b7a6ddd34db00c92a1af82498e35696cdfe9f1bac22c61141"
+    },
+    "parent/cases/002/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/002/stdout.log": {
+      "bytes": 220,
+      "sha256": "7dc9f448433657550ea34b37d80dd72c248d6c7e21be689b044f03375f49af8b"
+    },
+    "parent/cases/003/command.json": {
+      "bytes": 652,
+      "sha256": "a70590525426b6e485f3bb0e5eb37ccee5c8224c31e30a883cb7e3358509159f"
+    },
+    "parent/cases/003/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/003/stdout.log": {
+      "bytes": 218,
+      "sha256": "38b28ff2dfef7840a97fdcac305900f736309a2a53caaf3e851093d94205ee07"
+    },
+    "parent/cases/004/command.json": {
+      "bytes": 658,
+      "sha256": "adebde52a1d1e349719a98832f3b0346a5f515b53692b46ed0da65cee297cc30"
+    },
+    "parent/cases/004/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/004/stdout.log": {
+      "bytes": 223,
+      "sha256": "10a6f26da6d1cca07d335c4bc60e087f878176f969767b60358031f40aa432a8"
+    },
+    "parent/cases/005/command.json": {
+      "bytes": 653,
+      "sha256": "f378967c2791d058a8879fb7c4b47efb98e39a09fa2df6f5f8ce1911d1d02ace"
+    },
+    "parent/cases/005/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/005/stdout.log": {
+      "bytes": 218,
+      "sha256": "8cb65c4c7664f04efbb51b3bd084aaedbd1b62f8e9d86d359416d322f1837f69"
+    },
+    "parent/cases/006/command.json": {
+      "bytes": 660,
+      "sha256": "38f1a838e51e4a4414c17aa46a85a5ad491e139a095084a61d5e9bd4a38c950c"
+    },
+    "parent/cases/006/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/006/stdout.log": {
+      "bytes": 225,
+      "sha256": "7779c61c1699552903cd4956c52793ae68dc9fcb96a19bc1b59ceba553923371"
+    },
+    "parent/cases/007/command.json": {
+      "bytes": 650,
+      "sha256": "2900fe7081ef775b538df8068dbbb3db6a334aa55376c91c2e06266d3cfb5368"
+    },
+    "parent/cases/007/stderr.log": {
+      "bytes": 57,
+      "sha256": "f145a26f4527d9cd0640d5bca92cddb3c51525a305ad4631795d9ad2db601fd4"
+    },
+    "parent/cases/007/stdout.log": {
+      "bytes": 218,
+      "sha256": "1a0477d49c8befcc565356adbdf45db86bdc5519eea7f37fde68f965a6064375"
+    },
+    "parent/cases/008/command.json": {
+      "bytes": 638,
+      "sha256": "efdee24aadaceb22c52bef2372f7cf1bcb9ab6e8f2ae77cf0f89bd4f052c4a3b"
+    },
+    "parent/cases/008/resource-receipt.json": {
+      "bytes": 7090,
+      "sha256": "031a8a8f6596f14d9eb8cbb5e518ab3d79102b63415818bb1addd30b18e3f3d4"
+    },
+    "parent/cases/008/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/008/stdout.log": {
+      "bytes": 4637,
+      "sha256": "91467c7565c92bc3acfe64af346811fe60667c94158416d997f209f57683d01b"
+    },
+    "parent/cases/009/command.json": {
+      "bytes": 663,
+      "sha256": "70a786e8be9bf176e64587f4dce40d2470491fa24a4005c86688eda363577ca2"
+    },
+    "parent/cases/009/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent/cases/009/stdout.log": {
+      "bytes": 229,
+      "sha256": "9c6c87dd719bf3d350738ac66e22385fca3d6d28fc26d691d6a24b937a7ac257"
+    },
+    "parent/test-list/stdout.log": {
+      "bytes": 19723,
+      "sha256": "cd81e61685d3a2c00d5ace9c8235a98a5287172e1959fd080cbbafd201439bb5"
+    },
+    "parent/test-list/tests.json": {
+      "bytes": 19485,
+      "sha256": "a70ed594f55e5f1d9672b92624b62ba74e1d6d15f66c1fa22d6dedbf827292ff"
+    },
+    "result.json": {
+      "bytes": 6769,
+      "sha256": "c8e577ad4755e25346d07a3f8a96bfeecc3c385ebe0a460742d05fc5f78a9acb"
+    },
+    "sources/candidate.json": {
+      "bytes": 96318,
+      "sha256": "424e3df806f65e8d9133c06a068792b560443f672aa140f5367b640f629aca50"
+    }
+  },
+  "original_result": {
+    "bytes": 6769,
+    "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/result.json",
+    "sha256": "c8e577ad4755e25346d07a3f8a96bfeecc3c385ebe0a460742d05fc5f78a9acb"
+  },
+  "profile_label": "debug",
+  "resource_observations": {
+    "candidate": {
+      "allocation_scope": "current-thread requested layouts, not RSS or latency",
+      "cold_construct_drop": {
+        "allocations": 46,
+        "deallocations": 42,
+        "dropped_events": 0,
+        "live_allocations": 4,
+        "live_bytes": 280,
+        "metrics_complete": true,
+        "peak_live_bytes": 6114,
+        "reallocations": 1,
+        "released_bytes": 6382,
+        "requested_bytes": 6662
+      },
+      "cold_residual_layouts": [
+        {
+          "align": 8,
+          "live_allocations": 1,
+          "size": 8
+        },
+        {
+          "align": 8,
+          "live_allocations": 1,
+          "size": 16
+        },
+        {
+          "align": 8,
+          "live_allocations": 1,
+          "size": 64
+        },
+        {
+          "align": 64,
+          "live_allocations": 1,
+          "size": 192
+        }
+      ],
+      "cold_scope": "Source<true> + Memory::new(1) + Waiters::default + initialize + drop; not runtime::bind or public CLI startup",
+      "follower_align": 8,
+      "follower_bytes": 176,
+      "initialize": {
+        "allocations": 0,
+        "deallocations": 0,
+        "dropped_events": 0,
+        "layouts": [],
+        "live_allocations": 0,
+        "live_bytes": 0,
+        "metrics_complete": true,
+        "peak_live_bytes": 0,
+        "reallocations": 0,
+        "released_bytes": 0,
+        "requested_bytes": 0
+      },
+      "lifecycle": {
+        "backend_drops_before_follower_drop": 1,
+        "backend_strong_after_initialize": 1,
+        "backend_unavailable_before_follower_drop": true,
+        "backend_weak_after_initialize": 1,
+        "cold_backend_drops": 1,
+        "follower_unavailable_after_drop": true,
+        "waiters_strong_after_initialize": 1,
+        "waiters_unavailable_with_follower_retained": true,
+        "waiters_weak_after_initialize": 1
+      },
+      "original_receipt": {
+        "bytes": 6561,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/candidate/cases/008/resource-receipt.json",
+        "sha256": "19b0feeac3d43cced50314c6f7e1e3b162b2a091401edcf0a9049892bfae22cf"
+      },
+      "original_stdout": {
+        "bytes": 4335,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/candidate/cases/008/stdout.log",
+        "retained_path": "weak-o0-candidate-resource.log",
+        "sha256": "78221bc518ffd38ca6beb16a468c580ef84e1260688d6f995370ac7af2373c19"
+      },
+      "schema": "pr158-follower-binding-metrics-v1",
+      "test_summary": {
+        "failed": 0,
+        "filtered_out": 215,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    "parent": {
+      "allocation_scope": "current-thread requested layouts, not RSS or latency",
+      "cold_construct_drop": {
+        "allocations": 48,
+        "deallocations": 44,
+        "dropped_events": 0,
+        "live_allocations": 4,
+        "live_bytes": 280,
+        "metrics_complete": true,
+        "peak_live_bytes": 6153,
+        "reallocations": 1,
+        "released_bytes": 6421,
+        "requested_bytes": 6701
+      },
+      "cold_residual_layouts": [
+        {
+          "align": 8,
+          "live_allocations": 1,
+          "size": 8
+        },
+        {
+          "align": 8,
+          "live_allocations": 1,
+          "size": 16
+        },
+        {
+          "align": 8,
+          "live_allocations": 1,
+          "size": 64
+        },
+        {
+          "align": 64,
+          "live_allocations": 1,
+          "size": 192
+        }
+      ],
+      "cold_scope": "Source<true> + Memory::new(1) + Waiters::default + initialize + drop; not runtime::bind or public CLI startup",
+      "follower_align": 8,
+      "follower_bytes": 184,
+      "initialize": {
+        "allocations": 2,
+        "deallocations": 0,
+        "dropped_events": 0,
+        "layouts": [
+          {
+            "align": 8,
+            "allocations": 1,
+            "deallocations": 0,
+            "reallocations_from": 0,
+            "reallocations_to": 0,
+            "size": 8
+          },
+          {
+            "align": 8,
+            "allocations": 1,
+            "deallocations": 0,
+            "reallocations_from": 0,
+            "reallocations_to": 0,
+            "size": 24
+          }
+        ],
+        "live_allocations": 2,
+        "live_bytes": 32,
+        "metrics_complete": true,
+        "peak_live_bytes": 32,
+        "reallocations": 0,
+        "released_bytes": 0,
+        "requested_bytes": 32
+      },
+      "lifecycle": {
+        "backend_drops_before_follower_drop": 1,
+        "backend_strong_after_initialize": 1,
+        "backend_unavailable_before_follower_drop": true,
+        "backend_weak_after_initialize": 2,
+        "cold_backend_drops": 1,
+        "follower_unavailable_after_drop": true,
+        "waiters_strong_after_initialize": 1,
+        "waiters_unavailable_with_follower_retained": true,
+        "waiters_weak_after_initialize": 1
+      },
+      "original_receipt": {
+        "bytes": 7090,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/parent/cases/008/resource-receipt.json",
+        "sha256": "031a8a8f6596f14d9eb8cbb5e518ab3d79102b63415818bb1addd30b18e3f3d4"
+      },
+      "original_stdout": {
+        "bytes": 4637,
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/parent/cases/008/stdout.log",
+        "retained_path": "weak-o0-parent-resource.log",
+        "sha256": "91467c7565c92bc3acfe64af346811fe60667c94158416d997f209f57683d01b"
+      },
+      "schema": "pr158-follower-binding-metrics-v1",
+      "test_summary": {
+        "failed": 0,
+        "filtered_out": 215,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    }
+  },
+  "resource_policy": {
+    "candidate_initialize_live_allocations": 0,
+    "candidate_initialize_live_bytes": 0,
+    "cold_allocation_reduction": 2,
+    "cold_live_allocations": 0,
+    "cold_live_bytes": 0,
+    "cold_reallocations_nonincreasing": true,
+    "cold_requested_bytes_nonincreasing": true,
+    "follower_bytes_nonincreasing": true,
+    "initialize_allocations": {
+      "candidate": 0,
+      "parent": 2
+    },
+    "initialize_reallocations": 0,
+    "lifecycle_drops": 1,
+    "lifecycle_strong": 1,
+    "lifecycle_unavailable": true,
+    "schema": "pr158-follower-binding-resource-policy-v1"
+  },
+  "resource_policy_error_original": "complete cold construct/drop scope retains allocations, including probe Weak headers",
+  "resource_policy_passed": false,
+  "schema": "pr158-f-weak-o0-evidence-v1",
+  "scoped_correctness_passed": true,
+  "source_pair": {
+    "candidate": "89d475f5fd22fb0b4e6111f8de79199f0c3e9668",
+    "parent": "d6e4b28af9b36d8576ea9b018c0b5840d79f1f0e"
+  },
+  "started_utc": "2026-12-12T00:09:07.006195+00:00",
+  "toolchain": {
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5"
+  }
+}

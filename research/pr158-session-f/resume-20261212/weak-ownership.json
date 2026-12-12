@@ -1,0 +1,289 @@
+{
+  "attribution": {
+    "ahash": {
+      "layouts": [
+        {
+          "align": 8,
+          "size": 8
+        },
+        {
+          "align": 8,
+          "size": 16
+        },
+        {
+          "align": 8,
+          "size": 64
+        }
+      ],
+      "observed_creation": "RandomState::new phase 11; ByteStore::new phase 11",
+      "owner": "process-static RAND_SOURCE OnceBox<Box<dyn RandomSource>> and SEEDS OnceBox; worker exit does not free these owners",
+      "requested_bytes": 88,
+      "source": {
+        "bytes": 18398,
+        "path": "/home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12/src/random_state.rs",
+        "sha256": "3a28f818165289071339299c49d8deb93fb27bf31ab1416349132d3af5ec2ad4"
+      }
+    },
+    "arc_swap": {
+      "layout": {
+        "align": 64,
+        "size": 192
+      },
+      "observed_creation": "empty ArcSwapOption drop phase 14; ByteStore drop phase 12",
+      "owner": "Node::get Box::leak registers the node in process-static LIST_HEAD; LocalNode drop starts cooldown for reuse rather than freeing it",
+      "requested_bytes": 192,
+      "source": {
+        "bytes": 13738,
+        "path": "/home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/arc-swap-1.9.5/src/debt/list.rs",
+        "sha256": "c772ed4c1a3eeb6ebefc087a3017f7b2342e863fe7b756d88f9d0aa6a9bb0ad3"
+      }
+    },
+    "kind": "standalone phase/layout reproduction plus exact dependency ownership source; original resource gate recorded aggregate layouts, not original pointer backtraces"
+  },
+  "build": {
+    "codegen": {
+      "codegen-units": "128",
+      "debuginfo": "0",
+      "lto": "off",
+      "opt-level": "0"
+    },
+    "compiler_path": "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "dependencies": {
+      "ahash": {
+        "features": [
+          "default",
+          "getrandom",
+          "runtime-rng",
+          "std"
+        ],
+        "fresh": false,
+        "package_id": "registry+https://github.com/rust-lang/crates.io-index#ahash@0.8.12",
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/target/parent/debug/build/ahash/a75ff7df2175ba7e/out/libahash-a75ff7df2175ba7e.rlib",
+        "profile": {
+          "debug_assertions": true,
+          "debuginfo": 0,
+          "opt_level": "0",
+          "overflow_checks": true,
+          "test": false
+        },
+        "sha256": "0a618355cd10862da360d339b4ce55b650185dfe1de0dd3bc81c92e7107de05c"
+      },
+      "arc_swap": {
+        "features": [],
+        "fresh": false,
+        "package_id": "registry+https://github.com/rust-lang/crates.io-index#arc-swap@1.9.5",
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/target/parent/debug/build/arc-swap/99a4e4624f7d230e/out/libarc_swap-99a4e4624f7d230e.rlib",
+        "profile": {
+          "debug_assertions": true,
+          "debuginfo": 0,
+          "opt_level": "0",
+          "overflow_checks": true,
+          "test": false
+        },
+        "sha256": "b70438bad48edfb68c2e1773f048d9f99e1d0b5bbf90e820c7aedad9528f2769"
+      },
+      "nazo_state": {
+        "features": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "fresh": false,
+        "package_id": "path+file:///workspace/scratch/9769885248d9/nazo-state-f-binding-common#nazo-state@0.1.0",
+        "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/target/parent/debug/build/nazo-state/de7477774dba7835/out/libnazo_state-de7477774dba7835.rlib",
+        "profile": {
+          "debug_assertions": true,
+          "debuginfo": 0,
+          "opt_level": "0",
+          "overflow_checks": true,
+          "test": false
+        },
+        "sha256": "c34d41623014312f31c1dac771a1dd45cf3ce654b54c3652960df08713d8ae22"
+      }
+    },
+    "elf": {
+      "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/probe",
+      "sha256": "fcd01edd79558ca7ea6eb29fcb5dffc35ef1a0d6dc7846067c6fad9ad7b14623"
+    },
+    "full_rustc_command_retained_only_at_original_plan": true,
+    "parent_cargo_log": {
+      "path": "/workspace/scratch/9769885248d9/f-binding-results/all-debug/parent/build/stdout.log",
+      "sha256": "e767f53a968f40ca77b81c353ea7eee6caec69eddd0f8e28299315c624c03d95"
+    },
+    "product_rebuilds": 0,
+    "receipt": {
+      "build_rc": 0,
+      "elapsed_s": 1.0202734470367432,
+      "elf_sha256": "fcd01edd79558ca7ea6eb29fcb5dffc35ef1a0d6dc7846067c6fad9ad7b14623",
+      "review_rc": 0,
+      "runs": [
+        {
+          "exit": 0,
+          "mode": "control"
+        },
+        {
+          "exit": 0,
+          "mode": "core"
+        },
+        {
+          "exit": 0,
+          "mode": "deps"
+        }
+      ]
+    },
+    "toolchain": {
+      "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5"
+    }
+  },
+  "decision": "HOLD",
+  "ledger": {
+    "capacity": 512,
+    "control_passed": true,
+    "new_allocation_scope": "only the current thread phase",
+    "overflow_or_duplicate_live_address_fails": true,
+    "retirement_scope": "global tagged pointers across phase end, threads and TLS destruction",
+    "serialization": "fixed array and snapshots under one acquire/release lock; no user pointer dereference"
+  },
+  "limits": [
+    "No prewarm, no 280-byte subtraction, no resource policy edit. Attribution does not make the original failed cold zero-live gate pass.",
+    "The control proves this ledger observes this tagged Box after phase end, across threads, and after actual joins. It does not establish every possible allocation/deallocation behavior.",
+    "Three sequential workers reused the same four retained pointers in each fresh core/deps process. This does not prove a resident-memory upper bound under arbitrary concurrent threads or arbitrary runtime workloads.",
+    "Existing parent O0 dependency rlibs were linked; no product rebuild, no O3 run, no candidate ownership-probe binary, no performance claim."
+  ],
+  "observations": {
+    "control": {
+      "allocated_bytes": 4096,
+      "creator_joined_while_box_retained": true,
+      "deallocator_joined": true,
+      "different_thread_deallocated_after_phase_end": true,
+      "final_live_allocations": 0,
+      "final_live_bytes": 0,
+      "pid": 79
+    },
+    "core": {
+      "actual_joined_sequential_workers": 3,
+      "first_retained_layout_phases": [
+        {
+          "align": 8,
+          "phase": 11,
+          "size": 8
+        },
+        {
+          "align": 8,
+          "phase": 11,
+          "size": 16
+        },
+        {
+          "align": 8,
+          "phase": 11,
+          "size": 64
+        },
+        {
+          "align": 64,
+          "phase": 12,
+          "size": 192
+        }
+      ],
+      "live_allocations_after_each_join": [
+        4,
+        4,
+        4
+      ],
+      "live_bytes_after_each_join": [
+        280,
+        280,
+        280
+      ],
+      "pid": 82,
+      "same_retained_pointer_records_after_each_join": true
+    },
+    "deps": {
+      "actual_joined_sequential_workers": 3,
+      "first_retained_layout_phases": [
+        {
+          "align": 8,
+          "phase": 11,
+          "size": 8
+        },
+        {
+          "align": 8,
+          "phase": 11,
+          "size": 16
+        },
+        {
+          "align": 8,
+          "phase": 11,
+          "size": 64
+        },
+        {
+          "align": 64,
+          "phase": 14,
+          "size": 192
+        }
+      ],
+      "live_allocations_after_each_join": [
+        4,
+        4,
+        4
+      ],
+      "live_bytes_after_each_join": [
+        280,
+        280,
+        280
+      ],
+      "pid": 86,
+      "same_retained_pointer_records_after_each_join": true
+    }
+  },
+  "original_gate_passed": false,
+  "original_plan": {
+    "bytes": 24011,
+    "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/plan.json",
+    "sha256": "fd36ab350b03aeda1ad37e4f571f50acc522ee1afa2ca4a6ac26c9182c1008a3"
+  },
+  "original_receipt": {
+    "bytes": 329,
+    "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/receipt.json",
+    "sha256": "9b1ec3b19f6e4bb98c19eaec017df1a7ce9181eea92202f8eec8f4f7fff7ae9c"
+  },
+  "original_review": {
+    "bytes": 7606,
+    "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/review.json",
+    "sha256": "e2c8c66915fa068282530bf5fd8c55a23248122b1d74168080474ea108b7e4c2"
+  },
+  "probe_source": {
+    "path": "tools/research/pr158_session_f_replication_binding/ownership_probe.rs",
+    "published_commit": "0694b26d57ed6f6b52097c15c8a6714184cec111",
+    "sha256": "781907d00bf3028cbcb84bbb942d525edbe78b596ae83fa12786093458d35560",
+    "tree": "c6713bd2ec5118233fb01f5f3604afa45b1da980"
+  },
+  "raw_jsonl": {
+    "control": {
+      "bytes": 568,
+      "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/control.jsonl",
+      "retained_path": "weak-ownership-control.jsonl",
+      "sha256": "874531002f760f5be07e64ec3d8c0a9db2d5948ba87697c3aba9fff0d4d89445"
+    },
+    "core": {
+      "bytes": 1514,
+      "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/core.jsonl",
+      "retained_path": "weak-ownership-core.jsonl",
+      "sha256": "22015f22bf5672a05f4759783ccd2608322c08628c45d9848f01003191ade237"
+    },
+    "deps": {
+      "bytes": 1512,
+      "path": "/workspace/scratch/9769885248d9/f-binding-results/ownership-cold/deps.jsonl",
+      "retained_path": "weak-ownership-deps.jsonl",
+      "sha256": "6622f61b036f6945a16949d05ce7844dfec0557c5788c5ce1ef5425b38fb0ce0"
+    }
+  },
+  "resource_policy_passed": false,
+  "schema": "pr158-f-weak-cold-ownership-evidence-v1"
+}

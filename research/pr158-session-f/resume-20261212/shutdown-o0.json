@@ -1,0 +1,315 @@
+{
+  "all_expected": true,
+  "build_exit": 0,
+  "cargo_artifact": {
+    "executable": "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+    "features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "research-uring",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "filenames": [
+      "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f"
+    ],
+    "fresh": false,
+    "manifest_path": "/workspace/scratch/9769885248d9/nazo-state-f/crates/nazo-state-server/Cargo.toml",
+    "package_id": "path+file:///workspace/scratch/9769885248d9/nazo-state-f/crates/nazo-state-server#0.1.0",
+    "profile": {
+      "debug_assertions": true,
+      "debuginfo": 0,
+      "opt_level": "0",
+      "overflow_checks": true,
+      "test": true
+    },
+    "reason": "compiler-artifact",
+    "target": {
+      "crate_types": [
+        "lib"
+      ],
+      "doc": true,
+      "doctest": true,
+      "edition": "2024",
+      "kind": [
+        "lib"
+      ],
+      "name": "nazo_state_server",
+      "src_path": "/workspace/scratch/9769885248d9/nazo-state-f/crates/nazo-state-server/src/lib.rs",
+      "test": true
+    }
+  },
+  "cases": [
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::shutdown_tests::shutdown_now_revokes_receiver_source",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.007897912999965229,
+      "exit": 101,
+      "expected_marker": "F_SHUTDOWN_RECEIVER_SOURCE_RETAINED",
+      "logs": {
+        "stderr": {
+          "bytes": 4389,
+          "combined_log_range": [
+            489,
+            4878
+          ],
+          "sha256": "eddb29f3ebcc92f8bdf25e7a79a3042bbf53bbbcdb6a50f42aff6efb00a25e67"
+        },
+        "stdout": {
+          "bytes": 312,
+          "combined_log_range": [
+            88,
+            400
+          ],
+          "sha256": "e7a4216f2cf94b66c0e9f6538f5e54dfbbbbd76f217dfcce52eb41de81054331"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::shutdown_tests::shutdown_now_revokes_receiver_source",
+      "timeout": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::shutdown_tests::shutdown_after_real_connection_refusal_revokes_receiver",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.2646726520000584,
+      "exit": 101,
+      "expected_marker": "F_SHUTDOWN_REFUSED_RECEIVER_RETAINED",
+      "logs": {
+        "stderr": {
+          "bytes": 4593,
+          "combined_log_range": [
+            5444,
+            10037
+          ],
+          "sha256": "81c71c3069b91f5bec0c425d1e65ad70aca148f8f8c90123b9d4698d0245d358"
+        },
+        "stdout": {
+          "bytes": 350,
+          "combined_log_range": [
+            4986,
+            5336
+          ],
+          "sha256": "c05c47a5ee899cc327c759a2354297ac4a13791ec2812682c8e54ed8521d87db"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::shutdown_tests::shutdown_after_real_connection_refusal_revokes_receiver",
+      "timeout": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::shutdown_tests::connected::shutdown_after_fullresync_revokes_receiver",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.06423300599999493,
+      "exit": 101,
+      "expected_marker": "F_SHUTDOWN_CONNECTED_RECEIVER_RETAINED",
+      "logs": {
+        "stderr": {
+          "bytes": 4420,
+          "combined_log_range": [
+            10595,
+            15015
+          ],
+          "sha256": "029bb0d333a396b1b32c99fd0a2426d6f7d7ac5f58c9ee2836c7b9d9eea21d14"
+        },
+        "stdout": {
+          "bytes": 346,
+          "combined_log_range": [
+            10143,
+            10489
+          ],
+          "sha256": "19dbf46f215d94ddf5911a95424bb9fa346e3ec5ea0e050938a005257e4faf2a"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::shutdown_tests::connected::shutdown_after_fullresync_revokes_receiver",
+      "timeout": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::shutdown_tests::explicit_stop_after_shutdown_releases_receiver_source",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.007900766999910047,
+      "exit": 0,
+      "expected_marker": null,
+      "logs": {
+        "stderr": {
+          "bytes": 2958,
+          "combined_log_range": [
+            15446,
+            18404
+          ],
+          "sha256": "866d9b3316fa19da2ea86b3b0c8176ec6a30a27e2e0a978ba5957d72fd872390"
+        },
+        "stdout": {
+          "bytes": 219,
+          "combined_log_range": [
+            15121,
+            15340
+          ],
+          "sha256": "7e22eac19b1037e12b0bac0758e211ba9be94a44e4fd797895f7e812a1e121cb"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::shutdown_tests::explicit_stop_after_shutdown_releases_receiver_source",
+      "timeout": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::shutdown_tests::connected::failed_shutdown_save_keeps_connected_receiver_applying",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.11571761000004699,
+      "exit": 0,
+      "expected_marker": null,
+      "logs": {
+        "stderr": {
+          "bytes": 1980,
+          "combined_log_range": [
+            18871,
+            20851
+          ],
+          "sha256": "fb0d29abded4d3c4a3c59e50fb1d22c4f3b6db121f0f45fb47584eb139f19d97"
+        },
+        "stdout": {
+          "bytes": 231,
+          "combined_log_range": [
+            18522,
+            18753
+          ],
+          "sha256": "218faab87b37c9d8cc4f480a61ed5bb5143ea1573d1e89d88e6c81b4e7cae0d0"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::shutdown_tests::connected::failed_shutdown_save_keeps_connected_receiver_applying",
+      "timeout": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.007910552000112148,
+      "exit": 0,
+      "expected_marker": null,
+      "logs": {
+        "stderr": {
+          "bytes": 1489,
+          "combined_log_range": [
+            21303,
+            22792
+          ],
+          "sha256": "947ec408a85859067ae914d41a41622fddea9f35ccf0c0518a2b0ed274c10ba5"
+        },
+        "stdout": {
+          "bytes": 226,
+          "combined_log_range": [
+            20964,
+            21190
+          ],
+          "sha256": "53d98b30225667398e51a3ff9185834c5f4cb73beec0c82bc895ac3a923de975"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::receiver_revoke_tests::revoke_receiver_preserves_role_while_releasing_worker",
+      "timeout": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+        "replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1",
+        "--color=never"
+      ],
+      "elapsed_seconds": 0.0035412969999697452,
+      "exit": 0,
+      "expected_marker": null,
+      "logs": {
+        "stderr": {
+          "bytes": 232,
+          "combined_log_range": [
+            23259,
+            23491
+          ],
+          "sha256": "16ce5ffa1a8fa897c45af41142149daca33544eeb6fa54a9e4c920e97acfadfd"
+        },
+        "stdout": {
+          "bytes": 231,
+          "combined_log_range": [
+            22910,
+            23141
+          ],
+          "sha256": "d3d7e69c89f64a602709a62477d71d3c38e5833dc3fe259660b0443c1e8e5f1e"
+        }
+      },
+      "matched_expected": true,
+      "name": "replication::follower::receiver_revoke_tests::revoke_receiver_cancels_poisoned_locks_without_unpoisoning",
+      "timeout": false
+    }
+  ],
+  "combined_log": {
+    "bytes": 23492,
+    "path": "shutdown-o0.log",
+    "sha256": "cb6e797aeb6ff222b568d14c25af3035df85065ec5296730737626cd7681a8f2"
+  },
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "nazo-state-server",
+    "--all-features",
+    "--lib",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "completed_unix": 1797034101.9496903,
+  "elf": {
+    "path": "/workspace/scratch/9769885248d9/f-target/debug/build/nazo-state-server/d7dccf6b90d3ab9f/out/nazo_state_server-d7dccf6b90d3ab9f",
+    "sha256": "f74294b318b3d6538b9523d774b901650000a10b4b984e644b4a4d2acc5735dc"
+  },
+  "lock_inode": 265119,
+  "profile": "O0 test, debug0, otherwise Cargo defaults",
+  "scope": "all-feature Linux O0 libtest; Memory TCP lifecycle, not public serve join/Native durability; expected three old-path failures are not product passes",
+  "sha": "e26a002ed7924a652546b7f32c619375ade291e0",
+  "start_unix": 1797034045.085033,
+  "tree": "1d5686d76746c61a5ec2e44fb99ebeba9b318787"
+}

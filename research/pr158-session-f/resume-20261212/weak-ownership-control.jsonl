@@ -1,0 +1,2 @@
+{"schema":"f-ownership-probe-v1","pid":79,"mode":"control","label":"owner_joined_box_retained","round":1,"tracked_segments":1,"live_allocations":1,"live_bytes":4096,"ledger_error":false,"records":[{"id":1,"address":"0x7fc144000c70","size":4096,"align":1,"phase":91,"alive":true}]}
+{"schema":"f-ownership-probe-v1","pid":79,"mode":"control","label":"different_thread_joined_box_freed","round":2,"tracked_segments":1,"live_allocations":0,"live_bytes":0,"ledger_error":false,"records":[{"id":1,"address":"0x7fc144000c70","size":4096,"align":1,"phase":91,"alive":false}]}
