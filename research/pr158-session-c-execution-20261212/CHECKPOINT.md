@@ -16,7 +16,7 @@
 |---|---|---|
 | Plain dispatch skips duplicate outer effects collector | `d7553f347a775dc0c4da8552094f81f189e6fc17` | **HOLD** |
 | Private Counter repr(C), unchanged 288 bytes/atomics | `dd01a199969b252b028e69e1d91aa69b3b14075d` | **HOLD** |
-| Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | Performance running; not adopted |
+| Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | **REJECT for current adoption** |
 
 No Args/runtime/owner changes or other leaves are combined.
 
@@ -69,16 +69,33 @@ Original evidence, no raw recomputation/repackaging/re-upload:
   `5c539ceb2e1db53b7e2897b1f845d2021bcfbbd6a016cf484e831daf0cbcd401`.
   The repaired reader has 2 positive/15 rejection controls; fault is not product evidence.
 
-## MGET outstanding acceptance
+## Completed MGET acceptance
 
 Frozen study `f12aa59d96177a8290d3fff0401c5c27316beba2`,
 [run 48915725586](https://github.com/nazozero/nazo-state/actions/runs/48915725586),
-job `150442090799`: default x86 parent/MGET only, 12 cases/192 planned windows,
-unchanged eight-case oracle. Product blob is verified equal to 5b8d62b.
-Build child wall/CPU/max-RSS and ELF size are recorded. Parent dependency build
-versus candidate reuse prevents isolated build-cost ratio claims.
+job `150442090799` succeeded: default x86 parent/MGET only, 12/12 AA eligible,
+192 completed windows, unchanged oracle 8/8 for each arm. Product blob equals
+5b8d62b. Four MGET cases increase total CPU and whole-batch P99:
+
+- R2 MGET4: CPU +0.879%, P99 +7.263% (both 4/4 worse).
+- R3 MGET4: CPU +0.941% (4/4 worse), P99 +5.569% (3/4 worse).
+- R2 MGET64: T -1.343%, CPU +1.950%, P99 +2.738% (each 3/4 worse).
+- R3 MGET64: T -0.432%, CPU +0.363%, P99 +0.992% (each 3/4 worse).
+- Mixed50 P99 +26.355% (4/4 worse). Eight small TCP4 cases remain client
+  CPU limited; the two MGET64 cases are not. Explicit x86 SMT sharing remains.
+
+Complete debug1 ELF grows 355,530,984 -> 362,514,248 bytes (+6,983,264;
+6.66 MiB), not a .text-size claim. The fresh wrapper records child / waited-descendant max-RSS as
+11,185,240 / 11,491,996 KiB, not aggregate concurrent process-tree RSS.
+Parent dependency build versus candidate reuse prevents isolated build-cost
+ratio claims. No new local default build is justified by these peaks.
+
+Artifact `16593011767`, SHA256
+`f50d49149f5b7d8335eaee89f9e37a9231798eb2c8d9e008ee0358a570b27a78`.
+Only four new identity/oracle/summary files were read once by direct transfer.
+Decision [7642489666](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7642489666).
 Ordinary CI `48915725613`: 16 success, 2 configured skipped, no failure.
-Do not infer the default run's internal phase from its combined long step.
+No C build or performance job remains in flight.
 
 ## Inherited / rejected directions
 
@@ -92,12 +109,15 @@ Do not infer the default run's internal phase from its combined long step.
   `f0e607e9`, Stats `cff134ef`, tracking `451ca27d`, accounting `4d754d26`,
   Zero R4/permanent put `2292ed18 -> d4eaa0bf` stay their existing studies.
   Probe run failures were incomplete AA/tail, not compiler failures.
-- A tick resolved exactly: `d62fbdf32aedef22ec9627112bf7cfaf17e298b8 ->
-  bd5aeaca23c773cf7d9e60a02d589037df0b95d7` changes client Registry fetch_max,
-  not access::seconds. H clock counts/limits at comment `7641942064` are inherited.
+- A tick public pair: `8adf6251dcd740bae6691fce80611548a2cf115e ->
+  36d060c702686233685aa0a2077259e73378d810` changes client Registry fetch_max,
+  not access::seconds. Local d62fbdf3 -> bd5aeaca has the same client.rs blob
+  `ed55ab6b9f0d64f26b6575abad5fec9b76701ef8`; local commit identity is not public.
+  H clock counts/limits at comment `7641942064` are inherited.
 - D `c75287c8` covers lazy reactor Lua completion polling, not client tracking
   Weak::upgrade. H lookup/combination negatives `7641839857` are inherited.
-- Source exclusions: ordinary batching/receive/send helpers unchanged;
+- Source exclusions: eight receive/send/interest helpers are byte-identical;
+  ordinary Memory turn/flush budgets show no logical batch split;
   successful GET/SET/MGET compact metadata once, full catalog zero; borrowed
   replies unchanged. Old main cannot accept 64-key MGET (ARGS=64 includes verb).
 - Static rejections: turn-end stats break cross-client causal observation;
@@ -107,10 +127,14 @@ Do not infer the default run's internal phase from its combined long step.
 
 ## Next
 
-1. Read new MGET summaries once on completion; distinguish controller,
-   correctness, AA/resource limits and performance. Retain every negative.
-2. Send final C product decisions/evidence to A. Proposed adoption must be
-   checked against latest PR composition; no leaf is currently approved.
-3. Severe main-to-PR ordinary TCP regression remains unresolved by the two
-   completed C leaves. A/H continue their separately owned general-path work;
-   C does not duplicate it or claim the regression has been eliminated.
+1. Three C leaf decisions and evidence were sent to A; no leaf is approved.
+   Severe main-to-PR ordinary TCP regression remains unresolved. Do not rerun
+   the completed panels (A comment 7642513070) or infer general recovery.
+2. Reuse H's existing symbols/clock conclusions at 9e21fcf7. Read-only pause
+   and RESP cost review must exclude A's R3 retained-turn announcement before
+   proposing a distinct mechanism. No weakening pause ordering or statistics.
+   A owns CPU sampling frequency/common scheduling; H owns slowlog work.
+3. C has no authorized 655 SSH entry and no load there. Coordinate any new
+   fixed-branch experiment with H after explicit resource release, or use
+   isolated Actions; no credentials or source archives through model context.
+   Shared Args/runtime/owner product changes require A coordination first.
