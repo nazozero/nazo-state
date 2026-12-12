@@ -19,17 +19,36 @@
   joined one-command ZIP consumption and full digest before extraction;
   first-use records retain bounded observed headers even on reader failure.
   Original d8df ten-file harness and recovery source checked against Git;
-  full cross-arm compiler/driver contract restored. Two build triggers and
-  all frozen R2 files remain byte-identical; no second product build.
-- Gates: root reader review remains HOLD. Actual archived 48-case records,
-  current retained ELF/cache inputs and host resource eligibility are checked
-  in the first consumer; no claim of having read unknown archive members.
+  full cross-arm compiler/driver contract restored. The original workflows
+  and all frozen R2 files remain byte-identical; no second product build.
+- First consumer: `8e0c7120c69ef73cf2fb9577405cda39a27c7b30`, run
+  `48991660319`/job `150687407208`; new result artifact `16625174244`,
+  12168806 bytes, ZIP SHA256
+  `ae019a1d6bfcbdc5beeed99076460c7b61a709f717b17343378ed9b4d3d6aea6`.
+  Existing summaries: 176 Memory +152 Write +152 Sync +26 large =506 AA,
+  API/AB zero. Native Sync GET v32/p16 AA time target failed. Large AA
+  block 3/native Write mixed50 v4096/p16/baseline_a stopped before launch
+  at the 4 GiB +512 MiB free-space gate; prior last sample free4229042176 B.
+  Owner exit1, no timeout/interruption, quiescent. Original outcome preserved.
+- Repair: local global adapter archives successful-window evidence and WAL
+  hashes, then checks/removes only that window's own temporary directory.
+  Frozen R2 and original measurement files remain unchanged. Failure storage
+  still waits for the original outer-quiescence boundary; archive/cleanup
+  errors propagate. No product, timing or qualification rule change.
+- Gates: `source_build_enabled=false`; all new build/consumption/measurement
+  execution HOLD. The original external REVIEW and all old result records
+  remain unchanged; they do not authorize this new controller.
 - Fixed measurement scope: original five panels/70 cases/max1120 windows,
   five AA before eligible AB, four pairs per phase, one 3600-second owner per
   phase, same coordinator and lock. Existing recovery ELF targets the new
   server before timing. No automatic adoption; no old candidate 7b selected.
-- Preparation: only metadata/immutable Git and small Python controls; no
-  product compilation, execution, measurement or artifact download here.
-- Next: independent final consumer review, root commits external REVIEW with
-  actual archive identities and current input digest, then one first-use
-  measurement job. Preserve all adverse/invalid outcomes and failure evidence.
+- Repair validation: four small file/entry controls PASS (0.009s), command
+  `python3 -B -m unittest discover -s tools/research/pr158_composition_acceptance -p test_cleanup.py -v`.
+  Local log `/tmp/pr158-composition-cleanup-controls-r1.log`, SHA256
+  `25195bfb994f3de30f4156f65e7a9da7b31709a738bb090d595b7bd88f17b245`.
+  No product compile/execution, measurement, artifact download or cleanup of
+  any prior experimental storage.
+- Next: independent review and root-only archival push with `[skip ci]`.
+  Any later comparison needs a separately reviewed plan and actual-host AA;
+  the original 506 AA cannot qualify a new host/coordinator. Do not rerun
+  the original matrix or mutate its evidence as part of this repair.

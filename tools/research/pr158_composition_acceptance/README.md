@@ -1,7 +1,8 @@
 # Main and original API against the composition
 
-This is a new identity adapter with **measurement HOLD**. It is not a performance
-adoption and does not modify the frozen R2 package. Its source is exactly
+This storage-lifecycle follow-up has **all new execution disabled / HOLD**.
+It is not a performance adoption and does not modify the frozen R2 package.
+Its source is exactly
 `3737fc35c8efe0d2ec1b2baa2989c8ba59e11959`, tree
 `ad1ba607171d26c909f746cb6d6ece449edf5fd8`, `src`
 `6f0fa0b871539d4f67d80412da77d8819231b437`.
@@ -27,7 +28,9 @@ The source gate precedes compiler setup. Root reviewed exact-source CI
 `48983936068`: 16 successful jobs, two original skips; default library 428 and
 TCP 78, without-search 413 and 73, without-replication 226 and 79, with no
 failed or ignored cases in those groups. Its correctness build was O0/debug2,
-not default-release performance. The gate now allows the first stock build.
+not default-release performance. That gate allowed the completed first stock
+build; this follow-up sets `source_build_enabled=false`, so build, archive
+consumption and measurement remain disabled pending a new explicit review.
 The generated current artifact has its own
 `pr158-composition-current-elf-v1` receipt and still requires an actual-input
 qualification before any measurement. Its first producer is
@@ -37,6 +40,41 @@ the original 29 inputs, digest
 `0ab2b48770a651e95baaae2f7632bffc04f284b4ab1ecca307224d601710d77b`.
 These inputs are independently checked against that immutable Git object;
 they are never replaced with the later consumer's input map.
+
+## First measurement failure and bounded storage repair
+
+The original consumer `8e0c7120c69ef73cf2fb9577405cda39a27c7b30` ran once:
+run `48991660319`, job `150687407208`, result artifact `16625174244`
+(12168806 bytes, ZIP SHA256
+`ae019a1d6bfcbdc5beeed99076460c7b61a709f717b17343378ed9b4d3d6aea6`).
+Its existing summaries record 176 Memory, 152 Write, 152 Sync and 26 large
+AA windows: 506 AA in total, no API or AB windows. The native Sync GET
+v32/p16 AA case failed its original time-target requirement. The large
+phase then stopped at block 3, native Write mixed50 v4096/p16, baseline_a,
+before that window's product launch. The storage check required 4 GiB plus
+512 MiB free reserve. The previous completed window's last sample had
+4229042176 free bytes; the failing check did not record an exact free-byte
+value. The owner exited with code 1, no timeout/interruption, and confirmed
+quiescence. These results and their adverse/invalid outcomes are immutable.
+
+The inherited R2 `retaining_directory` used `mkdtemp` and retained successful
+temporary WAL after `archive_cell`; the original measurement implementation
+used `TemporaryDirectory` and removed it. This adapter now supplies its own
+small `cell_directory` wrapper. On normal `run_cell` return, after the
+product and reopen owners have stopped, it calls the unchanged archive
+function, checks that the temporary directory still has its original
+identity, removes only that directory and requires its absence. Archived
+small evidence and WAL hashes remain. Archive or cleanup failure propagates;
+uncleaned storage cannot count as a successful window. A body failure still
+retains its storage and pointer until the existing outer-owner quiescence
+boundary; failure-pointer errors add a note without replacing the original
+exception. No frozen R2 file, product, timing interval, threshold, AA/AB
+predicate or original evidence is changed.
+
+Only four bounded file/entry controls exercise this repair. This follow-up
+does not authorize a build, download, product run or measurement. The old
+506 AA observations cannot qualify another host or coordinator; any future
+comparison requires its own reviewed host and fresh matching AA qualification.
 
 ## Original artifacts and the path mapping
 

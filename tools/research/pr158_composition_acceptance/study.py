@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """One composition build and five original panels, consuming reviewed ELF only."""
 import argparse
+import contextlib
 import copy
 import os
 from pathlib import Path
 import signal
 import shutil
 import sys
+import tempfile
 import time
 from types import SimpleNamespace
 
@@ -221,6 +223,37 @@ def aa_barrier_eligibility(plan):
     return {row['cell']['id'] for row in own_rows if not framework.aa_reasons(row)}
 
 
+@contextlib.contextmanager
+def cell_directory(options, output, label):
+    """Retain failures for the outer owner; retire successful storage after archive."""
+    storage = Path(options.storage).resolve()
+    directory = Path(tempfile.mkdtemp(dir=storage))
+    identity = r2.directory_identity(directory)
+
+    def owned():
+        require(directory.parent == storage and not directory.is_symlink()
+                and r2.directory_identity(directory) == identity,
+                'cell storage identity changed before retirement')
+
+    try:
+        yield directory
+    except BaseException as error:
+        try:
+            save(output / 'retained-failures' / (label + '.json'),
+                 {'path': str(directory), 'failure': repr(error), 'outer_quiescence_required': True})
+        except BaseException as retention_error:
+            error.add_note('cell failure pointer could not be retained: ' + repr(retention_error))
+        raise
+    else:
+        # run_cell reaches this boundary only after its product/reopen owners
+        # have stopped. Keep the original archive and WAL hashes before removal.
+        owned()
+        measurement.archive_cell(directory, output / 'raw' / label, failed=False)
+        owned()
+        shutil.rmtree(directory)
+        require(not directory.exists(), 'successful cell storage was not retired')
+
+
 def phase_child(path, fingerprint):
     plan = read(path)
     require(plan['schema'] == 'pr158-composition-phase-v1' and plan['performance_accepted'] is False,
@@ -248,7 +281,7 @@ def phase_child(path, fingerprint):
     os.environ.clear()
     os.environ.update(plan['driver_environment'])
     os.sched_setaffinity(0, study.topology['client_cpus'])
-    measurement.cell_directory = r2.retaining_directory
+    measurement.cell_directory = cell_directory
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda signum, frame: (_ for _ in ()).throw(InterruptedError(str(signum))))
     reports = framework.Study.phase(study, plan['phase'], measurement,

@@ -67,7 +67,7 @@
   "phase_budget_seconds": 3600,
   "recovery_budget_seconds": 600,
   "schema": "pr158-composition-acceptance-config-v1",
-  "source_build_enabled": true,
+  "source_build_enabled": false,
   "source_ci": {
     "evidence": "https://github.com/nazozero/nazo-state/actions/runs/48983936068",
     "head": "3737fc35c8efe0d2ec1b2baa2989c8ba59e11959",
@@ -85,5 +85,5 @@
     "passed": true,
     "run_id": 48983936068
   },
-  "status": "SOURCE_CORRECTNESS_REVIEWED_MEASUREMENT_HOLD"
+  "status": "HOLD_STORAGE_LIFECYCLE_REPAIR_NO_NEW_EXECUTION"
 }
