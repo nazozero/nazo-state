@@ -1,0 +1,144 @@
+{
+  "baseline_scope": "The normal parent is original bbf. The unit common adds cfg(test) oracle hooks; these common hooks and the test module are absent from the non-test execution path.",
+  "common": {
+    "commit": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+    "files": {
+      "crates/nazo-state-server/src/reactor.rs": {
+        "bytes": 16330,
+        "git_blob": "ba06d2324e03ea5f46d3e616be3e9d4fc21d7c55",
+        "sha256": "e0f698886fdfec7666edc6817ab42526b5faa1a4b55d7911abb5d2ddac7efcf9"
+      },
+      "crates/nazo-state-server/src/script/completion_event_tests.rs": {
+        "absent": true
+      },
+      "crates/nazo-state-server/src/script/work.rs": {
+        "bytes": 5676,
+        "git_blob": "2ddde9216cbf746ee271adbba3a59c4d6bd81fc4",
+        "sha256": "97d9c78e8e61e866a8e20af4a0c377a5f6f525978dcc38d312284b6c1307569f"
+      },
+      "crates/nazo-state-server/src/session.rs": {
+        "bytes": 65640,
+        "git_blob": "461b4fa749f84a44ff7978bd06da4a918409d6bd",
+        "sha256": "a8c1c0a0a2938bda2633627419f8ecbc39d0ae585fef206a3d12d28bfd14cc5c"
+      },
+      "docs/convergence/source-manifest.json": {
+        "bytes": 474345,
+        "git_blob": "54a93b0ff0ca1fbae881146a315ebe1f003b228b",
+        "sha256": "1c05bc7532e55a463ddb78696b5a1fc74ec1b6f0a6d9c3c9f68780d5e253f6e4"
+      }
+    },
+    "tree": "de4ab6a5031ed2db29cc435f156e392ee252e0f1"
+  },
+  "correctness_execution_report": {
+    "bytes": 11834,
+    "git_blob": "0d550dcc5f190e42a7e330a8002646d0de3d0d61",
+    "sha256": "3522123787dd62375d1e0e2d18f228650d26cad34ab5e2f79446b1d1e2d4bd0e"
+  },
+  "correctness_packet": {
+    "bytes": 3185,
+    "git_blob": "f5cb83ac2631c40f994e6f5a244c3425b0df29f1",
+    "sha256": "984c36a339074b02ca8b5ace622dbd471add59ebfe5c38440e60cd8c3bc10f5c"
+  },
+  "correctness_scope": "Two source-pinned O0 unit arms: 6 new and 3 existing tests each; minimal no-default-features lib/bin check each. Normal O3 services and performance remain unexecuted.",
+  "correctness_verification": {
+    "bytes": 7176,
+    "git_blob": "65172c4ea253511741bfb48daa08802b22c627ca",
+    "sha256": "58dfe0966c7c9fd389e563887c46055eaaa21da62de20142a5da8aae9312038b"
+  },
+  "native": {
+    "commit": "9b7c1bfcb9fa00071b7a68606964b56eab6df2e3",
+    "files": {
+      "crates/nazo-state-server/src/reactor.rs": {
+        "bytes": 19765,
+        "git_blob": "0e5590d152f47abd72040c957b8780009b6998b3",
+        "sha256": "cd9aec1bf32a4d9b1ab7dc20b69d55adcc9022b60434a99d66696e6c5522b45f"
+      },
+      "crates/nazo-state-server/src/script/completion_event_tests.rs": {
+        "bytes": 17516,
+        "git_blob": "f9af6f69b6d0212c5cfca059606dd55945492fdb",
+        "sha256": "0f4d7f4cf06b6acc447b3167e24c46e6451f98919fb8ac893f74fa58f655e3e1"
+      },
+      "crates/nazo-state-server/src/script/work.rs": {
+        "bytes": 6494,
+        "git_blob": "2fac402948df11ba795a43758e773703e14ec898",
+        "sha256": "32077860aba31275083f0106a35c474b5721d874f2e6e28a9462c2dcf7a14961"
+      },
+      "crates/nazo-state-server/src/session.rs": {
+        "bytes": 66820,
+        "git_blob": "aac98cc5cc3924ad176f1e2a682d08a019bc2b63",
+        "sha256": "11736a814046fc9c62c1a544ed85a77aa10ec68ff6a598f4f4dde22d1911ebef"
+      },
+      "docs/convergence/source-manifest.json": {
+        "bytes": 474528,
+        "git_blob": "8c934e081873b2c1fc716fa3518d29c1a19cd9aa",
+        "sha256": "4e47a600952608e85d146099a45ef5e0b939edec659ff8c03efaf4868920ecb0"
+      }
+    },
+    "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+    "tree": "28f2edaaf4d2d48ce42fa0490bc729ef0cbc37e2"
+  },
+  "only_changed_paths": [
+    "crates/nazo-state-server/src/reactor.rs",
+    "crates/nazo-state-server/src/script/completion_event_tests.rs",
+    "crates/nazo-state-server/src/script/work.rs",
+    "crates/nazo-state-server/src/session.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "roles": {
+    "native": "completion event candidate; retained recipe role, not Native-only features",
+    "parent": "unmodified bbf baseline"
+  },
+  "schema": "pr158-lua-completion-event-r1-normal-source-pins/v1",
+  "shared_unchanged": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-lua-vm/src/state.rs": {
+      "bytes": 327932,
+      "git_blob": "dd6b14d7ccc199e55bfaaf979e1851ce9ac71663",
+      "sha256": "97b764c953c89ea831ea80944b8b63d8bd3bf63d9244a32de5053bfd5186b2ee"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "crates/nazo-state-server/src/client/pause.rs": {
+      "bytes": 41678,
+      "git_blob": "2a0bd51240b9f3080d0c025013e03e10751a2370",
+      "sha256": "e3bab0f801f6256bc2531ef89d3ccfa178c738cad15c3bd884cbd86ccf94c44d"
+    },
+    "crates/nazo-state-server/src/commands/timeseries/query.rs": {
+      "bytes": 22844,
+      "git_blob": "8893e82177987024c7158d98e8fd2634b88f4f5a",
+      "sha256": "277b501184021257c5187e16c39f6e11f5e428a5cc1b46093ad5ef0f7f064227"
+    },
+    "crates/nazo-state-server/src/lib.rs": {
+      "bytes": 72614,
+      "git_blob": "ba1615d2e10ba8ad996772dd4cd85ffaa5ec26a3",
+      "sha256": "0baf7b6f05220da52d5b0cd280492d62de7e7d98eb57c34baa65af1d7ed9f0e2"
+    },
+    "crates/nazo-state-server/src/replication/follower.rs": {
+      "bytes": 32398,
+      "git_blob": "5b34c2f8523cdc7bbfee14ec80950a5c724a1c46",
+      "sha256": "9ae01352925be1393fdcfe27e96bb29c040e3a70e4a05b85065089a43661441f"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster.rs": {
+      "bytes": 35221,
+      "git_blob": "fa6e3471f31168cc8795a2ca990f09021cb0ea01",
+      "sha256": "79f7bfe4991d424a7d18626fd765f3f661750f9d450377e527526709d2ee88ca"
+    },
+    "rust-toolchain.toml": {
+      "bytes": 87,
+      "git_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+      "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+    }
+  }
+}

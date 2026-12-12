@@ -1,0 +1,14 @@
+# Lua completion event R1: independent normal full-feature pair
+
+Parent/common: bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68, tree de4ab6a5031ed2db29cc435f156e392ee252e0f1.
+Candidate (recipe role `native`): 9b7c1bfcb9fa00071b7a68606964b56eab6df2e3, tree 28f2edaaf4d2d48ce42fa0490bc729ef0cbc37e2, parent bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68.
+
+The role names parent/native are retained byte-for-byte from the reviewed builder. Both arms build the full default service/core feature union. The native label here identifies the completion candidate; it does not request a Native-only build.
+
+The candidate contains exactly the four source/test paths from the completion gate plus its source manifest. Those four candidate bodies match the actual independently compiled correctness source byte-for-byte. The normal parent remains original bbf; the unit common added only cfg(test) observers and the common test module. Each unit arm passed six new semantic oracles and three existing panic/dispatch/owner tests, with a minimal no-default-features lib/bin check. These O0 results do not claim normal O3 execution or performance acceptance. Original bbf UNPAUSE, 320c FULLRESYNC admission, a097 TimeSeries fence, Lua VM registry, Cargo manifests and lock remain unchanged. No other optimization is stacked.
+
+Reuse the reviewed builder from helper 8cc53bba9d8404ae6cabd90aa3b5642a93293b08, tree 7d943cc6665e45a955e3bf8546e904d14a4ff80d. Exactly five executable helper/workflow bodies change through fixed source identity and helper/experiment labels; inverse byte equality is recorded. All original ordinary and Lua drivers, scripts, linking flags, producer validation, process ownership, quiescence proof and archive rules remain byte-identical. This job builds artifacts only; it never runs the product or a benchmark driver.
+
+Both independent jobs check out the source under the same spelling `source`. Preserve checked-in Rust 1.100.0 release O3, CGU1, ThinLTO and debug1, full default service/core feature unions, jobs1, no profile override or CPU specialization. Require fresh repository-local normal producers, the three actual first-party rustc commands, five original driver links and six normal ELF bodies per arm. Capture dependency identities without claiming unarchived transitive rlib bodies were independently rehashed.
+
+Before acceptance, independently inspect the actual artifacts and run matched normal TCP P1/P16, multiple-reactor, Lua first-use/steady-state, embedded and durable controls. Investigate completion marker costs, HashSet growth and notification scheduling/P99 changes. Preserve prior adverse worker/count-polling results and the rejected public-mutation registry counterexample. Eager worker startup remains outside this completion-only candidate. Root owns source review, publication, CI dispatch and performance execution.

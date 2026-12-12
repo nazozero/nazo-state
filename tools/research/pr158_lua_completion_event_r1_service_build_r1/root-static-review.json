@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "source_index_sha256": "06bda776b05cddc1fbe102bb036ddc09fd3ce2cb625a530167676ecfb4eaf378",
+  "files_rehashed": 25,
+  "identity_only_helpers": [
+    "build.py",
+    "ci-build.py",
+    "common.py",
+    "engine-ci.yml",
+    "pr158-lua-completion-event-r1-service-artifacts-r1.yml"
+  ],
+  "inverse_bytes_equal_actual_reviewed_git_objects": true,
+  "unchanged_drivers_verified": true,
+  "normal_profile_unchanged": true,
+  "candidate_commit": "9b7c1bfcb9fa00071b7a68606964b56eab6df2e3",
+  "candidate_tree": "28f2edaaf4d2d48ce42fa0490bc729ef0cbc37e2",
+  "candidate_source_pins_sha256": "9aad7ee60286150513f29b5f2e41fb7dc7e9ed2112d9f4a069248b5e92ba3414",
+  "no_normal_build_or_performance_claim": true
+}
