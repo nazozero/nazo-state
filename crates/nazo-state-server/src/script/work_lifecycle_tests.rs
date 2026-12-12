@@ -147,12 +147,16 @@ fn failure_during_source_entry_still_leaves_a_joinable_worker() {
     let waiters = Arc::new(Waiters::default());
     let (db, weak, ready, gone) = source();
     let (start, receive) = mpsc::channel();
-    drop(start);
     *db.start.lock().unwrap() = Some(receive);
     // A real spawned owner enters its source, then panics before recv. This
     // exercises handle publication even when the worker never reaches its loop.
     install(db, &waiters).unwrap();
     let worker = ready.recv_timeout(GUARD).unwrap();
+    // The typed installer borrows its source through worker readiness. Let
+    // that temporary caller ownership retire before provoking entry failure,
+    // so this control can attribute the final destructor to the worker.
+    assert_eq!(weak.strong_count(), 1);
+    drop(start);
     for _ in 0..2 {
         waiters.scripts.executor.request_stop().unwrap();
         assert!(waiters.scripts.executor.join().is_err());
