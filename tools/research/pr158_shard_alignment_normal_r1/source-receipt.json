@@ -1,0 +1,31 @@
+{
+  "base": "493ae079bae68d83fcee81c67a25ab261b977554",
+  "base_tree": "246ce0d512032b5a8d441bae137096ff1417afa0",
+  "branch": "research/pr158-shard-alignment-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_shard_alignment_normal_r1",
+  "integration_source_pins": {
+    "bytes": 5159,
+    "sha256": "090a45f263b7458f0ebf5c4caf32b1cbc4e13590c29e38e98800c2232529566e"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-shard-alignment-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "parent": "493ae079bae68d83fcee81c67a25ab261b977554",
+      "sha": "b72545935b525c12d4d77bae972389a81c7ddb73",
+      "tree": "c5c577c7f5d06ae31b596c58d8fb65a63ec61d9d"
+    },
+    "common": {
+      "parent": "493ae079bae68d83fcee81c67a25ab261b977554",
+      "sha": "3271d723fc03d3c06577896af096cc2c9df16f98",
+      "tree": "59b75d7f4615ea08f410262c0ec3a4c90eb6fcc6"
+    }
+  },
+  "source_pins": {
+    "bytes": 2146,
+    "sha256": "c2b74faefdf424b613815fe1be4fdd2fa6b7681deffc74ee636faabe8b6e6c73"
+  },
+  "template_helper": "0379d459f29bbb10c572c5f6d2e403d32f87f06d",
+  "template_tree": "ceef8c67ae7f73df23a5cf4770ae027e15fe6f54"
+}

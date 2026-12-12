@@ -1,0 +1,128 @@
+{
+  "bounded_rustc_mode": "100755",
+  "ci_inverse_equals_actual_base": true,
+  "compile_or_performance_executed": false,
+  "identity_mapping": {
+    "-tracking-read-shell-default": "-shard-alignment-default",
+    "0f10234146c3254becb3236ccdd8e9f56961d764": "c5c577c7f5d06ae31b596c58d8fb65a63ec61d9d",
+    "3cc-common": "493ae-common",
+    "923121d7962897662a1bc5ec5eed69cb828d9261": "b72545935b525c12d4d77bae972389a81c7ddb73",
+    "PR158 tracking read entry: ordinary full service artifact pair r1": "PR158 shard-owner alignment: ordinary full service artifact pair r1",
+    "e3e84e971bd2f70620bd2c742f6dd0ada2d04a4f": "3271d723fc03d3c06577896af096cc2c9df16f98",
+    "e51d4910b5135d6879c14fc3041d495ce1a626b7": "59b75d7f4615ea08f410262c0ec3a4c90eb6fcc6",
+    "pr158-tracking-read-shell-artifacts-r1.yml": "pr158-shard-alignment-artifacts-r1.yml",
+    "pr158_tracking_read_shell_normal_r1": "pr158_shard_alignment_normal_r1",
+    "research/pr158-tracking-read-shell-artifacts-r1": "research/pr158-shard-alignment-artifacts-r1",
+    "tools/research/pr158_tracking_read_shell_normal_r1": "tools/research/pr158_shard_alignment_normal_r1",
+    "tracking-read-shell-r1": "shard-alignment-r1"
+  },
+  "inverse_byte_proofs": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15280,
+        "sha256": "1cb1f6cb786fc83fd47a5118d982bffc2b1e7aafb96dc4bbe5315168aff4f32c"
+      },
+      "before": {
+        "bytes": 15284,
+        "sha256": "47be60a8b1201bb7afc55732d0a3563afc7d1601c0ccee7d5cbe6ec5aeb75b3e"
+      },
+      "inverse_exact": true,
+      "template": ".github/workflows/ci.yml"
+    },
+    ".github/workflows/pr158-shard-alignment-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3006,
+        "sha256": "eecdf970a2558e0f8c279b4902078d49c3954aa3b3a7075dff3308651eba4b9b"
+      },
+      "before": {
+        "bytes": 3032,
+        "sha256": "b966479e4fe29cdf7aea7f2aa6edffd37f30535bf35ab119ebff815d57c903ea"
+      },
+      "inverse_exact": true,
+      "template": ".github/workflows/pr158-tracking-read-shell-artifacts-r1.yml"
+    },
+    "tools/research/pr158_shard_alignment_normal_r1/build.py": {
+      "after": {
+        "bytes": 26246,
+        "sha256": "e43c6fc3d62fe8bb6dfd07acb8fe230323ee0e1c67eae1ca5e2c9d21f1ab940b"
+      },
+      "before": {
+        "bytes": 26272,
+        "sha256": "f2ffedce9fbd1f518f9bbc9864290789f40b7ce5f57295959256caed87cd4618"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_tracking_read_shell_normal_r1/build.py"
+    },
+    "tools/research/pr158_shard_alignment_normal_r1/ci-build.py": {
+      "after": {
+        "bytes": 14056,
+        "sha256": "0557f1e033e3c4db8437fab2e50d726f0cce4f84c798d1cd0e6a2b1ea526ce6a"
+      },
+      "before": {
+        "bytes": 14080,
+        "sha256": "af910ad5b03b3392ce6b4a0a68fbd2c0194874eb6073acc6d4f78eb9530b629d"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_tracking_read_shell_normal_r1/ci-build.py"
+    },
+    "tools/research/pr158_shard_alignment_normal_r1/common.py": {
+      "after": {
+        "bytes": 10678,
+        "sha256": "41a653cc18fa3355f761884e488dfd3b85df418cefa05fc271d25243d546840d"
+      },
+      "before": {
+        "bytes": 10698,
+        "sha256": "6bb2fedf55f63cfe7deae4880c07c454bb745b6fa9678c59d5a46ffc81f18f90"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_tracking_read_shell_normal_r1/common.py"
+    },
+    "tools/research/pr158_shard_alignment_normal_r1/engine-ci.yml": {
+      "after": {
+        "bytes": 15280,
+        "sha256": "1cb1f6cb786fc83fd47a5118d982bffc2b1e7aafb96dc4bbe5315168aff4f32c"
+      },
+      "before": {
+        "bytes": 15284,
+        "sha256": "47be60a8b1201bb7afc55732d0a3563afc7d1601c0ccee7d5cbe6ec5aeb75b3e"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_tracking_read_shell_normal_r1/engine-ci.yml"
+    },
+    "tools/research/pr158_shard_alignment_normal_r1/pr158-shard-alignment-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3006,
+        "sha256": "eecdf970a2558e0f8c279b4902078d49c3954aa3b3a7075dff3308651eba4b9b"
+      },
+      "before": {
+        "bytes": 3032,
+        "sha256": "b966479e4fe29cdf7aea7f2aa6edffd37f30535bf35ab119ebff815d57c903ea"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_tracking_read_shell_normal_r1/pr158-tracking-read-shell-artifacts-r1.yml"
+    }
+  },
+  "normal_contract": "Same Rust1.100 O3/debug1/ThinLTO/CGU1/jobs1/full service closure/five drivers/six ELF; inherited owner behavior unchanged.",
+  "research_branch_only_ci_exclusion": "research/pr158-shard-alignment-artifacts-r1",
+  "schema": "pr158-shard-alignment-normal-identity-proof/v1",
+  "template_helper": "0379d459f29bbb10c572c5f6d2e403d32f87f06d",
+  "template_tree": "ceef8c67ae7f73df23a5cf4770ae027e15fe6f54",
+  "unchanged_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_shard_alignment_normal_r1/compute.lua",
+    "tools/research/pr158_shard_alignment_normal_r1/driver.rs",
+    "tools/research/pr158_shard_alignment_normal_r1/frozen-originals.json",
+    "tools/research/pr158_shard_alignment_normal_r1/library.lua",
+    "tools/research/pr158_shard_alignment_normal_r1/panel.json",
+    "tools/research/pr158_shard_alignment_normal_r1/read.lua",
+    "tools/research/pr158_shard_alignment_normal_r1/run.py",
+    "tools/research/pr158_shard_alignment_normal_r1/set_value.lua",
+    "tools/research/pr158_shard_alignment_normal_r1/smoke.json",
+    "tools/research/pr158_shard_alignment_normal_r1/summary.py",
+    "tools/research/pr158_shard_alignment_normal_r1/write_read.lua"
+  ]
+}
