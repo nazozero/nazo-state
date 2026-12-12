@@ -1,0 +1,149 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-native-service-bridge-semantic-r1-${{ github.ref }}"
+  },
+  "jobs": {
+    "gate": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helper source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout fixed common or candidate leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}"
+          }
+        },
+        {
+          "name": "Install fixed Rust toolchain",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "semantic",
+          "name": "Run bounded fresh-target semantic cell",
+          "run": "python3 harness/tools/research/pr158_native_service_bridge_semantic_r1/run.py --repo source --target '${{ runner.temp }}/native-service-bridge-${{ matrix.cell }}' --output 'artifact-${{ matrix.cell }}' --cell '${{ matrix.cell }}' --deadline-seconds 2400"
+        },
+        {
+          "if": "always() && steps.semantic.outputs.safe_evidence == 'true'",
+          "name": "Retain only supervisor-prepared safe evidence",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-native-service-bridge-semantic-cell-${{ matrix.cell }}-${{ github.run_id }}",
+            "path": "${{ steps.semantic.outputs.safe_evidence_path }}",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "cell": "candidate-bare",
+              "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614"
+            },
+            {
+              "cell": "candidate-full",
+              "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614"
+            },
+            {
+              "cell": "candidate-service_without_search_core_search_unified",
+              "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614"
+            },
+            {
+              "cell": "common-bare",
+              "sha": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f"
+            },
+            {
+              "cell": "common-full",
+              "sha": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f"
+            },
+            {
+              "cell": "common-service_without_search_core_search_unified",
+              "sha": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f"
+            },
+            {
+              "cell": "deadline-lost-full",
+              "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614"
+            },
+            {
+              "cell": "service-capability-bypass-service_without_search_core_search_unified",
+              "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614"
+            }
+          ]
+        },
+        "max-parallel": 2
+      },
+      "timeout-minutes": 50
+    },
+    "verify": {
+      "if": "always() && !cancelled()",
+      "needs": [
+        "gate"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout identical frozen verifier",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download all exact cell artifacts",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "evidence",
+            "pattern": "pr158-native-service-bridge-semantic-cell-*-${{ github.run_id }}"
+          }
+        },
+        {
+          "name": "Reparse actual source, compiler, tests and eight ELF bodies",
+          "run": "python3 harness/tools/research/pr158_native_service_bridge_semantic_r1/verify.py --root evidence --output semantic-paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain paired verification including failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-native-service-bridge-semantic-paired-${{ github.run_id }}",
+            "path": "semantic-paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 20
+    }
+  },
+  "name": "PR158 Native service bridge: 44 positive and two negative semantic gates r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-native-service-bridge-semantic-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

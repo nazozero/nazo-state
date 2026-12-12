@@ -1,0 +1,12 @@
+diff --git a/crates/nazo-state-server/src/memory.rs b/crates/nazo-state-server/src/memory.rs
+index 24bce97cecd2d2b4b4f2f9278ad796e6b0d3bea0..26a510c5dbfef7c70cc899579fc9573284c0a018 100644
+--- a/crates/nazo-state-server/src/memory.rs
++++ b/crates/nazo-state-server/src/memory.rs
+@@ -226,7 +226,6 @@ impl Engine for Memory {
+     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+         match at {
+             // Service admission remains separate from core feature unification.
+-            #[cfg(feature = "search")]
+             None => self.native_put(key, val)?,
+             _ => crate::indexing::borrowed_update(self, key, |_| {
+                 (

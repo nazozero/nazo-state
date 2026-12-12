@@ -1,0 +1,458 @@
+{
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_entries": 2728,
+  "base_source_manifest": {
+    "bytes": 475419,
+    "sha256": "a412218f19c20084e4390a538adda93f53d1428cf8972895ac8d3cbd1a7ffe70"
+  },
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "cells": {
+    "candidate-bare": {
+      "config": "bare",
+      "role": "candidate"
+    },
+    "candidate-full": {
+      "config": "full",
+      "role": "candidate"
+    },
+    "candidate-service_without_search_core_search_unified": {
+      "config": "service_without_search_core_search_unified",
+      "role": "candidate"
+    },
+    "common-bare": {
+      "config": "bare",
+      "role": "common"
+    },
+    "common-full": {
+      "config": "full",
+      "role": "common"
+    },
+    "common-service_without_search_core_search_unified": {
+      "config": "service_without_search_core_search_unified",
+      "role": "common"
+    },
+    "deadline-lost-full": {
+      "config": "full",
+      "negative": true,
+      "role": "deadline-lost"
+    },
+    "service-capability-bypass-service_without_search_core_search_unified": {
+      "config": "service_without_search_core_search_unified",
+      "negative": true,
+      "role": "service-capability-bypass"
+    }
+  },
+  "compiler_identity_contract": {
+    "freshness": "One new owned target per cell. Require actual fresh nazo_state_server libtest and nazo_state dependency compiler records; no shared-target reuse.",
+    "identity": "Verify full source manifest/tree/blob, actual selected features/profile/source and ELF; preserve generated source-header provenance.",
+    "raw_versions": [
+      "rustc +1.100.0 -vV",
+      "cargo +1.100.0 -Vv"
+    ],
+    "semantic_profile": "Cargo test, opt-level0/debug0, debug assertions and overflow checks true; unchanged reviewed semantic supervisor environment. No release flags change.",
+    "version_verification": "Read actual release/host fields, require fixed versions/host, compare both arms within a feature configuration."
+  },
+  "configs": {
+    "bare": {
+      "bridge_exact": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents"
+      ],
+      "expected_core_features": [
+        "fixed-clock",
+        "key-watch",
+        "persistence"
+      ],
+      "expected_features": [],
+      "expected_positive_count": 6,
+      "feature_args": [
+        "--no-default-features"
+      ],
+      "prefixes": [],
+      "required_exact": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte"
+      ]
+    },
+    "full": {
+      "bridge_exact": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_updates_an_active_search_projection",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late"
+      ],
+      "expected_core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "expected_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "expected_positive_count": 8,
+      "feature_args": [],
+      "prefixes": [],
+      "required_exact": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_updates_an_active_search_projection",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late"
+      ]
+    },
+    "service_without_search_core_search_unified": {
+      "bridge_exact": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late"
+      ],
+      "expected_core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "expected_features": [
+        "cluster",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "expected_positive_count": 8,
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "lua,replication,cluster,sentinel,vector,timeseries,probabilistic,json,nazo-state/search"
+      ],
+      "prefixes": [],
+      "required_exact": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late"
+      ]
+    }
+  },
+  "frozen_files": {
+    "README.md": {
+      "bytes": 1751,
+      "sha256": "6d9c3e885a6f270077b1b7bf7cd323a10226bab4050c8c92694ca0e5287670c7"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "packet/candidate-pins.json": {
+      "bytes": 1687,
+      "sha256": "cd3fdaabd8f86eeaf45a1eaf91ed82c1774dbde8b17b379f1801bc79dcfd6104"
+    },
+    "packet/candidate-publication.json": {
+      "bytes": 300,
+      "sha256": "6390bdf7c4787ce5a8a325d3269aebc4025dc33a027894567a54845c403a9de1"
+    },
+    "packet/common-oracles.patch": {
+      "bytes": 14902,
+      "sha256": "a1c41986eb69261008d560ba19761e127461da8b4cf5f81912b990605cf7cd07"
+    },
+    "packet/common-pins.json": {
+      "bytes": 1395,
+      "sha256": "8a9398081f3085fd1966ab795507f832f4723fee59b19f20aa9af1bedae9666c"
+    },
+    "packet/common-publication.json": {
+      "bytes": 297,
+      "sha256": "685aaa6971e87f94be0822cff76a010397014789a604228f4739995bd34e35dc"
+    },
+    "packet/gate-plan.json": {
+      "bytes": 12501,
+      "sha256": "7962669f2b98c634eecbdaec9e9be09c254f375a0039054c91b0d4935f1646fe"
+    },
+    "packet/mutants/deadline-lost.patch": {
+      "bytes": 705,
+      "sha256": "9c7747de98045148184325f4c6b1c832a2194743ae142a2a7479ed953058f364"
+    },
+    "packet/mutants/service-capability-bypass.patch": {
+      "bytes": 686,
+      "sha256": "8a56acce752c5de027a32e5640d3b73b4827b00e69a9c2afd2dc8bdbb9d9f2cc"
+    },
+    "packet/production.patch": {
+      "bytes": 1326,
+      "sha256": "28e04dd5cb78807bf1c81b6f8ec66b940294286df491e80f0256bcba759ca4f1"
+    },
+    "packet/source-pins.json": {
+      "bytes": 6346,
+      "sha256": "a3a876b3f467d03e9e643f8df11dd205b1572d7682c824f4b594fb8b9eefa844"
+    },
+    "run.py": {
+      "bytes": 26521,
+      "sha256": "f35f0ec35ecf57a377b17db3ac48f2130e7cf0d10bf50701c3bf9dfc76bffc1d"
+    },
+    "verify.py": {
+      "bytes": 20171,
+      "sha256": "d17a8f3419190d3d8da91c35e480dde96533ee36f039c556f444154a975ce0d7"
+    }
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_scope": "No accounting layout test added; no production layout fields changed. Native layout proof remains separate.",
+  "manifest_path": "docs/convergence/source-manifest.json",
+  "negative_controls": {
+    "deadline-lost": {
+      "config": "full",
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "crates/nazo-state-server/src/memory/tests.rs",
+              "line": 113,
+              "message_source_line": 115
+            }
+          ],
+          "name": "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+          "panic_contains": "service put changed the requested deadline"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    },
+    "service-capability-bypass": {
+      "config": "service_without_search_core_search_unified",
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "crates/nazo-state-server/src/memory/tests.rs",
+              "line": 340,
+              "message_source_line": 340
+            }
+          ],
+          "name": "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+          "panic_contains": "a service without Search admitted replacement of a stored document"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    }
+  },
+  "new_primary_test": "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late",
+  "roles": {
+    "candidate": {
+      "changed_files": {
+        "crates/nazo-state-server/src/memory.rs": {
+          "bytes": 13172,
+          "git_blob": "24bce97cecd2d2b4b4f2f9278ad796e6b0d3bea0",
+          "mode": "100644",
+          "sha256": "736fc4254224040716cb65e9230d3ceeed487085be4d51a2bf9dab17ae6e53a4"
+        },
+        "crates/nazo-state-server/src/memory/tests.rs": {
+          "bytes": 13099,
+          "git_blob": "be4a23133bb18e189c4d52271f528e5d51e0f3a8",
+          "mode": "100644",
+          "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+        },
+        "crates/nazo-state-server/src/replication/primary.rs": {
+          "bytes": 40523,
+          "git_blob": "0ff58931d09384a419f60dadb3effafb58195599",
+          "mode": "100644",
+          "sha256": "8e2de7675a8432254dd889ac00e10e0d188a7dd318ad214110868c9cbac68010"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475420,
+          "git_blob": "caecffb9a0dc323376a879a00ec1e59e786f7bec",
+          "mode": "100644",
+          "sha256": "6f36a743a5a56d79499a3156f5d18a8e6c4f0b8231d41257c68afafb004b62a3"
+        }
+      },
+      "checkout_head": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+      "checkout_manifest": {
+        "bytes": 475420,
+        "sha256": "6f36a743a5a56d79499a3156f5d18a8e6c4f0b8231d41257c68afafb004b62a3"
+      },
+      "checkout_tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff",
+      "index_tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff",
+      "manifest_files": 2727,
+      "patches": [],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch",
+        "packet/production.patch"
+      ],
+      "source_entries": 2728
+    },
+    "common": {
+      "changed_files": {
+        "crates/nazo-state-server/src/memory/tests.rs": {
+          "bytes": 13099,
+          "git_blob": "be4a23133bb18e189c4d52271f528e5d51e0f3a8",
+          "mode": "100644",
+          "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+        },
+        "crates/nazo-state-server/src/replication/primary.rs": {
+          "bytes": 40523,
+          "git_blob": "0ff58931d09384a419f60dadb3effafb58195599",
+          "mode": "100644",
+          "sha256": "8e2de7675a8432254dd889ac00e10e0d188a7dd318ad214110868c9cbac68010"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475420,
+          "git_blob": "c69c1eda78eb31e460fa1ae6475ecaaa0ab06acc",
+          "mode": "100644",
+          "sha256": "1a48602f4a90ca3c70a65ade961534c24380c3fea595ebaf18acaeb40f8bc135"
+        }
+      },
+      "checkout_head": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f",
+      "checkout_manifest": {
+        "bytes": 475420,
+        "sha256": "1a48602f4a90ca3c70a65ade961534c24380c3fea595ebaf18acaeb40f8bc135"
+      },
+      "checkout_tree": "ffdfc39de9edac103f4980984e380c041a365225",
+      "index_tree": "ffdfc39de9edac103f4980984e380c041a365225",
+      "manifest_files": 2727,
+      "patches": [],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch"
+      ],
+      "source_entries": 2728
+    },
+    "deadline-lost": {
+      "changed_files": {
+        "crates/nazo-state-server/src/memory.rs": {
+          "bytes": 13185,
+          "git_blob": "74497778b1572ef8195ea516573e9b0b6431e203",
+          "mode": "100644",
+          "sha256": "ba56513af4a10e979131f9369e9486e716fb2175e650acd9708ed1165b222802"
+        },
+        "crates/nazo-state-server/src/memory/tests.rs": {
+          "bytes": 13099,
+          "git_blob": "be4a23133bb18e189c4d52271f528e5d51e0f3a8",
+          "mode": "100644",
+          "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+        },
+        "crates/nazo-state-server/src/replication/primary.rs": {
+          "bytes": 40523,
+          "git_blob": "0ff58931d09384a419f60dadb3effafb58195599",
+          "mode": "100644",
+          "sha256": "8e2de7675a8432254dd889ac00e10e0d188a7dd318ad214110868c9cbac68010"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475420,
+          "git_blob": "0b7f2c00c1defc5a2423ec25d55fc0e6157a6fc7",
+          "mode": "100644",
+          "sha256": "b818ecd16719230cc30f5d9313ad660327904ee0826e8ee2b102ccb8d51e4d38"
+        }
+      },
+      "checkout_head": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+      "checkout_manifest": {
+        "bytes": 475420,
+        "sha256": "6f36a743a5a56d79499a3156f5d18a8e6c4f0b8231d41257c68afafb004b62a3"
+      },
+      "checkout_tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff",
+      "index_tree": "b49930b27988d7eb8b78dc96d9834f2b012de17f",
+      "manifest_files": 2727,
+      "patches": [
+        "packet/mutants/deadline-lost.patch"
+      ],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch",
+        "packet/production.patch"
+      ],
+      "source_entries": 2728
+    },
+    "service-capability-bypass": {
+      "changed_files": {
+        "crates/nazo-state-server/src/memory.rs": {
+          "bytes": 13133,
+          "git_blob": "26a510c5dbfef7c70cc899579fc9573284c0a018",
+          "mode": "100644",
+          "sha256": "9c53c233e52be6b670a8fd1d24b8aa1af4991806e58e933b55f4366fe57c1fa1"
+        },
+        "crates/nazo-state-server/src/memory/tests.rs": {
+          "bytes": 13099,
+          "git_blob": "be4a23133bb18e189c4d52271f528e5d51e0f3a8",
+          "mode": "100644",
+          "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+        },
+        "crates/nazo-state-server/src/replication/primary.rs": {
+          "bytes": 40523,
+          "git_blob": "0ff58931d09384a419f60dadb3effafb58195599",
+          "mode": "100644",
+          "sha256": "8e2de7675a8432254dd889ac00e10e0d188a7dd318ad214110868c9cbac68010"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475420,
+          "git_blob": "502568dfbd6d6f714f1d6a0673ad431a4ef48aa9",
+          "mode": "100644",
+          "sha256": "b6c48b704d2c210e90b7364d44a7ad4e0ab64da26871e3c07f400af1a138ec7e"
+        }
+      },
+      "checkout_head": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+      "checkout_manifest": {
+        "bytes": 475420,
+        "sha256": "6f36a743a5a56d79499a3156f5d18a8e6c4f0b8231d41257c68afafb004b62a3"
+      },
+      "checkout_tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff",
+      "index_tree": "35ada5bcbd0999d3ca1926ff0a386775e3273f72",
+      "manifest_files": 2727,
+      "patches": [
+        "packet/mutants/service-capability-bypass.patch"
+      ],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch",
+        "packet/production.patch"
+      ],
+      "source_entries": 2728
+    }
+  },
+  "safe_upload_contract": "Unchanged owned supervisor/post-finally handoff: full raw only when quiescent, supervisor execution.json only otherwise.",
+  "schema": "pr158-native-service-bridge-semantic-frozen/v1",
+  "scope": "Incremental one-file service bridge: 44 positives/two precise mutation failures planned, not claimed. No normal/performance/durability/global acceptance.",
+  "source_binding": "Both committed leaves have sole parent Native-only3213, itself a c776 child. Mutants apply one frozen production patch and regenerate the complete manifest.",
+  "status": "source-only-prepared",
+  "toolchain": "1.100.0"
+}

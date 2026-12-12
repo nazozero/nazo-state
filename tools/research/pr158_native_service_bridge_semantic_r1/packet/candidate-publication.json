@@ -1,0 +1,8 @@
+{
+  "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+  "tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff",
+  "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "branch": "research/pr158-native-service-bridge-r1-candidate",
+  "source_gates_passed": false,
+  "pull_request_ref_changed": false
+}

@@ -1,0 +1,153 @@
+{
+  "candidate_tree_before_regenerating_full_source_manifest": "f81d92a3de5c340bcfe7aacf81f8ada0b619e2ba",
+  "common_oracle_paths": [
+    "crates/nazo-state-server/src/memory/tests.rs",
+    "crates/nazo-state-server/src/replication/primary.rs"
+  ],
+  "common_tree_before_regenerating_full_source_manifest": "f0ba513c87fefaf211407b88605971b860ce4b07",
+  "core_singleton_dependency": "Exactly the existing five-path Native production change and its inherited common oracles in 3213.",
+  "freeze_instruction": "Regenerate the entire source manifest separately for each leaf before publishing; do not reuse the inherited manifest.",
+  "incremental_base_commit": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "incremental_base_parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "incremental_base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "inherited_full_source_manifest_is_stale_in_both_private_trees": true,
+  "mutants": {
+    "deadline-lost": {
+      "assertion": "service put changed the requested deadline",
+      "assertion_source_line": 113,
+      "message_source_line": 115,
+      "patch": "mutants/deadline-lost.patch",
+      "patch_sha256": "9c7747de98045148184325f4c6b1c832a2194743ae142a2a7479ed953058f364",
+      "profile": "full",
+      "source": {
+        "bytes": 13185,
+        "git_blob": "74497778b1572ef8195ea516573e9b0b6431e203",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/memory.rs",
+        "role": "deadline-lost",
+        "sha256": "ba56513af4a10e979131f9369e9486e716fb2175e650acd9708ed1165b222802"
+      },
+      "status": "source_only_not_compiled_or_executed",
+      "test": "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+      "tree_before_regenerating_full_source_manifest": "d0dcb147d7a0f48fa7cce800a4aa4d15c250fd59"
+    },
+    "service-capability-bypass": {
+      "assertion": "a service without Search admitted replacement of a stored document",
+      "assertion_source_line": 340,
+      "message_source_line": 340,
+      "patch": "mutants/service-capability-bypass.patch",
+      "patch_sha256": "8a56acce752c5de027a32e5640d3b73b4827b00e69a9c2afd2dc8bdbb9d9f2cc",
+      "profile": "service_without_search_core_search_unified",
+      "source": {
+        "bytes": 13133,
+        "git_blob": "26a510c5dbfef7c70cc899579fc9573284c0a018",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/memory.rs",
+        "role": "service-capability-bypass",
+        "sha256": "9c53c233e52be6b670a8fd1d24b8aa1af4991806e58e933b55f4366fe57c1fa1"
+      },
+      "status": "source_only_not_compiled_or_executed",
+      "test": "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+      "tree_before_regenerating_full_source_manifest": "01920b0b0988d7ee5fe1e54db5ed294250ed18f9"
+    }
+  },
+  "patches": {
+    "candidate-vs-base.patch": {
+      "bytes": 16228,
+      "sha256": "d715e31a51e58fa700d371142141d019e9c89e4270c3e657ef9e1049d298e318"
+    },
+    "common-oracles.patch": {
+      "bytes": 14902,
+      "sha256": "a1c41986eb69261008d560ba19761e127461da8b4cf5f81912b990605cf7cd07"
+    },
+    "production.patch": {
+      "bytes": 1326,
+      "sha256": "28e04dd5cb78807bf1c81b6f8ec66b940294286df491e80f0256bcba759ca4f1"
+    }
+  },
+  "production_paths": [
+    "crates/nazo-state-server/src/memory.rs"
+  ],
+  "refs_changed": false,
+  "rustfmt": {
+    "binary": "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+    "compiler_invoked": false,
+    "version": "rustfmt 1.11.0-stable (0ef1bc3860 2026-11-09)"
+  },
+  "shared_checkout_or_index_modified": false,
+  "source_files": [
+    {
+      "bytes": 12934,
+      "git_blob": "21aca40294c3a677d6fa94630c79afb625afb6f8",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/memory.rs",
+      "role": "base",
+      "sha256": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a"
+    },
+    {
+      "bytes": 2462,
+      "git_blob": "0e90dfcac10e29a6e107ab0ceff5d023308f0cd8",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/memory/tests.rs",
+      "role": "base",
+      "sha256": "e2f5d888eb10e4b271c8c2f3dba3fe343cda1e9f1cdef82d4e5bf371ca0f970a"
+    },
+    {
+      "bytes": 37663,
+      "git_blob": "d3d311cd53b7c79962420cef69b06a197097dfb1",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/replication/primary.rs",
+      "role": "base",
+      "sha256": "513c1523642bd92f043b117f3b4846da8d6e81c28367ad5a818aa2d3bc7b656c"
+    },
+    {
+      "bytes": 12934,
+      "git_blob": "21aca40294c3a677d6fa94630c79afb625afb6f8",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/memory.rs",
+      "role": "common",
+      "sha256": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a"
+    },
+    {
+      "bytes": 13099,
+      "git_blob": "be4a23133bb18e189c4d52271f528e5d51e0f3a8",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/memory/tests.rs",
+      "role": "common",
+      "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+    },
+    {
+      "bytes": 40523,
+      "git_blob": "0ff58931d09384a419f60dadb3effafb58195599",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/replication/primary.rs",
+      "role": "common",
+      "sha256": "8e2de7675a8432254dd889ac00e10e0d188a7dd318ad214110868c9cbac68010"
+    },
+    {
+      "bytes": 13172,
+      "git_blob": "24bce97cecd2d2b4b4f2f9278ad796e6b0d3bea0",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/memory.rs",
+      "role": "candidate",
+      "sha256": "736fc4254224040716cb65e9230d3ceeed487085be4d51a2bf9dab17ae6e53a4"
+    },
+    {
+      "bytes": 13099,
+      "git_blob": "be4a23133bb18e189c4d52271f528e5d51e0f3a8",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/memory/tests.rs",
+      "role": "candidate",
+      "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+    },
+    {
+      "bytes": 40523,
+      "git_blob": "0ff58931d09384a419f60dadb3effafb58195599",
+      "mode": "100644",
+      "path": "crates/nazo-state-server/src/replication/primary.rs",
+      "role": "candidate",
+      "sha256": "8e2de7675a8432254dd889ac00e10e0d188a7dd318ad214110868c9cbac68010"
+    }
+  ],
+  "status": "source_only_not_compiled_or_executed"
+}

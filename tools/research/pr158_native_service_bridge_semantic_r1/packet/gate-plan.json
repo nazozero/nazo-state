@@ -1,0 +1,285 @@
+{
+  "compiler_contract": {
+    "freshness": "One new owned target per cell. Require actual fresh nazo_state_server libtest and nazo_state dependency compiler records; no shared-target reuse.",
+    "identity": "Verify full source manifest/tree/blob, actual selected features/profile/source and ELF; preserve generated source-header provenance.",
+    "raw_versions": [
+      "rustc +1.100.0 -vV",
+      "cargo +1.100.0 -Vv"
+    ],
+    "semantic_profile": "Cargo test, opt-level0/debug0, debug assertions and overflow checks true; unchanged reviewed semantic supervisor environment. No release flags change.",
+    "version_verification": "Read actual release/host fields, require fixed versions/host, compare both arms within a feature configuration."
+  },
+  "evidence_limits": "Original f1 measurements and current c776 Native-only gates cannot be relabelled bridge. Bare is not full-minus-Search.",
+  "execution_contract": {
+    "elf": "Hash all eight actual libtest ELF bodies and bind to fresh compiler output.",
+    "negative": "Build exit0; precisely specified test exits101 with one failed assertion at pinned message and source site. Never count compile/fmt/metadata/OOM/unrelated failure.",
+    "ownership": "Reuse reviewed Native semantic owned supervisor, outer-finally reap/quiescence and target cleanup conditions.",
+    "positive": "Build exit0; exact actual ELF test-list names, raw test names/counts and exits.",
+    "retention": "Keep every initial failure, stderr/warning, ignored/failed count, negative-control result and cleanup uncertainty.",
+    "safe_handoff": "After outer finally: quiescent true => complete stable raw; uncertain => copy only supervisor-owned execution.json without enumerating child output."
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "incremental_base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "native_base_parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "negative_controls": {
+    "deadline-lost": {
+      "assertion": "service put changed the requested deadline",
+      "assertion_source_line": 113,
+      "message_source_line": 115,
+      "patch": "mutants/deadline-lost.patch",
+      "patch_sha256": "9c7747de98045148184325f4c6b1c832a2194743ae142a2a7479ed953058f364",
+      "profile": "full",
+      "source": {
+        "bytes": 13185,
+        "git_blob": "74497778b1572ef8195ea516573e9b0b6431e203",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/memory.rs",
+        "role": "deadline-lost",
+        "sha256": "ba56513af4a10e979131f9369e9486e716fb2175e650acd9708ed1165b222802"
+      },
+      "status": "source_only_not_compiled_or_executed",
+      "test": "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+      "tree_before_regenerating_full_source_manifest": "d0dcb147d7a0f48fa7cce800a4aa4d15c250fd59"
+    },
+    "service-capability-bypass": {
+      "assertion": "a service without Search admitted replacement of a stored document",
+      "assertion_source_line": 340,
+      "message_source_line": 340,
+      "patch": "mutants/service-capability-bypass.patch",
+      "patch_sha256": "8a56acce752c5de027a32e5640d3b73b4827b00e69a9c2afd2dc8bdbb9d9f2cc",
+      "profile": "service_without_search_core_search_unified",
+      "source": {
+        "bytes": 13133,
+        "git_blob": "26a510c5dbfef7c70cc899579fc9573284c0a018",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/memory.rs",
+        "role": "service-capability-bypass",
+        "sha256": "9c53c233e52be6b670a8fd1d24b8aa1af4991806e58e933b55f4366fe57c1fa1"
+      },
+      "status": "source_only_not_compiled_or_executed",
+      "test": "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+      "tree_before_regenerating_full_source_manifest": "01920b0b0988d7ee5fe1e54db5ed294250ed18f9"
+    }
+  },
+  "normal_followup": {
+    "contract": "Identity/role/path labels only. Same full feature closure, Rust1.100 release O3/debug1/thin-LTO/CGU1, five drivers, six ELF bodies and original ownership. TCP and embedded full contracts required.",
+    "template_helper": "c01491cfa67788f168d52d4a16c38958efdd851c",
+    "template_tree": "811b4fd54cad4886eb2317b6afc1a873422f15cd"
+  },
+  "planned_negative_cells": 2,
+  "planned_positive_executions": 44,
+  "planned_precise_negative_assertions": 2,
+  "positive_cells": 6,
+  "profiles": {
+    "bare": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--no-default-features",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "exact_tests": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte"
+      ],
+      "expected_core_features": [
+        "fixed-clock",
+        "key-watch",
+        "persistence"
+      ],
+      "expected_server_features": [],
+      "expected_test_count_per_arm": 6,
+      "feature_args": [
+        "--no-default-features"
+      ],
+      "run_argv_suffix": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    "full": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "exact_tests": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_updates_an_active_search_projection",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late"
+      ],
+      "expected_core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "expected_server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "expected_test_count_per_arm": 8,
+      "feature_args": [],
+      "run_argv_suffix": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_updates_an_active_search_projection",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    "service_without_search_core_search_unified": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state-server",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "lua,replication,cluster,sentinel,vector,timeseries,probabilistic,json,nazo-state/search",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "exact_tests": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late"
+      ],
+      "expected_core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "expected_server_features": [
+        "cluster",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "expected_test_count_per_arm": 8,
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "lua,replication,cluster,sentinel,vector,timeseries,probabilistic,json,nazo-state/search"
+      ],
+      "run_argv_suffix": [
+        "memory::tests::service_put_preserves_deadlines_metadata_and_watch_publications",
+        "memory::tests::service_put_publication_unwind_preserves_the_previous_row",
+        "memory::tests::service_put_preserves_expiry_controls_for_expired_predecessors",
+        "memory::tests::service_put_rearms_and_retires_real_subexpiry_alarms",
+        "memory::tests::service_put_requires_the_service_search_capability_for_stored_documents",
+        "memory::tests::recycling_classes_and_deadlines_preserves_every_byte",
+        "replication::primary::effect_tests::an_inactive_command_is_observed_after_first_replication_enable",
+        "replication::primary::effect_tests::native_singleton_writes_are_captured_after_replication_is_enabled_late",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    }
+  },
+  "semantic_environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+    "CARGO_TERM_COLOR": "never",
+    "RUSTC_WORKSPACE_WRAPPER": "",
+    "RUSTC_WRAPPER": "",
+    "RUST_BACKTRACE": "1"
+  },
+  "source_roles": {
+    "candidate": {
+      "branch": "research/pr158-native-service-bridge-r1-candidate",
+      "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "pull_request_ref_changed": false,
+      "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+      "source_gates_passed": false,
+      "tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff"
+    },
+    "common": {
+      "branch": "research/pr158-native-service-bridge-r1-common",
+      "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "pull_request_ref_changed": false,
+      "sha": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f",
+      "source_gates_passed": false,
+      "tree": "ffdfc39de9edac103f4980984e380c041a365225"
+    }
+  },
+  "status": "source_only_not_executed",
+  "toolchain": "1.100.0"
+}

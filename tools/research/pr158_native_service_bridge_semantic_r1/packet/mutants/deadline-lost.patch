@@ -1,0 +1,13 @@
+diff --git a/crates/nazo-state-server/src/memory.rs b/crates/nazo-state-server/src/memory.rs
+index 24bce97cecd2d2b4b4f2f9278ad796e6b0d3bea0..74497778b1572ef8195ea516573e9b0b6431e203 100644
+--- a/crates/nazo-state-server/src/memory.rs
++++ b/crates/nazo-state-server/src/memory.rs
+@@ -224,7 +224,7 @@ impl Engine for Memory {
+         Ok(Memory::read_entry_no_expire_at(self, key, at, read))
+     }
+     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+-        match at {
++        match None::<Instant> {
+             // Service admission remains separate from core feature unification.
+             #[cfg(feature = "search")]
+             None => self.native_put(key, val)?,

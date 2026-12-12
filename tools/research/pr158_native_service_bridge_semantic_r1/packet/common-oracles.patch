@@ -1,0 +1,358 @@
+diff --git a/crates/nazo-state-server/src/memory/tests.rs b/crates/nazo-state-server/src/memory/tests.rs
+index 0e90dfcac10e29a6e107ab0ceff5d023308f0cd8..be4a23133bb18e189c4d52271f528e5d51e0f3a8 100644
+--- a/crates/nazo-state-server/src/memory/tests.rs
++++ b/crates/nazo-state-server/src/memory/tests.rs
+@@ -70,3 +70,284 @@ fn recycling_classes_and_deadlines_preserves_every_byte() {
+     m.put(b"", b"\0\xff", None).unwrap();
+     assert!(m.get(b"", |e| e == Some(b"\0\xff")).unwrap());
+ }
++
++// Use the trait explicitly: Memory also has an inherent put method, which
++// does not exercise the command-service admission boundary.
++#[test]
++fn service_put_preserves_deadlines_metadata_and_watch_publications() {
++    use nazo_state::native::{Native, encode_string};
++    use std::sync::{Arc, Mutex};
++
++    for key in [b"short".as_slice(), b"long:service:replacement:metadata"] {
++        for width in [32, 4096] {
++            let store = Memory::new(1);
++            let native = Native::new(&store);
++            let deadline = Instant::now() + Duration::from_secs(3600);
++            let old = encode_string(&vec![b'x'; width]).into_owned();
++            let value = encode_string(&vec![b'y'; width + 193]).into_owned();
++            Engine::put(&store, key, &old, Some(deadline)).unwrap();
++            assert_eq!(native.set_no_evict(key, true).unwrap(), Some(true));
++
++            // First exercise the source without a WATCH or publication observer.
++            Engine::put(&store, key, &value, None).unwrap();
++            Engine::entry(&store, key, |entry| {
++                let entry = entry.unwrap();
++                assert_eq!(entry.value, value);
++                assert_eq!(entry.expires_at, None);
++                assert!(entry.no_evict);
++            })
++            .unwrap();
++
++            let events = Arc::new(Mutex::new(Vec::new()));
++            let recorded = events.clone();
++            let observer: Arc<nazo_state::KeyObserver> = Arc::new(move |key, kind| {
++                recorded.lock().unwrap().push((key.to_vec(), kind));
++            });
++            store.observe_keys(&observer);
++            for at in [Some(deadline), None, None] {
++                let watches = store.watch_keys(&[key]).unwrap();
++                Engine::put(&store, key, &value, at).unwrap();
++                Engine::entry(&store, key, |entry| {
++                    let entry = entry.unwrap();
++                    assert_eq!(entry.value, value);
++                    assert_eq!(
++                        entry.expires_at, at,
++                        "service put changed the requested deadline"
++                    );
++                    assert!(entry.no_evict);
++                })
++                .unwrap();
++                assert!(!watches[0].unchanged_at(Instant::now()));
++            }
++            assert_eq!(
++                *events.lock().unwrap(),
++                vec![(key.to_vec(), nazo_state::KeyPublication::Write); 3]
++            );
++        }
++    }
++}
++
++#[test]
++fn service_put_publication_unwind_preserves_the_previous_row() {
++    use nazo_state::native::Native;
++    use std::sync::{
++        Arc,
++        atomic::{AtomicUsize, Ordering},
++    };
++
++    for (key, width) in [
++        (b"short".as_slice(), 32),
++        (b"heap".as_slice(), 4096),
++        (b"long:service:replacement:unwind".as_slice(), 257),
++    ] {
++        let store = Memory::new(1);
++        let old = vec![b'x'; width];
++        let next = vec![b'y'; width + 193];
++        let deadline = Instant::now() + Duration::from_secs(3600);
++        Engine::put(&store, key, &old, Some(deadline)).unwrap();
++        Native::new(&store).set_no_evict(key, true).unwrap();
++        let calls = Arc::new(AtomicUsize::new(0));
++        let seen = calls.clone();
++        // Deliberate fault injection. Production observers must not unwind.
++        let observer: Arc<nazo_state::KeyObserver> = Arc::new(move |_, _| {
++            seen.fetch_add(1, Ordering::Relaxed);
++            panic!("service put publication fault");
++        });
++        store.observe_keys(&observer);
++        let before = store.memory_usage();
++        let result = catch_unwind(AssertUnwindSafe(|| {
++            Engine::put(&store, key, &next, None).unwrap()
++        }));
++        assert!(result.is_err());
++        assert_eq!(calls.load(Ordering::Relaxed), 1);
++        Engine::entry(&store, key, |entry| {
++            let entry = entry.unwrap();
++            assert_eq!(entry.value, old);
++            assert_eq!(entry.expires_at, Some(deadline));
++            assert!(entry.no_evict);
++        })
++        .unwrap();
++        assert_eq!(store.memory_usage(), before);
++        drop(observer);
++        Engine::put(&store, key, &next, None).unwrap();
++        assert_eq!(store.get_owned(key), Some(next));
++        assert_eq!(calls.load(Ordering::Relaxed), 1);
++    }
++}
++
++#[test]
++fn service_put_preserves_expiry_controls_for_expired_predecessors() {
++    use nazo_state::native::{Native, encode_string};
++
++    let controls = [
++        "ordinary",
++        "paused",
++        "elapsed",
++        "disabled",
++        #[cfg(feature = "replication")]
++        "replica",
++        #[cfg(feature = "replication")]
++        "replica_paused",
++    ];
++    for control in controls {
++        for expired in [false, true] {
++            let store = Memory::new(1);
++            let native = Native::new(&store);
++            native.set(b"key", b"old").unwrap();
++            native.set_no_evict(b"key", true).unwrap();
++            let deadline = if expired {
++                Instant::now() - Duration::from_secs(60)
++            } else {
++                Instant::now() + Duration::from_secs(3600)
++            };
++            store.expire(b"key", Some(deadline)).unwrap();
++            match control {
++                "paused" => Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000),
++                "elapsed" => Engine::set_expiry_pause(&store, 1),
++                "disabled" => store.native_set_active_expiry(false),
++                #[cfg(feature = "replication")]
++                "replica" | "replica_paused" => {
++                    Engine::set_replica_mode(&store, true);
++                    if control == "replica_paused" {
++                        Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000);
++                    }
++                }
++                _ => {}
++            }
++            Engine::put(&store, b"key", &encode_string(b"replacement"), None).unwrap();
++            assert_eq!(
++                native.get(b"key").unwrap().as_deref(),
++                Some(b"replacement".as_slice())
++            );
++            assert_eq!(native.pttl(b"key").unwrap(), -1);
++            assert_eq!(native.no_evict(b"key").unwrap(), Some(!expired));
++            let lazy = !matches!(control, "paused" | "replica" | "replica_paused");
++            assert_eq!(Engine::lazy_expiry_enabled(&store), lazy);
++            assert_eq!(
++                store.native_active_expiry_enabled(),
++                lazy && control != "disabled"
++            );
++        }
++    }
++}
++
++#[test]
++fn service_put_rearms_and_retires_real_subexpiry_alarms() {
++    use nazo_state::native::{HashExpireCondition, Native, encode_string};
++
++    let source = Memory::new(1);
++    let template = Native::new(&source);
++    template.hset(b"template", b"field", b"value").unwrap();
++    template
++        .hfield_expire(
++            b"template",
++            &[b"field"],
++            Some(source.native_time_millis() + 3_600_000),
++            HashExpireCondition::Always,
++        )
++        .unwrap();
++    let timed = source.get_owned(b"template").unwrap();
++    assert!(nazo_state::native::has_subexpiry(&timed));
++
++    let store = Memory::new(1);
++    let native = Native::new(&store);
++    Engine::put(&store, b"key", &timed, None).unwrap();
++    assert_eq!(native.sweep_expired_fields(8).unwrap(), 1);
++    assert_eq!(native.sweep_expired_fields(8).unwrap(), 0);
++    Engine::put(&store, b"key", &encode_string(b"plain"), None).unwrap();
++    assert_eq!(native.sweep_expired_fields(8).unwrap(), 1);
++    assert_eq!(native.sweep_expired_fields(8).unwrap(), 0);
++    assert_eq!(native.get(b"key").unwrap(), Some(b"plain".to_vec()));
++}
++
++#[cfg(feature = "search")]
++#[test]
++fn service_put_updates_an_active_search_projection() {
++    use crate::{embedded::EmbeddedCommands, resp_codec::RespVersion};
++    use nazo_state::native::encode_string;
++
++    let store = Memory::new(1);
++    let runtime = EmbeddedCommands::memory(&store);
++    let mut connection = runtime.connect(RespVersion::Resp2);
++    assert_eq!(
++        connection
++            .command(&[
++                b"FT.CREATE",
++                b"idx",
++                b"ON",
++                b"HASH",
++                b"PREFIX",
++                b"1",
++                b"d:",
++                b"SCHEMA",
++                b"title",
++                b"TEXT",
++            ])
++            .unwrap(),
++        b"+OK\r\n"
++    );
++    assert_eq!(
++        connection
++            .command(&[b"HSET", b"d:one", b"title", b"needle"])
++            .unwrap(),
++        b":1\r\n"
++    );
++    let hash = store.get_owned(b"d:one").unwrap();
++    let search: &[&[u8]] = &[b"FT.SEARCH", b"idx", b"needle", b"NOCONTENT"];
++    assert_eq!(
++        connection.command(search).unwrap(),
++        b"*2\r\n:1\r\n$5\r\nd:one\r\n"
++    );
++
++    Engine::put(&store, b"d:one", &encode_string(b"ordinary"), None).unwrap();
++    assert_eq!(connection.command(search).unwrap(), b"*1\r\n:0\r\n");
++    let deadline = Instant::now() + Duration::from_secs(3600);
++    Engine::put(&store, b"d:one", &hash, Some(deadline)).unwrap();
++    assert_eq!(
++        connection.command(search).unwrap(),
++        b"*2\r\n:1\r\n$5\r\nd:one\r\n"
++    );
++    Engine::entry(&store, b"d:one", |entry| {
++        assert_eq!(entry.unwrap().expires_at, Some(deadline));
++    })
++    .unwrap();
++    Engine::put(&store, b"d:one", &hash, None).unwrap();
++    assert_eq!(
++        connection.command(search).unwrap(),
++        b"*2\r\n:1\r\n$5\r\nd:one\r\n"
++    );
++    Engine::entry(&store, b"d:one", |entry| {
++        assert_eq!(entry.unwrap().expires_at, None);
++    })
++    .unwrap();
++}
++
++#[cfg(not(feature = "search"))]
++#[test]
++fn service_put_requires_the_service_search_capability_for_stored_documents() {
++    use nazo_state::native::{Native, catalog, encode_string};
++
++    let store = Memory::new(1);
++    Native::new(&store)
++        .hset(b"doc", b"field", b"value")
++        .unwrap();
++    let before = store.get_owned(b"doc").unwrap();
++    let catalog_image = b"[[],[],[]]".as_slice();
++    store.set(catalog::SEARCH, catalog_image);
++    let plain = encode_string(b"ordinary");
++    for at in [None, Some(Instant::now() + Duration::from_secs(3600))] {
++        let error = Engine::put(&store, b"doc", &plain, at)
++            .expect_err("a service without Search admitted replacement of a stored document");
++        assert!(catalog::missing_search(&error));
++        assert_eq!(store.get_owned(b"doc").as_deref(), Some(before.as_slice()));
++        assert_eq!(
++            store.get_owned(catalog::SEARCH).as_deref(),
++            Some(catalog_image)
++        );
++    }
++    Engine::put(&store, b"plain", &plain, None).unwrap();
++    assert_eq!(
++        Native::new(&store).get(b"plain").unwrap(),
++        Some(b"ordinary".to_vec())
++    );
++}
+diff --git a/crates/nazo-state-server/src/replication/primary.rs b/crates/nazo-state-server/src/replication/primary.rs
+index d3d311cd53b7c79962420cef69b06a197097dfb1..0ff58931d09384a419f60dadb3effafb58195599 100644
+--- a/crates/nazo-state-server/src/replication/primary.rs
++++ b/crates/nazo-state-server/src/replication/primary.rs
+@@ -918,6 +918,64 @@ mod effect_tests {
+         assert!(primary.dirty.lock().unwrap().is_empty());
+     }
+ 
++    #[test]
++    fn native_singleton_writes_are_captured_after_replication_is_enabled_late() {
++        use crate::{database::Database, session::Waiters};
++        use nazo_state::native::{Native, encode_string};
++
++        for route in ["service", "native", "singleton"] {
++            let store = crate::engine::Memory::new(1);
++            let waiters = Waiters::default();
++            let database = Database::new(&store, 0).with_waiters(&waiters);
++            let primary = &waiters.primary;
++            let args = Args::from_spans(b"SETlatepublished", &[(0, 3), (3, 7), (7, 16)]);
++            // This is the real c776 admission result, before any history guard
++            // or effect capture exists for the command.
++            assert!(crate::replication::effects::Command::capture(&database, 0, args).is_none());
++            assert!(
++                primary
++                    .lock_if_active_unless(|| panic!("inactive history classified a command"))
++                    .is_none()
++            );
++            primary.enable(&store).unwrap();
++            let value = encode_string(b"published").into_owned();
++            match route {
++                "service" => Engine::put(&store, b"late", &value, None).unwrap(),
++                "native" => Native::new(&store).set(b"late", b"published").unwrap(),
++                _ => store.replace_many_slice(&[(b"late", &value)]).unwrap(),
++            }
++            assert_eq!(store.get_owned(b"late"), Some(value.clone()));
++            assert_eq!(primary.dirty.lock().unwrap().len(), 1);
++            assert!(
++                primary
++                    .dirty
++                    .lock()
++                    .unwrap()
++                    .contains_key(b"late".as_slice())
++            );
++
++            // With no accepted command capture, the real observer must retain
++            // the post-image and metadata in the ordered fallback history.
++            let object = crate::rdb::object_at(&value, b"late", true).unwrap();
++            let dump = crate::rdb::dump(&object);
++            let mut expected = Vec::new();
++            wire(&mut expected, &[b"MULTI"]);
++            wire(&mut expected, &[b"SELECT", b"0"]);
++            wire(
++                &mut expected,
++                &[b"RESTORE", b"late", b"0", &dump, b"REPLACE", b"ABSTTL"],
++            );
++            wire(&mut expected, &[b"BLESS", b"CLEAR", b"late", b"NO-EVICT"]);
++            wire(&mut expected, &[b"EXEC"]);
++            let mut history = primary.lock_if_active_unless(|| false).unwrap();
++            let offset = primary.capture(&mut history, &store);
++            assert_eq!(offset, expected.len() as i64, "{route}");
++            assert_eq!(history.backlog.len(), 1, "{route}");
++            assert_eq!(history.backlog[0].1.as_ref(), expected, "{route}");
++            assert!(primary.dirty.lock().unwrap().is_empty(), "{route}");
++        }
++    }
++
+     #[test]
+     fn excluded_commands_remain_reachable_while_history_is_owned() {
+         let primary = Arc::new(Primary::default());
