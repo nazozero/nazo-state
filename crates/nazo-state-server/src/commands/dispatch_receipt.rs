@@ -208,7 +208,6 @@ pub(crate) use with_receipt;
 
 #[cfg(test)]
 mod tests {
-    use super::with_receipt;
     use crate::commands::metadata::NativeIndex;
     use std::{any::TypeId, cell::Cell};
 
