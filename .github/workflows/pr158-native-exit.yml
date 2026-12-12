@@ -1,0 +1,30 @@
+name: A native thread exit witnesses
+
+on:
+  push:
+    branches: [research/pr158-a-native-exit-ci-20261212]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-exit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  standalone:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Run the frozen native standalone tests
+        run: python tools/research/pr158_native_exit.py
