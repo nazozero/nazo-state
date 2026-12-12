@@ -769,7 +769,7 @@ fn journaled_exchange_keeps_the_precommit_predecessor_and_its_deadline_handle_is
         let until = Instant::now() + Duration::from_millis(15);
         store.put(b"k", &val, Some(until)).unwrap();
         let actual = store
-            .exchange_committed(b"k", Change::set(vec![17; size]), |_| {
+            .exchange_committed(b"k", Change::set(vec![17; size]), |_, _| {
                 std::thread::sleep(
                     until.saturating_duration_since(Instant::now()) + Duration::from_millis(1),
                 );
@@ -805,7 +805,7 @@ fn failed_field_commit_restores_all_bytes_and_the_original_deadline() {
                         *s = [23, 42];
                         Ok(())
                     },
-                    |value, deadline| {
+                    |value, deadline, _| {
                         assert_eq!(&value[3..5], &[23, 42]);
                         assert_eq!(deadline, Some(at));
                         if panic_in_commit {

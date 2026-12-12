@@ -1,0 +1,429 @@
+{
+  "schema": "pr158.neutral-owners.static-relocation.v1",
+  "stage": 1,
+  "base": "3207c15d75d926846fde6d3e368d4de81a4dca3d",
+  "historical_source": "b0e6d8f965bed18e83cded0203ab79181bac1f8c",
+  "candidate_tree": "0455fc54b14216ead3f52f6f9ca04aa1b72688fb",
+  "candidate_input": "ab944f3",
+  "checks": [
+    {
+      "check": "unchanged codec replication/rdb/array.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "74eca3634a68846b7a8fb227854d35de5ed3605260ee2ccba27ce514978bf25f",
+      "right_sha256": "74eca3634a68846b7a8fb227854d35de5ed3605260ee2ccba27ce514978bf25f"
+    },
+    {
+      "check": "unchanged codec replication/rdb/bloom.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "9fccd5780517dbb4872ec66996c9f43b43a6bfe0b25ae271cdba93a21fc18e7b",
+      "right_sha256": "9fccd5780517dbb4872ec66996c9f43b43a6bfe0b25ae271cdba93a21fc18e7b"
+    },
+    {
+      "check": "unchanged codec replication/rdb/countmin.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "4bad14768883451847e1db075af668c928c95437665c977a58e57a618a739a19",
+      "right_sha256": "4bad14768883451847e1db075af668c928c95437665c977a58e57a618a739a19"
+    },
+    {
+      "check": "unchanged codec replication/rdb/cuckoo.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "8498f29f4ac5b265352102abf5de0faba7ea91f8a51ef4a2df5dda8f68248fcc",
+      "right_sha256": "8498f29f4ac5b265352102abf5de0faba7ea91f8a51ef4a2df5dda8f68248fcc"
+    },
+    {
+      "check": "unchanged codec replication/rdb/digest.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "238680215f92f9027a2cde231c1810c69aacbc8185c0066340fba3297c41efd2",
+      "right_sha256": "238680215f92f9027a2cde231c1810c69aacbc8185c0066340fba3297c41efd2"
+    },
+    {
+      "check": "unchanged codec replication/rdb/json.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "eeebb6ca3aa84a45b368622e446ff50de80581af688c063de519938cd76c0c7b",
+      "right_sha256": "eeebb6ca3aa84a45b368622e446ff50de80581af688c063de519938cd76c0c7b"
+    },
+    {
+      "check": "unchanged codec replication/rdb/search.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "b171caab64bd0282dc0c8f5b20fdb3b7e818f329a20db92a950b449301de4634",
+      "right_sha256": "b171caab64bd0282dc0c8f5b20fdb3b7e818f329a20db92a950b449301de4634"
+    },
+    {
+      "check": "unchanged codec replication/rdb/stream.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "efb77e63e50b1e5e6e34dd459dd55a0bf743b8402245158cc98d362d9f7e8e01",
+      "right_sha256": "efb77e63e50b1e5e6e34dd459dd55a0bf743b8402245158cc98d362d9f7e8e01"
+    },
+    {
+      "check": "unchanged codec replication/rdb/subkeys.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "31b7918db19739794c3f4c88d9d08cf3db0213e44749450524585b272848f6f9",
+      "right_sha256": "31b7918db19739794c3f4c88d9d08cf3db0213e44749450524585b272848f6f9"
+    },
+    {
+      "check": "unchanged codec replication/rdb/suggestion.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "030f61166ac85ead87478e76ecd163c982e5051b7c849ef8e107250aec22b816",
+      "right_sha256": "030f61166ac85ead87478e76ecd163c982e5051b7c849ef8e107250aec22b816"
+    },
+    {
+      "check": "unchanged codec replication/rdb/timeseries.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "bff78a4e139a86c8fc3ff5da112a53ec308261c18829e90088496b46d4db4eeb",
+      "right_sha256": "bff78a4e139a86c8fc3ff5da112a53ec308261c18829e90088496b46d4db4eeb"
+    },
+    {
+      "check": "unchanged codec replication/rdb/topk.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "7464ca1170d2cd6009126ee83969d186207e1a4478e134f7cbc1175b43ce8f7c",
+      "right_sha256": "7464ca1170d2cd6009126ee83969d186207e1a4478e134f7cbc1175b43ce8f7c"
+    },
+    {
+      "check": "unchanged codec replication/rdb/vector.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "54190de8a06f6ae70742658f656a9eb6c4f77b5b82376f630a001b2d3238819d",
+      "right_sha256": "54190de8a06f6ae70742658f656a9eb6c4f77b5b82376f630a001b2d3238819d"
+    },
+    {
+      "check": "existing RDB codec prefix and all feature cfgs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "61b8fecddaf62835589ee30f632872b5292a7015dea0f55ffc7e71cae7fbabf2",
+      "right_sha256": "61b8fecddaf62835589ee30f632872b5292a7015dea0f55ffc7e71cae7fbabf2"
+    },
+    {
+      "check": "identity generation body",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "68ba7cf167733d86d3b2a09e1d5532f736f5eab4d1aca12dbe7998ec825bc61f",
+      "right_sha256": "68ba7cf167733d86d3b2a09e1d5532f736f5eab4d1aca12dbe7998ec825bc61f"
+    },
+    {
+      "check": "database key unpack body",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "2c19d12174e5a0b50b1f64f61dbda5a8a3979c5987ac7aedc510f0f50c4398a6",
+      "right_sha256": "2c19d12174e5a0b50b1f64f61dbda5a8a3979c5987ac7aedc510f0f50c4398a6"
+    },
+    {
+      "check": "RESP command encoding body",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "9e224f21571c0af2b0aa529c794bb507d3f2aa40d14b8ae8522bc6e0a8baa9c6",
+      "right_sha256": "9e224f21571c0af2b0aa529c794bb507d3f2aa40d14b8ae8522bc6e0a8baa9c6"
+    },
+    {
+      "check": "snapshot deadline conversion body",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "1fa7aeb067c4022797453c54762972f6da82ba6ef5758aa97501044b33b1d791",
+      "right_sha256": "1fa7aeb067c4022797453c54762972f6da82ba6ef5758aa97501044b33b1d791"
+    },
+    {
+      "check": "snapshot encoder body",
+      "pass": true,
+      "comparison": "literal-preserving tokens",
+      "left_sha256": "d8f90a42e5fe2498a1f7243084ae1d6d1ae5f494d5b67ca641f4c530f783f92d",
+      "right_sha256": "baffaaf4927e5338aef1ba865d830f7377eff9256c851e0244b9c3678f3338c1"
+    },
+    {
+      "check": "standalone snapshot default flags",
+      "pass": true,
+      "comparison": "literal-preserving tokens",
+      "left_sha256": "049635f0e24f392d7d71cabe7a9f8b5154a367ebc730b66981082d2ec0232042",
+      "right_sha256": "81c1ff4bd63d1c053308a9b0d5efecfc4dde9c39438d4c67fbc00fa6f7b1aa48"
+    },
+    {
+      "check": "snapshot option mapping copies every encoder-used field",
+      "pass": true,
+      "fields": [
+        "exclude_data",
+        "exclude_functions",
+        "no_checksum"
+      ]
+    },
+    {
+      "check": "primary retained protocol and lifecycle implementation",
+      "pass": true,
+      "comparison": "literal-preserving tokens",
+      "left_sha256": "6f6c92aa4abc73775e13d5a4dcaccd26c57097c49d8965008f8262b8d16c4769",
+      "right_sha256": "2631143d7a42388422a0cfa37e11a39e52ee2d268aa30dee41ff29e4628e58ec"
+    },
+    {
+      "check": "replay nesting and Drop restoration block",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "2718136dfea84e8b694844903853c740a867acdb843883579e6d7b58d2069e74",
+      "right_sha256": "2718136dfea84e8b694844903853c740a867acdb843883579e6d7b58d2069e74"
+    },
+    {
+      "check": "caller relocation only cluster.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "19379b08af93d092b25c08aa192fbc4904640cea92af399e3cef098bfc7b4860",
+      "right_sha256": "19379b08af93d092b25c08aa192fbc4904640cea92af399e3cef098bfc7b4860"
+    },
+    {
+      "check": "caller relocation only cluster/bus.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "08beb56f879b3ed7ac7bd3e8062ebfcc7b63d56602caa25c53308a36648744eb",
+      "right_sha256": "08beb56f879b3ed7ac7bd3e8062ebfcc7b63d56602caa25c53308a36648744eb"
+    },
+    {
+      "check": "caller relocation only cluster/trim.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "c5cca89f34eb64784bdf3098be4bc4faa3e8003777a564c6b88e2734a2aa9c3b",
+      "right_sha256": "c5cca89f34eb64784bdf3098be4bc4faa3e8003777a564c6b88e2734a2aa9c3b"
+    },
+    {
+      "check": "caller relocation only commands.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "11181d5ee18ded72ba231765dfaded12c4ca87e7167146445c614c942f8dca2e",
+      "right_sha256": "11181d5ee18ded72ba231765dfaded12c4ca87e7167146445c614c942f8dca2e"
+    },
+    {
+      "check": "caller relocation only commands/bitmap.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "dac616d4d0e6e2428debb80ef6db57a4983984f7c28ab79fbef0a1653a68d24d",
+      "right_sha256": "dac616d4d0e6e2428debb80ef6db57a4983984f7c28ab79fbef0a1653a68d24d"
+    },
+    {
+      "check": "caller relocation only commands/json_edit.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "25d97ac94f2089de7225cd2bbdca388bb3dffb4a6caf692f57f21fcb37ba1af5",
+      "right_sha256": "25d97ac94f2089de7225cd2bbdca388bb3dffb4a6caf692f57f21fcb37ba1af5"
+    },
+    {
+      "check": "caller relocation only commands/migrate.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "7e264c20cbfd2521e13fe69f1e0d5badf2712637cb3c7ea096b25b277c9674de",
+      "right_sha256": "7e264c20cbfd2521e13fe69f1e0d5badf2712637cb3c7ea096b25b277c9674de"
+    },
+    {
+      "check": "caller relocation only commands/probabilistic.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "3df0ab97e35e6f64a4ea2f47e9b41e7517f67e9bff188fd043c689bbac6d4bce",
+      "right_sha256": "3df0ab97e35e6f64a4ea2f47e9b41e7517f67e9bff188fd043c689bbac6d4bce"
+    },
+    {
+      "check": "caller relocation only debug.rs",
+      "pass": true,
+      "comparison": "rustfmt-normalized source",
+      "left_sha256": "62059eeb31085a811a47a41d84697bd366ca55c4c8307368089ccbf2aa1e2793",
+      "right_sha256": "5a12b82a8afffbce61254ab2092c11e73fe48d88ab4ae036b6ee42078c568c0c"
+    },
+    {
+      "check": "caller relocation only embedded/native_persistence_tests.rs",
+      "pass": true,
+      "comparison": "rustfmt-normalized source",
+      "left_sha256": "3b0534aeface31f75f60705c31026ba5135971b0ea6eff69ae84a95919b53be0",
+      "right_sha256": "8677e71cf17220ecfb39afbfd5f7c2dc0ed68d7b98eb5d7d2f291a4d654fe21a"
+    },
+    {
+      "check": "caller relocation only engine.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "ae20a5877edf68bd05197c19f3253a0270c2b161190ee0a2d4713f38fa17f2ea",
+      "right_sha256": "ae20a5877edf68bd05197c19f3253a0270c2b161190ee0a2d4713f38fa17f2ea"
+    },
+    {
+      "check": "caller relocation only memory.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "145440f2fe54493858697c03545855be548dc78e303a99bedc54348511081f48",
+      "right_sha256": "145440f2fe54493858697c03545855be548dc78e303a99bedc54348511081f48"
+    },
+    {
+      "check": "caller relocation only memory_controls.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "7e7eb68c9b1d5cc20466229aaaa209d3bdcc40e9488c9f56688551078c41690d",
+      "right_sha256": "7e7eb68c9b1d5cc20466229aaaa209d3bdcc40e9488c9f56688551078c41690d"
+    },
+    {
+      "check": "caller relocation only persistence.rs",
+      "pass": true,
+      "comparison": "rustfmt-normalized source",
+      "left_sha256": "fa39a6b75d779a2c29c1688c7f5b7de0af992eb1af1a0a041be45cacb69952fd",
+      "right_sha256": "61e040f7fc4f485adb70cb860fc3c3224660457dad9db0a1f1596019f930fa01"
+    },
+    {
+      "check": "caller relocation only persistence/tests.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "872abed846e417b3984d92db9169c640bccf4632913e105d1281c9b42621889f",
+      "right_sha256": "872abed846e417b3984d92db9169c640bccf4632913e105d1281c9b42621889f"
+    },
+    {
+      "check": "caller relocation only pipeline.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "1f0e79cf735f626be921bd47c08309908fa81c0e89d3003a06247738f758fe76",
+      "right_sha256": "1f0e79cf735f626be921bd47c08309908fa81c0e89d3003a06247738f758fe76"
+    },
+    {
+      "check": "caller relocation only published.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "7661a14f3a553817f04462760fa62b1c7679a600c025b48ed63b0367045f06d0",
+      "right_sha256": "7661a14f3a553817f04462760fa62b1c7679a600c025b48ed63b0367045f06d0"
+    },
+    {
+      "check": "caller relocation only replication/effects.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "80d688658405e01e3faa42b110cf8abca5ce1b872fc5c7303683d6d5c15430eb",
+      "right_sha256": "80d688658405e01e3faa42b110cf8abca5ce1b872fc5c7303683d6d5c15430eb"
+    },
+    {
+      "check": "caller relocation only replication/follower.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "90bf4c2256d856da6bba3c49eaf67e31638b45fd36748c2d3868cc1695405fbc",
+      "right_sha256": "90bf4c2256d856da6bba3c49eaf67e31638b45fd36748c2d3868cc1695405fbc"
+    },
+    {
+      "check": "caller relocation only replication/follower_tests.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "86313ae3a0e02fe19d3ab22af4cc1911a1013febfa570df9c5a48d798bd8f09c",
+      "right_sha256": "86313ae3a0e02fe19d3ab22af4cc1911a1013febfa570df9c5a48d798bd8f09c"
+    },
+    {
+      "check": "caller relocation only script.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "0a890afeadcb419ea30913aa43691ce00997f2acb60fb210ad96dbe5be38146e",
+      "right_sha256": "0a890afeadcb419ea30913aa43691ce00997f2acb60fb210ad96dbe5be38146e"
+    },
+    {
+      "check": "caller relocation only script/library.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "0f04ab41498b9f0285826c382597a1880b8a4f4ecf7c488a381bd5b5f7ec1b61",
+      "right_sha256": "0f04ab41498b9f0285826c382597a1880b8a4f4ecf7c488a381bd5b5f7ec1b61"
+    },
+    {
+      "check": "caller relocation only search_cluster/tests.rs",
+      "pass": true,
+      "comparison": "rustfmt-normalized source",
+      "left_sha256": "77216e20a3ebafb8826f26ffb1a521a502522916155377c0d91aa15ec771d3c4",
+      "right_sha256": "515cc3ec8b35199f03a089006a99a3938f6fd877e72a48e8364bfb7b83f2a121"
+    },
+    {
+      "check": "caller relocation only search_cluster/transport.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "cae7ac8269c3876c1ce0673e203414746a14cf4f7bba4abc4a42bfe4d1d2433f",
+      "right_sha256": "cae7ac8269c3876c1ce0673e203414746a14cf4f7bba4abc4a42bfe4d1d2433f"
+    },
+    {
+      "check": "caller relocation only sentinel.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "7ddddafb674a76d02f7be7b3ed257640dbb8de89f71bee821dbbeb03a8e2e831",
+      "right_sha256": "7ddddafb674a76d02f7be7b3ed257640dbb8de89f71bee821dbbeb03a8e2e831"
+    },
+    {
+      "check": "caller relocation only session.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "9e747ec69469069fdab7564659cbfecacaa880c5570ae7d100851d69031990d0",
+      "right_sha256": "9e747ec69469069fdab7564659cbfecacaa880c5570ae7d100851d69031990d0"
+    },
+    {
+      "check": "caller relocation only session/info.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "c0a521623712cc7555a24ff57ad4bde625e79409ea48ff6af1649fb6fdc137ef",
+      "right_sha256": "c0a521623712cc7555a24ff57ad4bde625e79409ea48ff6af1649fb6fdc137ef"
+    },
+    {
+      "check": "caller relocation only timeseries_cluster.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "0c7148c3e0d2e2aa127f83fb06fd78cb8ce0252dcf3389321a4dff594c0f5937",
+      "right_sha256": "0c7148c3e0d2e2aa127f83fb06fd78cb8ce0252dcf3389321a4dff594c0f5937"
+    },
+    {
+      "check": "caller relocation only transaction.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "b1d942f87dab5e25a7e11ae0842c7fffd16a6bd91f3961d805e3e91bcaa3c8c4",
+      "right_sha256": "b1d942f87dab5e25a7e11ae0842c7fffd16a6bd91f3961d805e3e91bcaa3c8c4"
+    },
+    {
+      "check": "caller relocation only transaction/scope.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "dfbbc55aaa182e490b69f3ec276aab986a7f4bdac67700953ed7920230633f3f",
+      "right_sha256": "dfbbc55aaa182e490b69f3ec276aab986a7f4bdac67700953ed7920230633f3f"
+    },
+    {
+      "check": "database retained prefix",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "2b8bad51932def781266310fe5c5cd41f69fc4bad68509041b65d96407e3b218",
+      "right_sha256": "2b8bad51932def781266310fe5c5cd41f69fc4bad68509041b65d96407e3b218"
+    },
+    {
+      "check": "RESP retained prefix",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "edc053cbd01098fa047037a8ed86a9352a8ce6f01afca07680956f1ece418435",
+      "right_sha256": "edc053cbd01098fa047037a8ed86a9352a8ce6f01afca07680956f1ece418435"
+    },
+    {
+      "check": "module declarations only in lib.rs",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "5665f5837aafc6c52e08f4ed8d8d8efbb4fa208d9afe3472487724a1603d5a40",
+      "right_sha256": "5665f5837aafc6c52e08f4ed8d8d8efbb4fa208d9afe3472487724a1603d5a40"
+    },
+    {
+      "check": "replication retained WAIT implementation",
+      "pass": true,
+      "comparison": "literal-preserving tokens",
+      "left_sha256": "1ab059922d8a32e6b48300ea5b0b68f695fd304652c1a739117e0908122813d6",
+      "right_sha256": "06c020a8f4e81e8994e5f6221b97fb22fa39fc401dfa4e006b4ca8733df292ab"
+    },
+    {
+      "check": "Cargo feature graph unchanged Cargo.toml",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17",
+      "right_sha256": "29e4b0d560b149d8344b93ff13626195fc8572cd84962bbd9d36df67c5420a17"
+    },
+    {
+      "check": "Cargo feature graph unchanged crates/nazo-state-server/Cargo.toml",
+      "pass": true,
+      "comparison": "exact bytes",
+      "left_sha256": "4cbc6e3ce736e7f151f2f180851504a3da40f9a9cb91bde1118a523b3502d3e2",
+      "right_sha256": "4cbc6e3ce736e7f151f2f180851504a3da40f9a9cb91bde1118a523b3502d3e2"
+    }
+  ],
+  "check_count": 59,
+  "limitations": [
+    "Static source comparison only; no Rust type checking, service execution, correctness test or performance measurement."
+  ]
+}

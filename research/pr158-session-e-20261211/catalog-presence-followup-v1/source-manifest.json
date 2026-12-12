@@ -1,0 +1,88 @@
+{
+  "artifacts": {
+    "README.md": {
+      "bytes": 8237,
+      "sha256": "86331f6b615b10ea48e559a8cc30b237be1bec42dfdd724f8e3759e275716c47"
+    },
+    "before-bit-expression-cleanup.patch": {
+      "bytes": 15429,
+      "sha256": "be2a09e4834d24fd88fb7278a0814eae94bbbebe29d506360ed30a8881acbbf9"
+    },
+    "ci.patch": {
+      "bytes": 3675,
+      "sha256": "6393f98d23eae5df58946d7826f41332f88193be1ff4604b269cf3edb1fd0cc6"
+    },
+    "committer-test-hooks.patch": {
+      "bytes": 989,
+      "sha256": "87a2fc7d91ef12530c12530ab86188114692f44a3ad18c40df2f6da17c58f8e1"
+    },
+    "common-oracle.patch": {
+      "bytes": 18768,
+      "sha256": "b2a1e21c3f38b42785719f34409d18e3e2020068b563b941706b3d536294ef94"
+    },
+    "core-oracle.patch": {
+      "bytes": 2858,
+      "sha256": "c9ab6369e10b75092291c58a5cb4f95333500d8dc9f183486339ba5f90e3367a"
+    },
+    "production.patch": {
+      "bytes": 15495,
+      "sha256": "f284712b366a3e8f8f8674184148dbcbe93522b677406168ba269d194e86f4ad"
+    },
+    "search_catalog_raw.rs": {
+      "bytes": 18057,
+      "sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc"
+    }
+  },
+  "base": "24753e5a21bc504190a8a4bfbd5dd912e38481b2",
+  "base_tree": "1122a66bb9b9416d998c25a7615dc7226e50995f",
+  "checks": {
+    "ci_yaml_and_embedded_python": "parsed successfully",
+    "common_public_test_count": 7,
+    "core_build": "not run; shared heavy resource unavailable",
+    "git_diff_check": "passed",
+    "reverse_patch_check": "passed for production/core-oracle/common-oracle/CI/test-hooks patches against current worktree",
+    "runtime_tests": "not run",
+    "rustfmt": "passed --check --edition 2024 --config skip_children=true on edited Rust files",
+    "rustfmt_version": "rustfmt 1.11.0-stable (20ddd01716 2026-11-25)",
+    "service_build": "not run"
+  },
+  "source": {
+    ".github/workflows/ci.yml": {
+      "bytes": 10817,
+      "sha256": "2c466448f411eeffba61a3d2e61a575babd4e062b0f5c35f73c7d9381b3d71de"
+    },
+    "crates/nazo-state-server/tests/search_catalog_raw.rs": {
+      "bytes": 18057,
+      "sha256": "8148853cd2e8c8307dd63b3442b7cf1d4b17da7f55d0034b707e475193c5dcbc"
+    },
+    "src/byte_memory/mod.rs": {
+      "bytes": 53092,
+      "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+    },
+    "src/byte_memory/read.rs": {
+      "bytes": 9222,
+      "sha256": "9010bfdea633029585684b5a5e67372ee881505718a664f5a11738a12e4203ec"
+    },
+    "src/byte_memory/table.rs": {
+      "bytes": 58829,
+      "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+    },
+    "src/byte_memory/transaction.rs": {
+      "bytes": 38128,
+      "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+    },
+    "src/commit.rs": {
+      "bytes": 36347,
+      "sha256": "73e1852c1c656580feae38da4bf38fbbadc9518318fe20e1f7afbbd5a07747e1"
+    },
+    "src/native/search/order.rs": {
+      "bytes": 66369,
+      "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+    },
+    "src/native/search/order/tests.rs": {
+      "bytes": 52653,
+      "sha256": "277470a87d4d42edafadeba7433795abca281c4421849d93a8260222092554f0"
+    }
+  },
+  "worktree": "/workspace/scratch/8723926469fb/nazo-state-e-capabilities"
+}

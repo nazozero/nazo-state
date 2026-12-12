@@ -1,0 +1,28 @@
+{
+  "timestamp_utc": "2026-12-11T12:13:20.637487+00:00",
+  "first_parent": "9d928b17776539866e3e5f11d963bf33de0977c9",
+  "second_parent": "9282c53e288455277cdcaee80ec9246690f9c3bf",
+  "checks": [
+    {
+      "path": "src/native/sorted_set.rs",
+      "sha256": "60939bcabbad87273a1dcbc563d8173babe78eed547fb37f6f4148b1a756760e",
+      "exact_source": true
+    },
+    {
+      "path": "src/native/sorted_set/lifecycle_tests.rs",
+      "sha256": "054d853ffe25ed12bfda163d0698348e1df74d16693474143c2ee387a88879ca",
+      "exact_source": true
+    },
+    {
+      "path": "src/native/sorted_set/pop_tests.rs",
+      "sha256": "925942457495cd581d8293de8aaf49759bad8a63098c90841e1d7fd796394392",
+      "exact_source": true
+    }
+  ],
+  "original_evidence_commit": "0e98208ca68da9ea47b58fc8ede83514132cfabe",
+  "original_evidence_path": "research/pr158-session-b/20261211/pop-skip",
+  "original_artifact_sha256": "0cde5a7b117900dc3f583f10f2dcc16dd8b16a77cbb9bd3d65d62dbefdd792ea",
+  "composed_runtime_validation": "pending",
+  "global_performance_acceptance": false,
+  "excluded": "ab91 list/skip and later read/owned/TTL candidates"
+}

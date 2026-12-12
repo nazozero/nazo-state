@@ -4,6 +4,8 @@ Nazo-State stores binary keys and values in process and serves the same data mod
 
 [Data and access contract](docs/DATA_CONTRACT.md)
 
+[Redis command compatibility and architectural boundaries](docs/REDIS_COMPATIBILITY.md)
+
 ## Embedded Rust
 
 ```rust
@@ -42,7 +44,7 @@ assert_eq!(queue.lpop(b"jobs")?.as_deref(), Some(&b"index"[..]));
 assert_eq!(state.key_type(b"jobs")?, "none");
 ```
 
-`select(u64)` opens an independent handle. A TCP connection starts in DB 0 and `SELECT` changes its own selection. IDs may span `0..=u64::MAX`. An empty selection creates no per-database table, shard, worker, journal or file. One physical namespace covers all numeric databases. Ordinary DB 0 keys retain their bytes. Nonzero database keys and DB 0 keys starting with `0xff` carry a nine-byte prefix. Use `Keyspace::select(&store, id)` over a `WriteStore`, `DurableStore` or `PublishFirstStore` to access the same keys and formats from Rust after closing the server. Named Rust codec collections remain application-owned handles.
+`select(u64)` opens an independent handle. A TCP connection starts in DB 0 and `SELECT` changes its own selection. TCP defaults to the 16 Redis standalone databases (0–15). Append `--databases N` to the server command line to configure 1 through 2,147,483,647 databases, or `--databases unlimited` to accept sparse IDs through `u64::MAX`. Rust handles always accept the full range. An empty selection creates no per-database table, shard, worker, journal or file. One physical namespace covers all numeric databases. Ordinary DB 0 keys retain their bytes. Nonzero database keys and DB 0 keys starting with `0xff` carry a nine-byte prefix. Use `Keyspace::select(&store, id)` over a `WriteStore`, `DurableStore` or `PublishFirstStore` to access the same keys and formats from Rust after closing the server. Named Rust codec collections remain application-owned handles.
 
 | Family | TCP command coverage | Representative native calls |
 |---|---|---|
@@ -52,17 +54,34 @@ assert_eq!(state.key_type(b"jobs")?, "none");
 | List | `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LLEN`, `LINDEX`, `LRANGE` | `lpush`, `rpop`, `lrange` |
 | Set | `SADD`, `SREM`, `SCARD`, `SISMEMBER`, `SMEMBERS` | `sadd`, `sismember`, `smembers` |
 | Sorted set | `ZADD` (score/member pairs), `ZREM`, `ZCARD`, `ZSCORE`, `ZRANGE` by rank with optional `WITHSCORES` | `zadd(key, member, score)`, `zscore`, `zrange_withscores` |
-| Stream | `XADD`, `XLEN`, `XRANGE`, nonblocking `XREAD [COUNT n] STREAMS`, `XDEL` | `xadd`, `xrange`, `xread`, `xdel` |
+| Stream | `XADD`, `XLEN`, `XRANGE`, `XREVRANGE`, nonblocking `XREAD [COUNT n] STREAMS`, `XDEL` | `xadd`, `xrange`, `xread`, `xdel` |
 | Bitmap | `GETBIT`, `SETBIT`, `BITCOUNT` over the complete string | `getbit`, `setbit`, `bitcount` |
 | Pub/Sub | `SUBSCRIBE`, `UNSUBSCRIBE`, `PUBLISH` on literal channels shared across DBs | `subscribe`, `publish`, `Subscription::try_recv` |
+| Vector set | `VADD`, `VREM`, `VSIM`, `VCARD`, `VDIM`, `VEMB`, `VINFO`, `VLINKS`, `VGETATTR`, `VSETATTR`, `VISMEMBER`, `VRANGE`, `VRANDMEMBER` | `vadd_with`, `vsearch`, `vemb`, `vlinks` |
+
+`XREVRANGE` visits the existing forward-packed stream in reverse ID order. It skips field data while scanning and retains at most the requested number of borrowed records for a positive `COUNT`. It does not provide an indexed backward seek.
 
 For nonblocking `XREAD`, the special ID `+` reads the last surviving entry in that stream, regardless of `COUNT`.
+
+TCP `SCAN cursor [MATCH pattern] [COUNT count] [TYPE type]` uses an opaque cursor for the selected logical DB. Scan until it returns `0`, even if intermediate pages are empty. A continuously live key is not skipped when a table grows, shrinks or changes its physical representation; repeats are possible. Cursor values are instance-local and invalid after restart. COUNT is a hint capped at 64 hash prefixes per call. MATCH accepts binary glob patterns up to 1,024 bytes. Oversize replies or a pattern that exhausts the per-call work budget fail explicitly rather than advancing past unreturned keys.
+
+TCP `BLPOP`, `BRPOP`, `BLMOVE`, `BLMOVEM`, `BRPOPLPUSH`, and `BLMPOP` in Memory and strict Write/Sync modes park the connection rather than blocking an I/O worker. They accept up to 16 keys (4 KiB each), use left-to-right key priority and FIFO wakeup on a shared key, and accept a finite timeout in seconds or zero for no timeout. Each pop or move is one atomic store operation. A move preserves the source deadline when both keys are the same and does not consume the element if the destination has the wrong type. `BLMPOP COUNT` accepts at most 256 elements and respects the response size limit. The service bounds parked requests to 4,096 and 16 MiB of accounted waiter state. Inside MULTI these commands try once at EXEC, see earlier staged operations, and return null when no source has an item. They never park the connection inside a transaction. Nonblocking LMOVE, LMOVEM, and RPOPLPUSH use the same atomic move, without registering a waiter. Publish-first is not supported.
+
+Stream consumer groups are supported for nonblocking `XREADGROUP` (up to 16 streams in Memory and strict Write/Sync; one stream in publish-first), with `COUNT`, `NOACK`, new entries (`>`) and a consumer's pending history. The service also supports `XGROUP CREATE [MKSTREAM] [ENTRIESREAD n]`, `DESTROY`, `CREATECONSUMER`, `DELCONSUMER`, `SETID id|$ [ENTRIESREAD n]`, `XACK`, `XACKDEL` and `XDELEX` (KEEPREF, DELREF, ACKED; up to 256 IDs), summary/range `XPENDING`, `XCLAIM`, and cursor-based `XAUTOCLAIM` with optional `JUSTID`. `XAUTOCLAIM` reports deleted message IDs, accepts `COUNT` up to 256, and examines at most ten times the count in pending records. Group progress, consumer ownership and the pending list are journaled atomically with the stream. `XDEL` does not implicitly acknowledge a pending entry. Limits: 32 groups per stream, 256 consumers and 4,096 pending entries per group, 256-byte names, 4 MiB encoded group metadata and 256 deliveries per stream per call. A multi-stream read publishes its delivery state as one atomic update; a failed reply cannot advance one stream without the others. `XREADGROUP BLOCK` parks the TCP connection in Memory and strict Write/Sync, using millisecond timeouts (zero means no deadline). A request containing a pending-history ID returns immediately. New entries wake each waiting group independently and group destruction wakes affected readers with `NOGROUP`. Wait state is bounded to 4,096 requests and 16 MiB separately from blocking lists. Committed deletes (including transaction and grouped pipeline deletes), replacement with another type, and TTL expiry also wake blocked readers for revalidation. The waiter observes only its keys and their current deadlines, including TTL edits and PERSIST; there is no periodic scan for blocked streams. `XCLAIM` accepts `FORCE`, `IDLE`, `TIME`, `RETRYCOUNT`, `LASTID` and `JUSTID`. Publish-first blocking is not supported.
+
+`XINFO GROUPS`, `XINFO CONSUMERS`, and `XINFO STREAM [FULL [COUNT n]]` expose stream, group, and consumer statistics from a single snapshot in RESP2 and RESP3. The stream uses a packed layout rather than Redis's radix tree, so it omits radix-tree and unsupported Redis idempotent-producer diagnostics. `SETID` moves the group's read cursor without acknowledging pending entries; the read counter and lag are null when unknown. Stream metadata uses the current pre-release packed format; older pre-release stream values are not compatible.
+
+Vector sets store normalized FP32, per-vector int8 (`Q8`, the default), or bit-packed sign vectors in a persisted HNSW graph. `VADD` accepts binary FP32 and textual VALUES, REDUCE, M, EF, CAS and SETATTR. `VSIM` accepts vectors or a stored member, graph EF, an exact TRUTH scan, EPSILON, attribute FILTER expressions, FILTER-EF, WITHSCORES and WITHATTRIBS. The TCP and embedded paths share the index and the transaction backend. Each key has a 64 MiB encoded-size limit and supports up to 65,536 dimensions. Searches borrow nodes under the shard read guard. Edits rebuild the packed value, retaining its TTL, so write cost grows with the set size. CAS and NOTHREAD use synchronous execution. Redis Query Engine vector fields have their own schemas and distance metrics.
+
+The `search` feature indexes matching HASH and JSON documents in DB 0. TCP and the embedded command session share `FT.CREATE`, `FT.ALTER SCHEMA ADD`, `FT.SEARCH`, `FT.TAGVALS`, the alias commands, `FT._LIST` and `FT.DROPINDEX` without DD. `FT.INFO` reports index definitions, attributes, indexed document count and indexing status. Source documents, schemas and aliases share the persistence contract. The search cache builds from consistent source snapshots, checks changed shards and expiration deadlines, and reconstitutes secondary indexes after restart. Each index has a 256 MiB estimated working-set budget and an 8 MiB source-document limit.
+
+Vector fields implement FLAT, multilayer HNSW and single-layer SVS-VAMANA with COSINE, squared L2 and inner product. HNSW SQ8 trains per-coordinate means and quantizes each centered document. SVS compression requests use the open-source GlobalSQ8 fallback, with a shared scalar range across training coordinates. Search supports KNN, standalone VECTOR_RANGE, PARAMS, simple text, tag unions, inclusive numeric ranges, projection, sorting and result limits. More complex query syntax, aggregation, cluster-wide search, asynchronous query execution, disk-based vector indexes and Redis-specific diagnostic counters have outstanding compatibility gaps. Approximate results depend on graph construction, calibration and floating-point evaluation.
 
 Each collection is one typed, packed value. Reads can inspect its cardinality or visit only the requested fields. Collection mutations replace its encoding atomically under the existing key lock, preserving its deadline. The cost of modifying a large collection includes rewriting its packed bytes. Bitmap commands operate on ordinary strings. Binary-safe string escaping distinguishes raw data from every collection tag. Applications can select owned results or read through borrowing callbacks.
 
 ## Atomic operations and expiration
 
-`update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.
+`update` runs the callback with the current live value under the shard write guard. `transaction` locks its distinct keys in shard order, observes one time after acquiring the locks, and publishes all staged changes together. For runtime key lists, `ByteStore::transaction_dyn` and `PersistentStore::transaction_dyn` allow up to 64 distinct keys; the callback returns one change per key or an error. On persistent stores this produces one recoverable write set. A rejected or panicking callback preserves the previous state. `replace_many_slice` accepts up to 64 submitted positions and uses the last value for a repeated key. `read_many_dyn` preserves input order and repeated positions.
 
 `ttl` distinguishes a missing key, a permanent key, and a remaining lifetime. Deadlines are exclusive. Reads immediately respect expiration. `sweep_budget` reclaims expired resident entries from a bounded number of shard positions, and `shrink_to_fit` releases excess table capacity after sustained deletion. Each store has independent state.
 
@@ -96,10 +115,18 @@ target/release/nazo-state-server 127.0.0.1:6380 128
 target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 ```
 
+The server's `sentinel` Cargo feature is enabled by default. Building
+`nazo-state-server` with `--no-default-features --features vector,timeseries`
+excludes its Sentinel runtime,
+catalog and per-server resources. A build without this feature rejects Sentinel
+startup options before binding a listener or opening a state directory. Its
+ordinary data service, replication and native persistence remain available.
+
 Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](research/native-io/README.md)
 
 The embedded crate is the default workspace member. It has no service or
-network dependency. Its default features are empty. The server selects
+network dependency. Its default `vector`, `timeseries` and `probabilistic`
+features retain the native vector-set, time-series and sketch APIs. The server selects
 `fixed-clock`, which enables `persistence` and provides a stable conversion
 for absolute deadlines throughout the process lifetime. Connections share one store. Each connection stays on one I/O thread and replies in order.
 The service uses up to the smaller of the connection limit and the available
@@ -107,8 +134,48 @@ CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worke
 load preference when capacity permits. Independent Sync callers can share a WAL sync.
 In strict Sync the I/O barrier covers a transaction before the state is visible. The two published modes can release their affected shards before I/O completes. Blocking storage work can delay other connections assigned to that worker. The write and write-group modes use one inline reactor. Memory, the Sync modes and write-published use the worker admission path.
 
+The server enables `sentinel`, `vector`, `timeseries` and `probabilistic` by default. A server built
+with `--no-default-features --features sentinel,timeseries,probabilistic` omits vector-set commands, metadata,
+configuration, algorithms and the vectorset RDB codec. Search vector fields
+remain available. A native crate built with `--no-default-features --features timeseries,probabilistic` omits the
+vector-set API; its other feature flags retain their existing meaning.
+Native recovery, expiration, COPY, RENAME and checkpointing preserve stored
+vector bytes even when the vector-set capability is absent. Such a server
+rejects a vectorset RDB import, DUMP, RESTORE, SAVE or full replication snapshot
+that needs the omitted codec. A failed SAVE preserves the previous snapshot;
+opaque native recovery does not imply support for RDB interchange or replication
+of that value. Restore the `vector` feature to query or edit these vector sets.
+
+A server built with `--no-default-features --features sentinel,vector,probabilistic` omits
+time-series algorithms, command routes, metadata, query resources and its RDB
+codec. The core's corresponding `timeseries` feature owns its native API. Stream
+blocking reads, Search topology and shared numeric handling remain available.
+Native storage retains opaque time-series bytes, deadlines, no-evict metadata and
+captured compaction state through recovery, COPY, RENAME and checkpointing. A
+build without the codec rejects RDB import or export of those values before
+publishing success; failed RESTORE preserves its destination and failed SAVE
+preserves the previous snapshot. Enabling `timeseries` restores access to the
+stored series and compaction history.
+
+A server built with `--no-default-features --features sentinel,vector,timeseries`
+omits the Bloom/Cuckoo filter, Count-Min Sketch, Top-K and t-digest commands,
+algorithms, metadata and RDB codecs. Their native APIs belong to the core's
+`probabilistic` feature. Shared raw snapshot access remains available to other
+native types, replication, MIGRATE and persistence. Opaque native sketches keep
+their bytes, absolute deadlines and no-evict metadata through recovery, COPY,
+RENAME and checkpointing. RDB operations requiring an omitted codec reject the
+value without replacing an existing destination or snapshot. Enabling
+`probabilistic` restores access to the retained sketch state. Other server
+capabilities currently remain compiled independently of these four feature flags.
+
+On Memory and strict Write/Sync service modes (including grouped modes), `MULTI`, `EXEC` and `DISCARD` support a bounded queue: up to 64 commands and distinct keys and 256 KiB of queued arguments and metadata. The queue accepts basic string commands (`GET`, `SET`, `SETNX`, `GETSET`, `GETDEL`, `SETEX`, `PSETEX`, `MGET`, `MSET`, `STRLEN`, `APPEND`, `GETRANGE`, `SETRANGE`, `INCR`, `DECR`, `INCRBY`, `DECRBY`), `PING`, `UNWATCH`, `DEL`, `EXISTS`, `TYPE`, `TTL`/`PTTL`, and the supported nonblocking Hash, List, Set, Sorted Set, Bitmap and vector commands. It also accepts `XADD`, `XDEL`, `XLEN`, `XRANGE`, `XREVRANGE`, `XGROUP`'s and `XINFO`'s supported key-based subcommands, `XACK`, `XACKDEL`, `XDELEX`, `XPENDING`, `XCLAIM`, and `XAUTOCLAIM`. The supported blocking List commands run immediately inside EXEC without registering a waiter. BLMOVEM supports COUNT/EXACTLY (up to 256) and OBO/BULK. EXACTLY cannot move a partial batch; a later waiter may proceed when there are too few items for an earlier EXACTLY waiter. Successful queued list pushes and cross-key moves wake parked consumers only after the transaction's commit. A queue-time error aborts `EXEC`; command errors during execution are array elements and do not roll back other commands. The final write set is committed as one record rather than as an ordered pipeline prefix. `WATCH` / `UNWATCH` provide per-key optimistic transactions in those modes. A watched key changing, including a same-value write, or passing its observed deadline makes `EXEC` return null without running queued commands. Watched keys can be from multiple logical databases; those keys and the queued command keys count toward the same 64 distinct keys at `EXEC`. Watched keys are limited to 4 KiB each. Queued `SELECT` switches the database for subsequent operations. The `EXPIRE` family, `PERSIST`, `GETEX`, `EXPIRETIME` and `PEXPIRETIME` see earlier changes in the same EXEC and share its recovery frame. A deadline-only change can use a compact WAL operation. The queue also handles plain and consumer-group Stream reads without parking, stream trimming and the supported scripting commands. Publish-first storage has a separate write contract.
+
+The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` over a host-owned native store. Independent connections created by `connect` share command semantics, stored values, function definitions, script cache and waiter notifications. They keep their own selected database and WATCH/MULTI state. In-process callers can pass binary command arguments with `command` or a borrowed wire frame with `request`. Native database identifiers remain sparse 64-bit values.
+
+`EVAL`, `EVALSHA` and their read-only versions run a Lua 5.1 interpreter. Script cache entries are transient. Lua function library source survives strict durable reopen, and FUNCTION DUMP and RESTORE interoperate with the reference format. Scripts and functions share the command evaluator, including binary arguments and `redis.call` / `redis.pcall`. Each invocation has a 64 MiB Lua allocation limit and a five-second execution limit. Function calls should declare the keys they use, including keys accessed by later scripts in the same EXEC. Lua debugging sessions and some Redis-specific Lua libraries are still outstanding. Native storage and ordinary string commands do not initialize a Lua VM.
+
 Connections start in RESP2. `HELLO 2` and `HELLO 3` negotiate per connection, including mid-pipeline. RESP3 replies use native nulls, maps, sets, doubles and Pub/Sub pushes. The public `nazo_state_server::resp_codec` module reads and writes all RESP2 and RESP3 wire types, including attributes associated with the next value and streamed strings and aggregates. Socket requests accept arrays of command arguments as well as quoted Redis inline command lines. The table above describes command support, independently of the wire value codec. Each slow subscriber has a bounded inbox and workers resume partial writes on socket readiness.
-The service accepts up to 64 command arguments, including the command name. Atomic `MGET` and `DEL` accept 1–63 keys. Atomic `MSET` accepts 1–31 pairs.
+The service accepts up to 1,048,576 framed arguments within the command-size bound. Atomic `MGET`, `EXISTS`, `DEL` and `MSET` accept up to 64 distinct keys. Repeated keys retain their command-specific semantics.
 Each RESP bulk string may contain up to 64 MiB. A complete request or encoded
 `MGET` reply may contain up to 64 MiB + 64 KiB, including framing. Buffers grow
 on demand; a large transfer needs memory on both peers. Connection limits do

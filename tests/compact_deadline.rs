@@ -66,13 +66,17 @@ fn compact_expiration_uses_only_proven_predecessors() {
         assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
-        assert_eq!(&frame_tags(&dir.0)[5..], [2, 5]);
+        // The default opener now keeps one exact clock mapping. Its second
+        // deadline shortens the persisted predecessor under that same mapping.
+        assert_eq!(&frame_tags(&dir.0)[5..], [2, 2]);
         store.checkpoint().unwrap();
         assert_eq!(frame_tags(&dir.0), [0]);
     }
     let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
     assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
-    assert!(store.ttl(key).unwrap().flatten().is_some());
+    store
+        .read_entry(key, |row| assert_eq!(row.unwrap().expires_at, Some(soon)))
+        .unwrap();
 }
 
 #[test]

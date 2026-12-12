@@ -1,0 +1,123 @@
+{
+  "status": "actual_baseline_compiler_arguments_verified_no_execution",
+  "source": {
+    "path": "/workspace/scratch/fd521fa394e3/validation/baseline-e4-serial2-rustc-argv.json",
+    "sha256": "326659078e1eb35b15b0f5e0e1fda9dc1a220c7d2e92011d942c20a410ca4059"
+  },
+  "records": [
+    {
+      "crate": "nazo_linux_io",
+      "pid": 38,
+      "sources": [
+        "crates/nazo-linux-io/src/lib.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "linker-plugin-lto",
+        "codegen-units=1",
+        "debuginfo=1",
+        "metadata=fd2da2c35b6b3e45",
+        "extra-filename=-883a7e665770bbc8"
+      ]
+    },
+    {
+      "crate": "nazo_state",
+      "pid": 45,
+      "sources": [
+        "src/lib.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "linker-plugin-lto",
+        "codegen-units=1",
+        "debuginfo=1",
+        "metadata=977c78534ebac8a4",
+        "extra-filename=-e258f528b67a9be7"
+      ]
+    },
+    {
+      "crate": "driver",
+      "pid": 51,
+      "sources": [
+        "/workspace/scratch/fd521fa394e3/nazo-state/tools/redis_compat/pr158_performance/driver.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "codegen-units=1",
+        "lto=thin",
+        "debuginfo=1"
+      ]
+    },
+    {
+      "crate": "driver",
+      "pid": 120,
+      "sources": [
+        "/workspace/scratch/fd521fa394e3/nazo-state/tools/redis_compat/pr158_performance/driver.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "codegen-units=1",
+        "lto=thin",
+        "debuginfo=1"
+      ]
+    },
+    {
+      "crate": "nazo_state",
+      "pid": 236,
+      "sources": [
+        "src/lib.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "linker-plugin-lto",
+        "codegen-units=1",
+        "debuginfo=1",
+        "metadata=141bc73c34fb8c3d",
+        "extra-filename=-98e79a9319d40aab"
+      ]
+    },
+    {
+      "crate": "nazo_state_server",
+      "pid": 245,
+      "sources": [
+        "crates/nazo-state-server/src/lib.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "linker-plugin-lto",
+        "codegen-units=128",
+        "debuginfo=1",
+        "metadata=fb4de736be77604f",
+        "extra-filename=-eba1a353b4d7e9e2"
+      ]
+    },
+    {
+      "crate": "nazo_state_server",
+      "pid": 379,
+      "sources": [
+        "crates/nazo-state-server/src/main.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "lto=thin",
+        "codegen-units=128",
+        "debuginfo=1",
+        "metadata=27883faac1b1fdbe"
+      ]
+    },
+    {
+      "crate": "driver",
+      "pid": 669,
+      "sources": [
+        "/workspace/scratch/fd521fa394e3/nazo-state/tools/redis_compat/pr158_performance/driver.rs"
+      ],
+      "codegen_flags": [
+        "opt-level=3",
+        "codegen-units=1",
+        "lto=thin",
+        "debuginfo=1"
+      ]
+    }
+  ],
+  "profile": "Rust1.100 O3, ThinLTO final links, debug1, core/nio/driver CGU1, service CGU128"
+}

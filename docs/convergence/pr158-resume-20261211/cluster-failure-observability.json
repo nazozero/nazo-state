@@ -1,0 +1,70 @@
+{
+  "manifest.json": {
+    "base": "cbc1078c910bb779a404b0cc890ef774b1a261e8",
+    "head": "9e091f717794c13f356d1b991e99a1909a3af126",
+    "clean": true,
+    "frozen_source_matches_tested_files": true,
+    "source_files": {
+      "tools/redis_compat/cluster.py": "cef83ce903ce3762fb6f04dea30b6526d94ac57c679028e013880e20c5c29fff",
+      "tools/redis_compat/replica.py": "bd7b085d171f951c7f80c5e83114b1da98acf9c7908174fa63384a93e0eeb026",
+      "tools/redis_compat/test_cluster_failure_receipts.py": "517bb8b1bb0d5ce732aea6d64b40d8d0d2be473e9e6d415d7388e70f7b4fcf7e"
+    },
+    "production_source_changes": false,
+    "cluster_scenario_rerun": false,
+    "python_tests": 5,
+    "python_test_exit_code": 0,
+    "ast_contract": {
+      "run_unchanged": true,
+      "all_wait_calls_unchanged": true,
+      "success_return_unchanged": true,
+      "complete_failover_ast_unchanged_except_observation_wrappers_and_log_names": true
+    },
+    "manifest_changed_entries": [
+      "tools/redis_compat/cluster.py",
+      "tools/redis_compat/replica.py",
+      "tools/redis_compat/test_cluster_failure_receipts.py"
+    ],
+    "inherited_manifest_entries_removed": [],
+    "inherited_manifest_entries_not_present_in_local_checkout": 1519,
+    "manifest_check_scope": "Only changed entries independently verified; inherited missing research receipt entries preserved, full archive completeness not asserted",
+    "source_manifest_sha256": "968427bec501e83f960d95a02ec9ad2009196b9a3d696f7e3fac568cc469c3e9",
+    "covered_failure_stages": [
+      "Redis replica topology readiness",
+      "reverse manual failover role convergence"
+    ],
+    "review_revision": "Ready wait and FAILOVER assertion now also retain original failures"
+  },
+  "tests.json": {
+    "command": [
+      "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/redis_compat",
+      "-p",
+      "test_cluster_failure_receipts.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.2522702170008415,
+    "base": "cbc1078c910bb779a404b0cc890ef774b1a261e8",
+    "scope": "Python failure and success observability oracles only; no cluster scenario rerun",
+    "tests": 5,
+    "files": {
+      "tools/redis_compat/cluster.py": "cef83ce903ce3762fb6f04dea30b6526d94ac57c679028e013880e20c5c29fff",
+      "tools/redis_compat/replica.py": "bd7b085d171f951c7f80c5e83114b1da98acf9c7908174fa63384a93e0eeb026",
+      "tools/redis_compat/test_cluster_failure_receipts.py": "517bb8b1bb0d5ce732aea6d64b40d8d0d2be473e9e6d415d7388e70f7b4fcf7e"
+    }
+  },
+  "ast-contract.json": {
+    "run_unchanged": true,
+    "all_wait_calls_unchanged": true,
+    "success_return_unchanged": true,
+    "complete_failover_ast_unchanged_except_observation_wrappers_and_log_names": true
+  },
+  "tests_log": "test_failed_receipt_write_preserves_exception_identity (test_cluster_failure_receipts.ClusterFailureReceipts.test_failed_receipt_write_preserves_exception_identity) ... ok\ntest_node_and_generation_logs_remain_separate (test_cluster_failure_receipts.ClusterFailureReceipts.test_node_and_generation_logs_remain_separate) ... ok\ntest_real_timeout_survives_independent_node_and_log_read_failures (test_cluster_failure_receipts.ClusterFailureReceipts.test_real_timeout_survives_independent_node_and_log_read_failures) ... ok\ntest_success_performs_no_diagnostic_reads_or_output (test_cluster_failure_receipts.ClusterFailureReceipts.test_success_performs_no_diagnostic_reads_or_output) ... ok\ntest_topology_readiness_has_a_distinct_failure_stage (test_cluster_failure_receipts.ClusterFailureReceipts.test_topology_readiness_has_a_distinct_failure_stage) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.086s\n\nOK\n",
+  "integration_base": "9466152145cfaea5caba36b001518ab982d6de7e",
+  "integration_note": "The later fixture-port change is preserved. This commit changes diagnostics only; no production state-machine fix or prior CI root cause is claimed."
+}

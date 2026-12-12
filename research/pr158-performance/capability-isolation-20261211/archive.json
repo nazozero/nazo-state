@@ -1,0 +1,43 @@
+{
+  "binary_files_in_evidence": 0,
+  "candidates": {
+    "base": "76ecbc09c99e163e382a03a8c08348743f068c51",
+    "bytes": 248398,
+    "path": "candidates.bundle",
+    "production_adopted": false,
+    "refs": {
+      "refs/research/root-pr158-checkpoint-20261211/bootstrap": "20bc9a648aa85ffbbadbf965f9653d4569a84d4c",
+      "refs/research/root-pr158-checkpoint-20261211/cluster-worker": "9996e6126bf881b11c1b3f47866b8c152b75a4d4",
+      "refs/research/root-pr158-checkpoint-20261211/epoch-naive": "48b900523b1b31ebce0f41421976898ef02e517a",
+      "refs/research/root-pr158-checkpoint-20261211/json": "022b98bb338900d3ed823e55d1bcaa9e8e74de37",
+      "refs/research/root-pr158-checkpoint-20261211/lua-owners": "f978f178a1f074e7d8c1cde9dfc1fee16968fbc8",
+      "refs/research/root-pr158-checkpoint-20261211/search-opaque": "46710d1b768ef219dfc8c71de093657ba89b933c",
+      "refs/research/root-pr158-checkpoint-20261211/singleton": "c9aba791f8aa01879793791d4c1386907e3c85e2"
+    },
+    "sha256": "6eeffea5f998b3d45f67c71230463337493b90a64538c39c73d999cf0e74b001"
+  },
+  "completed_facts": {
+    "lua_owner_allocation_runs": 12,
+    "lua_owner_candidate_lib": 123,
+    "lua_owner_parent_lib": 119,
+    "native_diagnostic_rows": 270,
+    "native_proof_ignored_helper_each": 2,
+    "native_proof_pass_each": 255,
+    "performance_accepted": false
+  },
+  "evidence": {
+    "bytes": 1898373,
+    "files": 459,
+    "path": "evidence.tar.gz",
+    "sha256": "f2db8d894c84c12a265573dff9be4be688aed7be3cc9dea7b313f568d1775ba1",
+    "uncompressed_bytes": 17326168
+  },
+  "files_index": {
+    "path": "files.json",
+    "sha256": "b2354d16a64f78d566ad2442d7873143204b7c36bb7fbe752c6393b93e431aff"
+  },
+  "ongoing_feature_builds_included": false,
+  "publication_parent": "fca666f89ec3671be342f79932b3b25ea075fd1c",
+  "research_packaging_baseline": "76ecbc09c99e163e382a03a8c08348743f068c51",
+  "schema": "pr158.capability-isolation-archive.v2"
+}

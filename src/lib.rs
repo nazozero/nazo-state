@@ -12,7 +12,9 @@
 #[cfg(all(feature = "persistence", not(target_pointer_width = "64")))]
 compile_error!("nazo-state persistence requires a 64-bit target");
 
+mod byte_edit;
 mod byte_memory;
+pub use byte_edit::{ByteEdit, BytePatch};
 mod codec;
 #[cfg(feature = "postcard-codec")]
 mod postcard_codec;
@@ -23,11 +25,18 @@ mod database;
 mod engine;
 pub mod native;
 pub mod pubsub;
-pub use byte_memory::{BytePreparedRead, ByteStore};
+pub use byte_memory::{
+    AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
+    AccessState, BytePreparedRead, ByteStore, EvictionCandidate, KeyMemory, MemoryIntrospection,
+    MemoryUsage, SnapshotEntry, TransactionRead, TransactionVisitor,
+};
+#[cfg(feature = "key-watch")]
+#[doc(hidden)]
+pub use byte_memory::{KeyObserver, KeyPublication, KeyWatch};
 pub use codec::{Codec, DecimalI64, OwnedBytes, TypedEntry, TypedSnapshot, TypedStore};
 pub use contract::{
     Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, SweepStats, TooManyKeys,
-    TooManyWriteKeys, default_shard_count,
+    TooManyWriteKeys, TransactionEdit, default_shard_count,
 };
 pub use database::{DatabaseId, Keyspace};
 pub use engine::NazoState;

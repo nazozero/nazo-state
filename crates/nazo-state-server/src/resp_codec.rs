@@ -570,21 +570,12 @@ impl Encoder<'_> {
             Frame::Boolean(flag) if r3 => self.append(if *flag { b"#t\r\n" } else { b"#f\r\n" }),
             Frame::Boolean(flag) => self.number(b':', u8::from(*flag)),
             Frame::Double(n) => {
-                let rendered;
-                let s = if n.is_nan() {
-                    "nan"
-                } else if *n == f64::INFINITY {
-                    "inf"
-                } else if *n == f64::NEG_INFINITY {
-                    "-inf"
-                } else {
-                    rendered = format!("{n:?}");
-                    &rendered
-                };
+                let rendered = nazo_state::native::format_float(*n);
+                let s = rendered.as_bytes();
                 if r3 {
-                    self.line(b',', s.as_bytes())
+                    self.line(b',', s)
                 } else {
-                    self.blob(b'$', s.as_bytes())
+                    self.blob(b'$', s)
                 }
             }
             Frame::BigNumber(s) => {
@@ -746,11 +737,17 @@ impl Decoder {
         input: &[u8],
         version: RespVersion,
     ) -> Result<Option<(Vec<u8>, usize)>, CodecError> {
-        let Some((value, used)) = self.decode(input, version, Limits::default())? else {
+        let limits = Limits {
+            max_items: crate::limits::MAX_COMMAND_ARGS + 1,
+            ..Limits::default()
+        };
+        let Some((value, used)) = self.decode(input, version, limits)? else {
             return Ok(None);
         };
         let args = match without_attributes(value) {
-            Frame::Array(args) | Frame::StreamedArray(args) if (1..=64).contains(&args.len()) => {
+            Frame::Array(args) | Frame::StreamedArray(args)
+                if (1..=crate::limits::MAX_COMMAND_ARGS).contains(&args.len()) =>
+            {
                 args
             }
             _ => return Err(Invalid("expected command array")),
@@ -760,7 +757,7 @@ impl Decoder {
             out: &mut out,
             start: 0,
             version: RespVersion::Resp2,
-            limits: Limits::default(),
+            limits,
             items: 0,
         };
         encoder.number(b'*', args.len())?;

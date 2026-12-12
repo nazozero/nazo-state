@@ -57,17 +57,24 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<usize> {
         self.edit(key, |entry| {
             let old = entry.map(decode_string).transpose()?.unwrap_or_default();
-            if value.is_empty() && (entry.is_some() || offset.is_some()) {
+            if value.is_empty() && offset.is_some() {
                 return Ok((Change::Keep, old.len()));
             }
             let start = offset.unwrap_or(old.len());
+            let too_large = || {
+                invalid(if max_len < MAX_STRING {
+                    "ERR string exceeds maximum allowed size (proto-max-bulk-len)"
+                } else {
+                    "ERR string exceeds maximum allowed size"
+                })
+            };
             let end = start
                 .checked_add(value.len())
                 .filter(|&len| len <= max_len.min(MAX_STRING))
-                .ok_or_else(|| invalid("ERR string exceeds maximum allowed size"))?;
+                .ok_or_else(too_large)?;
             let len = old.len().max(end);
             if len > max_len {
-                return Err(invalid("ERR string exceeds maximum allowed size"));
+                return Err(too_large());
             }
             let mut bytes = Vec::new();
             bytes.try_reserve_exact(len).map_err(io::Error::other)?;
@@ -187,9 +194,6 @@ impl<B: NativeBackend> Native<B> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        if keys.len() > crate::MAX_READ_KEYS {
-            return Err(invalid("too many read keys"));
-        }
         self.0.native_read_many(keys, |rows| {
             if rows
                 .iter()
@@ -198,11 +202,11 @@ impl<B: NativeBackend> Native<B> {
             {
                 return read(rows);
             }
-            let mut decoded = [None; crate::MAX_READ_KEYS];
-            for (slot, row) in decoded.iter_mut().zip(rows) {
-                *slot = row.and_then(|s| decode_string(s).ok());
-            }
-            read(&decoded[..rows.len()])
+            let decoded: smallvec::SmallVec<[_; 8]> = rows
+                .iter()
+                .map(|row| row.and_then(|s| decode_string(s).ok()))
+                .collect();
+            read(&decoded)
         })
     }
     pub fn mget(&self, keys: &[&[u8]]) -> io::Result<Vec<Option<Vec<u8>>>> {
@@ -212,7 +216,15 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn mset(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         if pairs.len() > crate::MAX_WRITE_KEYS {
-            return Err(invalid("too many write keys"));
+            let final_values: std::collections::BTreeMap<_, _> = pairs.iter().copied().collect();
+            let keys: Vec<_> = final_values.keys().copied().collect();
+            return self.0.native_indexed_transaction(&keys, |_| {
+                let edits = final_values
+                    .values()
+                    .map(|value| Change::set(encode_string(value).into_owned()).into())
+                    .collect();
+                Ok((edits, ()))
+            });
         }
         if pairs.iter().all(|(_, v)| v.first() != Some(&super::ESC)) {
             return self.0.native_put_many(pairs);

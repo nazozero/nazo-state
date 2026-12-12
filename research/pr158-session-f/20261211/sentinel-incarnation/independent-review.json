@@ -1,0 +1,36 @@
+{
+  "schema": "f-sentinel-incarnation-independent-review/v1",
+  "base": "4b416d3c74691510a3a2bec69d119de93d9d2979",
+  "harness_head": "7a5a45deda8132178b4800aca7f4b9eb354d2d17",
+  "zip_sha256": "11d711364e20c506662b5798ababc0117cc198d7f65040573fbbd498c1348953",
+  "checks": 2272,
+  "failures": 0,
+  "archive_files": 51,
+  "arms": {
+    "parent": {
+      "passed": 8,
+      "expected_failures": 2,
+      "sources": 520,
+      "binary_sha256_recorded_not_rehashed": "fe73f3637c5babd7778c395c01396cdf7fbb709a5fd00ff14efbd3f0e63f5dde"
+    },
+    "candidate": {
+      "passed": 10,
+      "expected_failures": 0,
+      "sources": 520,
+      "binary_sha256_recorded_not_rehashed": "3a672701280b3eac83c109e709129b69724e2e087b319d67675f7f299b6db6ba"
+    }
+  },
+  "full_candidate_lib": {
+    "passed": 166,
+    "failed": 0,
+    "ignored": 0
+  },
+  "source_delta_paths": [
+    "crates/nazo-state-server/src/sentinel.rs",
+    "crates/nazo-state-server/src/sentinel/monitor.rs",
+    "crates/nazo-state-server/src/sentinel/timeout_tests.rs"
+  ],
+  "binary_rehash": false,
+  "binary_note": "Original artifact excludes libtest ELF bytes; hashes are runner records cross-checked between build and execution receipts, not local ELF rehashes.",
+  "scope": "O0 same-source correctness; no performance, complete advance-phase, or SET/RESET revision claim."
+}

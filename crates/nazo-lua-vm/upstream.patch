@@ -1,0 +1,1720 @@
+--- a/src/api.rs
++++ b/src/api.rs
+@@ -7,6 +7,9 @@
+ 
+ #![allow(dead_code)]
+ 
++use lua_gc::budget::Buffer as ByteBuffer;
++use std::io::Write;
++use lua_types::error::{format_bytes, LossyBytes};
+ #[allow(unused_imports)]
+ use crate::prelude::*;
+ use std::convert::Infallible;
+@@ -468,7 +471,7 @@
+     ///
+     /// If the value has a `__tostring` metamethod, it is invoked first and its
+     /// (string) result is used in place of the default formatting (matching
+-    pub fn to_display_string(&mut self, idx: i32) -> Result<Vec<u8>, LuaError> {
++    pub fn to_display_string(&mut self, idx: i32) -> Result<ByteBuffer<u8>, LuaError> {
+         let abs = abs_index(self, idx);
+         let v = index_to_value(self, abs);
+         let mt: Option<GcRef<LuaTable>> = match &v {
+@@ -491,7 +494,7 @@
+                 let top = self.top_idx();
+                 let result = self.get_at(StackIdx(top.0 - 1));
+                 if let LuaValue::Str(s) = result {
+-                    return Ok(s.as_bytes().to_vec());
++                    return Ok(ByteBuffer::from_slice(s.as_bytes()));
+                 }
+                 let legacy_no_check = matches!(
+                     self.global().lua_version,
+@@ -499,7 +502,7 @@
+                 );
+                 if matches!(result, LuaValue::Int(_) | LuaValue::Float(_)) {
+                     let s = crate::object::num_to_string(self, &result)?;
+-                    let out = s.as_bytes().to_vec();
++                    let out = ByteBuffer::from_slice(s.as_bytes());
+                     if !matches!(self.global().lua_version, lua_types::LuaVersion::V51) {
+                         let slot = StackIdx(top.0 - 1);
+                         self.set_at(slot, LuaValue::Str(s));
+@@ -512,19 +515,19 @@
+                 }
+                 return Err(crate::debug::c_api_runtime(
+                     self,
+-                    b"'__tostring' must return a string".to_vec(),
++                    lua_gc::budget::Buffer::from_slice(b"'__tostring' must return a string"),
+                 ));
+             }
+         }
+-        let bytes: Vec<u8> = match &v {
++        let bytes: ByteBuffer<u8> = match &v {
+             LuaValue::Str(s) => {
+-                let out = s.as_bytes().to_vec();
++                let out = ByteBuffer::from_slice(s.as_bytes());
+                 self.push(LuaValue::Str(s.clone()));
+                 out
+             }
+             LuaValue::Int(_) | LuaValue::Float(_) => {
+                 let s = crate::object::num_to_string(self, &v)?;
+-                let out = s.as_bytes().to_vec();
++                let out = ByteBuffer::from_slice(s.as_bytes());
+                 self.push(LuaValue::Str(s));
+                 out
+             }
+@@ -532,18 +535,18 @@
+                 let lit: &[u8] = if *b { b"true" } else { b"false" };
+                 let s = self.intern_str(lit)?;
+                 self.push(LuaValue::Str(s));
+-                lit.to_vec()
++                ByteBuffer::from_slice(lit)
+             }
+             LuaValue::Nil => {
+                 let s = self.intern_str(b"nil")?;
+                 self.push(LuaValue::Str(s));
+-                b"nil".to_vec()
++                ByteBuffer::from_slice(b"nil")
+             }
+             _ => {
+                 let named = if self.global().lua_version.honors_name_metafield() {
+                     match &mt {
+                         Some(mt_ref) => match mt_ref.get_str_bytes(b"__name") {
+-                            LuaValue::Str(s) => Some(s.as_bytes().to_vec()),
++                            LuaValue::Str(s) => Some(ByteBuffer::from_slice(s.as_bytes())),
+                             _ => None,
+                         },
+                         None => None,
+@@ -551,14 +554,14 @@
+                 } else {
+                     None
+                 };
+-                let kind: Vec<u8> = match named {
++                let kind: ByteBuffer<u8> = match named {
+                     Some(n) => n,
+-                    None => crate::tagmethods::type_name(v.base_type()).to_vec(),
++                    None => ByteBuffer::from_slice(crate::tagmethods::type_name(v.base_type())),
+                 };
+                 let ptr = to_pointer(self, abs).unwrap_or(0);
+                 let mut buf = kind;
+                 buf.extend_from_slice(b": 0x");
+-                buf.extend_from_slice(format!("{:x}", ptr).as_bytes());
++                write!(&mut buf, "{ptr:x}").expect("writing a pointer cannot fail");
+                 let s = self.intern_str(&buf)?;
+                 self.push(LuaValue::Str(s));
+                 buf
+@@ -619,15 +622,15 @@
+             None => {
+                 let got = index_to_value(self, arg);
+                 let got_name = if lua_type_at(self, arg) == LuaType::None {
+-                    b"no value".to_vec()
++                    lua_gc::budget::Buffer::from_slice(b"no value")
+                 } else {
+                     crate::tagmethods::obj_type_name(self, &got)?
+                 };
+-                let extramsg = format!(
++                let extramsg = format_bytes(format_args!(
+                     "string expected, got {}",
+-                    String::from_utf8_lossy(&got_name)
+-                );
+-                Err(crate::debug::arg_error_impl(self, arg, extramsg.as_bytes()))
++                    LossyBytes(&got_name)
++                ));
++                Err(crate::debug::arg_error_impl(self, arg, &extramsg))
+             }
+         }
+     }
+@@ -661,15 +664,15 @@
+                 } else {
+                     let got = index_to_value(self, arg);
+                     let got_name = if lua_type_at(self, arg) == LuaType::None {
+-                        b"no value".to_vec()
++                        lua_gc::budget::Buffer::from_slice(b"no value")
+                     } else {
+                         crate::tagmethods::obj_type_name(self, &got)?
+                     };
+-                    let extramsg = format!(
++                    let extramsg = format_bytes(format_args!(
+                         "number expected, got {}",
+-                        String::from_utf8_lossy(&got_name)
+-                    );
+-                    Err(crate::debug::arg_error_impl(self, arg, extramsg.as_bytes()))
++                        LossyBytes(&got_name)
++                    ));
++                    Err(crate::debug::arg_error_impl(self, arg, &extramsg))
+                 }
+             }
+         }
+@@ -697,15 +700,15 @@
+             None => {
+                 let got = index_to_value(self, arg);
+                 let got_name = if lua_type_at(self, arg) == LuaType::None {
+-                    b"no value".to_vec()
++                    lua_gc::budget::Buffer::from_slice(b"no value")
+                 } else {
+                     crate::tagmethods::obj_type_name(self, &got)?
+                 };
+-                let extramsg = format!(
++                let extramsg = format_bytes(format_args!(
+                     "number expected, got {}",
+-                    String::from_utf8_lossy(&got_name)
+-                );
+-                Err(crate::debug::arg_error_impl(self, arg, extramsg.as_bytes()))
++                    LossyBytes(&got_name)
++                ));
++                Err(crate::debug::arg_error_impl(self, arg, &extramsg))
+             }
+         }
+     }
+@@ -995,20 +998,20 @@
+     state: &mut LuaState,
+     val: &LuaValue,
+     _idx: i32,
+-) -> Result<Vec<u8>, LuaError> {
++) -> Result<ByteBuffer<u8>, LuaError> {
+     match val {
+-        LuaValue::Str(s) => Ok(s.as_bytes().to_vec()),
++        LuaValue::Str(s) => Ok(ByteBuffer::from_slice(s.as_bytes())),
+         LuaValue::Int(_) | LuaValue::Float(_) => {
+-            Ok(crate::object::num_to_string(state, val)?.as_bytes().to_vec())
+-        }
+-        LuaValue::Bool(b) => Ok(if *b { b"true".to_vec() } else { b"false".to_vec() }),
+-        LuaValue::Nil => Ok(b"nil".to_vec()),
++            Ok(ByteBuffer::from_slice(crate::object::num_to_string(state, val)?.as_bytes()))
++        }
++        LuaValue::Bool(b) => Ok(if *b { ByteBuffer::from_slice(b"true") } else { ByteBuffer::from_slice(b"false") }),
++        LuaValue::Nil => Ok(ByteBuffer::from_slice(b"nil")),
+         _ => {
+             let kind = crate::tagmethods::obj_type_name(state, val)?;
+             let ptr = value_identity_pointer(state, val).unwrap_or(0);
+             let mut buf = kind;
+             buf.extend_from_slice(b": 0x");
+-            buf.extend_from_slice(format!("{:x}", ptr).as_bytes());
++            write!(&mut buf, "{ptr:x}").expect("writing a pointer cannot fail");
+             Ok(buf)
+         }
+     }
+@@ -1978,7 +1981,7 @@
+         if passes > CLOSE_FINALIZER_MAX_PASSES {
+             break;
+         }
+-        let pending: Vec<FinalizerObject> = state.global_mut().finalizers.take_pending();
++        let pending: lua_gc::budget::Buffer<FinalizerObject> = state.global_mut().finalizers.take_pending();
+         {
+             let mut g = state.global_mut();
+             for object in pending.into_iter().rev() {
+@@ -2000,7 +2003,7 @@
+ /// dropping any whose backing storage has been freed. Used by both the
+ /// pre-finalizer and post-finalizer sweeps in [`run_pending_finalizers`]
+ /// and by the explicit `collectgarbage("collect")` path.
+-fn collect_live_weak_tables(state: &mut LuaState) -> Vec<GcRef<lua_types::value::LuaTable>> {
++fn collect_live_weak_tables(state: &mut LuaState) -> lua_gc::budget::Buffer<GcRef<lua_types::value::LuaTable>> {
+     let mut g = state.global_mut();
+     g.weak_tables_registry.live_snapshot()
+ }
+@@ -2022,20 +2025,23 @@
+     let obj = index_to_value(state, objindex);
+     match obj {
+         LuaValue::Table(ref tbl) => {
++            // Reserve weak-token and registry storage before changing tracing
++            // mode. An allocation rejection cannot leave an unregistered weak
++            // table whose untraced entries outlive their collected targets.
++            let mode = LuaTable::metatable_weak_mode(mt.as_ref());
++            let weak = if mode == 0 { None } else {
++                let entry = WeakTableEntry::with_mode(tbl, mode);
++                state.global_mut().weak_tables_registry.reserve_kind(lua_gc::WeakEntry::list_kind(&entry));
++                Some(entry)
++            };
+             if mt.is_some() {
+                 state.gc().obj_barrier(tbl, mt.as_ref().unwrap());
+             }
+             tbl.set_metatable(mt.clone());
+-            if tbl.weak_mode() == 0 {
+-                state
+-                    .global_mut()
+-                    .weak_tables_registry
+-                    .remove_identity(tbl.identity());
++            if let Some(entry) = weak {
++                state.global_mut().weak_tables_registry.push_unique(entry);
+             } else {
+-                state
+-                    .global_mut()
+-                    .weak_tables_registry
+-                    .push_unique(WeakTableEntry::new(tbl));
++                state.global_mut().weak_tables_registry.remove_identity(tbl.identity());
+             }
+             // Phase-B finalizer registration: if the new metatable carries
+             // `__gc` and `obj` was not already registered, pin `obj` in the
+--- a/src/debug.rs
++++ b/src/debug.rs
+@@ -10,7 +10,9 @@
+     CIST_HOOKED, CIST_HOOKYIELD, CIST_TAIL, CIST_TRAN,
+ };
+ use crate::vm::InstructionExt;
+-use lua_types::error::LuaError;
++use lua_types::error::{LuaError, LossyBytes, format_bytes};
++use lua_gc::budget::Buffer as Vec;
++use std::io::Write;
+ use lua_types::opcode::Instruction;
+ use lua_types::{CallInfoIdx, LuaString, StackIdx};
+ 
+@@ -36,9 +38,7 @@
+ /// Build a `LuaError::Runtime` from a raw byte-string message.
+ ///
+ fn runtime_bytes(msg: Vec<u8>) -> LuaError {
+-    LuaError::Runtime(lua_types::LuaValue::Str(lua_types::GcRef::new(
+-        lua_types::LuaString::from_bytes(msg),
+-    )))
++    LuaError::Runtime(lua_types::LuaValue::Str(lua_types::LuaString::allocate(&msg)))
+ }
+ 
+ /// Prepend `[source]:line:` to `msg` when the current call frame is a Lua
+@@ -120,7 +120,7 @@
+         };
+         if !matches!(v, LuaValue::Nil) {
+             let key_bytes: Option<Vec<u8>> = match &k {
+-                LuaValue::Str(s) => Some(s.as_bytes().to_vec()),
++                LuaValue::Str(s) => Some(Vec::from_slice(s.as_bytes())),
+                 _ => None,
+             };
+             if let Some(kb) = key_bytes {
+@@ -128,7 +128,7 @@
+                     if prefix.is_empty() {
+                         return Some(kb);
+                     }
+-                    let mut result = prefix.to_vec();
++                    let mut result = Vec::from_slice(prefix);
+                     result.push(b'.');
+                     result.extend_from_slice(&kb);
+                     return Some(result);
+@@ -138,7 +138,7 @@
+                         let new_prefix = if prefix.is_empty() {
+                             kb.clone()
+                         } else {
+-                            let mut p = prefix.to_vec();
++                            let mut p = Vec::from_slice(prefix);
+                             p.push(b'.');
+                             p.extend_from_slice(&kb);
+                             p
+@@ -232,7 +232,7 @@
+     let func_val = state.get_at(func_slot).clone();
+     let found = find_func_name_in_loaded(state, &func_val)?;
+     if !keeps_global_prefix && found.starts_with(b"_G.") {
+-        Some(found[3..].to_vec())
++        Some(Vec::from_slice(&found[3..]))
+     } else {
+         Some(found)
+     }
+@@ -244,24 +244,24 @@
+ pub fn arg_error_impl(state: &mut LuaState, mut arg: i32, extramsg: &[u8]) -> LuaError {
+     let mut ar = LuaDebug::default();
+     if !get_stack(state, 0, &mut ar) {
+-        let msg = format!(
++        let msg = format_bytes(format_args!(
+             "bad argument #{} ({})",
+             arg,
+-            String::from_utf8_lossy(extramsg)
+-        );
+-        return c_api_runtime(state, msg.into_bytes());
++            LossyBytes(extramsg)
++        ));
++        return c_api_runtime(state, msg);
+     }
+     get_info(state, b"n", &mut ar);
+     if ar.namewhat.as_deref() == Some(b"method") {
+         arg -= 1;
+         if arg == 0 {
+-            let name = ar.name.clone().unwrap_or_else(|| b"?".to_vec());
+-            let msg = format!(
++            let name = ar.name.clone().unwrap_or_else(|| Vec::from_slice(b"?"));
++            let msg = format_bytes(format_args!(
+                 "calling '{}' on bad self ({})",
+-                String::from_utf8_lossy(&name),
+-                String::from_utf8_lossy(extramsg)
+-            );
+-            return c_api_runtime(state, msg.into_bytes());
++                LossyBytes(&name),
++                LossyBytes(extramsg)
++            ));
++            return c_api_runtime(state, msg);
+         }
+     }
+     let version = state.global().lua_version;
+@@ -269,14 +269,14 @@
+         .name
+         .clone()
+         .or_else(|| arg_error_global_name(state, &ar, version))
+-        .unwrap_or_else(|| b"?".to_vec());
+-    let msg = format!(
++        .unwrap_or_else(|| Vec::from_slice(b"?"));
++    let msg = format_bytes(format_args!(
+         "bad argument #{} to '{}' ({})",
+         arg,
+-        String::from_utf8_lossy(&fname),
+-        String::from_utf8_lossy(extramsg)
+-    );
+-    c_api_runtime(state, msg.into_bytes())
++        LossyBytes(&fname),
++        LossyBytes(extramsg)
++    ));
++    c_api_runtime(state, msg)
+ }
+ 
+ // ─── Debug info structures ────────────────────────────────────────────────────
+@@ -655,13 +655,13 @@
+                 if let Some(out_pos) = pos {
+                     *out_pos = vpos;
+                 }
+-                return Some(vname.to_vec());
++                return Some(Vec::from_slice(vname));
+             }
+             return None;
+         } else {
+             let proto = ci_lua_proto(ci, state);
+             let pc = current_pc(ci);
+-            name = crate::func::get_local_name(&proto, n, pc).map(|s| s.to_vec());
++            name = crate::func::get_local_name(&proto, n, pc).map(|s| Vec::from_slice(s));
+         }
+     }
+ 
+@@ -674,7 +674,7 @@
+                 .unwrap_or_else(|| state.top_idx().0)
+         };
+         if n > 0 && limit.saturating_sub(base.0) >= n as u32 {
+-            name = Some(temporary_local_name(state, ci.is_lua()).to_vec());
++            name = Some(Vec::from_slice(temporary_local_name(state, ci.is_lua())));
+         } else {
+             return None;
+         }
+@@ -703,7 +703,7 @@
+                 LuaValue::Function(LuaClosure::Lua(ref cl)) => cl.clone(),
+                 _ => unreachable!(),
+             };
+-            get_local_name_from_closure(&cl, n, 0).map(|s| s.to_vec())
++            get_local_name_from_closure(&cl, n, 0).map(|s| Vec::from_slice(s))
+         };
+         return name_owned;
+     }
+@@ -743,7 +743,7 @@
+ ///
+ fn func_info(ar: &mut LuaDebug, cl: Option<&LuaClosure>) {
+     if !is_lua_closure(cl) {
+-        ar.source = Some(b"=[C]".to_vec());
++        ar.source = Some(Vec::from_slice(b"=[C]"));
+         ar.srclen = b"=[C]".len();
+         ar.linedefined = -1;
+         ar.lastlinedefined = -1;
+@@ -756,10 +756,10 @@
+         let proto: &LuaProto = &lua_cl.proto;
+         // renders as "?". Stripped binary chunks commonly have no source.
+         if let Some(src) = proto.source_string() {
+-            ar.source = Some(src.as_bytes().to_vec());
++            ar.source = Some(Vec::from_slice(src.as_bytes()));
+             ar.srclen = src.as_bytes().len();
+         } else {
+-            ar.source = Some(b"=?".to_vec());
++            ar.source = Some(Vec::from_slice(b"=?"));
+             ar.srclen = b"=?".len();
+         }
+         ar.linedefined = proto.linedefined;
+@@ -858,7 +858,7 @@
+         }
+         lua_types::LuaVersion::V53 => {
+             if ci.callstatus & CIST_FIN != 0 {
+-                *name = Some(b"__gc".to_vec());
++                *name = Some(Vec::from_slice(b"__gc"));
+                 return Some(b"metamethod");
+             }
+             if ci.callstatus & CIST_TAIL != 0 {
+@@ -894,7 +894,7 @@
+         return None;
+     }
+     if check_hooked && prev_ci.callstatus & CIST_HOOKED != 0 {
+-        *name = Some(b"?".to_vec());
++        *name = Some(Vec::from_slice(b"?"));
+         return Some(b"hook");
+     }
+     let proto = ci_lua_proto(&prev_ci, state);
+@@ -1080,7 +1080,7 @@
+     ar.linedefined = -1;
+     ar.lastlinedefined = -1;
+     ar.currentline = -1;
+-    ar.source = Some(b"=(tail call)".to_vec());
++    ar.source = Some(Vec::from_slice(b"=(tail call)"));
+     ar.srclen = b"=(tail call)".len();
+     chunk_id(&mut ar.short_src, b"=(tail call)", b"=(tail call)".len());
+     ar.nups = 0;
+@@ -1327,11 +1327,11 @@
+         OpCode::Call | OpCode::TailCall => {
+             let mut name_bytes: &[u8] = b"?";
+             let kind = get_obj_name(p, pc, instr.arg_a() as i32, &mut name_bytes);
+-            *name = Some(name_bytes.to_vec());
++            *name = Some(Vec::from_slice(name_bytes));
+             kind
+         }
+         OpCode::TForCall => {
+-            *name = Some(b"for iterator".to_vec());
++            *name = Some(Vec::from_slice(b"for iterator"));
+             Some(b"for iterator")
+         }
+         // Metamethod dispatch cases — look up tm name from GlobalState
+@@ -1380,7 +1380,7 @@
+     let raw_bytes: Vec<u8> = state
+         .global()
+         .tm_name(tm)
+-        .map(|s| s.as_bytes().to_vec())
++        .map(|s| Vec::from_slice(s.as_bytes()))
+         .unwrap_or_default();
+     let keeps_prefix = matches!(
+         state.global().lua_version,
+@@ -1389,7 +1389,7 @@
+     let resolved = if keeps_prefix {
+         raw_bytes
+     } else {
+-        raw_bytes.strip_prefix(b"__").unwrap_or(&raw_bytes).to_vec()
++        Vec::from_slice(raw_bytes.strip_prefix(b"__").unwrap_or(&raw_bytes))
+     };
+     *name = Some(resolved);
+     Some(b"metamethod")
+@@ -1403,11 +1403,11 @@
+     name: &mut Option<Vec<u8>>,
+ ) -> Option<&'static [u8]> {
+     if ci.callstatus & CIST_HOOKED != 0 {
+-        *name = Some(b"?".to_vec());
++        *name = Some(Vec::from_slice(b"?"));
+         return Some(b"hook");
+     }
+     if ci.callstatus & CIST_FIN != 0 {
+-        *name = Some(b"__gc".to_vec());
++        *name = Some(Vec::from_slice(b"__gc"));
+         return Some(b"metamethod");
+     }
+     if ci.is_lua() {
+@@ -1473,7 +1473,7 @@
+         let upval = upval_slot.get();
+         if let Some((thread_id, idx)) = upval.try_open_payload() {
+             if thread_id == current_thread && idx == val_idx {
+-                *name = upval_name(&proto, i).to_vec();
++                *name = Vec::from_slice(upval_name(&proto, i));
+                 return Some(b"upvalue");
+             }
+         }
+@@ -1518,10 +1518,10 @@
+     let ci_idx = state.current_ci_idx();
+     let ci = state.get_ci(ci_idx).clone();
+     let mut kind: Option<&[u8]> = None;
+-    let mut name_owned: Vec<u8> = b"?".to_vec();
++    let mut name_owned: Vec<u8> = Vec::from_slice(b"?");
+ 
+     if ci.is_lua() {
+-        let mut up_name: Vec<u8> = b"?".to_vec();
++        let mut up_name: Vec<u8> = Vec::from_slice(b"?");
+         kind = get_upval_name(&ci, val_idx, &mut up_name, state);
+         if kind.is_some() {
+             name_owned = up_name;
+@@ -1534,13 +1534,13 @@
+                 let k = get_obj_name(&proto, pc, reg, &mut nref);
+                 kind = k;
+                 if kind.is_some() {
+-                    name_owned = nref.to_vec();
++                    name_owned = Vec::from_slice(nref);
+                 }
+             }
+         }
+     }
+     match kind {
+-        Some(k) => (Some(k.to_vec()), Some(name_owned)),
++        Some(k) => (Some(Vec::from_slice(k)), Some(name_owned)),
+         None => (None, None),
+     }
+ }
+@@ -1709,7 +1709,7 @@
+         let mut name: Option<Vec<u8>> = None;
+         let kind = funcname_from_call(state, &ci, &mut name);
+         if kind.is_some() {
+-            (kind.map(|k| k.to_vec()), name)
++            (kind.map(|k| Vec::from_slice(k)), name)
+         } else {
+             var_info_parts(state, val_idx)
+         }
+@@ -1736,7 +1736,7 @@
+         return prefixed_runtime(state, msg);
+     }
+     let t = crate::tagmethods::obj_type_name(state, val)
+-        .unwrap_or_else(|_| crate::tagmethods::type_name(val.base_type()).to_vec());
++        .unwrap_or_else(|_| Vec::from_slice(crate::tagmethods::type_name(val.base_type())));
+     let mut msg = Vec::new();
+     msg.extend_from_slice(b"bad 'for' ");
+     msg.extend_from_slice(what);
+@@ -1851,8 +1851,7 @@
+     out.extend_from_slice(src_part);
+     out.push(b':');
+     // Write line number as decimal bytes
+-    let line_str = line.to_string();
+-    out.extend_from_slice(line_str.as_bytes());
++    write!(&mut out, "{line}").expect("writing line number cannot fail");
+     out.extend_from_slice(b": ");
+     out.extend_from_slice(msg);
+     out
+--- a/src/do_.rs
++++ b/src/do_.rs
+@@ -218,7 +218,11 @@
+     F: FnOnce(&mut LuaState) -> Result<(), LuaError>,
+ {
+     let old_n_ccalls = state.n_ccalls;
+-    let result = f(state);
++    let result = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(state))) {
++        Ok(result) => result,
++        Err(payload) if payload.is::<lua_gc::budget::MemoryLimit>() => Err(LuaError::Memory),
++        Err(payload) => std::panic::resume_unwind(payload),
++    };
+     state.n_ccalls = old_n_ccalls;
+     result
+ }
+@@ -312,7 +316,7 @@
+     if raise_error {
+         return Err(crate::debug::prefixed_runtime_pub(
+             state,
+-            b"stack overflow".to_vec(),
++            lua_gc::budget::Buffer::from_slice(b"stack overflow"),
+         ));
+     }
+     Ok(false)
+--- a/src/func.rs
++++ b/src/func.rs
+@@ -143,9 +143,9 @@
+         // CallInfo.func is the StackIdx of the function on the stack.
+         let func_idx = state.current_ci().func;
+         let idx = (level.0 as i32) - (func_idx.0 as i32);
+-        let vname_owned: Vec<u8> = state
++        let vname_owned: lua_gc::budget::Buffer<u8> = state
+             .debug_find_local(state.ci, idx)
+-            .unwrap_or_else(|| b"?".to_vec());
++            .unwrap_or_else(|| lua_gc::budget::Buffer::from_slice(b"?"));
+         // Lua variable names are ASCII identifiers; `escape_ascii` produces a
+         // Display-compatible wrapper for the byte slice.
+         return Err(LuaError::runtime(format_args!(
+@@ -402,7 +402,7 @@
+ 
+     /// Returns the local-variable name at frame position `n` for CallInfo `ci`.
+     ///
+-    pub(crate) fn debug_find_local(&self, ci: CallInfoIdx, n: i32) -> Option<Vec<u8>> {
++    pub(crate) fn debug_find_local(&self, ci: CallInfoIdx, n: i32) -> Option<lua_gc::budget::Buffer<u8>> {
+         crate::debug::find_local(self, ci, n, None)
+     }
+ }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,6 +1,9 @@
+ //! Lua 5.4 virtual machine — runtime crate.
+ //!
+ //! Modules map to the canonical C source files per `ANALYSES/file_deps.txt`.
++
++pub use lua_gc::budget;
++pub use lua_gc::HeapGuard;
+ 
+ pub mod api;
+ pub mod debug;
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -116,14 +116,14 @@
+ ///   sort + binary-search retain that dominated churn-heavy profiles
+ ///   (concat_chain 20260609T2201Z: intern machinery ~25% of wall).
+ pub struct InternedStringMap {
+-    buckets: Vec<Vec<GcRef<LuaString>>>,
++    buckets: lua_gc::budget::Buffer<lua_gc::budget::Buffer<GcRef<LuaString>>>,
+     count: usize,
+ }
+ 
+ impl Default for InternedStringMap {
+     fn default() -> Self {
+         InternedStringMap {
+-            buckets: (0..64).map(|_| Vec::new()).collect(),
++            buckets: (0..64).map(|_| lua_gc::budget::Buffer::new()).collect(),
+             count: 0,
+         }
+     }
+@@ -171,16 +171,15 @@
+     }
+ 
+     fn resize(&mut self, new_len: usize) {
+-        let old = std::mem::replace(
+-            &mut self.buckets,
+-            (0..new_len).map(|_| Vec::new()).collect(),
+-        );
+-        let m = self.mask();
+-        for bucket in old {
+-            for s in bucket {
+-                self.buckets[s.hash() as usize & m].push(s);
+-            }
+-        }
++        // Build a complete replacement before publishing it. A quota failure
++        // cannot leave the intern count paired with a half-moved bucket set.
++        let mut counts = lua_gc::budget::Buffer::with_capacity(new_len);
++        counts.resize(new_len, 0usize);
++        for s in self.iter() { counts[s.hash() as usize & (new_len - 1)] += 1; }
++        let mut next = lua_gc::budget::Buffer::with_capacity_persistent(new_len);
++        for count in counts { next.push(lua_gc::budget::Buffer::with_capacity_persistent(count)); }
++        for s in self.iter() { next[s.hash() as usize & (new_len - 1)].push(*s); }
++        self.buckets = next;
+     }
+ 
+     /// C's `luaS_resize` shrink path, driven by `lgc.c:checkSizes`
+@@ -200,7 +199,12 @@
+         }
+         let target = self.count.next_power_of_two().max(64);
+         if target < self.buckets.len() {
+-            self.resize(target);
++            // Shrinking is optional, and must not turn a successful recovery
++            // collection into a memory error. Include replacement buckets,
++            // exact entry arrays and counting scratch before attempting it.
++            let bytes = target.saturating_mul(std::mem::size_of::<lua_gc::budget::Buffer<GcRef<LuaString>>>() + std::mem::size_of::<usize>())
++                .saturating_add(self.count.saturating_mul(std::mem::size_of::<GcRef<LuaString>>()));
++            if lua_gc::budget::can_reserve(bytes) { self.resize(target); }
+         }
+     }
+ 
+@@ -365,7 +369,9 @@
+ 
+ impl WeakTableEntry {
+     pub fn new(table: &GcRef<LuaTable>) -> Self {
+-        let mode = table.weak_mode();
++        Self::with_mode(table, table.weak_mode())
++    }
++    pub fn with_mode(table: &GcRef<LuaTable>, mode: u8) -> Self {
+         let weak_keys = (mode & (1 << 0)) != 0;
+         let weak_values = (mode & (1 << 1)) != 0;
+         let kind = match (weak_keys, weak_values) {
+@@ -1461,8 +1467,8 @@
+ /// must be cheap, infallible, and independent of the Lua stack protocol.
+ #[derive(Debug, Default)]
+ pub struct ExternalRootSet {
+-    slots: Vec<ExternalRootSlot>,
+-    free: Vec<usize>,
++    slots: lua_gc::budget::Buffer<ExternalRootSlot>,
++    free: lua_gc::budget::Buffer<usize>,
+     live: usize,
+ }
+ 
+@@ -1480,6 +1486,8 @@
+             }
+         } else {
+             let index = self.slots.len();
++            // Removing a root must never allocate, including during unwind.
++            self.free.reserve(index + 1 - self.free.len());
+             self.slots.push(ExternalRootSlot {
+                 value: Some(value),
+                 generation: 1,
+@@ -1666,6 +1674,11 @@
+     /// Per-runtime sandbox budget shared across all threads. Inactive by
+     /// default (`interval == 0`); see [`SandboxLimits`].
+     pub sandbox: SandboxLimits,
++    /// Fallible native observer, shared by the main state and every coroutine.
++    pub execution_observer: Option<std::sync::Arc<dyn Fn() -> Result<(), LuaError> + Send + Sync>>,
++    /// Thread-local native control callback installed for one embedding scope.
++    /// Unlike the observer, this may borrow the scope's atomic storage view.
++    pub execution_control: Option<std::rc::Rc<dyn Fn() -> Result<(), LuaError>>>,
+ 
+     pub gc_debt: isize,
+ 
+@@ -1775,7 +1788,7 @@
+     /// stored here — its `LuaState` is owned externally by the embedder.
+     /// `main_thread_id` is reserved as `0` and a `LuaValue::Thread`
+     /// carrying id `0` is recognized as the main thread by lookup helpers.
+-    pub threads: std::collections::HashMap<u64, ThreadRegistryEntry>,
++    pub threads: lua_gc::budget::Map<u64, ThreadRegistryEntry>,
+ 
+     /// Cached `LuaValue::Thread` payload for the main thread (id 0).
+     /// Built once during `new_state` so every `push_thread` on the main
+@@ -1816,7 +1829,7 @@
+     /// `new_thread`. Empty (and never read) on 5.2–5.5, where all threads
+     /// share one global table and this field is inert. Traced as a root and
+     /// pruned of dead-thread entries after each collection.
+-    pub thread_globals: std::collections::HashMap<u64, LuaValue>,
++    pub thread_globals: lua_gc::budget::Map<u64, LuaValue>,
+ 
+     /// Lua 5.1 per-closure environment for closures that carry no `_ENV`
+     /// upvalue, keyed by closure identity ([`GcRef::identity`]).
+@@ -1829,7 +1842,7 @@
+     /// have an `_ENV` upvalue never appears here — its environment is that
+     /// upvalue's closed value. Empty (and never read) on 5.2–5.5. Traced as a
+     /// root and pruned of dead-closure entries after each collection.
+-    pub closure_envs: std::collections::HashMap<usize, LuaValue>,
++    pub closure_envs: lua_gc::budget::Map<usize, LuaValue>,
+ 
+     pub memerrmsg: GcRef<LuaString>,
+ 
+@@ -1895,7 +1908,7 @@
+     /// `&mut` reference up the call stack during resume, so its stack cannot
+     /// be reached directly through any `Rc<RefCell<_>>`. The mirror is the
+     /// shared scratchpad that bridges the gap for the duration of a resume.
+-    pub cross_thread_upvals: std::collections::HashMap<(u64, StackIdx), LuaValue>,
++    pub cross_thread_upvals: lua_gc::budget::Map<(u64, StackIdx), LuaValue>,
+ 
+     /// Workaround for GC use-after-free across coroutine boundaries.
+     /// When `aux_resume` switches to a child thread, the parent's live stack
+@@ -1910,14 +1923,14 @@
+     /// A reachability-driven thread sweep supersedes most of this, but the
+     /// snapshot still guards values that live only on the parent's stack
+     /// (i.e. not yet rooted by any thread node).
+-    pub suspended_parent_stacks: Vec<Vec<LuaValue>>,
++    pub suspended_parent_stacks: lua_gc::budget::Buffer<lua_gc::budget::Buffer<LuaValue>>,
+ 
+     /// Open-upvalue handles belonging to the same suspended parent windows as
+     /// `suspended_parent_stacks`. Stack snapshots keep the pointed-to values
+     /// alive; this roots the `UpVal` objects themselves so a GC inside the
+     /// child coroutine cannot sweep entries still present in the parent's
+     /// `openupval` list.
+-    pub suspended_parent_open_upvals: Vec<Vec<GcRef<UpVal>>>,
++    pub suspended_parent_open_upvals: lua_gc::budget::Buffer<lua_gc::budget::Buffer<GcRef<UpVal>>>,
+ 
+     /// Capacity pools for the two snapshot kinds above. A resume previously
+     /// allocated and freed a fresh `Vec` per snapshot — 2 mallocs + 2 frees
+@@ -1926,8 +1939,8 @@
+     /// their (cleared) buffers here for reuse; pool depth is bounded by the
+     /// maximum resume nesting depth. The pooled vectors are always empty, so
+     /// they root nothing.
+-    pub snapshot_stack_pool: Vec<Vec<LuaValue>>,
+-    pub snapshot_upval_pool: Vec<Vec<GcRef<UpVal>>>,
++    pub snapshot_stack_pool: lua_gc::budget::Buffer<lua_gc::budget::Buffer<LuaValue>>,
++    pub snapshot_upval_pool: lua_gc::budget::Buffer<lua_gc::budget::Buffer<GcRef<UpVal>>>,
+ 
+     /// Capacity pool for the transient value buffers a single `aux_resume`
+     /// builds — the argument list copied off the parent stack on entry and the
+@@ -1936,19 +1949,19 @@
+     /// fill it, drain it back to empty, then park it here; pool depth is
+     /// bounded by the maximum resume-nesting depth. Parked buffers are always
+     /// empty, so they root nothing.
+-    pub resume_value_pool: Vec<Vec<LuaValue>>,
++    pub resume_value_pool: lua_gc::budget::Buffer<lua_gc::budget::Buffer<LuaValue>>,
+ 
+     /// Capacity pool for the open-upvalue slot list `aux_resume` snapshots on
+     /// entry (parent thread id + stack index per open upvalue). This buffer
+     /// spans the child resume — it is read again on return to flush
+     /// cross-thread upvalues back — so it follows the same pop/park discipline
+     /// as the snapshot pools. The pairs are plain `Copy` data and root nothing.
+-    pub resume_upval_slot_pool: Vec<Vec<(u64, StackIdx)>>,
++    pub resume_upval_slot_pool: lua_gc::budget::Buffer<lua_gc::budget::Buffer<(u64, StackIdx)>>,
+ 
+     /// Capacity pool for the upvalue-flush buffer `aux_resume` builds on return
+     /// (stack index + mutated value per cross-thread upvalue). Popped, filled,
+     /// drained back to the parent stack, then parked empty.
+-    pub resume_flush_pool: Vec<Vec<(StackIdx, LuaValue)>>,
++    pub resume_flush_pool: lua_gc::budget::Buffer<lua_gc::budget::Buffer<(StackIdx, LuaValue)>>,
+ }
+ 
+ /// `LUA_MASKCOUNT` (`1 << LUA_HOOKCOUNT`) — the count-hook event mask the
+@@ -1990,6 +2003,15 @@
+ }
+ 
+ impl GlobalState {
++    pub fn poll_execution(&self) -> Result<(), LuaError> {
++        if let Some(observer) = &self.execution_observer {
++            if let Err(err) = observer() { self.sandbox.aborting.set(true); return Err(err); }
++        }
++        if let Some(control) = &self.execution_control {
++            if let Err(err) = control() { self.sandbox.aborting.set(true); return Err(err); }
++        }
++        Ok(())
++    }
+     /// True while a sandbox instruction/memory budget is active on this runtime.
+     pub fn sandbox_active(&self) -> bool {
+         self.sandbox.interval.get() != 0
+@@ -2181,7 +2203,7 @@
+ /// Per-thread Lua execution state.
+ ///
+ /// All stack-pointer fields in C (`StkIdRel`, `StkId`) become `StackIdx` (u32
+-/// index into `stack: Vec<StackValue>`).  The C intrusive `CallInfo` linked list
++/// index into `stack: lua_gc::budget::Buffer<StackValue>`).  The C intrusive `CallInfo` linked list
+ /// becomes `call_info: Vec<CallInfo>` indexed by `CallInfoIdx`.
+ ///
+ /// No `extra_space` field: C's `LUA_EXTRASPACE` reserves a small, fixed-size
+@@ -2210,18 +2232,18 @@
+     /// field).
+     pub stack_last: StackIdx,
+ 
+-    pub stack: Vec<StackValue>,
++    pub stack: lua_gc::budget::Buffer<StackValue>,
+ 
+     // ── Call info ──
+ 
+     pub ci: CallInfoIdx,
+ 
+     /// C's `base_ci` is `call_info[0]` here; there is no separate field.
+-    pub call_info: Vec<CallInfo>,
++    pub call_info: lua_gc::budget::Buffer<CallInfo>,
+ 
+     // ── Upvalues / to-be-closed ──
+ 
+-    pub openupval: Vec<GcRef<UpVal>>,
++    pub openupval: lua_gc::budget::Buffer<GcRef<UpVal>>,
+ 
+     /// Per-thread mirror of C 5.3's per-open-upvalue `touched` flag
+     /// (`lfunc.h` `UpVal.u.open.touched`). Set when this thread creates or
+@@ -2236,7 +2258,7 @@
+     /// for modern versions and the baked 5.4/5.5 behavior is unchanged.
+     pub legacy_open_upval_touched: std::cell::Cell<bool>,
+ 
+-    pub tbclist: Vec<StackIdx>,
++    pub tbclist: lua_gc::budget::Buffer<StackIdx>,
+ 
+     // ── Global state ──
+ 
+@@ -2414,6 +2436,7 @@
+             g.sandbox.instr_remaining.set(instr_limit.unwrap_or(0));
+             g.sandbox.instr_limit.set(instr_limit.unwrap_or(0));
+             g.sandbox.mem_limit.set(mem_limit);
++            g.heap.set_memory_limit(mem_limit);
+             g.sandbox.tripped.set(SANDBOX_TRIP_NONE);
+         }
+         self.hookmask |= SANDBOX_COUNT_MASK;
+@@ -2444,6 +2467,11 @@
+         if g.sandbox.interval.get() == 0 {
+             return None;
+         }
++        if let Err(err) = g.poll_execution() { return Some(err); }
++        if g.heap.memory_tripped() {
++            g.sandbox.aborting.set(true);
++            return Some(LuaError::Memory);
++        }
+         if g.sandbox.instr_limited.get() {
+             let rem = g.sandbox.instr_remaining.get().saturating_sub(amount);
+             g.sandbox.instr_remaining.set(rem);
+@@ -2456,7 +2484,7 @@
+             }
+         }
+         if let Some(limit) = g.sandbox.mem_limit.get() {
+-            if g.total_bytes() > limit {
++            if g.heap.memory_used() > limit {
+                 g.sandbox.tripped.set(SANDBOX_TRIP_MEMORY);
+                 g.sandbox.aborting.set(true);
+                 return Some(LuaError::runtime(format_args!(
+@@ -2480,7 +2508,7 @@
+             return None;
+         }
+         if let Some(limit) = g.sandbox.mem_limit.get() {
+-            let projected = g.total_bytes().saturating_add(additional);
++            let projected = g.heap.memory_used().saturating_add(additional);
+             if projected > limit {
+                 g.sandbox.tripped.set(SANDBOX_TRIP_MEMORY);
+                 g.sandbox.aborting.set(true);
+@@ -2509,7 +2537,8 @@
+     /// (`pcall`/`xpcall`/`coroutine.resume`) must re-raise rather than catch, so
+     /// the budget trip is uncatchable. Set on trip, cleared by `sandbox_reset`.
+     pub fn sandbox_aborting(&self) -> bool {
+-        self.global().sandbox.aborting.get()
++        let g = self.global();
++        g.sandbox.aborting.get() || g.heap.memory_tripped()
+     }
+ 
+     /// Whether an instruction budget is active (vs. only a memory limit / none).
+@@ -2542,6 +2571,7 @@
+         }
+         g.sandbox.tripped.set(SANDBOX_TRIP_NONE);
+         g.sandbox.aborting.set(false);
++        g.heap.reset_memory_trip();
+     }
+ 
+     /// Returns the current stack capacity (slots between base and stack_last).
+@@ -2668,15 +2698,13 @@
+                     return Ok(existing);
+                 }
+             }
+-            let new_ref = GcRef::new(LuaString::from_slice(bytes));
+-            new_ref.account_buffer(new_ref.buffer_bytes() as isize);
++            let new_ref = LuaString::allocate(bytes);
+             self.global_mut().interned_lt.insert(new_ref.clone());
+             self.mark_gc_check_needed();
+             Ok(new_ref)
+         } else {
+             self.mark_gc_check_needed();
+-            let new_ref = GcRef::new(LuaString::from_slice(bytes));
+-            new_ref.account_buffer(new_ref.buffer_bytes() as isize);
++            let new_ref = LuaString::allocate(bytes);
+             Ok(new_ref)
+         }
+     }
+@@ -3001,7 +3029,7 @@
+     pub fn current_ci_idx(&self) -> CallInfoIdx {
+         self.ci
+     }
+-    pub fn call_stack_mut(&mut self) -> &mut Vec<CallInfo> {
++    pub fn call_stack_mut(&mut self) -> &mut lua_gc::budget::Buffer<CallInfo> {
+         &mut self.call_info
+     }
+     #[inline(always)]
+@@ -3285,10 +3313,11 @@
+     /// Allocate a Lua-side closure (compiled function + upvalue slots).
+     pub fn new_lclosure(&mut self, proto: GcRef<LuaProto>, nupvals: usize) -> GcRef<LuaClosureLua> {
+         self.mark_gc_check_needed();
+-        let mut upvals = Vec::with_capacity(nupvals);
++        let mut upvals = lua_gc::budget::Buffer::with_capacity(nupvals);
+         for _ in 0..nupvals {
+             upvals.push(std::cell::Cell::new(self.new_upval_closed(LuaValue::Nil)));
+         }
++        lua_gc::budget::check(std::mem::size_of::<lua_gc::GcBox<LuaClosureLua>>());
+         let upvals = upvals.into_boxed_slice();
+         let closure = GcRef::new(LuaClosureLua { proto, upvals });
+         closure.account_buffer(closure.buffer_bytes() as isize);
+@@ -3412,7 +3441,7 @@
+             .expect("push_closure: current frame is not a Lua closure");
+         let child_proto = parent_cl.proto.p[proto_idx].clone();
+         let nup = child_proto.upvalues.len();
+-        let mut upvals: Vec<std::cell::Cell<GcRef<UpVal>>> = Vec::with_capacity(nup);
++        let mut upvals: lua_gc::budget::Buffer<std::cell::Cell<GcRef<UpVal>>> = lua_gc::budget::Buffer::with_capacity(nup);
+         for i in 0..nup {
+             let desc = &child_proto.upvalues[i];
+             let uv = if desc.instack {
+@@ -3757,7 +3786,7 @@
+                     crate::tagmethods::TagMethod::Len,
+                 );
+                 if matches!(tm, LuaValue::Nil) {
+-                    let mut msg = b"attempt to get length of a ".to_vec();
++                    let mut msg = lua_gc::budget::Buffer::from_slice(b"attempt to get length of a ");
+                     msg.extend_from_slice(&self.obj_type_name(other));
+                     msg.extend_from_slice(b" value");
+                     return Err(crate::debug::prefixed_runtime_pub(self, msg));
+@@ -4342,36 +4371,13 @@
+         let g = self.global();
+         g.current_thread_id == g.main_thread_id
+     }
+-    pub fn obj_type_name<'v>(&self, v: &'v LuaValue) -> std::borrow::Cow<'static, [u8]> {
++    pub fn obj_type_name(&self, value: &LuaValue) -> crate::tagmethods::TypeName {
+         let honors_name = self.global().lua_version.honors_name_metafield();
+-        match v {
+-            LuaValue::LightUserData(_) => std::borrow::Cow::Borrowed(b"light userdata"),
+-            LuaValue::Table(t) => {
+-                if honors_name {
+-                    if let Some(mt) = t.metatable() {
+-                        if let LuaValue::Str(s) = mt.get_str_bytes(b"__name") {
+-                            return std::borrow::Cow::Owned(s.as_bytes().to_vec());
+-                        }
+-                    }
+-                }
+-                std::borrow::Cow::Borrowed(crate::tagmethods::type_name(v.base_type()))
+-            }
+-            LuaValue::UserData(u) => {
+-                if honors_name {
+-                    if let Some(mt) = u.metatable() {
+-                        if let LuaValue::Str(s) = mt.get_str_bytes(b"__name") {
+-                            return std::borrow::Cow::Owned(s.as_bytes().to_vec());
+-                        }
+-                    }
+-                }
+-                std::borrow::Cow::Borrowed(crate::tagmethods::type_name(v.base_type()))
+-            }
+-            _ => std::borrow::Cow::Borrowed(crate::tagmethods::type_name(v.base_type())),
+-        }
+-    }
+-
+-    pub fn full_type_name(&mut self, v: &LuaValue) -> Result<Vec<u8>, LuaError> {
+-        crate::tagmethods::obj_type_name(self, v)
++        crate::tagmethods::obj_type_name_cow(value, honors_name)
++    }
++
++    pub fn full_type_name(&mut self, value: &LuaValue) -> Result<lua_gc::budget::Buffer<u8>, LuaError> {
++        crate::tagmethods::obj_type_name(self, value)
+     }
+     pub fn emit_warning(&mut self, _msg: &[u8], _to_cont: bool) {
+         warning(self, _msg, _to_cont)
+@@ -4564,7 +4570,7 @@
+     use lua_gc::Trace;
+ 
+     #[cfg(debug_assertions)]
+-    let mut uncovered_borrowed: Vec<u64> = Vec::new();
++    let mut uncovered_borrowed: lua_gc::budget::Buffer<u64> = lua_gc::budget::Buffer::with_capacity(global.threads.len());
+ 
+     loop {
+         let visited_before = marker.visited_count();
+@@ -4727,7 +4733,7 @@
+ fn close_open_upvalues_for_unreachable_threads(global: &GlobalState, marker: &mut lua_gc::Marker) {
+     use lua_gc::Trace;
+ 
+-    let mut closed_values = Vec::<LuaValue>::new();
++
+     for (id, entry) in global.threads.iter() {
+         if entry.value.id != *id {
+             continue;
+@@ -4750,11 +4756,8 @@
+             }
+             let value = thread.get_at(idx);
+             uv.close_with(value.clone());
+-            closed_values.push(value);
+-        }
+-    }
+-    for value in closed_values {
+-        value.trace(marker);
++            value.trace(marker);
++        }
+     }
+     marker.drain_gray_queue();
+ }
+@@ -4768,7 +4771,7 @@
+ fn record_dead_interned_strings(
+     global: &GlobalState,
+     marker: &lua_gc::Marker,
+-    dead_pairs: &std::cell::RefCell<Vec<(u32, usize)>>,
++    dead_pairs: &std::cell::RefCell<lua_gc::budget::Buffer<(u32, usize)>>,
+ ) {
+     let mut dead = dead_pairs.borrow_mut();
+     for s in global.interned_lt.iter() {
+@@ -4790,7 +4793,7 @@
+ /// one bounded load-factor check per GC cycle. This mirrors C, where
+ /// `luaS_remove` only unlinks and the shrink lives in `checkSizes`, called
+ /// once per `singlestep`/`fullgc` cycle.
+-fn remove_dead_interned_strings(global: &mut GlobalState, dead_pairs: Vec<(u32, usize)>) {
++fn remove_dead_interned_strings(global: &mut GlobalState, dead_pairs: lua_gc::budget::Buffer<(u32, usize)>) {
+     for (hash, id) in dead_pairs {
+         global.interned_lt.remove(hash, id);
+     }
+@@ -4945,6 +4948,8 @@
+     }
+ 
+     fn collect_via_heap_mode(&self, mode: HeapCollectMode) {
++        let collection_heap = self._state.global().heap.clone();
++        let _collection = collection_heap.collection_budget();
+         use lua_gc::Trace;
+         let state_ref: &LuaState = &*self._state;
+ 
+@@ -4974,7 +4979,7 @@
+         // alive by the finalizer registry."
+         let weak_table_capacity = weak_tables_snapshot.len();
+         let (pending_snapshot, thread_capacity, _interned_capacity): (
+-            Vec<FinalizerObject>,
++            lua_gc::budget::Buffer<FinalizerObject>,
+             usize,
+             usize,
+         ) = {
+@@ -4987,15 +4992,15 @@
+         };
+         let finalizer_capacity = pending_snapshot.len();
+ 
+-        let alive_ids: std::cell::RefCell<std::collections::HashSet<usize>> =
+-            std::cell::RefCell::new(std::collections::HashSet::new());
+-        let newly_unreachable: std::cell::RefCell<Vec<FinalizerObject>> =
+-            std::cell::RefCell::new(Vec::new());
+-        let alive_thread_ids: std::cell::RefCell<std::collections::HashSet<u64>> =
+-            std::cell::RefCell::new(std::collections::HashSet::new());
+-        let alive_closure_env_ids: std::cell::RefCell<std::collections::HashSet<usize>> =
+-            std::cell::RefCell::new(std::collections::HashSet::new());
+-        let dead_interned: std::cell::RefCell<Vec<(u32, usize)>> = std::cell::RefCell::new(Vec::new());
++        let alive_ids: std::cell::RefCell<lua_gc::budget::Set<usize>> =
++            std::cell::RefCell::new(lua_gc::budget::Set::new());
++        let newly_unreachable: std::cell::RefCell<lua_gc::budget::Buffer<FinalizerObject>> =
++            std::cell::RefCell::new(lua_gc::budget::Buffer::new());
++        let alive_thread_ids: std::cell::RefCell<lua_gc::budget::Set<u64>> =
++            std::cell::RefCell::new(lua_gc::budget::Set::new());
++        let alive_closure_env_ids: std::cell::RefCell<lua_gc::budget::Set<usize>> =
++            std::cell::RefCell::new(lua_gc::budget::Set::new());
++        let dead_interned: std::cell::RefCell<lua_gc::budget::Buffer<(u32, usize)>> = std::cell::RefCell::new(lua_gc::budget::Buffer::with_capacity(_interned_capacity));
+         let collect_ran = std::cell::Cell::new(false);
+ 
+         {
+@@ -5010,6 +5015,7 @@
+                 alive_ids.borrow_mut().reserve(weak_table_capacity);
+                 newly_unreachable.borrow_mut().reserve(finalizer_capacity);
+                 alive_thread_ids.borrow_mut().reserve(thread_capacity);
++                alive_closure_env_ids.borrow_mut().reserve(global.closure_envs.len());
+                 trace_reachable_threads(&*global, global.current_thread_id, marker);
+                 close_open_upvalues_for_unreachable_threads(&*global, marker);
+                 // Lua 5.1 weak-key tables are NOT ephemerons. In 5.1
+@@ -5027,18 +5033,9 @@
+                             continue;
+                         }
+                         if legacy_weak_key_values {
+-                            let mut to_mark = Vec::new();
+-                            t.for_each_entry(|_k, v| to_mark.push(v.clone()));
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.for_each_entry(|_k, v| v.trace(marker));
+                         } else {
+-                            let to_mark = t.ephemeron_values_to_mark_with_value(&|v| {
+-                                lua_value_marked_or_old(marker, v)
+-                            });
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.ephemeron_visit(marker, lua_value_marked_or_old, |marker, v| v.trace(marker));
+                         }
+                     }
+                     marker.drain_gray_queue();
+@@ -5070,15 +5067,9 @@
+                     .iter()
+                     .chain(weak_tables_snapshot.all_weak.iter())
+                 {
+-                    let to_mark = t.prune_weak_dead_with_value(
+-                        &|_| true,
+-                        &|v| lua_value_marked_or_old(marker, v),
+-                    );
+-                    if marker.is_marked_or_old(t.0) {
+-                        for v in &to_mark {
+-                            v.trace(marker);
+-                        }
+-                    }
++                    let trace = marker.is_marked_or_old(t.0);
++                    t.prune_weak_dead_visit(marker, |_, _| true, lua_value_marked_or_old,
++                        |marker, v| { if trace { v.trace(marker); } });
+                 }
+                 marker.drain_gray_queue();
+                 for pf in &pending_snapshot {
+@@ -5095,18 +5086,9 @@
+                             continue;
+                         }
+                         if legacy_weak_key_values {
+-                            let mut to_mark = Vec::new();
+-                            t.for_each_entry(|_k, v| to_mark.push(v.clone()));
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.for_each_entry(|_k, v| v.trace(marker));
+                         } else {
+-                            let to_mark = t.ephemeron_values_to_mark_with_value(&|v| {
+-                                lua_value_marked_or_old(marker, v)
+-                            });
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.ephemeron_visit(marker, lua_value_marked_or_old, |marker, v| v.trace(marker));
+                         }
+                     }
+                     marker.drain_gray_queue();
+@@ -5134,13 +5116,7 @@
+                     if !marker.is_marked_or_old(t.0) {
+                         continue;
+                     }
+-                    let to_mark = t.prune_weak_dead_with_value(
+-                        &|v| lua_value_marked_or_old(marker, v),
+-                        &|_| true,
+-                    );
+-                    for v in &to_mark {
+-                        v.trace(marker);
+-                    }
++                    t.prune_weak_dead_visit(marker, lua_value_marked_or_old, |_, _| true, |marker, v| v.trace(marker));
+                 }
+                 for t in weak_snapshot_tables(&weak_tables_snapshot) {
+                     if marker.is_marked_or_old(t.0) {
+@@ -5181,7 +5157,7 @@
+         // swept. This keeps the registry bounded and avoids retaining weak
+         // handles whose target can no longer upgrade.
+         let alive_set = alive_ids.into_inner();
+-        let promote: Vec<FinalizerObject> = newly_unreachable.into_inner();
++        let promote: lua_gc::budget::Buffer<FinalizerObject> = newly_unreachable.into_inner();
+         let alive_thread_ids = alive_thread_ids.into_inner();
+         let alive_closure_env_ids = alive_closure_env_ids.into_inner();
+         let dead_interned = dead_interned.into_inner();
+@@ -5308,6 +5284,8 @@
+     ) -> bool {
+         use lua_gc::{StepBudget, StepOutcome, Trace};
+         let state_ref: &LuaState = &*self._state;
++        let collection_heap = self._state.global().heap.clone();
++        let _collection = collection_heap.collection_budget();
+ 
+         let weak_tables_snapshot: lua_gc::WeakRegistrySnapshot<GcRef<LuaTable>> = {
+             let mut g = state_ref.global.borrow_mut();
+@@ -5316,7 +5294,7 @@
+ 
+         let weak_table_capacity = weak_tables_snapshot.len();
+         let (pending_snapshot, thread_capacity, _interned_capacity): (
+-            Vec<FinalizerObject>,
++            lua_gc::budget::Buffer<FinalizerObject>,
+             usize,
+             usize,
+         ) = {
+@@ -5329,15 +5307,15 @@
+         };
+         let finalizer_capacity = pending_snapshot.len();
+ 
+-        let alive_ids: std::cell::RefCell<std::collections::HashSet<usize>> =
+-            std::cell::RefCell::new(std::collections::HashSet::new());
+-        let newly_unreachable: std::cell::RefCell<Vec<FinalizerObject>> =
+-            std::cell::RefCell::new(Vec::new());
+-        let alive_thread_ids: std::cell::RefCell<std::collections::HashSet<u64>> =
+-            std::cell::RefCell::new(std::collections::HashSet::new());
+-        let alive_closure_env_ids: std::cell::RefCell<std::collections::HashSet<usize>> =
+-            std::cell::RefCell::new(std::collections::HashSet::new());
+-        let dead_interned: std::cell::RefCell<Vec<(u32, usize)>> = std::cell::RefCell::new(Vec::new());
++        let alive_ids: std::cell::RefCell<lua_gc::budget::Set<usize>> =
++            std::cell::RefCell::new(lua_gc::budget::Set::new());
++        let newly_unreachable: std::cell::RefCell<lua_gc::budget::Buffer<FinalizerObject>> =
++            std::cell::RefCell::new(lua_gc::budget::Buffer::new());
++        let alive_thread_ids: std::cell::RefCell<lua_gc::budget::Set<u64>> =
++            std::cell::RefCell::new(lua_gc::budget::Set::new());
++        let alive_closure_env_ids: std::cell::RefCell<lua_gc::budget::Set<usize>> =
++            std::cell::RefCell::new(lua_gc::budget::Set::new());
++        let dead_interned: std::cell::RefCell<lua_gc::budget::Buffer<(u32, usize)>> = std::cell::RefCell::new(lua_gc::budget::Buffer::with_capacity(_interned_capacity));
+         let atomic_ran = std::cell::Cell::new(false);
+ 
+         let stop_target = {
+@@ -5361,6 +5339,7 @@
+                 alive_ids.borrow_mut().reserve(weak_table_capacity);
+                 newly_unreachable.borrow_mut().reserve(finalizer_capacity);
+                 alive_thread_ids.borrow_mut().reserve(thread_capacity);
++                alive_closure_env_ids.borrow_mut().reserve(global.closure_envs.len());
+                 trace_reachable_threads(&*global, global.current_thread_id, marker);
+                 close_open_upvalues_for_unreachable_threads(&*global, marker);
+                 // Lua 5.1 weak-key tables are NOT ephemerons; see the
+@@ -5376,16 +5355,9 @@
+                             continue;
+                         }
+                         if legacy_weak_key_values {
+-                            let mut to_mark = Vec::new();
+-                            t.for_each_entry(|_k, v| to_mark.push(v.clone()));
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.for_each_entry(|_k, v| v.trace(marker));
+                         } else {
+-                            let to_mark = t.ephemeron_values_to_mark(&|id| marker.is_visited(id));
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.ephemeron_visit(marker, lua_value_marked_or_old, |marker, v| v.trace(marker));
+                         }
+                     }
+                     marker.drain_gray_queue();
+@@ -5410,13 +5382,9 @@
+                     .iter()
+                     .chain(weak_tables_snapshot.all_weak.iter())
+                 {
+-                    let to_mark =
+-                        t.prune_weak_dead_with(&|_| true, &|id| marker.is_visited(id));
+-                    if marker.is_visited(t.identity()) {
+-                        for v in &to_mark {
+-                            v.trace(marker);
+-                        }
+-                    }
++                    let trace = marker.is_visited(t.identity());
++                    t.prune_weak_dead_visit(marker, |_, _| true, lua_value_marked_or_old,
++                        |marker, v| { if trace { v.trace(marker); } });
+                 }
+                 marker.drain_gray_queue();
+                 for pf in &pending_snapshot {
+@@ -5434,16 +5402,9 @@
+                             continue;
+                         }
+                         if legacy_weak_key_values {
+-                            let mut to_mark = Vec::new();
+-                            t.for_each_entry(|_k, v| to_mark.push(v.clone()));
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.for_each_entry(|_k, v| v.trace(marker));
+                         } else {
+-                            let to_mark = t.ephemeron_values_to_mark(&|id| marker.is_visited(id));
+-                            for v in &to_mark {
+-                                v.trace(marker);
+-                            }
++                            t.ephemeron_visit(marker, lua_value_marked_or_old, |marker, v| v.trace(marker));
+                         }
+                     }
+                     marker.drain_gray_queue();
+@@ -5465,11 +5426,7 @@
+                     if !marker.is_visited(t.identity()) {
+                         continue;
+                     }
+-                    let to_mark =
+-                        t.prune_weak_dead_with(&|id| marker.is_visited(id), &|_| true);
+-                    for v in &to_mark {
+-                        v.trace(marker);
+-                    }
++                    t.prune_weak_dead_visit(marker, lua_value_marked_or_old, |_, _| true, |marker, v| v.trace(marker));
+                 }
+                 for t in weak_snapshot_tables(&weak_tables_snapshot) {
+                     if marker.is_visited(t.identity()) {
+@@ -5509,7 +5466,7 @@
+ 
+         if atomic_ran.get() {
+             let alive_set = alive_ids.into_inner();
+-            let promote: Vec<FinalizerObject> = newly_unreachable.into_inner();
++            let promote: lua_gc::budget::Buffer<FinalizerObject> = newly_unreachable.into_inner();
+             let alive_thread_ids = alive_thread_ids.into_inner();
+             let alive_closure_env_ids = alive_closure_env_ids.into_inner();
+             let dead_interned = dead_interned.into_inner();
+@@ -5553,6 +5510,8 @@
+     /// performs a young sweep. This helper remains for call sites that only
+     /// need the weak-table atomic pass.
+     pub fn prune_weak_tables_mark_only(&self) {
++        let collection_heap = self._state.global().heap.clone();
++        let _collection = collection_heap.collection_budget();
+         use lua_gc::Trace;
+         let state_ref: &LuaState = &*self._state;
+ 
+@@ -5565,7 +5524,7 @@
+             g.interned_lt.len()
+         };
+ 
+-        let dead_interned: std::cell::RefCell<Vec<(u32, usize)>> = std::cell::RefCell::new(Vec::new());
++        let dead_interned: std::cell::RefCell<lua_gc::budget::Buffer<(u32, usize)>> = std::cell::RefCell::new(lua_gc::budget::Buffer::with_capacity(_interned_capacity));
+ 
+         {
+             let global = state_ref.global.borrow();
+@@ -5583,10 +5542,7 @@
+                         if !marker.is_visited(t_id) {
+                             continue;
+                         }
+-                        let to_mark = t.ephemeron_values_to_mark(&|id| marker.is_visited(id));
+-                        for v in &to_mark {
+-                            v.trace(marker);
+-                        }
++                        t.ephemeron_visit(marker, lua_value_marked_or_old, |marker, v| v.trace(marker));
+                     }
+                     marker.drain_gray_queue();
+                     if marker.visited_count() == visited_before {
+@@ -5595,10 +5551,7 @@
+                 }
+                 for t in weak_snapshot_tables(&weak_tables_snapshot) {
+                     if marker.is_visited(t.identity()) {
+-                        let to_mark = t.prune_weak_dead(&|id| marker.is_visited(id));
+-                        for v in &to_mark {
+-                            v.trace(marker);
+-                        }
++                        t.prune_weak_dead_visit(marker, lua_value_marked_or_old, lua_value_marked_or_old, |marker, v| v.trace(marker));
+                     }
+                 }
+                 marker.drain_gray_queue();
+@@ -5874,11 +5827,11 @@
+ /// thread (`thread`) and ignores the caller.
+ fn stack_init(thread: &mut LuaState) {
+     let total_slots = BASIC_STACK_SIZE + EXTRA_STACK;
+-    thread.stack = vec![StackValue::default(); total_slots];
++    thread.stack = std::iter::repeat_with(StackValue::default).take(total_slots).collect();
+ 
+     // In C, tbclist.p = stack.p is a sentinel meaning "no tbc vars"; here
+     // the Vec is simply empty when there are no tbc variables.
+-    thread.tbclist = Vec::new();
++    thread.tbclist = lua_gc::budget::Buffer::new();
+ 
+     // The new stack slots are already initialized to LuaValue::Nil via
+     // StackValue::default().
+@@ -6082,8 +6035,8 @@
+ 
+ fn preinit_thread(thread: &mut LuaState, global: Rc<RefCell<GlobalState>>) {
+     thread.global = global;
+-    thread.stack = Vec::new();
+-    thread.call_info = Vec::new();
++    thread.stack = lua_gc::budget::Buffer::new();
++    thread.call_info = lua_gc::budget::Buffer::new();
+     // ci is initialized to 0 but call_info is empty; stack_init() must be
+     // called before any use of call_info.
+     thread.ci = CallInfoIdx(0);
+@@ -6113,7 +6066,7 @@
+             thread.hookcount = interval;
+         }
+     }
+-    thread.openupval = Vec::new();
++    thread.openupval = lua_gc::budget::Buffer::new();
+     thread.status = LuaStatus::Ok as u8;
+     thread.errfunc = 0;
+     thread.oldpc = 0;
+@@ -6197,12 +6150,12 @@
+         nci: 0,
+         top: StackIdx(0),
+         stack_last: StackIdx(0),
+-        stack: Vec::new(),
++        stack: lua_gc::budget::Buffer::new(),
+         ci: CallInfoIdx(0),
+-        call_info: Vec::new(),
+-        openupval: Vec::new(),
++        call_info: lua_gc::budget::Buffer::new(),
++        openupval: lua_gc::budget::Buffer::new(),
+         legacy_open_upval_touched: std::cell::Cell::new(false),
+-        tbclist: Vec::new(),
++        tbclist: lua_gc::budget::Buffer::new(),
+         global: global_rc.clone(),
+         hook: None,
+         hookmask: 0,
+@@ -6353,6 +6306,18 @@
+     // heap into the literal below is safe: the owner-list heads are Cells
+     // whose GcBox pointees are stable heap allocations.
+     let heap = lua_gc::Heap::new();
++    let _allocation_guard = lua_gc::HeapGuard::push(&heap);
++    heap.set_collection_scratch(|n| {
++        // Weak snapshots + two finalizer lists + intern cleanup + debug
++        // coroutine bookkeeping. Five identity sets cover weak dedup/alive,
++        // live threads/environments and pending-finalizer promotion; a sixth
++        // covers one hash-table replacement's old allocation.
++        n.saturating_mul(std::mem::size_of::<GcRef<LuaTable>>()
++            + 2 * std::mem::size_of::<FinalizerObject>()
++            + std::mem::size_of::<(u32, usize)>()
++            + std::mem::size_of::<u64>())
++            .saturating_add(6 * lua_gc::budget::Set::<usize>::bytes_for_entries(n))
++    });
+     let placeholder_str = GcRef(heap.allocate_uncollected(LuaString::placeholder()));
+     let main_thread_value = GcRef(heap.allocate_uncollected(lua_types::value::LuaThread::new(0)));
+ 
+@@ -6385,6 +6350,8 @@
+         dynlib_symbol_hook: None,
+         dynlib_unload_hook: None,
+         sandbox: SandboxLimits::default(),
++        execution_observer: None,
++        execution_control: None,
+         gc_debt: 0,
+         gc_estimate: 0,
+         lastatomic: 0,
+@@ -6415,14 +6382,14 @@
+         twups: Vec::new(),
+         panic: None,
+         mainthread: None,
+-        threads: std::collections::HashMap::new(),
++        threads: lua_gc::budget::Map::new(),
+         main_thread_value,
+         current_thread_id: 0,
+         closing_thread_id: None,
+         main_thread_id: 0,
+         next_thread_id: 1,
+-        thread_globals: std::collections::HashMap::new(),
+-        closure_envs: std::collections::HashMap::new(),
++        thread_globals: lua_gc::budget::Map::new(),
++        closure_envs: lua_gc::budget::Map::new(),
+         memerrmsg: placeholder_str.clone(),
+         tmname: Vec::new(),
+         mt: std::array::from_fn(|_| None),
+@@ -6439,14 +6406,14 @@
+         c_functions: Vec::new(),
+         c_function_index: std::collections::HashMap::new(),
+         heap,
+-        cross_thread_upvals: std::collections::HashMap::new(),
+-        suspended_parent_stacks: Vec::new(),
+-        suspended_parent_open_upvals: Vec::new(),
+-        snapshot_stack_pool: Vec::new(),
+-        snapshot_upval_pool: Vec::new(),
+-        resume_value_pool: Vec::new(),
+-        resume_upval_slot_pool: Vec::new(),
+-        resume_flush_pool: Vec::new(),
++        cross_thread_upvals: lua_gc::budget::Map::new(),
++        suspended_parent_stacks: lua_gc::budget::Buffer::new(),
++        suspended_parent_open_upvals: lua_gc::budget::Buffer::new(),
++        snapshot_stack_pool: lua_gc::budget::Buffer::new(),
++        snapshot_upval_pool: lua_gc::budget::Buffer::new(),
++        resume_value_pool: lua_gc::budget::Buffer::new(),
++        resume_upval_slot_pool: lua_gc::budget::Buffer::new(),
++        resume_flush_pool: lua_gc::budget::Buffer::new(),
+     };
+ 
+     let global_rc = Rc::new(RefCell::new(global));
+@@ -6475,12 +6442,12 @@
+         nci: 0,
+         top: StackIdx(0),
+         stack_last: StackIdx(0),
+-        stack: Vec::new(),
++        stack: lua_gc::budget::Buffer::new(),
+         ci: CallInfoIdx(0),
+-        call_info: Vec::new(),
+-        openupval: Vec::new(),
++        call_info: lua_gc::budget::Buffer::new(),
++        openupval: lua_gc::budget::Buffer::new(),
+         legacy_open_upval_touched: std::cell::Cell::new(false),
+-        tbclist: Vec::new(),
++        tbclist: lua_gc::budget::Buffer::new(),
+         global: global_rc.clone(),
+         hook: None,
+         hookmask: 0,
+--- a/src/tagmethods.rs
++++ b/src/tagmethods.rs
+@@ -5,7 +5,7 @@
+ //! `LuaValue::Nil` when no metamethod is present; callers check with
+ //! `value.is_nil()` (the `notm` macro in C).
+ 
+-use std::borrow::Cow;
++use lua_gc::budget::Buffer;
+ 
+ #[allow(unused_imports)]
+ use crate::prelude::*;
+@@ -217,45 +217,48 @@
+ /// returns `Cow::Borrowed` pointing into the static `TYPE_NAMES` table —
+ /// no allocation, no interning, no `LuaState` access required.
+ ///
+-/// C returns `const char*` — either a pointer into a GC-managed `LuaString`
+-/// or a pointer into the static `luaT_typenames_` array. This models that as
+-/// `Cow<'static, [u8]>`: `Borrowed` for static names, `Owned` only when the
+-/// metatable `__name` field overrides the default. Uses
+-/// `LuaTable::get_str_bytes` (linear byte-scan) instead of `intern_str` +
+-/// `get_short_str` so the lookup is infallible and requires no mutable state
+-/// access.
+-pub(crate) fn obj_type_name_cow(o: &LuaValue, honors_name: bool) -> Cow<'static, [u8]> {
+-    if matches!(o, LuaValue::LightUserData(_)) {
+-        return Cow::Borrowed(b"light userdata");
+-    }
+-    let mt: Option<GcRef<lua_types::value::LuaTable>> = match o {
+-        LuaValue::Table(t) => t.metatable(),
+-        LuaValue::UserData(u) => u.metatable(),
+-        _ => None,
+-    };
++/// A primitive name borrows static storage; a metatable override owns a
++/// checked buffer so it cannot escape the VM's quota or a GC value's lifetime.
++pub enum TypeName {
++    Static(&'static [u8]),
++    Owned(Buffer<u8>),
++}
++impl std::ops::Deref for TypeName {
++    type Target = [u8];
++    fn deref(&self) -> &[u8] {
++        match self { Self::Static(name) => name, Self::Owned(name) => name }
++    }
++}
++impl PartialEq for TypeName {
++    fn eq(&self, other: &Self) -> bool { self[..] == other[..] }
++}
++impl Eq for TypeName {}
++impl TypeName {
++    fn into_buffer(self) -> Buffer<u8> {
++        match self { Self::Static(name) => Buffer::from_slice(name), Self::Owned(name) => name }
++    }
++}
++pub(crate) fn obj_type_name_cow(value: &LuaValue, honors_name: bool) -> TypeName {
++    if matches!(value, LuaValue::LightUserData(_)) {
++        return TypeName::Static(b"light userdata");
++    }
+     if honors_name {
+-        if let Some(mt_ref) = mt {
+-            // Uses get_str_bytes (raw byte scan) rather than intern_str + get_short_str
+-            // so no mutable state is needed and no error can propagate.
+-            let name_val = mt_ref.get_str_bytes(b"__name");
+-            if let LuaValue::Str(s) = name_val {
+-                return Cow::Owned(s.as_bytes().to_vec());
++        let metatable = match value {
++            LuaValue::Table(table) => table.metatable(),
++            LuaValue::UserData(userdata) => userdata.metatable(),
++            _ => None,
++        };
++        if let Some(metatable) = metatable {
++            if let LuaValue::Str(name) = metatable.get_str_bytes(b"__name") {
++                return TypeName::Owned(Buffer::from_slice(name.as_bytes()));
+             }
+         }
+     }
+-    Cow::Borrowed(type_name(o.base_type()))
+-}
+-
+-/// Compatibility wrapper returning `Vec<u8>` for callers that have not yet
+-/// migrated to `obj_type_name_cow`.  Always allocates; prefer
+-/// `obj_type_name_cow` for allocation-free lookup in error-path code.
+-///
+-/// `state` supplies the active version: the `__name` metafield override is a
+-/// 5.3 addition, so 5.1/5.2 always report the primitive type name (VM finding
+-/// F2). Fallibility (`Result`) is retained for API compatibility.
+-pub(crate) fn obj_type_name(state: &mut LuaState, o: &LuaValue) -> Result<Vec<u8>, LuaError> {
++    TypeName::Static(type_name(value.base_type()))
++}
++pub(crate) fn obj_type_name(state: &mut LuaState, value: &LuaValue) -> Result<Buffer<u8>, LuaError> {
+     let honors_name = state.global().lua_version.honors_name_metafield();
+-    Ok(obj_type_name_cow(o, honors_name).into_owned())
++    Ok(obj_type_name_cow(value, honors_name).into_buffer())
+ }
+ 
+ // ── luaT_callTM ──────────────────────────────────────────────────────────────
+--- a/src/undump.rs
++++ b/src/undump.rs
+@@ -6,6 +6,8 @@
+ //!
+ //! The public entry point is [`undump`], which reads a binary Lua chunk from
+ //! a [`ZIO`] stream and returns a Lua closure ready to call.
++
++use lua_gc::budget::Buffer as Vec;
+ 
+ #[allow(unused_imports)]
+ use crate::prelude::*;
+@@ -315,6 +317,7 @@
+         // exactly as `state.new_proto()` would (issue #276).
+         s.state.mark_gc_check_needed();
+         let sub_ref = GcRef::new(sub);
++        sub_ref.release_buffer_reservations();
+         sub_ref.account_buffer(sub_ref.buffer_bytes() as isize);
+         protos.push(sub_ref);
+     }
+@@ -359,7 +362,7 @@
+ /// see also the note on [`load_upvalues`].
+ fn load_debug(s: &mut LoadState<'_>, f: &mut LuaProto) -> Result<(), LuaError> {
+     let n = load_int(s)? as usize;
+-    let mut lineinfo = vec![0i8; n];
++    let mut lineinfo: Vec<i8> = std::iter::repeat_n(0i8, n).collect();
+     for item in lineinfo.iter_mut() {
+         *item = load_byte(s)? as i8;
+     }
+@@ -656,6 +659,7 @@
+     // direct `GcRef::new` path is kept and `mark_gc_check_needed` fired here).
+     s.state.mark_gc_check_needed();
+     let proto_ref = GcRef::new(proto);
++    proto_ref.release_buffer_reservations();
+     proto_ref.account_buffer(proto_ref.buffer_bytes() as isize);
+ 
+     debug_assert_eq!(
+--- a/src/vm.rs
++++ b/src/vm.rs
+@@ -18,6 +18,8 @@
+ //! labelled points in `luaV_execute`. These are modelled with Rust's labelled
+ //! loops (`'startfunc`, `'returning`, `'dispatch`) and `continue`/`break`
+ //! on those labels.
++
++use lua_gc::budget::Buffer;
+ 
+ #[allow(unused_imports)]
+ use crate::prelude::*;
+@@ -1405,7 +1407,7 @@
+ // ─── Concatenation ───────────────────────────────────────────────────────────
+ 
+ /// Copy `n` strings from `top-n .. top-1` into `buff`.
+-fn copy_to_buf(state: &LuaState, top: StackIdx, n: u32, buf: &mut Vec<u8>) {
++fn copy_to_buf(state: &LuaState, top: StackIdx, n: u32, buf: &mut Buffer<u8>) {
+     buf.clear();
+     let mut remaining = n;
+     loop {
+@@ -1513,7 +1515,7 @@
+             if let Some(err) = state.sandbox_reserve(total_len) {
+                 return Err(err);
+             }
+-            let mut buf: Vec<u8> = Vec::with_capacity(total_len);
++            let mut buf: Buffer<u8> = Buffer::with_capacity(total_len);
+             let top = state.top_idx();
+             copy_to_buf(state, top, n, &mut buf);
+             let ts = state.intern_or_create_str(&buf)?;
+@@ -1545,7 +1547,7 @@
+     }
+ 
+     #[inline]
+-    fn append_to(&self, out: &mut Vec<u8>) {
++    fn append_to(&self, out: &mut Buffer<u8>) {
+         match self {
+             ConcatPiece::Str(s) => out.extend_from_slice(s.as_bytes()),
+             ConcatPiece::Num(bytes) => out.extend_from_slice(bytes),
+@@ -1585,7 +1587,7 @@
+     if let Some(err) = state.sandbox_reserve(total_len) {
+         return Err(err);
+     }
+-    let mut buf = Vec::with_capacity(total_len);
++    let mut buf = Buffer::with_capacity(total_len);
+     left.append_to(&mut buf);
+     right.append_to(&mut buf);
+     let ts = state.intern_or_create_str(&buf)?;
+@@ -3519,15 +3521,15 @@
+                         let ra = base + i.arg_a();
+                         if !matches!(state.get_at(ra), LuaValue::Nil) {
+                             let bx = i.arg_bx();
+-                            let name: Vec<u8> = if bx == 0 {
+-                                b"?".to_vec()
++                            let name: lua_gc::budget::Buffer<u8> = if bx == 0 {
++                                lua_gc::budget::Buffer::from_slice(b"?")
+                             } else {
+                                 match constants[(bx - 1) as usize] {
+-                                    LuaValue::Str(s) => s.as_bytes().to_vec(),
+-                                    _ => b"?".to_vec(),
++                                    LuaValue::Str(s) => lua_gc::budget::Buffer::from_slice(s.as_bytes()),
++                                    _ => lua_gc::budget::Buffer::from_slice(b"?"),
+                                 }
+                             };
+-                            let mut msg = Vec::with_capacity(name.len() + 24);
++                            let mut msg = lua_gc::budget::Buffer::with_capacity(name.len() + 24);
+                             msg.extend_from_slice(b"global '");
+                             msg.extend_from_slice(&name);
+                             msg.extend_from_slice(b"' already defined");
+@@ -3658,9 +3660,9 @@
+         *pc += 1;
+         let result = iop(*i1, *i2).map_err(|e| match e {
+             LuaError::Runtime(LuaValue::Str(s)) => {
+-                crate::debug::prefixed_runtime_pub(state, s.as_bytes().to_vec())
++                crate::debug::prefixed_runtime_pub(state, lua_gc::budget::Buffer::from_slice(s.as_bytes()))
+             }
+-            LuaError::RuntimeMsg(b) => crate::debug::prefixed_runtime_pub(state, b.into_vec()),
++            LuaError::RuntimeMsg(b) => crate::debug::prefixed_runtime_pub(state, b),
+             other => other,
+         })?;
+         state.set_at(ra, LuaValue::Int(result));

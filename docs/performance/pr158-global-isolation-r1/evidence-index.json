@@ -1,0 +1,154 @@
+{
+  "schema": "pr158-global-isolation-reviewed-evidence/v1",
+  "pr_parent": "493ae079bae68d83fcee81c67a25ab261b977554",
+  "latest_verified_main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "product_changes": false,
+  "global_task_complete": false,
+  "byte_identical_copies": [
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-put-c776-and-main-report/REPORT.zh-CN.md",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/native-put-and-main/REPORT.zh-CN.md",
+      "bytes": 27186,
+      "sha256": "9e843889d8af301538a150f2f6e7babc352a1006df2534b4afcc19edef10ca1a"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-put-c776-and-main-report/case-summary.csv",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/native-put-and-main/case-summary.csv",
+      "bytes": 107075,
+      "sha256": "decf9dda13f5fd3d48ff161e1a2af787fce5035c2777803e44f79c9224ecafc5"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-put-c776-and-main-report/round-effects.csv",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/native-put-and-main/round-effects.csv",
+      "bytes": 243577,
+      "sha256": "388917e44bc5f4eaa0acea515628e14cf57a1f06f4e3876349065cf0fa7885b3"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-put-c776-and-main-report/verification.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/native-put-and-main/verification.json",
+      "bytes": 9766,
+      "sha256": "f00368f9d85819be87ea3759433935c8dcc8bc1bd67f97b2e62ac4efd8c339d2"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-report/REPORT.zh-CN.md",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/bridge/REPORT.zh-CN.md",
+      "bytes": 16586,
+      "sha256": "ac56761948941552cc835c14de62c66d36ed8375365bb8386c48a9240a3ea22a"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-report/all-paired-metrics.csv",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/bridge/all-paired-metrics.csv",
+      "bytes": 209219,
+      "sha256": "13f9eddb2f4ac4b7e40e46b71c1093d8f95430ac65a6d7efe2518df473105970"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-report/report-verification.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/bridge/report-verification.json",
+      "bytes": 734,
+      "sha256": "220786de8bc7b043af94be3d1c856974c236f57e11e424a5093fedc83be7ec84"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-report/external-pins.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/bridge/external-pins.json",
+      "bytes": 5404,
+      "sha256": "d98cae0558d720cb92f1739dceafc1d4ee789c9ba690b6211b8f732866f2d9ba"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-service-bridge-ordinary-report/availability-r2/availability-addendum.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/bridge/availability-r2/availability-addendum.json",
+      "bytes": 3142,
+      "sha256": "0e77f79b99c4d9734ec7379d5099fa35ed94ed1ba97ba02dc66919ec5f154d22"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/REPORT.zh-CN.md",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/REPORT.zh-CN.md",
+      "bytes": 22609,
+      "sha256": "3bf100ee302ee23eb5b7750188b515e092cb40edde862ff169bc4b5fba97974c"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/all-paired-metrics.csv",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/all-paired-metrics.csv",
+      "bytes": 265796,
+      "sha256": "85bed42fcdf1370bd2398b6e02e628bd1646efd58890e75164c079d1f9ae25c8"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/report-verification.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/report-verification.json",
+      "bytes": 776,
+      "sha256": "a7234791d3031bb3ea308f1f81359a0cb3af94d812be65218a4e2ec693440346"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/external-pins.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/external-pins.json",
+      "bytes": 10741,
+      "sha256": "8171990cbae3055f965a45e89a8bc601835e81e580485c9d3f5e6eb49a6d2530"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/availability-r30-r31-addendum.md",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/availability-r30-r31-addendum.md",
+      "bytes": 1394,
+      "sha256": "804801e0c4d0b4de03b871646eac7a10250aa36f17e15b684b53cffef27f5b66"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/availability-r30-r31-addendum.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/availability-r30-r31-addendum.json",
+      "bytes": 4106,
+      "sha256": "bffc656dca1ed82af55a5afd02ce26e32d3ca6258f77c1efd39afd46370cd98a"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/code-size-source-addendum.md",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/code-size-source-addendum.md",
+      "bytes": 1158,
+      "sha256": "f2c3fcbdd3affc3466a32da3f43891fed091bdc058a8922d6963edb1e43a2836"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-ordinary-report/code-size-source-addendum.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/metadata/code-size-source-addendum.json",
+      "bytes": 2288,
+      "sha256": "6cbbdeed01d125bc229ca9db662eace15ba3bed48aa55c512c2047d576816f0c"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/REPORT.zh-CN.md",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/REPORT.zh-CN.md",
+      "bytes": 8363,
+      "sha256": "b60c2d17fab987eecd52196c6f7860c087b3397b7369ad816488e7b1c66c6dd8"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/all-paired-metrics.csv",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/all-paired-metrics.csv",
+      "bytes": 240828,
+      "sha256": "0e0bfd824653c0dfb63afcde1a2e711f59ced8fd6b86542aa0c72c36221c87e6"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/report-verification.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/report-verification.json",
+      "bytes": 2848,
+      "sha256": "e42697940ed852ad97194012c5234312888d8496905059d1866889a1465c0b37"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/owned-execution.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/owned-execution.json",
+      "bytes": 3827,
+      "sha256": "1b3d431df9cdbf905cd7ea6d32f2b1093e860b982ac7d76feced5cd196d6084a"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/raw-integrity-audit.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/raw-integrity-audit.json",
+      "bytes": 68037,
+      "sha256": "e5bb17f7556e6ae66fe5252b412ae924d0acdce58b0f39c909d4e2cfa7dfbcfa"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r32.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/availability-r32.json",
+      "bytes": 3693,
+      "sha256": "ea48cf66321c5c8d20f5a334550eef9c086382b9d1876ae3018126dd44232183"
+    },
+    {
+      "original": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-actual-audit/FINAL-RECEIPT.json",
+      "repository_path": "docs/performance/pr158-global-isolation-r1/lua-evalsha/normal-and-semantic-audit.json",
+      "bytes": 8499,
+      "sha256": "1aab88f03cbb703b7e27c1eafbae0058aeb5afb08669db0cdf0124447898945d"
+    }
+  ],
+  "scope": "Reports and all paired metrics; original raw logs/histograms are retained in workspace, not all copied into this compact repository archive."
+}

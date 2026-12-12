@@ -71,6 +71,17 @@ impl DatabaseId {
         apply(&views)
     }
 
+    /// Decode a key from the shared physical namespace only if it belongs to this DB.
+    #[doc(hidden)]
+    pub fn logical_key(self, physical: &[u8]) -> Option<&[u8]> {
+        if physical.first() != Some(&0xff) {
+            return (self.0 == 0).then_some(physical);
+        }
+        let tail = physical.get(1..)?;
+        let (id, key) = tail.split_first_chunk::<8>()?;
+        (u64::from_be_bytes(*id) == self.0).then_some(key)
+    }
+
     pub fn with_pairs<R>(
         self,
         entries: &[(&[u8], &[u8])],
@@ -127,6 +138,155 @@ impl<B: NativeBackend + Clone> Keyspace<B> {
 }
 
 impl<B: NativeBackend> NativeBackend for Keyspace<B> {
+    fn native_opaque_search_catalog(&self) -> bool {
+        self.backend.native_opaque_search_catalog()
+    }
+    fn native_memory(&self) -> Option<&dyn crate::MemoryIntrospection> {
+        self.backend.native_memory()
+    }
+    fn native_bitmap_roaring(&self) -> bool {
+        self.backend.native_bitmap_roaring()
+    }
+    fn native_array_config(&self) -> crate::native::ArrayConfig {
+        self.backend.native_array_config()
+    }
+    fn native_stream_config(&self) -> crate::native::StreamConfig {
+        self.backend.native_stream_config()
+    }
+    fn native_indexed_rename<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.backend.native_indexed_rename(keys, run))
+    }
+    fn native_update_borrowed<'a, R>(
+        &self,
+        key: &[u8],
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_update_borrowed(key, edit))
+    }
+    fn native_indexed_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |keys| {
+            self.backend.native_indexed_transaction(keys, run)
+        })
+    }
+    fn native_indexed_update<R>(
+        &self,
+        key: &[u8],
+        intent: crate::native::WriteIntent<'_>,
+        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, R),
+    ) -> io::Result<R> {
+        self.id.with_key(key, |key| {
+            self.backend.native_indexed_update(key, intent, edit)
+        })
+    }
+    fn native_note_subexpiry(&self, key: &[u8]) {
+        self.id
+            .with_key(key, |key| self.backend.native_note_subexpiry(key));
+    }
+    fn native_sweep_subexpiry(&self, budget: usize) -> io::Result<usize> {
+        self.backend.native_sweep_subexpiry(budget)
+    }
+    fn native_sweep_expired(&self, budget: usize) -> io::Result<()> {
+        self.backend.native_sweep_expired(budget)
+    }
+    fn native_set_active_expiry(&self, enabled: bool) {
+        self.backend.native_set_active_expiry(enabled);
+    }
+    fn native_active_expiry_enabled(&self) -> bool {
+        self.backend.native_active_expiry_enabled()
+    }
+    #[cfg(feature = "replication")]
+    fn native_set_replica_mode(&self, replica: bool) {
+        self.backend.native_set_replica_mode(replica);
+    }
+    #[cfg(feature = "key-watch")]
+    fn native_observe_keys(&self, observer: &std::sync::Arc<crate::KeyObserver>) -> io::Result<()> {
+        self.backend.native_observe_keys(observer)
+    }
+    fn native_set_expiry_pause(&self, until: u64) {
+        self.backend.native_set_expiry_pause(until);
+    }
+    fn native_lazy_expiry_enabled(&self) -> bool {
+        self.backend.native_lazy_expiry_enabled()
+    }
+    fn native_time_instant(&self) -> Instant {
+        self.backend.native_time_instant()
+    }
+    fn native_expire_if(
+        &self,
+        key: &[u8],
+        at: Option<Instant>,
+        accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        self.id
+            .with_key(key, |key| self.backend.native_expire_if(key, at, accept))
+    }
+    fn native_time_millis(&self) -> u64 {
+        self.backend.native_time_millis()
+    }
+    fn native_entry<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
+    ) -> io::Result<R> {
+        self.id
+            .with_key(key, |key| self.backend.native_entry(key, read))
+    }
+    fn native_transaction<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id
+            .with_keys(keys, |keys| self.backend.native_transaction(keys, edit))
+    }
+    fn native_transaction_lookup<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            &dyn Fn(usize) -> bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |physical| {
+            self.backend.native_transaction_lookup(physical, edit)
+        })
+    }
+    #[cfg(feature = "search")]
+    fn native_transaction_observed<R>(
+        &self,
+        keys: &[&[u8]],
+        observed_index: usize,
+        edit: impl FnOnce(
+            &[Option<EntryRef<'_, [u8]>>],
+            bool,
+        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |keys| {
+            self.backend
+                .native_transaction_observed(keys, observed_index, edit)
+        })
+    }
+    fn native_transaction_with_publish<R>(
+        &self,
+        keys: &[&[u8]],
+        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
+        self.id.with_keys(keys, |keys| {
+            self.backend
+                .native_transaction_with_publish(keys, edit, published)
+        })
+    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -158,6 +318,26 @@ impl<B: NativeBackend> NativeBackend for Keyspace<B> {
     ) -> io::Result<R> {
         self.id
             .with_key(key, |key| self.backend.native_update(key, edit))
+    }
+    fn native_indexed_byte_edit<R>(
+        &self,
+        key: &[u8],
+        intent: crate::native::WriteIntent<'_>,
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.id.with_key(key, |key| {
+            self.backend.native_indexed_byte_edit(key, intent, prepare)
+        })
+    }
+    fn native_byte_edit<R>(
+        &self,
+        key: &[u8],
+        intent: crate::native::WriteIntent<'_>,
+        prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.id.with_key(key, |key| {
+            self.backend.native_byte_edit(key, intent, prepare)
+        })
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.id

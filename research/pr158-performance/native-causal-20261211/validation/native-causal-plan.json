@@ -1,0 +1,2516 @@
+{
+  "status": "all_builds_verified_no_timing_await_parent_clear_window",
+  "created_unix": 1796945515.7767146,
+  "overwrite_requires_parent_correctness_gate_and_clear_window": false,
+  "source_index": "/workspace/scratch/9b095fa4a08b/validation/native-causal-source-index.json",
+  "source_index_sha256": "c9c56eed19ae0ca421aa1b8f41497927e312c7a0e3be047469aaa4dfb64d5d63",
+  "role_order": [
+    "main",
+    "step00",
+    "step01",
+    "step02",
+    "step03",
+    "step04",
+    "step05",
+    "step06",
+    "step07",
+    "step08",
+    "step09",
+    "step10",
+    "overwrite"
+  ],
+  "workload_order": [
+    "get",
+    "set",
+    "mixed20",
+    "mixed50",
+    "queue8",
+    "push",
+    "queue8192"
+  ],
+  "blocks": 3,
+  "cells": 273,
+  "target_measured_seconds": 409.5,
+  "surface": "native",
+  "mode": "memory",
+  "seed": 158,
+  "ms": 1500,
+  "min_batches": 1000,
+  "harness_sha256": {
+    "build.py": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+    "run.py": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+    "summary.py": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+    "driver.rs": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+  },
+  "runner_argv": [
+    "python3",
+    "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/run.py",
+    "--role",
+    "main=/workspace/scratch/9b095fa4a08b/validation/main-ci/manifest.json",
+    "--role",
+    "step00=/workspace/scratch/9b095fa4a08b/validation/step00-ci/manifest.json",
+    "--role",
+    "step01=/workspace/scratch/9b095fa4a08b/validation/step01-ci/manifest.json",
+    "--role",
+    "step02=/workspace/scratch/9b095fa4a08b/validation/step02-ci/manifest.json",
+    "--role",
+    "step03=/workspace/scratch/9b095fa4a08b/validation/step03-ci/manifest.json",
+    "--role",
+    "step04=/workspace/scratch/9b095fa4a08b/validation/step04-ci/manifest.json",
+    "--role",
+    "step05=/workspace/scratch/9b095fa4a08b/validation/step05-ci/manifest.json",
+    "--role",
+    "step06=/workspace/scratch/9b095fa4a08b/validation/step06-ci/manifest.json",
+    "--role",
+    "step07=/workspace/scratch/9b095fa4a08b/validation/step07-ci/manifest.json",
+    "--role",
+    "step08=/workspace/scratch/9b095fa4a08b/validation/step08-ci/manifest.json",
+    "--role",
+    "step09=/workspace/scratch/9b095fa4a08b/validation/step09-ci/manifest.json",
+    "--role",
+    "step10=/workspace/scratch/9b095fa4a08b/validation/step10-ci/manifest.json",
+    "--role",
+    "overwrite=/workspace/scratch/9b095fa4a08b/validation/overwrite-ci/manifest.json",
+    "--output",
+    "/workspace/scratch/9b095fa4a08b/validation/native-causal-memory",
+    "--storage",
+    "/workspace/scratch/9b095fa4a08b/benchmark-storage",
+    "--surfaces",
+    "native",
+    "--modes",
+    "memory",
+    "--workloads",
+    "get",
+    "set",
+    "mixed20",
+    "mixed50",
+    "queue8",
+    "push",
+    "queue8192",
+    "--server-cpus",
+    "0-3",
+    "--client-cpus",
+    "8",
+    "--blocks",
+    "3",
+    "--ms",
+    "1500",
+    "--max-ms",
+    "60000",
+    "--min-batches",
+    "1000",
+    "--max-batches",
+    "10000000",
+    "--max-wal-mib",
+    "2048",
+    "--timeout",
+    "180",
+    "--keys",
+    "64",
+    "--value-bytes",
+    "32",
+    "--key-bytes",
+    "8",
+    "--pipeline",
+    "16",
+    "--seed",
+    "158"
+  ],
+  "expected_row_order": [
+    {
+      "ordinal": 1,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 2,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 3,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 4,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 5,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 6,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 7,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 8,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 9,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 10,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 11,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 12,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 13,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 14,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 15,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 16,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 17,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 18,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 19,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 20,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 21,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 22,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 23,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 24,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 25,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 26,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 27,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 28,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 29,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 30,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 31,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 32,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 33,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 34,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 35,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 36,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 37,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 38,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 39,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 40,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 41,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 42,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 43,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 44,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 45,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 46,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 47,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 48,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 49,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 50,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 51,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 52,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 53,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 54,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 55,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 56,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 57,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 58,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 59,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 60,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 61,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 62,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 63,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 64,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 65,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 66,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 67,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 68,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 69,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 70,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 71,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 72,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 73,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 74,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 75,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 76,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 77,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 78,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 79,
+      "block": 0,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 80,
+      "block": 0,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 81,
+      "block": 0,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 82,
+      "block": 0,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 83,
+      "block": 0,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 84,
+      "block": 0,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 85,
+      "block": 0,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 86,
+      "block": 0,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 87,
+      "block": 0,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 88,
+      "block": 0,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 89,
+      "block": 0,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 90,
+      "block": 0,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 91,
+      "block": 0,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 92,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 93,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 94,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 95,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 96,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 97,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 98,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 99,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 100,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 101,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 102,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 103,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 104,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 105,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 106,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 107,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 108,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 109,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 110,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 111,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 112,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 113,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 114,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 115,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 116,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 117,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 118,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 119,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 120,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 121,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 122,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 123,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 124,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 125,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 126,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 127,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 128,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 129,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 130,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 131,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 132,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 133,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 134,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 135,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 136,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 137,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 138,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 139,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 140,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 141,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 142,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 143,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 144,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 145,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 146,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 147,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 148,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 149,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 150,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 151,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 152,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 153,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 154,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 155,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 156,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 157,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 158,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 159,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 160,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 161,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 162,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 163,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 164,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 165,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 166,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 167,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 168,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 169,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 170,
+      "block": 1,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 171,
+      "block": 1,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 172,
+      "block": 1,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 173,
+      "block": 1,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 174,
+      "block": 1,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 175,
+      "block": 1,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 176,
+      "block": 1,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 177,
+      "block": 1,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 178,
+      "block": 1,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 179,
+      "block": 1,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 180,
+      "block": 1,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 181,
+      "block": 1,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 182,
+      "block": 1,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 183,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 184,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 185,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 186,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 187,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 188,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 189,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 190,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 191,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 192,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 193,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 194,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 195,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "push"
+    },
+    {
+      "ordinal": 196,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 197,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 198,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 199,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 200,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 201,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 202,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 203,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 204,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 205,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 206,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 207,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 208,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "get"
+    },
+    {
+      "ordinal": 209,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 210,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 211,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 212,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 213,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 214,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 215,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 216,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 217,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 218,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 219,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 220,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 221,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8"
+    },
+    {
+      "ordinal": 222,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 223,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 224,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 225,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 226,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 227,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 228,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 229,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 230,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 231,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 232,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 233,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 234,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "queue8192"
+    },
+    {
+      "ordinal": 235,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 236,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 237,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 238,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 239,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 240,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 241,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 242,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 243,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 244,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 245,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 246,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 247,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "set"
+    },
+    {
+      "ordinal": 248,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 249,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 250,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 251,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 252,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 253,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 254,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 255,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 256,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 257,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 258,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 259,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 260,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed50"
+    },
+    {
+      "ordinal": 261,
+      "block": 2,
+      "role": "step08",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 262,
+      "block": 2,
+      "role": "step10",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 263,
+      "block": 2,
+      "role": "step04",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 264,
+      "block": 2,
+      "role": "step09",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 265,
+      "block": 2,
+      "role": "main",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 266,
+      "block": 2,
+      "role": "step02",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 267,
+      "block": 2,
+      "role": "step05",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 268,
+      "block": 2,
+      "role": "step01",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 269,
+      "block": 2,
+      "role": "step06",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 270,
+      "block": 2,
+      "role": "step03",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 271,
+      "block": 2,
+      "role": "overwrite",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 272,
+      "block": 2,
+      "role": "step00",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    },
+    {
+      "ordinal": 273,
+      "block": 2,
+      "role": "step07",
+      "surface": "native",
+      "mode": "memory",
+      "workload": "mixed20"
+    }
+  ],
+  "available_cpu_affinity_at_plan": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "comparisons": {
+    "main_controls": [
+      [
+        "main",
+        "step00"
+      ],
+      [
+        "main",
+        "step01"
+      ],
+      [
+        "main",
+        "step02"
+      ],
+      [
+        "main",
+        "step03"
+      ],
+      [
+        "main",
+        "step04"
+      ],
+      [
+        "main",
+        "step05"
+      ],
+      [
+        "main",
+        "step06"
+      ],
+      [
+        "main",
+        "step07"
+      ],
+      [
+        "main",
+        "step08"
+      ],
+      [
+        "main",
+        "step09"
+      ],
+      [
+        "main",
+        "step10"
+      ],
+      [
+        "main",
+        "overwrite"
+      ]
+    ],
+    "current_controls": [
+      [
+        "step00",
+        "step01"
+      ],
+      [
+        "step00",
+        "step02"
+      ],
+      [
+        "step00",
+        "step03"
+      ],
+      [
+        "step00",
+        "step04"
+      ],
+      [
+        "step00",
+        "step05"
+      ],
+      [
+        "step00",
+        "step06"
+      ],
+      [
+        "step00",
+        "step07"
+      ],
+      [
+        "step00",
+        "step08"
+      ],
+      [
+        "step00",
+        "step09"
+      ],
+      [
+        "step00",
+        "step10"
+      ],
+      [
+        "step00",
+        "overwrite"
+      ]
+    ],
+    "incremental_pairs": [
+      [
+        "step00",
+        "step01"
+      ],
+      [
+        "step01",
+        "step02"
+      ],
+      [
+        "step02",
+        "step03"
+      ],
+      [
+        "step03",
+        "step04"
+      ],
+      [
+        "step04",
+        "step05"
+      ],
+      [
+        "step05",
+        "step06"
+      ],
+      [
+        "step06",
+        "step07"
+      ],
+      [
+        "step07",
+        "step08"
+      ],
+      [
+        "step08",
+        "step09"
+      ],
+      [
+        "step09",
+        "step10"
+      ],
+      [
+        "step10",
+        "overwrite"
+      ]
+    ]
+  },
+  "metrics": [
+    "commands_per_second",
+    "p99_us",
+    "cpu_ns",
+    "rss_kib",
+    "pss_kib"
+  ],
+  "metric_contract": {
+    "p99_us": "whole-batch closed-loop latency; includes reply/state checks, nearest-rank upper histogram bin bound",
+    "cpu_ns": "process CPU nanoseconds divided by measured command count; already normalized by original runner",
+    "rss_kib": "Native process at measured barrier, includes embedded driver",
+    "pss_kib": "Native process at measured barrier, includes embedded driver"
+  },
+  "analysis_rules": [
+    "Retain every completed adverse cell and all failures; never omit unsuccessful duration/sample gates.",
+    "Pair each role with its baseline within the same block and workload. The randomized permutation does not place adjacent commits next to each other in elapsed time.",
+    "Original summary only compares every role with first role main; additionally calculate current and adjacent-commit paired ratios from unchanged runs.jsonl.",
+    "Three blocks and 1000 batch minimum do not establish statistical precision. Resolve material ambiguity with predeclared focused repeats.",
+    "Do not infer effect for steps11-13, search-enabled APIs, TCP, or durability modes from this Memory Native panel.",
+    "The source snapshots list all Git paths/OIDs; promised historical research blobs were not all downloaded or read.",
+    "This plan itself starts no compiler or benchmark."
+  ],
+  "overwrite_correctness_gate": {
+    "manifest": "/workspace/scratch/9b095fa4a08b/validation/overwrite-tests/manifest.json",
+    "sha256": "a5d0832d2d7cb8a2438bf90d06fae9c95fdd8489846058d260d7950198338def",
+    "head": "7a5cfaae57b1e131ec731a1e55354f476f7a779c",
+    "tree": "c3f1fc5bea7730ba036b8140e6a6b193ddfc3377",
+    "fixed_clock_passed": 172,
+    "all_features_passed": 246,
+    "failed": 0,
+    "ignored_per_suite": 2,
+    "scope": "Actual O0 tests, not release performance; step11 search regression tests are absent from this step10-parent candidate"
+  },
+  "build_window_authorization": {
+    "source": "parent /root message",
+    "unix": 1796945547.4752913,
+    "exclusive_compilation": true,
+    "workloads_authorized": false
+  },
+  "launcher": {
+    "kind": "unchanged original runner, no taskset or post-start affinity changes",
+    "native_process_affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "unused_client_affinity_for_native_only": [
+      8
+    ],
+    "runner_initial_affinity": "unmodified allowed mask; parser requires requested masks to be contained in initial affinity",
+    "external_parent_polling_affinity_if_used": [
+      8
+    ],
+    "scope_correction": "Native non-TCP subprocesses use server_cpus (0-3), not client_cpus (8)."
+  }
+}

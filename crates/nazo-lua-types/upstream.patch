@@ -1,0 +1,344 @@
+--- a/src/error.rs
++++ b/src/error.rs
+@@ -2,7 +2,38 @@
+ 
+ use crate::status::LuaStatus;
+ use crate::value::LuaValue;
++use lua_gc::budget::Buffer;
+ use std::fmt;
++use std::io::Write;
++
++/// Display arbitrary Lua bytes without allocating a lossy UTF-8 copy.
++pub struct LossyBytes<'a>(pub &'a [u8]);
++impl fmt::Display for LossyBytes<'_> {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        let mut bytes = self.0;
++        loop {
++            match std::str::from_utf8(bytes) {
++                Ok(text) => return f.write_str(text),
++                Err(error) => {
++                    let valid = error.valid_up_to();
++                    f.write_str(std::str::from_utf8(&bytes[..valid]).unwrap())?;
++                    f.write_str("\u{fffd}")?;
++                    match error.error_len() {
++                        Some(length) => bytes = &bytes[valid + length..],
++                        None => return Ok(()),
++                    }
++                }
++            }
++        }
++    }
++}
++
++/// Format an owned diagnostic, charging every output growth before allocation.
++pub fn format_bytes(args: fmt::Arguments<'_>) -> Buffer<u8> {
++    let mut bytes = Buffer::new();
++    bytes.write_fmt(args).expect("writing a diagnostic buffer cannot fail");
++    bytes
++}
+ 
+ /// Internal control-flow payload used by the standalone CLI to implement
+ /// `os.exit` without making Lua protected calls catch it as an ordinary error.
+@@ -29,8 +60,8 @@
+ pub enum LuaError {
+     Runtime(LuaValue),
+     Syntax(LuaValue),
+-    RuntimeMsg(Box<[u8]>),
+-    SyntaxMsg(Box<[u8]>),
++    RuntimeMsg(Buffer<u8>),
++    SyntaxMsg(Buffer<u8>),
+     Memory,
+     Error,
+     Yield,
+@@ -45,20 +76,16 @@
+     /// allocation happens here; [`into_value`](LuaError::into_value)
+     /// materializes the string when the error enters a VM (#253).
+     pub fn runtime(args: fmt::Arguments<'_>) -> Self {
+-        LuaError::RuntimeMsg(format!("{}", args).into_bytes().into_boxed_slice())
++        LuaError::RuntimeMsg(format_bytes(args))
+     }
+     pub fn syntax(args: fmt::Arguments<'_>) -> Self {
+-        LuaError::SyntaxMsg(format!("{}", args).into_bytes().into_boxed_slice())
++        LuaError::SyntaxMsg(format_bytes(args))
+     }
+     pub fn syntax_at(args: fmt::Arguments<'_>, source: &[u8], line: i32) -> Self {
+-        LuaError::SyntaxMsg(
+-            format!("{}:{}: {}", String::from_utf8_lossy(source), line, args)
+-                .into_bytes()
+-                .into_boxed_slice(),
+-        )
++        LuaError::SyntaxMsg(format_bytes(format_args!("{}:{}: {}", LossyBytes(source), line, args)))
+     }
+     pub fn syntax_raw(msg: &[u8]) -> Self {
+-        LuaError::SyntaxMsg(msg.to_vec().into_boxed_slice())
++        LuaError::SyntaxMsg(Buffer::from_slice(msg))
+     }
+ 
+     // ── Standard-shape constructors ──────────────────────────────────────
+@@ -180,13 +207,13 @@
+     /// Panics for `RuntimeMsg`/`SyntaxMsg` payloads when no `HeapGuard` is
+     /// active. Host code that only needs the message text should use
+     /// [`message_bytes`](LuaError::message_bytes) or
+-    /// [`message_lossy`](LuaError::message_lossy) instead — those never
+-    /// allocate and never panic.
++    /// [`fmt_message`](LuaError::fmt_message) instead — these do not create
++    /// an owned copy of the message.
+     pub fn into_value(self) -> LuaValue {
+         match self {
+             LuaError::Runtime(v) | LuaError::Syntax(v) => v,
+             LuaError::RuntimeMsg(b) | LuaError::SyntaxMsg(b) => LuaValue::Str(
+-                crate::gc::GcRef::new(crate::string::LuaString::from_bytes(b.into_vec())),
++                crate::string::LuaString::allocate(&b),
+             ),
+             _ => LuaValue::Nil,
+         }
+@@ -208,6 +235,26 @@
+             LuaError::Yield => "attempt to yield across a C-call boundary".to_string(),
+             LuaError::File => "file error".to_string(),
+             LuaError::Gc => "garbage collector error".to_string(),
++        }
++    }
++
++    /// Write the public message without constructing an intermediate String.
++    pub fn fmt_message(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self {
++            LuaError::Runtime(v) | LuaError::Syntax(v) => match v {
++                LuaValue::Str(s) => write!(f, "{}", LossyBytes(s.as_bytes())),
++                LuaValue::Nil => f.write_str("nil"),
++                LuaValue::Bool(v) => write!(f, "{v}"),
++                LuaValue::Int(v) => write!(f, "{v}"),
++                LuaValue::Float(v) => write!(f, "{v}"),
++                other => write!(f, "{} error", other.type_name()),
++            },
++            LuaError::RuntimeMsg(b) | LuaError::SyntaxMsg(b) => write!(f, "{}", LossyBytes(b)),
++            LuaError::Memory => f.write_str("not enough memory"),
++            LuaError::Error => f.write_str("error in error handling"),
++            LuaError::Yield => f.write_str("attempt to yield across a C-call boundary"),
++            LuaError::File => f.write_str("file error"),
++            LuaError::Gc => f.write_str("garbage collector error"),
+         }
+     }
+ }
+@@ -227,7 +274,7 @@
+     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+         match self {
+             LuaError::RuntimeMsg(b) | LuaError::SyntaxMsg(b) => {
+-                write!(f, "{}", String::from_utf8_lossy(b))
++                write!(f, "{}", LossyBytes(b))
+             }
+             other => write!(f, "{:?}", other),
+         }
+--- a/src/proto.rs
++++ b/src/proto.rs
+@@ -7,6 +7,7 @@
+ use crate::string::LuaString;
+ use crate::value::LuaValue;
+ use core::cell::RefCell;
++use lua_gc::budget::Buffer as Vec;
+ 
+ #[derive(Debug)]
+ pub struct LuaProto {
+@@ -70,6 +71,11 @@
+     /// C allocates these arrays through Lua's allocator. The Rust port stores
+     /// them as `Vec`s, so GC byte accounting charges their backing capacity
+     /// explicitly when a populated proto is wrapped in `GcRef`.
++    pub fn release_buffer_reservations(&self) {
++        self.upvalues.release_budget(); self.k.release_budget(); self.code.release_budget();
++        self.p.release_budget(); self.lineinfo.release_budget(); self.abslineinfo.release_budget();
++        self.locvars.release_budget();
++    }
+     pub fn buffer_bytes(&self) -> usize {
+         self.upvalues.capacity() * std::mem::size_of::<UpvalDesc>()
+             + self.k.capacity() * std::mem::size_of::<LuaValue>()
+--- a/src/string.rs
++++ b/src/string.rs
+@@ -29,7 +29,24 @@
+ }
+ 
+ impl LuaString {
++    /// Keep the payload charged while the GC reserves its own publication
++    /// metadata. Transfer the charge to the object's header only after both
++    /// allocations have succeeded; errors use this path as well as interning.
++    pub fn allocate(bytes: &[u8]) -> crate::gc::GcRef<Self> {
++        let payload = bytes.len().saturating_add(2 * std::mem::size_of::<usize>());
++        let reservation = lua_gc::budget::Reservation::for_current(payload);
++        let value = Self {
++            bytes: Box::from(bytes),
++            is_short: bytes.len() <= 40,
++            hash: Self::hash_bytes(bytes, 0),
++        };
++        let result = crate::gc::GcRef::new(value);
++        reservation.resize(0);
++        result.account_buffer(payload as isize);
++        result
++    }
+     pub fn from_bytes(b: Vec<u8>) -> Self {
++        lua_gc::budget::check(b.capacity().saturating_add(b.len()).saturating_add(std::mem::size_of::<lua_gc::GcBox<Self>>()));
+         let is_short = b.len() <= 40;
+         let hash = Self::hash_bytes(&b, 0);
+         LuaString {
+@@ -49,6 +66,7 @@
+     /// `luaS_newlstr` allocation per string. Hash is computed with the same
+     /// algorithm as `from_bytes`.
+     pub fn from_slice(b: &[u8]) -> Self {
++        lua_gc::budget::check(b.len().saturating_add(std::mem::size_of::<lua_gc::GcBox<Self>>()));
+         let is_short = b.len() <= 40;
+         let hash = Self::hash_bytes(b, 0);
+         LuaString {
+--- a/src/table.rs
++++ b/src/table.rs
+@@ -767,6 +767,14 @@
+ 
+     /// Resize the table to new array and hash sizes.
+     fn resize(&mut self, new_asize: u32, nhsize: u32) -> Result<(), LuaError> {
++        // Old parts and replacement/scratch storage coexist during rehash.
++        // Check their complete peak before changing any logical table state.
++        let hash_slots = if nhsize == 0 { 0 } else { (nhsize as usize).checked_next_power_of_two().unwrap_or(usize::MAX) };
++        let peak = (new_asize as usize).saturating_mul(std::mem::size_of::<LuaValue>())
++            .saturating_add(hash_slots.saturating_mul(std::mem::size_of::<TableNode>()))
++            .saturating_add(self.node.len().saturating_mul(std::mem::size_of::<(LuaValue,LuaValue)>()))
++            .saturating_add(self.array.len().saturating_sub(new_asize as usize).saturating_mul(std::mem::size_of::<(i64,LuaValue)>()));
++        lua_gc::budget::check(peak);
+         let old_asize = self.set_limit_to_size();
+ 
+         let (mut new_hash_node, mut new_hash_lsize, mut new_hash_lastfree) = {
+@@ -1767,8 +1775,12 @@
+     /// Install a metatable. Inspects its `__mode` field eagerly so the
+     /// GC trace impl can read [`weak_mode`] without touching the metatable
+     /// cell again.
++    pub fn metatable_weak_mode(mt: Option<&GcRef<LuaTable>>) -> u8 {
++        mt.map(|t| extract_weak_mode(t)).unwrap_or(0)
++    }
++
+     pub fn set_metatable(&self, mt: Option<GcRef<LuaTable>>) {
+-        let mode = mt.as_ref().map(|t| extract_weak_mode(t)).unwrap_or(0);
++        let mode = Self::metatable_weak_mode(mt.as_ref());
+         self.weak_mode.set(mode);
+         self.metatable.set(mt);
+     }
+@@ -1872,26 +1884,40 @@
+         is_key_reachable: &dyn Fn(&LuaValue) -> bool,
+         is_value_reachable: &dyn Fn(&LuaValue) -> bool,
+     ) -> Vec<LuaValue> {
++        let mut out = lua_gc::budget::Buffer::new();
++        self.prune_weak_dead_visit(&mut out, |_, v| is_key_reachable(v), |_, v| is_value_reachable(v), |out, value| out.push(value.clone()));
++        out.into_vec()
++    }
++
++    /// Visit retained weak strings directly. GC callers avoid a temporary
++    /// value list proportional to table entries (many entries may share one
++    /// string), so collection scratch is bounded by objects, not table size.
++    pub fn prune_weak_dead_visit<C>(
++        &self,
++        context: &mut C,
++        is_key_reachable: impl Fn(&C, &LuaValue) -> bool,
++        is_value_reachable: impl Fn(&C, &LuaValue) -> bool,
++        mut visit: impl FnMut(&mut C, &LuaValue),
++    ) {
+         let mode = self.weak_mode.get();
+         if mode == 0 {
+-            return Vec::new();
++            return;
+         }
+         let weak_k = (mode & WEAK_KEYS) != 0;
+         let weak_v = (mode & WEAK_VALUES) != 0;
+-        let mut to_mark: Vec<LuaValue> = Vec::new();
+         let mut inner = self.inner.borrow_mut();
+         for i in 0..inner.array.len() {
+             let v = inner.array[i].clone();
+             if matches!(v, LuaValue::Nil) {
+                 continue;
+             }
+-            if weak_v && value_is_dead_collectable(&v, is_value_reachable) {
++            if weak_v && value_is_dead_collectable(&v, &|v| is_value_reachable(context, v)) {
+                 inner.array[i] = LuaValue::Nil;
+                 continue;
+             }
+             if weak_v {
+                 if matches!(v, LuaValue::Str(_)) {
+-                    to_mark.push(v);
++                    visit(context, &v);
+                 }
+             }
+         }
+@@ -1906,27 +1932,26 @@
+                 continue;
+             }
+             let k = inner.node[i].key.clone();
+-            if weak_v && value_is_dead_collectable(&v, is_value_reachable) {
++            if weak_v && value_is_dead_collectable(&v, &|v| is_value_reachable(context, v)) {
+                 inner.clear_dead_hash_node(i);
+                 continue;
+             }
+-            if weak_k && value_is_dead_collectable(&k, is_key_reachable) {
++            if weak_k && value_is_dead_collectable(&k, &|v| is_key_reachable(context, v)) {
+                 inner.clear_dead_hash_node(i);
+                 continue;
+             }
+             if weak_k {
+                 if matches!(k, LuaValue::Str(_)) {
+-                    to_mark.push(k);
++                    visit(context, &k);
+                 }
+             }
+             if weak_v {
+                 if matches!(v, LuaValue::Str(_)) {
+-                    to_mark.push(v);
++                    visit(context, &v);
+                 }
+             }
+             i += 1;
+         }
+-        to_mark
+     }
+ 
+     /// Ephemeron-convergence helper for pure `__mode = "k"` tables.
+@@ -1942,18 +1967,28 @@
+         &self,
+         is_reachable: &dyn Fn(&LuaValue) -> bool,
+     ) -> Vec<LuaValue> {
++        let mut out = lua_gc::budget::Buffer::new();
++        self.ephemeron_visit(&mut out, |_, v| is_reachable(v), |out, value| out.push(value.clone()));
++        out.into_vec()
++    }
++
++    pub fn ephemeron_visit<C>(
++        &self,
++        context: &mut C,
++        is_reachable: impl Fn(&C, &LuaValue) -> bool,
++        mut visit: impl FnMut(&mut C, &LuaValue),
++    ) {
+         let mode = self.weak_mode.get();
+         if (mode & WEAK_KEYS) == 0 || (mode & WEAK_VALUES) != 0 {
+-            return Vec::new();
++            return;
+         }
+         let inner = self.inner.borrow();
+-        let mut out = Vec::new();
+         for node in inner.node.iter() {
+             if matches!(node.value, LuaValue::Nil) {
+                 continue;
+             }
+-            if !value_is_dead_collectable(&node.key, is_reachable) {
+-                out.push(node.value.clone());
++            if !value_is_dead_collectable(&node.key, &|v| is_reachable(context, v)) {
++                visit(context, &node.value);
+             }
+         }
+         for (i, v) in inner.array.iter().enumerate() {
+@@ -1961,11 +1996,10 @@
+                 continue;
+             }
+             let k = LuaValue::Int((i + 1) as i64);
+-            if !value_is_dead_collectable(&k, is_reachable) {
+-                out.push(v.clone());
+-            }
+-        }
+-        out
++            if !value_is_dead_collectable(&k, &|v| is_reachable(context, v)) {
++                visit(context, v);
++            }
++        }
+     }
+ }
+ 

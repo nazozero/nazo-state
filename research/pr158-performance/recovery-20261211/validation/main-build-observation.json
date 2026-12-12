@@ -1,0 +1,55 @@
+{
+  "head": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+  "repo": "/workspace/scratch/9b095fa4a08b/main-source",
+  "command": [
+    "python3",
+    "/workspace/scratch/9b095fa4a08b/nazo-state/tools/redis_compat/pr158_performance/build.py",
+    "--repo",
+    "/workspace/scratch/9b095fa4a08b/main-source",
+    "--output",
+    "/workspace/scratch/9b095fa4a08b/validation/main-ci",
+    "--target-dir",
+    "/workspace/scratch/9b095fa4a08b/release-target",
+    "--profile",
+    "ci-release",
+    "--jobs",
+    "1"
+  ],
+  "nio_clean_command": [
+    "cargo",
+    "clean",
+    "--release",
+    "--offline",
+    "--locked",
+    "-p",
+    "nazo-linux-io"
+  ],
+  "builder_sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+  "observer_sha256": "78cefaa84e89d54376d6b564fa8a820a155c491eb8a0a370eb3955e33be5002f",
+  "start_unix": 1796944807.8150005,
+  "disk_before_free": 16081694720,
+  "memory_before": {
+    "MemTotal": "10206444 kB",
+    "MemAvailable": "9261904 kB",
+    "SwapFree": "0 kB"
+  },
+  "status": "build_completed",
+  "complete": true,
+  "compiler_wrapper": null,
+  "timing_loads_permitted": false,
+  "builder_pid": 20,
+  "exit_code": 0,
+  "seconds": 148.32022408800003,
+  "max_child_rss_kib": 729180,
+  "disk_after_free": 15839240192,
+  "memory_after": {
+    "MemTotal": "10206444 kB",
+    "MemAvailable": "9250980 kB",
+    "SwapFree": "0 kB"
+  },
+  "observed_rustc_processes": 30,
+  "manifest_sha256": "7839127418f7d75756dd82a99572a0729592c7811318868f7c3e4739776cc514",
+  "source_still_clean": true,
+  "source_still_exact": true
+}

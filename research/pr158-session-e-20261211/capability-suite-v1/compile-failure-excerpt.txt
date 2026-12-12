@@ -1,0 +1,24 @@
+2026-12-11T10:41:12.4867225Z error[E0277]: the trait bound `&[u8]: codec::OwnedBytes` is not satisfied
+2026-12-11T10:41:12.4868678Z    --> src/native/search/order/tests.rs:51:10
+2026-12-11T10:41:12.4869611Z     |
+2026-12-11T10:41:12.4870996Z  51 |         .try_transaction(&[CATALOG, b"ordinary"], |_| {
+2026-12-11T10:41:12.4872573Z     |          ^^^^^^^^^^^^^^^ the trait `codec::OwnedBytes` is not implemented for `&[u8]`
+2026-12-11T10:41:12.4873752Z     |
+2026-12-11T10:41:12.4875234Z help: the trait `codec::OwnedBytes` is implemented for `[u8; N]`
+2026-12-11T10:41:12.4876530Z    --> src/codec.rs:40:1
+2026-12-11T10:41:12.4877345Z     |
+2026-12-11T10:41:12.4878202Z  40 | impl<const N: usize> OwnedBytes for [u8; N] {}
+2026-12-11T10:41:12.4879226Z     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-11T10:41:12.4880641Z note: required by a bound in `byte_memory::transaction::<impl byte_memory::ByteStore>::try_transaction`
+2026-12-11T10:41:12.4881913Z    --> src/byte_memory/transaction.rs:776:44
+2026-12-11T10:41:12.4882748Z     |
+2026-12-11T10:41:12.4883451Z 377 | impl ByteStore {
+2026-12-11T10:41:12.4884418Z ...
+2026-12-11T10:41:12.4885813Z 776 |     pub(crate) fn try_transaction<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+2026-12-11T10:41:12.4888096Z     |                                            ^^^^^^^^^^ required by this bound in `byte_memory::transaction::<impl ByteStore>::try_transaction`
+2026-12-11T10:41:12.4889301Z 
+2026-12-11T10:41:17.0839954Z     Checking nazo-shard-persistence v0.1.0 (/home/runner/work/nazo-state/nazo-state/crates/nazo-shard-persistence)
+2026-12-11T10:41:18.0727786Z For more information about this error, try `rustc --explain E0277`.
+2026-12-11T10:41:18.1378487Z error: could not compile `nazo-state` (lib test) due to 1 previous error
+2026-12-11T10:41:18.1379859Z warning: build failed, waiting for other jobs to finish...
+2026-12-11T10:41:24.3757608Z ##[error]Process completed with exit code 101.

@@ -1,9 +1,12 @@
 mod inline;
+#[cfg(any(feature = "replication", feature = "timeseries"))]
+mod quoted;
+#[cfg(any(feature = "replication", feature = "timeseries"))]
+pub(crate) fn quoted_args(line: &[u8]) -> std::io::Result<Vec<Vec<u8>>> {
+    quoted::fields(line)
+}
+use crate::limits::MAX_COMMAND_ARGS as ARGS;
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
-const ARGS: usize = 64;
-// The first argument is the verb. All accepted key arrays fit one snapshot.
-const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
-const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
 
 pub enum Frame {
     Command(usize),
@@ -133,6 +136,10 @@ impl Decoder {
     pub fn consumed(&mut self, end: usize) {
         self.advance(end);
         self.spans.clear();
+        // A single wide request must not pin its offset directory on an idle socket.
+        if self.spans.capacity() * size_of::<(usize, usize)>() > crate::RETAIN_BUFFER {
+            self.spans = Vec::new();
+        }
     }
 
     pub fn compact(&mut self, bytes: &mut Vec<u8>) {
@@ -195,17 +202,33 @@ pub struct Args<'a> {
 }
 
 impl<'a> Args<'a> {
+    #[inline]
+    pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
+        Self { bytes, spans }
+    }
+    #[inline]
     pub fn get(self, index: usize) -> Option<&'a [u8]> {
         let &(a, b) = self.spans.get(index)?;
         Some(&self.bytes[a..b])
     }
+    #[inline]
     pub fn at(self, index: usize) -> &'a [u8] {
         self.get(index).expect("command arity checked")
     }
+    #[inline]
     pub fn len(self) -> usize {
         self.spans.len()
     }
-    pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> {
+    #[cfg(all(feature = "search", feature = "cluster"))]
+    #[inline]
+    pub(crate) fn skip(self, count: usize) -> Self {
+        Self {
+            bytes: self.bytes,
+            spans: &self.spans[count..],
+        }
+    }
+    #[inline]
+    pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
         self.spans[start..]
             .iter()
             .map(move |&(a, b)| &self.bytes[a..b])
@@ -318,9 +341,119 @@ pub fn int(out: &mut Vec<u8>, value: i64) {
     out.extend_from_slice(numeric_line(&mut [0; 24], b':', value));
 }
 
+pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
+    out.extend_from_slice(b"-ERR wrong number of arguments for '");
+    #[cfg(feature = "search")]
+    let module = name
+        .get(..3)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
+        || name
+            .get(..4)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"_FT."));
+    #[cfg(not(feature = "search"))]
+    let module = false;
+    #[cfg(feature = "vector")]
+    let module = module
+        || [
+            b"VADD".as_slice(),
+            b"VCARD",
+            b"VDIM",
+            b"VEMB",
+            b"VGETATTR",
+            b"VINFO",
+            b"VLINKS",
+            b"VRANDMEMBER",
+            b"VREM",
+            b"VSETATTR",
+            b"VSIM",
+            b"VISMEMBER",
+            b"VRANGE",
+        ]
+        .iter()
+        .any(|command| name.eq_ignore_ascii_case(command));
+    if module {
+        out.extend(name.iter().map(u8::to_ascii_uppercase));
+    } else {
+        out.extend(name.iter().map(u8::to_ascii_lowercase));
+    }
+    out.extend_from_slice(b"' command\r\n");
+}
+
+pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
+    fn literal(out: &mut Vec<u8>, bytes: &[u8], max: usize) {
+        out.extend(
+            bytes
+                .iter()
+                .take(max)
+                .take_while(|&&b| b != 0)
+                .map(|&b| if matches!(b, b'\r' | b'\n') { b' ' } else { b }),
+        );
+    }
+    let verb = args.at(0);
+    let container = [
+        b"ACL".as_slice(),
+        b"CLIENT".as_slice(),
+        #[cfg(feature = "cluster")]
+        b"CLUSTER",
+        b"MODULE",
+        b"BACKUP",
+        b"BLESS",
+        b"CONFIG",
+        #[cfg(feature = "lua")]
+        b"FUNCTION",
+        b"HIMPORT",
+        #[cfg(feature = "lua")]
+        b"SCRIPT",
+        b"XGROUP",
+        b"XINFO",
+        b"COMMAND",
+        b"PUBSUB",
+    ];
+    if let Some(name) = container
+        .iter()
+        .find(|name| verb.eq_ignore_ascii_case(name))
+    {
+        if let Some(subcommand) = args.get(1) {
+            out.extend_from_slice(b"-ERR unknown subcommand '");
+            literal(out, subcommand, 128);
+            out.extend_from_slice(b"'. Try ");
+        } else {
+            out.extend_from_slice(b"-ERR missing subcommand. Try ");
+        }
+        out.extend_from_slice(name);
+        out.extend_from_slice(b" HELP.\r\n");
+        return;
+    }
+    out.extend_from_slice(b"-ERR unknown command '");
+    literal(out, verb, 128);
+    out.push(b'\'');
+    if args.len() > 1 {
+        out.extend_from_slice(b", with args beginning with: ");
+        let start = out.len();
+        for arg in args.tail(1) {
+            let used = out.len() - start;
+            if used >= 128 {
+                break;
+            }
+            out.push(b'\'');
+            literal(out, arg, 128 - used);
+            out.extend_from_slice(b"' ");
+        }
+    }
+    out.extend_from_slice(b"\r\n");
+}
+
 pub fn error(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(s.as_bytes());
     out.extend_from_slice(b"\r\n");
+}
+
+#[cfg(any(feature = "replication", feature = "timeseries"))]
+pub(crate) fn command(out: &mut Vec<u8>, args: &[&[u8]]) {
+    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', args.len() as i64));
+    for s in args {
+        bulk(out, Some(s));
+    }
 }
 
 #[cfg(test)]

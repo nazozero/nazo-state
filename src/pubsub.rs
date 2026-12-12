@@ -1,4 +1,6 @@
-//! In-process channel subscriptions. A broker is shared across logical databases.
+//! In-process channel and binary glob subscriptions, shared across databases.
+mod glob;
+use glob::Glob;
 use std::{
     collections::{HashMap, VecDeque},
     io,
@@ -7,38 +9,91 @@ use std::{
 
 #[derive(Clone, Debug)]
 pub struct Message {
+    /// Matched pattern, or `None` for a literal channel delivery.
+    pub pattern: Option<Arc<[u8]>>,
     pub channel: Arc<[u8]>,
     pub payload: Arc<[u8]>,
 }
-
+impl Message {
+    fn cost(&self) -> usize {
+        self.channel.len()
+            + self.payload.len()
+            + self.pattern.as_ref().map_or(0, |p| p.len())
+            + size_of::<Self>()
+    }
+}
 #[derive(Default)]
 struct Pending {
     messages: VecDeque<Message>,
     bytes: usize,
     closed: bool,
 }
-
 struct Inbox {
     pending: Mutex<Pending>,
     capacity: usize,
     notify: Box<dyn Fn() + Send + Sync>,
 }
-
-type Channels = HashMap<Arc<[u8]>, Vec<Arc<Inbox>>>;
-
-/// Construct one broker per independently hosted service.
+type PatternRoute = (Glob, Vec<Arc<Inbox>>);
+#[derive(Default)]
+struct Routes {
+    channels: HashMap<Arc<[u8]>, Vec<Arc<Inbox>>>,
+    patterns: HashMap<Arc<[u8]>, PatternRoute>,
+    deferred: Option<Deferred>,
+}
+#[derive(Default)]
+struct Deferred {
+    depth: usize,
+    events: Vec<(Arc<Inbox>, Option<Message>)>,
+    pending: HashMap<usize, (usize, bool)>,
+}
+#[derive(Default)]
+struct Broker {
+    gate: parking_lot::ReentrantMutex<()>,
+    routes: Mutex<Routes>,
+}
+/// One broker per independently hosted service. Literal deliveries precede
+/// pattern deliveries on each publication, sharing their channel and payload.
 #[derive(Default, Clone)]
-pub struct PubSub(Arc<Mutex<Channels>>);
+pub struct PubSub(Arc<Broker>);
 
+/// Delay publications until a surrounding atomic data operation commits.
+/// Membership operations remain available to this thread while other publishers
+/// and membership changes wait. Dropping an uncommitted batch discards its
+/// messages; the caller owns any corresponding connection-state rollback.
+pub struct PublicationBatch<'a> {
+    broker: &'a Broker,
+    gate: Option<parking_lot::ReentrantMutexGuard<'a, ()>>,
+    checkpoint: usize,
+    committed: bool,
+}
 pub struct Subscription {
     broker: PubSub,
     inbox: Arc<Inbox>,
     channels: Vec<Arc<[u8]>>,
+    patterns: Vec<Arc<[u8]>>,
 }
-
+/// Emit the accepted message prefix before these acknowledgements, then later
+/// publications through the memberships that remain. Both are captured under
+/// the same lock as the atomic membership change.
+pub struct Unsubscription {
+    pub pending_messages: usize,
+    pub acknowledgements: Vec<(Option<Arc<[u8]>>, usize)>,
+}
 impl PubSub {
-    /// Notify the consumer on an empty-to-ready transition. Callbacks must be
-    /// nonblocking. A slow receiver is disconnected when its byte budget fills.
+    pub fn publication_batch(&self) -> PublicationBatch<'_> {
+        let gate = self.0.gate.lock();
+        let mut routes = self.0.routes.lock().unwrap();
+        let pending = routes.deferred.get_or_insert_with(Default::default);
+        pending.depth += 1;
+        PublicationBatch {
+            broker: &self.0,
+            gate: Some(gate),
+            checkpoint: pending.events.len(),
+            committed: false,
+        }
+    }
+    /// Notify on empty-to-ready transitions. Callbacks must be nonblocking.
+    /// A slow receiver is disconnected when its byte budget fills.
     pub fn subscriber(
         &self,
         byte_budget: usize,
@@ -52,103 +107,366 @@ impl PubSub {
                 notify: Box::new(notify),
             }),
             channels: Vec::new(),
+            patterns: Vec::new(),
         }
     }
-
     pub fn publish(&self, channel: &[u8], payload: &[u8]) -> usize {
-        let channels = self.0.lock().unwrap();
-        let Some((name, receivers)) = channels.get_key_value(channel) else {
+        let gate = self.0.gate.lock();
+        let mut routes = self.0.routes.lock().unwrap();
+        let Routes {
+            channels,
+            patterns,
+            deferred,
+        } = &mut *routes;
+        let direct = channels.get_key_value(channel);
+        if direct.is_none() && patterns.is_empty() {
             return 0;
-        };
-        let message = Message {
-            channel: name.clone(),
-            payload: Arc::from(payload),
-        };
-        let cost = name.len() + payload.len() + std::mem::size_of::<Message>();
+        }
+        // A nonmatching pattern publication need not copy the payload.
+        let mut message: Option<Message> = None;
         let mut count = 0;
         let mut notifications = Vec::new();
-        for inbox in receivers {
-            let mut p = inbox.pending.lock().unwrap();
-            if p.closed {
-                continue;
+        let mut deliver = |pattern: Option<&Arc<[u8]>>, receivers: &[Arc<Inbox>]| {
+            let message = message.get_or_insert_with(|| Message {
+                pattern: None,
+                channel: direct.map_or_else(|| Arc::from(channel), |(name, _)| name.clone()),
+                payload: Arc::from(payload),
+            });
+            message.pattern = pattern.cloned();
+            for inbox in receivers {
+                let accepted = if let Some(pending) = deferred.as_mut() {
+                    pending.enqueue(inbox, message)
+                } else {
+                    enqueue(inbox, Some(message.clone()), &mut notifications)
+                };
+                count += usize::from(accepted);
             }
-            let notify = p.messages.is_empty();
-            if cost > inbox.capacity.saturating_sub(p.bytes) {
-                p.closed = true;
-                p.messages.clear();
-                p.bytes = 0;
-            } else {
-                count += 1;
-                p.messages.push_back(message.clone());
-                p.bytes += cost;
-            }
-            drop(p);
-            if notify {
-                notifications.push(inbox.clone());
+        };
+        if let Some((_, receivers)) = direct {
+            deliver(None, receivers);
+        }
+        for (name, (pattern, receivers)) in patterns.iter() {
+            if pattern.matches(channel) {
+                deliver(Some(name), receivers);
             }
         }
-        drop(channels);
+        drop(routes);
+        drop(gate);
         for inbox in notifications {
             (inbox.notify)();
         }
         count
     }
+    /// Pattern subscriptions do not create an active literal channel.
+    pub fn channels(&self, pattern: Option<&[u8]>) -> Vec<Arc<[u8]>> {
+        let pattern = pattern.map(Glob::new);
+        let _gate = self.0.gate.lock();
+        self.0
+            .routes
+            .lock()
+            .unwrap()
+            .channels
+            .keys()
+            .filter(|name| pattern.as_ref().is_none_or(|p| p.matches(name)))
+            .cloned()
+            .collect()
+    }
+    /// Preserve the input order and duplicate names in one snapshot.
+    pub fn numsub(&self, names: &[&[u8]]) -> Vec<usize> {
+        let _gate = self.0.gate.lock();
+        let routes = self.0.routes.lock().unwrap();
+        names
+            .iter()
+            .map(|name| routes.channels.get(*name).map_or(0, Vec::len))
+            .collect()
+    }
+    /// Distinct patterns, independent of the number of their subscribers.
+    pub fn numpat(&self) -> usize {
+        let _gate = self.0.gate.lock();
+        self.0.routes.lock().unwrap().patterns.len()
+    }
 }
-
-impl Subscription {
-    pub fn subscribe(&mut self, channel: &[u8]) -> usize {
-        if !self.channels.iter().any(|s| &**s == channel) {
-            let mut broker = self.broker.0.lock().unwrap();
-            let name = broker
-                .get_key_value(channel)
-                .map(|(s, _)| s.clone())
-                .unwrap_or_else(|| Arc::from(channel));
-            broker
+impl Routes {
+    fn add(&mut self, name: &[u8], inbox: &Arc<Inbox>, pattern: bool) -> Arc<[u8]> {
+        if pattern {
+            let name = self
+                .patterns
+                .get_key_value(name)
+                .map_or_else(|| Arc::from(name), |(name, _)| name.clone());
+            self.patterns
+                .entry(name.clone())
+                .or_insert_with(|| (Glob::new(&name), Vec::new()))
+                .1
+                .push(inbox.clone());
+            name
+        } else {
+            let name = self
+                .channels
+                .get_key_value(name)
+                .map_or_else(|| Arc::from(name), |(name, _)| name.clone());
+            self.channels
                 .entry(name.clone())
                 .or_default()
-                .push(self.inbox.clone());
-            self.channels.push(name);
+                .push(inbox.clone());
+            name
         }
-        self.channels.len()
+    }
+    fn remove(&mut self, name: &[u8], inbox: &Arc<Inbox>, pattern: bool) {
+        if pattern {
+            let (_, receivers) = self.patterns.get_mut(name).unwrap();
+            receivers.retain(|v| !Arc::ptr_eq(v, inbox));
+            if receivers.is_empty() {
+                self.patterns.remove(name);
+            }
+        } else {
+            let receivers = self.channels.get_mut(name).unwrap();
+            receivers.retain(|v| !Arc::ptr_eq(v, inbox));
+            if receivers.is_empty() {
+                self.channels.remove(name);
+            }
+        }
+    }
+}
+
+fn enqueue(
+    inbox: &Arc<Inbox>,
+    message: Option<Message>,
+    notifications: &mut Vec<Arc<Inbox>>,
+) -> bool {
+    let mut pending = inbox.pending.lock().unwrap();
+    if pending.closed {
+        return false;
+    }
+    let notify = pending.messages.is_empty();
+    let accepted = if let Some(message) = message
+        && message.cost() <= inbox.capacity.saturating_sub(pending.bytes)
+    {
+        pending.bytes += message.cost();
+        pending.messages.push_back(message);
+        true
+    } else {
+        pending.closed = true;
+        pending.messages.clear();
+        pending.bytes = 0;
+        false
+    };
+    drop(pending);
+    if notify {
+        notifications.push(inbox.clone());
+    }
+    accepted
+}
+
+impl Deferred {
+    fn enqueue(&mut self, inbox: &Arc<Inbox>, message: &Message) -> bool {
+        let p = inbox.pending.lock().unwrap();
+        let (bytes, closed) = self.pending.entry(Arc::as_ptr(inbox) as usize).or_default();
+        if p.closed || *closed {
+            return false;
+        }
+        let cost = message.cost();
+        let accepted = cost
+            <= inbox
+                .capacity
+                .saturating_sub(p.bytes.saturating_add(*bytes));
+        if accepted {
+            *bytes += cost;
+        } else {
+            *closed = true;
+        }
+        self.events
+            .push((inbox.clone(), accepted.then(|| message.clone())));
+        accepted
+    }
+    fn truncate(&mut self, checkpoint: usize) {
+        self.events.truncate(checkpoint);
+        self.pending.clear();
+        for (inbox, message) in &self.events {
+            let (bytes, closed) = self.pending.entry(Arc::as_ptr(inbox) as usize).or_default();
+            if let Some(message) = message {
+                *bytes += message.cost();
+            } else {
+                *closed = true;
+            }
+        }
+    }
+}
+
+impl PublicationBatch<'_> {
+    pub fn commit(mut self) {
+        self.committed = true;
+    }
+}
+impl Drop for PublicationBatch<'_> {
+    fn drop(&mut self) {
+        let mut routes = self.broker.routes.lock().unwrap();
+        let pending = routes.deferred.as_mut().expect("active publication batch");
+        if !self.committed {
+            pending.truncate(self.checkpoint);
+        }
+        pending.depth -= 1;
+        let events = if pending.depth == 0 {
+            routes.deferred.take().unwrap().events
+        } else {
+            Vec::new()
+        };
+        let mut notifications = Vec::new();
+        for (inbox, message) in events {
+            enqueue(&inbox, message, &mut notifications);
+        }
+        drop(routes);
+        drop(self.gate.take());
+        for inbox in notifications {
+            (inbox.notify)();
+        }
+    }
+}
+impl Subscription {
+    pub fn len(&self) -> usize {
+        self.channels.len() + self.patterns.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.channels.is_empty() && self.patterns.is_empty()
+    }
+    pub fn subscribe(&mut self, channel: &[u8]) -> usize {
+        self.add(channel, false)
+    }
+    pub fn psubscribe(&mut self, pattern: &[u8]) -> usize {
+        self.add(pattern, true)
+    }
+    fn add(&mut self, name: &[u8], pattern: bool) -> usize {
+        let _gate = self.broker.0.gate.lock();
+        let members = if pattern {
+            &mut self.patterns
+        } else {
+            &mut self.channels
+        };
+        if !members.iter().any(|s| &**s == name) {
+            members.push(
+                self.broker
+                    .0
+                    .routes
+                    .lock()
+                    .unwrap()
+                    .add(name, &self.inbox, pattern),
+            );
+        }
+        self.len()
+    }
+    /// One publication observes the complete old or new membership set.
+    pub fn subscribe_many(&mut self, names: &[&[u8]], pattern: bool) -> Vec<usize> {
+        let _gate = self.broker.0.gate.lock();
+        let mut routes = self.broker.0.routes.lock().unwrap();
+        let (members, other) = if pattern {
+            (&mut self.patterns, self.channels.len())
+        } else {
+            (&mut self.channels, self.patterns.len())
+        };
+        names
+            .iter()
+            .map(|name| {
+                if !members.iter().any(|s| &**s == *name) {
+                    members.push(routes.add(name, &self.inbox, pattern));
+                }
+                members.len() + other
+            })
+            .collect()
     }
     pub fn unsubscribe(&mut self, channel: &[u8]) -> usize {
-        if let Some(i) = self.channels.iter().position(|s| &**s == channel) {
-            let name = self.channels.swap_remove(i);
-            self.unregister(&mut self.broker.0.lock().unwrap(), &name);
-        }
-        self.channels.len()
+        self.remove(channel, false)
     }
-
-    fn unregister(&self, broker: &mut Channels, name: &Arc<[u8]>) {
-        let list = broker.get_mut(name).unwrap();
-        list.retain(|v| !Arc::ptr_eq(v, &self.inbox));
-        if list.is_empty() {
-            broker.remove(name);
+    pub fn punsubscribe(&mut self, pattern: &[u8]) -> usize {
+        self.remove(pattern, true)
+    }
+    fn remove(&mut self, name: &[u8], pattern: bool) -> usize {
+        let _gate = self.broker.0.gate.lock();
+        let members = if pattern {
+            &mut self.patterns
+        } else {
+            &mut self.channels
+        };
+        if let Some(i) = members.iter().position(|s| &**s == name) {
+            let name = members.swap_remove(i);
+            self.broker
+                .0
+                .routes
+                .lock()
+                .unwrap()
+                .remove(&name, &self.inbox, pattern);
+        }
+        self.len()
+    }
+    /// Empty names detach every membership of the chosen kind. Memberships of
+    /// the other kind remain and contribute to all acknowledgement counts.
+    pub fn unsubscribe_many(&mut self, names: &[&[u8]], pattern: bool) -> Unsubscription {
+        let _gate = self.broker.0.gate.lock();
+        let mut routes = self.broker.0.routes.lock().unwrap();
+        let (members, other) = if pattern {
+            (&mut self.patterns, self.channels.len())
+        } else {
+            (&mut self.channels, self.patterns.len())
+        };
+        let mut acknowledgements = Vec::with_capacity(if names.is_empty() {
+            members.len().max(1)
+        } else {
+            names.len()
+        });
+        if names.is_empty() {
+            if members.is_empty() {
+                acknowledgements.push((None, other));
+            }
+            while let Some(name) = members.pop() {
+                routes.remove(&name, &self.inbox, pattern);
+                acknowledgements.push((Some(name), members.len() + other));
+            }
+        } else {
+            for name in names {
+                let name = if let Some(i) = members.iter().position(|s| &**s == *name) {
+                    let name = members.swap_remove(i);
+                    routes.remove(&name, &self.inbox, pattern);
+                    name
+                } else {
+                    Arc::from(*name)
+                };
+                acknowledgements.push((Some(name), members.len() + other));
+            }
+        }
+        Unsubscription {
+            pending_messages: self.inbox.pending.lock().unwrap().messages.len(),
+            acknowledgements,
         }
     }
-
-    /// Detach all memberships and transfer their names to the caller without
-    /// duplicating them. Messages already published remain in the inbox.
+    /// Detach literal channels; accepted messages and pattern memberships stay.
     pub fn unsubscribe_all(&mut self) -> Vec<Arc<[u8]>> {
-        let names = std::mem::take(&mut self.channels);
+        self.remove_all(false)
+    }
+    pub fn punsubscribe_all(&mut self) -> Vec<Arc<[u8]>> {
+        self.remove_all(true)
+    }
+    fn remove_all(&mut self, pattern: bool) -> Vec<Arc<[u8]>> {
+        let _gate = self.broker.0.gate.lock();
+        let names = std::mem::take(if pattern {
+            &mut self.patterns
+        } else {
+            &mut self.channels
+        });
         if !names.is_empty() {
-            let mut broker = self.broker.0.lock().unwrap();
+            let mut routes = self.broker.0.routes.lock().unwrap();
             for name in &names {
-                self.unregister(&mut broker, name);
+                routes.remove(name, &self.inbox, pattern);
             }
         }
         names
     }
-
-    /// Number of accepted messages awaiting this subscriber's read.
     pub fn pending_messages(&self) -> usize {
         self.inbox.pending.lock().unwrap().messages.len()
     }
-
     pub fn channels(&self) -> &[Arc<[u8]>] {
         &self.channels
     }
-
+    pub fn patterns(&self) -> &[Arc<[u8]>] {
+        &self.patterns
+    }
     pub fn try_recv(&self) -> io::Result<Option<Message>> {
         let mut p = self.inbox.pending.lock().unwrap();
         if p.closed {
@@ -159,14 +477,20 @@ impl Subscription {
         }
         let msg = p.messages.pop_front();
         if let Some(msg) = &msg {
-            p.bytes -= msg.channel.len() + msg.payload.len() + std::mem::size_of::<Message>();
+            p.bytes -= msg.cost();
         }
         Ok(msg)
     }
 }
-
 impl Drop for Subscription {
     fn drop(&mut self) {
-        self.unsubscribe_all();
+        let _gate = self.broker.0.gate.lock();
+        let mut routes = self.broker.0.routes.lock().unwrap();
+        for name in &self.channels {
+            routes.remove(name, &self.inbox, false);
+        }
+        for name in &self.patterns {
+            routes.remove(name, &self.inbox, true);
+        }
     }
 }

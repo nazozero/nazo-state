@@ -1,0 +1,4 @@
+   Compiling nazo-state-server v0.1.0 (/workspace/scratch/9b095fa4a08b/activity-r2-common/crates/nazo-state-server)
+    Finished `test` profile [unoptimized] target(s) in 1m 06s
+     Running unittests src/lib.rs (/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/5043fe728d7959aa/out/nazo_state_server-5043fe728d7959aa)
+error: test failed, to rerun pass `-p nazo-state-server --lib`

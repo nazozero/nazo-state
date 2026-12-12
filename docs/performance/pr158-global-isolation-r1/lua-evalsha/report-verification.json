@@ -1,0 +1,78 @@
+{
+  "schema": "pr158-evalsha-name-144-report/v1",
+  "complete": true,
+  "report": {
+    "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/REPORT.zh-CN.md",
+    "bytes": 8363,
+    "sha256": "b60c2d17fab987eecd52196c6f7860c087b3397b7369ad816488e7b1c66c6dd8"
+  },
+  "inputs": [
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/plan.json",
+      "bytes": 46400,
+      "sha256": "810e984b67b63fef7189f2194f34a261b7f1c101594c3c437c108fdb76e0c3e8"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/owned-execution.json",
+      "bytes": 3827,
+      "sha256": "1b3d431df9cdbf905cd7ea6d32f2b1093e860b982ac7d76feced5cd196d6084a"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/raw-integrity-audit.json",
+      "bytes": 68037,
+      "sha256": "e5bb17f7556e6ae66fe5252b412ae924d0acdce58b0f39c909d4e2cfa7dfbcfa"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/qualification-aware-analysis.json",
+      "bytes": 910522,
+      "sha256": "230e8ea6337c925a7470780747debc4abc96b3a40527f148093507f18e8d3f6b"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/all-paired-metrics.csv",
+      "bytes": 240828,
+      "sha256": "0e0bfd824653c0dfb63afcde1a2e711f59ced8fd6b86542aa0c72c36221c87e6"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/audit_panel_raw.py",
+      "bytes": 7701,
+      "sha256": "7840c83d41ae6cb242becc739ac803a584bc30c561e1e46d6d8396de0111f786"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/analyze_results.py",
+      "bytes": 8855,
+      "sha256": "2e4085528ac0919c281a0974f0d9ef6649e203cae70d872daaa794c37ca1c5e5"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/lua-evalsha-name-memory-lua-panel-r1/panel/runs.jsonl",
+      "bytes": 592520,
+      "sha256": "e2a5fe0418699efd537774051f75512d70a46479b34e14385e073e02f23c7faf"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/artifact-space-recovery-r32.json",
+      "bytes": 3693,
+      "sha256": "ea48cf66321c5c8d20f5a334550eef9c086382b9d1876ae3018126dd44232183"
+    }
+  ],
+  "input_report_rows": 144,
+  "paired_csv_rows": 1488,
+  "all_warm_adverse_three_blocks": [
+    [
+      "tcp4_memory_fcall_read_k1_v32_p16",
+      "warm_units_per_second"
+    ],
+    [
+      "tcp4_memory_fcall_read_k1_v32_p16",
+      "warm_cpu_ns_per_unit"
+    ],
+    [
+      "commands_memory_kv_read_k1_v32_p16",
+      "warm_p99_batch_us"
+    ]
+  ],
+  "all_warm_favorable_three_blocks": [],
+  "logical_units": 51186288,
+  "batches": 3199143,
+  "minimum_per_client_batches": 1000,
+  "product_adopted": false,
+  "global_task_complete": false
+}

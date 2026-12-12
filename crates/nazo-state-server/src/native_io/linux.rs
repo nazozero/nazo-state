@@ -69,9 +69,10 @@ impl Epoll {
     }
 
     #[cfg(not(feature = "research-uring"))]
-    pub(crate) fn closing(&mut self, _fd: RawSocket, _index: usize) -> io::Result<()> {
-        // Last socket close removes its epoll watch.
-        Ok(())
+    pub(crate) fn closing(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {
+        // Connection management and replication retain duplicate descriptors.
+        // Retire the token before closing this owner or reusing its slot.
+        self.delete(fd, index)
     }
 
     pub(crate) fn wait(&mut self, ms: i32) -> io::Result<usize> {

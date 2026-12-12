@@ -1,0 +1,36 @@
+{
+  "recorded_utc": "2026-12-11 11:38:13 UTC",
+  "run_id": 48773190912,
+  "job_id": 149942314653,
+  "source_sha": "6569342ae48e096dc1935d93bb8cacec61f7ab87",
+  "run_conclusion": "failure",
+  "archive_sha256": "f7eb411527aebbe2109d9d885398f67c586570acfe9e490d4994f56ccb3db854",
+  "archive_bytes": 329492,
+  "completed_exact_tests": 118,
+  "completed_cases": [
+    "core-no-default",
+    "core-replication",
+    "core-local-recovery",
+    "core-replication-durable",
+    "server-no-default",
+    "server-replication-only"
+  ],
+  "off_wire_checks": {
+    "server-no-default": 158,
+    "server-replication-only": 158
+  },
+  "error": "The additional on-feature probe assumed lower-case wire names for two existing mixed-case catalog entries.",
+  "frozen_catalog_ref": "957537d372674d093e4de7215e989daa2dd28013",
+  "frozen_catalog_path": "crates/nazo-state-server/src/commands/catalog.json",
+  "frozen_catalog_sha256": "1eed09b6b73a31de605a0ec224de23da58a9193259cda446d9bc60b1c90ea24c",
+  "frozen_catalog_is_byte_identical_to_tested_source": true,
+  "expected_original_wire_names": {
+    "search.clusterinfo": "search.CLUSTERINFO",
+    "search.clusterrefresh": "search.CLUSTERREFRESH"
+  },
+  "actual_resp2_command_list_contains_exact_original_names": true,
+  "product_changed_by_followup": false,
+  "off_absence_remains_strict_case_insensitive": true,
+  "on_info_docs_keep_exact_original_spelling": true,
+  "remaining_actual_probes_not_yet_run": true
+}

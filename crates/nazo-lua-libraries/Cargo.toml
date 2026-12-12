@@ -1,0 +1,12 @@
+[package]
+name = "nazo-lua-libraries"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Lua 5.1 data libraries shared by Redis-compatible command runtimes"
+license = "MIT"
+publish = false
+
+[dependencies]
+omnilua = { version = "=0.7.6", default-features = false, features = ["coroutine"] }
+rustc_apfloat = "0.2"

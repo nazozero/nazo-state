@@ -1,0 +1,293 @@
+name: Redis 8.12.0 behavior
+on:
+  pull_request:
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # Explicit bash enables -eo pipefail; a failed comparison piped to tee
+    # must fail the step while still preserving its observations.
+    shell: bash
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v4
+        with:
+          repository: redis/redis
+          ref: 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
+          path: reference-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: nazozero/NazoAuth
+          ref: a5e84c5618023f470bb5380530626a5f174061b3
+          path: nazoauth-source
+          persist-credentials: false
+      - name: Install pinned reference distribution and clients
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/redis" receipts
+          cd "$RUNNER_TEMP/redis"
+          for package in redis-server redis-tools; do
+            curl --fail --location --retry 3 -o "$package.deb" "https://packages.redis.io/deb/pool/bookworm/r/re/${package}_8.12.0-1rl1~bookworm1_amd64.deb"
+          done
+          echo '8fe6a672f56e07c69d56e32fe6f9e6c29cdbe69e19fd2583bec3c244ca1a3511  redis-server.deb' | sha256sum -c -
+          echo '8ebc914a129641551e5d29dafc654cea7d7947f67aa09f58bd4530fdde108937  redis-tools.deb' | sha256sum -c -
+          dpkg-deb -x redis-server.deb .
+          dpkg-deb -x redis-tools.deb .
+          python3 -m pip install --target "$RUNNER_TEMP/py" redis==8.2.0
+          npm install --prefix "$RUNNER_TEMP/node" redis@6.4.0
+          echo "PYTHONPATH=$RUNNER_TEMP/py" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$RUNNER_TEMP/node/node_modules" >> "$GITHUB_ENV"
+          echo "R=$RUNNER_TEMP/redis/usr/bin/redis-server" >> "$GITHUB_ENV"
+          echo "CLI=$RUNNER_TEMP/redis/usr/bin/redis-cli" >> "$GITHUB_ENV"
+          echo "MOD=$RUNNER_TEMP/redis/usr/lib/redis/modules" >> "$GITHUB_ENV"
+      - name: Build exact PR source
+        id: build
+        run: |
+          git rev-parse HEAD > receipts/commit
+          cargo build --locked -p nazo-state-server --message-format=json > receipts/server-artifacts.jsonl
+          echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
+      - name: Audit pure Rust product dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 tools/check_rust_dependencies.py --output receipts/rust-dependencies.json
+      - name: Exercise clients and application scripts
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --nazoauth nazoauth-source --output receipts/clients.json --rust-contracts
+      - name: Check ACL authentication and live permissions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/acl_cases.py --reference "$R" --candidate "$N" | tee receipts/acl.jsonl
+      - name: Check live connection controls
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/client_cases.py --reference "$R" --candidate "$N" | tee receipts/client.jsonl
+      - name: Check command family counters and registered names
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/diagnostics_families.py --redis-server "$R" --modules "$MOD" --candidate "$N" --reference-cache receipts/diagnostics-families-reference.json --output receipts/diagnostics-families.jsonl
+      - name: Check release-reference floating-point conversion
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/double_format.py --redis-server "$R" --candidate "$N" | tee receipts/double-format.jsonl
+      - name: Check reply suppression across execution paths
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/client_replies.py --redis-server "$R" --candidate "$N" | tee receipts/client-replies.jsonl
+      - name: Check PubSub patterns, transactions and Lua publication
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/pubsub.py --redis-server "$R" --nazo-server "$N" --output receipts/pubsub-observations.jsonl | tee receipts/pubsub.jsonl
+      - name: Check replication ACK ownership and paused propagation
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/replication_offsets.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-offset-observations.jsonl --events receipts/replication-offset-events.jsonl 2>&1 | tee receipts/replication-offsets.jsonl
+      - name: Check native persistence authority and explicit AOF boundary
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B -m unittest discover -s tools/redis_compat -p test_compatibility_scope.py
+          python3 -B tools/redis_compat/native_persistence_boundary.py --nazo-server "$N" --output receipts/native-persistence-boundary-observations.jsonl | tee receipts/native-persistence-boundary.jsonl
+          python3 -B tools/redis_compat/cluster_asm_boundary.py --nazo-server "$N" --output receipts/cluster-asm-boundary-observations.jsonl | tee receipts/cluster-asm-boundary.jsonl
+      - name: Check replica feedback and blocked waits during Lua
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/replication_busy.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-busy-observations.jsonl | tee receipts/replication-busy.jsonl
+      - name: Check FUNCTION replication in both directions and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/function_replication.py --redis-server "$R" --nazo-server "$N" --output receipts/function-replication-observations.jsonl | tee receipts/function-replication.jsonl
+      - name: Check FUNCTION registration replacement semantics
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/function_registration.py --redis-server "$R" --nazo-server "$N" | tee receipts/function-registration.jsonl
+      - name: Check array and count-min RDB interoperability and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/rdb_collections.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/rdb-collection-observations.jsonl | tee receipts/rdb-collections.jsonl
+      - name: Check native bitmap representations and command semantics
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/bitmap_native.py --redis-server "$R" --nazo-server "$N" --output receipts/bitmap-native-observations.jsonl | tee receipts/bitmap-native.jsonl
+      - name: Check bitmap RDB and replication representations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/bitmap_rdb.py --redis-server "$R" --nazo-server "$N" --output receipts/bitmap-rdb-observations.jsonl | tee receipts/bitmap-rdb.jsonl
+      - name: Check typed JSON formats, observers and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/json_typed.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/json-typed-observations.jsonl | tee receipts/json-typed.jsonl
+      - name: Check JSON RDB interoperability in both directions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/rdb_json.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/json-rdb-observations.jsonl | tee receipts/json-rdb.jsonl
+      - name: Check passive expiration publication across business scopes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/tracking_expiry.py --redis-server "$R" --nazo-server "$N" --output receipts/tracking-expiry-observations.jsonl | tee receipts/tracking-expiry.jsonl
+      - name: Check indexed source expiration across business scopes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_indexed_expiry.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-indexed-expiry-observations.jsonl | tee receipts/search-indexed-expiry.jsonl
+      - name: Check client pause and expiry admission
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/client_pause.py --redis-server "$R" --nazo-server "$N" | tee receipts/client-pause.jsonl
+      - name: Check geographic queries and atomic destinations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/geo_cases.py --redis-server "$R" --candidate "$N" | tee receipts/geo.jsonl
+      - name: Check explicit debug command enablement
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/debug_cases.py --reference "$R" --candidate "$N" | tee receipts/debug.jsonl
+      - name: Check Rust Lua libraries and protected environments
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/lua_libraries.py --redis-server "$R" --nazo-server "$N" | tee receipts/lua-libraries.jsonl
+      - name: Check pure Rust byte expressions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/regex_cases.py --redis-server "$R" --candidate "$N" --samples 400 | tee receipts/regex.jsonl
+      - name: Check search document ordering
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_order.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-order.jsonl
+      - name: Check search cursor pages
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_cursors.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-cursors.jsonl
+      - name: Check search database flush
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_flush.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-flush.jsonl
+      - name: Check search metadata during collection sorting
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_sort.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-sort.jsonl
+      - name: Check suggestion ranking, WATCH and persistence
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/suggestions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --watch | tee receipts/suggestions.jsonl
+      - name: Check stream replies and WAL recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/streams.py --redis-server "$R" --nazo-server "$N" | tee receipts/streams.jsonl
+      - name: Check database exchange, restore variants and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/database_swap.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --search --output receipts/database-observations.jsonl | tee receipts/database-swap.jsonl
+      - name: Check stream RDB interoperability and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/stream_rdb.py --redis-server "$R" --nazo-server "$N" | tee receipts/stream-rdb.jsonl
+      - name: Check stream producer expiry and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/stream_idmp.py --redis-server "$R" --nazo-server "$N" | tee receipts/stream-idmp.jsonl
+      - name: Check stream capacity and blocked clients
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/stream_capacity.py --redis-server "$R" --nazo-server "$N" | tee receipts/stream-capacity.jsonl
+      - name: Check time-series replies and restart
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/timeseries.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/timeseries.jsonl
+      - name: Check probabilistic types and binary cross-load
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/probabilistic.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/probabilistic.jsonl
+      - name: Check probabilistic RDB, replication and durable recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/probabilistic_rdb.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/probabilistic-rdb-observations.jsonl | tee receipts/probabilistic-rdb.jsonl
+      - name: Check ordered Search replication effects
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_replication.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-replication-observations.jsonl | tee receipts/search-replication.jsonl
+      - name: Check Search cursor loading across mutations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_cursor_loading.py --redis-server "$R" --modules "$MOD" --candidate "$N" | tee receipts/search-cursor-loading.jsonl
+      - name: Check hash field expiration and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/hash_expiry.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" | tee receipts/hash-expiry.jsonl
+      - name: Check set member expiration and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/set_expiry.py --redis-server "$R" --nazo-server "$N" | tee receipts/set-expiry.jsonl
+      - name: Check hash and set snapshot interoperability
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/subkey_rdb.py --redis-server "$R" --nazo-server "$N" | tee receipts/subkey-rdb.jsonl
+      - name: Check prepared hashes and session lifetime
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/hash_import.py --redis-server "$R" --nazo-server "$N" | tee receipts/hash-import.jsonl
+      - name: Check blocked collections and readiness handoff
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/blocking_collections.py --redis-server "$R" --modules "$MOD" --nazo "$N" --output receipts/blocking-collections.jsonl
+      - name: Check bidirectional replication and Sentinel promotion
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/replica.py --redis "$R" --candidate "$N" | tee receipts/replica.json
+      - name: Exercise real cluster, replication, failover and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/topology.py --redis-server "$R" --redis-cli "$CLI" --candidate "$N" --output receipts/topology.json
+      - name: Check mixed Cluster and client failover
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          trap 'cat receipts/cluster.stderr.log >&2' EXIT
+          python3 -B tools/redis_compat/cluster.py --reference "$R" --cli "$CLI" --candidate "$N" --failover 2> receipts/cluster.stderr.log | tee receipts/cluster.json
+      - name: Check comparator negative controls
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B -m unittest discover -s tools/redis_compat -p 'test_*.py'
+      - name: Check ordered list access metadata and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/list_moves.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/list-moves.jsonl
+      - name: Check list lookup expiration and large key sets
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/list_lookup_expiry.py --redis-server "$R" --nazo-server "$N" --output receipts/list-lookup-expiry.jsonl
+      - name: Check CONFIG visibility inside transactions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/config_transactions.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/config-transactions.jsonl
+      - name: Check query lexer and dictionary token semantics
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_query_lexer.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-query-lexer.jsonl
+      - name: Check original and generated text token weights
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_token_origins.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-token-origins.jsonl
+      - name: Check query expansion and score explanation order
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_expansion_order.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-expansion-order-reference.json --output receipts/search-expansion-order.jsonl
+      - name: Check vector filter scores and explanations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_vector_scores.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-vector-scores-reference.json --output receipts/search-vector-scores.jsonl
+      - name: Check typed search parameter binding
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_parameters.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-parameters.jsonl
+      - name: Check text field scope and Boolean query binding
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_field_scope.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-field-scope.jsonl
+      - name: Check JSON multi-vector ranking and index revisions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_json_vectors.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-json-vectors.jsonl
+      - name: Check vector evidence classification and finite controls
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B -m unittest discover -s tools/redis_compat -p test_search_vector_nonfinite_order.py
+          python3 -B tools/redis_compat/search_vector_nonfinite_order.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --scope finite --output receipts/vector-finite-controls.jsonl
+      - name: Check Search catalog propagation and native recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/search_cluster_catalog.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-catalog-reference.json --output receipts/search-catalog.jsonl
+          python3 -B tools/redis_compat/search_cluster_catalog.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --replication-only --reference-cache receipts/search-catalog-replication-reference.json --output receipts/search-catalog-replication.jsonl
+      - name: Check global Search results across three primaries and query boundaries
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/search_query_boundaries.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-query-boundaries.jsonl
+          python3 -B tools/redis_compat/search_cluster_query.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-query-reference.json --output receipts/search-cluster-query.jsonl
+          python3 -B tools/redis_compat/search_cluster_query.py --vectors-only --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-vector-reference.json --output receipts/search-cluster-vector.jsonl
+          python3 -B tools/redis_compat/search_cluster_query.py --aggregates-only --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-aggregates-reference.json --output receipts/search-cluster-aggregates.jsonl
+          python3 -B tools/redis_compat/search_cluster_query.py --topology-only --redis-server "$R" --modules "$MOD" --nazo-server "$N" --reference-cache receipts/search-cluster-topology-reference.json --output receipts/search-cluster-topology.jsonl
+      - name: Check Search timeout retains the local replication position
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/search_cluster_catalog_timeout.py --redis-server "$R" --modules "$MOD" --output receipts/search-catalog-timeout-reference.jsonl
+          python3 -B tools/redis_compat/search_cluster_catalog_timeout.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/search-catalog-timeout-memory.jsonl
+          python3 -B tools/redis_compat/search_cluster_catalog_timeout.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --mode sync-group --protocol 3 --output receipts/search-catalog-timeout-sync.jsonl
+      - name: Check ordered geometry indexing failures
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_geoshape_state.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/search-geoshape-state.jsonl
+      - name: Check geometry schema RDB and replication
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/search_schema_rdb.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --geo --output receipts/search-geo-rdb.jsonl
+      - name: Check traditional slot handoffs and epoch convergence
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 -B tools/redis_compat/cluster_slots.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-slots.jsonl
+          python3 -B tools/redis_compat/cluster_slot_controls.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/cluster-slot-controls.jsonl
+      - name: Compare complete catalog and individual protocol observations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 -B tools/redis_compat/matrix.py --redis-server "$R" --redis-cli "$CLI" --modules "$MOD" --redis-source reference-source --nazo "$N" --output receipts
+      - name: Preserve exact-SHA results including mismatches
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redis-812-${{ github.event.pull_request.head.sha }}
+          path: receipts/
+          if-no-files-found: error

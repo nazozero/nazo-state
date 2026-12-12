@@ -1,0 +1,184 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -14,6 +14,8 @@
+ //!   `Option<Box<FuncState>>`.
+ //! * `FuncState.f` is `Box<LuaProto>` during compilation (owned, mutably
+ //!   accessible); it is consumed into the GC when the function closes.
++
++use lua_vm::budget::Buffer;
+ 
+ use lua_types::{AbsLineInfo, GcRef, LocalVar, LuaError, LuaProto, LuaString, LuaValue, UpvalDesc};
+ 
+@@ -317,9 +319,9 @@
+ /// C stored C-style dynamic arrays (arr/n/size); Rust uses Vec.
+ #[derive(Debug, Default)]
+ pub struct DynData {
+-    pub actvar: Vec<VarDesc>,
+-    pub gt: Vec<LabelDesc>,
+-    pub label: Vec<LabelDesc>,
++    pub actvar: Buffer<VarDesc>,
++    pub gt: Buffer<LabelDesc>,
++    pub label: Buffer<LabelDesc>,
+ }
+ 
+ // ── BlockCnt ────────────────────────────────────────────────────────────────
+@@ -328,6 +330,7 @@
+ /// In Rust: heap-allocated in an `Option<Box<BlockCnt>>` chain on FuncState.
+ #[derive(Debug)]
+ pub struct BlockCnt {
++    _allocation: lua_vm::budget::Reservation,
+     pub previous: Option<Box<BlockCnt>>,
+     pub firstlabel: i32,
+     pub firstgoto: i32,
+@@ -356,6 +359,9 @@
+ /// `Option<Box<FuncState>>` owned by [`LexState`].
+ #[derive(Debug)]
+ pub struct FuncState {
++    _allocation: lua_vm::budget::Reservation,
++    /// Lua 5.1 pools equal numeric constants, including signed zero.
++    pub lua51: bool,
+     /// The prototype under construction, owned outright (rather than behind the
+     /// GC's `RefCell`) for the duration of compilation; [`close_func`] hands it
+     /// to the GC or the parent function at close time.
+@@ -553,11 +559,11 @@
+     /// Names declared via `global`, each paired with whether it was declared
+     /// `<const>` (read-only). Consulted by name resolution under
+     /// [`Self::global_strict`].
+-    pub declared_globals: Vec<(GcRef<LuaString>, bool)>,
++    pub declared_globals: Buffer<(GcRef<LuaString>, bool)>,
+     /// Lua 5.5 `global` declarations participate in goto scope checks like
+     /// locals, but they do not occupy VM registers. Keep that bookkeeping
+     /// separate from `FuncState::nactvar` so codegen remains register-stable.
+-    pub scope_barriers: Vec<ScopeBarrier>,
++    pub scope_barriers: Buffer<ScopeBarrier>,
+ }
+ 
+ const PARSER_MAX_C_CALLS: u32 = 200;
+@@ -698,6 +704,11 @@
+ }
+ 
+ fn add_k_value(fs: &mut FuncState, v: LuaValue) -> i32 {
++    // PUC Lua 5.1 indexes number constants by numeric equality. The first
++    // sign of zero in a function is therefore reused for later +/-0 constants.
++    if fs.lua51 && matches!(v, LuaValue::Float(_)) {
++        if let Some(index) = cg_find_k_value(fs, &v) { return index; }
++    }
+     let idx = fs.nk;
+     if (fs.f.k.len() as i32) <= idx {
+         fs.f.k.resize((idx + 1) as usize, LuaValue::Nil);
+@@ -912,7 +923,7 @@
+                 _ => None,
+             };
+             if let Some(v) = r {
+-                if !v.is_nan() && v != 0.0 {
++                if !v.is_nan() && (v != 0.0 || fs.lua51) {
+                     e1.k = ExprKind::KFlt;
+                     e1.u.nval = v;
+                     return Ok(());
+@@ -1606,7 +1617,7 @@
+ /// `luaO_rawarith`'s `validop`. A `false` return leaves `e` untouched and
+ /// the caller emits the register-form opcode, exactly like C falling
+ /// through to `codeunexpval`.
+-fn cg_fold_unary(op: UnOpr, e: &mut ExprDesc) -> bool {
++fn cg_fold_unary(lua51: bool, op: UnOpr, e: &mut ExprDesc) -> bool {
+     if e.t != NO_JUMP || e.f != NO_JUMP {
+         return false;
+     }
+@@ -1617,7 +1628,7 @@
+         }
+         (UnOpr::Minus, ExprKind::KFlt) => {
+             let n = -e.u.nval;
+-            if n.is_nan() || n == 0.0 {
++            if n.is_nan() || (n == 0.0 && !lua51) {
+                 false
+             } else {
+                 e.u.nval = n;
+@@ -1650,7 +1661,7 @@
+ /// operands.
+ fn cg_prefix(fs: &mut FuncState, op: UnOpr, e: &mut ExprDesc, line: i32) -> Result<(), LuaError> {
+     cg_discharge_vars(fs, line, e)?;
+-    if matches!(op, UnOpr::Minus | UnOpr::BNot) && cg_fold_unary(op, e) {
++    if matches!(op, UnOpr::Minus | UnOpr::BNot) && cg_fold_unary(fs.lua51, op, e) {
+         return Ok(());
+     }
+     let opcode = match op {
+@@ -2572,7 +2583,7 @@
+             let f = e.u.nval;
+             let max = lua_code::opcodes::MAXARG_BX as i64 - lua_code::opcodes::OFFSET_S_BX as i64;
+             let min = -(lua_code::opcodes::OFFSET_S_BX as i64);
+-            let fi_opt: Option<i64> = if f.fract() == 0.0 && f.abs() < i64::MAX as f64 {
++            let fi_opt: Option<i64> = if !fs.lua51 && f.fract() == 0.0 && f.abs() < i64::MAX as f64 {
+                 Some(f as i64)
+             } else {
+                 None
+@@ -4215,6 +4226,7 @@
+     let fs = ls.fs.as_mut().unwrap();
+     let nactvar = fs.nactvar;
+     let new_bl = Box::new(BlockCnt {
++        _allocation: lua_vm::budget::Reservation::for_current(std::mem::size_of::<BlockCnt>()),
+         previous: fs.bl.take(),
+         firstlabel,
+         firstgoto,
+@@ -4400,6 +4412,7 @@
+     _state: &mut LuaState,
+     mut new_fs: FuncState,
+ ) -> Result<(), LuaError> {
++    new_fs.lua51 = ls.lex.version == lua_types::LuaVersion::V51;
+     new_fs.prev = ls.fs.take();
+ 
+     let f = &mut new_fs.f;
+@@ -4863,6 +4876,8 @@
+ ) -> Result<(), LuaError> {
+     let new_proto = add_prototype(ls, state)?;
+     let mut new_fs = FuncState {
++        _allocation: lua_vm::budget::Reservation::for_current(std::mem::size_of::<FuncState>() + std::mem::size_of::<LuaProto>()),
++        lua51: false,
+         f: new_proto,
+         prev: None,
+         bl: None,
+@@ -4912,6 +4927,7 @@
+             .resize_with(slot + 1, || GcRef::new(LuaProto::placeholder()));
+     }
+     let inner_ref = GcRef::new(*inner_proto);
++    inner_ref.release_buffer_reservations();
+     inner_ref.account_buffer(inner_ref.buffer_bytes() as isize);
+     parent.f.p[slot] = inner_ref;
+     Ok(())
+@@ -6496,7 +6512,7 @@
+         z,
+         buff: lua_lex::LexBuffer::new(),
+         h: None,
+-        long_str_anchor: std::collections::HashMap::new(),
++        long_str_anchor: lua_vm::budget::Map::new(),
+         dyd: None,
+         source: source_str.clone(),
+         envn: envn_str.clone(),
+@@ -6518,8 +6534,8 @@
+         global_strict: false,
+         global_wildcard: false,
+         global_wildcard_const: false,
+-        declared_globals: Vec::new(),
+-        scope_barriers: Vec::new(),
++        declared_globals: Buffer::new(),
++        scope_barriers: Buffer::new(),
+     };
+     //   `mainfunc`; it does NOT pre-read the first token. `mainfunc` itself
+     //   issues the initial `luaX_next` once its prelude (open_func, vararg
+@@ -6529,6 +6545,8 @@
+     main_proto.source = Some(source_str);
+     main_proto.is_vararg = true;
+     let main_fs = FuncState {
++        _allocation: lua_vm::budget::Reservation::for_current(std::mem::size_of::<FuncState>() + std::mem::size_of::<LuaProto>()),
++        lua51: false,
+         f: main_proto,
+         prev: None,
+         bl: None,
+@@ -6588,6 +6606,8 @@
+     /// jump-list cursor).
+     fn bare_fs() -> FuncState {
+         FuncState {
++            _allocation: lua_vm::budget::Reservation::for_current(std::mem::size_of::<FuncState>() + std::mem::size_of::<LuaProto>()),
++            lua51: false,
+             f: Box::new(LuaProto::placeholder()),
+             prev: None,
+             bl: None,

@@ -1,4 +1,5 @@
 use super::HashBytes;
+use super::access::{self, Access};
 #[derive(Clone, Copy)]
 struct Short<const N: usize> {
     header: u32,
@@ -7,7 +8,8 @@ struct Short<const N: usize> {
 // The bounded key length and occupied byte count need 5 and 6 bits.
 const END_SHIFT: u32 = 5;
 const DEADLINE_SHIFT: u32 = 11;
-const DEADLINE_ESCAPE: u32 = u32::MAX >> DEADLINE_SHIFT;
+const NO_EVICT: u32 = 1 << 31;
+const DEADLINE_ESCAPE: u32 = (u32::MAX >> 1) >> DEADLINE_SHIFT;
 impl<const N: usize> Short<N> {
     fn key_end(&self) -> usize {
         (self.header & 31) as usize
@@ -17,6 +19,12 @@ impl<const N: usize> Short<N> {
     }
 }
 impl<const N: usize> Storage for Short<N> {
+    fn no_evict(&self) -> bool {
+        self.header & NO_EVICT != 0
+    }
+    fn set_no_evict(&mut self, enabled: bool) {
+        self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
+    }
     fn new(key: &[u8], value: &[u8]) -> Self {
         let end = key.len() + value.len();
         let mut data = [0; N];
@@ -49,15 +57,14 @@ enum DeadlineSlot {
 // A shard owns this typed slot arena. Handles can move during sweep because
 // compact rows are their only owners, under the same exclusive guard.
 const WARM_DEADLINES: usize = 128;
+type OverflowDeadlines = hashbrown::HashMap<Box<[u8]>, Instant, RandomState>;
 struct Deadlines {
     slots: Vec<DeadlineSlot>,
     free: u32,
     live: u32,
-    #[expect(
-        clippy::box_collection,
-        reason = "keep the overflow map header outside every ordinary shard"
-    )]
-    excess: Option<Box<std::collections::HashMap<Box<[u8]>, Instant>>>,
+    // Keep the overflow map header outside every ordinary shard.
+    excess: Option<Box<OverflowDeadlines>>,
+    excess_keys: usize,
 }
 impl Default for Deadlines {
     fn default() -> Self {
@@ -66,6 +73,7 @@ impl Default for Deadlines {
             free: PERMANENT,
             live: 0,
             excess: Default::default(),
+            excess_keys: 0,
         }
     }
 }
@@ -136,7 +144,14 @@ impl Deadlines {
             self.live += 1;
             return id;
         }
-        self.excess.get_or_insert_default().insert(key.into(), at);
+        if self
+            .excess
+            .get_or_insert_default()
+            .insert(key.into(), at)
+            .is_none()
+        {
+            self.excess_keys += key.len();
+        }
         BY_KEY
     }
     fn assign(&mut self, id: &mut u32, key: &[u8], at: Option<Instant>, limit: u32) {
@@ -147,7 +162,9 @@ impl Deadlines {
             (PERMANENT, Some(at)) => *id = self.claim(key, at, limit),
             (BY_KEY, Some(at)) => *self.excess.as_mut().unwrap().get_mut(key).unwrap() = at,
             (BY_KEY, None) => {
-                self.excess.as_mut().unwrap().remove(key);
+                if self.excess.as_mut().unwrap().remove(key).is_some() {
+                    self.excess_keys -= key.len();
+                }
                 *id = PERMANENT;
             }
             (i, Some(at)) => self.slots[i as usize] = DeadlineSlot::Live(at),
@@ -171,7 +188,9 @@ trait Body: Sized + Storage {
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
-        std::mem::replace(self, Self::new(k, v)).into_value()
+        let mut next = Self::new(k, v);
+        next.set_no_evict(self.no_evict());
+        std::mem::replace(self, next).into_value()
     }
     fn matches(&self, k: &[u8]) -> bool {
         super::key_eq(self.key(), k)
@@ -183,6 +202,16 @@ struct Item<B> {
     body: B,
 }
 impl<B: Body> Item<B> {
+    fn allocated_bytes(&self) -> usize {
+        std::mem::size_of_val(self)
+            + self.body.allocated_bytes()
+            + 1
+            + match self.body.stored_deadline() {
+                PERMANENT => 0,
+                BY_KEY => std::mem::size_of::<(Box<[u8]>, Instant)>() + self.body.key().len() + 1,
+                _ => std::mem::size_of::<DeadlineSlot>(),
+            }
+    }
     fn expiry(&self, time: &Deadlines) -> Option<Instant> {
         let id = self.body.stored_deadline();
         if id == PERMANENT {
@@ -205,6 +234,10 @@ impl<B: Body> Item<B> {
             return None;
         }
         Some(EntryRef {
+            allocated_bytes: self.allocated_bytes(),
+            access: None,
+            access_word: 0,
+            no_evict: self.body.no_evict(),
             value: self.body.value(),
             expires_at,
         })
@@ -221,7 +254,7 @@ impl<const N: usize> Body for Short<N> {
     }
 
     fn stored_deadline(&self) -> u32 {
-        match self.header >> DEADLINE_SHIFT {
+        match (self.header & !NO_EVICT) >> DEADLINE_SHIFT {
             0 => PERMANENT,
             DEADLINE_ESCAPE => BY_KEY,
             slot => slot - 1,
@@ -234,7 +267,8 @@ impl<const N: usize> Body for Short<N> {
             slot => slot + 1,
         };
         debug_assert!(code <= DEADLINE_ESCAPE);
-        self.header = (self.header & ((1 << DEADLINE_SHIFT) - 1)) | (code << DEADLINE_SHIFT);
+        self.header =
+            (self.header & (((1 << DEADLINE_SHIFT) - 1) | NO_EVICT)) | (code << DEADLINE_SHIFT);
     }
     fn into_value(self) -> Vec<u8> {
         self.value().to_vec()
@@ -254,7 +288,7 @@ struct Wide<const N: usize> {
     header: u32,
 }
 const WIDE_SHIFT: u32 = 12;
-const WIDE_ESCAPE: u32 = u32::MAX >> WIDE_SHIFT;
+const WIDE_ESCAPE: u32 = (u32::MAX >> 1) >> WIDE_SHIFT;
 impl<const N: usize> Wide<N> {
     fn data(v: &[u8]) -> Box<[u8; N]> {
         let mut bytes = Vec::with_capacity(N);
@@ -276,6 +310,15 @@ impl<const N: usize> Wide<N> {
     }
 }
 impl<const N: usize> Storage for Wide<N> {
+    fn allocated_bytes(&self) -> usize {
+        if self.data.is_some() { N } else { 0 }
+    }
+    fn no_evict(&self) -> bool {
+        self.header & NO_EVICT != 0
+    }
+    fn set_no_evict(&mut self, enabled: bool) {
+        self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
+    }
     fn new(k: &[u8], v: &[u8]) -> Self {
         let mut key = [0; 16];
         key[..k.len()].copy_from_slice(k);
@@ -343,7 +386,7 @@ impl<const N: usize> Body for Wide<N> {
         self.key.get(..k.len()) == Some(k)
     }
     fn stored_deadline(&self) -> u32 {
-        match self.header >> WIDE_SHIFT {
+        match (self.header & !NO_EVICT) >> WIDE_SHIFT {
             0 => PERMANENT,
             WIDE_ESCAPE => BY_KEY,
             n => n - 1,
@@ -355,7 +398,7 @@ impl<const N: usize> Body for Wide<N> {
             BY_KEY => WIDE_ESCAPE,
             n => n + 1,
         };
-        self.header = (self.header & ((1 << WIDE_SHIFT) - 1)) | (tag << WIDE_SHIFT);
+        self.header = (self.header & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT);
     }
 }
 // A shard has exactly one inline table. Small tables can widen before a new key
@@ -381,6 +424,8 @@ macro_rules! banks{
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
     W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
 struct Bank<B: Body> {
+    allocated: super::Footprint,
+    access: Option<Box<Access>>,
     rows: HashTable<Item<B>>,
     deadline_bucket: usize,
 }
@@ -388,6 +433,8 @@ impl<B: Body> Default for Bank<B> {
     fn default() -> Self {
         Self {
             rows: HashTable::new(),
+            allocated: super::Footprint::default(),
+            access: None,
             deadline_bucket: usize::MAX,
         }
     }
@@ -399,7 +446,16 @@ impl<B: Body> Bank<B> {
         time: &Deadlines,
         now: impl FnOnce() -> Instant,
     ) -> Option<EntryRef<'_, [u8]>> {
-        self.rows.get_bucket(i).unwrap().entry(time, now)
+        let mut row = self.rows.get_bucket(i).unwrap().entry(time, now);
+        if let Some(row) = &mut row
+            && let Some(access) = &self.access
+        {
+            access.observe(i);
+            row.allocated_bytes += std::mem::size_of::<u32>();
+            row.access_word = access.word(i);
+            row.access = Some(access.reference(i));
+        }
+        row
     }
     fn finish_take(mut item: Item<B>, time: &mut Deadlines, live: bool) -> Option<Vec<u8>> {
         item.assign(time, None);
@@ -412,6 +468,7 @@ impl<B: Body> Bank<B> {
     }
 
     fn take(&mut self, i: usize, time: &mut Deadlines) -> Option<Vec<u8>> {
+        self.allocated -= self.rows.get_bucket(i).unwrap().body.footprint();
         let row = self
             .rows
             .get_bucket_entry(i)
@@ -423,6 +480,7 @@ impl<B: Body> Bank<B> {
 
     fn take_key(&mut self, h: u64, key: &[u8], time: &mut Deadlines) -> Option<Option<Vec<u8>>> {
         let entry = self.rows.find_entry(h, |r| r.body.matches(key)).ok()?;
+        self.allocated -= entry.get().body.footprint();
         Some(Self::take_item(entry.remove().0, time))
     }
 
@@ -457,7 +515,12 @@ impl<B: Body> Bank<B> {
         };
 
         let row = entry.get_mut();
+        if row.body.no_evict() && row.expiry(time).is_some_and(|at| at <= Instant::now()) {
+            row.body.set_no_evict(false);
+        }
+        let before = row.body.footprint();
         row.body.overwrite(value);
+        self.allocated = self.allocated - before + row.body.footprint();
         row.assign(time, at);
         if let Some(at) = at {
             let bucket = entry.bucket_index();
@@ -466,15 +529,31 @@ impl<B: Body> Bank<B> {
         true
     }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
-        for mut item in self.rows.drain() {
+        self.allocated = super::Footprint::default();
+        if let Some(access) = &self.access {
+            visit!(next,b=> {if b.access.is_none(){b.access=Some(Box::new(Access::new(access.settings.clone(),b.rows.num_buckets())));}});
+        }
+        for index in 0..self.rows.num_buckets() {
+            let Ok(entry) = self.rows.get_bucket_entry(index) else {
+                continue;
+            };
+            let mut item = entry.remove().0;
+            let stamp = self.access.as_ref().map(|a| a.word(index));
             let at = item.expiry(time);
+            let protected = item.body.no_evict();
             item.assign(time, None);
-            let k = item.body.key();
-            let h = hasher.hash_bytes(k);
-            visit!(next,b=>b.put(hasher,h,None,(k,item.body.value()),at,time));
+            let key = item.body.key();
+            let hash = hasher.hash_bytes(key);
+            visit!(next,bank=> {
+                bank.put(hasher,hash,None,(key,item.body.value()),at,time);
+                let target=bank.find(hash,key).unwrap();
+                if protected{bank.rows.get_bucket_mut(target).unwrap().body.set_no_evict(true);}
+                if let Some(stamp)=stamp{bank.access.as_ref().unwrap().set(target,stamp);}
+            });
         }
     }
     fn remove(&mut self, index: usize, time: &mut Deadlines) {
+        self.allocated -= self.rows.get_bucket(index).unwrap().body.footprint();
         let mut row = self
             .rows
             .get_bucket_entry(index)
@@ -508,6 +587,12 @@ impl<B: Body> Bank<B> {
         Ok(true)
     }
     fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
+        if self.access.is_some() {
+            return self
+                .find(h, k)
+                .and_then(|i| self.entry(i, time, Instant::now))
+                .is_some();
+        }
         let Some(row) = self.rows.find(h, |r| r.body.matches(k)) else {
             return false;
         };
@@ -526,7 +611,9 @@ impl<B: Body> Bank<B> {
         {
             return Some(false);
         }
+        let before = row.body.footprint();
         row.body.overwrite(v);
+        self.allocated = self.allocated - before + row.body.footprint();
         row.assign(time, None);
         Some(true)
     }
@@ -548,7 +635,12 @@ impl<B: Body> Bank<B> {
             // swap installs a new permanent body, including its empty handle.
             live
         };
+        if !live {
+            row.body.set_no_evict(false);
+        }
+        let before = row.body.footprint();
         let old = row.body.swap(k, v);
+        self.allocated = self.allocated - before + row.body.footprint();
         Some(live.then_some(old))
     }
     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
@@ -561,6 +653,12 @@ impl<B: Body> Bank<B> {
         time: &Deadlines,
         now: impl FnOnce() -> Instant,
     ) -> Option<&[u8]> {
+        if self.access.is_some() {
+            return self
+                .find(h, k)
+                .and_then(|i| self.entry(i, time, now))
+                .map(|row| row.value);
+        }
         let row = self.rows.find(h, |r| r.body.matches(k))?;
 
         if row.body.stored_deadline() == PERMANENT {
@@ -580,21 +678,33 @@ impl<B: Body> Bank<B> {
         let (k, v) = kv;
         let bucket = if let Some(i) = i {
             let row = self.rows.get_bucket_mut(i).unwrap();
+            if row.body.no_evict() && row.expiry(time).is_some_and(|at| at <= Instant::now()) {
+                row.body.set_no_evict(false);
+            }
+            let before = row.body.footprint();
             row.body.overwrite(v);
+            self.allocated = self.allocated - before + row.body.footprint();
             row.assign(time, at);
             i
         } else {
             let mut row = Item { body: B::new(k, v) };
+            self.allocated += row.body.footprint();
             row.assign(time, at);
-            self.rows
-                .insert_unique(h, row, |r| hasher.hash_bytes(r.body.key()))
-                .bucket_index()
+            access::insert(&mut self.rows, &mut self.access, h, row, |r| {
+                hasher.hash_bytes(r.body.key())
+            })
         };
         if let Some(at) = at {
             self.remember_deadline(bucket, at, time);
         }
     }
-    fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant), time: &mut Deadlines) {
+    fn sweep(
+        &mut self,
+        now: Instant,
+        note: &mut impl FnMut(Instant),
+        time: &mut Deadlines,
+        retire: &mut impl FnMut(&[u8]),
+    ) {
         let compact = time.sparse();
         // Rebind handles in the bank's regular maintenance scan.
         // A replacement fits in at most one eighth of the existing capacity.
@@ -615,6 +725,7 @@ impl<B: Body> Bank<B> {
                 if let Some(at) = row.expiry(time) {
                     if at <= now {
                         row.assign(time, None);
+                        self.allocated -= row.body.footprint();
                         return true;
                     }
                     earliest = Some(earliest.map_or(at, |old: Instant| old.min(at)));
@@ -629,7 +740,7 @@ impl<B: Body> Bank<B> {
                 }
                 false
             })
-            .for_each(drop);
+            .for_each(|row| retire(row.body.key()));
         if let Some(slots) = packed {
             debug_assert_eq!(slots.len(), time.live as usize);
             time.slots = slots;
@@ -693,27 +804,91 @@ impl Compact {
         }
     }
 
-    #[cfg(feature = "persistence")]
     pub(super) fn visit_rows(
         &self,
         visit: &mut impl FnMut(super::super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
     ) -> std::io::Result<()> {
         visit!(&self.width, bank => {
             for row in &bank.rows {
-                visit((row.body.key(), row.body.value(), row.expiry(&self.time)))?;
+                visit((row.body.key(), row.body.value(), row.expiry(&self.time), row.body.no_evict()))?;
             }
         });
         Ok(())
     }
 
+    pub(super) fn scan_buckets(&self) -> usize {
+        visit!(&self.width, b => if b.rows.is_empty() { 1 } else { b.rows.num_buckets() })
+    }
+
+    pub(super) fn scan_home(
+        &self,
+        hash: &RandomState,
+        home: u64,
+        mask: u64,
+        visit: &mut impl FnMut(super::super::scan::ScanRow<'_>) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        visit!(&self.width, bank => super::super::scan::visit_home(
+            &bank.rows, hash, home, mask,
+            |row| (row.body.key(), row.body.value(), row.expiry(&self.time)), visit
+        ))
+    }
+
+    pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
+        visit!(&mut self.width,bank=>match settings {None=>bank.access=None,Some(settings) if bank.access.is_none()=>bank.access=Some(Box::new(Access::new(settings,bank.rows.num_buckets()))),_=>{}});
+    }
+    pub(super) fn access_word(&self, index: usize) -> u32 {
+        visit!(&self.width,bank=>bank.access.as_ref().map_or(0,|a|a.word(index)))
+    }
+    pub(super) fn set_access_word(&self, index: usize, word: u32) {
+        visit!(&self.width,bank=>if let Some(a)=&bank.access{a.set(index,word)});
+    }
+    pub(super) fn modified(&self, index: usize) {
+        visit!(&self.width,bank=>if let Some(a)=&bank.access{a.modified(index)});
+    }
+    pub(super) fn key_memory(&self, index: usize) -> (usize, Option<(u64, u8)>, &'static str) {
+        visit!(&self.width,bank=> {
+            let row=bank.rows.get_bucket(index).unwrap();
+            (row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(),bank.access.as_ref().map(|a|a.summary(index)),"compact")
+        })
+    }
+    pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
+        let (table, payload) = visit!(&self.width, bank => (bank.rows.allocation_size()+bank.access.as_ref().map_or(0,|a|a.bytes()+std::mem::size_of::<Access>()), bank.allocated));
+        let deadlines = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
+        let excess = self.time.excess.as_ref().map_or(0, |rows| {
+            rows.allocation_size() + std::mem::size_of_val(rows.as_ref()) + self.time.excess_keys
+        });
+        super::super::MemoryUsage {
+            allocated_bytes: table + payload.allocated + deadlines + excess,
+            payload_bytes: payload.payload,
+            keys: self.len(),
+            peak_bytes: 0,
+        }
+    }
+    #[cfg(test)]
+    pub(super) fn assert_accounting(&self) {
+        visit!(&self.width,bank=>{
+            assert_eq!(bank.allocated,bank.rows.iter().fold(super::Footprint::default(),|sum,row|sum+row.body.footprint()));
+            if let Some(access)=&bank.access{assert_eq!(access.buckets(),bank.rows.num_buckets());}
+        });
+        assert_eq!(
+            self.time.excess_keys,
+            self.time
+                .excess
+                .as_ref()
+                .map_or(0, |map| map.keys().map(|key| key.len()).sum::<usize>())
+        );
+    }
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
     }
     pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
         if self.is_empty() {
+            let settings =
+                visit!(&self.width,bank=>bank.access.as_ref().map(|a|a.settings.clone()));
             self.width = Width::B24(Bank::default());
+            self.configure_access(settings);
         } else {
-            visit!(&mut self.width, bank => bank.rows.shrink_to_fit(|row| hash.hash_bytes(row.body.key())));
+            visit!(&mut self.width, bank => access::shrink(&mut bank.rows,&mut bank.access,|row| hash.hash_bytes(row.body.key())));
         }
         if self.time.slots.is_empty() {
             self.time.slots.shrink_to_fit();
@@ -746,6 +921,12 @@ impl Compact {
     pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
         visit!(&self.width, bank => bank.rows.find(h, |row| row.body.matches(key)).map(|row| row.expiry(&self.time)))
     }
+    pub(super) fn no_evict(&self, index: usize) -> bool {
+        visit!(&self.width, bank => bank.rows.get_bucket(index).unwrap().body.no_evict())
+    }
+    pub(super) fn set_no_evict(&mut self, index: usize, enabled: bool) {
+        visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.set_no_evict(enabled))
+    }
     pub(super) fn value_mut(&mut self, index: usize) -> &mut [u8] {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.value_mut())
     }
@@ -764,6 +945,12 @@ impl Compact {
         now: impl FnOnce() -> Instant,
     ) -> Option<EntryRef<'_, [u8]>> {
         visit!(&self.width,b=>b.entry(i,&self.time,now))
+    }
+    pub(super) fn physical_entry(&self, i: usize) -> EntryRef<'_, [u8]> {
+        visit!(&self.width, bank => {
+            let row = bank.rows.get_bucket(i).unwrap();
+            EntryRef { allocated_bytes: row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(), access: bank.access.as_ref().map(|a|a.reference(i)), access_word: bank.access.as_ref().map_or(0,|a|a.word(i)), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
+        })
     }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
         v.len() <= self.width.room(k.len())
@@ -820,7 +1007,9 @@ impl Compact {
             // Some bodies replace the entire header when swapping. Release the old
             // deadline handle while its key and handle are still available.
             row.assign(&mut self.time, None);
+            let before = row.body.footprint();
             let previous = row.body.swap(key, value);
+            bank.allocated = bank.allocated - before + row.body.footprint();
             row.assign(&mut self.time, at);
             if let Some(at) = at { bank.remember_deadline(i, at, &self.time); }
             previous
@@ -829,6 +1018,7 @@ impl Compact {
     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
         visit!(&mut self.width, bank => {
             let mut row=bank.rows.get_bucket_entry(i).unwrap_or_else(|_| unreachable!("occupied bucket")).remove().0;
+            bank.allocated -= row.body.footprint();
             row.assign(&mut self.time,None);
             row.body.into_value()
         })
@@ -871,6 +1061,7 @@ impl Compact {
         rows: usize,
         note: &mut impl FnMut(Instant),
         checked: &mut usize,
+        retire: &mut impl FnMut(&[u8]),
     ) -> bool {
         let Some((due, next)) = self.time.sparse_wakeup(now, rows) else {
             return false;
@@ -884,7 +1075,10 @@ impl Compact {
                     if entry.get().body.stored_deadline() != id {
                         return false;
                     }
-                    entry.remove().0.assign(&mut self.time, None);
+                    let mut removed = entry.remove().0;
+                    bank.allocated -= removed.body.footprint();
+                    removed.assign(&mut self.time, None);
+                    retire(removed.body.key());
                     true
                 })
             });
@@ -899,17 +1093,26 @@ impl Compact {
         }
         true
     }
+    #[cfg(test)]
     pub(super) fn sweep(&mut self, now: Instant, note: &mut impl FnMut(Instant)) -> usize {
+        self.sweep_notifying(now, note, &mut |_| {})
+    }
+    pub(super) fn sweep_notifying(
+        &mut self,
+        now: Instant,
+        note: &mut impl FnMut(Instant),
+        retire: &mut impl FnMut(&[u8]),
+    ) -> usize {
         let mut examined = 0;
         if !self.time.slots.is_empty() || self.time.has_excess() {
             let rows = self.len();
-            if !self.sweep_sparse(now, rows, note, &mut examined) {
-                visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time));
+            if !self.sweep_sparse(now, rows, note, &mut examined, retire) {
+                visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time,retire));
                 examined += rows;
             }
         }
         if self.time.sparse_excess() {
-            let mut replacement = std::collections::HashMap::new();
+            let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
             let rows = self.time.excess.as_deref_mut().unwrap();
             if replacement.try_reserve(rows.len()).is_ok() {
                 replacement.extend(rows.drain());
@@ -976,11 +1179,15 @@ mod tests {
             let mut row = Short::<52>::new(key, &[0x71; 52][..52 - k]);
             for id in [0, 1, Short::<52>::DEADLINE_LIMIT - 1, BY_KEY, PERMANENT] {
                 row.set_stored_deadline(id);
-                for size in [0, 1, 52 - k] {
-                    row.overwrite(&[0xb4; 52][..size]);
-                    assert_eq!(row.key(), key);
-                    assert_eq!(row.value(), &[0xb4; 52][..size]);
-                    assert_eq!(row.stored_deadline(), id);
+                for protected in [false, true] {
+                    row.set_no_evict(protected);
+                    for size in [0, 1, 52 - k] {
+                        row.overwrite(&[0xb4; 52][..size]);
+                        assert_eq!(row.key(), key);
+                        assert_eq!(row.value(), &[0xb4; 52][..size]);
+                        assert_eq!(row.stored_deadline(), id);
+                        assert_eq!(row.no_evict(), protected);
+                    }
                 }
             }
         }
@@ -1079,11 +1286,7 @@ mod tests {
         let i = compact.find(hash.hash_bytes(key), key).unwrap();
         compact.set_deadline(i, None);
         visit!(&mut compact.width, bank => bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
-        compact
-            .time
-            .excess
-            .get_or_insert_default()
-            .insert(key.as_slice().into(), at);
+        assert_eq!(compact.time.claim(key, at, 0), BY_KEY);
 
         #[cfg(feature = "persistence")]
         let check_snapshot_deadlines = |rows: &Compact| {

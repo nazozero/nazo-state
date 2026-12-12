@@ -1,0 +1,54 @@
+
+running 1 test
+test concurrent_sync_values_survive_ack_and_barrier_reopen ... mode=sync disable_group=false explicit_barrier=false shared=true width=4096 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=false width=4096 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=true width=16384 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=false width=16384 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=true width=65536 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=false width=65536 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=true width=65537 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=false shared=false width=65537 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=true width=4096 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=false width=4096 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=true width=16384 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=false width=16384 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=true width=65536 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=false width=65536 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=true width=65537 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=false explicit_barrier=true shared=false width=65537 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=true width=4096 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=false width=4096 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=true width=16384 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=false width=16384 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=true width=65536 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=false width=65536 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=true width=65537 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=false shared=false width=65537 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=true width=4096 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=false width=4096 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=true width=16384 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=false width=16384 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=true width=65536 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=false width=65536 recovered_keys=4 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=true width=65537 recovered_keys=1 writers=4 waves=3
+mode=sync disable_group=true explicit_barrier=true shared=false width=65537 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=true width=4096 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=false width=4096 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=true width=16384 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=false width=16384 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=true width=65536 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=false width=65536 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=true width=65537 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=false shared=false width=65537 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=true width=4096 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=false width=4096 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=true width=16384 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=false width=16384 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=true width=65536 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=false width=65536 recovered_keys=4 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=true width=65537 recovered_keys=1 writers=4 waves=3
+mode=sync-group disable_group=false explicit_barrier=true shared=false width=65537 recovered_keys=4 writers=4 waves=3
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+

@@ -1,0 +1,6 @@
+
+running 1 test
+test replication::primary::tests::attach_keeps_64_peer_limit_and_full_rdb_only_is_unregistered ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 142 filtered out; finished in 0.00s
+

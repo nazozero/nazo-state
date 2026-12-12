@@ -1,0 +1,20 @@
+{
+  "control_commit": "88a1e322d7a01e762a956d109cdf10eee987bbd4",
+  "variant": "only plain GET/SET/MGET/MSET gate",
+  "warmup_ms": 500,
+  "sample_ms": 2000,
+  "clients": 4,
+  "pipeline": 16,
+  "server_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "client_cpus": [
+    4,
+    5,
+    6,
+    7
+  ]
+}

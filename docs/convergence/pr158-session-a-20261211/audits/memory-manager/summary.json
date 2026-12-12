@@ -1,0 +1,108 @@
+{
+  "schema": "pr158-a-memory-initialization-audit-v1",
+  "conclusion": "The same-Manager stale initialization counterexample is reproduced in all four cells and repaired in all four candidate cells. Correctness leaf ready for integration; final combined default-profile performance remains separate.",
+  "source_base": "fcc83e90960a2a588eda794d59a133e05526d23f",
+  "parent": "956350d0de34cc32e5a506ec6aa14365403a4df0",
+  "parent_tree": "065a54780d2b5dd719dc7a24046e912ef589dcb1",
+  "candidate": "653314e631efa3d5116f3dcc4b6ab08d153ea6c6",
+  "candidate_tree": "59239f0582e70ba504650134200707fb57c0771a",
+  "common_oracle_blob": "c00ea4fb4e2aba0a982b8ed0b5f0094fef65a5ce",
+  "tool_head": "e248cc77834d45a4b7f62561e9555194364e4719",
+  "run": 48826219534,
+  "run_url": "https://github.com/nazozero/nazo-state/actions/runs/48826219534",
+  "all_jobs": "success",
+  "observed_utc": "2026-12-11 16:52:14 UTC",
+  "profile_boundary": "Both O0 and O3 use actual LTO-off/CGU128/debug0. These are correctness runs, not default ThinLTO/CGU1 performance.",
+  "scope": "Same Manager initialization/configuration. No independent runtime ownership change. Inherited embedded positive controls cover RESP2/3 and Memory/Write/Sync, Lua when compiled and EXEC.",
+  "totals": {
+    "executed_tests": 64,
+    "expected_parent_counterexamples": 4,
+    "positive_results": 60,
+    "process_records": 104,
+    "verified_process_files": 208,
+    "check_count": 768
+  },
+  "cells": [
+    {
+      "features": "full",
+      "profile": "debug",
+      "job": 150128032811,
+      "artifact": 16545656848,
+      "artifact_sha256": "9534ad39878c85fb44aea7cda9121e5dfef3ea7d7f7af4e684cd7b6bc9f74e65",
+      "executed_tests": 16,
+      "expected_parent_counterexamples": 1,
+      "positive_results": 15,
+      "checks": 192,
+      "executed_binary_sha256": {
+        "parent": "b720a610d599fcf1b2417a39660f6f4d7ad5f3e7a891baa5a34408602bf30290",
+        "candidate": "762053958a1a8a358df2b5fe381750b6e0ba81e3063026587f2ddb5a44c98388"
+      }
+    },
+    {
+      "features": "full",
+      "profile": "optimized",
+      "job": 150128032826,
+      "artifact": 16546262335,
+      "artifact_sha256": "5b7bd1a3ba8881a3fb8c18cf313aa5575b99923d718f320cbcea9bc6a0f85835",
+      "executed_tests": 16,
+      "expected_parent_counterexamples": 1,
+      "positive_results": 15,
+      "checks": 192,
+      "executed_binary_sha256": {
+        "parent": "fb3a2c056c37df9e84e9b08caeed092c567ef0b75f2324aff514536ef8a244ae",
+        "candidate": "dd64023551e78f52f99e94c6c4d67fce29c427733661b2107321215bb1623951"
+      }
+    },
+    {
+      "features": "minimal",
+      "profile": "debug",
+      "job": 150128032158,
+      "artifact": 16544533846,
+      "artifact_sha256": "d12fb3c7ac55f27d272e7d7793ab678ccd4dfee9afdc4412bd577fec44b5fcb6",
+      "executed_tests": 16,
+      "expected_parent_counterexamples": 1,
+      "positive_results": 15,
+      "checks": 192,
+      "executed_binary_sha256": {
+        "parent": "0d8bb4f533acda07d55777081aa7459ce35eb8f4eb03308a2d968e24a950f3cc",
+        "candidate": "caf93104a7d080e9d624e94412f2993583ea3a9442081d4761f9edd40d868ff9"
+      }
+    },
+    {
+      "features": "minimal",
+      "profile": "optimized",
+      "job": 150128032813,
+      "artifact": 16545901807,
+      "artifact_sha256": "2a7b1ca768370e22953675598ef734074e33a6e925e868b26dad6d429712371a",
+      "executed_tests": 16,
+      "expected_parent_counterexamples": 1,
+      "positive_results": 15,
+      "checks": 192,
+      "executed_binary_sha256": {
+        "parent": "d768a45bd53e7d769990ebe161ed313ff405bc02ae17fcb4a38823deb55c4b7e",
+        "candidate": "269913532bb42b342b8f9b1dadbda34d8c8837638557cc9548a6d6a5449bb72b"
+      }
+    }
+  ],
+  "superseded_tool_run": {
+    "run": 48825083471,
+    "tool_head": "5723c584efc763af239e7ec80472e970b7451da1",
+    "executed_tests": 0,
+    "classification": "4 parser failures on third-party multiline Cargo descriptions; preserved, no product conclusion",
+    "artifacts": [
+      16544756679,
+      16545085993,
+      16545845260,
+      16544862346
+    ]
+  },
+  "superseded_unexecuted_source_draft": {
+    "parent": "9bf5e43a658731422d82c664506d8de1d89d8da9",
+    "candidate": "b413162ad4c2c732d9f5e2b058bce58333adc0e0",
+    "reason": "Pre-execution common oracle refinement to use initialize then CONFIG on the second caller"
+  },
+  "independent_auditor": {
+    "filename": "memory-manager-artifact-audit.py",
+    "sha256": "0ce6fa0c26e3563f2b1d8b012ea40b91a7892f07d069f58cb32dd00253d699d3"
+  }
+}

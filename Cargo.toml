@@ -9,7 +9,15 @@ readme = "README.md"
 publish = false
 
 [features]
-default = []
+default = ["replication", "vector", "timeseries", "probabilistic"]
+# Native replica policy is opt-in without defaults; its setter is absent when disabled.
+replication = []
+vector = []
+timeseries = []
+probabilistic = []
+key-watch = []
+search = ["key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:fst", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
+json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:ryu", "dep:regex"]
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
 fixed-clock = ["persistence"]
@@ -18,12 +26,30 @@ sharded-bytes = ["dep:nazo-shard-journal"]
 [dependencies]
 nazo-shard-journal = { path = "crates/nazo-shard-journal", optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
-hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
+# SCAN uses the pinned table probe geometry (see byte_memory/scan.rs).
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
 parking_lot = "0.13.0"
-smallvec = "1.16"
+# Preserve the core layout already selected by the numeric dependency graph.
+smallvec = { version = "1.16", features = ["const_generics", "union"] }
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
+serde_json = "1"
+serde_json_path = { version = "0.7.2", optional = true }
+half = { version = "=2.7.1", optional = true }
+ciborium = { version = "=0.2.2", optional = true }
+bson = { version = "=2.15.0", default-features = false, optional = true }
+ryu = { version = "=1.0.23", optional = true }
+regex = { version = "=1.13.2", optional = true }
+roaring = { version = "=0.11.5" }
+rphonetic = { version = "=4.0.2", default-features = false, optional = true }
+fst = { version = "=0.4.7", default-features = false, optional = true }
+geo = { version = "=0.33.1", default-features = false, optional = true }
+rstar = { version = "=0.12.2", default-features = false, optional = true }
+geographiclib-rs = { version = "=0.2.7", default-features = false, optional = true }
+arc-swap = { version = "1.7", optional = true }
 crc32fast = { version = "1.5", optional = true }
 serde = { version = "1.0", features = ["derive"], optional = true }
 postcard = { version = "1.1", default-features = false, features = ["use-std"], optional = true }
+rustc_apfloat = "0.2.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 nazo-linux-io = { path = "crates/nazo-linux-io" }
@@ -35,9 +61,21 @@ codegen-units = 1
 
 [workspace]
 resolver = "3"
-members = [".", "crates/nazo-linux-io", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
+members = [".", "crates/nazo-lua-libraries", "crates/nazo-regex", "crates/nazo-linux-io", "crates/nazo-state-server", "crates/nazo-shard-persistence", "crates/nazo-shard-journal"]
 default-members = ["."]
+exclude = ["crates/nazo-lua-parser", "crates/nazo-lua-gc", "crates/nazo-lua-types", "crates/nazo-lua-vm", "crates/nazo-lua-stdlib", "crates/nazo-lua-runtime", "crates/nazo-lua-lexer"]
 
 [[example]]
 name = "consume_once"
 required-features = ["persistence"]
+
+
+[patch.crates-io]
+lua-parse = { path = "crates/nazo-lua-parser" }
+
+lua-gc = { path = "crates/nazo-lua-gc" }
+lua-types = { path = "crates/nazo-lua-types" }
+lua-vm = { path = "crates/nazo-lua-vm" }
+lua-stdlib = { path = "crates/nazo-lua-stdlib" }
+omnilua = { path = "crates/nazo-lua-runtime" }
+lua-lex = { path = "crates/nazo-lua-lexer" }

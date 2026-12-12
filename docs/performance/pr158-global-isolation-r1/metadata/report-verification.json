@@ -1,0 +1,24 @@
+{
+  "all_adverse_rows_retained": 1008,
+  "all_four_outer_owners_zero_and_quiescent": true,
+  "all_historical_row_checks_true": true,
+  "cells_in_historical_raw_audits": 378,
+  "client_histograms_in_historical_raw_audits": 540,
+  "commands_retry_inverse_plan_bytes_equal": true,
+  "compiler_execution": false,
+  "complete": true,
+  "external_inputs": 49,
+  "historical_p0_p1_path_inode_checks_verified": true,
+  "individual_rows_recomputed": 1764,
+  "new_binary_stat_or_body_read": false,
+  "new_raw_replay": false,
+  "old_failed_rows_excluded": 20,
+  "paired_rows_recomputed": 882,
+  "product_execution": false,
+  "report": {
+    "bytes": 22609,
+    "sha256": "3bf100ee302ee23eb5b7750188b515e092cb40edde862ff169bc4b5fba97974c"
+  },
+  "summaries": 294,
+  "surface_tables": 5
+}

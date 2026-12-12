@@ -1,12 +1,16 @@
-use std::time::{Instant, SystemTime};
+use std::{
+    sync::OnceLock,
+    time::{Instant, SystemTime},
+};
 
-/// One explicit UTC/monotonic correspondence for a store's lifetime.
+/// One fixed UTC/monotonic correspondence.
 ///
 /// Successful conversions are exact inverses. An instant between representable
 /// Windows wall-clock ticks has no exact wall time and returns `None`.
-/// Wall-clock adjustments after construction do not change this correspondence;
-/// a new mapping is sampled when the caller reopens the store. This is opt-in,
-/// not a replacement for the default durable store's conversion policy.
+/// Wall-clock adjustments after construction preserve this correspondence.
+/// Default durable stores and command runtimes share the process-wide mapping
+/// returned by [`Self::shared`]. Callers can provide an explicit mapping when
+/// opening a store with `open_with_shards_and_clock`.
 #[derive(Clone, Copy, Debug)]
 pub struct FixedClock {
     wall: SystemTime,
@@ -20,6 +24,12 @@ impl Default for FixedClock {
 }
 
 impl FixedClock {
+    /// Return the process-wide mapping used by default durable stores.
+    pub fn shared() -> Self {
+        static CLOCK: OnceLock<FixedClock> = OnceLock::new();
+        *CLOCK.get_or_init(Self::new)
+    }
+
     pub fn new() -> Self {
         Self {
             wall: SystemTime::now(),
@@ -57,7 +67,8 @@ impl FixedClock {
         self.sample_at(Instant::now())
     }
 
-    fn sample_at(self, now: Instant) -> Option<(SystemTime, Instant)> {
+    /// Sample the fixed mapping at a transaction's fixed observation time.
+    pub fn sample_at(self, now: Instant) -> Option<(SystemTime, Instant)> {
         let wall = self.project_wall(now)?;
         // FILETIME has 100 ns ticks. Pair this wall time with its exact
         // monotonic representative, including on machines with a finer QPC.
@@ -109,5 +120,17 @@ mod tests {
         }
         let (wall, monotonic) = clock.sample().unwrap();
         assert_eq!(clock.to_instant(wall), Some(monotonic));
+    }
+
+    #[test]
+    fn persisted_protocol_milliseconds_survive_a_new_anchor() {
+        let before = FixedClock::new();
+        let after = FixedClock::new();
+        for milliseconds in [4_102_444_800_000, 4_102_444_800_001, 4_102_444_800_999] {
+            let wall = UNIX_EPOCH + Duration::from_millis(milliseconds);
+            let written = before.to_wall(before.to_instant(wall).unwrap()).unwrap();
+            let restored = after.to_instant(written).unwrap();
+            assert_eq!(after.to_wall(restored), Some(wall));
+        }
     }
 }

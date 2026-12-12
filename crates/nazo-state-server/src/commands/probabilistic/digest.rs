@@ -1,0 +1,262 @@
+use super::*;
+use nazo_state::native::probabilistic::Digest;
+
+fn absent() -> io::Error {
+    invalid("ERR T-Digest: key does not exist")
+}
+fn parse(raw: &[u8], error: &'static str) -> io::Result<f64> {
+    super::super::score(raw).map_err(|_| invalid(error))
+}
+fn compression(raw: &[u8]) -> io::Result<u64> {
+    let n = integer::<i64>(raw)
+        .map_err(|_| invalid("ERR T-Digest: error parsing compression parameter"))?;
+    u64::try_from(n).ok().filter(|n| *n != 0).ok_or_else(|| {
+        invalid("ERR T-Digest: compression parameter needs to be a positive integer")
+    })
+}
+pub(super) fn execute<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<bool> {
+    let db = Native::new(Adapter(engine));
+    let n = a.len();
+    let key = a.at(1);
+    match verb {
+        b"TDIGEST.CREATE" if n == 2 || n == 4 => {
+            let compression = if n == 4 {
+                if !is(a.at(2), b"COMPRESSION") {
+                    return Err(invalid("ERR T-Digest: wrong keyword"));
+                }
+                compression(a.at(3))?
+            } else {
+                100
+            };
+            db.sketch_read(key, b'T', |s| {
+                if s.is_some() {
+                    Err(invalid("ERR T-Digest: key already exists"))
+                } else {
+                    Ok(())
+                }
+            })?;
+            db.sketch_create(key, Sketch::Digest(Digest::new(compression)?))?;
+            out.extend_from_slice(resp::OK);
+        }
+        b"TDIGEST.ADD" if n >= 3 => {
+            let values = db.sketch_read(key, b'T', |s| {
+                s.ok_or_else(absent)?;
+                a.tail(2)
+                    .map(|raw| {
+                        let value = parse(raw, "ERR T-Digest: error parsing val parameter")?;
+                        if !value.is_finite() {
+                            return Err(invalid(
+                                "ERR T-Digest: val parameter needs to be a finite number",
+                            ));
+                        }
+                        Ok(value)
+                    })
+                    .collect::<io::Result<Vec<_>>>()
+            })?;
+            let outcome = db.sketch_update(
+                key,
+                b'T',
+                || Err(absent()),
+                |s| {
+                    let Sketch::Digest(d) = s else { unreachable!() };
+                    Ok(values.into_iter().try_for_each(|value| d.add(value, 1)))
+                },
+            )?;
+            outcome?;
+            out.extend_from_slice(resp::OK);
+        }
+        b"TDIGEST.RESET" if n == 2 => {
+            db.sketch_update(
+                key,
+                b'T',
+                || Err(absent()),
+                |s| {
+                    let Sketch::Digest(d) = s else { unreachable!() };
+                    d.reset();
+                    Ok(())
+                },
+            )?;
+            out.extend_from_slice(resp::OK);
+        }
+        b"TDIGEST.MIN" | b"TDIGEST.MAX" if n == 2 => db.sketch_read(key, b'T', |s| {
+            let Some(Sketch::Digest(d)) = s else {
+                return Err(absent());
+            };
+            let value = if d.size() == 0 {
+                f64::NAN
+            } else if verb == b"TDIGEST.MIN" {
+                d.min
+            } else {
+                d.max
+            };
+            decimal(out, value, v);
+            Ok(())
+        })?,
+        b"TDIGEST.INFO" if n == 2 => db.sketch_read(key, b'T', |s| {
+            let Some(Sketch::Digest(d)) = s else {
+                return Err(absent());
+            };
+            header(out, 9, v);
+            for (name, value) in [
+                ("Compression", d.compression),
+                ("Capacity", d.capacity()),
+                ("Merged nodes", u64::from(d.merged)),
+                ("Unmerged nodes", d.nodes() as u64 - u64::from(d.merged)),
+                ("Merged weight", d.merged_weight),
+                ("Unmerged weight", d.unmerged_weight),
+                ("Observations", d.size()),
+                ("Total compressions", d.compressions),
+                ("Memory usage", 80 + 16 * d.capacity()),
+            ] {
+                field(out, name);
+                int(out, value as i64);
+            }
+            Ok(())
+        })?,
+        b"TDIGEST.QUANTILE" | b"TDIGEST.CDF" | b"TDIGEST.RANK" | b"TDIGEST.REVRANK" if n >= 3 => {
+            let quantile = verb == b"TDIGEST.QUANTILE";
+            let cdf = verb == b"TDIGEST.CDF";
+            let values = db.sketch_read(key, b'T', |s| {
+                s.ok_or_else(absent)?;
+                a.tail(2)
+                    .map(|raw| {
+                        let value = parse(
+                            raw,
+                            if quantile {
+                                "ERR T-Digest: error parsing quantile"
+                            } else if cdf {
+                                "ERR T-Digest: error parsing cdf"
+                            } else {
+                                "ERR T-Digest: error parsing value"
+                            },
+                        )?;
+                        if quantile && !(0. ..=1.).contains(&value) {
+                            return Err(invalid("ERR T-Digest: quantile should be in [0,1]"));
+                        }
+                        Ok(value)
+                    })
+                    .collect::<io::Result<Vec<_>>>()
+            })?;
+            db.digest_read(key, |d| {
+                count(out, b'*', values.len());
+                for value in values {
+                    if quantile {
+                        decimal(out, d.quantile(value), v);
+                    } else if cdf {
+                        decimal(out, d.cdf(value), v);
+                    } else {
+                        let reverse = verb == b"TDIGEST.REVRANK";
+                        let rank = if d.size() == 0 {
+                            -2
+                        } else if value < d.min {
+                            if reverse { d.size() as i64 } else { -1 }
+                        } else if value > d.max {
+                            if reverse { -1 } else { d.size() as i64 }
+                        } else {
+                            let position = d.cdf(value) * d.size() as f64;
+                            if reverse {
+                                (d.size() as f64 - position.round()).round() as i64
+                            } else {
+                                (position.floor() + f64::from(position.fract() > 0.5)) as i64
+                            }
+                        };
+                        int(out, rank);
+                    }
+                }
+                Ok(())
+            })?;
+        }
+        b"TDIGEST.BYRANK" | b"TDIGEST.BYREVRANK" if n >= 3 => {
+            let ranks = db.sketch_read(key, b'T', |s| {
+                s.ok_or_else(absent)?;
+                a.tail(2)
+                    .map(|raw| {
+                        let n = integer::<i64>(raw)
+                            .map_err(|_| invalid("ERR T-Digest: error parsing rank"))?;
+                        u64::try_from(n)
+                            .map_err(|_| invalid("ERR T-Digest: rank needs to be non negative"))
+                    })
+                    .collect::<io::Result<Vec<_>>>()
+            })?;
+            let reverse = verb == b"TDIGEST.BYREVRANK";
+            db.digest_read(key, |d| {
+                count(out, b'*', ranks.len());
+                for rank in ranks {
+                    let value = if d.size() == 0 {
+                        f64::NAN
+                    } else if rank == 0 {
+                        if reverse { d.max } else { d.min }
+                    } else if rank >= d.size() {
+                        if reverse {
+                            f64::NEG_INFINITY
+                        } else {
+                            f64::INFINITY
+                        }
+                    } else {
+                        d.quantile(if reverse {
+                            (d.size() - rank - 1) as f64 / d.size() as f64
+                        } else {
+                            rank as f64 / d.size() as f64
+                        })
+                    };
+                    decimal(out, value, v);
+                }
+                Ok(())
+            })?;
+        }
+        b"TDIGEST.TRIMMED_MEAN" if n == 4 => {
+            let (lo,hi)=db.sketch_read(key,b'T',|s| {
+                s.ok_or_else(absent)?;
+                let lo=parse(a.at(2),"ERR T-Digest: error parsing low_cut_percentile")?;
+                let hi=parse(a.at(3),"ERR T-Digest: error parsing high_cut_percentile")?;
+                if !(0. ..=1.).contains(&lo) || !(0. ..=1.).contains(&hi) {return Err(invalid("ERR T-Digest: low_cut_percentile and high_cut_percentile should be in [0,1]"));}
+                if lo>=hi {return Err(invalid("ERR T-Digest: low_cut_percentile should be lower than high_cut_percentile"));}
+                Ok((lo,hi))
+            })?;
+            db.digest_read(key, |d| {
+                decimal(out, d.trimmed_mean(lo, hi), v);
+                Ok(())
+            })?;
+        }
+        b"TDIGEST.MERGE" if n >= 4 => {
+            let num = integer::<i64>(a.at(2))
+                .map_err(|_| invalid("ERR T-Digest: error parsing numkeys"))?;
+            if num <= 0 {
+                return Err(invalid(
+                    "ERR T-Digest: numkeys needs to be a positive integer",
+                ));
+            }
+            let num = num as usize;
+            if num > n - 3 {
+                resp::wrong_arity(out, a.at(0));
+                return Ok(true);
+            }
+            let (mut requested, mut replace) = (None, false);
+            let mut i = num + 3;
+            while i < n {
+                if is(a.at(i), b"COMPRESSION") {
+                    requested = Some(compression(a.get(i + 1).ok_or_else(|| {
+                        invalid("ERR wrong number of arguments for 'tdigest.merge' command")
+                    })?)?);
+                    i += 2;
+                } else if is(a.at(i), b"OVERRIDE") {
+                    replace = true;
+                    i += 1;
+                } else {
+                    return Err(invalid("ERR T-Digest: wrong keyword"));
+                }
+            }
+            let sources: Vec<_> = a.tail(3).take(num).collect();
+            db.digest_merge(key, &sources, requested, replace)?;
+            out.extend_from_slice(resp::OK);
+        }
+        _ => resp::wrong_arity(out, a.at(0)),
+    }
+    Ok(true)
+}

@@ -14,8 +14,15 @@ fn expired_entries_are_absent_to_every_operation() -> io::Result<()> {
     let db = ByteStore::new(4);
     let past = Some(Instant::now() - Duration::from_secs(1));
     db.put(b"a", b"old", past)?;
-    assert!(db.get_owned(b"a").is_none());
     assert_eq!(db.resident_len(), 1);
+    db.read_entry_no_expire_at(b"a", Instant::now(), |entry| {
+        assert!(entry.is_none());
+    });
+    assert_eq!(db.resident_len(), 1);
+    assert!(db.get_owned(b"a").is_none());
+    // A business read passively reclaims an expired physical row; the
+    // observation-only routing lookup above deliberately leaves it resident.
+    assert_eq!(db.resident_len(), 0);
     assert!(db.remove(b"a").is_none());
     db.put(b"a", b"old", past)?;
     db.update_borrowed(b"a", |entry| {
@@ -261,6 +268,9 @@ fn deterministic_transactions_match_a_sequential_model_through_growth_deletion_a
                     db.read(&k, |v| v).unwrap(),
                     model.get(&k).copied().flatten()
                 );
+                if model.get(&k) == Some(&None) {
+                    model.remove(&k);
+                }
             }
             assert_eq!(db.raw().resident_len(), model.len());
         }

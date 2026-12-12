@@ -1,0 +1,6 @@
+{
+  "crates/nazo-state-server/src/replication.rs": "e1d0c7a716c0051d1a248e5c896e6e7d46b9f78227b7549a978f89fbe272acf3",
+  "crates/nazo-state-server/src/session.rs": "ed2472b9f5d5e1194056045cf300a6c1fb9c8461f23bd9b3f81ae4a4d24c8771",
+  "crates/nazo-state-server/src/transaction.rs": "9b14467fd12f1b2c0028606cf6062ea90888ec6121a99105d9db87c155d110c9",
+  "crates/nazo-state-server/src/replication/follower_tests.rs": "1dd770a32aacdaa5db88577834fcee49ecc884ab6b8156126ddcf0e5655fb684"
+}

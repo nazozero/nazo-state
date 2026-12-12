@@ -1,0 +1,4 @@
+{
+  "crates/nazo-state-server/src/cluster.rs": "2477e235b5efb7d0d948c7a64a3f5ee0572fc255ce397d4b08eb84eae4aff4de",
+  "crates/nazo-state-server/src/cluster/pending_tests.rs": "94c1538de5d769c996069571a38b183ab820555936e6872cf8a6e50fe0953f1d"
+}

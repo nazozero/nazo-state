@@ -1,0 +1,24 @@
+{
+  "timestamp_utc": "2026-12-11T12:11:53.846069+00:00",
+  "first_parent": "740e0d214405a7928d9650af12a89e3ff8d5a0c1",
+  "second_parent": "1267f6822fb2c9bfd1eaec2fa6718b7966be413a",
+  "checks": [
+    {
+      "path": "crates/nazo-state-server/src/reactor.rs",
+      "sha256": "a9eac9ba764df70c0bc74f4b4d4a22e125345d825c0ee86f56fff2fd0f6f85dc",
+      "exact_three_way": true
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/work_tests.rs",
+      "sha256": "be36c712074cfd38197477b2d709c06d1b7d83e4529abf3cd54d5cae42245bc1",
+      "exact_source": true
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/work.rs",
+      "sha256": "97d9c78e8e61e866a8e20af4a0c377a5f6f525978dcc38d312284b6c1307569f",
+      "adaptation": "Only existing EngineSource/with_engine ownership binding"
+    }
+  ],
+  "composed_runtime_validation": "pending",
+  "performance_claim": false
+}

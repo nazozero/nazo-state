@@ -1,0 +1,166 @@
+//! Exact owned allocation accounting, updated at the table publication boundary.
+use super::Table;
+use parking_lot::{RwLock, RwLockReadGuard, RwLockUpgradableReadGuard, RwLockWriteGuard};
+use std::{
+    ops::{Deref, DerefMut},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MemoryUsage {
+    pub allocated_bytes: usize,
+    pub payload_bytes: usize,
+    pub keys: usize,
+    pub peak_bytes: usize,
+}
+#[derive(Default)]
+pub(super) struct Totals {
+    allocated: AtomicUsize,
+    payload: AtomicUsize,
+    keys: AtomicUsize,
+    peak: AtomicUsize,
+}
+impl Totals {
+    pub(super) fn add_base(&self, bytes: usize) {
+        let current = self
+            .allocated
+            .fetch_add(bytes, Ordering::Relaxed)
+            .saturating_add(bytes);
+        self.peak.fetch_max(current, Ordering::Relaxed);
+    }
+    fn delta(target: &AtomicUsize, before: usize, after: usize) -> usize {
+        if after > before {
+            target.fetch_add(after - before, Ordering::Relaxed) + (after - before)
+        } else if before > after {
+            target.fetch_sub(before - after, Ordering::Relaxed) - (before - after)
+        } else {
+            target.load(Ordering::Relaxed)
+        }
+    }
+    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
+        if before.allocated_bytes != after.allocated_bytes {
+            let current = Self::delta(
+                &self.allocated,
+                before.allocated_bytes,
+                after.allocated_bytes,
+            );
+            self.peak.fetch_max(current, Ordering::Relaxed);
+        }
+        if before.payload_bytes != after.payload_bytes {
+            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
+        }
+        if before.keys != after.keys {
+            Self::delta(&self.keys, before.keys, after.keys);
+        }
+    }
+    pub(super) fn read(&self) -> MemoryUsage {
+        MemoryUsage {
+            allocated_bytes: self.allocated.load(Ordering::Relaxed),
+            payload_bytes: self.payload.load(Ordering::Relaxed),
+            keys: self.keys.load(Ordering::Relaxed),
+            peak_bytes: self.peak.load(Ordering::Relaxed),
+        }
+    }
+}
+
+pub(crate) struct TableLock {
+    inner: RwLock<Table>,
+    totals: Arc<Totals>,
+}
+impl TableLock {
+    pub(super) fn new(totals: Arc<Totals>) -> Self {
+        Self {
+            inner: RwLock::new(Table::default()),
+            totals,
+        }
+    }
+    pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
+        self.inner.read()
+    }
+    #[cfg(test)]
+    pub(crate) fn try_read(&self) -> Option<RwLockReadGuard<'_, Table>> {
+        self.inner.try_read()
+    }
+    #[cfg(test)]
+    pub(crate) fn try_upgradable_read(&self) -> Option<RwLockUpgradableReadGuard<'_, Table>> {
+        self.inner.try_upgradable_read()
+    }
+    pub(crate) fn upgradable_read(&self) -> RwLockUpgradableReadGuard<'_, Table> {
+        self.inner.upgradable_read()
+    }
+    pub(crate) fn is_locked_exclusive(&self) -> bool {
+        self.inner.is_locked_exclusive()
+    }
+    pub(crate) fn write(&self) -> TableWrite<'_> {
+        let guard = self.inner.write();
+        let before = guard.memory_usage();
+        TableWrite {
+            guard,
+            totals: &self.totals,
+            before,
+        }
+    }
+    pub(crate) fn try_write(&self) -> Option<TableWrite<'_>> {
+        let guard = self.inner.try_write()?;
+        let before = guard.memory_usage();
+        Some(TableWrite {
+            guard,
+            totals: &self.totals,
+            before,
+        })
+    }
+    pub(super) fn get_mut(&mut self) -> TableEdit<'_> {
+        let table = self.inner.get_mut();
+        let before = table.memory_usage();
+        TableEdit {
+            table,
+            totals: &self.totals,
+            before,
+        }
+    }
+}
+pub(crate) struct TableWrite<'a> {
+    guard: RwLockWriteGuard<'a, Table>,
+    totals: &'a Totals,
+    before: MemoryUsage,
+}
+impl Deref for TableWrite<'_> {
+    type Target = Table;
+    fn deref(&self) -> &Table {
+        &self.guard
+    }
+}
+impl DerefMut for TableWrite<'_> {
+    fn deref_mut(&mut self) -> &mut Table {
+        &mut self.guard
+    }
+}
+impl Drop for TableWrite<'_> {
+    fn drop(&mut self) {
+        self.totals.publish(self.before, self.guard.memory_usage());
+    }
+}
+pub(super) struct TableEdit<'a> {
+    table: &'a mut Table,
+    totals: &'a Totals,
+    before: MemoryUsage,
+}
+impl Deref for TableEdit<'_> {
+    type Target = Table;
+    fn deref(&self) -> &Table {
+        self.table
+    }
+}
+impl DerefMut for TableEdit<'_> {
+    fn deref_mut(&mut self) -> &mut Table {
+        self.table
+    }
+}
+impl Drop for TableEdit<'_> {
+    fn drop(&mut self) {
+        self.totals.publish(self.before, self.table.memory_usage());
+    }
+}

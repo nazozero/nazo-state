@@ -1,0 +1,50 @@
+{
+  "active_search_performance_claim": false,
+  "body_attribution": "Parent identified this directory as the existing current metadata r2 normal symbol capture. Its text has no embedded ELF digest and the directory contains only these two symbol files, not a separate nm execution receipt. This addition verifies the captured symbol lines, not a fresh nm invocation or a new ELF-body binding. Existing normal artifact audit remains the body/source identity evidence.",
+  "candidate_minus_parent_symbol_bytes": 6718,
+  "causal_claim": false,
+  "complete": true,
+  "frozen_final_freeze": {
+    "bytes": 1744,
+    "sha256": "dfb2f2b418c23b6a16dc6daf07ccf7d3405f88a36fa55979d71ee31b466826bb"
+  },
+  "frozen_report": {
+    "bytes": 22609,
+    "sha256": "3bf100ee302ee23eb5b7750188b515e092cb40edde862ff169bc4b5fba97974c"
+  },
+  "frozen_source_index": {
+    "bytes": 1881,
+    "sha256": "e0803b35839d9086c9da5d3397f5ace0b8751ff40005eea415fa062c9dcdab0c"
+  },
+  "new_compile": false,
+  "new_elf_read": false,
+  "new_product_execution": false,
+  "schema": "pr158-metadata-shell-r2-code-size-source-addendum/v1",
+  "scope": "Read two newly located small original symbol output files only. Frozen report, prior parent-message attribution record, source-index, measurements and normal ELF bodies unchanged.",
+  "symbols": {
+    "native": {
+      "address_hex": "00000000004b5320",
+      "path": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-machine-code/native.symbols.txt",
+      "pin": {
+        "bytes": 530,
+        "sha256": "8f3a08d4ee605548785165345bd1339b7c05e20ddc90e81a788d9415cfc4c847"
+      },
+      "symbol": "<nazo_state::native::search::order::Cache>::note_document_metadata",
+      "symbol_type": "t",
+      "text_bytes": 16975,
+      "text_bytes_hex": "000000000000424f"
+    },
+    "parent": {
+      "address_hex": "00000000004b5ae0",
+      "path": "/workspace/scratch/9b095fa4a08b/native-search-metadata-shell-r2-machine-code/parent.symbols.txt",
+      "pin": {
+        "bytes": 512,
+        "sha256": "15eae54379789b6a76ebc6f4cc7626ae585a35e95e016054195d6aec5b636661"
+      },
+      "symbol": "<nazo_state::native::search::order::Cache>::note_metadata",
+      "symbol_type": "t",
+      "text_bytes": 10257,
+      "text_bytes_hex": "0000000000002811"
+    }
+  }
+}

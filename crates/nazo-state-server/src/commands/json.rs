@@ -1,0 +1,427 @@
+//! Wire types for the JSON document operations. Storage and selection live in the native API.
+use super::{Args, Native, NativeBackend, RespVersion, count, int, item, resp};
+use nazo_state::native::{DocumentPath, JsonFloatHint, JsonFormat, JsonSetMode};
+use serde_json::Value;
+use std::io;
+
+fn wrong_arity(name: &[u8], out: &mut Vec<u8>) {
+    out.extend_from_slice(b"-ERR wrong number of arguments for '");
+    out.extend(name.iter().map(u8::to_ascii_lowercase));
+    out.extend_from_slice(b"' command\r\n");
+}
+
+fn input_format(raw: &[u8]) -> io::Result<JsonFormat> {
+    match text(raw)? {
+        "BSON" => Ok(JsonFormat::Bson),
+        "JSON" | "STRING" => Ok(JsonFormat::Json),
+        _ => Err(super::invalid("ERR wrong format")),
+    }
+}
+
+fn text(raw: &[u8]) -> io::Result<&str> {
+    std::str::from_utf8(raw).map_err(|_| super::invalid("Couldn't parse as UTF-8 string"))
+}
+
+pub(super) fn mset<E: crate::engine::Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+) -> io::Result<bool> {
+    if a.len() < 4 || !(a.len() - 1).is_multiple_of(3) {
+        wrong_arity(b"json.mset", out);
+        return Ok(true);
+    }
+    let mut keys = Vec::new();
+    let mut positions = std::collections::BTreeMap::new();
+    for key in a.tail(1).step_by(3) {
+        if let std::collections::btree_map::Entry::Vacant(entry) = positions.entry(key) {
+            entry.insert(keys.len());
+            keys.push(key);
+        }
+    }
+    if keys.len() > nazo_state::MAX_WRITE_KEYS {
+        return Err(super::invalid("ERR too many keys"));
+    }
+    if !E::ATOMIC_COMMANDS {
+        return Err(super::invalid(
+            "ERR atomic commands unavailable in this persistence mode",
+        ));
+    }
+    let ops = (1..a.len())
+        .step_by(3)
+        .map(|i| (positions[a.at(i)], a.at(i + 1), a.at(i + 2)))
+        .collect::<Vec<_>>();
+    match engine
+        .indexed_commit(&keys, |entries| {
+            Ok(nazo_state::native::json_mset_observed_changes(
+                entries, &ops,
+            ))
+        })
+        .and_then(|result| result)
+    {
+        Ok(changed) => out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) }),
+        Err(e) if e.kind() == io::ErrorKind::InvalidInput => {
+            out.push(b'-');
+            resp::error(out, &e.to_string().replace(['\r', '\n'], " "));
+        }
+        Err(e) => return Err(e),
+    }
+    Ok(true)
+}
+
+fn json_type(value: &Value) -> &'static [u8] {
+    match value {
+        Value::Null => b"null",
+        Value::Bool(_) => b"boolean",
+        Value::Number(n) if n.is_i64() || n.is_u64() => b"integer",
+        Value::Number(_) => b"number",
+        Value::String(_) => b"string",
+        Value::Array(_) => b"array",
+        Value::Object(_) => b"object",
+    }
+}
+
+pub(super) fn execute(
+    db: &Native<impl NativeBackend>,
+    name: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+) -> io::Result<bool> {
+    let n = a.len();
+    let arity = match name {
+        b"JSON.SET" => n >= 4,
+        b"JSON.MERGE" => n >= 4,
+        b"JSON.GET" => n >= 2,
+        b"JSON.DEBUG" => n >= 2,
+        b"JSON.MGET" => n >= 3,
+        b"JSON.ARRINDEX" => (4..=6).contains(&n),
+        b"JSON.OBJKEYS" | b"JSON.RESP" => (2..=3).contains(&n),
+        b"JSON.CLEAR" => (2..=3).contains(&n),
+        b"JSON.ARRPOP" => n >= 2,
+        b"JSON.TOGGLE" => n == 3,
+        b"JSON.ARRTRIM" => n == 5,
+        b"JSON.STRAPPEND" => n >= 3,
+        b"JSON.ARRAPPEND" => n >= 4,
+        b"JSON.ARRINSERT" => n >= 5,
+        b"JSON.NUMINCRBY" | b"JSON.NUMMULTBY" | b"JSON.NUMPOWBY" => n == 4,
+        b"JSON.DEL" | b"JSON.FORGET" | b"JSON.TYPE" | b"JSON.ARRLEN" | b"JSON.STRLEN"
+        | b"JSON.OBJLEN" => (2..=3).contains(&n),
+        _ => return Ok(false),
+    };
+    if !arity {
+        wrong_arity(name, out);
+        return Ok(true);
+    }
+    let start = out.len();
+    let key = a.at(1);
+    let result = (|| -> io::Result<()> {
+        if name == b"JSON.DEBUG" {
+            if key.eq_ignore_ascii_case(b"HELP") {
+                count(out, b'*', 2);
+                item(
+                    out,
+                    Some(b"MEMORY <key> [path] - reports memory usage"),
+                    ver,
+                );
+                item(out, Some(b"HELP                - this message"), ver);
+                return Ok(());
+            }
+            if !key.eq_ignore_ascii_case(b"MEMORY") {
+                return Err(super::invalid(
+                    "ERR unknown subcommand - try `JSON.DEBUG HELP`",
+                ));
+            }
+            let Some(key) = a.get(2) else {
+                wrong_arity(name, out);
+                return Ok(());
+            };
+            let path = a.get(3).unwrap_or(b".");
+            let modern = !DocumentPath::is_legacy_syntax(path)?;
+            return db.json_selections(key, &[path], |selected| {
+                let Some((_, selected)) = selected else {
+                    if modern {
+                        count(out, b'*', 0);
+                    } else {
+                        int(out, 0);
+                    }
+                    return Ok(());
+                };
+                if modern {
+                    count(out, b'*', selected[0].len());
+                    for value in &selected[0] {
+                        int(out, value.storage_size()? as i64);
+                    }
+                } else {
+                    let value = selected[0]
+                        .first()
+                        .ok_or_else(|| super::invalid("ERR Path does not exist"))?;
+                    int(out, value.storage_size()? as i64);
+                }
+                Ok(())
+            });
+        } else if matches!(
+            name,
+            b"JSON.CLEAR"
+                | b"JSON.TOGGLE"
+                | b"JSON.STRAPPEND"
+                | b"JSON.ARRAPPEND"
+                | b"JSON.ARRPOP"
+                | b"JSON.ARRINSERT"
+                | b"JSON.ARRTRIM"
+                | b"JSON.NUMINCRBY"
+                | b"JSON.NUMMULTBY"
+                | b"JSON.NUMPOWBY"
+        ) {
+            return super::json_edit::edit(db, name, a, out, ver);
+        } else if name == b"JSON.MERGE" {
+            text(a.at(2))?;
+            text(a.at(3))?;
+            let mut format = JsonFormat::Json;
+            let mut options = a.tail(4);
+            while let Some(option) = options.next() {
+                if !text(option)?.eq_ignore_ascii_case("FORMAT") {
+                    return Err(super::invalid("ERR syntax error"));
+                }
+                let value = options.next().ok_or_else(|| {
+                    super::invalid("ERR wrong number of arguments for 'json.merge' command")
+                })?;
+                format = input_format(value)?;
+            }
+            let changed =
+                db.json_merge_with_format(key, &DocumentPath::parse(a.at(2))?, a.at(3), format)?;
+            out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
+        } else if name == b"JSON.SET" {
+            text(a.at(2))?;
+            text(a.at(3))?;
+            let mut mode = JsonSetMode::Set;
+            let mut hint = None;
+            let mut format = JsonFormat::Json;
+            let mut options = a.tail(4);
+            while let Some(option) = options.next() {
+                text(option)?;
+                if mode == JsonSetMode::Set && option.eq_ignore_ascii_case(b"NX") {
+                    mode = JsonSetMode::Nx;
+                } else if mode == JsonSetMode::Set && option.eq_ignore_ascii_case(b"XX") {
+                    mode = JsonSetMode::Xx;
+                } else if option.eq_ignore_ascii_case(b"FPHA") {
+                    let Some(value) = options.next() else {
+                        return Err(super::invalid(
+                            "ERR wrong number of arguments for 'json.set' command",
+                        ));
+                    };
+                    text(value)?;
+                    hint = Some(if value.eq_ignore_ascii_case(b"FP16") {
+                        JsonFloatHint::Fp16
+                    } else if value.eq_ignore_ascii_case(b"BF16") {
+                        JsonFloatHint::Bf16
+                    } else if value.eq_ignore_ascii_case(b"FP32") {
+                        JsonFloatHint::Fp32
+                    } else if value.eq_ignore_ascii_case(b"FP64") {
+                        JsonFloatHint::Fp64
+                    } else {
+                        return Err(super::invalid("ERR invalid FPHA type"));
+                    });
+                } else if option.eq_ignore_ascii_case(b"FORMAT") {
+                    let Some(value) = options.next() else {
+                        return Err(super::invalid(
+                            "ERR wrong number of arguments for 'json.set' command",
+                        ));
+                    };
+                    format = input_format(value)?;
+                } else {
+                    return Err(super::invalid("ERR syntax error"));
+                }
+            }
+            let changed = db.json_set_with_options(
+                key,
+                &DocumentPath::parse(a.at(2))?,
+                a.at(3),
+                mode,
+                format,
+                hint,
+            )?;
+            out.extend_from_slice(if changed { resp::OK } else { resp::nil(ver) });
+        } else if name == b"JSON.MGET" {
+            let path = DocumentPath::parse(a.at(n - 1))?;
+            let keys = a.tail(1).take(n - 2).collect::<Vec<_>>();
+            if keys.len() > nazo_state::MAX_READ_KEYS {
+                return Err(super::invalid("ERR too many keys"));
+            }
+            let values = db.json_mget(&keys, &path)?;
+            count(out, b'*', values.len());
+            for value in &values {
+                item(out, value.as_deref(), ver);
+            }
+        } else if name == b"JSON.GET" {
+            super::json_get::run(db, a, out, ver)?;
+        } else if name == b"JSON.RESP" {
+            db.json_selections(key, &[a.get(2).unwrap_or(b".")], |selected| {
+                let Some((paths, values)) = selected else {
+                    out.extend_from_slice(resp::nil(ver));
+                    return Ok(());
+                };
+                if paths[0].modern() || paths[0].computed() {
+                    count(out, b'*', values[0].len());
+                    for value in &values[0] {
+                        render(out, value, ver)?;
+                    }
+                } else if let Some(value) = values[0].first() {
+                    render(out, value, ver)?;
+                } else {
+                    return Err(super::invalid("ERR Path does not exist"));
+                }
+                Ok(())
+            })?;
+        } else {
+            let path = DocumentPath::parse(a.get(2).unwrap_or(b"."))?;
+            if matches!(name, b"JSON.DEL" | b"JSON.FORGET") {
+                int(out, db.json_del(key, &path)? as i64);
+            } else {
+                db.json_query(key, &path, |values| {
+                    if name == b"JSON.TYPE" && ver == RespVersion::Resp3 {
+                        count(out, b'*', 1);
+                    }
+                    let Some(values) = values else {
+                        out.extend_from_slice(resp::nil(ver));
+                        return Ok(());
+                    };
+                    if path.modern() {
+                        count(out, b'*', values.len());
+                    } else if values.is_empty() {
+                        if matches!(name, b"JSON.TYPE" | b"JSON.OBJKEYS" | b"JSON.OBJLEN") {
+                            out.extend_from_slice(resp::nil(ver));
+                            return Ok(());
+                        }
+                        return Err(super::invalid("ERR Path does not exist"));
+                    }
+                    let values = if path.modern() { values } else { &values[..1] };
+                    for node in values {
+                        if name == b"JSON.TYPE" {
+                            item(out, Some(json_type(node)), ver);
+                            continue;
+                        }
+                        if name == b"JSON.OBJKEYS" {
+                            if let Some(map) = node.as_object() {
+                                count(out, b'*', map.len());
+                                for k in map.keys() {
+                                    item(out, Some(k.as_bytes()), ver);
+                                }
+                            } else if path.modern() {
+                                out.extend_from_slice(resp::nil(ver));
+                            } else {
+                                return Err(super::invalid(
+                                    "ERR Path does not exist or not an object",
+                                ));
+                            }
+                            continue;
+                        }
+                        if name == b"JSON.ARRINDEX" {
+                            if let Some(array) = node.as_array() {
+                                let needle: Value = serde_json::from_slice(a.at(3))
+                                    .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+                                let len = array.len() as i64;
+                                let start: i64 =
+                                    a.get(4).map(super::integer).transpose()?.unwrap_or(0);
+                                let stop: i64 =
+                                    a.get(5).map(super::integer).transpose()?.unwrap_or(0);
+                                let offset = |i: i64| {
+                                    if i < 0 {
+                                        len.saturating_add(i).max(0)
+                                    } else {
+                                        i.min(len)
+                                    }
+                                };
+                                let start = offset(start) as usize;
+                                let end = if stop == 0 { len } else { offset(stop) } as usize;
+                                let position = array
+                                    .get(start..end)
+                                    .and_then(|s| s.iter().position(|v| v == &needle));
+                                int(out, position.map_or(-1, |i| (i + start) as i64));
+                            } else if path.modern() {
+                                out.extend_from_slice(resp::nil(ver));
+                            } else {
+                                return Err(super::invalid(
+                                    "WRONGTYPE wrong type of path value - expected array",
+                                ));
+                            }
+                            continue;
+                        }
+                        let size = match name {
+                            b"JSON.ARRLEN" => node.as_array().map(Vec::len),
+                            b"JSON.OBJLEN" => node.as_object().map(serde_json::Map::len),
+                            b"JSON.STRLEN" => node.as_str().map(str::len),
+                            _ => unreachable!(),
+                        };
+                        if let Some(size) = size {
+                            int(out, size as i64);
+                        } else if path.modern() {
+                            out.extend_from_slice(resp::nil(ver));
+                        } else {
+                            return Err(super::invalid(match name {
+                                b"JSON.ARRLEN" => "ERR Path does not exist or not an array",
+                                b"JSON.OBJLEN" => {
+                                    "WRONGTYPE wrong type of path value - expected object"
+                                }
+                                _ => "WRONGTYPE wrong type of path value - expected string",
+                            }));
+                        }
+                    }
+                    Ok(())
+                })??;
+            }
+        }
+        Ok(())
+    })();
+    if let Err(e) = result {
+        if e.kind() != io::ErrorKind::InvalidInput {
+            return Err(e);
+        }
+        out.truncate(start);
+        out.push(b'-');
+        // A library parse error can quote user data. Keep it within one RESP error line.
+        out.extend(
+            e.to_string()
+                .bytes()
+                .map(|b| if matches!(b, b'\r' | b'\n') { b' ' } else { b }),
+        );
+        out.extend_from_slice(b"\r\n");
+    }
+    Ok(true)
+}
+
+fn render(out: &mut Vec<u8>, value: &Value, ver: RespVersion) -> io::Result<()> {
+    if out.len() >= resp::MAX_FRAME {
+        return Err(super::invalid("ERR JSON reply exceeds limit"));
+    }
+    match value {
+        Value::Null => out.extend_from_slice(resp::nil(ver)),
+        Value::Bool(true) => out.extend_from_slice(b"+true\r\n"),
+        Value::Bool(false) => out.extend_from_slice(b"+false\r\n"),
+        Value::String(s) => item(out, Some(s.as_bytes()), ver),
+        Value::Number(n) => {
+            if let Some(i) = n.as_i64() {
+                int(out, i);
+            } else {
+                super::float(out, n.as_f64().unwrap(), ver);
+            }
+        }
+        Value::Array(a) => {
+            count(out, b'*', a.len() + 1);
+            out.extend_from_slice(b"+[\r\n");
+            for v in a {
+                render(out, v, ver)?;
+            }
+        }
+        Value::Object(o) => {
+            count(out, b'*', 2 * o.len() + 1);
+            out.extend_from_slice(b"+{\r\n");
+            for (k, v) in o {
+                item(out, Some(k.as_bytes()), ver);
+                render(out, v, ver)?;
+            }
+        }
+    }
+    Ok(())
+}

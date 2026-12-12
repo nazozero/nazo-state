@@ -1,0 +1,121 @@
+{
+  "updated_at": "2026-12-11 17:25 UTC",
+  "session": "A",
+  "pr": 158,
+  "merge_authorized": false,
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "published_pr_head": "d34931731a2aeb5585c93c7d323a76c079c8ea8c",
+  "published_tree": "2218144dc373dc1ea7c5b4f02f0d773a3711f791",
+  "validated": {
+    "run": 48819137075,
+    "capabilities": "13/13",
+    "strict_replication_union": "success",
+    "correctness": "success",
+    "release_correctness": "success; service CGU128, not default CGU1",
+    "pr_jobs": "48823311785: 13/13 capabilities, correctness, optimized, release and Windows passed; macOS native-service cancelled. Redis48823311587 separate pending.",
+    "artifacts": "ci-7b434a55.json"
+  },
+  "integration_candidate": {
+    "published_head": "9edef5993bb8c0828d02d680a27f01bfd318fa34",
+    "published_tree": "f3d502fd11728e20e0547efbe25ecd1d33daeaf9",
+    "f_common": "b09b3a290699b39b6dc36bbfad73617e7e114ca6",
+    "f_promotion": "1950e6123cd789db4bbc4250598bfedca3d925d9",
+    "f_deadline": "09f23e17ad2ef4369ea2629f3c31a8446e3b8703",
+    "f_evidence_runs": [
+      48812436412,
+      48816062325
+    ],
+    "f_combination_ci": 48824801077,
+    "f_combination_status": "13/13 capabilities, strict replication union/API absence, correctness and release correctness passed. Two PR-only jobs skipped. See ci-d3493173.json.",
+    "f_verification": "promotion oracle equals F046 after only follower::bind -> runtime::bind and import; failover.rs identical to F046; bus.rs differs only existing neutral identity",
+    "next_product_head": "7ba76cfc42a9f695cd146aa69cd96ca488aa98bf",
+    "next_product_tree": "3d4c31efc79bb39498c0ccce0dcd34dfd6c825cc",
+    "memory_common": "773cdceb8702e16707509f795832f27c6e848c23",
+    "memory_product": "7e6c21d09e305c86224b613e1f32ad498e65a104",
+    "hll_product": "edf88f98664725c0a29b794ed5afb7bf74c24eeb",
+    "next_status": "Original combination run48834008284 blocked before product compile by stale source manifest. This follow-up freezes the unchanged product plus checkpoint/auditor files; no product test or performance conclusion from that run."
+  },
+  "specialists": {
+    "B": "Only pop9282 accepted. Final49b76dd2 / 6174 cases inherited; skip/inline/batch/position HOLD.",
+    "C": "bd9a93a2 RESP3 shrink/reuse independently correct; 26-case run48825438472 in progress, not adopted. Older framing/3226 HOLD.",
+    "D": "eager0600 and TTL724 integrated. Completion default gate48824654121 passed, performance48813408572 pending. LRU48822051283 pending. New lazy c75287c8: prior e97 compile failure retained, gate48827854234 pending. EVALSHA2af rejected.",
+    "E": "ef94/7f65/1395 integrated.5699 scalar norm independently promising, pending default combined acceptance;8aa/FieldBox/full chain HOLD.",
+    "F": "83d/b266/d32/cb6109 integrated. c1+046 adapted into d349; combination CI all applicable gates passed. Backlog old48818523513 completed14AA plus partial15th,0AB; newbudget run48826275819 pending. Private follower binding/terminal owner cleanup separate.",
+    "G": "6f3 TopK cache integrated. HLL7ad independent33AA/33AB,792rows and27784checks passed; exact four-file leaf copied into next combination, not yet combined/default accepted. TopK7529 run48827945290 pending. TS weak-binding fe94110d pending. Packed8c6/32c4 rejected; other HOLD unchanged. Local heavy.lock released16:19 UTC."
+  },
+  "shared": {
+    "accounting": {
+      "product": "4d754d26e6f6eca4413bed81aa8cdef7223c5d93",
+      "correctness": "136 exact passed; independent1000 checks",
+      "performance": "not run; not adopted"
+    },
+    "diagnostics_owner": {
+      "product": "f0e607e983cf6d8323ff25f985e1a12676bfd72a",
+      "run": 48815275672,
+      "status": "88 actual O0 tests passed; 11-artifact combined audit verifies SHA/CRC/652 internal records. ELF identities only, no bodies. Performance not run; not adopted.",
+      "audit": "audits/owner-borrowed/audit-summary.json"
+    },
+    "borrowed_reply_fallback": {
+      "product": "9015d14d34580386dd58408441b6ca4ff5c0bc8f",
+      "run": 48815562057,
+      "status": "158 actual O0 tests passed; allocation/layout receipts equal within configuration; independent artifact audit complete. No ELF bodies or performance adoption.",
+      "audit": "audits/owner-borrowed/audit-summary.json"
+    },
+    "thread_cpu": {
+      "common": "55f49c7a688c99c9a55ed4b89fd6ca985b916749",
+      "product": "3481376b639b873f18705ef82657bb5cc13c8dfd",
+      "tool": "ed8ca4d4372a0a4cd281547f6ff83cb5ce8b1f9b",
+      "status": "Four cells passed:24 kernel oracles,24 protocol cases,2986 audit checks. O0/O3 LTO-off. ELF identities only,0 bodies. Fallback fault injection/other platforms not executed. No performance adoption.",
+      "run": 48826195356,
+      "audit": "audits/thread-cpu/summary.json"
+    },
+    "memory_manager": {
+      "common": "956350d0de34cc32e5a506ec6aa14365403a4df0",
+      "product": "653314e631efa3d5116f3dcc4b6ab08d153ea6c6",
+      "status": "4 cells:64 tests (4 expected stale-policy parent counterexamples+60 positives);768 audit checks;8 ELF bodies rehashed. Product+9/-3 reuses existing mutex, initialized fast path unchanged. Selected into next combination; does not change cross-runtime policy ownership.",
+      "run": 48826219534,
+      "audit": "audits/memory-manager/summary.json"
+    },
+    "borrowed_argv": {
+      "common": "bddf4079aabdc9f911df988015fdfb7616d5151f",
+      "product": "715723c649e9ed4dd9a0b5acd8e07ce69fff661a",
+      "tool": "14b3f0230e35e3107d542be4f0a7217014fbbefc",
+      "run": 48831472188,
+      "status": "Actual common oracle failure: std Map nth visits skipped elements and panics on invalid span; candidate custom nth/last assumed otherwise. Original refs/artifacts retained. Corrected common/product required; no adoption/layout/performance conclusion. Local std-only1.100.1 probe is separate from CI1.100.0 evidence.",
+      "observed_artifacts": [
+        16548710192,
+        16547274952
+      ]
+    }
+  },
+  "final_acceptance": {
+    "status": "not complete",
+    "runner": "default checked-in O3/thin/debug1/CGU1; fixed driver; allAA beforeAB; full ELF/hash/actual features; all process CPU and PSS; real SIGKILL recovery",
+    "first_frozen_sources": "main6b95449 and API3207c15 -> validated7b434a55",
+    "panels": [
+      "Memory",
+      "Write",
+      "Sync",
+      "large durable",
+      "Commands/request"
+    ],
+    "limits": "1000 batch execution floor;10000 P99 coverage diagnostic;4GiB actual owned WAL monitor; invalid AA means0AB; no retry or AA subtraction",
+    "tool_head": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+    "run": 48827667082,
+    "actual_status": "frozen plan passed; all five actual paired steps in progress. Build/controls/measurement share a step, no completed profile/ELF/performance result yet.",
+    "cells": 70,
+    "maximum_windows_if_all_AA_qualify": 1120,
+    "coverage": "Memory22;Write19;Sync19;large durable4;API6. APIs owned Native get; not max borrowed-read. Full process CPU; PSS/HWM limitations retained. Actual SIGKILL and48 Sync recovery controls/arm."
+  },
+  "next": [
+    "Publish Memory+HLL curated combination from d349, execute necessary combination gates, then update #158 only when verified.",
+    "Complete first actual default-profile five-panel comparison; keep AA-invalid cells0AB and preserve tool/product failures.",
+    "Use verified runner for source-specific accounting/owner/borrowed-reply/CPU leaves and final combined acceptance.",
+    "Continue corrected borrowed-argv equivalence gate and service/TS/Lua resource lifecycle integration.",
+    "Receive remaining C/D/E/F/G independent evidence; do not merge complete candidate branches or multiply isolated gains."
+  ],
+  "lifecycle_research": {
+    "service_exit": "A owns run exit/terminal fence. F inspecting private epoch revoke/upstream socket cancel. Existing refused-connect receiver may retain db/shared after in-process run; not yet reproduced or fixed. Do not call configure(None)/native role change inside Shutdown active mutex.",
+    "timeseries": "G private Weak Executor pair; A outer lazy Coordinator/owner boundaries. No shared Waiters/Budget interface changed."
+  }
+}

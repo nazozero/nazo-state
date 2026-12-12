@@ -1,0 +1,12 @@
+{
+  "adaptations": [
+    "preserve catalog_family, json_capability and lua_bootstrap protocol modules",
+    "move JSON RDB oracle under neutral rdb module",
+    "use shared PersistedView::borrowed and neutral rdb::snapshot in oracle"
+  ],
+  "input_a": "a4a5c2b58aab7d4450ff260a8181bbb2fc827c47",
+  "input_pr": "ff77e624151ad976ce7ef4440fe2a95b3e96c507",
+  "json_rdb_adapted_sha256": "66c3f8483936f01b41bdc3b252e665accc3752806593310a577aec07473c957e",
+  "json_rdb_source_sha256": "01fe6a90dff4d7c1014d8bbb1e91882466e96e10dcb617956f3385d5ea8f5457",
+  "validation": "static composition only; exact final tree CI pending"
+}

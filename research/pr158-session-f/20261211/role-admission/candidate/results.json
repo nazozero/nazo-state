@@ -1,0 +1,66 @@
+{
+  "variant": "candidate",
+  "binary_sha256": "882495e404d769a2d982206c6189e6b423df9fe42d4657faad9abea3e854c27f",
+  "clock_reference_utc": "2026-12-11 09:41:04 UTC",
+  "results": [
+    {
+      "group": "role-admission",
+      "test": "replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.0075222180003038375,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__follower__tests__direct_role_changes_wait_for_an_admitted_write_to_publish.log",
+      "output_sha256": "87652e00c99fa86b59b1c80da400cfb8aa6893b379d03b1bf9e4c3a2becae30f"
+    },
+    {
+      "group": "role-admission",
+      "test": "replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.014504803000363609,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__follower__tests__exec_role_changes_wait_for_an_admitted_write_to_publish.log",
+      "output_sha256": "17710d8fedc3ff58401a3eac8b656c65376accd4a71d2627a8552b56825eac57"
+    },
+    {
+      "group": "role-admission",
+      "test": "replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission",
+      "command": [
+        "/workspace/scratch/7762e8fd4970/validation/candidate-libtest",
+        "replication::follower::tests::ordinary_reads_keep_nonexclusive_replication_admission",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "timeout": false,
+      "seconds": 0.016017575000205397,
+      "passed": true,
+      "expected_passed": true,
+      "matches_expected": true,
+      "output": "replication__follower__tests__ordinary_reads_keep_nonexclusive_replication_admission.log",
+      "output_sha256": "4df12174a26e876c0a91a192fc5a7ec8b151a0c4180ab0af854d6ee648e1d510"
+    }
+  ],
+  "passed": 3,
+  "failed": 0
+}
