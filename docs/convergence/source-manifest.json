@@ -1178,8 +1178,12 @@
       "sha256": "76d2ae628f884e9a5fb2da1a939978263055290eb3df47fc155cb277c2cf623e"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
-      "bytes": 20551,
-      "sha256": "0537629431200fb0e35aa7f77de27ae2bfdcb858a9fbd42ae6cff2478af25d0f"
+      "bytes": 20651,
+      "sha256": "184d64bd0dc7213eb375feec5770a66d2d99fafe985f2ee0aaa2aab79db56e80"
+    },
+    "crates/nazo-state-server/src/replication/failover/cleanup_tests.rs": {
+      "bytes": 4262,
+      "sha256": "9aea3a5b4d15e27a4ebb092c45428428ffd7f58bbcf6c24c37457716932464d8"
     },
     "crates/nazo-state-server/src/replication/failover/lock_tests.rs": {
       "bytes": 11082,
@@ -1190,8 +1194,8 @@
       "sha256": "de2c45d9dccb6ea1b2586a277dc2fcf9ea395cc75f176e527b38949fd8293b21"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 32091,
-      "sha256": "f16456f38ef22a962f5e0f1e6f3076105c8895be83c132d4621d7c11a92c9d18"
+      "bytes": 32452,
+      "sha256": "c1fba19e430daf3e0e3ebe543bf22b1e2abe2d16ff9eca116acd57e6317d4d5d"
     },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
       "bytes": 17133,
@@ -8144,6 +8148,10 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-f/fixed-failover-cleanup-common-20261212/README.md": {
+      "bytes": 1943,
+      "sha256": "b3063d9de4fd14ae0d797591a8ebb6e8bd0840069c82d6d4343f80bcf98123d6"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

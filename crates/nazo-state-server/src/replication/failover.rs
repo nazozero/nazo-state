@@ -1,6 +1,6 @@
 //! Coordinated primary handoff: stop writes, await an applied offset, and PSYNC.
 use crate::{
-    engine::EngineSource,
+    engine::{Engine, EngineSource},
     resp::{self, Args},
     session::Waiters,
 };
@@ -15,6 +15,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(test)]
+#[path = "failover/cleanup_tests.rs"]
+mod cleanup_tests;
 #[cfg(test)]
 #[path = "failover/lock_tests.rs"]
 mod lock_tests;
@@ -474,6 +477,28 @@ fn run(owner: Arc<Owner>, execute: Arc<Execute>) {
     }
 }
 
+fn finish_attempt(
+    db: &impl Engine,
+    shared: &Waiters,
+    attempt: &Arc<Attempt>,
+    result: io::Result<()>,
+) {
+    {
+        let mut active = shared.failover.active.lock().unwrap();
+        if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
+            if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
+                let _ = shared.follower.configure(None);
+            }
+            active.take();
+            shared.follower.coordinating(false);
+        }
+    }
+    shared.clients.failover_resume(db, attempt.generation);
+    if let Err(error) = result {
+        eprintln!("failover: {error}");
+    }
+}
+
 pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     shared: &Arc<Waiters>,
@@ -543,20 +568,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                         std::thread::park_timeout(Duration::from_millis(10));
                     }
                 })();
-                {
-                    let mut active = shared.failover.active.lock().unwrap();
-                    if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
-                        if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
-                            let _ = shared.follower.configure(None);
-                        }
-                        active.take();
-                        shared.follower.coordinating(false);
-                    }
-                }
-                shared.clients.failover_resume(db, attempt.generation);
-                if let Err(error) = result {
-                    eprintln!("failover: {error}");
-                }
+                finish_attempt(db, &shared, &attempt, result);
             });
         }))
         .map_err(|_| io::Error::other("failover already bound"))?;
