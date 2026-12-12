@@ -1,0 +1,37 @@
+{
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "branch": "research/pr158-native-service-bridge-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_native_service_bridge_normal_r1",
+  "integration_source_pins": {
+    "bytes": 7637,
+    "sha256": "8b2ff59c7cdc21b4ef86bcf587a4326384b68594a94ccb72b0611b1252bf7a00"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-native-service-bridge-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "branch": "research/pr158-native-service-bridge-r1-candidate",
+      "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "pull_request_ref_changed": false,
+      "sha": "5ae8467b2eafd07c776244ac1ee3727566fc2614",
+      "source_gates_passed": false,
+      "tree": "16b0588b011a2e7113c4e123f0c627e87cc39cff"
+    },
+    "common": {
+      "branch": "research/pr158-native-service-bridge-r1-common",
+      "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "pull_request_ref_changed": false,
+      "sha": "1e41e9ddb74845368adb4f6f3f2448ba2b998e4f",
+      "source_gates_passed": false,
+      "tree": "ffdfc39de9edac103f4980984e380c041a365225"
+    }
+  },
+  "source_pins": {
+    "bytes": 2152,
+    "sha256": "d0277ca1ebc105a6539ffde7c27679f3b498f2a2a0e383c225b152fea013df5d"
+  },
+  "template_helper": "c01491cfa67788f168d52d4a16c38958efdd851c",
+  "template_tree": "811b4fd54cad4886eb2317b6afc1a873422f15cd"
+}
