@@ -1,0 +1,44 @@
+CASE replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target
+STDOUT
+
+running 1 test
+test replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 114 filtered out; finished in 0.00s
+
+
+STDERR
+failover: controlled pre-stop switching error
+
+CASE replication::failover::phase_tests::successful_switching_result_survives_owner_stop
+STDOUT
+
+running 1 test
+test replication::failover::phase_tests::successful_switching_result_survives_owner_stop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 114 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::failover::phase_tests::waiting_owner_stop_prevents_late_begin_switch
+STDOUT
+
+running 1 test
+test replication::failover::phase_tests::waiting_owner_stop_prevents_late_begin_switch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 114 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::failover::phase_tests::abort_rolls_back_switched_role_before_attempt_cleanup
+STDOUT
+
+running 1 test
+test replication::failover::phase_tests::abort_rolls_back_switched_role_before_attempt_cleanup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 114 filtered out; finished in 0.00s
+
+
+STDERR

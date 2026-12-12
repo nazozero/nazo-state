@@ -1,0 +1,582 @@
+{
+  "build": {
+    "codegen": {
+      "codegen-units": "128",
+      "embed-bitcode": "no",
+      "extra-filename": "-a25c390ad94b5332",
+      "lto": "off",
+      "metadata": "a9c348c0e1b175af",
+      "strip": "debuginfo"
+    },
+    "elf": {
+      "bytes": 90326640,
+      "sha256": "b7c8b65ec648fd5fc7e504e0d6cd32d34e2f7ca143c0425f173c8f9c63ff0005"
+    },
+    "executable": "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+    "features": [
+      "cluster",
+      "replication"
+    ],
+    "independent_target_initially_absent": true,
+    "profile": {
+      "debug_assertions": true,
+      "debuginfo": 0,
+      "opt_level": "0",
+      "overflow_checks": true,
+      "test": true
+    },
+    "workspace_compiled_count": 5
+  },
+  "cases": [
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::retirement_waits_for_native_tls_then_reclaims_without_terminal_stop",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.00356786500015005,
+        "ended_utc": "2026-12-12T04:14:00.985724+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:00.982157+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::retirement_waits_for_native_tls_then_reclaims_without_terminal_stop",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::normal_removal_preserves_reserved_capacity_and_accepts_later_generations",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.0035414049998507835,
+        "ended_utc": "2026-12-12T04:14:00.989991+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:00.986449+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::normal_removal_preserves_reserved_capacity_and_accepts_later_generations",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::normal_and_terminal_use_one_consumer_and_keep_identity_through_join",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.003496666999126319,
+        "ended_utc": "2026-12-12T04:14:00.994085+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:00.990590+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::normal_and_terminal_use_one_consumer_and_keep_identity_through_join",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.015763454999614623,
+        "ended_utc": "2026-12-12T04:14:01.010431+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:00.994671+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::unknown_and_wrong_owner_keep_handles_and_permanently_fence_growth",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.0035481240010994952,
+        "ended_utc": "2026-12-12T04:14:01.014605+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.011058+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::unknown_and_wrong_owner_keep_handles_and_permanently_fence_growth",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::normal_join_panic_retains_payload_until_all_terminal_native_joins",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.015693119001298328,
+        "ended_utc": "2026-12-12T04:14:01.030888+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.015200+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::normal_join_panic_retains_payload_until_all_terminal_native_joins",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::late_notification_after_seal_is_not_a_new_fault",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.0035239180015196325,
+        "ended_utc": "2026-12-12T04:14:01.035128+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.031606+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::late_notification_after_seal_is_not_a_new_fault",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::every_dynamic_start_checks_the_shared_reaper_health",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.003492521000225679,
+        "ended_utc": "2026-12-12T04:14:01.039263+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.035773+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::every_dynamic_start_checks_the_shared_reaper_health",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_reap::tests::unused_follower_never_allocates_a_receiver_owner",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.00353419400016719,
+        "ended_utc": "2026-12-12T04:14:01.043444+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.039911+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_reap::tests::unused_follower_never_allocates_a_receiver_owner",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.0036165880010230467,
+        "ended_utc": "2026-12-12T04:14:01.047680+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.044065+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.015748913001516485,
+        "ended_utc": "2026-12-12T04:14:01.064080+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.048339+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.0035962319998361636,
+        "ended_utc": "2026-12-12T04:14:01.068543+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.064949+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.00355805999970471,
+        "ended_utc": "2026-12-12T04:14:01.072982+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.069425+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.015726790001281188,
+        "ended_utc": "2026-12-12T04:14:01.089733+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.074011+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.015888694000750547,
+        "ended_utc": "2026-12-12T04:14:01.106529+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.090646+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-receiver-reap",
+        "elapsed_seconds": 0.007753279000098701,
+        "ended_utc": "2026-12-12T04:14:01.115172+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:14:01.107421+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 220,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    }
+  ],
+  "ended_utc": "2026-12-12T04:14:01.620036+00:00",
+  "passed": true,
+  "plan": {
+    "cases": [
+      {
+        "name": "replication::follower::receiver_reap::tests::retirement_waits_for_native_tls_then_reclaims_without_terminal_stop"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::normal_removal_preserves_reserved_capacity_and_accepts_later_generations"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::normal_and_terminal_use_one_consumer_and_keep_identity_through_join"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::unknown_and_wrong_owner_keep_handles_and_permanently_fence_growth"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::normal_join_panic_retains_payload_until_all_terminal_native_joins"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::late_notification_after_seal_is_not_a_new_fault"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::every_dynamic_start_checks_the_shared_reaper_health"
+      },
+      {
+        "name": "replication::follower::receiver_reap::tests::unused_follower_never_allocates_a_receiver_owner"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle"
+      },
+      {
+        "name": "replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls"
+      }
+    ],
+    "features": "cluster",
+    "profile": "debug",
+    "regressions": [],
+    "scope": "F Receiver normal-reap leaf, cluster implies replication and covers new cold check_target branch. Nine new local thread/TLS/state cases and seven original ownership cases with mechanical fixture adaptation. No new protocol failure workflow; ordinary original handshake/clean-stop case retained. Not A outer-service integration, whole-feature validation, performance, or an absolute live-thread bound.",
+    "source": "a8ca130dc65099a28b51252540619c3a6607954b"
+  },
+  "raw_result": {
+    "path": "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/result.json",
+    "sha256": "dd47933c199b0738ce8bd212ec59c628603a6be7704aef08d22b1e4d0152f552"
+  },
+  "raw_source": {
+    "path": "/workspace/scratch/9769885248d9/f-receiver-normal-reap-results/receiver-debug/source.json",
+    "sha256": "ce502c6cbc64c2ac00c8d8d0712cacee2b964b9fb5d2b58533e6b51b88d37ada"
+  },
+  "regressions": [],
+  "schema": "pr158-f-lifecycle-local-v1",
+  "started_utc": "2026-12-12T04:13:19.662332+00:00"
+}

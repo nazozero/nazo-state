@@ -1,0 +1,228 @@
+CASE replication::follower::receiver_reap::tests::retirement_waits_for_native_tls_then_reclaims_without_terminal_stop
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::retirement_waits_for_native_tls_then_reclaims_without_terminal_stop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_reap::tests::normal_removal_preserves_reserved_capacity_and_accepts_later_generations
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::normal_removal_preserves_reserved_capacity_and_accepts_later_generations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_reap::tests::normal_and_terminal_use_one_consumer_and_keep_identity_through_join
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::normal_and_terminal_use_one_consumer_and_keep_identity_through_join ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.01s
+
+
+STDERR
+replica receiver bootstrap: controlled capture failure
+
+thread '<unnamed>' (2169) panicked at crates/nazo-state-server/src/replication/receiver_reap_tests.rs:256:33:
+controlled capture panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup::{closure#1}::{closure#1}
+   3: <nazo_state_server::replication::follower::receiver_reap::ReceiverOwner>::wrap_with_capture::<nazo_state_server::replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup::{closure#1}::{closure#0}, nazo_state_server::replication::follower::receiver_reap::tests::capture_failure_or_panic_blocks_body_and_some_but_keeps_none_cleanup::{closure#1}::{closure#1}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+replica receiver worker: receiver bootstrap or work panicked
+
+CASE replication::follower::receiver_reap::tests::unknown_and_wrong_owner_keep_handles_and_permanently_fence_growth
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::unknown_and_wrong_owner_keep_handles_and_permanently_fence_growth ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+replica receiver exit probe: controlled unknown probe
+replica receiver exit probe: receiver witness belongs to another thread
+
+CASE replication::follower::receiver_reap::tests::normal_join_panic_retains_payload_until_all_terminal_native_joins
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::normal_join_panic_retains_payload_until_all_terminal_native_joins ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread '<unnamed>' (2176) panicked at crates/nazo-state-server/src/replication/receiver_reap_tests.rs:356:17:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::replication::follower::receiver_reap::tests::Payload>
+   1: std::panic::panic_any::<nazo_state_server::replication::follower::receiver_reap::tests::Payload>
+   2: nazo_state_server::replication::follower::receiver_reap::tests::normal_join_panic_retains_payload_until_all_terminal_native_joins::{closure#0}::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+replica receiver native join: receiver worker panicked
+
+CASE replication::follower::receiver_reap::tests::late_notification_after_seal_is_not_a_new_fault
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::late_notification_after_seal_is_not_a_new_fault ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_reap::tests::every_dynamic_start_checks_the_shared_reaper_health
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::every_dynamic_start_checks_the_shared_reaper_health ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_reap::tests::unused_follower_never_allocates_a_receiver_owner
+STDOUT
+
+running 1 test
+test replication::follower::receiver_reap::tests::unused_follower_never_allocates_a_receiver_owner ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::all_generations_and_concurrent_terminal_callers_wait_for_tls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread '<unnamed>' (2197) panicked at crates/nazo-state-server/src/replication/receiver_owner_tests.rs:304:13:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::replication::follower::receiver_owner_tests::ReenterOnDrop>
+   1: std::panic::panic_any::<nazo_state_server::replication::follower::receiver_owner_tests::ReenterOnDrop>
+   2: nazo_state_server::replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate::{closure#0}
+   3: <nazo_state_server::replication::follower::receiver_owner_tests::Owner>::enqueue::<nazo_state_server::replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate::{closure#0}>::{closure#0}
+   4: <<nazo_state_server::replication::follower::receiver_owner_tests::Owner>::enqueue<nazo_state_server::replication::follower::receiver_owner_tests::panic_still_joins_later_receivers_and_drops_payload_outside_terminal_gate::{closure#0}>::{closure#0} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+   5: <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once
+   6: <nazo_state_server::replication::follower::receiver_reap::ReceiverOwner>::wrap_with_capture::<alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send>, <nazo_state_server::thread_exit::ExitWitness>::capture>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+replica receiver worker: receiver bootstrap or work panicked
+
+CASE replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::receiver_body_and_tls_cannot_self_join_but_other_owners_can_join ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::failed_spawn_preserves_previous_receiver_owner_and_role_rollback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread '<unnamed>' (2210) panicked at crates/nazo-state-server/src/replication/receiver_owner_tests.rs:469:13:
+controlled owner lock poison
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::receiver_owner_tests::poisoned_work_and_terminal_locks_still_revoke_and_join_without_unpoisoning::{closure#2}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+replica receiver join gate: receiver join gate is poisoned
+
+CASE replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread '<unnamed>' (2213) panicked at crates/nazo-state-server/src/replication/receiver_owner_tests.rs:533:21:
+worker poisoned metadata before handle publication
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::receiver_owner_tests::worker_poison_before_spawn_publication_does_not_lose_its_handle::{closure#0}::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+replica receiver native join: receiver worker panicked
+
+CASE replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls
+STDOUT
+
+running 1 test
+test replication::follower::receiver_owner_tests::real_handshake_stop_releases_source_before_join_finishes_tls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.00s
+
+
+STDERR

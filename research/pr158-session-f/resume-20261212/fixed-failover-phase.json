@@ -1,0 +1,185 @@
+{
+  "build": {
+    "codegen": {
+      "codegen-units": "128",
+      "embed-bitcode": "no",
+      "extra-filename": "-fbeafdce3a088f89",
+      "lto": "off",
+      "metadata": "3d756c92cf5fe0c3",
+      "strip": "debuginfo"
+    },
+    "elf": {
+      "bytes": 75419096,
+      "sha256": "7532f2151a9ec8179a9305cbfd9b3d64bbaca4a21bb97a0973949fcebd142537"
+    },
+    "executable": "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+    "features": [
+      "replication"
+    ],
+    "independent_target_initially_absent": true,
+    "profile": {
+      "debug_assertions": true,
+      "debuginfo": 0,
+      "opt_level": "0",
+      "overflow_checks": true,
+      "test": true
+    },
+    "workspace_compiled_count": 5
+  },
+  "cases": [
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-fixed-failover-phase",
+        "elapsed_seconds": 0.0036229180004738737,
+        "ended_utc": "2026-12-12T04:09:51.661758+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:09:51.658137+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 114,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::phase_tests::successful_switching_result_survives_owner_stop",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-fixed-failover-phase",
+        "elapsed_seconds": 0.0035568070015870035,
+        "ended_utc": "2026-12-12T04:09:51.666253+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:09:51.662697+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::phase_tests::successful_switching_result_survives_owner_stop",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 114,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::phase_tests::waiting_owner_stop_prevents_late_begin_switch",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-fixed-failover-phase",
+        "elapsed_seconds": 0.008007507000002079,
+        "ended_utc": "2026-12-12T04:09:51.674851+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:09:51.666844+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::phase_tests::waiting_owner_stop_prevents_late_begin_switch",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 114,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::phase_tests::abort_rolls_back_switched_role_before_attempt_cleanup",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-fixed-failover-phase",
+        "elapsed_seconds": 0.0034747050012811087,
+        "ended_utc": "2026-12-12T04:09:51.678904+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:09:51.675430+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::phase_tests::abort_rolls_back_switched_role_before_attempt_cleanup",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 114,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    }
+  ],
+  "ended_utc": "2026-12-12T04:09:51.786148+00:00",
+  "passed": true,
+  "plan": {
+    "cases": [
+      {
+        "name": "replication::failover::cleanup_tests::switching_error_fixed_before_stop_still_clears_target"
+      },
+      {
+        "name": "replication::failover::phase_tests::successful_switching_result_survives_owner_stop"
+      },
+      {
+        "name": "replication::failover::phase_tests::waiting_owner_stop_prevents_late_begin_switch"
+      },
+      {
+        "name": "replication::failover::phase_tests::abort_rolls_back_switched_role_before_attempt_cleanup"
+      }
+    ],
+    "features": "replication",
+    "profile": "debug",
+    "regressions": [],
+    "scope": "F fixed Failover phase candidate; same frozen fixed-result cleanup oracle plus three direct Memory/Attempt state controls. No bind, initialize, worker, socket, protocol-loop or performance claim. A original13 not re-executed.",
+    "source": "9e7f18eb17a1ce6fc5880c7584dad6c6dd91be98"
+  },
+  "raw_result": {
+    "path": "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/result.json",
+    "sha256": "bdc22bb5f2144aeefc227d72088786bc28ad87dad0361d4c5ce1182d2f5a6a66"
+  },
+  "raw_source": {
+    "path": "/workspace/scratch/9769885248d9/f-fixed-failover-cleanup-results/candidate-debug/source.json",
+    "sha256": "4f5d0fdb1d1bec5916b14e5eb5abebbef8e0c219e319c917d05fb448079b6130"
+  },
+  "regressions": [],
+  "schema": "pr158-f-lifecycle-local-v1",
+  "started_utc": "2026-12-12T04:09:10.171035+00:00"
+}

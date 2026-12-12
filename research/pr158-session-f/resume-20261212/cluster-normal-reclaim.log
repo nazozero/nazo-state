@@ -1,0 +1,525 @@
+CASE cluster::bus::lifecycle::reclaim_tests::normal_dynamic_history_is_reaped_while_fixed_managers_remain_owned
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::normal_dynamic_history_is_reaped_while_fixed_managers_remain_owned ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.33s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::reclaim_tests::retired_tls_keeps_its_handle_without_holding_later_retirements
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::retired_tls_keeps_its_handle_without_holding_later_retirements ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.05s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::reclaim_tests::provisional_identity_survives_terminal_taking_the_pending_handle
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::provisional_identity_survives_terminal_taking_the_pending_handle ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::reclaim_tests::capture_and_probe_failures_fence_without_consuming_original_handles
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::capture_and_probe_failures_fence_without_consuming_original_handles ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::reclaim_tests::external_fault_latch_survives_the_actual_startup_reset_interleaving
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::external_fault_latch_survives_the_actual_startup_reset_interleaving ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread 'nazo-cluster-setup-panic-test' (2261) panicked at crates/nazo-state-server/src/cluster/bus/reclaim_tests.rs:382:17:
+fixed manager setup fault oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-fixed-panic-test' (2262) panicked at crates/nazo-state-server/src/cluster/bus/reclaim_tests.rs:408:13:
+fixed manager fault oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers::{closure#1}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+CASE cluster::bus::lifecycle::reclaim_tests::late_closed_notification_rechecks_permanent_seal_and_binding_stays_weak
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::late_closed_notification_rechecks_permanent_seal_and_binding_stays_weak ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread 'nazo-cluster-cold-panic-test' (2272) panicked at crates/nazo-state-server/src/cluster/bus/reclaim_tests.rs:574:17:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins::Payload>
+   1: std::panic::panic_any::<nazo_state_server::cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins::Payload>
+   2: nazo_state_server::cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins::{closure#0}::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+CASE cluster::bus::lifecycle::tests::every_worker_and_concurrent_terminal_callers_wait_for_real_tls
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::tests::every_worker_and_concurrent_terminal_callers_wait_for_real_tls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::tests::body_and_tls_reentry_cannot_wait_on_their_own_native_join
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::tests::body_and_tls_reentry_cannot_wait_on_their_own_native_join ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.01s
+
+
+STDERR
+
+thread 'nazo-cluster-owner-test' (2288) panicked at crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs:213:36:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::Payload>
+   1: std::panic::panic_any::<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::Payload>
+   2: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins' (2287) panicked at crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs:229:9:
+cluster registry poison oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}
+   3: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}>, !>
+   8: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins
+   9: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0}
+  10: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins' (2287) panicked at crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs:233:9:
+cluster terminal poison oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}
+   3: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}>, !>
+   8: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins
+   9: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0}
+  10: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+CASE cluster::bus::lifecycle::tests::rejected_and_terminal_launches_never_detach_or_publish_new_workers
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::tests::rejected_and_terminal_launches_never_detach_or_publish_new_workers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 3.06s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 2.25s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.01s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle_bus_tests::continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle_bus_tests::continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.01s
+
+
+STDERR
+
+CASE cluster::bus::lifecycle::tests::permanent_stop_during_startup_rollback_cannot_be_reopened
+STDOUT
+
+running 1 test
+test cluster::bus::lifecycle::tests::permanent_stop_during_startup_rollback_cannot_be_reopened ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 213 filtered out; finished in 0.00s
+
+
+STDERR
+
+REGRESSION cluster-regression
+STDOUT
+
+running 94 tests
+test cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_with_history ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=4 promote=true update=false early=false gate_closed=true state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::automatic_demotion_waits_for_admitted_service_write_without_history ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=false peer=4 promote=true update=false early=false gate_closed=true state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::failed_demotion_transport_fences_or_preserves_the_previous_role ... ok
+test cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission ... ok
+test cluster::bus::demotion_tests::manager_start_failure_releases_listener_before_return ... ok
+test cluster::bus::demotion_tests::remote_slot_transfer_does_not_drain_a_local_service_write ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=5 promote=true update=false early=true gate_closed=false state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::steady_synchronous_heartbeat_and_vote_reply_keep_control_progress ... ok
+test cluster::bus::demotion_tests::synchronous_manual_pause_reply_records_current_primary_offset ... ok
+test cluster::bus::demotion_tests::synchronous_reply_after_pending_publish_does_not_reenter_admission ... CLUSTER_UPDATE_REPLY_BACKGROUND_FINAL_UPSTREAM live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:41541) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:41541)
+ok
+test cluster::bus::demotion_tests::unchanged_heartbeat_does_not_drain_an_admitted_service_write ... CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=4 promote=false update=false early=true gate_closed=false state_available=true replica_before_write=false
+ok
+test cluster::bus::demotion_tests::update_target_waits_for_admitted_service_write_when_sender_is_unchanged ... CLUSTER_UPDATE_ADMISSION_FINAL_UPSTREAM live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:35695) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:35695)
+CLUSTER_DEMOTION_ADMISSION_ORDER history_active=true peer=3 promote=false update=true early=false gate_closed=true state_available=true replica_before_write=false
+ok
+test cluster::bus::launch_tests::incoming_limit_still_rejects_the_129th_slot_and_recovers ... ok
+test cluster::bus::launch_tests::incoming_spawn_failure_releases_capacity_and_allows_retry ... ok
+test cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry ... ok
+test cluster::bus::launch_tests::outgoing_duplicate_keeps_one_worker_and_does_not_block_another_target ... ok
+test cluster::bus::launch_tests::outgoing_spawn_failure_releases_target_and_allows_retry ... ok
+test cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry ... ok
+test cluster::bus::lifecycle::reclaim_tests::capture_and_probe_failures_fence_without_consuming_original_handles ... ok
+test cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins ... ok
+test cluster::bus::lifecycle::reclaim_tests::external_fault_latch_survives_the_actual_startup_reset_interleaving ... ok
+test cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers ... ok
+test cluster::bus::lifecycle::reclaim_tests::late_closed_notification_rechecks_permanent_seal_and_binding_stays_weak ... ok
+test cluster::bus::lifecycle::reclaim_tests::normal_dynamic_history_is_reaped_while_fixed_managers_remain_owned ... ok
+test cluster::bus::lifecycle::reclaim_tests::provisional_identity_survives_terminal_taking_the_pending_handle ... ok
+test cluster::bus::lifecycle::reclaim_tests::retired_tls_keeps_its_handle_without_holding_later_retirements ... ok
+test cluster::bus::lifecycle::tests::body_and_tls_reentry_cannot_wait_on_their_own_native_join ... ok
+test cluster::bus::lifecycle::tests::every_worker_and_concurrent_terminal_callers_wait_for_real_tls ... ok
+test cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins ... ok
+test cluster::bus::lifecycle::tests::permanent_stop_during_startup_rollback_cannot_be_reopened ... ok
+test cluster::bus::lifecycle::tests::rejected_and_terminal_launches_never_detach_or_publish_new_workers ... ok
+test cluster::bus::lifecycle_bus_tests::continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening ... ok
+test cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster ... ok
+test cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener ... ok
+test cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner ... ok
+test cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained ... ok
+test cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc ... ok
+test cluster::bus::update_tests::failed_update_transport_fences_routes_and_retains_the_saved_target ... ok
+test cluster::bus::update_tests::metadata_changed_reporter_update_follows_payload_winner ... CLUSTER_UPDATE_CHANGED_REPORTER_ROLE live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:38815) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:38815)
+ok
+test cluster::bus::update_tests::ordinary_successor_announcement_preserves_existing_demotion ... CLUSTER_UPDATE_ORDINARY_HEARTBEAT_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:43625) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:43625)
+ok
+test cluster::bus::update_tests::partial_update_preserves_the_remaining_local_primary_slots ... ok
+test cluster::bus::update_tests::payload_finishes_a_partial_header_transfer_and_becomes_the_upstream ... CLUSTER_UPDATE_FINAL_TRANSFER_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:41427) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:41427)
+ok
+test cluster::bus::update_tests::payload_leaves_the_final_local_slot_with_the_reporter ... CLUSTER_UPDATE_RETAINED_WITNESS_CONTROL live_master=Some("0000000000000000000000000000000000000003") live_epoch=5 live_upstream=Some(127.0.0.1:37755) reopened_master=Some("0000000000000000000000000000000000000003") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:37755)
+ok
+test cluster::bus::update_tests::payload_reassigns_the_slot_that_header_used_to_empty_the_local_primary ... CLUSTER_UPDATE_FINAL_WITNESS_ROLE live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:33021) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:33021)
+ok
+test cluster::bus::update_tests::same_sender_and_update_target_preserves_existing_demotion ... CLUSTER_UPDATE_SAME_TARGET_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:42007) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:42007)
+CLUSTER_UPDATE_EXISTING_REPLICA_CONTROL live_master=Some("0000000000000000000000000000000000000004") live_epoch=6 live_upstream=Some(127.0.0.1:42007) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=6 reopened_upstream=Some(127.0.0.1:42007)
+ok
+test cluster::bus::update_tests::stale_update_keeps_local_primary_and_replica_target_unchanged ... ok
+test cluster::bus::update_tests::unchanged_reporter_update_follows_payload_winner ... CLUSTER_UPDATE_UNCHANGED_REPORTER_ROLE live_master=Some("0000000000000000000000000000000000000004") live_epoch=5 live_upstream=Some(127.0.0.1:33923) reopened_master=Some("0000000000000000000000000000000000000004") reopened_epoch=5 reopened_upstream=Some(127.0.0.1:33923)
+ok
+test cluster::bus::update_tests::unknown_or_empty_update_target_does_not_create_a_follower ... ok
+test cluster::election_tests::force_requires_current_unique_quorum_votes ... ok
+test cluster::election_tests::progress_does_not_consume_a_newer_certified_election ... ok
+test cluster::election_tests::progress_does_not_promote_a_replacement_force_election ... ok
+test cluster::election_tests::progress_rechecks_current_quorum ... ok
+test cluster::election_tests::progress_rechecks_current_voter_roles ... ok
+test cluster::election_tests::progress_rechecks_current_voter_slots ... ok
+test cluster::election_tests::progress_rejects_an_election_older_than_current_epoch ... ok
+test cluster::election_tests::quorum_progress_promotes_and_persists_normal_election ... ok
+test cluster::election_tests::takeover_has_explicit_permission_without_quorum_votes ... ok
+test cluster::health_tests::health_ignores_replica_slot_copies_and_slotless_failed_primaries ... ok
+test cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness ... ok
+test cluster::health_tests::health_matches_reference_during_slot_and_role_transitions ... ok
+test cluster::health_tests::health_matches_reference_with_five_primaries ... ok
+test cluster::pending_tests::cluster_offset_reads_the_published_prefix_while_history_is_held ... ok
+test cluster::pending_tests::committed_exec_shares_draft_with_metadata_and_nested_trim ... ok
+test cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace ... ok
+test cluster::pending_tests::private_configuration_prepare_failure_preserves_live_routing ... ok
+test cluster::pending_tests::rejected_durable_exec_reopens_with_original_key_and_slot_owner ... ok
+test cluster::pending_tests::rejected_exec_keeps_keys_routing_and_configuration_unpublished ... ok
+test cluster::pending_tests::save_current::direct_saveconfig_prepare_failure_keeps_service_and_can_retry ... ok
+test cluster::pending_tests::save_current::direct_saveconfig_rename_failure_keeps_service_and_can_retry ... ok
+test cluster::pending_tests::save_current::direct_saveconfig_success_keeps_routing_and_native_search ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_postcommit_publish_failure_keeps_existing_fence ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_prepare_failure_rolls_back_writes_and_can_retry ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_storage_rejection_discards_the_prepared_image ... ok
+test cluster::pending_tests::save_current::exec_saveconfig_success_respects_the_prepared_commit_boundary ... ok
+test cluster::pending_tests::save_current::saveconfig_cannot_clear_an_existing_mutation_fence ... ok
+test cluster::pending_tests::shared_configuration_prepare_failure_fences_routing ... ok
+test cluster::pending_tests::shared_configuration_rename_failure_fences_routing ... ok
+test cluster::pending_tests::shared_configuration_save_publishes_before_success ... ok
+test cluster::pending_tests::unchanged_role_keeps_metadata_on_the_captured_view ... ok
+test cluster::pending_tests::watched_abort_does_not_prepare_cluster_configuration ... ok
+test cluster::promotion_tests::automatic_promotion_expires_manual_election_after_admission_drain ... ok
+test cluster::promotion_tests::automatic_promotion_keeps_valid_manual_election_after_admission_drain ... ok
+test cluster::promotion_tests::automatic_promotion_rechecks_election_after_admission_drain ... ok
+test cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission ... ok
+test cluster::promotion_tests::automatic_promotion_save_failure_fences_and_releases_admission ... ok
+test cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_with_history ... ok
+test cluster::promotion_tests::automatic_promotion_waits_for_admitted_read_without_history ... ok
+test cluster::promotion_tests::automatic_promotion_without_quorum_does_not_drain_service ... ok
+test cluster::promotion_tests::direct_takeover_keeps_existing_exclusive_owner ... ok
+test cluster::promotion_tests::fenced_progress_preserves_election_epoch_and_manual_without_draining ... ok
+test cluster::promotion_tests::pending_takeover_keeps_existing_exclusive_owner ... ok
+test cluster::slot_tests::claims_require_newer_epochs_and_do_not_close_a_local_import ... ok
+test cluster::slot_tests::closing_import_bumps_only_the_local_epoch_when_needed ... ok
+test cluster::slot_tests::repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored ... ok
+test cluster::slot_tests::withdrawing_owner_remains_routable_until_another_claims_the_slot ... ok
+
+test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 12.44s
+
+
+STDERR
+replica upstream 127.0.0.1:38699: unexpected end of file
+
+thread 'cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission' (2333) panicked at crates/nazo-state-server/src/cluster/bus/demotion_tests.rs:44:5:
+interrupted cluster routing publication
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::demotion_tests::after_observation_if_armed
+   3: nazo_state_server::cluster::bus::accept_with
+   4: nazo_state_server::cluster::bus::accept_with::{closure#2}
+   5: <nazo_state_server::replication::follower::Follower>::with_service_transition::<u16, nazo_state_server::cluster::bus::accept_with::{closure#2}>
+   6: nazo_state_server::cluster::bus::accept_with
+   7: nazo_state_server::cluster::bus::accept
+   8: nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}
+   9: <nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+  10: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+  11: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}>, core::result::Result<u16, core::io::error::Error>>
+  12: __rust_try
+  13: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}>, core::result::Result<u16, core::io::error::Error>>
+  14: nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission
+  15: nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0}
+  16: <nazo_state_server::cluster::bus::demotion_tests::interrupted_route_publication_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-link' (2359) panicked at crates/nazo-state-server/src/cluster/bus/launch_tests.rs:85:45:
+incoming worker oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry::{closure#0}
+   3: nazo_state_server::cluster::bus::spawn_incoming::<nazo_state_server::cluster::bus::launch_tests::incoming_worker_unwind_releases_capacity_and_allows_retry::{closure#0}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-ping' (2367) panicked at crates/nazo-state-server/src/cluster/bus/launch_tests.rs:136:57:
+outgoing worker oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry::{closure#0}::{closure#0}
+   3: nazo_state_server::cluster::bus::spawn_outgoing::<nazo_state_server::cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry::{closure#0}::{closure#0}, nazo_state_server::cluster::bus::launch_tests::outgoing_worker_unwind_releases_target_and_allows_retry::{closure#0}>::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-cold-panic-test' (2377) panicked at crates/nazo-state-server/src/cluster/bus/reclaim_tests.rs:574:17:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins::Payload>
+   1: std::panic::panic_any::<nazo_state_server::cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins::Payload>
+   2: nazo_state_server::cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins::{closure#0}::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-setup-panic-test' (2385) panicked at crates/nazo-state-server/src/cluster/bus/reclaim_tests.rs:382:17:
+fixed manager setup fault oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-fixed-panic-test' (2386) panicked at crates/nazo-state-server/src/cluster/bus/reclaim_tests.rs:408:13:
+fixed manager fault oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers::{closure#1}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-cluster-owner-test' (2494) panicked at crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs:213:36:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::Payload>
+   1: std::panic::panic_any::<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::Payload>
+   2: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins' (2493) panicked at crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs:229:9:
+cluster registry poison oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}
+   3: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#2}>, !>
+   8: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins
+   9: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0}
+  10: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins' (2493) panicked at crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs:233:9:
+cluster terminal poison oracle
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}
+   3: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#3}>, !>
+   8: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins
+   9: nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0}
+  10: <nazo_state_server::cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission' (2598) panicked at crates/nazo-state-server/src/cluster/promotion_tests.rs:49:9:
+injected promotion storage-role unwind
+stack backtrace:
+replica upstream 127.0.0.1:36885: unexpected end of file
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::cluster::promotion_tests::RoleEngine as nazo_state_server::engine::Engine>::set_replica_mode
+   3: nazo_state_server::replication::follower::initialize::<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#0}::{closure#0}
+   4: <nazo_state_server::cluster::promotion_tests::RoleEngine as nazo_state_server::engine::EngineSource>::with_engine::<(), nazo_state_server::replication::follower::initialize<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#0}::{closure#0}>
+   5: nazo_state_server::replication::follower::initialize::<nazo_state_server::cluster::promotion_tests::RoleEngine>::{closure#0}
+   6: <alloc::boxed::Box<dyn core::ops::function::Fn<(bool,), Output = ()> + core::marker::Send + core::marker::Sync> as core::ops::function::Fn<(bool,)>>::call
+   7: <nazo_state_server::replication::follower::Follower>::configure_inner
+   8: <nazo_state_server::replication::follower::Follower>::configure
+   9: <nazo_state_server::cluster::Cluster>::configure_follower
+  10: <nazo_state_server::cluster::Cluster>::promote_local
+  11: <nazo_state_server::cluster::Cluster>::progress::{closure#10}
+  12: <nazo_state_server::replication::follower::Follower>::with_service_transition::<bool, <nazo_state_server::cluster::Cluster>::progress::{closure#10}>
+  13: <nazo_state_server::cluster::Cluster>::progress
+  14: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}
+  15: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+  16: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+  17: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}>, core::result::Result<(), core::io::error::Error>>
+  18: __rust_try
+  19: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}>, core::result::Result<(), core::io::error::Error>>
+  20: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission
+  21: nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0}
+  22: <nazo_state_server::cluster::promotion_tests::automatic_promotion_role_unwind_fences_before_reopening_admission::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

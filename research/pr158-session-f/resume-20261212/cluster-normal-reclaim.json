@@ -1,0 +1,696 @@
+{
+  "build": {
+    "codegen": {
+      "codegen-units": "128",
+      "embed-bitcode": "no",
+      "extra-filename": "-a25c390ad94b5332",
+      "lto": "off",
+      "metadata": "a9c348c0e1b175af",
+      "strip": "debuginfo"
+    },
+    "elf": {
+      "bytes": 96753736,
+      "sha256": "0890d74683056a0f0f2a38662dbca1f8b9177f3bfe2db8a0b975c35541c1cc05"
+    },
+    "executable": "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+    "features": [
+      "cluster",
+      "replication"
+    ],
+    "independent_target_initially_absent": true,
+    "profile": {
+      "debug_assertions": true,
+      "debuginfo": 0,
+      "opt_level": "0",
+      "overflow_checks": true,
+      "test": true
+    },
+    "workspace_compiled_count": 5
+  },
+  "cases": [
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::normal_dynamic_history_is_reaped_while_fixed_managers_remain_owned",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.3647375420005119,
+        "ended_utc": "2026-12-12T04:25:04.107902+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:03.743180+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::normal_dynamic_history_is_reaped_while_fixed_managers_remain_owned",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::retired_tls_keeps_its_handle_without_holding_later_retirements",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.06421889000012015,
+        "ended_utc": "2026-12-12T04:25:04.173110+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.108902+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::retired_tls_keeps_its_handle_without_holding_later_retirements",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::provisional_identity_survives_terminal_taking_the_pending_handle",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.0036289399995439453,
+        "ended_utc": "2026-12-12T04:25:04.177662+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.174034+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::provisional_identity_survives_terminal_taking_the_pending_handle",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::capture_and_probe_failures_fence_without_consuming_original_handles",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.007749295999019523,
+        "ended_utc": "2026-12-12T04:25:04.186003+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.178254+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::capture_and_probe_failures_fence_without_consuming_original_handles",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::external_fault_latch_survives_the_actual_startup_reset_interleaving",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.003518814999551978,
+        "ended_utc": "2026-12-12T04:25:04.190209+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.186691+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::external_fault_latch_survives_the_actual_startup_reset_interleaving",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.015776404999996885,
+        "ended_utc": "2026-12-12T04:25:04.206608+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.190835+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::late_closed_notification_rechecks_permanent_seal_and_binding_stays_weak",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.0036068169993086485,
+        "ended_utc": "2026-12-12T04:25:04.210890+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.207285+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::late_closed_notification_rechecks_permanent_seal_and_binding_stays_weak",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.015701328000432113,
+        "ended_utc": "2026-12-12T04:25:04.227258+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.211561+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::tests::every_worker_and_concurrent_terminal_callers_wait_for_real_tls",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.0035326849992998177,
+        "ended_utc": "2026-12-12T04:25:04.231544+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.228013+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::tests::every_worker_and_concurrent_terminal_callers_wait_for_real_tls",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::tests::body_and_tls_reentry_cannot_wait_on_their_own_native_join",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.003578795000066748,
+        "ended_utc": "2026-12-12T04:25:04.235776+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.232197+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::tests::body_and_tls_reentry_cannot_wait_on_their_own_native_join",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.015722865999123314,
+        "ended_utc": "2026-12-12T04:25:04.252181+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.236463+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::tests::rejected_and_terminal_launches_never_detach_or_publish_new_workers",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.0038043050008127466,
+        "ended_utc": "2026-12-12T04:25:04.256813+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.253009+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::tests::rejected_and_terminal_launches_never_detach_or_publish_new_workers",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.007779089999530697,
+        "ended_utc": "2026-12-12T04:25:04.265549+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.257770+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 3.1010481510002137,
+        "ended_utc": "2026-12-12T04:25:07.366796+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:04.266281+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 2.294335049999063,
+        "ended_utc": "2026-12-12T04:25:09.682145+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:07.388085+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.033091851000790484,
+        "ended_utc": "2026-12-12T04:25:09.728531+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:09.695442+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle_bus_tests::continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.007888710000770516,
+        "ended_utc": "2026-12-12T04:25:09.738043+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:09.730168+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle_bus_tests::continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.007749841999611817,
+        "ended_utc": "2026-12-12T04:25:09.747205+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:09.739459+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/target/debug/build/nazo-state-server/a25c390ad94b5332/out/nazo_state_server-a25c390ad94b5332",
+          "cluster::bus::lifecycle::tests::permanent_stop_during_startup_rollback_cannot_be_reopened",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-cluster-native-reclaim",
+        "elapsed_seconds": 0.0038019109997549094,
+        "ended_utc": "2026-12-12T04:25:09.752518+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T04:25:09.748713+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "cluster::bus::lifecycle::tests::permanent_stop_during_startup_rollback_cannot_be_reopened",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 213,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    }
+  ],
+  "ended_utc": "2026-12-12T04:25:22.357565+00:00",
+  "passed": true,
+  "plan": {
+    "cases": [
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::normal_dynamic_history_is_reaped_while_fixed_managers_remain_owned"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::retired_tls_keeps_its_handle_without_holding_later_retirements"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::provisional_identity_survives_terminal_taking_the_pending_handle"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::capture_and_probe_failures_fence_without_consuming_original_handles"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::external_fault_latch_survives_the_actual_startup_reset_interleaving"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::fixed_manager_panic_closes_ready_before_fault_and_joins_all_managers"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::late_closed_notification_rechecks_permanent_seal_and_binding_stays_weak"
+      },
+      {
+        "name": "cluster::bus::lifecycle::reclaim_tests::cold_join_panic_payload_waits_for_all_terminal_native_joins"
+      },
+      {
+        "name": "cluster::bus::lifecycle::tests::every_worker_and_concurrent_terminal_callers_wait_for_real_tls"
+      },
+      {
+        "name": "cluster::bus::lifecycle::tests::body_and_tls_reentry_cannot_wait_on_their_own_native_join"
+      },
+      {
+        "name": "cluster::bus::lifecycle::tests::panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins"
+      },
+      {
+        "name": "cluster::bus::lifecycle::tests::rejected_and_terminal_launches_never_detach_or_publish_new_workers"
+      },
+      {
+        "name": "cluster::bus::lifecycle_bus_tests::idle_listener_exits_with_external_arc_and_config_lock_has_separate_owner"
+      },
+      {
+        "name": "cluster::bus::lifecycle_bus_tests::real_incoming_frames_stop_and_join_while_cluster_arc_is_retained"
+      },
+      {
+        "name": "cluster::bus::lifecycle_bus_tests::real_outgoing_worker_joins_and_releases_socket_with_external_arc"
+      },
+      {
+        "name": "cluster::bus::lifecycle_bus_tests::failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener"
+      },
+      {
+        "name": "cluster::bus::lifecycle_bus_tests::continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening"
+      },
+      {
+        "name": "cluster::bus::lifecycle_bus_tests::failed_manager_start_retries_successfully_on_the_same_cluster"
+      },
+      {
+        "name": "cluster::bus::lifecycle::tests::permanent_stop_during_startup_rollback_cannot_be_reopened"
+      }
+    ],
+    "features": "cluster",
+    "profile": "debug",
+    "regressions": [
+      "cluster::"
+    ],
+    "scope": "F Cluster normal-reclaim leaf. Eight new local thread/TLS/state/wake_pair controls plus prior11 lifecycle cases; affected full Cluster regression group. No new protocol-failure workflow, no A probe/reaper gate repeat, no performance or full-service claim.",
+    "source": "b30591859acb27d63565587934273ed96e6a4d08"
+  },
+  "raw_result": {
+    "path": "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/result.json",
+    "sha256": "4d9c57f63375781c4249a2e042708d89bda05fe962274468c36906cb1df12d40"
+  },
+  "raw_source": {
+    "path": "/workspace/scratch/9769885248d9/f-cluster-normal-reclaim-results/cluster-debug/source.json",
+    "sha256": "eae3f385eb29cefa5d0476b10e5dbbc34817b7e47f797906d49c8f210ea85076"
+  },
+  "regressions": [
+    {
+      "passed": true,
+      "prefix": "cluster::",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 120,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 94,
+        "status": "ok"
+      }
+    }
+  ],
+  "schema": "pr158-f-lifecycle-local-v1",
+  "started_utc": "2026-12-12T04:24:18.697158+00:00"
+}
