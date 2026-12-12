@@ -1,0 +1,427 @@
+{
+  "actual_normal_audit_sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+  "publication_manifest_self_destination": "tools/research/pr158_memory_route_ci_measure_r1/publication-files.json",
+  "schema": "pr158-independent-pair-publication-r1",
+  "source_files": [
+    {
+      "bytes": 7384,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/PLAN.md",
+      "local_path": "PLAN.md",
+      "sha256": "b14132728fff39ba6c3c308094c69d92efa8e9020a63c18c15731855b191c96d"
+    },
+    {
+      "bytes": 1183,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/artifact-pins.json",
+      "local_path": "artifact-pins.json",
+      "sha256": "e5c205d0408ac66f13c4df3964334d90f3036a291cc645cc7627cd631455f942"
+    },
+    {
+      "bytes": 19956,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/artifact_import.py",
+      "local_path": "artifact_import.py",
+      "sha256": "b1e029737b72de033ee984b6d4ce8055e4ec41070bb8bcbb32d86ee9f53df056"
+    },
+    {
+      "bytes": 1401,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/PLAN.md",
+      "local_path": "builder/PLAN.md",
+      "sha256": "c75bba5a3707a378efda27c76ed6847da89b73c8003f561abed0c8e3a522a367"
+    },
+    {
+      "bytes": 26200,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/build.py",
+      "local_path": "builder/build.py",
+      "sha256": "8cb2f6e802bbfd3cba6c6e4d7cda613f2291d7b07fa9d4a56aaa21097861b3e5"
+    },
+    {
+      "bytes": 10642,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/common.py",
+      "local_path": "builder/common.py",
+      "sha256": "71d5b1323105c6637b4f8e833728788670ea7bf351d961a2f98364044b69f11e"
+    },
+    {
+      "bytes": 69,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/compute.lua",
+      "local_path": "builder/compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    {
+      "bytes": 22218,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/driver.rs",
+      "local_path": "builder/driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    {
+      "bytes": 422,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/frozen-originals.json",
+      "local_path": "builder/frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    {
+      "bytes": 713,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/library.lua",
+      "local_path": "builder/library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    {
+      "bytes": 10458,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/panel.json",
+      "local_path": "builder/panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    {
+      "bytes": 40,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/read.lua",
+      "local_path": "builder/read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    {
+      "bytes": 25071,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/run.py",
+      "local_path": "builder/run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    {
+      "bytes": 51,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/set_value.lua",
+      "local_path": "builder/set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    {
+      "bytes": 37186,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/smoke.json",
+      "local_path": "builder/smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    {
+      "bytes": 5784,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/summary.py",
+      "local_path": "builder/summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    {
+      "bytes": 165,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder/write_read.lua",
+      "local_path": "builder/write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    },
+    {
+      "bytes": 14063,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder-provenance/ci-build.py",
+      "local_path": "builder-provenance/ci-build.py",
+      "sha256": "91404abb4fe1e0ac6d448625f5c3e0079e508e28e95bb9f98240ee930828f60e"
+    },
+    {
+      "bytes": 2014,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder-provenance/source-pins.json",
+      "local_path": "builder-provenance/source-pins.json",
+      "sha256": "5a2ed36fe21ebf55dcaedead3ee0630bb4084d87c8a63e40c63864127142a5d8"
+    },
+    {
+      "bytes": 2669,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder-provenance/source-receipt.json",
+      "local_path": "builder-provenance/source-receipt.json",
+      "sha256": "36eb93bed643da854704c90493053bdfda1866abb886d37af20e7b49c36b66a9"
+    },
+    {
+      "bytes": 1186,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/builder-sources.json",
+      "local_path": "builder-sources.json",
+      "sha256": "d5d07edc239e4ba57b4862409e4cd81db4dfe7dc4952a3e85e73483830d48852"
+    },
+    {
+      "bytes": 54088,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/case-budgets.json",
+      "local_path": "case-budgets.json",
+      "sha256": "03f23edf7119c25585f12bf6e65c7b05210f6b4ac76c8ceadae0b938a081c5d2"
+    },
+    {
+      "bytes": 5126,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/cases/lua-memory.json",
+      "local_path": "cases/lua-memory.json",
+      "sha256": "f8da09da00a982d3fe6c0c0cf67d25b8249fda93ec6b6741b3d414e675c78bb4"
+    },
+    {
+      "bytes": 5046,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/cases/lua-sync.json",
+      "local_path": "cases/lua-sync.json",
+      "sha256": "3ff603f3523fcbaa7cfaf256ee8a90e9434a2e7228729b8007ee318ad6ffe53b"
+    },
+    {
+      "bytes": 5086,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/cases/lua-write.json",
+      "local_path": "cases/lua-write.json",
+      "sha256": "735ea640b04a619caa60bba0112a4e5b6c81759f85adb0adae3e0a0783f744b9"
+    },
+    {
+      "bytes": 18136,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/ci-measure.py",
+      "local_path": "ci-measure.py",
+      "sha256": "35ef4da0725bd2bde493c40106e60524bf43a4d5f0e9e03a6130e6828e617ca7"
+    },
+    {
+      "bytes": 56782,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/audit-source-acquisition.json",
+      "local_path": "evidence/audit-source-acquisition.json",
+      "sha256": "3cc50c93f6e857f76dc1db195875c511f62bf0a550bdeb9468e995a70973452a"
+    },
+    {
+      "bytes": 956858,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/normal-audit-review.json",
+      "local_path": "evidence/normal-audit-review.json",
+      "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+    },
+    {
+      "bytes": 1433,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/acquisition.json",
+      "local_path": "evidence/parent/acquisition.json",
+      "sha256": "d4020b1baf43aa0f87306bb9fdf11c49aeb4645d3114f8c3984ad4e3d209a49f"
+    },
+    {
+      "bytes": 193,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/archive.json",
+      "local_path": "evidence/parent/archive.json",
+      "sha256": "013ce5c3e7d66e2a4a389ce9ad0f7c0ea26d9c5de050226955220d18d6db1ec4"
+    },
+    {
+      "bytes": 6342,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/ci-execution.json",
+      "local_path": "evidence/parent/ci-execution.json",
+      "sha256": "4ead0f8859f84250cc9de891418a78d969178f08c82645167f58fd729366959b"
+    },
+    {
+      "bytes": 356135,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/controls-manifest.json",
+      "local_path": "evidence/parent/controls-manifest.json",
+      "sha256": "04b9bdb190a3db42201718b3238523053155686524b9cffcbbe64520055b1b19"
+    },
+    {
+      "bytes": 473034,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/manifest.json",
+      "local_path": "evidence/parent/manifest.json",
+      "sha256": "de92aa868452cc002009b8cdf270b8bbe141615eb82144e3cf93378a1eb8109c"
+    },
+    {
+      "bytes": 10581,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/member-verification.json",
+      "local_path": "evidence/parent/member-verification.json",
+      "sha256": "de9884f27268a01f7b575afd9afe0f4d1df2e4ae3c0f84677e19b3b42ab9b038"
+    },
+    {
+      "bytes": 317201,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/normal-build.json",
+      "local_path": "evidence/parent/normal-build.json",
+      "sha256": "d48193e877a6a15e26aac2c630739249928e936d028d25105720f2e2eaa5c99e"
+    },
+    {
+      "bytes": 58177,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/parent/normal-rustc-contract.json",
+      "local_path": "evidence/parent/normal-rustc-contract.json",
+      "sha256": "848178814b6d4836f80a69d71fc597e309bdb63be84afd98c4f7088ebddb645f"
+    },
+    {
+      "bytes": 1432,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/acquisition.json",
+      "local_path": "evidence/route/acquisition.json",
+      "sha256": "456d030aafc4bd9c76c42a655feafd8337ace785e9a8fae0799a5cf1669a0d44"
+    },
+    {
+      "bytes": 192,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/archive.json",
+      "local_path": "evidence/route/archive.json",
+      "sha256": "d10559d4f89177a156f4341533103e5761c5f5d136273527344d091e80904f36"
+    },
+    {
+      "bytes": 6335,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/ci-execution.json",
+      "local_path": "evidence/route/ci-execution.json",
+      "sha256": "9fcc105dbcde3702fa4464ae627231a4c0a3fceb0cf0db2bac2adc2e08ebdc25"
+    },
+    {
+      "bytes": 356128,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/controls-manifest.json",
+      "local_path": "evidence/route/controls-manifest.json",
+      "sha256": "f9012c069ce6322005bcb5dc6b9d76465446cf44d16c99711d0233e9b164ce3f"
+    },
+    {
+      "bytes": 473023,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/manifest.json",
+      "local_path": "evidence/route/manifest.json",
+      "sha256": "b22bab9779fdef0d4ff6a80d6833ae7cf3d8e0ae8a2b257ca4f3b24fa0836e7d"
+    },
+    {
+      "bytes": 10543,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/member-verification.json",
+      "local_path": "evidence/route/member-verification.json",
+      "sha256": "ce14cbc2771ee7816a16156e1ed47227b2ceeac431b1619b7f30b07c6b62beb0"
+    },
+    {
+      "bytes": 317201,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/normal-build.json",
+      "local_path": "evidence/route/normal-build.json",
+      "sha256": "b156276bad6e5b62a625559bc2298fafae33ca649c7f80dc6eab19627685126b"
+    },
+    {
+      "bytes": 58177,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/evidence/route/normal-rustc-contract.json",
+      "local_path": "evidence/route/normal-rustc-contract.json",
+      "sha256": "db12c8c953d3ce7210ad83b7d58652dc022f847ec827cac9e6b0031eb473cf59"
+    },
+    {
+      "bytes": 108360,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/expected-orders.json",
+      "local_path": "expected-orders.json",
+      "sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8"
+    },
+    {
+      "bytes": 305,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/frozen-original/bounded_rustc.sh",
+      "local_path": "frozen-original/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+    },
+    {
+      "bytes": 9426,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/frozen-original/build.py",
+      "local_path": "frozen-original/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+    },
+    {
+      "bytes": 19037,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/frozen-original/driver.rs",
+      "local_path": "frozen-original/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    {
+      "bytes": 19703,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/frozen-original/run.py",
+      "local_path": "frozen-original/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    {
+      "bytes": 3669,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/frozen-original/summary.py",
+      "local_path": "frozen-original/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    {
+      "bytes": 26779,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/lua/run.py",
+      "local_path": "lua/run.py",
+      "sha256": "7ed25166d35f7c5a1f926ac0db3c9227498b3bf9150e78d2f70e2cee2ded1e57"
+    },
+    {
+      "bytes": 5743,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/lua/service_launch.py",
+      "local_path": "lua/service_launch.py",
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    {
+      "bytes": 559,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/measurement-sources.json",
+      "local_path": "measurement-sources.json",
+      "sha256": "8c26b1fe923688f9e5bcfd43cff7df37c1669a36aa86510a5e0bd4aef223fc98"
+    },
+    {
+      "bytes": 19037,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/ordinary/driver.rs",
+      "local_path": "ordinary/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    {
+      "bytes": 23191,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/ordinary/run.py",
+      "local_path": "ordinary/run.py",
+      "sha256": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd"
+    },
+    {
+      "bytes": 5743,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/ordinary/service_launch.py",
+      "local_path": "ordinary/service_launch.py",
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    {
+      "bytes": 3669,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/ordinary/summary.py",
+      "local_path": "ordinary/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    {
+      "bytes": 3433,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/owned_runner.py",
+      "local_path": "owned_runner.py",
+      "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+    },
+    {
+      "bytes": 30402,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/plan.json",
+      "local_path": "plan.json",
+      "sha256": "e9d39ef3355e2b8cfba8eafa03b7b95c2424271cea02719a51a13f56a5ccde70"
+    },
+    {
+      "bytes": 3058,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/pr158-memory-route-measure-r1.yml",
+      "local_path": "pr158-memory-route-measure-r1.yml",
+      "sha256": "3ebe92251878cc536944c9e08a04dbfb95ed38ea057fb0c61dda76308a669563"
+    },
+    {
+      "bytes": 31533,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/preparation/prepare.py",
+      "local_path": "preparation/prepare.py",
+      "sha256": "c71a111c01c9007930e1096c9a23005adf7d080b0fade8ca4af247d0d287e385"
+    },
+    {
+      "bytes": 45089,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/preparation/source-lock.json",
+      "local_path": "preparation/source-lock.json",
+      "sha256": "d6f57b79e45624de0660adacf14dc35da1ef41db2339f999bc078f358a0dd719"
+    },
+    {
+      "bytes": 1800,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/products.json",
+      "local_path": "products.json",
+      "sha256": "43e8a0028bff6ed85f00d737d0d30942ee1f29d18ca932a17a767f5d532110a9"
+    },
+    {
+      "bytes": 1633,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/source-boundary.json",
+      "local_path": "source-boundary.json",
+      "sha256": "24d8b5d451de1743289a946b180c4dd37023c9ef228dff184d5bfc5f0a498d5d"
+    },
+    {
+      "bytes": 9077,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/source-pins.json",
+      "local_path": "source-pins.json",
+      "sha256": "265adab454ecc5e26a917780f482e5ccba9b2397c6465f3089fc9ba8da614822"
+    },
+    {
+      "bytes": 10769,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/source-receipt.json",
+      "local_path": "source-receipt.json",
+      "sha256": "a633993cd3c87e3cc7e44a82b9db18b28837801e6db9d1d134ce68ce10e2a749"
+    },
+    {
+      "bytes": 2664,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/source-static-checks.json",
+      "local_path": "source-static-checks.json",
+      "sha256": "590182041c8a411847ed6428a411d6ce63f2680b344019a8dbb32fbecbfdc92d"
+    },
+    {
+      "bytes": 12528,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/verify_lua.py",
+      "local_path": "verify_lua.py",
+      "sha256": "574ef71fd5c5cd3ec6ae9d48ad09ff57ba20df224ee3b3d959789bbb23a4eecb"
+    },
+    {
+      "bytes": 12319,
+      "destination": "tools/research/pr158_memory_route_ci_measure_r1/verify_ordinary.py",
+      "local_path": "verify_ordinary.py",
+      "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+    },
+    {
+      "bytes": 3058,
+      "destination": ".github/workflows/pr158-memory-route-measure-r1.yml",
+      "local_path": "pr158-memory-route-measure-r1.yml",
+      "sha256": "3ebe92251878cc536944c9e08a04dbfb95ed38ea057fb0c61dda76308a669563"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "complete": true,
+  "products": {
+    "parent": {
+      "archive_bytes": 200737066,
+      "archive_sha256": "a942a7d1f3d7f90db06fed0a0e7d306c8aac06bfc652487c96bae52b5b627960",
+      "artifact_id": 16581990212,
+      "manifest_sha256": "de92aa868452cc002009b8cdf270b8bbe141615eb82144e3cf93378a1eb8109c",
+      "ordinary_manifest_sha256": "04b9bdb190a3db42201718b3238523053155686524b9cffcbbe64520055b1b19",
+      "zip_bytes": 200744065,
+      "zip_sha256": "dc69d326aa3e542f1f97a69665fa05ed478f3cce52327e2bca556dc432c217b0"
+    },
+    "route": {
+      "archive_bytes": 200731755,
+      "archive_sha256": "016e0030443736f5849e83e381ddbf57ccdce65ff02fa0f80f91065023401d36",
+      "artifact_id": 16581195968,
+      "manifest_sha256": "b22bab9779fdef0d4ff6a80d6833ae7cf3d8e0ae8a2b257ca4f3b24fa0836e7d",
+      "ordinary_manifest_sha256": "f9012c069ce6322005bcb5dc6b9d76465446cf44d16c99711d0233e9b164ce3f",
+      "zip_bytes": 200738740,
+      "zip_sha256": "a961fd9d8ce8de595bf88332b55ae3970649a21ac090967cec9a0613c8810213"
+    }
+  },
+  "schema": "pr158-memory-route-default-artifact-pins-r1",
+  "source_pins_sha256": "265adab454ecc5e26a917780f482e5ccba9b2397c6465f3089fc9ba8da614822"
+}

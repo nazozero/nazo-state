@@ -1,0 +1,36 @@
+{
+  "actual_normal_body_controls": {
+    "lua_wire_same_ELF": true,
+    "observed_bodies": {
+      "parent": {
+        "lua_wire": "55ad9574caaaeb1c68163bfd0bf4ecd4fb8e4725f363c1021155ed009b52381e",
+        "ordinary_native": "d097f7ea58571fc01a33538f55e59d9e2647cf4eca6eb91c27fcabc4eb37a2a0",
+        "ordinary_wire": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+      },
+      "route": {
+        "lua_wire": "55ad9574caaaeb1c68163bfd0bf4ecd4fb8e4725f363c1021155ed009b52381e",
+        "ordinary_native": "d097f7ea58571fc01a33538f55e59d9e2647cf4eca6eb91c27fcabc4eb37a2a0",
+        "ordinary_wire": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+      }
+    },
+    "ordinary_native_same_ELF": true,
+    "ordinary_wire_same_ELF": true
+  },
+  "base_measurement": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+  "base_package": "tools/research/pr158_zero_r4_ci_measure_r2",
+  "compiler_runs": 0,
+  "exact_source_scope": "Exact 2292ed18 / d4eaa0bf normal default CGU1 pair: service Memory::put route is the only candidate change over shared Zero R4 and common oracles; no Admission, Worker, LRU or compiled-body candidate stacked.",
+  "full_three_group_review_retained": true,
+  "group": "memory_route",
+  "normal_audit": {
+    "bytes": 956858,
+    "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+  },
+  "performance_accepted": false,
+  "prior_zero_receipts_relabelled": false,
+  "product_runs": 0,
+  "prospective_1377": true,
+  "raw_normal_records_preserved_exactly": true,
+  "schema": "pr158-independent-pair-source-boundary-r1",
+  "selected_group": "memory_route"
+}

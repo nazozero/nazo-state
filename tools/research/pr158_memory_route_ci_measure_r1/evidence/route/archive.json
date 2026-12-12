@@ -1,0 +1,7 @@
+{
+  "role": "route",
+  "complete": true,
+  "archive_policy": "quiescent_build_and_logs",
+  "sha256": "016e0030443736f5849e83e381ddbf57ccdce65ff02fa0f80f91065023401d36",
+  "bytes": 200731755
+}

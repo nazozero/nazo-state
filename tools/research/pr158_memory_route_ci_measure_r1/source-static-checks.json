@@ -1,0 +1,105 @@
+{
+  "compiler_runs": 0,
+  "group": "memory_route",
+  "identity_only_runtime_changes": {
+    "artifact_import.py": {
+      "bytes": 19956,
+      "sha256": "b1e029737b72de033ee984b6d4ce8055e4ec41070bb8bcbb32d86ee9f53df056"
+    },
+    "ci-measure.py": {
+      "bytes": 18136,
+      "sha256": "35ef4da0725bd2bde493c40106e60524bf43a4d5f0e9e03a6130e6828e617ca7"
+    },
+    "lua/run.py": {
+      "bytes": 26779,
+      "sha256": "7ed25166d35f7c5a1f926ac0db3c9227498b3bf9150e78d2f70e2cee2ded1e57"
+    },
+    "verify_lua.py": {
+      "bytes": 12528,
+      "sha256": "574ef71fd5c5cd3ec6ae9d48ad09ff57ba20df224ee3b3d959789bbb23a4eecb"
+    }
+  },
+  "ordinary_identity": {
+    "complete_keys": [
+      "driver.rs",
+      "run.py",
+      "service_launch.py",
+      "summary.py"
+    ],
+    "runner_keys": [
+      "run.py",
+      "summary.py",
+      "service_launch.py"
+    ],
+    "verifier_exclusion": [
+      "driver.rs"
+    ]
+  },
+  "original_1377_orders_recomputed": {
+    "lua-memory": 180,
+    "lua-sync": 180,
+    "lua-write": 180,
+    "ordinary-memory": 297,
+    "ordinary-sync": 270,
+    "ordinary-write": 270
+  },
+  "original_normal_builder_unchanged_11": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "write_read.lua"
+  ],
+  "parsed_without_import": [
+    "artifact_import.py",
+    "builder/build.py",
+    "builder/common.py",
+    "builder/run.py",
+    "builder/summary.py",
+    "builder-provenance/ci-build.py",
+    "ci-measure.py",
+    "frozen-original/build.py",
+    "frozen-original/run.py",
+    "frozen-original/summary.py",
+    "lua/run.py",
+    "lua/service_launch.py",
+    "ordinary/run.py",
+    "ordinary/service_launch.py",
+    "ordinary/summary.py",
+    "owned_runner.py",
+    "preparation/prepare.py",
+    "verify_lua.py",
+    "verify_ordinary.py"
+  ],
+  "plan_identity_only_inverse": true,
+  "product_runs": 0,
+  "runtime_identity_only_inverse": true,
+  "schema": "pr158-independent-pair-static-checks-r1",
+  "source_module_imports": 0,
+  "unchanged_base_sources": [
+    "case-budgets.json",
+    "cases/lua-memory.json",
+    "cases/lua-sync.json",
+    "cases/lua-write.json",
+    "expected-orders.json",
+    "frozen-original/bounded_rustc.sh",
+    "frozen-original/build.py",
+    "frozen-original/driver.rs",
+    "frozen-original/run.py",
+    "frozen-original/summary.py",
+    "lua/service_launch.py",
+    "ordinary/driver.rs",
+    "ordinary/run.py",
+    "ordinary/service_launch.py",
+    "ordinary/summary.py",
+    "owned_runner.py",
+    "verify_ordinary.py"
+  ],
+  "workflow_identity_only_inverse": true
+}

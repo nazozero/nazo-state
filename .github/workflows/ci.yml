@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - 'research/pr158-memory-route-default-measure-r1'
   pull_request:
   workflow_dispatch:
 

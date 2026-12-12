@@ -1,0 +1,7 @@
+{
+  "role": "parent",
+  "complete": true,
+  "archive_policy": "quiescent_build_and_logs",
+  "sha256": "a942a7d1f3d7f90db06fed0a0e7d306c8aac06bfc652487c96bae52b5b627960",
+  "bytes": 200737066
+}

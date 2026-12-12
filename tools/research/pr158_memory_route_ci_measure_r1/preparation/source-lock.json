@@ -1,0 +1,1159 @@
+{
+  "audit": {
+    "artifact": {
+      "bytes": 2483407,
+      "head": "f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a",
+      "id": 16583180977,
+      "name": "pr158-normal-artifact-readonly-audit-r1-48899969344",
+      "run_id": 48899969344,
+      "sha256": "a5ea3efc102d455a98b833bd7082c50396327d2dac7de8ed26b96f5092f86e29"
+    },
+    "review": {
+      "bytes": 956858,
+      "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+    },
+    "schema": "pr158-normal-service-artifact-readonly-audit-r1",
+    "small_records": [
+      "acquisition.json",
+      "member-verification.json",
+      "archive.json",
+      "ci-execution.json",
+      "manifest.json",
+      "controls-manifest.json",
+      "normal-build.json",
+      "normal-rustc-contract.json"
+    ]
+  },
+  "base": {
+    "commit": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+    "directory": "tools/research/pr158_zero_r4_ci_measure_r2",
+    "publication_manifest": {
+      "bytes": 18016,
+      "path": "publication-files.json",
+      "sha256": "2fcc920ecc810ead6de178d7e0b897fe52aebee714a2b3c64ac1562027204616"
+    },
+    "runtime_files": {
+      "artifact_import.py": {
+        "bytes": 19962,
+        "sha256": "68e50c4a2d8a485558a4c6230dd38513ae2bbc9119fb391682bf3f5eb093608c"
+      },
+      "builder-sources.json": {
+        "bytes": 1186,
+        "sha256": "76c9553f71e3971beba46ef6c8e2740ce5d936e177624cea093f82b60ea59e41"
+      },
+      "case-budgets.json": {
+        "bytes": 54088,
+        "sha256": "03f23edf7119c25585f12bf6e65c7b05210f6b4ac76c8ceadae0b938a081c5d2"
+      },
+      "cases/lua-memory.json": {
+        "bytes": 5126,
+        "sha256": "f8da09da00a982d3fe6c0c0cf67d25b8249fda93ec6b6741b3d414e675c78bb4"
+      },
+      "cases/lua-sync.json": {
+        "bytes": 5046,
+        "sha256": "3ff603f3523fcbaa7cfaf256ee8a90e9434a2e7228729b8007ee318ad6ffe53b"
+      },
+      "cases/lua-write.json": {
+        "bytes": 5086,
+        "sha256": "735ea640b04a619caa60bba0112a4e5b6c81759f85adb0adae3e0a0783f744b9"
+      },
+      "ci-measure.py": {
+        "bytes": 18173,
+        "sha256": "4d77d1d6b93f61d92c3719abdb582bdf5aa82596639ab24c3a1a5f1745abdad0"
+      },
+      "expected-orders.json": {
+        "bytes": 108360,
+        "sha256": "d65c8313769d4fa7499d3d97faed74927b921d886ebfaa0b76fe170f5a87b7e8"
+      },
+      "frozen-original/bounded_rustc.sh": {
+        "bytes": 305,
+        "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+      },
+      "frozen-original/build.py": {
+        "bytes": 9426,
+        "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+      },
+      "frozen-original/driver.rs": {
+        "bytes": 19037,
+        "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+      },
+      "frozen-original/run.py": {
+        "bytes": 19703,
+        "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+      },
+      "frozen-original/summary.py": {
+        "bytes": 3669,
+        "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+      },
+      "lua/run.py": {
+        "bytes": 26774,
+        "sha256": "7db8a1da6e9195d7743c6188b1b7c3ddaee9a67472006387b4bc0b320430e0f1"
+      },
+      "lua/service_launch.py": {
+        "bytes": 5743,
+        "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+      },
+      "measurement-sources.json": {
+        "bytes": 559,
+        "sha256": "3eb8e9ff52d674f0cf4bad3d5765de98ff8ceb3c0ff9340812dbe170fdbf00cb"
+      },
+      "ordinary/driver.rs": {
+        "bytes": 19037,
+        "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+      },
+      "ordinary/run.py": {
+        "bytes": 23191,
+        "sha256": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd"
+      },
+      "ordinary/service_launch.py": {
+        "bytes": 5743,
+        "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+      },
+      "ordinary/summary.py": {
+        "bytes": 3669,
+        "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+      },
+      "owned_runner.py": {
+        "bytes": 3433,
+        "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+      },
+      "plan.json": {
+        "bytes": 30341,
+        "sha256": "19c31fb9bea3082f076aa038a4632672e75003b391812fb9c99177bcb53f30ff"
+      },
+      "pr158-zero-r4-measure-r2.yml": {
+        "bytes": 3026,
+        "sha256": "fb2b2e7392c8147e224b1b51dc1021eec336f4603668dbe4bc693942e0673dd6"
+      },
+      "verify_lua.py": {
+        "bytes": 12523,
+        "sha256": "ec05a733ca0168e1be56322dd974d97d350b397639654e406fe78048be1eba39"
+      },
+      "verify_ordinary.py": {
+        "bytes": 12319,
+        "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+      }
+    },
+    "source_pins": {
+      "bytes": 8914,
+      "path": "source-pins.json",
+      "sha256": "933b104bf726a80115dc8e3683fcae262de2b2789c07e2e6372f0aa27d74a4d7"
+    },
+    "template_unique_bytes": 4074805,
+    "template_unique_file_count": 69
+  },
+  "cells": {
+    "lua-memory": 180,
+    "lua-sync": 180,
+    "lua-write": 180,
+    "ordinary-memory": 297,
+    "ordinary-sync": 270,
+    "ordinary-write": 270
+  },
+  "groups": {
+    "lua_body": {
+      "artifact_bindings": {
+        "body": {
+          "archive_bytes": 200851875,
+          "archive_sha256": "c35ec57a95c57863473a562d8917351271af1d07e6aa19bb079683e80b308ee2",
+          "artifact_id": 16578578067,
+          "manifest_sha256": "53b96a396b8dae11ff0c15aa17bd86477264d3cfd551f76133bf595fcbec93d6",
+          "ordinary_manifest_sha256": "4e4a1514edc84e31a754f594a7d9416031e8a75605158134e4dbfd8752bf02ee",
+          "zip_bytes": 200858864,
+          "zip_sha256": "b2990d6b8a2710af16f9ca6542cea887f20f36ce1dedd510a33d8377be420208"
+        },
+        "parent": {
+          "archive_bytes": 200707878,
+          "archive_sha256": "84667d10f40466abbf0dcdf6a75e23f22002c5d994b696436f976502659b1fb3",
+          "artifact_id": 16579577597,
+          "manifest_sha256": "b70753ed21a7792b3b2ceaeaa3bc1c371518685638e08e4492c68b3977665720",
+          "ordinary_manifest_sha256": "3af47ccb6964a7c54bcda0e44f8a63c59e6dfb29f6bd98ae7d0267d64dabcaaa",
+          "zip_bytes": 200714889,
+          "zip_sha256": "6044bb2bf4e0b666945976f0ef2697ef4571c078e7af38c599bc2e8f64a51c8f"
+        }
+      },
+      "audit_evidence": {
+        "body": {
+          "directory": "lua_body/body",
+          "elf_bodies": {
+            "commands-driver": {
+              "bytes": 254566376,
+              "magic_hex": "7f454c46",
+              "sha256": "af69773c0a47362cd2f98a2ca961db7e3f20edaef20518fb76d7c0355a4ed772"
+            },
+            "control-commands-driver": {
+              "bytes": 254667720,
+              "magic_hex": "7f454c46",
+              "sha256": "8505bb61c7cf279d3bc83ddfeca18722de40ba825476307ab5b8e87739bb324e"
+            },
+            "control-native-driver": {
+              "bytes": 51112560,
+              "magic_hex": "7f454c46",
+              "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3"
+            },
+            "control-wire-driver": {
+              "bytes": 2639368,
+              "magic_hex": "7f454c46",
+              "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+            },
+            "server": {
+              "bytes": 355676872,
+              "magic_hex": "7f454c46",
+              "sha256": "35c9e6cc049957d782e2ab2b2da054817680ef20298257a9b1173ebf43f896bd"
+            },
+            "wire-driver": {
+              "bytes": 2640992,
+              "magic_hex": "7f454c46",
+              "sha256": "f3cadb214de6dd76fd0f756c699e4fe3242264b71e0d09f4711d04e7b405e625"
+            }
+          },
+          "records": {
+            "acquisition.json": {
+              "bytes": 1439,
+              "sha256": "6cd514a19f59b53a8c5e855ca708b4821919c07139fe4954132b8bb71f2a5b9b"
+            },
+            "archive.json": {
+              "bytes": 191,
+              "sha256": "d207a01b7b1f16f196473946fd86a4f881596dfd7b8fe4d30ce7f77c79b2b24c"
+            },
+            "ci-execution.json": {
+              "bytes": 6346,
+              "sha256": "86439d7411a18db47550157d19bc9d5fdf9e1cb26f699f383873359028f3c26e"
+            },
+            "controls-manifest.json": {
+              "bytes": 356125,
+              "sha256": "4e4a1514edc84e31a754f594a7d9416031e8a75605158134e4dbfd8752bf02ee"
+            },
+            "manifest.json": {
+              "bytes": 473028,
+              "sha256": "53b96a396b8dae11ff0c15aa17bd86477264d3cfd551f76133bf595fcbec93d6"
+            },
+            "member-verification.json": {
+              "bytes": 10504,
+              "sha256": "9168b594e3cc6d5b0bc24ba1736e21938cc7408e1310d8f32a11f4cc0763353c"
+            },
+            "normal-build.json": {
+              "bytes": 317205,
+              "sha256": "3da6742804f4e106dc4a6f934687b0bf5199f7d97d8df50cf2a6af4c8051d328"
+            },
+            "normal-rustc-contract.json": {
+              "bytes": 58177,
+              "sha256": "8204c12deaf6117ce7c5fd2e091aeab9f1376a539a2eaa2c93b20238c1cda845"
+            }
+          }
+        },
+        "parent": {
+          "directory": "lua_body/parent",
+          "elf_bodies": {
+            "commands-driver": {
+              "bytes": 254408448,
+              "magic_hex": "7f454c46",
+              "sha256": "fe0c0b34404959f1856ec318c5b496e1edb698c9c2fa1e678043513660515580"
+            },
+            "control-commands-driver": {
+              "bytes": 254509744,
+              "magic_hex": "7f454c46",
+              "sha256": "afe89d6b3a70f7879821c0863a3493a4495253d4eb85754ba1ac4ab3fa664928"
+            },
+            "control-native-driver": {
+              "bytes": 51112560,
+              "magic_hex": "7f454c46",
+              "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3"
+            },
+            "control-wire-driver": {
+              "bytes": 2639368,
+              "magic_hex": "7f454c46",
+              "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+            },
+            "server": {
+              "bytes": 355530960,
+              "magic_hex": "7f454c46",
+              "sha256": "dcf5a1082324b5338a7b4a8f257e7b6b826d36ea6786b1b5927afa1764862476"
+            },
+            "wire-driver": {
+              "bytes": 2640992,
+              "magic_hex": "7f454c46",
+              "sha256": "f3cadb214de6dd76fd0f756c699e4fe3242264b71e0d09f4711d04e7b405e625"
+            }
+          },
+          "records": {
+            "acquisition.json": {
+              "bytes": 1441,
+              "sha256": "ad706f768bec537dbe8f0d994ba5bacd6820817d9a608d014ecb04692b7c9531"
+            },
+            "archive.json": {
+              "bytes": 193,
+              "sha256": "5d76ea46d9b010f24823a3f83223198e5d25f2a30ec40ff650b042e9e3e464fb"
+            },
+            "ci-execution.json": {
+              "bytes": 6354,
+              "sha256": "594db383c4ba9e48fddc4b7cd375097bcd12b542927fe3c229471d587e2d8bf7"
+            },
+            "controls-manifest.json": {
+              "bytes": 356139,
+              "sha256": "3af47ccb6964a7c54bcda0e44f8a63c59e6dfb29f6bd98ae7d0267d64dabcaaa"
+            },
+            "manifest.json": {
+              "bytes": 473050,
+              "sha256": "b70753ed21a7792b3b2ceaeaa3bc1c371518685638e08e4492c68b3977665720"
+            },
+            "member-verification.json": {
+              "bytes": 10580,
+              "sha256": "be3ed59bdfc3e9b232a36cde887aff8e902c52503eb8716447d05c364565db84"
+            },
+            "normal-build.json": {
+              "bytes": 317205,
+              "sha256": "3ce8117cb4791637930c7fd8ab146bb1d8c5cb89bde01f0d5e1a2056cb259369"
+            },
+            "normal-rustc-contract.json": {
+              "bytes": 58177,
+              "sha256": "ac85640f5706f91d65020591f1751b1aafa7d810a416b0a09b5bcfb83842febe"
+            }
+          }
+        }
+      },
+      "builder": {
+        "ci_schema": "pr158-ci-lua-compiled-body-r2-default-service-build-r1",
+        "commit": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+        "directory": "tools/research/pr158_lua_compiled_body_r2_service_build_r1",
+        "files": {
+          "PLAN.md": {
+            "bytes": 1636,
+            "sha256": "bd4cd22c20a219bec97443b3cd8d1081fd12b085b1aa6a30f453de57a1375743"
+          },
+          "build.py": {
+            "bytes": 26216,
+            "sha256": "91c9c8c4a8baa3fe0dee80344595d87a362a43cda9ad12c494b7d42665d28557"
+          },
+          "ci-build.py": {
+            "bytes": 14081,
+            "sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e"
+          },
+          "common.py": {
+            "bytes": 10658,
+            "sha256": "578f59c1a24f4f4702a1507cfc4d855d9eafd48175e5778edd579af0b7c916e3"
+          },
+          "compute.lua": {
+            "bytes": 69,
+            "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+          },
+          "driver.rs": {
+            "bytes": 22218,
+            "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+          },
+          "frozen-originals.json": {
+            "bytes": 422,
+            "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+          },
+          "library.lua": {
+            "bytes": 713,
+            "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+          },
+          "panel.json": {
+            "bytes": 10458,
+            "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+          },
+          "read.lua": {
+            "bytes": 40,
+            "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+          },
+          "run.py": {
+            "bytes": 25071,
+            "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+          },
+          "set_value.lua": {
+            "bytes": 51,
+            "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+          },
+          "smoke.json": {
+            "bytes": 37186,
+            "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+          },
+          "source-pins.json": {
+            "bytes": 2018,
+            "sha256": "e15c063575e6fcb8d499a5f18580fe97fb29f4729e6b97d0523a16ed1fd69680"
+          },
+          "source-receipt.json": {
+            "bytes": 2668,
+            "sha256": "b87456d8e809c179036cb1b6b918dfe0333f06079dd3d33ee0d3b7d554dbd211"
+          },
+          "summary.py": {
+            "bytes": 5784,
+            "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+          },
+          "write_read.lua": {
+            "bytes": 165,
+            "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+          }
+        },
+        "normal_files": [
+          "PLAN.md",
+          "build.py",
+          "common.py",
+          "compute.lua",
+          "driver.rs",
+          "frozen-originals.json",
+          "library.lua",
+          "panel.json",
+          "read.lua",
+          "run.py",
+          "set_value.lua",
+          "smoke.json",
+          "summary.py",
+          "write_read.lua"
+        ],
+        "normal_source_pins": {
+          "PLAN.md": {
+            "bytes": 1636,
+            "sha256": "bd4cd22c20a219bec97443b3cd8d1081fd12b085b1aa6a30f453de57a1375743"
+          },
+          "build.py": {
+            "bytes": 26216,
+            "sha256": "91c9c8c4a8baa3fe0dee80344595d87a362a43cda9ad12c494b7d42665d28557"
+          },
+          "ci-build.py": {
+            "bytes": 14081,
+            "sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e"
+          },
+          "common.py": {
+            "bytes": 10658,
+            "sha256": "578f59c1a24f4f4702a1507cfc4d855d9eafd48175e5778edd579af0b7c916e3"
+          },
+          "compute.lua": {
+            "bytes": 69,
+            "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+          },
+          "driver.rs": {
+            "bytes": 22218,
+            "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+          },
+          "frozen-originals.json": {
+            "bytes": 422,
+            "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+          },
+          "library.lua": {
+            "bytes": 713,
+            "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+          },
+          "panel.json": {
+            "bytes": 10458,
+            "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+          },
+          "pr158-lua-compiled-body-r2-service-artifacts-r1.yml": {
+            "bytes": 3030,
+            "sha256": "ec1d344f61c0b5118db5eb6d35b694e1a4b7f3ef2e6a415f5a8dcd645ad7ce1e"
+          },
+          "read.lua": {
+            "bytes": 40,
+            "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+          },
+          "run.py": {
+            "bytes": 25071,
+            "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+          },
+          "set_value.lua": {
+            "bytes": 51,
+            "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+          },
+          "smoke.json": {
+            "bytes": 37186,
+            "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+          },
+          "summary.py": {
+            "bytes": 5784,
+            "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+          },
+          "write_read.lua": {
+            "bytes": 165,
+            "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+          }
+        }
+      },
+      "candidate_role": "body",
+      "derived_runtime_pins": {
+        "artifact_import.py": {
+          "bytes": 19963,
+          "sha256": "05a80d8df09e639eae323793b19ac18b54deb2224b94a2ea0642c91987f72dfa"
+        },
+        "builder-sources.json": {
+          "bytes": 1186,
+          "sha256": "37d890ea36a624eecf5ac4561bc679c00773b2dcd0c86d09dce8b5a9f61ffc70"
+        },
+        "ci-measure.py": {
+          "bytes": 18136,
+          "sha256": "c7564d83bb82370145fea8a1de2b10c1a43d4b4c484dcfb56a77b2544ceba303"
+        },
+        "lua/run.py": {
+          "bytes": 26778,
+          "sha256": "de6e313991feed2347bd3cd07e609f18edfef2356a900416461ef35d65bec80d"
+        },
+        "measurement-sources.json": {
+          "bytes": 559,
+          "sha256": "f40b51b41aba8d488cab6133344aa3a82a0eab85bd5263dbcb11f1af49a82964"
+        },
+        "plan.json": {
+          "bytes": 30368,
+          "sha256": "d163554f2b97eba7d62cffdf92d70b554c00d2123fa5e55230cb231a86324043"
+        },
+        "pr158-lua-body-r2-measure-r1.yml": {
+          "bytes": 3048,
+          "sha256": "e47e1cf885928d73216d3ab1d336bab38312ee23139d6048ef48735068f6e5f9"
+        },
+        "products.json": {
+          "bytes": 1813,
+          "sha256": "d1a8b6a0cc4ebf574ad552869716cf21fcb3153ac916b91ee30eff24aa736ced"
+        },
+        "verify_lua.py": {
+          "bytes": 12527,
+          "sha256": "e635657a7756f674db341f6904a4979126fc30923c727f548c6d11116ecaf0d7"
+        }
+      },
+      "identity_replacements": {
+        "artifact_import.py": [
+          [
+            "\"\"\"Exact default-CGU1 common/zero-generation-r4 artifacts; no legacy or feature normalization.\"\"\"",
+            "\"\"\"Exact default-CGU1 Lua compiled-body R2 artifacts; no legacy or feature normalization.\"\"\""
+          ],
+          [
+            "pr158-zero-r4-default-artifact-pins-r1",
+            "pr158-lua-body-r2-default-artifact-pins-r1"
+          ],
+          [
+            "pr158-ci-zero-generation-r4-default-service-build-r1",
+            "pr158-ci-lua-compiled-body-r2-default-service-build-r1"
+          ]
+        ],
+        "ci-measure.py": [
+          [
+            "\"\"\"One independent CI host, exact default-CGU1 Zero generation R4 pair, no compilation.\"\"\"",
+            "\"\"\"One independent CI host, exact default-CGU1 Lua compiled-body R2 pair, no compilation.\"\"\""
+          ],
+          [
+            "pr158-zero-r4-default-measure-execution-r2",
+            "pr158-lua-body-r2-default-measure-execution-r1"
+          ],
+          [
+            "5c45bdab common parent / 54b5bb7d Zero generation R4; no Memory::put service-route change",
+            "639b1692 common parent / ebe138e4 Lua compiled-body R2; exact e08-derived independent pair"
+          ],
+          [
+            "zero-r4 measurement wrapper received signal",
+            "lua-body-r2 measurement wrapper received signal"
+          ],
+          [
+            ".github/workflows/pr158-zero-r4-measure-r2.yml",
+            ".github/workflows/pr158-lua-body-r2-measure-r1.yml"
+          ],
+          [
+            "{'p0': 'parent', 'c0': 'zero', 'p1': 'parent'}",
+            "{'p0': 'parent', 'c0': 'body', 'p1': 'parent'}"
+          ],
+          [
+            "pr158-zero-r4-default-job-plan-r2",
+            "pr158-lua-body-r2-default-job-plan-r1"
+          ],
+          [
+            "Exact fresh default-CGU1 full-service Zero generation R4 pair; no Memory::put routing, Worker, Completion, LRU or compiled-body candidate stacked",
+            "Exact fresh default-CGU1 Lua compiled-body R2 pair; no Zero R4 or other candidate stacked"
+          ]
+        ],
+        "lua/run.py": [
+          [
+            "pr158-zero-r4-default-lua-explicit-connection-runner-r1",
+            "pr158-lua-body-r2-default-lua-explicit-connection-runner-r1"
+          ]
+        ],
+        "verify_lua.py": [
+          [
+            "pr158-zero-r4-default-lua-explicit-connection-runner-r1",
+            "pr158-lua-body-r2-default-lua-explicit-connection-runner-r1"
+          ]
+        ]
+      },
+      "output": {
+        "artifact_output_name": "pr158-lua-body-r2-default-r1-${{ matrix.job }}-${{ github.run_id }}",
+        "artifact_schema": "pr158-lua-body-r2-default-artifact-pins-r1",
+        "branch": "research/pr158-lua-body-r2-default-measure-r1",
+        "execution_schema": "pr158-lua-body-r2-default-measure-execution-r1",
+        "package": "tools/research/pr158_lua_body_ci_measure_r1",
+        "plan_schema": "pr158-lua-body-r2-default-measure-plan-r1",
+        "schema": "pr158-lua-body-r2-default-source-r1",
+        "workflow": "pr158-lua-body-r2-measure-r1.yml",
+        "workflow_name": "PR158 Lua compiled-body R2 default-CGU1 six independent paired panels r1"
+      },
+      "products": {
+        "body": {
+          "archive_role": "body",
+          "artifact": "pr158-o3-lua-compiled-body-r2-e08-default-body-48889840222",
+          "builder_kind": "single-normal-cargo-lua-compiled-body-r2-e08-default-r1",
+          "ci_wrapper_sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e",
+          "harness": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+          "native_features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "run_id": 48889840222,
+          "server_features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "source": "ebe138e483e6f00db40a590fb00779f72773182e",
+          "tree": "dc858910ff6925d7f30b559165727041a4ace4f1"
+        },
+        "parent": {
+          "archive_role": "parent",
+          "artifact": "pr158-o3-lua-compiled-body-r2-e08-default-parent-48889840222",
+          "builder_kind": "single-normal-cargo-lua-compiled-body-r2-e08-default-r1",
+          "ci_wrapper_sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e",
+          "harness": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+          "native_features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "run_id": 48889840222,
+          "server_features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "source": "639b16925e0bbbf395a519a79e58d81310f922b8",
+          "tree": "d13ca749004438ed6ebee100ac76baebae957626"
+        }
+      },
+      "source_scope": "Exact 639b1692 / ebe138e4 normal default CGU1 pair: Lua compiled-body R2 on its own e08 common parent; no Zero R4, Memory put route, Admission, Worker or LRU candidate stacked.",
+      "title": "Lua compiled-body R2"
+    },
+    "memory_route": {
+      "artifact_bindings": {
+        "parent": {
+          "archive_bytes": 200737066,
+          "archive_sha256": "a942a7d1f3d7f90db06fed0a0e7d306c8aac06bfc652487c96bae52b5b627960",
+          "artifact_id": 16581990212,
+          "manifest_sha256": "de92aa868452cc002009b8cdf270b8bbe141615eb82144e3cf93378a1eb8109c",
+          "ordinary_manifest_sha256": "04b9bdb190a3db42201718b3238523053155686524b9cffcbbe64520055b1b19",
+          "zip_bytes": 200744065,
+          "zip_sha256": "dc69d326aa3e542f1f97a69665fa05ed478f3cce52327e2bca556dc432c217b0"
+        },
+        "route": {
+          "archive_bytes": 200731755,
+          "archive_sha256": "016e0030443736f5849e83e381ddbf57ccdce65ff02fa0f80f91065023401d36",
+          "artifact_id": 16581195968,
+          "manifest_sha256": "b22bab9779fdef0d4ff6a80d6833ae7cf3d8e0ae8a2b257ca4f3b24fa0836e7d",
+          "ordinary_manifest_sha256": "f9012c069ce6322005bcb5dc6b9d76465446cf44d16c99711d0233e9b164ce3f",
+          "zip_bytes": 200738740,
+          "zip_sha256": "a961fd9d8ce8de595bf88332b55ae3970649a21ac090967cec9a0613c8810213"
+        }
+      },
+      "audit_evidence": {
+        "parent": {
+          "directory": "memory_route/parent",
+          "elf_bodies": {
+            "commands-driver": {
+              "bytes": 254444528,
+              "magic_hex": "7f454c46",
+              "sha256": "fe9c26b921db1a1a905e748f9497b67f8d4a1d42f65f7e9e8fbcd3b003ad131b"
+            },
+            "control-commands-driver": {
+              "bytes": 254482776,
+              "magic_hex": "7f454c46",
+              "sha256": "0b5b4048c36243af2ea0374c6b879cd043482b8508368ff28c24771418325c9f"
+            },
+            "control-native-driver": {
+              "bytes": 51138104,
+              "magic_hex": "7f454c46",
+              "sha256": "d097f7ea58571fc01a33538f55e59d9e2647cf4eca6eb91c27fcabc4eb37a2a0"
+            },
+            "control-wire-driver": {
+              "bytes": 2639368,
+              "magic_hex": "7f454c46",
+              "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+            },
+            "server": {
+              "bytes": 355567112,
+              "magic_hex": "7f454c46",
+              "sha256": "728bdf3e9c52d6d6b9897e2833e16a3730ea0195cb9d9698a7c6680170d4616b"
+            },
+            "wire-driver": {
+              "bytes": 2640984,
+              "magic_hex": "7f454c46",
+              "sha256": "55ad9574caaaeb1c68163bfd0bf4ecd4fb8e4725f363c1021155ed009b52381e"
+            }
+          },
+          "records": {
+            "acquisition.json": {
+              "bytes": 1433,
+              "sha256": "d4020b1baf43aa0f87306bb9fdf11c49aeb4645d3114f8c3984ad4e3d209a49f"
+            },
+            "archive.json": {
+              "bytes": 193,
+              "sha256": "013ce5c3e7d66e2a4a389ce9ad0f7c0ea26d9c5de050226955220d18d6db1ec4"
+            },
+            "ci-execution.json": {
+              "bytes": 6342,
+              "sha256": "4ead0f8859f84250cc9de891418a78d969178f08c82645167f58fd729366959b"
+            },
+            "controls-manifest.json": {
+              "bytes": 356135,
+              "sha256": "04b9bdb190a3db42201718b3238523053155686524b9cffcbbe64520055b1b19"
+            },
+            "manifest.json": {
+              "bytes": 473034,
+              "sha256": "de92aa868452cc002009b8cdf270b8bbe141615eb82144e3cf93378a1eb8109c"
+            },
+            "member-verification.json": {
+              "bytes": 10581,
+              "sha256": "de9884f27268a01f7b575afd9afe0f4d1df2e4ae3c0f84677e19b3b42ab9b038"
+            },
+            "normal-build.json": {
+              "bytes": 317201,
+              "sha256": "d48193e877a6a15e26aac2c630739249928e936d028d25105720f2e2eaa5c99e"
+            },
+            "normal-rustc-contract.json": {
+              "bytes": 58177,
+              "sha256": "848178814b6d4836f80a69d71fc597e309bdb63be84afd98c4f7088ebddb645f"
+            }
+          }
+        },
+        "route": {
+          "directory": "memory_route/route",
+          "elf_bodies": {
+            "commands-driver": {
+              "bytes": 254441368,
+              "magic_hex": "7f454c46",
+              "sha256": "8482e7bd459464ec1260d33f8f7925b95ed113b94af899fd06c5a787618a230c"
+            },
+            "control-commands-driver": {
+              "bytes": 254481096,
+              "magic_hex": "7f454c46",
+              "sha256": "e834e3f493eb59661f6c36bcf360ddf7e3fb6ad552ed0ffda75a502f038537e9"
+            },
+            "control-native-driver": {
+              "bytes": 51138104,
+              "magic_hex": "7f454c46",
+              "sha256": "d097f7ea58571fc01a33538f55e59d9e2647cf4eca6eb91c27fcabc4eb37a2a0"
+            },
+            "control-wire-driver": {
+              "bytes": 2639368,
+              "magic_hex": "7f454c46",
+              "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+            },
+            "server": {
+              "bytes": 355563960,
+              "magic_hex": "7f454c46",
+              "sha256": "85c21c40d69cee06f62402e4a66b938a786a5218f6a391fdbbbc030cbeae3590"
+            },
+            "wire-driver": {
+              "bytes": 2640984,
+              "magic_hex": "7f454c46",
+              "sha256": "55ad9574caaaeb1c68163bfd0bf4ecd4fb8e4725f363c1021155ed009b52381e"
+            }
+          },
+          "records": {
+            "acquisition.json": {
+              "bytes": 1432,
+              "sha256": "456d030aafc4bd9c76c42a655feafd8337ace785e9a8fae0799a5cf1669a0d44"
+            },
+            "archive.json": {
+              "bytes": 192,
+              "sha256": "d10559d4f89177a156f4341533103e5761c5f5d136273527344d091e80904f36"
+            },
+            "ci-execution.json": {
+              "bytes": 6335,
+              "sha256": "9fcc105dbcde3702fa4464ae627231a4c0a3fceb0cf0db2bac2adc2e08ebdc25"
+            },
+            "controls-manifest.json": {
+              "bytes": 356128,
+              "sha256": "f9012c069ce6322005bcb5dc6b9d76465446cf44d16c99711d0233e9b164ce3f"
+            },
+            "manifest.json": {
+              "bytes": 473023,
+              "sha256": "b22bab9779fdef0d4ff6a80d6833ae7cf3d8e0ae8a2b257ca4f3b24fa0836e7d"
+            },
+            "member-verification.json": {
+              "bytes": 10543,
+              "sha256": "ce14cbc2771ee7816a16156e1ed47227b2ceeac431b1619b7f30b07c6b62beb0"
+            },
+            "normal-build.json": {
+              "bytes": 317201,
+              "sha256": "b156276bad6e5b62a625559bc2298fafae33ca649c7f80dc6eab19627685126b"
+            },
+            "normal-rustc-contract.json": {
+              "bytes": 58177,
+              "sha256": "db12c8c953d3ce7210ad83b7d58652dc022f847ec827cac9e6b0031eb473cf59"
+            }
+          }
+        }
+      },
+      "builder": {
+        "ci_schema": "pr158-ci-memory-put-route-default-service-build-r1",
+        "commit": "4d5d16a23fc546c7144bd62f7a56810af503cbe4",
+        "directory": "tools/research/pr158_memory_put_route_service_build_r1",
+        "files": {
+          "PLAN.md": {
+            "bytes": 1401,
+            "sha256": "c75bba5a3707a378efda27c76ed6847da89b73c8003f561abed0c8e3a522a367"
+          },
+          "build.py": {
+            "bytes": 26200,
+            "sha256": "8cb2f6e802bbfd3cba6c6e4d7cda613f2291d7b07fa9d4a56aaa21097861b3e5"
+          },
+          "ci-build.py": {
+            "bytes": 14063,
+            "sha256": "91404abb4fe1e0ac6d448625f5c3e0079e508e28e95bb9f98240ee930828f60e"
+          },
+          "common.py": {
+            "bytes": 10642,
+            "sha256": "71d5b1323105c6637b4f8e833728788670ea7bf351d961a2f98364044b69f11e"
+          },
+          "compute.lua": {
+            "bytes": 69,
+            "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+          },
+          "driver.rs": {
+            "bytes": 22218,
+            "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+          },
+          "frozen-originals.json": {
+            "bytes": 422,
+            "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+          },
+          "library.lua": {
+            "bytes": 713,
+            "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+          },
+          "panel.json": {
+            "bytes": 10458,
+            "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+          },
+          "read.lua": {
+            "bytes": 40,
+            "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+          },
+          "run.py": {
+            "bytes": 25071,
+            "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+          },
+          "set_value.lua": {
+            "bytes": 51,
+            "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+          },
+          "smoke.json": {
+            "bytes": 37186,
+            "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+          },
+          "source-pins.json": {
+            "bytes": 2014,
+            "sha256": "5a2ed36fe21ebf55dcaedead3ee0630bb4084d87c8a63e40c63864127142a5d8"
+          },
+          "source-receipt.json": {
+            "bytes": 2669,
+            "sha256": "36eb93bed643da854704c90493053bdfda1866abb886d37af20e7b49c36b66a9"
+          },
+          "summary.py": {
+            "bytes": 5784,
+            "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+          },
+          "write_read.lua": {
+            "bytes": 165,
+            "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+          }
+        },
+        "normal_files": [
+          "PLAN.md",
+          "build.py",
+          "common.py",
+          "compute.lua",
+          "driver.rs",
+          "frozen-originals.json",
+          "library.lua",
+          "panel.json",
+          "read.lua",
+          "run.py",
+          "set_value.lua",
+          "smoke.json",
+          "summary.py",
+          "write_read.lua"
+        ],
+        "normal_source_pins": {
+          "PLAN.md": {
+            "bytes": 1401,
+            "sha256": "c75bba5a3707a378efda27c76ed6847da89b73c8003f561abed0c8e3a522a367"
+          },
+          "build.py": {
+            "bytes": 26200,
+            "sha256": "8cb2f6e802bbfd3cba6c6e4d7cda613f2291d7b07fa9d4a56aaa21097861b3e5"
+          },
+          "ci-build.py": {
+            "bytes": 14063,
+            "sha256": "91404abb4fe1e0ac6d448625f5c3e0079e508e28e95bb9f98240ee930828f60e"
+          },
+          "common.py": {
+            "bytes": 10642,
+            "sha256": "71d5b1323105c6637b4f8e833728788670ea7bf351d961a2f98364044b69f11e"
+          },
+          "compute.lua": {
+            "bytes": 69,
+            "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+          },
+          "driver.rs": {
+            "bytes": 22218,
+            "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+          },
+          "frozen-originals.json": {
+            "bytes": 422,
+            "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+          },
+          "library.lua": {
+            "bytes": 713,
+            "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+          },
+          "panel.json": {
+            "bytes": 10458,
+            "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+          },
+          "pr158-memory-put-route-service-artifacts-r1.yml": {
+            "bytes": 3005,
+            "sha256": "b01e6f64f2b57614d34b7ac105d130d3d103d9a1fc608a1b8fe63e1cdf437f77"
+          },
+          "read.lua": {
+            "bytes": 40,
+            "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+          },
+          "run.py": {
+            "bytes": 25071,
+            "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+          },
+          "set_value.lua": {
+            "bytes": 51,
+            "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+          },
+          "smoke.json": {
+            "bytes": 37186,
+            "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+          },
+          "summary.py": {
+            "bytes": 5784,
+            "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+          },
+          "write_read.lua": {
+            "bytes": 165,
+            "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+          }
+        }
+      },
+      "candidate_role": "route",
+      "derived_runtime_pins": {
+        "artifact_import.py": {
+          "bytes": 19956,
+          "sha256": "b1e029737b72de033ee984b6d4ce8055e4ec41070bb8bcbb32d86ee9f53df056"
+        },
+        "builder-sources.json": {
+          "bytes": 1186,
+          "sha256": "d5d07edc239e4ba57b4862409e4cd81db4dfe7dc4952a3e85e73483830d48852"
+        },
+        "ci-measure.py": {
+          "bytes": 18136,
+          "sha256": "35ef4da0725bd2bde493c40106e60524bf43a4d5f0e9e03a6130e6828e617ca7"
+        },
+        "lua/run.py": {
+          "bytes": 26779,
+          "sha256": "7ed25166d35f7c5a1f926ac0db3c9227498b3bf9150e78d2f70e2cee2ded1e57"
+        },
+        "measurement-sources.json": {
+          "bytes": 559,
+          "sha256": "8c26b1fe923688f9e5bcfd43cff7df37c1669a36aa86510a5e0bd4aef223fc98"
+        },
+        "plan.json": {
+          "bytes": 30402,
+          "sha256": "e9d39ef3355e2b8cfba8eafa03b7b95c2424271cea02719a51a13f56a5ccde70"
+        },
+        "pr158-memory-route-measure-r1.yml": {
+          "bytes": 3058,
+          "sha256": "3ebe92251878cc536944c9e08a04dbfb95ed38ea057fb0c61dda76308a669563"
+        },
+        "products.json": {
+          "bytes": 1800,
+          "sha256": "43e8a0028bff6ed85f00d737d0d30942ee1f29d18ca932a17a767f5d532110a9"
+        },
+        "verify_lua.py": {
+          "bytes": 12528,
+          "sha256": "574ef71fd5c5cd3ec6ae9d48ad09ff57ba20df224ee3b3d959789bbb23a4eecb"
+        }
+      },
+      "identity_replacements": {
+        "artifact_import.py": [
+          [
+            "\"\"\"Exact default-CGU1 common/zero-generation-r4 artifacts; no legacy or feature normalization.\"\"\"",
+            "\"\"\"Exact default-CGU1 Memory put route artifacts; no legacy or feature normalization.\"\"\""
+          ],
+          [
+            "pr158-zero-r4-default-artifact-pins-r1",
+            "pr158-memory-route-default-artifact-pins-r1"
+          ],
+          [
+            "pr158-ci-zero-generation-r4-default-service-build-r1",
+            "pr158-ci-memory-put-route-default-service-build-r1"
+          ]
+        ],
+        "ci-measure.py": [
+          [
+            "\"\"\"One independent CI host, exact default-CGU1 Zero generation R4 pair, no compilation.\"\"\"",
+            "\"\"\"One independent CI host, exact default-CGU1 Memory put route pair, no compilation.\"\"\""
+          ],
+          [
+            "pr158-zero-r4-default-measure-execution-r2",
+            "pr158-memory-route-default-measure-execution-r1"
+          ],
+          [
+            "5c45bdab common parent / 54b5bb7d Zero generation R4; no Memory::put service-route change",
+            "2292ed18 common parent / d4eaa0bf Memory put route; shared Zero R4 source in both arms"
+          ],
+          [
+            "zero-r4 measurement wrapper received signal",
+            "memory-route measurement wrapper received signal"
+          ],
+          [
+            ".github/workflows/pr158-zero-r4-measure-r2.yml",
+            ".github/workflows/pr158-memory-route-measure-r1.yml"
+          ],
+          [
+            "{'p0': 'parent', 'c0': 'zero', 'p1': 'parent'}",
+            "{'p0': 'parent', 'c0': 'route', 'p1': 'parent'}"
+          ],
+          [
+            "pr158-zero-r4-default-job-plan-r2",
+            "pr158-memory-route-default-job-plan-r1"
+          ],
+          [
+            "Exact fresh default-CGU1 full-service Zero generation R4 pair; no Memory::put routing, Worker, Completion, LRU or compiled-body candidate stacked",
+            "Exact fresh default-CGU1 Memory put route pair on shared Zero R4; no other candidate stacked"
+          ]
+        ],
+        "lua/run.py": [
+          [
+            "pr158-zero-r4-default-lua-explicit-connection-runner-r1",
+            "pr158-memory-route-default-lua-explicit-connection-runner-r1"
+          ]
+        ],
+        "verify_lua.py": [
+          [
+            "pr158-zero-r4-default-lua-explicit-connection-runner-r1",
+            "pr158-memory-route-default-lua-explicit-connection-runner-r1"
+          ]
+        ]
+      },
+      "output": {
+        "artifact_output_name": "pr158-memory-route-default-r1-${{ matrix.job }}-${{ github.run_id }}",
+        "artifact_schema": "pr158-memory-route-default-artifact-pins-r1",
+        "branch": "research/pr158-memory-route-default-measure-r1",
+        "execution_schema": "pr158-memory-route-default-measure-execution-r1",
+        "package": "tools/research/pr158_memory_route_ci_measure_r1",
+        "plan_schema": "pr158-memory-route-default-measure-plan-r1",
+        "schema": "pr158-memory-route-default-source-r1",
+        "workflow": "pr158-memory-route-measure-r1.yml",
+        "workflow_name": "PR158 Memory put route default-CGU1 six independent paired panels r1"
+      },
+      "products": {
+        "parent": {
+          "archive_role": "parent",
+          "artifact": "pr158-o3-memory-put-route-e08-default-parent-48893958068",
+          "builder_kind": "single-normal-cargo-memory-put-route-e08-default-r1",
+          "ci_wrapper_sha256": "91404abb4fe1e0ac6d448625f5c3e0079e508e28e95bb9f98240ee930828f60e",
+          "harness": "4d5d16a23fc546c7144bd62f7a56810af503cbe4",
+          "native_features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "run_id": 48893958068,
+          "server_features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "source": "2292ed18925212a7366de46b8b710fc7aa29a756",
+          "tree": "a0306786e6a1f0351a0420ac94a963a35d0dfc66"
+        },
+        "route": {
+          "archive_role": "route",
+          "artifact": "pr158-o3-memory-put-route-e08-default-route-48893958068",
+          "builder_kind": "single-normal-cargo-memory-put-route-e08-default-r1",
+          "ci_wrapper_sha256": "91404abb4fe1e0ac6d448625f5c3e0079e508e28e95bb9f98240ee930828f60e",
+          "harness": "4d5d16a23fc546c7144bd62f7a56810af503cbe4",
+          "native_features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "run_id": 48893958068,
+          "server_features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "source": "d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0",
+          "tree": "05f00b70c8721fef08d5ba4089d572f2b8bec4c8"
+        }
+      },
+      "source_scope": "Exact 2292ed18 / d4eaa0bf normal default CGU1 pair: service Memory::put route is the only candidate change over shared Zero R4 and common oracles; no Admission, Worker, LRU or compiled-body candidate stacked.",
+      "title": "Memory put route"
+    }
+  },
+  "repository": "nazozero/nazo-state",
+  "schema": "pr158-memory-route-lua-body-paired-measure-preparation-lock-r1"
+}
