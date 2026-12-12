@@ -7265,6 +7265,14 @@
       "bytes": 213725,
       "sha256": "3c2c34e3be8ca14339ad0f42722304345483144f35176569c00c98bfedde96b0"
     },
+    "research/pr158-performance/lua-healthy-task-retirement-r1/REPORT.zh-CN.md": {
+      "bytes": 5555,
+      "sha256": "d9c850c3e72a8358bd18aaff3ec0c5e1b26c9d13d417e8ba7b0cdd342e30d3ab"
+    },
+    "research/pr158-performance/lua-healthy-task-retirement-r1/source-pins.json": {
+      "bytes": 6129,
+      "sha256": "87a4ff3078338b734170925010ea275114574109a4714319cb5b2894b2ceea0b"
+    },
     "research/pr158-performance/lua-source-task-retirement-r1/REPORT.zh-CN.md": {
       "bytes": 4717,
       "sha256": "5c52a9097a2e64e40abe763ed9537ce8f88c8f533b04219d3bb2f1d37fd72999"

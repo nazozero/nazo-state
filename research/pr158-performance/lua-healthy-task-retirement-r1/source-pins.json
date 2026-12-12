@@ -1,0 +1,207 @@
+{
+  "schema": "pr158-lua-healthy-task-retirement-r1",
+  "base": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "helper": "a8d60e724d81d7c52aaa393f491f05def72a76de",
+  "run_id": 48962615406,
+  "arms": {
+    "parent": {
+      "commit": "d3624652b37ea22b634ff557a07d25eed8632b2c",
+      "tree": "c90348665c3874fa99e3f5decff2cbf9658ee93d",
+      "manifest_files": 2730,
+      "fresh_cargo_artifacts": 162,
+      "actual_local_producers": 13,
+      "actual_rustc": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "test": false,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=52d2bdb5745760f4",
+            "extra-filename=-32da6a91765ae201",
+            "strip=debuginfo"
+          ]
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "test": true,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=f6fab518aa1b7908",
+            "extra-filename=-5043fe728d7959aa",
+            "strip=debuginfo"
+          ]
+        }
+      ],
+      "elf": {
+        "bytes": 202205288,
+        "sha256": "089d20356461b495554e8b28c4baaa2dd2f14f7aefd605de159a5759c4bbb970"
+      },
+      "summary": {
+        "bytes": 413352,
+        "sha256": "569992937758d10bdf79300d55cff8cd7c7162c135e4ef73de8246257d77f516"
+      }
+    },
+    "fixed": {
+      "commit": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4",
+      "manifest_files": 2730,
+      "fresh_cargo_artifacts": 162,
+      "actual_local_producers": 13,
+      "actual_rustc": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "test": false,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=52d2bdb5745760f4",
+            "extra-filename=-32da6a91765ae201",
+            "strip=debuginfo"
+          ]
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "test": true,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=f6fab518aa1b7908",
+            "extra-filename=-5043fe728d7959aa",
+            "strip=debuginfo"
+          ]
+        }
+      ],
+      "elf": {
+        "bytes": 202203608,
+        "sha256": "a925864b2e01b71c336a39a84c5122eeb26904e498bdfab9c025f1629c06df0f"
+      },
+      "summary": {
+        "bytes": 412483,
+        "sha256": "d301d149a14d7d46b0d2f3cf589a7bdc3386bb120bf14046e93dd15d66cd3001"
+      }
+    }
+  },
+  "actual_passed_tests": 9,
+  "actual_target_refutations": 1,
+  "actual_stage_exits": {
+    "zero": 23,
+    "expected_101": 1
+  },
+  "actual_source_objects": 2699,
+  "actual_source_bytes": 234784860,
+  "artifacts": [
+    {
+      "id": 16611833644,
+      "name": "pr158-lua-worker-task-scope-r1-summary-fixed-48962615406-1",
+      "size_in_bytes": 32838,
+      "digest": "sha256:a0fadfea8d4429a224365229df4f7b8075817a531e0b702ab62559d9012e1b44",
+      "expires_at": "2027-01-11T10:25:30Z"
+    },
+    {
+      "id": 16611818514,
+      "name": "pr158-lua-worker-task-scope-r1-raw-fixed-48962615406-1",
+      "size_in_bytes": 30844224,
+      "digest": "sha256:128138506dc510b1e533be7d81b25cd5365b9b7fd3a8b4ee6d92fe8c9c1baf9d",
+      "expires_at": "2027-01-11T10:25:29Z"
+    },
+    {
+      "id": 16611118980,
+      "name": "pr158-lua-worker-task-scope-r1-summary-parent-48962615406-1",
+      "size_in_bytes": 33145,
+      "digest": "sha256:5c7e7eb0eb59a6fef74565dbb7d618cf7cd387f761a4fb5cd1389566938da601",
+      "expires_at": "2027-01-11T10:23:07Z"
+    },
+    {
+      "id": 16611054354,
+      "name": "pr158-lua-worker-task-scope-r1-pair-48962615406-1",
+      "size_in_bytes": 68840,
+      "digest": "sha256:f3b27304601d836fbc4443fcd491818cf4a875146dedef945d86a56a3650d011",
+      "expires_at": "2027-01-11T10:25:47Z"
+    },
+    {
+      "id": 16610974201,
+      "name": "pr158-lua-worker-task-scope-r1-raw-parent-48962615406-1",
+      "size_in_bytes": 30833176,
+      "digest": "sha256:a23e84668ab00fc81751a8d4f38aefc407f5a8a92c5352b7d3263cc29452b425",
+      "expires_at": "2027-01-11T10:23:04Z"
+    }
+  ],
+  "independent_raw_audit": {
+    "bytes": 12907,
+    "sha256": "9c5b5d6e13204539d10a69d8ab8f64313821dc59db498e7ab63072fc8f2aed0c"
+  },
+  "independent_reader": {
+    "bytes": 16743,
+    "sha256": "0eeed9bdbcd0ab233f8ffd6dc249987b87a888311b5eebeaa0bbd9085c009a16"
+  },
+  "ingest_reader": {
+    "bytes": 8223,
+    "sha256": "089cc2003a77722891462e18e787df056bb7d08cb0c60f5897161538c51d7077"
+  },
+  "ingest_receipt": {
+    "bytes": 18538,
+    "sha256": "bc9d7cd864e10ef951d1cf161a372894172d0ee82761bc59104a1311e261db1c"
+  },
+  "helper_source_index": {
+    "bytes": 3446,
+    "sha256": "421eabbed8e198f9dafa3f9abba7b58bed4b98bb3a3a8154cd1dbfdb9e6fc655"
+  },
+  "independent_static_review": {
+    "bytes": 7065,
+    "sha256": "085fd5571e9dad948e6743a16227d62d659e8512f985f194304b1f3e12486c63"
+  },
+  "normal_performance_accepted": false,
+  "global_pr_acceptance": false
+}
