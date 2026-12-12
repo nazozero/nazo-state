@@ -1,0 +1,29 @@
+{
+  "parent": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "tree": "fe42060e9165d8290960c683f9aa3f530f52b7fd",
+  "tree_before_manifest": "3110a797d476fae11e7cbb645cbf9b4ad3899838",
+  "source_files": {
+    "src/native/search/order.rs": {
+      "bytes": 67954,
+      "sha256": "a28cdcc1f4a3ec3ef6a530b104f3c9f86649bc7b539ee313e17141854f6e2401",
+      "git_blob": "4a5862a9d1cc639633bcd8438955cf45fbb18924",
+      "mode": "100644"
+    },
+    "docs/convergence/source-manifest.json": {
+      "bytes": 475419,
+      "sha256": "3f65fe6ddc43cb957b7bf68de9ad824ad6e34b40673f3df30689d0008ae071ab",
+      "git_blob": "b259782ead113b50ea37c5379619ee9a88116e5f"
+    }
+  },
+  "changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/native/search/order.rs"
+  ],
+  "base_manifest_files": 2727,
+  "manifest_files": 2727,
+  "manifest_sha256": "3f65fe6ddc43cb957b7bf68de9ad824ad6e34b40673f3df30689d0008ae071ab",
+  "payload_bytes": 578380,
+  "source_gates_passed": false,
+  "shared_index_modified": false,
+  "preserved_base_file_modes": {}
+}

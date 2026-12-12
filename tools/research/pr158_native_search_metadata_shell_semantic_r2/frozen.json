@@ -1,0 +1,415 @@
+{
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_entries": 2728,
+  "base_source_manifest": {
+    "bytes": 475419,
+    "sha256": "a412218f19c20084e4390a538adda93f53d1428cf8972895ac8d3cbd1a7ffe70"
+  },
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "cells": {
+    "candidate-full": {
+      "config": "full",
+      "role": "candidate"
+    },
+    "candidate-minus_search_watch": {
+      "config": "minus_search_watch",
+      "role": "candidate"
+    },
+    "candidate-search": {
+      "config": "search",
+      "role": "candidate"
+    },
+    "common-full": {
+      "config": "full",
+      "role": "common"
+    },
+    "common-minus_search_watch": {
+      "config": "minus_search_watch",
+      "role": "common"
+    },
+    "common-search": {
+      "config": "search",
+      "role": "common"
+    },
+    "omit_metadata_continuation-full": {
+      "config": "full",
+      "negative": true,
+      "role": "omit_metadata_continuation"
+    },
+    "omit_metadata_key_filter-full": {
+      "config": "full",
+      "negative": true,
+      "role": "omit_metadata_key_filter"
+    }
+  },
+  "compiler_identity_contract": "Reparse actual rustc/cargo -Vv stdout, verify release 1.100.0 and x86_64-unknown-linux-gnu host, retain banner/commit identity and Rust LLVM version, compare both controls and each mutant against matching full candidate.",
+  "configs": {
+    "full": {
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "negative": false,
+      "planned_positive_count": 118,
+      "prefixes": [
+        "byte_memory::",
+        "durable::",
+        "native::search::order::tests::"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint",
+        "native::tests::client_pause_preserves_expired_fields_until_resume_without_changing_controls",
+        "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions",
+        "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache"
+      ],
+      "singleton_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions"
+      ]
+    },
+    "minus_search_watch": {
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "timeseries",
+        "vector"
+      ],
+      "negative": false,
+      "planned_positive_count": 7,
+      "prefixes": [
+        "byte_memory::table::memory_tests::"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "native::tests::byte_strings_are_disjoint_from_every_collection_tag"
+      ],
+      "singleton_exact": []
+    },
+    "search": {
+      "expected_features": [
+        "json",
+        "key-watch",
+        "search"
+      ],
+      "negative": false,
+      "planned_positive_count": 9,
+      "prefixes": [
+        "byte_memory::singleton_routing_tests::"
+      ],
+      "requested_features": [
+        "search"
+      ],
+      "required_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache"
+      ],
+      "singleton_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind"
+      ]
+    }
+  },
+  "expected_accounting_layout_test": "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+  "frozen_files": {
+    "README.md": {
+      "bytes": 1904,
+      "sha256": "5cc3c5069f21dd4b89a458f5abacc0aa834b6f7c40c14fd91a6fb088c56e68b0"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "packet/candidate-pins.json": {
+      "bytes": 1041,
+      "sha256": "9fb2cc72fb1ba5bbf578d248a4d539a6f7c715151570d30dbc096e37ba90b750"
+    },
+    "packet/candidate-publication.json": {
+      "bytes": 241,
+      "sha256": "3cc2bffbfa1ebd7aa477f377ae0d0551e2819f94f0072330a2da57550b1973f8"
+    },
+    "packet/common-oracles.patch": {
+      "bytes": 1996,
+      "sha256": "aa7eabdb3f86c8ce55cfc9f6f820068a33f60aae6f3a5ddae536b1d509be6fe4"
+    },
+    "packet/common-pins.json": {
+      "bytes": 1041,
+      "sha256": "6dbc12f0b364a3373a5693c3ae7ffbb38e4b6bff0b6eaeb66b3d99f261d7e876"
+    },
+    "packet/common-publication.json": {
+      "bytes": 238,
+      "sha256": "e141eccafa0b8a620e2413c3455e7cd1d8860172ac73be6afef5f56247f7bc93"
+    },
+    "packet/gate-plan.json": {
+      "bytes": 14002,
+      "sha256": "371d87c9f5dba4f02e1a5130b8898fcc9f300349bfaff71a430ba6f60a606332"
+    },
+    "packet/mutants/omit_metadata_continuation.patch": {
+      "bytes": 463,
+      "sha256": "cbf45c23717d04885960091abb09eee4cb6764ba4601f58939ff1c41a76039a0"
+    },
+    "packet/mutants/omit_metadata_key_filter.patch": {
+      "bytes": 572,
+      "sha256": "731fb82469f535f7822a2d7493d18605ec6013a7dd40dad2988c064af469d170"
+    },
+    "packet/production.patch": {
+      "bytes": 942,
+      "sha256": "11305c70726d75c7ec8dc80708c15ad0126511d186a85c8195f50c933698157c"
+    },
+    "packet/source-pins.json": {
+      "bytes": 5402,
+      "sha256": "ba4554274a3c2aee6ee31ae774370b0ea2b1fe1edc607e1213154934c12c55ac"
+    },
+    "run.py": {
+      "bytes": 25786,
+      "sha256": "626060465bf66119d9047c25fe114436e709ce77e4f9eb791f6ce3097195a14b"
+    },
+    "verify.py": {
+      "bytes": 18729,
+      "sha256": "b519efd5479ca2bfe0bae5f19d0c69d789f57bc70f7b0582f9f2531e09b151b1"
+    }
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_scope": "Existing common memory oracle prints TableLock, Shard, ByteStore and owned-memory sizes. No new layout oracle is silently added to the frozen patches. Full Table/guard absolute-layout proof remains a separate gate before adoption.",
+  "manifest_path": "docs/convergence/source-manifest.json",
+  "negative_controls": {
+    "omit_metadata_continuation": {
+      "config": "full",
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "src/native/search/order/tests.rs",
+              "line": 725,
+              "message_source_line": 725
+            }
+          ],
+          "name": "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+          "panic_contains": "assertion failed: store.search_cache().matches(&source)"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    },
+    "omit_metadata_key_filter": {
+      "config": "full",
+      "expected_exit": 101,
+      "must_build_fresh_successfully": true,
+      "oracles": [
+        {
+          "assertion_sites": [
+            {
+              "file": "src/native/search/order.rs",
+              "line": 1844,
+              "message_source_line": 1847
+            }
+          ],
+          "name": "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache",
+          "panic_contains": "unrelated key entered document metadata publication"
+        }
+      ],
+      "timeout_or_unrelated_panic_is_not_sensitivity": true
+    }
+  },
+  "roles": {
+    "candidate": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475419,
+          "git_blob": "cc0dea0e7b27024b9801310cc69691e3fc556fc4",
+          "mode": "100644",
+          "sha256": "2d586b6c808ca23d60613669c43c14b2fd0478f598a534b9b16f4b29725a0f99"
+        },
+        "src/native/search/order.rs": {
+          "bytes": 68114,
+          "git_blob": "44cb99cfc302ce76433203187b20b95f1f686b52",
+          "mode": "100644",
+          "sha256": "7535e1f25500f49941d3e58aa877528ebd4843f6e598e5b24c0233c8ef6068d4"
+        }
+      },
+      "checkout_head": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc",
+      "checkout_manifest": {
+        "bytes": 475419,
+        "sha256": "2d586b6c808ca23d60613669c43c14b2fd0478f598a534b9b16f4b29725a0f99"
+      },
+      "checkout_tree": "903cd1a40c16d25365c5836a9661446e0649f083",
+      "index_tree": "903cd1a40c16d25365c5836a9661446e0649f083",
+      "manifest_files": 2727,
+      "patches": [],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch",
+        "packet/production.patch"
+      ],
+      "source_entries": 2728
+    },
+    "common": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475419,
+          "git_blob": "b259782ead113b50ea37c5379619ee9a88116e5f",
+          "mode": "100644",
+          "sha256": "3f65fe6ddc43cb957b7bf68de9ad824ad6e34b40673f3df30689d0008ae071ab"
+        },
+        "src/native/search/order.rs": {
+          "bytes": 67954,
+          "git_blob": "4a5862a9d1cc639633bcd8438955cf45fbb18924",
+          "mode": "100644",
+          "sha256": "a28cdcc1f4a3ec3ef6a530b104f3c9f86649bc7b539ee313e17141854f6e2401"
+        }
+      },
+      "checkout_head": "2205a94c8bf1692cd995c6487f5436ecc7d4077e",
+      "checkout_manifest": {
+        "bytes": 475419,
+        "sha256": "3f65fe6ddc43cb957b7bf68de9ad824ad6e34b40673f3df30689d0008ae071ab"
+      },
+      "checkout_tree": "fe42060e9165d8290960c683f9aa3f530f52b7fd",
+      "index_tree": "fe42060e9165d8290960c683f9aa3f530f52b7fd",
+      "manifest_files": 2727,
+      "patches": [],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch"
+      ],
+      "source_entries": 2728
+    },
+    "omit_metadata_continuation": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475419,
+          "git_blob": "4bc2b5f19f5b51c42e8b63dc06b57921f62b57b9",
+          "mode": "100644",
+          "sha256": "c63e193a81031bb55a58a223473c5ddba2b3e6b7d95098dd3aefbb489f587ac9"
+        },
+        "src/native/search/order.rs": {
+          "bytes": 68095,
+          "git_blob": "f72fd9c6c248b8202bd70851f4b39005b0db7cc9",
+          "mode": "100644",
+          "sha256": "5e4af5cf72fd28fcda7af71fa2dc8c293b880827b08533c7d72cafd79c3a85f3"
+        }
+      },
+      "checkout_head": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc",
+      "checkout_manifest": {
+        "bytes": 475419,
+        "sha256": "2d586b6c808ca23d60613669c43c14b2fd0478f598a534b9b16f4b29725a0f99"
+      },
+      "checkout_tree": "903cd1a40c16d25365c5836a9661446e0649f083",
+      "index_tree": "abbf0d6ae63e18083f9240645c150ad8439fccf2",
+      "manifest_files": 2727,
+      "patches": [
+        "packet/mutants/omit_metadata_continuation.patch"
+      ],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch",
+        "packet/production.patch",
+        "packet/mutants/omit_metadata_continuation.patch"
+      ],
+      "source_entries": 2728
+    },
+    "omit_metadata_key_filter": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475419,
+          "git_blob": "2d9cb7ffb6f0556ad268ff2ad0ae071b6ce820b8",
+          "mode": "100644",
+          "sha256": "c73c920dafa6fc2cbb1abfe2e5e5d290bcc4d741df8df2437034a3b5e0ead1e2"
+        },
+        "src/native/search/order.rs": {
+          "bytes": 68026,
+          "git_blob": "97db51165c2a7b8b80987a9ae7fe2f2cccd9bfe5",
+          "mode": "100644",
+          "sha256": "b9da4c84388a06479579596134039bffc8ab00c316a4d0d508468e70bb3c308c"
+        }
+      },
+      "checkout_head": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc",
+      "checkout_manifest": {
+        "bytes": 475419,
+        "sha256": "2d586b6c808ca23d60613669c43c14b2fd0478f598a534b9b16f4b29725a0f99"
+      },
+      "checkout_tree": "903cd1a40c16d25365c5836a9661446e0649f083",
+      "index_tree": "b4ea9003c0c7f7297493e09edd24dcb8cd6815f0",
+      "manifest_files": 2727,
+      "patches": [
+        "packet/mutants/omit_metadata_key_filter.patch"
+      ],
+      "reproduction_patches_from_base": [
+        "packet/common-oracles.patch",
+        "packet/production.patch",
+        "packet/mutants/omit_metadata_key_filter.patch"
+      ],
+      "source_entries": 2728
+    }
+  },
+  "safe_upload_contract": "After outer finally: full raw inventory/copy only with supervisor quiescent is True; otherwise read/copy only supervisor execution.json. Workflow gets a safe path only after handoff manifest completion.",
+  "schema": "pr158-search-metadata-shell-semantic-frozen/v1",
+  "scope": "Incremental one-file metadata admission shell, 268 positives/two precise mutation failures planned. No normal/performance/global adoption claim.",
+  "source_binding": "Both source commits have sole parent Native-only3213. Mutants apply a frozen one-file production patch and regenerate the complete manifest.",
+  "status": "source-only-prepared",
+  "toolchain": "1.100.0"
+}

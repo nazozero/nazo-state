@@ -1,0 +1,149 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-search-metadata-shell-semantic-r1-${{ github.ref }}"
+  },
+  "jobs": {
+    "gate": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helper source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout fixed common or candidate leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}"
+          }
+        },
+        {
+          "name": "Install fixed Rust toolchain",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "semantic",
+          "name": "Run bounded fresh-target semantic cell",
+          "run": "python3 harness/tools/research/pr158_native_search_metadata_shell_semantic_r2/run.py --repo source --target '${{ runner.temp }}/search-metadata-shell-${{ matrix.cell }}' --output 'artifact-${{ matrix.cell }}' --cell '${{ matrix.cell }}' --deadline-seconds 2400"
+        },
+        {
+          "if": "always() && steps.semantic.outputs.safe_evidence == 'true'",
+          "name": "Retain only supervisor-prepared safe evidence",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-search-metadata-shell-semantic-cell-${{ matrix.cell }}-${{ github.run_id }}",
+            "path": "${{ steps.semantic.outputs.safe_evidence_path }}",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "cell": "candidate-full",
+              "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc"
+            },
+            {
+              "cell": "candidate-minus_search_watch",
+              "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc"
+            },
+            {
+              "cell": "candidate-search",
+              "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc"
+            },
+            {
+              "cell": "common-full",
+              "sha": "2205a94c8bf1692cd995c6487f5436ecc7d4077e"
+            },
+            {
+              "cell": "common-minus_search_watch",
+              "sha": "2205a94c8bf1692cd995c6487f5436ecc7d4077e"
+            },
+            {
+              "cell": "common-search",
+              "sha": "2205a94c8bf1692cd995c6487f5436ecc7d4077e"
+            },
+            {
+              "cell": "omit_metadata_continuation-full",
+              "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc"
+            },
+            {
+              "cell": "omit_metadata_key_filter-full",
+              "sha": "f51e0ba404584bb961b29bb01c85b43ecf1a88dc"
+            }
+          ]
+        },
+        "max-parallel": 2
+      },
+      "timeout-minutes": 50
+    },
+    "verify": {
+      "if": "always() && !cancelled()",
+      "needs": [
+        "gate"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout identical frozen verifier",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download all exact cell artifacts",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "evidence",
+            "pattern": "pr158-search-metadata-shell-semantic-cell-*-${{ github.run_id }}"
+          }
+        },
+        {
+          "name": "Reparse actual source, compiler, tests and eight ELF bodies",
+          "run": "python3 harness/tools/research/pr158_native_search_metadata_shell_semantic_r2/verify.py --root evidence --output semantic-paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain paired verification including failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-search-metadata-shell-semantic-paired-${{ github.run_id }}",
+            "path": "semantic-paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 20
+    }
+  },
+  "name": "PR158 metadata shell: 268 positive and two negative core gates r2",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-native-search-metadata-shell-semantic-r2"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

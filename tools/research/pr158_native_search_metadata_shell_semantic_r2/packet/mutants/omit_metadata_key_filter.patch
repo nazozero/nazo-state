@@ -1,0 +1,14 @@
+diff --git a/src/native/search/order.rs b/src/native/search/order.rs
+index 44cb99cfc302ce76433203187b20b95f1f686b52..97db51165c2a7b8b80987a9ae7fe2f2cccd9bfe5 100644
+--- a/src/native/search/order.rs
++++ b/src/native/search/order.rs
+@@ -222,9 +222,6 @@ impl Cache {
+     /// catalog that may be published later in the same atomic frame.
+     #[inline]
+     pub(crate) fn note_metadata(&self, key: &[u8], raw: Option<&[u8]>) {
+-        if key.len() != 8 || !key.starts_with(DOCUMENT) {
+-            return;
+-        }
+         self.note_document_metadata(key, raw);
+     }
+ 

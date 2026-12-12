@@ -1,0 +1,9 @@
+# Native metadata publication shell semantic gate r2
+
+Both leaves have sole parent 3213d1caf9c53f4765212f7211ca6ac4badfb5c7, itself the c776 Native singleton candidate. The sole incremental production change splits Cache::note_metadata's existing length/FD-prefix admission from its unchanged noninline active body. One new shared order test is appended to the Search-gated parent module; all original singleton/TTL/panic/source-lock oracle bodies and line numbers remain unchanged.
+
+Six controls plan 268 exact positives (118 full, 9 Search-only, 7 minus Search/watch, per arm). Two separately built full-feature mutants must fail exactly at pinned assertion file/line and message: removing the key filter poisons an unrelated key's cache state; omitting the active continuation loses a moved document published before its catalog. Build/fmt/timeouts and unrelated panics are not sensitivity. Actual counts remain unclaimed until raw stdout is parsed.
+
+The original core target, Rust1.100 O0/debug0/checked arithmetic, fresh-target producer contract, raw rustc/cargo identity parsing, exact test invocation, whole source-manifest checks, actual ELF archive/body verification and dependency comparison are retained. owned.py, Cargo parser and the complete supervisor/safe-upload tail are byte-identical apart from schema labels. Every cell uses a distinct absent target. Upload complete raw evidence only after proven quiescence; otherwise retain only the supervisor-owned execution.json. Failures remain visible.
+
+Full here is the complete core closure used by the ordinary service build, not a service libtest. Search-only also enables json/key-watch and excludes persistence/replication. Minus Search/watch is a distinct core configuration, not full service minus Lua. Normal TCP/embedded performance and active Search/durable evaluation are separate obligations; passing this helper is not adoption.

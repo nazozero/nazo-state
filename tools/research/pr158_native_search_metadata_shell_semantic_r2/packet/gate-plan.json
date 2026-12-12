@@ -1,0 +1,287 @@
+{
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "compiler_contract": "Reparse actual rustc/cargo -Vv stdout, verify release 1.100.0 and x86_64-unknown-linux-gnu host, retain banner/commit identity and Rust LLVM version, compare both controls and each mutant against matching full candidate.",
+  "freshness": "One absent target per cell, all actual Cargo producers fresh=false, exact core source/features/O0 profile and rustc -vv independently parsed. No shared target reuse.",
+  "host": "x86_64-unknown-linux-gnu",
+  "implementation_difference": {
+    "active_body_inverse_byte_equal": true,
+    "added_fields_locks_threads_atomics": false,
+    "new_generation_shortcut": false,
+    "parser_or_mutation_algorithm_changed": false,
+    "production_paths": [
+      "src/native/search/order.rs"
+    ]
+  },
+  "machine_code_acceptance_before_performance": [
+    "Inspect actual normal full candidate Native and server ELF, with each source/profile identity pinned.",
+    "Ordinary non-FD note_metadata exits must occur before entering note_document_metadata's parse/bookkeeping stack frame.",
+    "Confirm active FD uses the original noninline body once, with no extra repeated guard, allocation, lock, generation check, or metadata algorithm.",
+    "If the wrapper is not inlined at relevant call sites, or if active-path call/stack work grows, retain that negative evidence before measuring.",
+    "Do not infer throughput or P99 from function size or instruction counts."
+  ],
+  "negative_controls": {
+    "omit_metadata_continuation": {
+      "assertion_file": "src/native/search/order/tests.rs",
+      "assertion_line": 725,
+      "compiled": false,
+      "config": "full",
+      "executed": false,
+      "expected_exit": 101,
+      "expected_panic": "assertion failed: store.search_cache().matches(&source)",
+      "message_line": 725,
+      "patch": "mutants/omit_metadata_continuation.patch",
+      "patch_sha256": "cbf45c23717d04885960091abb09eee4cb6764ba4601f58939ff1c41a76039a0",
+      "production": {
+        "bytes": 68095,
+        "git_blob": "f72fd9c6c248b8202bd70851f4b39005b0db7cc9",
+        "mode": "100644",
+        "sha256": "5e4af5cf72fd28fcda7af71fa2dc8c293b880827b08533c7d72cafd79c3a85f3"
+      },
+      "test": "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+      "tree_before_manifest": "e26c2057c9230b8a722d0ea0aadb3d8132109101"
+    },
+    "omit_metadata_key_filter": {
+      "assertion_file": "src/native/search/order.rs",
+      "assertion_line": 1844,
+      "compiled": false,
+      "config": "full",
+      "executed": false,
+      "expected_exit": 101,
+      "expected_panic": "unrelated key entered document metadata publication",
+      "message_line": 1847,
+      "patch": "mutants/omit_metadata_key_filter.patch",
+      "patch_sha256": "731fb82469f535f7822a2d7493d18605ec6013a7dd40dad2988c064af469d170",
+      "production": {
+        "bytes": 68026,
+        "git_blob": "97db51165c2a7b8b80987a9ae7fe2f2cccd9bfe5",
+        "mode": "100644",
+        "sha256": "b9da4c84388a06479579596134039bffc8ab00c316a4d0d508468e70bb3c308c"
+      },
+      "test": "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache",
+      "tree_before_manifest": "24bde89287640e6269bd93da7f62b3245cbe65de"
+    }
+  },
+  "normal_artifacts": {
+    "contract": "Identity-only same Rust1.100/O3/debug1/ThinLTO/CGU1/jobs1/full core and service feature closure, original five drivers and six ELF per arm.",
+    "normal_results_are_unmeasured": true,
+    "recipe_or_driver_changes": false,
+    "template": "c01491cfa67788f168d52d4a16c38958efdd851c",
+    "template_tree": "811b4fd54cad4886eb2317b6afc1a873422f15cd"
+  },
+  "ownership": "Reuse exact owned.py and post-finally safe handoff. Full raw uploads require proven quiescence; otherwise upload only supervisor-owned execution.json. Keep failures, exact logs, and actual successful ELF even when an assertion fails.",
+  "performance_followup": [
+    "Root schedules same-parent p0/c0/p1 rotating ordinary Memory Native, embedded commands/request and TCP contracts.",
+    "Retain SET/mixed/HASH/NX failures and queue8/8192/PUSH, with per-block dual-baseline throughput/CPU/P99 and A/A.",
+    "Active Search index create/query, different-prefix Hash writes, moved attachments and durable/checkpoint paths are required before adoption; no allocation/query cost transfer is accepted.",
+    "Fresh main comparison remains separate from this incremental pair."
+  ],
+  "planned_negative_cells": 2,
+  "planned_positive_executions": 268,
+  "planned_precise_negative_assertions": 2,
+  "positive_count_basis": "Same fixed core sources as the audited c776 117/8/7 per-arm gate, plus the same parent-module test in full and Search-only. Counts are plans until actual list/stdout and ELF are verified.",
+  "profiles": {
+    "full": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "negative": false,
+      "planned_positive_count": 118,
+      "prefixes": [
+        "byte_memory::",
+        "durable::",
+        "native::search::order::tests::"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint",
+        "native::tests::client_pause_preserves_expired_fields_until_resume_without_changing_controls",
+        "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions",
+        "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache"
+      ],
+      "singleton_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions"
+      ]
+    },
+    "minus_search_watch": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,probabilistic,replication,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "timeseries",
+        "vector"
+      ],
+      "negative": false,
+      "planned_positive_count": 7,
+      "prefixes": [
+        "byte_memory::table::memory_tests::"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "native::tests::byte_strings_are_disjoint_from_every_collection_tag"
+      ],
+      "singleton_exact": []
+    },
+    "search": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "search",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "json",
+        "key-watch",
+        "search"
+      ],
+      "negative": false,
+      "planned_positive_count": 9,
+      "prefixes": [
+        "byte_memory::singleton_routing_tests::"
+      ],
+      "requested_features": [
+        "search"
+      ],
+      "required_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache"
+      ],
+      "singleton_exact": [
+        "byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent",
+        "byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract",
+        "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind"
+      ]
+    }
+  },
+  "schema": "pr158-search-metadata-shell-gate-plan/v1",
+  "scope_limits": [
+    "Core O0 semantic gates are not normal service or performance evidence.",
+    "search means core search+json+key-watch without persistence, replication or other defaults.",
+    "minus_search_watch is a core configuration, not full service minus Search or Lua.",
+    "Fault-injected observer panic is controlled unwind coverage; observers are still documented not to panic or re-enter.",
+    "Existing source-lock deterministic interleaving oracle remains unchanged; no new stress guarantee is inferred."
+  ],
+  "semantic_profile": {
+    "build_jobs": 1,
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "incremental": false,
+    "optimization": 0,
+    "overflow_checks": true
+  },
+  "source_dependency": "c776 -> Native-only3213 -> metadata-shell common/candidate. Both arms inherit identical Native production and old shared oracles. No service bridge is stacked.",
+  "status": "source_only_not_executed",
+  "test_execution_argv": [
+    "${OWNED_ELF}",
+    "${EXACT_SELECTED_NAMES}",
+    "--exact",
+    "--test-threads=1",
+    "--show-output"
+  ],
+  "toolchain": "1.100.0"
+}

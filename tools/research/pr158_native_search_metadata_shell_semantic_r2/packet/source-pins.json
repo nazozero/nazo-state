@@ -1,0 +1,136 @@
+{
+  "active_body_inverse_byte_equal": true,
+  "base": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+  "base_parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "base_tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+  "common_oracle_compilation_scope": "Search-gated parent module, test only; independent of persistence",
+  "common_oracle_paths": [
+    "src/native/search/order.rs"
+  ],
+  "files": {
+    "base": {
+      "src/native/search/order.rs": {
+        "bytes": 66369,
+        "git_blob": "bc7248a4ceb405e227146c2b1ccba7d3f2ef99bf",
+        "mode": "100644",
+        "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "mode": "100644",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    },
+    "candidate": {
+      "src/native/search/order.rs": {
+        "bytes": 68114,
+        "git_blob": "44cb99cfc302ce76433203187b20b95f1f686b52",
+        "mode": "100644",
+        "sha256": "7535e1f25500f49941d3e58aa877528ebd4843f6e598e5b24c0233c8ef6068d4"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "mode": "100644",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    },
+    "common": {
+      "src/native/search/order.rs": {
+        "bytes": 67954,
+        "git_blob": "4a5862a9d1cc639633bcd8438955cf45fbb18924",
+        "mode": "100644",
+        "sha256": "a28cdcc1f4a3ec3ef6a530b104f3c9f86649bc7b539ee313e17141854f6e2401"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f",
+        "mode": "100644",
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      }
+    }
+  },
+  "inherited_manifest_is_stale_in_private_trees": true,
+  "inherited_native_singleton_production_is_identical_in_both_arms": true,
+  "mutants": {
+    "omit_metadata_continuation": {
+      "assertion_file": "src/native/search/order/tests.rs",
+      "assertion_line": 725,
+      "compiled": false,
+      "config": "full",
+      "executed": false,
+      "expected_exit": 101,
+      "expected_panic": "assertion failed: store.search_cache().matches(&source)",
+      "message_line": 725,
+      "patch": "mutants/omit_metadata_continuation.patch",
+      "patch_sha256": "cbf45c23717d04885960091abb09eee4cb6764ba4601f58939ff1c41a76039a0",
+      "production": {
+        "bytes": 68095,
+        "git_blob": "f72fd9c6c248b8202bd70851f4b39005b0db7cc9",
+        "mode": "100644",
+        "sha256": "5e4af5cf72fd28fcda7af71fa2dc8c293b880827b08533c7d72cafd79c3a85f3"
+      },
+      "test": "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership",
+      "tree_before_manifest": "e26c2057c9230b8a722d0ea0aadb3d8132109101"
+    },
+    "omit_metadata_key_filter": {
+      "assertion_file": "src/native/search/order.rs",
+      "assertion_line": 1844,
+      "compiled": false,
+      "config": "full",
+      "executed": false,
+      "expected_exit": 101,
+      "expected_panic": "unrelated key entered document metadata publication",
+      "message_line": 1847,
+      "patch": "mutants/omit_metadata_key_filter.patch",
+      "patch_sha256": "731fb82469f535f7822a2d7493d18605ec6013a7dd40dad2988c064af469d170",
+      "production": {
+        "bytes": 68026,
+        "git_blob": "97db51165c2a7b8b80987a9ae7fe2f2cccd9bfe5",
+        "mode": "100644",
+        "sha256": "b9da4c84388a06479579596134039bffc8ab00c316a4d0d508468e70bb3c308c"
+      },
+      "test": "native::search::order::unrelated_metadata_images_do_not_poison_the_search_cache",
+      "tree_before_manifest": "24bde89287640e6269bd93da7f62b3245cbe65de"
+    }
+  },
+  "no_bridge_ledger_or_other_candidate_stacked": true,
+  "original_oracle_line_numbers_unchanged": true,
+  "patches": {
+    "candidate-vs-base.patch": {
+      "bytes": 2707,
+      "git_blob": "ccc4abf40b840c4ae54f0b0ce25672a1a301d0c8",
+      "mode": "100644",
+      "sha256": "5151fd9f38fe51696f3bcee521d533f3476f4d8dcd3546da0b559ca0b59e3613"
+    },
+    "common-oracles.patch": {
+      "bytes": 1996,
+      "git_blob": "351075f7585027820e34ff4f792835e5cf1885bf",
+      "mode": "100644",
+      "sha256": "aa7eabdb3f86c8ce55cfc9f6f820068a33f60aae6f3a5ddae536b1d509be6fe4"
+    },
+    "production.patch": {
+      "bytes": 942,
+      "git_blob": "2f3935e3f8bfacceb29d31f36f0809ebd8265f8d",
+      "mode": "100644",
+      "sha256": "11305c70726d75c7ec8dc80708c15ad0126511d186a85c8195f50c933698157c"
+    }
+  },
+  "production_paths": [
+    "src/native/search/order.rs"
+  ],
+  "refs_changed": false,
+  "revision": "r2: same oracle moved from persistence-only child into Search-gated parent",
+  "rustfmt": {
+    "binary": "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+    "version": "rustfmt 1.11.0-stable (0ef1bc3860 2026-11-09)"
+  },
+  "shared_checkout_or_index_modified": false,
+  "status": "source_only_not_compiled_or_executed",
+  "trees_before_manifest": {
+    "base": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+    "candidate": "b2323608b41a95b2116feaaca65916302e7734a3",
+    "common": "3110a797d476fae11e7cbb645cbf9b4ad3899838"
+  }
+}
