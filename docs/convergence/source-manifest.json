@@ -754,8 +754,8 @@
       "sha256": "fc45c0e4de4b3d0eb9384052a696834c25c295fc44f9c9b5efbb478235e653ef"
     },
     "crates/nazo-state-server/src/command_clock.rs": {
-      "bytes": 1197,
-      "sha256": "816d28217a09937dbedee0401a26ed9f7ea56e06e90c1ec1b15286a03ede3ce2"
+      "bytes": 1028,
+      "sha256": "ac5548986cc861c76a6eebe032773ec273412b9b5264615b633ebfe58a14c6cf"
     },
     "crates/nazo-state-server/src/commands.rs": {
       "bytes": 44057,
@@ -7464,6 +7464,26 @@
     "research/pr158-performance/session-e-destination-20261211/README.md": {
       "bytes": 3244,
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
+    },
+    "research/pr158-session-a/command-clock-20261212/CHECKPOINT.md": {
+      "bytes": 2728,
+      "sha256": "599a48f1e5b1ba4fb795a40da8c44254d92330e9dfabb9c5f9feb27f42720a87"
+    },
+    "research/pr158-session-a/command-clock-20261212/candidate-r1.json": {
+      "bytes": 4382,
+      "sha256": "e2dc07a7dc9db069408e3c2e7ba4fe6a1a28a258ec8b35009270e1a851957a56"
+    },
+    "research/pr158-session-a/command-clock-20261212/oracle.rs": {
+      "bytes": 6519,
+      "sha256": "acdafa5414f941f755bc747bcfb02e813eab470424220caa3a143d28c2e52e23"
+    },
+    "research/pr158-session-a/command-clock-20261212/parent-r1.json": {
+      "bytes": 4367,
+      "sha256": "5b28132121d4e6bd6f52dd6105e7634da456a3ccdf90dff57f3296a2e067994d"
+    },
+    "research/pr158-session-a/command-clock-20261212/run_gate.py": {
+      "bytes": 6112,
+      "sha256": "19d6b160994780e8cde54f2c36e8c147957abf1561cb5201e4a86f1a8000b53a"
     },
     "research/pr158-session-a/f-acceptance-20261211/COMPOSITION.md": {
       "bytes": 4508,

@@ -1,0 +1,109 @@
+{
+  "affinity": [
+    8
+  ],
+  "attempt": "parent-r1",
+  "cpu": 8,
+  "driver_sha256": "19d6b160994780e8cde54f2c36e8c147957abf1561cb5201e4a86f1a8000b53a",
+  "exit": 0,
+  "free_bytes": 594436096,
+  "layout": {
+    "command_clock_align": 8,
+    "command_clock_size": 24,
+    "option_align": 8,
+    "option_size": 24
+  },
+  "layout_binary_sha256": "86d4514560f97827a6d073f363ebea750173fc0aafdf6df6b13654b57c5f4c00",
+  "lock_inode": 265119,
+  "oracle_path": "/workspace/scratch/4d4e8a4886fb/command-clock/research/pr158-session-a/command-clock-20261212/oracle.rs",
+  "oracle_sha256": "acdafa5414f941f755bc747bcfb02e813eab470424220caa3a143d28c2e52e23",
+  "performance_accepted": false,
+  "product_path": "/workspace/scratch/4d4e8a4886fb/command-clock/crates/nazo-state-server/src/command_clock.rs",
+  "product_sha256": "816d28217a09937dbedee0401a26ed9f7ea56e06e90c1ec1b15286a03ede3ce2",
+  "profile": "Rust1.100.0 std-only O0/debug0/CGU1/panic-unwind",
+  "schema": "pr158-command-clock-std-v1",
+  "source_sha": "67b4e017bcec6e4e9a3226043f838e323d135889",
+  "source_tree": "ca9e22b669ff1a4fc453dc06c010a6cc7d492d2e",
+  "started_utc": "2026-12-12T05:07:50Z",
+  "status": "passed",
+  "steps": [
+    {
+      "command": [
+        "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "-vV"
+      ],
+      "exit": 0,
+      "output": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "seconds": 0.182928,
+      "timed_out": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=0",
+        "-C",
+        "debuginfo=0",
+        "-C",
+        "codegen-units=1",
+        "-C",
+        "panic=unwind",
+        "--test",
+        "/workspace/scratch/4d4e8a4886fb/command-clock/research/pr158-session-a/command-clock-20261212/oracle.rs",
+        "-o",
+        "/workspace/scratch/4d4e8a4886fb/command-clock-gates/parent-r1/clock-tests"
+      ],
+      "exit": 0,
+      "output": "",
+      "seconds": 0.544542,
+      "timed_out": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/4d4e8a4886fb/command-clock-gates/parent-r1/clock-tests",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "output": "\nrunning 8 tests\ntest tests::early_return_restores_inactive_unsampled_and_sampled_scopes ... ok\ntest tests::ensure_creates_a_lazy_scope_and_restores_inactive_reads ... ok\ntest tests::ensure_preserves_unsampled_and_sampled_active_scopes ... ok\ntest tests::ensure_unwind_restores_missing_scope_and_preserves_existing_scope ... ok\ntest tests::first_sample_is_lazy_and_then_cached ... ok\ntest tests::nested_sampled_scope_restores_the_outer_sample ... ok\ntest tests::nested_scope_restores_an_unsampled_outer_command ... ok\ntest tests::unwind_restores_inactive_unsampled_and_sampled_scopes ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "seconds": 0.003129,
+      "timed_out": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/59073e5e7fc1/audit-toolchain/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=0",
+        "-C",
+        "debuginfo=0",
+        "-C",
+        "codegen-units=1",
+        "-C",
+        "panic=unwind",
+        "/workspace/scratch/4d4e8a4886fb/command-clock/research/pr158-session-a/command-clock-20261212/oracle.rs",
+        "-o",
+        "/workspace/scratch/4d4e8a4886fb/command-clock-gates/parent-r1/clock-layout"
+      ],
+      "exit": 0,
+      "output": "",
+      "seconds": 0.067145,
+      "timed_out": false
+    },
+    {
+      "command": [
+        "/workspace/scratch/4d4e8a4886fb/command-clock-gates/parent-r1/clock-layout"
+      ],
+      "exit": 0,
+      "output": "{\"command_clock_size\":24,\"command_clock_align\":8,\"option_size\":24,\"option_align\":8}\n",
+      "seconds": 0.002256,
+      "timed_out": false
+    }
+  ],
+  "test_binary_sha256": "fa3ee3bf984c7dd3fae714dfa41edbecd035d11c8455be7ed5824ee7e29331f8",
+  "tests": {
+    "failed": 0,
+    "passed": 8
+  },
+  "wrapper_path_verified": true
+}

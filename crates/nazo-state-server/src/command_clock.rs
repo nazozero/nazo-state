@@ -2,21 +2,18 @@
 use std::{cell::Cell, time::Instant};
 
 #[derive(Clone, Copy, Default)]
-struct State {
-    active: bool,
-    sampled: Option<Instant>,
+enum State {
+    #[default]
+    Inactive,
+    Unsampled,
+    Sampled(Instant),
 }
-thread_local! { static CLOCK: Cell<State> = const { Cell::new(State { active: false, sampled: None }) }; }
+thread_local! { static CLOCK: Cell<State> = const { Cell::new(State::Inactive) }; }
 
 pub(crate) struct CommandClock(State);
 impl CommandClock {
     pub(crate) fn enter() -> Self {
-        Self(CLOCK.with(|clock| {
-            clock.replace(State {
-                active: true,
-                sampled: None,
-            })
-        }))
+        Self(CLOCK.with(|clock| clock.replace(State::Unsampled)))
     }
 }
 impl Drop for CommandClock {
@@ -25,23 +22,17 @@ impl Drop for CommandClock {
     }
 }
 pub(crate) fn now() -> Instant {
-    CLOCK.with(|clock| {
-        let state = clock.get();
-        if !state.active {
-            return Instant::now();
+    CLOCK.with(|clock| match clock.get() {
+        State::Inactive => Instant::now(),
+        State::Sampled(at) => at,
+        State::Unsampled => {
+            let at = Instant::now();
+            clock.set(State::Sampled(at));
+            at
         }
-        if let Some(at) = state.sampled {
-            return at;
-        }
-        let at = Instant::now();
-        clock.set(State {
-            active: true,
-            sampled: Some(at),
-        });
-        at
     })
 }
 
 pub(crate) fn ensure() -> Option<CommandClock> {
-    CLOCK.with(|clock| (!clock.get().active).then(CommandClock::enter))
+    CLOCK.with(|clock| matches!(clock.get(), State::Inactive).then(CommandClock::enter))
 }
