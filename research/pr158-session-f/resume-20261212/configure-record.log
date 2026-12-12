@@ -1,0 +1,194 @@
+
+===== parent/cases/000/stderr.log SHA256 7725a545ffe2792e6eefc5f10964245365a93c420ca28353923231bda007d3c3 =====
+CONFIGURE_RECORD_RETENTION_ORACLE child_timed_out=false status=exit status: 101
+
+running 1 test
+test replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake ... FAILED
+
+failures:
+
+failures:
+    replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 2.00s
+
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:181:13:
+test-only notification poison before normal configure
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE schedule=poisoned_configure case=Notification
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/replication/follower.rs:295:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE receipt case=Notification retained=false before_cleanup=Err(Timeout) native_join=Ready tcp_eof=true closed=true poison=preserved
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:309:5:
+CONFIGURE_RECORD_RETENTION_ORACLE negative=record_lost_before_terminal_wake retained=false before_cleanup=Err(Timeout)
+
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2153) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:85:5:
+configure-record child failed
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::configure_record_tests::bounded
+   3: nazo_state_server::replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake
+   4: nazo_state_server::replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake::{closure#0}
+   5: <nazo_state_server::replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== parent/cases/000/stdout.log SHA256 0424ad2c8bdf77e4308d206739f3b0730821e18ed3c961749a5ffa30069f6819 =====
+
+running 1 test
+test replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake ... FAILED
+
+failures:
+
+failures:
+    replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 2.01s
+
+
+===== parent/cases/001/stderr.log SHA256 6bb2cad6a3cd43e1fd1d84d35a5c253ff5b4fbff1f72175bd2da1891bba7de8c =====
+CONFIGURE_RECORD_RETENTION_ORACLE child_timed_out=false status=exit status: 101
+
+running 1 test
+test replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake ... FAILED
+
+failures:
+
+failures:
+    replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 2.00s
+
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:181:13:
+test-only notification poison before normal configure
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE schedule=poisoned_configure case=Slots
+
+thread 'configure-record-wait' (2161) panicked at crates/nazo-state-server/src/session.rs:369:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/replication/follower.rs:295:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE receipt case=Slots retained=false before_cleanup=Err(Timeout) native_join=Panicked tcp_eof=true closed=true poison=preserved
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:309:5:
+CONFIGURE_RECORD_RETENTION_ORACLE negative=record_lost_before_terminal_wake retained=false before_cleanup=Err(Timeout)
+
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2158) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:85:5:
+configure-record child failed
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::follower::configure_record_tests::bounded
+   3: nazo_state_server::replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake
+   4: nazo_state_server::replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake::{closure#0}
+   5: <nazo_state_server::replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== parent/cases/001/stdout.log SHA256 2d8cded8022b27f1baaaef0389f98d1d2359ed10237543e01744024c633ffe81 =====
+
+running 1 test
+test replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake ... FAILED
+
+failures:
+
+failures:
+    replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 2.01s
+
+
+===== candidate/cases/000/stderr.log SHA256 aa2b13b5cfd23472f330ba22a76e801e58478d5714b51fb547472a7a48a839e4 =====
+CONFIGURE_RECORD_RETENTION_ORACLE child_timed_out=false status=exit status: 0
+
+running 1 test
+test replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.00s
+
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:181:13:
+test-only notification poison before normal configure
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE schedule=poisoned_configure case=Notification
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/replication/follower.rs:295:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake' (2155) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE receipt case=Notification retained=true before_cleanup=Ok(Ready) native_join=Ready tcp_eof=true closed=true poison=preserved
+CONFIGURE_RECORD_RETENTION_ORACLE completed case=Notification
+
+
+===== candidate/cases/000/stdout.log SHA256 0978a9dac8c4f31253d330de31f79784bba92be01dc0699333f8c54f5baa3fda =====
+
+running 1 test
+test replication::follower::configure_record_tests::configure_notification_poison_retains_record_for_terminal_wake ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.01s
+
+
+===== candidate/cases/001/stderr.log SHA256 02edbbf771f50686ca3de37e881ba152b013cd3653ba8bcd740f5f0b48cda959 =====
+CONFIGURE_RECORD_RETENTION_ORACLE child_timed_out=false status=exit status: 0
+
+running 1 test
+test replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.00s
+
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/replication/follower_configure_record_tests.rs:181:13:
+test-only notification poison before normal configure
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE schedule=poisoned_configure case=Slots
+
+thread 'configure-record-wait' (2161) panicked at crates/nazo-state-server/src/session.rs:369:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/replication/follower.rs:295:40:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/client.rs:227:62:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+
+thread 'replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake' (2160) panicked at crates/nazo-state-server/src/session.rs:48:43:
+called `Result::unwrap()` on an `Err` value: PoisonError { .. }
+CONFIGURE_RECORD_RETENTION_ORACLE receipt case=Slots retained=true before_cleanup=Ok(Panicked) native_join=Panicked tcp_eof=true closed=true poison=preserved
+CONFIGURE_RECORD_RETENTION_ORACLE completed case=Slots
+
+
+===== candidate/cases/001/stdout.log SHA256 f33c0b76a5ef5d6872bb874dcdd63be9c4244bbd74a7c6b1950a6c004c0498d9 =====
+
+running 1 test
+test replication::follower::configure_record_tests::configure_slots_poison_retains_record_for_terminal_wake ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 110 filtered out; finished in 0.01s
+
