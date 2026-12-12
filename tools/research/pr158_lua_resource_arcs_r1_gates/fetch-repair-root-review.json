@@ -1,0 +1,27 @@
+{
+  "complete": true,
+  "source_only": true,
+  "parent_helper": "7469792257077708c20f9e5d2628f7927bd0901c",
+  "failed_run": 48938001377,
+  "failed_metadata_stderr": [
+    {
+      "path": "lua-resource-arcs-ci-r1-failure/16600858570/unpacked/parent/build/metadata.stderr",
+      "bytes": 122,
+      "sha256": "c8008407a87556c295846f212ee485cdf29013a7b16f64a780647d79adc74c7f",
+      "git_blob": "e4d78df811e8d1601f852a8e7f07c0707350c2eb"
+    },
+    {
+      "path": "lua-resource-arcs-ci-r1-failure/16601044778/unpacked/native/build/metadata.stderr",
+      "bytes": 122,
+      "sha256": "c8008407a87556c295846f212ee485cdf29013a7b16f64a780647d79adc74c7f",
+      "git_blob": "e4d78df811e8d1601f852a8e7f07c0707350c2eb"
+    }
+  ],
+  "executable_changes": 1,
+  "all_three_pin_layers_verified": true,
+  "product_pair_unchanged": {
+    "native": "154d13ce16269b2eff8ff700f1c0b22e87032db3",
+    "parent": "e27c12ea46c95430ceeb7685865c12c0f16ba992"
+  },
+  "scope": "Restore locked workspace dependency fetch within existing ownership; compiler/profile/features/drivers unchanged. Actual repaired gates pending."
+}

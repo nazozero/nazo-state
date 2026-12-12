@@ -2,19 +2,6 @@
   "both_product_source_manifests_frozen": true,
   "compilation_product_performance_executions": 0,
   "identity_only_files": {
-    "build.py": {
-      "after": {
-        "bytes": 26212,
-        "git_blob": "bdeb9d2b33111e0c58d3a0b1eec0c287c6ea882e",
-        "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
-      },
-      "before": {
-        "bytes": 26228,
-        "git_blob": "1e5e66e5c91221793bae4030e48543f8ca422c98",
-        "sha256": "e093a5c8a681671ece84279030a7d28dabf418615fa3bb62af0d9d6ab783d71d"
-      },
-      "inverse_byte_equal": true
-    },
     "ci-build.py": {
       "after": {
         "bytes": 14069,
@@ -57,8 +44,41 @@
   },
   "inherited_normal_template": "lua-completion-event-normal-kit/kit; reviewed 8cc recipe descendant",
   "normal_workflow_body_identity_only": false,
-  "normal_workflow_composition": "Original normal invocation/upload contract retained; O0/RNG/compare added; same-runner next stage requires actual preceding cleanup proof; standalone uncaptured cargo fetch omitted in favor of actual owned Cargo downloads",
+  "normal_workflow_composition": "Original normal invocation/upload contract retained; O0/RNG/compare added; same-runner next stage requires actual preceding cleanup proof; inherited full workspace locked fetch restored as the original normal helper owned execute stage before offline metadata.",
   "original_rng_and_transport_unchanged": true,
+  "owned_setup_repair": {
+    "added_statement": "execute('fetch-locked', [cargo, 'fetch', '--locked'])",
+    "additional_compiler_or_driver_changes": false,
+    "after": {
+      "bytes": 26278,
+      "git_blob": "4b5c50fc1f1a5b539179e668d7489fbf30f1cd4d",
+      "sha256": "4ab45e767cfdfe1bed767718345ccb6e78ea721e150dcdf5d7cb82874b9ad846"
+    },
+    "base_helper_commit": "7469792257077708c20f9e5d2628f7927bd0901c",
+    "before": {
+      "bytes": 26212,
+      "git_blob": "bdeb9d2b33111e0c58d3a0b1eec0c287c6ea882e",
+      "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
+    },
+    "execution_status": "source-only; repaired helper has not been run",
+    "failed_run": 48938001377,
+    "failure_scope": "Both arms failed offline metadata with uncached locked bumpalo 3.20.4; normal ELF 0; RNG 0.",
+    "file": "build.py",
+    "original_identity_only_proof": {
+      "after": {
+        "bytes": 26212,
+        "git_blob": "bdeb9d2b33111e0c58d3a0b1eec0c287c6ea882e",
+        "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
+      },
+      "before": {
+        "bytes": 26228,
+        "git_blob": "1e5e66e5c91221793bae4030e48543f8ca422c98",
+        "sha256": "e093a5c8a681671ece84279030a7d28dabf418615fa3bb62af0d9d6ab783d71d"
+      },
+      "inverse_byte_equal": true
+    },
+    "remove_statement_recovers_exact_r1": true
+  },
   "ref_mutations": 0,
   "replacements": [
     [

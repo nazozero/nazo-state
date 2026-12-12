@@ -28,16 +28,16 @@
     "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
   },
   "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/PLAN.md": {
-    "bytes": 3229,
-    "sha256": "a44ff78dced59b3481eba4052c124896de465c495c887733887962ad015f2b25"
+    "bytes": 3831,
+    "sha256": "06e867fc3b90cf1650f5aee3766b7e5e7f5acb1d22c2dabd5ced215862470ae2"
   },
   "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/author-static-proof.json": {
-    "bytes": 6909,
-    "sha256": "13bb8f1dd1256fab9f2b13b2ac2d1037327e41d010a1526fdb4de32bf5b94619"
+    "bytes": 7871,
+    "sha256": "af6fbedea002e3b719d2e4584dcdd4d69e10c44d2f4e38b228194891733a04b5"
   },
   "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/build.py": {
-    "bytes": 26212,
-    "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
+    "bytes": 26278,
+    "sha256": "4ab45e767cfdfe1bed767718345ccb6e78ea721e150dcdf5d7cb82874b9ad846"
   },
   "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/ci-build.py": {
     "bytes": 14069,
@@ -97,7 +97,7 @@
   },
   "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/source-pins.json": {
     "bytes": 2145,
-    "sha256": "6344ca3dda8753d02ad85c73b87721678d2c636bff871292532f2a49565d40d4"
+    "sha256": "c46e08cb6a0bbb905f93762f85e9801eb1b16cdafe8e1ee16d54ada13647604f"
   },
   "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/summary.py": {
     "bytes": 5784,

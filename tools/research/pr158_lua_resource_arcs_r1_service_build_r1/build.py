@@ -285,6 +285,7 @@ def main():
             rustc_version, cargo_version = rustc_path.read_text(), cargo_path.read_text().strip()
             if 'commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\n' not in rustc_version:
                 raise ValueError('expected exact Rust1.100 compiler commit')
+            execute('fetch-locked', [cargo, 'fetch', '--locked'])
             metadata_path = execute('metadata', [cargo, 'metadata', '--format-version=1',
                                                  '--offline', '--locked'], 'cargo-metadata.json')
             metadata = json.loads(metadata_path.read_text())

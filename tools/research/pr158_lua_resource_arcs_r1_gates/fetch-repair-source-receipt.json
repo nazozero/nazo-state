@@ -1,0 +1,99 @@
+{
+  "base_helper_commit": "7469792257077708c20f9e5d2628f7927bd0901c",
+  "base_helper_tree": "bec456aede4f0864ed839e6d2e5494fe4ec9b2ec",
+  "failed_run": 48938001377,
+  "files": {
+    "tools/research/pr158_lua_resource_arcs_r1_gates/helper-pins.json": {
+      "after": {
+        "bytes": 2255,
+        "git_blob": "d2d4aeed744280562e5cac2b89a4663343dc1ead",
+        "sha256": "b8b4fc253a684b12a24d79ca263ad5461835b05be9d51abb7c48a899dfc79445"
+      },
+      "before": {
+        "bytes": 2255,
+        "git_blob": "72091c50a19cf1face024dedc333a2ab7213074f",
+        "sha256": "a07c2895a8b0aab4dd323582da0c1e3bca8cc50d9cf542a685a4ffb7014a4d80"
+      }
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/normal-helper-pins.json": {
+      "after": {
+        "bytes": 4823,
+        "git_blob": "cc6baac012ed9746375913abe2cebaca77171ac5",
+        "sha256": "6c0c6d0d67b67dffcee7bb3980ebd88dcc614633a7e229a480f8aaa285732331"
+      },
+      "before": {
+        "bytes": 4823,
+        "git_blob": "7f56736ebc4f2cc24db6653fdeef3e095b1f1d09",
+        "sha256": "d02409caf19dd9e63ebf5e4eae756a890a94b236925ac5915a64aee7f4f12c34"
+      }
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/PLAN.md": {
+      "after": {
+        "bytes": 3831,
+        "git_blob": "a1c0ee032d94cde69de48015981793263247a62e",
+        "sha256": "06e867fc3b90cf1650f5aee3766b7e5e7f5acb1d22c2dabd5ced215862470ae2"
+      },
+      "before": {
+        "bytes": 3229,
+        "git_blob": "8c707555b0ba8957872ae15b327fd3b27c25159f",
+        "sha256": "a44ff78dced59b3481eba4052c124896de465c495c887733887962ad015f2b25"
+      }
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/author-static-proof.json": {
+      "after": {
+        "bytes": 7871,
+        "git_blob": "28cfcfbb1abf02ea517faf27e1537639dc238cd7",
+        "sha256": "af6fbedea002e3b719d2e4584dcdd4d69e10c44d2f4e38b228194891733a04b5"
+      },
+      "before": {
+        "bytes": 6909,
+        "git_blob": "aa64163485ebafa2792a397bf84183203411d6f1",
+        "sha256": "13bb8f1dd1256fab9f2b13b2ac2d1037327e41d010a1526fdb4de32bf5b94619"
+      }
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/build.py": {
+      "after": {
+        "bytes": 26278,
+        "git_blob": "4b5c50fc1f1a5b539179e668d7489fbf30f1cd4d",
+        "sha256": "4ab45e767cfdfe1bed767718345ccb6e78ea721e150dcdf5d7cb82874b9ad846"
+      },
+      "before": {
+        "bytes": 26212,
+        "git_blob": "bdeb9d2b33111e0c58d3a0b1eec0c287c6ea882e",
+        "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
+      }
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/source-pins.json": {
+      "after": {
+        "bytes": 2145,
+        "git_blob": "457f0de892b44655607960d53485d17800f92938",
+        "sha256": "c46e08cb6a0bbb905f93762f85e9801eb1b16cdafe8e1ee16d54ada13647604f"
+      },
+      "before": {
+        "bytes": 2145,
+        "git_blob": "6509af906712581e57520760b5fb999d42e0d76a",
+        "sha256": "6344ca3dda8753d02ad85c73b87721678d2c636bff871292532f2a49565d40d4"
+      }
+    }
+  },
+  "pending_root_publication": [
+    "refresh helper source-manifest and root receipt",
+    "create and review new helper commit/tree",
+    "run both existing frozen product arms; preserve failed run"
+  ],
+  "product_or_compiler_executions": 0,
+  "production_pair_unchanged": {
+    "native": "154d13ce16269b2eff8ff700f1c0b22e87032db3",
+    "parent": "e27c12ea46c95430ceeb7685865c12c0f16ba992"
+  },
+  "published": false,
+  "rerun_dispatched": false,
+  "schema": "pr158-lua-resource-arcs/fetch-r2-source-overlay",
+  "source_only": true,
+  "static_checks": {
+    "all_three_pin_layers": true,
+    "failed_run_build_and_pin_identity": true,
+    "python_ast": true,
+    "single_added_statement_inverse": true
+  }
+}
