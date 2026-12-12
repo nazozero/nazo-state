@@ -17,10 +17,13 @@ cluster state, registry/spawn, history, control, apply, or storage work locks.
 
 A owns the irreversible service admission fence and drain. That fence must
 return before these terminal calls; failed `SHUTDOWN SAVE` recovery must not
-call them. Request stop for all modules before waiting on any module. Call join
+call them. Follow the service producer dependency order: Failover must finish
+its real join before Follower receives permanent `request_stop`. Call join
 from an external service owner, not from a bus worker or its TLS destructor.
-Startup failure is the separate pre-service rollback case: activation channels
-close, all already-created handles remain owned, and rollback joins them.
+Startup failure uses a separate rollback: activation channels close and all
+created threads really join. Only clean rollback, under the same registry
+gate and with no permanent stop recorded, resets startup/transport state for
+retry. The permanent bit is never cleared; panic/poison remain fail-closed.
 
 The private bus flag does not replace A's shared admission fence. Existing local
 route changes and promotion still use the shared background transition; command
@@ -63,8 +66,8 @@ around network I/O or ordinary routing/commands.
 
 ## Evidence and remaining work
 
-Candidate-only tests are in `cluster/bus/lifecycle_tests.rs` (4) and
-`cluster/bus/lifecycle_bus_tests.rs` (5): controlled real TLS exit; two
+Candidate-only tests are in `cluster/bus/lifecycle_tests.rs` (5) and
+`cluster/bus/lifecycle_bus_tests.rs` (6): controlled real TLS exit; two
 terminal callers; body/TLS self-join rejection; poison and panic payload reentry;
 spawn rejection and permanent late-launch rejection; idle listener wake with
 external Arc; config-lock ownership; real incoming and outgoing traffic;
@@ -80,7 +83,20 @@ contention before the first completed. Final native joins have no internal
 test deadline; root must enforce its external 90 s per-exact / 600 s group
 process limits. These limits are not production lifecycle deadlines.
 
-Only static formatting was executed: rustfmt 1.11.0-stable
+Retained counterexample: root executed public `b4e779a4f0fdb5a4788778093f10d19e49deca68`
+(tree `d352a65966a03bd908deee63845d9d8d5c5cc409`): the nine exact controls passed,
+but the Cluster group was **83 passed / 1 failed**. The original same-fixture
+`demotion_tests::manager_start_failure_releases_listener_before_return` found
+that permanent shutdown on the first launch failure prevented retry. Raw
+evidence remains at `/workspace/scratch/9769885248d9/f-cluster-lifecycle-results/cluster-debug/`
+(`source.json`, `cluster-regression/{result.json,stdout.log,stderr.log}`);
+nothing is copied or recalculated here. The original assertion is unchanged.
+
+This follow-up adds a same-Cluster failed-start → successful real TCP retry
+and a real TLS-gated rollback race where permanent stop must prevent reopen.
+These two controls and the revised product have **not** been executed here.
+
+This follow-up executed only static formatting: rustfmt 1.11.0-stable
 `(20ddd01716 2026-11-25)`, absolute binary under
 `/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustfmt`,
 exit 0. This is not pinned-toolchain compilation or test evidence.

@@ -210,6 +210,30 @@ fn failed_second_manager_is_joined_and_terminal_start_cannot_reopen_listener() {
 }
 
 #[test]
+fn failed_manager_start_retries_successfully_on_the_same_cluster() {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let address = listener.local_addr().unwrap();
+    let fixture = Fixture::new(address);
+    let failed = super::launch_tests::reject_next("nazo-cluster-gossip", || {
+        start_with_listener(fixture.cluster(), listener)
+    });
+    // No supplemental stop/join or replacement Cluster precedes this retry.
+    let retried = (|| -> io::Result<()> {
+        let listener = TcpListener::bind(address)?;
+        start_with_listener(fixture.cluster(), listener)?;
+        let mut peer = TcpStream::connect_timeout(&address, WAIT)?;
+        peer.set_read_timeout(Some(WAIT))?;
+        peer.set_write_timeout(Some(WAIT))?;
+        peer.write_all(&packet(fixture.cluster(), 0, false)?)?;
+        let _ = receive(&mut peer)?;
+        Ok(())
+    })();
+    fixture.cluster().request_stop();
+    let joined = fixture.cluster().join();
+    assert!(failed.is_err() && retried.is_ok() && joined.is_ok());
+}
+
+#[test]
 fn continuing_tcp_frames_cancel_inside_read_exact_without_timeout_shortening() {
     struct Observe<'a> {
         wire: Wire<'a>,

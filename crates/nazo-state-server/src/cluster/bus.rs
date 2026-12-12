@@ -668,8 +668,7 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
     if let Err(error) = result {
         // Both handles, including partial startup, already belong to Owner.
         // Activation channels close before joining and no spawn gate is held.
-        cluster.request_stop();
-        return match cluster.join() {
+        return match cluster.bus.rollback_start() {
             Ok(()) => Err(error),
             Err(cleanup) => Err(io::Error::other(format!("{error}; cleanup: {cleanup}"))),
         };

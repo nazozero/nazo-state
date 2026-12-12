@@ -680,8 +680,8 @@ impl Cluster {
     pub(crate) fn request_stop(&self) {
         self.bus.request_stop();
     }
-    /// External owner only, with no work locks. Request stop for every module
-    /// before joining any. Resource gate HOLD: completed worker handles accrue
+    /// External owner only, with no work locks, following the service producer
+    /// dependency order. Resource gate HOLD: completed worker handles accrue
     /// until this correctness-baseline join. The config lock remains Arc-owned.
     pub(crate) fn join(&self) -> io::Result<()> {
         self.bus.join()

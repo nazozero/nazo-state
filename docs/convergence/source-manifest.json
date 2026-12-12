@@ -686,12 +686,12 @@
       "sha256": "e15edb66138e7e9d3451dd08d020cbcf12b8e20e65bbb569e9a5b3bdaacc9e7d"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 54853,
-      "sha256": "2047a3dce688de2f30913308d262629bd06c1c52d0abe19f110765f0eb23eff4"
+      "bytes": 54852,
+      "sha256": "bd25063e419d5bd34fa20b744be5c8f894e8d241f5ad2a6449b99210b3b2b35f"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
-      "bytes": 33603,
-      "sha256": "dea9899f462f0e93d3625c816d2bc1b59f01513828f0112e5059b1f7aeedde0c"
+      "bytes": 33585,
+      "sha256": "1ee3a780363f432089fe2606e8ebf27e53537c09922184db544c99430b1340bd"
     },
     "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
       "bytes": 27063,
@@ -702,16 +702,16 @@
       "sha256": "fe0464e228e1754898c86598e3a1ca4957cd02a8e396209daf93515c23bb3158"
     },
     "crates/nazo-state-server/src/cluster/bus/lifecycle.rs": {
-      "bytes": 7709,
-      "sha256": "59c5ebddae0f7e19d021ce8d2d1f0249fd7f4bec977cecc55345bf7d83813cd1"
+      "bytes": 8760,
+      "sha256": "895d797616776d57ccebc31a4055f69cf589f1e995f6ff1f916eca55d7f0d544"
     },
     "crates/nazo-state-server/src/cluster/bus/lifecycle_bus_tests.rs": {
-      "bytes": 10288,
-      "sha256": "15494cf7f0f6d8d7e7a1a008883c8b671634b3ee53c746eb2cef209f9f5081c6"
+      "bytes": 11328,
+      "sha256": "c50dee870d28f80bbf702050318d755f3e7ebcf728033605e90d1cc6853d05b0"
     },
     "crates/nazo-state-server/src/cluster/bus/lifecycle_tests.rs": {
-      "bytes": 9907,
-      "sha256": "eab87d4d88680474a2339c6da77815b3b9b4a2de07e0ee4c27e2678a72019765"
+      "bytes": 12245,
+      "sha256": "afe5d273d2ce5a23af34a0bd094bdb5ad9094b6efb353383aa80dfc90a45072b"
     },
     "crates/nazo-state-server/src/cluster/bus/update_tests.rs": {
       "bytes": 18484,
@@ -8162,8 +8162,8 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-f/cluster-lifecycle-baseline-20261212/README.md": {
-      "bytes": 5851,
-      "sha256": "fb9f4c6f835dff78f33d3dde7d1ff2d10695cf095487b622bbb04736efaa8b3e"
+      "bytes": 6968,
+      "sha256": "37627bc2444bb708aaf67cba3b48e5e47e38fafe6e59c9036693ad13944a2a0c"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

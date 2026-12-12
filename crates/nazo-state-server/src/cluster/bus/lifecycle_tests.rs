@@ -278,6 +278,65 @@ fn panic_and_poison_keep_all_handles_and_drop_payload_after_native_joins() {
 }
 
 #[test]
+fn permanent_stop_during_startup_rollback_cannot_be_reopened() {
+    let mut cleanup = Cleanup::new();
+    let gate = Gate::default();
+    cleanup.gates.push(gate.clone());
+    let finished = Arc::new(AtomicBool::new(false));
+    let done = finished.clone();
+    let (entered, ready) = mpsc::channel();
+    let (wake, _reader) = crate::admission::wake_pair().unwrap();
+    let mut startup = cleanup.owner.begin_start(wake).unwrap();
+    startup
+        .spawn("nazo-cluster-accept", move || {
+            EXIT.with(|exit| {
+                *exit.borrow_mut() = Some(Exit {
+                    entered,
+                    release: gate,
+                    finished: done,
+                    self_join: None,
+                });
+            });
+        })
+        .unwrap();
+    let failed = super::super::launch_tests::reject_next("nazo-cluster-gossip", || {
+        startup.spawn("nazo-cluster-gossip", || {})
+    });
+    drop(startup);
+    ready.recv_timeout(WAIT).unwrap();
+    let owner = cleanup.owner.clone();
+    cleanup
+        .joins
+        .push(thread::spawn(move || owner.rollback_start()));
+    let deadline = Instant::now() + WAIT;
+    let rollback_waiting = loop {
+        let registry = cleanup.owner.registry.lock().unwrap();
+        let waiting = registry
+            .workers
+            .first()
+            .is_some_and(|worker| worker.handle.is_none());
+        drop(registry);
+        if waiting || Instant::now() >= deadline {
+            break waiting;
+        }
+        thread::yield_now();
+    };
+    // Rollback has taken the real handle while its TLS gate is still closed.
+    // This permanent request must win over rollback's later clean reset.
+    cleanup.owner.request_stop();
+    cleanup.gates[0].open();
+    let rollback = cleanup.joins.pop().unwrap().join();
+    let remained_closed = cleanup.owner.check().is_err();
+    let (wake, _retry_reader) = crate::admission::wake_pair().unwrap();
+    let retry_rejected = cleanup.owner.begin_start(wake).is_err();
+    // Observe the closed state before supplemental terminal cleanup can mask it.
+    let (joined, _) = cleanup.finish();
+    assert!(failed.is_err() && rollback_waiting);
+    assert!(rollback.is_ok_and(|result| result.is_ok()) && joined.is_ok());
+    assert!(remained_closed && retry_rejected && finished.load(Ordering::Acquire));
+}
+
+#[test]
 fn rejected_and_terminal_launches_never_detach_or_publish_new_workers() {
     let mut cleanup = Cleanup::new();
     let active = Arc::new(AtomicUsize::new(0));

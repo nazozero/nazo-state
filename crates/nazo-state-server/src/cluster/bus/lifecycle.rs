@@ -24,6 +24,7 @@ struct Worker {
 #[derive(Default)]
 struct Registry {
     started: bool,
+    permanent: bool,
     wake: Option<WakeStream>,
     workers: Vec<Worker>,
 }
@@ -127,11 +128,16 @@ impl Owner {
     /// blocking I/O retains its original timeout; wire boundaries observe stop.
     /// This never joins and never takes cluster/history/control/storage locks.
     pub(in crate::cluster) fn request_stop(&self) {
+        self.cancel(true);
+    }
+
+    fn cancel(&self, permanent: bool) {
         let wake = {
             let mut registry = self
                 .registry
                 .lock()
                 .unwrap_or_else(|poison| poison.into_inner());
+            registry.permanent |= permanent;
             self.stopped.store(true, Ordering::Release);
             for worker in &registry.workers {
                 if let Some(handle) = &worker.handle {
@@ -147,9 +153,20 @@ impl Owner {
 
     /// External service owner only, after permanent service admission/drain,
     /// without activity, Exclusive, history, apply, state or storage guards.
-    /// All module stop requests must precede joins. A failed SAVE must not call
-    /// this irreversible API. Success proves native joins, including TLS exit.
+    /// Follow the service's producer dependency order: join the failover
+    /// producer before permanently stopping its follower consumer. A failed
+    /// SAVE must not call this API. Success proves native joins and TLS exit.
     pub(in crate::cluster) fn join(&self) -> io::Result<()> {
+        self.finish(true)
+    }
+
+    /// Pre-service startup rollback only. Cleanly joined failed activation may
+    /// retry; a concurrent permanent stop, panic or poison can never be reset.
+    pub(super) fn rollback_start(&self) -> io::Result<()> {
+        self.finish(false)
+    }
+
+    fn finish(&self, permanent: bool) -> io::Result<()> {
         // current() can be unavailable during late TLS teardown on some targets.
         // Fail closed before locks in unwind builds; no abort recovery is claimed.
         let current = catch_unwind(|| thread::current().id())
@@ -167,7 +184,7 @@ impl Owner {
                 ));
             }
         }
-        self.request_stop();
+        self.cancel(permanent);
         let mut failed = self.terminal.lock().unwrap_or_else(|poison| {
             let mut failed = poison.into_inner();
             *failed = true;
@@ -201,13 +218,21 @@ impl Owner {
                 }
             }
         }
-        let completed = std::mem::take(
-            &mut self
-                .registry
-                .lock()
-                .unwrap_or_else(|poison| poison.into_inner())
-                .workers,
-        );
+        let completed = {
+            let mut registry = self.registry.lock().unwrap_or_else(|poison| {
+                *failed = true;
+                poison.into_inner()
+            });
+            let completed = std::mem::take(&mut registry.workers);
+            // The same publication gate serializes this reset with permanent
+            // stop. Native joins are complete; a fresh attempt may now publish
+            // new handles. Public stop/join never clears this permanent bit.
+            if !permanent && !registry.permanent && !*failed {
+                registry.started = false;
+                self.stopped.store(false, Ordering::Release);
+            }
+            completed
+        };
         let panicked = *failed;
         drop(failed);
         // Payload destructors can panic or reenter this owner. Native joins and
