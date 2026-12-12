@@ -1,7 +1,0 @@
-{
-  "clock_source": "ci-runner-utc",
-  "preflight": "preflight.json",
-  "recorded_utc": "2026-12-11T11:03:34.709638+00:00",
-  "runtime_coverage": false,
-  "state": "plan-only"
-}

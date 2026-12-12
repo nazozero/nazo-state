@@ -1,0 +1,76 @@
+name: Frozen lifecycle non-test metadata check
+
+on:
+  push:
+    branches:
+      - research/pr158-a-lifecycle-check-ci-20261212
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-lifecycle-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  metadata:
+    name: Linux metadata ${{ matrix.case }}
+    if: github.ref == 'refs/heads/research/pr158-a-lifecycle-check-ci-20261212'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        case: [all-features, replication-only]
+    env:
+      RUSTFLAGS: -Dwarnings
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '0'
+      CARGO_TERM_COLOR: never
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout isolated study
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: study
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout frozen source
+        uses: actions/checkout@v4
+        with:
+          ref: 91f726d6cdacb2f4f89d44250d5e31c700a3e671
+          path: source
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+
+      - name: Check non-test library and binary metadata
+        timeout-minutes: 22
+        run: >-
+          python3 study/run_check.py
+          --source source
+          --source-sha 91f726d6cdacb2f4f89d44250d5e31c700a3e671
+          --case ${{ matrix.case }}
+          --output evidence
+
+      - name: Retain this case's log and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifecycle-metadata-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/check.log
+            evidence/receipt.json
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
