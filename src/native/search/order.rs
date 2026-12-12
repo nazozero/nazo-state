@@ -1810,3 +1810,44 @@ pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
 
 #[cfg(all(test, feature = "persistence"))]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn unrelated_metadata_images_do_not_poison_the_search_cache() {
+    for catalog_present in [false, true] {
+        for native_api in [false, true] {
+            let store = crate::ByteStore::new(4);
+            if catalog_present {
+                store.put(CATALOG, b"[[],[],[]]", None).unwrap();
+            }
+            let before = store.search_cache().generation();
+            let status = store.search_cache().status.load(Ordering::Acquire);
+            let raw = b"not an FO document record".as_slice();
+            for key in [
+                b"".as_slice(),
+                b"ordinary",
+                b"ordinary:long-key",
+                b"\xffFD1234",
+                b"\xffFD123456",
+                b"\xffFC12345",
+                b"\xffFT12345",
+                b"xFD12345",
+            ] {
+                if native_api {
+                    store.native_put(key, raw).unwrap();
+                } else {
+                    store.replace_many_slice(&[(key, raw)]).unwrap();
+                }
+                assert_eq!(
+                    store.search_cache().status.load(Ordering::Acquire),
+                    status,
+                    "unrelated key entered document metadata publication"
+                );
+                assert_eq!(store.search_cache().generation(), before);
+                assert_eq!(store.opaque_search_catalog(), catalog_present);
+                assert!(!store.search_cache().matches(b"unrelated-control"));
+                assert_eq!(store.get_owned(key).as_deref(), Some(raw));
+            }
+        }
+    }
+}
