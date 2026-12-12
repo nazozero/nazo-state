@@ -7414,8 +7414,8 @@
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
     },
     "research/pr158-session-a/cold-reaper-20261212/CHECKPOINT.md": {
-      "bytes": 4188,
-      "sha256": "860fae1bea0189aa8232382406bfdc334f1f8bccfdbda914948972e029897b1e"
+      "bytes": 5014,
+      "sha256": "41947b0684f01a039da1465cb508ce99a41510aa25dbfabf1473e39ce41c4cfa"
     },
     "research/pr158-session-a/cold-reaper-20261212/ci.py": {
       "bytes": 6338,
