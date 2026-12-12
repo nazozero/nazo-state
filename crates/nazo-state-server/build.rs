@@ -89,9 +89,20 @@ fn main() {
         } else {
             catalog
         };
+        let mut native_literals = String::new();
+        let mut native_literal_tests = String::new();
         writeln!(generated, "static {constant}: &[Metadata] = &[").unwrap();
-        for (name, row) in &catalog {
+        for (index, (name, row)) in catalog.iter().enumerate() {
             assert!(name.is_ascii() && *name == name.to_ascii_lowercase());
+            if constant == "COMMANDS" {
+                let uppercase = name.to_ascii_uppercase();
+                writeln!(
+                    native_literals,
+                    "        b{uppercase:?} => NativeIndex({index}),"
+                )
+                .unwrap();
+                writeln!(native_literal_tests, "    native_literal(b{uppercase:?}),").unwrap();
+            }
             let prefix = format!("{name}|");
             let family = catalog
                 .range(prefix.clone()..)
@@ -114,6 +125,13 @@ fn main() {
         }
         writeln!(generated, "];\n").unwrap();
         assert!(catalog.len() < u16::MAX as usize);
+        if constant == "COMMANDS" {
+            writeln!(
+                generated,
+                "// Called in inline const blocks at exact native dispatch arms.\npub(crate) const fn native_literal(uppercase: &[u8]) -> NativeIndex {{\n    match uppercase {{\n{native_literals}        _ => NativeIndex(u16::MAX),\n    }}\n}}\n\n#[cfg(test)]\nconst NATIVE_LITERAL_INDICES: &[NativeIndex] = &[\n{native_literal_tests}];\n"
+            )
+            .unwrap();
+        }
         let mut slots = vec![u16::MAX; (catalog.len() * 2).next_power_of_two()];
         for (index, name) in catalog.keys().enumerate() {
             let hash = name.bytes().fold(0xcbf29ce484222325u64, |hash, byte| {
