@@ -1,0 +1,110 @@
+diff --git a/crates/nazo-state-server/src/embedded.rs b/crates/nazo-state-server/src/embedded.rs
+index dbe9cfc9411740eccbcaff769438413d1f8196fe..a8af83bbd326d0bc1ea42f37656211900f931cae 100644
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -58,6 +58,7 @@ impl<'a> EmbeddedCommands<'a> {
+             store: &self.store,
+             delivery: Delivery::new(&self.broker, &self.waiters),
+             session,
++            offsets: Vec::new(),
+             closed: false,
+         }
+     }
+@@ -69,6 +70,7 @@ pub struct EmbeddedConnection<'runtime, 'store> {
+     store: &'runtime Storage<'store>,
+     delivery: Delivery<'runtime>,
+     session: Session,
++    offsets: Vec<(usize, usize)>,
+     closed: bool,
+ }
+ impl EmbeddedConnection<'_, '_> {
+@@ -81,25 +83,32 @@ impl EmbeddedConnection<'_, '_> {
+                 "invalid argument count",
+             ));
+         }
+-        let mut data = Vec::new();
+-        let mut spans = Vec::with_capacity(argv.len());
++        let mut spans = std::mem::take(&mut self.offsets);
++        spans.reserve(argv.len());
++        let mut bytes = 0;
+         for arg in argv {
+-            let start = data.len();
++            let start = bytes;
+             if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - start {
+                 return Err(io::Error::new(
+                     io::ErrorKind::InvalidInput,
+                     "command too large",
+                 ));
+             }
++            bytes += arg.len();
++            spans.push((start, bytes));
++        }
++        let mut data = Vec::with_capacity(bytes);
++        for arg in argv {
+             data.extend_from_slice(arg);
+-            spans.push((start, data.len()));
+         }
+-        self.execute(Args::from_spans(&data, &spans))
++        let result = self.execute(Args::from_spans(&data, &spans));
++        self.recycle(spans);
++        result
+     }
+
+     /// Execute exactly one borrowed RESP request without copying bulk arguments.
+     pub fn request(&mut self, frame: &[u8]) -> io::Result<Vec<u8>> {
+-        let mut decoder = Decoder::default();
++        let mut decoder = Decoder::with_offsets(std::mem::take(&mut self.offsets));
+         let parsed = match decoder.parse(frame) {
+             Ok(parsed) => parsed,
+             Err(_) if self.session.version == RespVersion::Resp3 => {
+@@ -118,7 +127,7 @@ impl EmbeddedConnection<'_, '_> {
+             }
+             Err(msg) => return Err(io::Error::new(io::ErrorKind::InvalidInput, msg)),
+         };
+-        match parsed {
++        let result = match parsed {
+             Some(Frame::Command(end)) if end == frame.len() => self.execute(decoder.command(frame)),
+             Some(Frame::Inline(end)) if end == frame.len() => {
+                 self.execute(decoder.inline_command())
+@@ -127,8 +136,20 @@ impl EmbeddedConnection<'_, '_> {
+                 io::ErrorKind::InvalidInput,
+                 "expected one complete command",
+             )),
++        };
++        self.recycle(decoder.into_offsets());
++        result
++    }
++
++    // Keep only numeric offsets for one receive quantum. Do not retain the
++    // caller's data, inline parser state, or a wide command's allocation.
++    fn recycle(&mut self, mut offsets: Vec<(usize, usize)>) {
++        if offsets.capacity() <= crate::RECEIVE / size_of::<(usize, usize)>() {
++            offsets.clear();
++            self.offsets = offsets;
+         }
+     }
++
+     /// Drain already-available messages without waiting for a publisher.
+     pub fn drain_pushes(&mut self) -> io::Result<Vec<u8>> {
+         let mut out = Vec::new();
+diff --git a/crates/nazo-state-server/src/resp.rs b/crates/nazo-state-server/src/resp.rs
+index 00fbb348a3721a2346befd26dd8bbf4a7121dd0c..487e467d39d53590d6c2e41d9658365f0fe0a499 100644
+--- a/crates/nazo-state-server/src/resp.rs
++++ b/crates/nazo-state-server/src/resp.rs
+@@ -26,6 +26,16 @@ pub struct Decoder {
+ }
+
+ impl Decoder {
++    pub(super) fn with_offsets(offsets: Vec<(usize, usize)>) -> Self {
++        Self {
++            spans: offsets,
++            ..Self::default()
++        }
++    }
++    pub(super) fn into_offsets(self) -> Vec<(usize, usize)> {
++        self.spans
++    }
++
+     pub fn parse(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
+         if self.argc == 0 {
+             if bytes.get(self.cursor) == Some(&b'\r') {

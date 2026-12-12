@@ -1,0 +1,163 @@
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index af960c268446994af77159eb4ff9245bdb98d262..895c28d4c00cd577cd7b22721d87f8ef83222e74 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -60,24 +60,94 @@ pub(crate) fn enter(
+     record: &Arc<Record>,
+     #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
+ ) -> Scope {
+-    let next = Context {
+-        record: record.clone(),
+-        stats: registry.diagnostics.clone(),
++    Owners::new(
++        registry,
++        record,
+         #[cfg(feature = "cluster")]
+-        cluster: cluster.clone(),
+-        cpu: Cell::new(
+-            registry
+-                .diagnostics
+-                .cpu_tracking
+-                .load(Relaxed)
+-                .then(cpu::sample)
+-                .flatten(),
+-        ),
+-    };
+-    Scope {
+-        previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),
+-        active: ACTIVE.replace(None),
+-        thread: Default::default(),
++        cluster,
++    )
++    .enter()
++}
++
++// An embedded connection keeps its owners while idle, never the timing
++// sample or thread-local execution state. TLS takes the same Arcs only
++// while that connection is mutably borrowed, even if it moves threads.
++pub(super) struct Owners {
++    record: Arc<Record>,
++    stats: Arc<Stats>,
++    #[cfg(feature = "cluster")]
++    cluster: Option<Arc<crate::cluster::Cluster>>,
++}
++
++impl Owners {
++    fn new(
++        registry: &Registry,
++        record: &Arc<Record>,
++        #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
++    ) -> Self {
++        Self {
++            record: record.clone(),
++            stats: registry.diagnostics.clone(),
++            #[cfg(feature = "cluster")]
++            cluster: cluster.clone(),
++        }
++    }
++
++    fn enter(self) -> Scope {
++        let cpu = self
++            .stats
++            .cpu_tracking
++            .load(Relaxed)
++            .then(cpu::sample)
++            .flatten();
++        let next = Context {
++            record: self.record,
++            stats: self.stats,
++            #[cfg(feature = "cluster")]
++            cluster: self.cluster,
++            cpu: Cell::new(cpu),
++        };
++        Scope {
++            previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),
++            active: ACTIVE.replace(None),
++            thread: Default::default(),
++        }
++    }
++}
++
++pub(super) struct Attached<'a> {
++    owners: &'a mut Option<Owners>,
++    _scope: Scope,
++}
++pub(super) fn attach<'a>(
++    owners: &'a mut Option<Owners>,
++    registry: &Registry,
++    record: &Arc<Record>,
++    #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
++) -> Attached<'a> {
++    let owned = owners.take().unwrap_or_else(|| {
++        Owners::new(
++            registry,
++            record,
++            #[cfg(feature = "cluster")]
++            cluster,
++        )
++    });
++    Attached {
++        owners,
++        _scope: owned.enter(),
++    }
++}
++impl Drop for Attached<'_> {
++    fn drop(&mut self) {
++        // The enclosing Scope restores the previous TLS context after us.
++        let context = CONTEXT.take().expect("active embedded diagnostics");
++        *self.owners = Some(Owners {
++            record: context.record,
++            stats: context.stats,
++            #[cfg(feature = "cluster")]
++            cluster: context.cluster,
++        });
+     }
+ }
+
+diff --git a/crates/nazo-state-server/src/embedded.rs b/crates/nazo-state-server/src/embedded.rs
+index dbe9cfc9411740eccbcaff769438413d1f8196fe..3ff2d7357f6880695438c3926aceb807a1dcc422 100644
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -58,6 +58,7 @@ impl<'a> EmbeddedCommands<'a> {
+             store: &self.store,
+             delivery: Delivery::new(&self.broker, &self.waiters),
+             session,
++            diagnostics: None,
+             closed: false,
+         }
+     }
+@@ -68,6 +69,7 @@ impl<'a> EmbeddedCommands<'a> {
+ pub struct EmbeddedConnection<'runtime, 'store> {
+     store: &'runtime Storage<'store>,
+     delivery: Delivery<'runtime>,
++    diagnostics: Option<crate::diagnostics::Owners>,
+     session: Session,
+     closed: bool,
+ }
+@@ -145,6 +147,13 @@ impl EmbeddedConnection<'_, '_> {
+         {
+             return Err(io::ErrorKind::NotConnected.into());
+         }
++        let _diagnostics = crate::diagnostics::attach(
++            &mut self.diagnostics,
++            &self.delivery.waiters.clients,
++            &self.session.record,
++            #[cfg(feature = "cluster")]
++            &self.delivery.waiters.cluster,
++        );
+         match self.store {
+             Storage::Memory(db) => dispatch(
+                 *db,
+@@ -177,12 +186,6 @@ fn dispatch<E: Engine>(
+     delivery: &mut Delivery<'_>,
+     closed: &mut bool,
+ ) -> io::Result<Vec<u8>> {
+-    let _diagnostics = crate::diagnostics::enter(
+-        &delivery.waiters.clients,
+-        &session.record,
+-        #[cfg(feature = "cluster")]
+-        &delivery.waiters.cluster,
+-    );
+     delivery.waiters.memory.initialize(db)?;
+     let result = dispatch_inner(db, args, session, delivery, closed);
+     match result {

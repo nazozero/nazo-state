@@ -1,0 +1,19 @@
+## directory-tests
+test result: ok. 428 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.63s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+## scope-tests
+test result: ok. 428 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.32s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+## bound-tests
+test result: ok. 428 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.33s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+## nots-ledger
+test result: ok. 250 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.53s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 77 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.16s
+73f8f1f09f7b1795a880eb016ac0fb2e44ec2ec6c3f9bced8d41b2f8a127ac36  test-h6/debug/build/nazo-state-server/e68656968ec65963/out/nazo_state_server-e68656968ec65963
+3d7ffb86d87f2805fb3b5c60a1f34faf2aa0df466301528a248b307df7c30395  tests-scope/debug/build/nazo-state-server/e68656968ec65963/out/nazo_state_server-e68656968ec65963
+efd943f43bb2a0ae8bd0a65656f0e264e2a5794423c91d4da54be2cbbef96845  tests-bound/debug/build/nazo-state-server/e68656968ec65963/out/nazo_state_server-e68656968ec65963
+faefeb643aed0e96b86d959f853a771f5ca0178135fa318a62859f349f7d5b58  nots-ledger/debug/build/nazo-state-server/08ea019eef2d9c49/out/nazo_state_server-08ea019eef2d9c49
+04deb7086e45ac3582108b974fa40370ff4cb90939684e4b791041465f19f538  nots-ledger/debug/build/nazo-state-server/4f2c2f415dcb0508/out/nazo_state_server-4f2c2f415dcb0508
