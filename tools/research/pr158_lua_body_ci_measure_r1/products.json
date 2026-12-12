@@ -1,0 +1,68 @@
+{
+  "body": {
+    "archive_role": "body",
+    "artifact": "pr158-o3-lua-compiled-body-r2-e08-default-body-48889840222",
+    "builder_kind": "single-normal-cargo-lua-compiled-body-r2-e08-default-r1",
+    "ci_wrapper_sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e",
+    "harness": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48889840222,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "ebe138e483e6f00db40a590fb00779f72773182e",
+    "tree": "dc858910ff6925d7f30b559165727041a4ace4f1"
+  },
+  "parent": {
+    "archive_role": "parent",
+    "artifact": "pr158-o3-lua-compiled-body-r2-e08-default-parent-48889840222",
+    "builder_kind": "single-normal-cargo-lua-compiled-body-r2-e08-default-r1",
+    "ci_wrapper_sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e",
+    "harness": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48889840222,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "639b16925e0bbbf395a519a79e58d81310f922b8",
+    "tree": "d13ca749004438ed6ebee100ac76baebae957626"
+  }
+}

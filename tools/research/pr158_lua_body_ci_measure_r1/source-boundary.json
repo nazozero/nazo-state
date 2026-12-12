@@ -1,0 +1,36 @@
+{
+  "actual_normal_body_controls": {
+    "lua_wire_same_ELF": true,
+    "observed_bodies": {
+      "body": {
+        "lua_wire": "f3cadb214de6dd76fd0f756c699e4fe3242264b71e0d09f4711d04e7b405e625",
+        "ordinary_native": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+        "ordinary_wire": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+      },
+      "parent": {
+        "lua_wire": "f3cadb214de6dd76fd0f756c699e4fe3242264b71e0d09f4711d04e7b405e625",
+        "ordinary_native": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+        "ordinary_wire": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8"
+      }
+    },
+    "ordinary_native_same_ELF": true,
+    "ordinary_wire_same_ELF": true
+  },
+  "base_measurement": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+  "base_package": "tools/research/pr158_zero_r4_ci_measure_r2",
+  "compiler_runs": 0,
+  "exact_source_scope": "Exact 639b1692 / ebe138e4 normal default CGU1 pair: Lua compiled-body R2 on its own e08 common parent; no Zero R4, Memory put route, Admission, Worker or LRU candidate stacked.",
+  "full_three_group_review_retained": true,
+  "group": "lua_body",
+  "normal_audit": {
+    "bytes": 956858,
+    "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927"
+  },
+  "performance_accepted": false,
+  "prior_zero_receipts_relabelled": false,
+  "product_runs": 0,
+  "prospective_1377": true,
+  "raw_normal_records_preserved_exactly": true,
+  "schema": "pr158-independent-pair-source-boundary-r1",
+  "selected_group": "lua_body"
+}

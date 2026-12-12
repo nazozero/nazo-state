@@ -1,0 +1,1447 @@
+{
+  "actual_zip": {
+    "bytes": 2483407,
+    "sha256": "a5ea3efc102d455a98b833bd7082c50396327d2dac7de8ed26b96f5092f86e29"
+  },
+  "artifact_id": 16583180977,
+  "compiler_executions": 0,
+  "complete": true,
+  "every_zip_member_body_read": true,
+  "expanded_bytes": 28580555,
+  "expected_zip": {
+    "bytes": 2483407,
+    "sha256": "a5ea3efc102d455a98b833bd7082c50396327d2dac7de8ed26b96f5092f86e29"
+  },
+  "head": "f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a",
+  "members": {
+    "lua_body/body/acquisition.json": {
+      "bytes": 1439,
+      "crc_checked_to_eof": true,
+      "sha256": "6cd514a19f59b53a8c5e855ca708b4821919c07139fe4954132b8bb71f2a5b9b",
+      "zip_crc32": 216571441
+    },
+    "lua_body/body/archive.json": {
+      "bytes": 191,
+      "crc_checked_to_eof": true,
+      "sha256": "d207a01b7b1f16f196473946fd86a4f881596dfd7b8fe4d30ce7f77c79b2b24c",
+      "zip_crc32": 2301057382
+    },
+    "lua_body/body/ci-execution.json": {
+      "bytes": 6346,
+      "crc_checked_to_eof": true,
+      "sha256": "86439d7411a18db47550157d19bc9d5fdf9e1cb26f699f383873359028f3c26e",
+      "zip_crc32": 3850100553
+    },
+    "lua_body/body/controls-manifest.json": {
+      "bytes": 356125,
+      "crc_checked_to_eof": true,
+      "sha256": "4e4a1514edc84e31a754f594a7d9416031e8a75605158134e4dbfd8752bf02ee",
+      "zip_crc32": 2058492693
+    },
+    "lua_body/body/inventory.json": {
+      "bytes": 5697,
+      "crc_checked_to_eof": true,
+      "sha256": "b5c97da2c8ecda744bf0a9252dcac62acc4f25e868c91ff872733945689402db",
+      "zip_crc32": 122904675
+    },
+    "lua_body/body/manifest.json": {
+      "bytes": 473028,
+      "crc_checked_to_eof": true,
+      "sha256": "53b96a396b8dae11ff0c15aa17bd86477264d3cfd551f76133bf595fcbec93d6",
+      "zip_crc32": 727218972
+    },
+    "lua_body/body/member-verification.json": {
+      "bytes": 10504,
+      "crc_checked_to_eof": true,
+      "sha256": "9168b594e3cc6d5b0bc24ba1736e21938cc7408e1310d8f32a11f4cc0763353c",
+      "zip_crc32": 3504526148
+    },
+    "lua_body/body/normal-build.json": {
+      "bytes": 317205,
+      "crc_checked_to_eof": true,
+      "sha256": "3da6742804f4e106dc4a6f934687b0bf5199f7d97d8df50cf2a6af4c8051d328",
+      "zip_crc32": 917671940
+    },
+    "lua_body/body/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "8204c12deaf6117ce7c5fd2e091aeab9f1376a539a2eaa2c93b20238c1cda845",
+      "zip_crc32": 3520268719
+    },
+    "lua_body/body/stream/records/body/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build-driver.stdout": {
+      "bytes": 74,
+      "crc_checked_to_eof": true,
+      "sha256": "d8cdbe7bd195828aa803fc9a7821f6ca4d50a03381596570bb0345d75bf97bfd",
+      "zip_crc32": 3246222593
+    },
+    "lua_body/body/stream/records/body/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "lua_body/body/stream/records/body/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "lua_body/body/stream/records/body/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/controls-manifest.json": {
+      "bytes": 356125,
+      "crc_checked_to_eof": true,
+      "sha256": "4e4a1514edc84e31a754f594a7d9416031e8a75605158134e4dbfd8752bf02ee",
+      "zip_crc32": 2058492693
+    },
+    "lua_body/body/stream/records/body/build/execution.json": {
+      "bytes": 69798,
+      "crc_checked_to_eof": true,
+      "sha256": "a42c8191bb968ac971d903f1d7ff8951a0308f30bbebd7a90b15c01a5fe5c847",
+      "zip_crc32": 2044875285
+    },
+    "lua_body/body/stream/records/body/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "lua_body/body/stream/records/body/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/manifest.json": {
+      "bytes": 473028,
+      "crc_checked_to_eof": true,
+      "sha256": "53b96a396b8dae11ff0c15aa17bd86477264d3cfd551f76133bf595fcbec93d6",
+      "zip_crc32": 727218972
+    },
+    "lua_body/body/stream/records/body/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/normal-build.json": {
+      "bytes": 317205,
+      "crc_checked_to_eof": true,
+      "sha256": "3da6742804f4e106dc4a6f934687b0bf5199f7d97d8df50cf2a6af4c8051d328",
+      "zip_crc32": 917671940
+    },
+    "lua_body/body/stream/records/body/build/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "8204c12deaf6117ce7c5fd2e091aeab9f1376a539a2eaa2c93b20238c1cda845",
+      "zip_crc32": 3520268719
+    },
+    "lua_body/body/stream/records/body/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "5bccf814d1f19d52681b6e7da4788b999280eeb7be82604d14b3b590329c2c88",
+      "zip_crc32": 3432025892
+    },
+    "lua_body/body/stream/records/body/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "e67a19f932228be9f46fd6cdaa8c8871327e5c8e706f35d685093b276cd1feb0",
+      "zip_crc32": 1860143206
+    },
+    "lua_body/body/stream/records/body/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "5408b77be14dd6ca94e2b7dceb069d81f71bae160d416bd17de3629e24ecf771",
+      "zip_crc32": 1585441964
+    },
+    "lua_body/body/stream/records/body/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "lua_body/body/stream/records/body/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/body/stream/records/body/ci-execution.json": {
+      "bytes": 6346,
+      "crc_checked_to_eof": true,
+      "sha256": "86439d7411a18db47550157d19bc9d5fdf9e1cb26f699f383873359028f3c26e",
+      "zip_crc32": 3850100553
+    },
+    "lua_body/body/stream/records/body/inventory.json": {
+      "bytes": 5697,
+      "crc_checked_to_eof": true,
+      "sha256": "b5c97da2c8ecda744bf0a9252dcac62acc4f25e868c91ff872733945689402db",
+      "zip_crc32": 122904675
+    },
+    "lua_body/parent/acquisition.json": {
+      "bytes": 1441,
+      "crc_checked_to_eof": true,
+      "sha256": "ad706f768bec537dbe8f0d994ba5bacd6820817d9a608d014ecb04692b7c9531",
+      "zip_crc32": 700158957
+    },
+    "lua_body/parent/archive.json": {
+      "bytes": 193,
+      "crc_checked_to_eof": true,
+      "sha256": "5d76ea46d9b010f24823a3f83223198e5d25f2a30ec40ff650b042e9e3e464fb",
+      "zip_crc32": 4028258265
+    },
+    "lua_body/parent/ci-execution.json": {
+      "bytes": 6354,
+      "crc_checked_to_eof": true,
+      "sha256": "594db383c4ba9e48fddc4b7cd375097bcd12b542927fe3c229471d587e2d8bf7",
+      "zip_crc32": 853885094
+    },
+    "lua_body/parent/controls-manifest.json": {
+      "bytes": 356139,
+      "crc_checked_to_eof": true,
+      "sha256": "3af47ccb6964a7c54bcda0e44f8a63c59e6dfb29f6bd98ae7d0267d64dabcaaa",
+      "zip_crc32": 123817755
+    },
+    "lua_body/parent/inventory.json": {
+      "bytes": 5699,
+      "crc_checked_to_eof": true,
+      "sha256": "4496736f2b611b5965455f0e7ae1d8a3f66fb37941ed737774b8d36f031a3178",
+      "zip_crc32": 2642494691
+    },
+    "lua_body/parent/manifest.json": {
+      "bytes": 473050,
+      "crc_checked_to_eof": true,
+      "sha256": "b70753ed21a7792b3b2ceaeaa3bc1c371518685638e08e4492c68b3977665720",
+      "zip_crc32": 201123044
+    },
+    "lua_body/parent/member-verification.json": {
+      "bytes": 10580,
+      "crc_checked_to_eof": true,
+      "sha256": "be3ed59bdfc3e9b232a36cde887aff8e902c52503eb8716447d05c364565db84",
+      "zip_crc32": 1426772342
+    },
+    "lua_body/parent/normal-build.json": {
+      "bytes": 317205,
+      "crc_checked_to_eof": true,
+      "sha256": "3ce8117cb4791637930c7fd8ab146bb1d8c5cb89bde01f0d5e1a2056cb259369",
+      "zip_crc32": 3657970317
+    },
+    "lua_body/parent/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "ac85640f5706f91d65020591f1751b1aafa7d810a416b0a09b5bcfb83842febe",
+      "zip_crc32": 3566601729
+    },
+    "lua_body/parent/stream/records/parent/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build-driver.stdout": {
+      "bytes": 76,
+      "crc_checked_to_eof": true,
+      "sha256": "d33c6e05b1a1754cec6febe7d01f80cdf1ed4354fcb0bb18b203896996440027",
+      "zip_crc32": 2419303243
+    },
+    "lua_body/parent/stream/records/parent/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "lua_body/parent/stream/records/parent/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "lua_body/parent/stream/records/parent/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/controls-manifest.json": {
+      "bytes": 356139,
+      "crc_checked_to_eof": true,
+      "sha256": "3af47ccb6964a7c54bcda0e44f8a63c59e6dfb29f6bd98ae7d0267d64dabcaaa",
+      "zip_crc32": 123817755
+    },
+    "lua_body/parent/stream/records/parent/build/execution.json": {
+      "bytes": 69848,
+      "crc_checked_to_eof": true,
+      "sha256": "99a6562c3351b192c086a5f5a4bc13dfb70baf784f783e3bdcec45ed3ad8faf8",
+      "zip_crc32": 3831567665
+    },
+    "lua_body/parent/stream/records/parent/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "lua_body/parent/stream/records/parent/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/manifest.json": {
+      "bytes": 473050,
+      "crc_checked_to_eof": true,
+      "sha256": "b70753ed21a7792b3b2ceaeaa3bc1c371518685638e08e4492c68b3977665720",
+      "zip_crc32": 201123044
+    },
+    "lua_body/parent/stream/records/parent/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/normal-build.json": {
+      "bytes": 317205,
+      "crc_checked_to_eof": true,
+      "sha256": "3ce8117cb4791637930c7fd8ab146bb1d8c5cb89bde01f0d5e1a2056cb259369",
+      "zip_crc32": 3657970317
+    },
+    "lua_body/parent/stream/records/parent/build/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "ac85640f5706f91d65020591f1751b1aafa7d810a416b0a09b5bcfb83842febe",
+      "zip_crc32": 3566601729
+    },
+    "lua_body/parent/stream/records/parent/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "d4b27bb798613b0ec89c4caa0584467116023c40e587e636883f3f725f085111",
+      "zip_crc32": 3087709120
+    },
+    "lua_body/parent/stream/records/parent/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "0ccc694beb60c422b854d7aea53d8b9e6f2d546c9c5c351420a36db9cee09a26",
+      "zip_crc32": 387553797
+    },
+    "lua_body/parent/stream/records/parent/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "8e037f1828d7f1cc9ce389c250da01a69c5b8db7eb458ae16e06ca73293e2b69",
+      "zip_crc32": 3381798440
+    },
+    "lua_body/parent/stream/records/parent/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "lua_body/parent/stream/records/parent/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "lua_body/parent/stream/records/parent/ci-execution.json": {
+      "bytes": 6354,
+      "crc_checked_to_eof": true,
+      "sha256": "594db383c4ba9e48fddc4b7cd375097bcd12b542927fe3c229471d587e2d8bf7",
+      "zip_crc32": 853885094
+    },
+    "lua_body/parent/stream/records/parent/inventory.json": {
+      "bytes": 5699,
+      "crc_checked_to_eof": true,
+      "sha256": "4496736f2b611b5965455f0e7ae1d8a3f66fb37941ed737774b8d36f031a3178",
+      "zip_crc32": 2642494691
+    },
+    "memory_route/parent/acquisition.json": {
+      "bytes": 1433,
+      "crc_checked_to_eof": true,
+      "sha256": "d4020b1baf43aa0f87306bb9fdf11c49aeb4645d3114f8c3984ad4e3d209a49f",
+      "zip_crc32": 2296393243
+    },
+    "memory_route/parent/archive.json": {
+      "bytes": 193,
+      "crc_checked_to_eof": true,
+      "sha256": "013ce5c3e7d66e2a4a389ce9ad0f7c0ea26d9c5de050226955220d18d6db1ec4",
+      "zip_crc32": 833208366
+    },
+    "memory_route/parent/ci-execution.json": {
+      "bytes": 6342,
+      "crc_checked_to_eof": true,
+      "sha256": "4ead0f8859f84250cc9de891418a78d969178f08c82645167f58fd729366959b",
+      "zip_crc32": 3731961801
+    },
+    "memory_route/parent/controls-manifest.json": {
+      "bytes": 356135,
+      "crc_checked_to_eof": true,
+      "sha256": "04b9bdb190a3db42201718b3238523053155686524b9cffcbbe64520055b1b19",
+      "zip_crc32": 2679876774
+    },
+    "memory_route/parent/inventory.json": {
+      "bytes": 5699,
+      "crc_checked_to_eof": true,
+      "sha256": "1082d95f382f36ddd227118fc385a710ce85ec7d1061cbb62403619f4b415241",
+      "zip_crc32": 2651045988
+    },
+    "memory_route/parent/manifest.json": {
+      "bytes": 473034,
+      "crc_checked_to_eof": true,
+      "sha256": "de92aa868452cc002009b8cdf270b8bbe141615eb82144e3cf93378a1eb8109c",
+      "zip_crc32": 672328972
+    },
+    "memory_route/parent/member-verification.json": {
+      "bytes": 10581,
+      "crc_checked_to_eof": true,
+      "sha256": "de9884f27268a01f7b575afd9afe0f4d1df2e4ae3c0f84677e19b3b42ab9b038",
+      "zip_crc32": 2999037274
+    },
+    "memory_route/parent/normal-build.json": {
+      "bytes": 317201,
+      "crc_checked_to_eof": true,
+      "sha256": "d48193e877a6a15e26aac2c630739249928e936d028d25105720f2e2eaa5c99e",
+      "zip_crc32": 2571801297
+    },
+    "memory_route/parent/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "848178814b6d4836f80a69d71fc597e309bdb63be84afd98c4f7088ebddb645f",
+      "zip_crc32": 1556340239
+    },
+    "memory_route/parent/stream/records/parent/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build-driver.stdout": {
+      "bytes": 76,
+      "crc_checked_to_eof": true,
+      "sha256": "d33c6e05b1a1754cec6febe7d01f80cdf1ed4354fcb0bb18b203896996440027",
+      "zip_crc32": 2419303243
+    },
+    "memory_route/parent/stream/records/parent/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "memory_route/parent/stream/records/parent/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "memory_route/parent/stream/records/parent/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/controls-manifest.json": {
+      "bytes": 356135,
+      "crc_checked_to_eof": true,
+      "sha256": "04b9bdb190a3db42201718b3238523053155686524b9cffcbbe64520055b1b19",
+      "zip_crc32": 2679876774
+    },
+    "memory_route/parent/stream/records/parent/build/execution.json": {
+      "bytes": 69837,
+      "crc_checked_to_eof": true,
+      "sha256": "42c5387fee958093d01fcf9af3c4ffa540db0cf36d6fb8e53ef41667d24ccd09",
+      "zip_crc32": 2737493451
+    },
+    "memory_route/parent/stream/records/parent/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "memory_route/parent/stream/records/parent/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/manifest.json": {
+      "bytes": 473034,
+      "crc_checked_to_eof": true,
+      "sha256": "de92aa868452cc002009b8cdf270b8bbe141615eb82144e3cf93378a1eb8109c",
+      "zip_crc32": 672328972
+    },
+    "memory_route/parent/stream/records/parent/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/normal-build.json": {
+      "bytes": 317201,
+      "crc_checked_to_eof": true,
+      "sha256": "d48193e877a6a15e26aac2c630739249928e936d028d25105720f2e2eaa5c99e",
+      "zip_crc32": 2571801297
+    },
+    "memory_route/parent/stream/records/parent/build/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "848178814b6d4836f80a69d71fc597e309bdb63be84afd98c4f7088ebddb645f",
+      "zip_crc32": 1556340239
+    },
+    "memory_route/parent/stream/records/parent/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "59ddbbcd80eda26765a0cffc9bb868870b1900579d498b5710889a9f0186c45a",
+      "zip_crc32": 946833716
+    },
+    "memory_route/parent/stream/records/parent/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "89c60f585c9e00cdf82eb29b010b70780bda32617009e18f654cde9a00a508bf",
+      "zip_crc32": 3523062133
+    },
+    "memory_route/parent/stream/records/parent/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "1f4aa3056300b62432b8ee0a92dc19f25fd8db3a2c99bab400a24ed9b6f4f4f2",
+      "zip_crc32": 2518282943
+    },
+    "memory_route/parent/stream/records/parent/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "memory_route/parent/stream/records/parent/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/parent/stream/records/parent/ci-execution.json": {
+      "bytes": 6342,
+      "crc_checked_to_eof": true,
+      "sha256": "4ead0f8859f84250cc9de891418a78d969178f08c82645167f58fd729366959b",
+      "zip_crc32": 3731961801
+    },
+    "memory_route/parent/stream/records/parent/inventory.json": {
+      "bytes": 5699,
+      "crc_checked_to_eof": true,
+      "sha256": "1082d95f382f36ddd227118fc385a710ce85ec7d1061cbb62403619f4b415241",
+      "zip_crc32": 2651045988
+    },
+    "memory_route/route/acquisition.json": {
+      "bytes": 1432,
+      "crc_checked_to_eof": true,
+      "sha256": "456d030aafc4bd9c76c42a655feafd8337ace785e9a8fae0799a5cf1669a0d44",
+      "zip_crc32": 4179285388
+    },
+    "memory_route/route/archive.json": {
+      "bytes": 192,
+      "crc_checked_to_eof": true,
+      "sha256": "d10559d4f89177a156f4341533103e5761c5f5d136273527344d091e80904f36",
+      "zip_crc32": 1260046404
+    },
+    "memory_route/route/ci-execution.json": {
+      "bytes": 6335,
+      "crc_checked_to_eof": true,
+      "sha256": "9fcc105dbcde3702fa4464ae627231a4c0a3fceb0cf0db2bac2adc2e08ebdc25",
+      "zip_crc32": 1185778455
+    },
+    "memory_route/route/controls-manifest.json": {
+      "bytes": 356128,
+      "crc_checked_to_eof": true,
+      "sha256": "f9012c069ce6322005bcb5dc6b9d76465446cf44d16c99711d0233e9b164ce3f",
+      "zip_crc32": 735596901
+    },
+    "memory_route/route/inventory.json": {
+      "bytes": 5698,
+      "crc_checked_to_eof": true,
+      "sha256": "31cc360088d25feb2d3302f34beee2e7d250f8916ff3d7cf3528967566ab186f",
+      "zip_crc32": 319845482
+    },
+    "memory_route/route/manifest.json": {
+      "bytes": 473023,
+      "crc_checked_to_eof": true,
+      "sha256": "b22bab9779fdef0d4ff6a80d6833ae7cf3d8e0ae8a2b257ca4f3b24fa0836e7d",
+      "zip_crc32": 2817341815
+    },
+    "memory_route/route/member-verification.json": {
+      "bytes": 10543,
+      "crc_checked_to_eof": true,
+      "sha256": "ce14cbc2771ee7816a16156e1ed47227b2ceeac431b1619b7f30b07c6b62beb0",
+      "zip_crc32": 1781264304
+    },
+    "memory_route/route/normal-build.json": {
+      "bytes": 317201,
+      "crc_checked_to_eof": true,
+      "sha256": "b156276bad6e5b62a625559bc2298fafae33ca649c7f80dc6eab19627685126b",
+      "zip_crc32": 3386144686
+    },
+    "memory_route/route/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "db12c8c953d3ce7210ad83b7d58652dc022f847ec827cac9e6b0031eb473cf59",
+      "zip_crc32": 2425418224
+    },
+    "memory_route/route/stream/records/route/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build-driver.stdout": {
+      "bytes": 75,
+      "crc_checked_to_eof": true,
+      "sha256": "02ea6dd0a2a2c517757030b1e4f0cf9469de5b3c248bca82c09d4847b6b2a8ee",
+      "zip_crc32": 3707823604
+    },
+    "memory_route/route/stream/records/route/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "memory_route/route/stream/records/route/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "memory_route/route/stream/records/route/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/controls-manifest.json": {
+      "bytes": 356128,
+      "crc_checked_to_eof": true,
+      "sha256": "f9012c069ce6322005bcb5dc6b9d76465446cf44d16c99711d0233e9b164ce3f",
+      "zip_crc32": 735596901
+    },
+    "memory_route/route/stream/records/route/build/execution.json": {
+      "bytes": 69811,
+      "crc_checked_to_eof": true,
+      "sha256": "77d421c2c25c2e369314f6486d0eefeb3083308f4e4e466fbfa0c83692a326f7",
+      "zip_crc32": 3314768553
+    },
+    "memory_route/route/stream/records/route/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "memory_route/route/stream/records/route/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/manifest.json": {
+      "bytes": 473023,
+      "crc_checked_to_eof": true,
+      "sha256": "b22bab9779fdef0d4ff6a80d6833ae7cf3d8e0ae8a2b257ca4f3b24fa0836e7d",
+      "zip_crc32": 2817341815
+    },
+    "memory_route/route/stream/records/route/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/normal-build.json": {
+      "bytes": 317201,
+      "crc_checked_to_eof": true,
+      "sha256": "b156276bad6e5b62a625559bc2298fafae33ca649c7f80dc6eab19627685126b",
+      "zip_crc32": 3386144686
+    },
+    "memory_route/route/stream/records/route/build/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "db12c8c953d3ce7210ad83b7d58652dc022f847ec827cac9e6b0031eb473cf59",
+      "zip_crc32": 2425418224
+    },
+    "memory_route/route/stream/records/route/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "4838fe881671a1bb5993f12a4908950b705befc7703b805fda15918bc17336d3",
+      "zip_crc32": 1511354526
+    },
+    "memory_route/route/stream/records/route/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "474d1ab53467737bb9fdb96784eab0011b0a4603d0fbe1064b66bfe09278282b",
+      "zip_crc32": 3833176138
+    },
+    "memory_route/route/stream/records/route/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "b5cf1ecf70f9a3e32c515513a325c1333fd2bb882236c77d48bc2caa5d81e4b6",
+      "zip_crc32": 1646410195
+    },
+    "memory_route/route/stream/records/route/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "memory_route/route/stream/records/route/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "memory_route/route/stream/records/route/ci-execution.json": {
+      "bytes": 6335,
+      "crc_checked_to_eof": true,
+      "sha256": "9fcc105dbcde3702fa4464ae627231a4c0a3fceb0cf0db2bac2adc2e08ebdc25",
+      "zip_crc32": 1185778455
+    },
+    "memory_route/route/stream/records/route/inventory.json": {
+      "bytes": 5698,
+      "crc_checked_to_eof": true,
+      "sha256": "31cc360088d25feb2d3302f34beee2e7d250f8916ff3d7cf3528967566ab186f",
+      "zip_crc32": 319845482
+    },
+    "review.json": {
+      "bytes": 956858,
+      "crc_checked_to_eof": true,
+      "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+      "zip_crc32": 459290368
+    },
+    "zero/parent/acquisition.json": {
+      "bytes": 1437,
+      "crc_checked_to_eof": true,
+      "sha256": "19b4fece35679abcb12bdc68bebcccc3d506e8a7448867dbbb95e2a365134437",
+      "zip_crc32": 3007048633
+    },
+    "zero/parent/archive.json": {
+      "bytes": 193,
+      "crc_checked_to_eof": true,
+      "sha256": "f750a3e6920c24b714c5fc67503c66963d88b145711daac335203a9af19e60cf",
+      "zip_crc32": 3206635738
+    },
+    "zero/parent/ci-execution.json": {
+      "bytes": 6344,
+      "crc_checked_to_eof": true,
+      "sha256": "4796b9b39a27280095a5c28a3d202f9ce43e4c26d671efbeb0c9bc54ddc48da2",
+      "zip_crc32": 1090827239
+    },
+    "zero/parent/controls-manifest.json": {
+      "bytes": 356137,
+      "crc_checked_to_eof": true,
+      "sha256": "188fd4b4e5f97415a39291459da36dd005b6452f16c9529c75c4e7de612fd8b2",
+      "zip_crc32": 4201244560
+    },
+    "zero/parent/inventory.json": {
+      "bytes": 5699,
+      "crc_checked_to_eof": true,
+      "sha256": "d8c8bc305ab4a63f3e4b06704a0c606c7ef8ae77bbfcb06bd988b7c16e60ac9a",
+      "zip_crc32": 3416614035
+    },
+    "zero/parent/manifest.json": {
+      "bytes": 473042,
+      "crc_checked_to_eof": true,
+      "sha256": "6e395324e1369aa29bd1fb874bb379581492af6113aaca07023f8ed9110b5929",
+      "zip_crc32": 4118416911
+    },
+    "zero/parent/member-verification.json": {
+      "bytes": 10582,
+      "crc_checked_to_eof": true,
+      "sha256": "e3265f8e3989783ef7f172310a8fef3873621a13eed9a62c6ab1aeed98d447fd",
+      "zip_crc32": 1299708490
+    },
+    "zero/parent/normal-build.json": {
+      "bytes": 317203,
+      "crc_checked_to_eof": true,
+      "sha256": "c97cb2c985e6ad35d72eb569b005bd4b28471463d2168a8308494d8f7a5bb513",
+      "zip_crc32": 3022922376
+    },
+    "zero/parent/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "cb8bac7309587acf018dd69d6fcebf6e77e2556ea5cc23a682579536becebb8e",
+      "zip_crc32": 1082233272
+    },
+    "zero/parent/stream/records/parent/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build-driver.stdout": {
+      "bytes": 76,
+      "crc_checked_to_eof": true,
+      "sha256": "d33c6e05b1a1754cec6febe7d01f80cdf1ed4354fcb0bb18b203896996440027",
+      "zip_crc32": 2419303243
+    },
+    "zero/parent/stream/records/parent/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "zero/parent/stream/records/parent/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "zero/parent/stream/records/parent/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/controls-manifest.json": {
+      "bytes": 356137,
+      "crc_checked_to_eof": true,
+      "sha256": "188fd4b4e5f97415a39291459da36dd005b6452f16c9529c75c4e7de612fd8b2",
+      "zip_crc32": 4201244560
+    },
+    "zero/parent/stream/records/parent/build/execution.json": {
+      "bytes": 69842,
+      "crc_checked_to_eof": true,
+      "sha256": "e5b2ded2ea858ce84930e4158b66b688928c8ff9702ed340951e1c1d89dd7864",
+      "zip_crc32": 658724904
+    },
+    "zero/parent/stream/records/parent/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "zero/parent/stream/records/parent/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/manifest.json": {
+      "bytes": 473042,
+      "crc_checked_to_eof": true,
+      "sha256": "6e395324e1369aa29bd1fb874bb379581492af6113aaca07023f8ed9110b5929",
+      "zip_crc32": 4118416911
+    },
+    "zero/parent/stream/records/parent/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/normal-build.json": {
+      "bytes": 317203,
+      "crc_checked_to_eof": true,
+      "sha256": "c97cb2c985e6ad35d72eb569b005bd4b28471463d2168a8308494d8f7a5bb513",
+      "zip_crc32": 3022922376
+    },
+    "zero/parent/stream/records/parent/build/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "cb8bac7309587acf018dd69d6fcebf6e77e2556ea5cc23a682579536becebb8e",
+      "zip_crc32": 1082233272
+    },
+    "zero/parent/stream/records/parent/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "1945af0c72eaff06d6fe026a3d4692e550b582b06c14579c4ef9d5bfd2247c21",
+      "zip_crc32": 127999480
+    },
+    "zero/parent/stream/records/parent/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "7ed6ade0e71ebf1b2705c30a5fdac711a7aa03cae5e1b72ec3f63cb92a63b1f9",
+      "zip_crc32": 859482603
+    },
+    "zero/parent/stream/records/parent/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "299bb692800b883bb0d7a0d80d5e2493486e016c70f54a7eb660009ff739dff0",
+      "zip_crc32": 274870367
+    },
+    "zero/parent/stream/records/parent/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "zero/parent/stream/records/parent/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/parent/stream/records/parent/ci-execution.json": {
+      "bytes": 6344,
+      "crc_checked_to_eof": true,
+      "sha256": "4796b9b39a27280095a5c28a3d202f9ce43e4c26d671efbeb0c9bc54ddc48da2",
+      "zip_crc32": 1090827239
+    },
+    "zero/parent/stream/records/parent/inventory.json": {
+      "bytes": 5699,
+      "crc_checked_to_eof": true,
+      "sha256": "d8c8bc305ab4a63f3e4b06704a0c606c7ef8ae77bbfcb06bd988b7c16e60ac9a",
+      "zip_crc32": 3416614035
+    },
+    "zero/zero/acquisition.json": {
+      "bytes": 1435,
+      "crc_checked_to_eof": true,
+      "sha256": "5c76734833695a9049e15c2d08a133ffde785a1b8b8717119e928640d2a9217e",
+      "zip_crc32": 4162662889
+    },
+    "zero/zero/archive.json": {
+      "bytes": 191,
+      "crc_checked_to_eof": true,
+      "sha256": "fe9fba2a67c6a18709d3deac5b6a5d0678d81641daa63b663c1dc05f3f0ff706",
+      "zip_crc32": 2589063841
+    },
+    "zero/zero/ci-execution.json": {
+      "bytes": 6344,
+      "crc_checked_to_eof": true,
+      "sha256": "e4b6082ec2f9d570804d65ab00cfc12ab12b8ffa031fd63f047570cc3f181ae6",
+      "zip_crc32": 1786306746
+    },
+    "zero/zero/controls-manifest.json": {
+      "bytes": 356123,
+      "crc_checked_to_eof": true,
+      "sha256": "aa3c84a30d7f6b051a6bdffb2f558992ceca3a34753d8b1e981217b64f0e2494",
+      "zip_crc32": 523580844
+    },
+    "zero/zero/inventory.json": {
+      "bytes": 5697,
+      "crc_checked_to_eof": true,
+      "sha256": "30bf14ba788e6c572b430b99f811d0bfafb79d4158b9c041a33156a32fa2ff56",
+      "zip_crc32": 94564983
+    },
+    "zero/zero/manifest.json": {
+      "bytes": 473020,
+      "crc_checked_to_eof": true,
+      "sha256": "0860b221de61e92e7ade7a370cbb5f30516f576f2f291386322c7a1deea9f5f7",
+      "zip_crc32": 3634883414
+    },
+    "zero/zero/member-verification.json": {
+      "bytes": 10504,
+      "crc_checked_to_eof": true,
+      "sha256": "f5d89ef20097be25919f2c2036f8d5188d623f4ca9992cc98263caa627bc54a4",
+      "zip_crc32": 237364466
+    },
+    "zero/zero/normal-build.json": {
+      "bytes": 317203,
+      "crc_checked_to_eof": true,
+      "sha256": "2ded6960f7c488955eba99c2f335f6708020bc5900a2105cb198aab8844022f1",
+      "zip_crc32": 2745860645
+    },
+    "zero/zero/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "af506a82f7dbf73f43a42a87be3b1446a4a4f69550de2619529e02d826b2152b",
+      "zip_crc32": 2842663859
+    },
+    "zero/zero/stream/records/zero/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build-driver.stdout": {
+      "bytes": 74,
+      "crc_checked_to_eof": true,
+      "sha256": "c36e24d83fea1f707dd3972685942a3f428c49bbeb058e6b3f3fcf42eaec33c4",
+      "zip_crc32": 2313801118
+    },
+    "zero/zero/stream/records/zero/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "zero/zero/stream/records/zero/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "zero/zero/stream/records/zero/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/controls-manifest.json": {
+      "bytes": 356123,
+      "crc_checked_to_eof": true,
+      "sha256": "aa3c84a30d7f6b051a6bdffb2f558992ceca3a34753d8b1e981217b64f0e2494",
+      "zip_crc32": 523580844
+    },
+    "zero/zero/stream/records/zero/build/execution.json": {
+      "bytes": 69792,
+      "crc_checked_to_eof": true,
+      "sha256": "2f3e65e4147369c9eff60b900e8a12144ab357923a1fb9ba1ccc953deafb80af",
+      "zip_crc32": 3696191852
+    },
+    "zero/zero/stream/records/zero/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "zero/zero/stream/records/zero/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/manifest.json": {
+      "bytes": 473020,
+      "crc_checked_to_eof": true,
+      "sha256": "0860b221de61e92e7ade7a370cbb5f30516f576f2f291386322c7a1deea9f5f7",
+      "zip_crc32": 3634883414
+    },
+    "zero/zero/stream/records/zero/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/normal-build.json": {
+      "bytes": 317203,
+      "crc_checked_to_eof": true,
+      "sha256": "2ded6960f7c488955eba99c2f335f6708020bc5900a2105cb198aab8844022f1",
+      "zip_crc32": 2745860645
+    },
+    "zero/zero/stream/records/zero/build/normal-rustc-contract.json": {
+      "bytes": 58177,
+      "crc_checked_to_eof": true,
+      "sha256": "af506a82f7dbf73f43a42a87be3b1446a4a4f69550de2619529e02d826b2152b",
+      "zip_crc32": 2842663859
+    },
+    "zero/zero/stream/records/zero/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "1a3ce195cafb9772add1c0fd1ed79954414b58afbb27a6954bc277246bc49aaf",
+      "zip_crc32": 2268077005
+    },
+    "zero/zero/stream/records/zero/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "19dde4d6840aaab42c451d39f6dbd36242b8522ceeed3161d83aac7135825538",
+      "zip_crc32": 3445225794
+    },
+    "zero/zero/stream/records/zero/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "1e47d2868f896aad8f35517472a7ff39aad16805f01f7dc24d68263a0668d1b9",
+      "zip_crc32": 1025032043
+    },
+    "zero/zero/stream/records/zero/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "zero/zero/stream/records/zero/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "zero/zero/stream/records/zero/ci-execution.json": {
+      "bytes": 6344,
+      "crc_checked_to_eof": true,
+      "sha256": "e4b6082ec2f9d570804d65ab00cfc12ab12b8ffa031fd63f047570cc3f181ae6",
+      "zip_crc32": 1786306746
+    },
+    "zero/zero/stream/records/zero/inventory.json": {
+      "bytes": 5697,
+      "crc_checked_to_eof": true,
+      "sha256": "30bf14ba788e6c572b430b99f811d0bfafb79d4158b9c041a33156a32fa2ff56",
+      "zip_crc32": 94564983
+    }
+  },
+  "metadata": {
+    "created_at": "2026-12-11T23:42:27Z",
+    "digest": "sha256:a5ea3efc102d455a98b833bd7082c50396327d2dac7de8ed26b96f5092f86e29",
+    "expires_at": "2027-01-10T23:42:26Z",
+    "id": 16583180977,
+    "name": "pr158-normal-artifact-readonly-audit-r1-48899969344",
+    "size_in_bytes": 2483407,
+    "workflow_run": {
+      "head_branch": "research/pr158-normal-artifact-readonly-audit-r1",
+      "head_repository_id": 1475592348,
+      "head_sha": "f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a",
+      "id": 48899969344,
+      "repository_id": 1475592348
+    }
+  },
+  "product_executions": 0,
+  "run_id": 48899969344,
+  "schema": "pr158-fixed-artifact-readonly-acquisition-r1",
+  "storage_redirect_not_retained": true
+}

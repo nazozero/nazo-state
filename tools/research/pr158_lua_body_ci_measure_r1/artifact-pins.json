@@ -1,0 +1,25 @@
+{
+  "complete": true,
+  "products": {
+    "body": {
+      "archive_bytes": 200851875,
+      "archive_sha256": "c35ec57a95c57863473a562d8917351271af1d07e6aa19bb079683e80b308ee2",
+      "artifact_id": 16578578067,
+      "manifest_sha256": "53b96a396b8dae11ff0c15aa17bd86477264d3cfd551f76133bf595fcbec93d6",
+      "ordinary_manifest_sha256": "4e4a1514edc84e31a754f594a7d9416031e8a75605158134e4dbfd8752bf02ee",
+      "zip_bytes": 200858864,
+      "zip_sha256": "b2990d6b8a2710af16f9ca6542cea887f20f36ce1dedd510a33d8377be420208"
+    },
+    "parent": {
+      "archive_bytes": 200707878,
+      "archive_sha256": "84667d10f40466abbf0dcdf6a75e23f22002c5d994b696436f976502659b1fb3",
+      "artifact_id": 16579577597,
+      "manifest_sha256": "b70753ed21a7792b3b2ceaeaa3bc1c371518685638e08e4492c68b3977665720",
+      "ordinary_manifest_sha256": "3af47ccb6964a7c54bcda0e44f8a63c59e6dfb29f6bd98ae7d0267d64dabcaaa",
+      "zip_bytes": 200714889,
+      "zip_sha256": "6044bb2bf4e0b666945976f0ef2697ef4571c078e7af38c599bc2e8f64a51c8f"
+    }
+  },
+  "schema": "pr158-lua-body-r2-default-artifact-pins-r1",
+  "source_pins_sha256": "015681e2b4c3dd32a0ea3d1a456058ca1cc17e0f7893709bf9b7d1d7dec3a501"
+}

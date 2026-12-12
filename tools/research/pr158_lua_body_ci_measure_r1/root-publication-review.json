@@ -1,0 +1,52 @@
+{
+  "schema": "pr158-independent-pair-root-publication-review-r1",
+  "group": "lua_body",
+  "actual_preparation": {
+    "commit": "528bf5e8ee92bdb478049b4c9e3c976dbd6be969",
+    "run": 48906814598,
+    "job": 150411763253,
+    "benchmark_runs": 0,
+    "cargo_runs": 0,
+    "cell_counts": {
+      "lua-memory": 180,
+      "lua-sync": 180,
+      "lua-write": 180,
+      "ordinary-memory": 297,
+      "ordinary-sync": 270,
+      "ordinary-write": 270
+    },
+    "complete": true,
+    "error": null,
+    "product_runs": 0,
+    "publication": {
+      "bytes": 18324,
+      "sha256": "d3d1e8d607a6cb280df70dd24e7fe225774000df265dd8e79d1cc50bb7b81bc3"
+    },
+    "publication_entries": 70,
+    "source_pins": {
+      "bytes": 9068,
+      "sha256": "015681e2b4c3dd32a0ea3d1a456058ca1cc17e0f7893709bf9b7d1d7dec3a501"
+    },
+    "source_receipt": {
+      "bytes": 10755,
+      "sha256": "8d677debab5b00521b9a2d20e64f68f1486d27eab1f25a7873d4f08ddca0ad7f"
+    },
+    "stage": "complete"
+  },
+  "all_70_exported_files_byte_and_sha_verified": true,
+  "all_publication_paths_unique": true,
+  "all_runtime_identity_changes_recomputed_against_executed_zero_source": true,
+  "actual_normal_roles_checked": {
+    "normal_roles": [
+      "lua_body/body",
+      "lua_body/parent",
+      "memory_route/parent",
+      "memory_route/route"
+    ],
+    "actual_review_sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+    "all_4_runtime_replacements_each_pair_unique_and_hash_match": true
+  },
+  "ordinary_native_not_in_1377": true,
+  "performance_accepted": false,
+  "measurement_not_yet_executed": true
+}
