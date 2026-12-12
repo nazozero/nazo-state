@@ -1,0 +1,14 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -1050,9 +1050,7 @@
+             let (hash, shard) = self.write_route(key);
+             let mut table = self.shards[shard].table.write();
+             // Keep borrowed_update's exact admission policy under the source guard.
+-            if self.search.generation() == generation
+-                && (generation == 0 || !self.search.matches(key))
+-            {
++            if true {
+                 let retired = if table.needs_write_observation() {
+                     self.replace_one_observed(&mut table, hash, key, value)
+                 } else {

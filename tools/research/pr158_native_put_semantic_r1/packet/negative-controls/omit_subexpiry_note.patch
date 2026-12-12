@@ -1,0 +1,23 @@
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -1056,9 +1056,6 @@
+                 let retired = if table.needs_write_observation() {
+                     self.replace_one_observed(&mut table, hash, key, value)
+                 } else {
+-                    if crate::native::has_subexpiry(value) {
+-                        self.note_subexpiry(key);
+-                    }
+                     table.upsert_inner(&self.hash, hash, key, value, None)
+                 };
+                 // This replacement's post-image is known without another lookup.
+@@ -1089,9 +1086,6 @@
+                     // Preserve the old callback's policy and scheduler ordering.
+                     if expired {
+                         let _ = self.lazy_expiry_enabled();
+-                    }
+-                    if crate::native::has_subexpiry(value) {
+-                        self.note_subexpiry(key);
+                     }
+                     (Change::set(value), ())
+                 },

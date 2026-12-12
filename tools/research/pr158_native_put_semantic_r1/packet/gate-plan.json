@@ -1,0 +1,284 @@
+{
+  "base": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "base_tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d",
+  "correctness_environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "debug_scope": "O0 correctness builds are not normal release acceptance.",
+    "rust": "1.100.0",
+    "source_artifact_rules": "Separate clean common/candidate target directories or first-party cache invalidation with actual fresh rustc records; pin source hashes, artifact features/profile, exits and final ELF identities. No shared-target pass by filename alone."
+  },
+  "implementation_scope": "five production files, no ledger or generic entry projection; independent new common/candidate source arms",
+  "layout_and_remaining_core_checks": {
+    "expectation": "No struct fields changed; verify actual selected types under full and minus-Search/key-watch configurations. Do not infer from source alone.",
+    "layouts": [
+      "Table",
+      "TableLock",
+      "Shard",
+      "ByteStore",
+      "TableWrite",
+      "TableEdit",
+      "read guard",
+      "upgradable guard",
+      "checkpoint guard"
+    ],
+    "restore_checkpoint": "After identifying exact names from libtest --list, retain the pre-existing raw Search metadata restore, snapshot/replay and checkpoint gate selections already used for ledger. The new source-guard test exercises Native full-scope catalog publication, not a real TCP FULLRESYNC or kernel snapshot-import session."
+  },
+  "negative_control_acceptance": "Each mutant must first produce a fresh successful libtest build, then the named test must report an assertion failure/nonzero test exit. A compile failure, timeout, unrelated panic or source/artifact mismatch does not establish oracle sensitivity. Keep unmutated common/candidate passing controls beside the failures.",
+  "negative_controls": [
+    {
+      "expected": "fail (nonzero actual libtest exit): stale/missing projection after deterministic activation or source mutation after invalid catalog",
+      "mutated_mod": {
+        "bytes": 55425,
+        "git_blob": "14be5c5a12c9b68ae07def53564fb36e29362bb0",
+        "sha256": "d8926986bc4504d6602f8af96d17f3fb89d95c7edc7d45dd86f56932cad119ad"
+      },
+      "patch": "negative-controls/omit_guarded_admission.patch",
+      "patch_pin": {
+        "bytes": 677,
+        "sha256": "fd3434f0df96be77ad8bf316c1cadfa0b83d53b382743f6d52405a0a70b9a5e9"
+      },
+      "required_oracle": "native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions"
+    },
+    {
+      "additional_oracle": "native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+      "expected": "fail: moved binding or catalog generation lost",
+      "mutated_mod": {
+        "bytes": 55553,
+        "git_blob": "5853020bd7e1b7aa98563e281b0f8fb3767fc13c",
+        "sha256": "5f617482a94a6644709797c1a568eb435550332d2ccb4fd6ea5a93839f56faef"
+      },
+      "patch": "negative-controls/omit_metadata_publication.patch",
+      "patch_pin": {
+        "bytes": 552,
+        "sha256": "19261b0410af0c71824899980048979bcbd66207754fc2d3d51a67197602adab"
+      },
+      "required_oracle": "native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership"
+    },
+    {
+      "expected": "fail: old value/deadline/protection changes before the injected publication unwind",
+      "mutated_mod": {
+        "bytes": 55511,
+        "git_blob": "507d86e3d5658c569cb4d9153c51c76424ed296d",
+        "sha256": "2f4d55e13537eb30e7a81024a7189164e53c8fbdf5b75c792dbf4e5c290bc698"
+      },
+      "patch": "negative-controls/omit_observed_route.patch",
+      "patch_pin": {
+        "bytes": 553,
+        "sha256": "8c1fa184477f507ec15af8942b68adae8a6257f93fd8c9e7cef6bd36e213914e"
+      },
+      "required_oracle": "byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners"
+    },
+    {
+      "expected": "fail: scheduler remains uninitialized / real alarm is absent",
+      "mutated_mod": {
+        "bytes": 55271,
+        "git_blob": "2f3dcb45059493c5dc0c3a7e1adfab8bd974d7a9",
+        "sha256": "70d75d2072a1a8a4000c5e69b18f7670ce53368d76deeec0c13973d1ed09b9c1"
+      },
+      "patch": "negative-controls/omit_subexpiry_note.patch",
+      "patch_pin": {
+        "bytes": 1052,
+        "sha256": "970320e8a88b631e58eed8a9eb6c9055c08937435145b83e096a6d9d1f1c6788"
+      },
+      "required_oracle": "byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family"
+    }
+  ],
+  "normal_phase": {
+    "acceptance": "No local improvement or semantic pass licenses adoption. In particular retain existing list wins and reject unexplained active-feature or non-SET regressions.",
+    "artifacts": [
+      "server",
+      "control-native-driver",
+      "control-wire-driver",
+      "control-commands-driver"
+    ],
+    "codegen_checks": [
+      "concrete continuations and actual normal call boundaries",
+      "complete SET path stack/calls rather than one symbol size",
+      "shared operation closure and unrelated Hash/list code sizes",
+      "whole .text and every layout",
+      "original full feature closure and first-party freshness"
+    ],
+    "not_started": true,
+    "performance": [
+      "same-source p0/c0/p1 rotating blocks with raw counts/state/histograms",
+      "all nine original Native Memory workloads including push/queue8/queue8192",
+      "TCP and TCP4, embedded command/request, unchanged Write/Sync and reopen",
+      "active SearchOther HASH50, indexed SET, access-only/signal-only/WATCH-only/observer-only",
+      "encoded expiry and real active observer costs",
+      "CPU/op, throughput, whole-batch P99, RSS/PSS; retain all adverse cells and p0/p1 A/A"
+    ],
+    "recipe": "Reviewed full normal service build: Rust 1.100, checked-in release O3, ThinLTO, codegen-units=1, debug=1; original driver sources/flags and quiescence. Fixed source labels are the only permitted helper adaptation."
+  },
+  "operator_constraint": "Only root may release compiler or measurement windows; current child work was source-only on CPU 8.",
+  "patch_application_order": {
+    "candidate": [
+      "common-oracles.patch",
+      "production.patch"
+    ],
+    "common": [
+      "common-oracles.patch"
+    ]
+  },
+  "prepared_cargo_argv": [
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector",
+        "singleton_",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "each_arm": true,
+      "expected_new_exact_names": [
+        "singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "singleton_replacement_keeps_each_publication_capability_independent",
+        "singleton_expiry_controls_preserve_public_replacement_contract",
+        "singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "singleton_observed_subexpiry_note_precedes_publication_unwind",
+        "singleton_schema_activation_and_indexed_replacement_keep_atomic_projections",
+        "singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route",
+        "singleton_metadata_before_catalog_retains_moved_document_ownership",
+        "singleton_source_guard_rechecks_catalog_transitions"
+      ],
+      "name": "full-feature singleton common/candidate"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector",
+        "byte_memory::table::memory_tests",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "each_arm": true,
+      "name": "existing full core memory accounting"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector",
+        "native::search::order::tests",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "each_arm": true,
+      "name": "existing full Search order/expiry/persistence contracts"
+    },
+    {
+      "argv_template": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector",
+        "EXACT_SELECTOR",
+        "--",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "each_arm": true,
+      "name": "existing native key/field expiry controls",
+      "selectors": [
+        "native::tests::client_pause_preserves_expired_fields_until_resume_without_changing_controls",
+        "native::set::tests::member_expiration_lookup_recreation_and_replica_controls"
+      ]
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "search",
+        "byte_memory::singleton_routing_tests",
+        "--",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "each_arm": true,
+      "expected_new_exact_names": [
+        "singleton_replacement_preserves_physical_metadata_and_global_usage",
+        "singleton_replacement_retains_access_watch_observer_and_index_epochs",
+        "singleton_publication_unwind_precedes_value_change_for_active_listeners",
+        "singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement",
+        "singleton_replacement_keeps_each_publication_capability_independent",
+        "singleton_expiry_controls_preserve_public_replacement_contract",
+        "singleton_encoded_replacements_schedule_each_native_expiry_family",
+        "singleton_observed_subexpiry_note_precedes_publication_unwind"
+      ],
+      "name": "Search-only compile and shared storage tests without replication/persistence"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,probabilistic,replication,timeseries,vector",
+        "native::tests::byte_strings_are_disjoint_from_every_collection_tag",
+        "--",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "each_arm": true,
+      "name": "full core minus Search and key-watch control",
+      "note": "This is a precisely named core feature control, not full server minus Lua."
+    }
+  ],
+  "schema": "pr158-native-put-isolation-gate-plan/v1",
+  "source_formatting": {
+    "applied_and_check_passed": true,
+    "compiler_or_test_execution": false,
+    "execution": "format-execution.json",
+    "fixed_toolchain": "1.100.0",
+    "preformat_packet_retained": "preformat-r1"
+  },
+  "status": "prepared_not_executed"
+}

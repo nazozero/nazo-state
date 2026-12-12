@@ -1,0 +1,157 @@
+{
+  "name": "PR158 Native singleton replacement on c776: isolated semantic gates r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-native-put-c776-semantic-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pr158-native-put-c776-semantic-r1-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "gate": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 50,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 2,
+        "matrix": {
+          "include": [
+            {
+              "cell": "candidate-full",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            },
+            {
+              "cell": "candidate-minus_search_watch",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            },
+            {
+              "cell": "candidate-search",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            },
+            {
+              "cell": "common-full",
+              "sha": "0140ca1818f95b04c889618bab7d1b26095b717b"
+            },
+            {
+              "cell": "common-minus_search_watch",
+              "sha": "0140ca1818f95b04c889618bab7d1b26095b717b"
+            },
+            {
+              "cell": "common-search",
+              "sha": "0140ca1818f95b04c889618bab7d1b26095b717b"
+            },
+            {
+              "cell": "omit_guarded_admission-full",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            },
+            {
+              "cell": "omit_metadata_publication-full",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            },
+            {
+              "cell": "omit_observed_route-full",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            },
+            {
+              "cell": "omit_subexpiry_note-full",
+              "sha": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "name": "Checkout frozen helper source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout fixed common or candidate leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}",
+            "fetch-depth": 2
+          }
+        },
+        {
+          "name": "Install fixed Rust toolchain",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "name": "Run bounded fresh-target semantic cell",
+          "run": "python3 harness/tools/research/pr158_native_put_semantic_r1/run.py --repo source --target '${{ runner.temp }}/native-put-${{ matrix.cell }}' --output 'artifact-${{ matrix.cell }}' --cell '${{ matrix.cell }}' --deadline-seconds 2400",
+          "id": "semantic"
+        },
+        {
+          "name": "Retain only supervisor-prepared safe evidence",
+          "if": "always() && steps.semantic.outputs.safe_evidence == 'true'",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-native-put-c776-semantic-cell-${{ matrix.cell }}-${{ github.run_id }}",
+            "path": "${{ steps.semantic.outputs.safe_evidence_path }}",
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 0
+          }
+        }
+      ]
+    },
+    "verify": {
+      "needs": [
+        "gate"
+      ],
+      "if": "always() && !cancelled()",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Checkout identical frozen verifier",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download all exact cell artifacts",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "pattern": "pr158-native-put-c776-semantic-cell-*-${{ github.run_id }}",
+            "path": "evidence"
+          }
+        },
+        {
+          "name": "Reparse actual tests, commands, source identities and ten ELF bodies",
+          "run": "python3 harness/tools/research/pr158_native_put_semantic_r1/verify.py --root evidence --output semantic-paired-verification.json"
+        },
+        {
+          "name": "Retain paired verification including failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-native-put-c776-semantic-paired-${{ github.run_id }}",
+            "path": "semantic-paired-verification.json",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

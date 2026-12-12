@@ -1,0 +1,986 @@
+{
+  "schema": "pr158-native-put-isolation-source-packet/v1",
+  "status": "Rust 1.100 rustfmt applied and checked on isolated modified source; no Rust compiler/libtest/product/negative-control/performance execution",
+  "base": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "base_tree": "b026b898a9700db7d98581e16accf351604a2741",
+  "production_paths": [
+    "src/byte_memory/mod.rs",
+    "src/byte_memory/table.rs",
+    "src/byte_memory/signals.rs",
+    "src/byte_memory/watch.rs",
+    "src/native/mod.rs"
+  ],
+  "base_sources": {
+    "src/byte_memory/mod.rs": {
+      "bytes": 53092,
+      "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+    },
+    "src/byte_memory/table.rs": {
+      "bytes": 58829,
+      "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+    },
+    "src/byte_memory/signals.rs": {
+      "bytes": 2320,
+      "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+    },
+    "src/byte_memory/watch.rs": {
+      "bytes": 11824,
+      "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+    },
+    "src/native/mod.rs": {
+      "bytes": 54545,
+      "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+    },
+    "src/byte_memory/usage.rs": {
+      "bytes": 4825,
+      "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+    },
+    "src/native/search/order/tests.rs": {
+      "bytes": 52734,
+      "sha256": "8fe9dde09d561928b61f92d58cb088c8da73ebee19f3b82b1c51330e1caad997"
+    }
+  },
+  "inherited_oracle_commit": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b",
+  "inherited_byte_memory_oracle": {
+    "bytes": 8974,
+    "sha256": "b8dfe72ce4f2f61eda26146122be44e81b6e6d3a3b813076fa368adfee6196f8"
+  },
+  "inherited_order_fragment": {
+    "bytes": 5634,
+    "sha256": "c8692d2bfc4c1fa827c8e2a2bf5c72d07d56f1cbe4131d99f52cc8b80a9b6e4c"
+  },
+  "production_changed_paths": [
+    "src/byte_memory/mod.rs",
+    "src/byte_memory/signals.rs",
+    "src/byte_memory/table.rs",
+    "src/byte_memory/watch.rs",
+    "src/native/mod.rs"
+  ],
+  "common_oracle_paths": [
+    "src/byte_memory/mod.rs",
+    "src/byte_memory/singleton_routing_tests.rs",
+    "src/byte_memory/usage.rs",
+    "src/native/search/order/tests.rs"
+  ],
+  "exact_singleton_tests": [
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_replacement_preserves_physical_metadata_and_global_usage"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_replacement_retains_access_watch_observer_and_index_epochs"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_publication_unwind_precedes_value_change_for_active_listeners"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_replacement_keeps_each_publication_capability_independent"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_expiry_controls_preserve_public_replacement_contract"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_encoded_replacements_schedule_each_native_expiry_family"
+    },
+    {
+      "file": "src/byte_memory/singleton_routing_tests.rs",
+      "name": "singleton_observed_subexpiry_note_precedes_publication_unwind"
+    },
+    {
+      "file": "src/native/search/order/tests.rs",
+      "name": "singleton_schema_activation_and_indexed_replacement_keep_atomic_projections"
+    },
+    {
+      "file": "src/native/search/order/tests.rs",
+      "name": "singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route"
+    },
+    {
+      "file": "src/native/search/order/tests.rs",
+      "name": "singleton_metadata_before_catalog_retains_moved_document_ownership"
+    },
+    {
+      "file": "src/native/search/order/tests.rs",
+      "name": "singleton_source_guard_rechecks_catalog_transitions"
+    }
+  ],
+  "source_pins": {
+    "baseline": {
+      "src/byte_memory/mod.rs": {
+        "bytes": 53092,
+        "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0",
+        "git_blob": "7a1612f63a25780734d159a6ebf82dfde4043980"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2320,
+        "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0",
+        "git_blob": "c928b89aa51b88f2cb8d9d3ac68184388e4bbfef"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 58829,
+        "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050",
+        "git_blob": "c0479924ba19700a4aefc4747d683856b57c152b"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4825,
+        "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458",
+        "git_blob": "b25bf60cdc6aecc66da3d5e6c9ae1685f69fb668"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 11824,
+        "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6",
+        "git_blob": "820aeb60ca3199f8c6fc7bf9cee8b1fa822dafd0"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54545,
+        "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157",
+        "git_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 52734,
+        "sha256": "8fe9dde09d561928b61f92d58cb088c8da73ebee19f3b82b1c51330e1caad997",
+        "git_blob": "34fcfe32dfbcbe3fdb4a72badd8adf7f61d44437"
+      }
+    },
+    "common": {
+      "src/byte_memory/mod.rs": {
+        "bytes": 53170,
+        "sha256": "b4024983c6736570153718c72eb1b77dbdce4658aaf1c74041e14439bce3d478",
+        "git_blob": "0b03b19cd00d5320d80ff21feb3f00b3fcd38d6d"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2320,
+        "sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0",
+        "git_blob": "c928b89aa51b88f2cb8d9d3ac68184388e4bbfef"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 23668,
+        "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7",
+        "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 58829,
+        "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050",
+        "git_blob": "c0479924ba19700a4aefc4747d683856b57c152b"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4936,
+        "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d",
+        "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 11824,
+        "sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6",
+        "git_blob": "820aeb60ca3199f8c6fc7bf9cee8b1fa822dafd0"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54545,
+        "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157",
+        "git_blob": "fe380a5b64358c1ede8281f83cf0db88c2692a58"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575",
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f"
+      }
+    },
+    "candidate": {
+      "src/byte_memory/mod.rs": {
+        "bytes": 55537,
+        "sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3",
+        "git_blob": "d7aab157104cb8040ee5ffccb47ddaf77003799a"
+      },
+      "src/byte_memory/signals.rs": {
+        "bytes": 2427,
+        "sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6",
+        "git_blob": "bf1d29033f3d068009677dfcad58f3f5e33b4b00"
+      },
+      "src/byte_memory/singleton_routing_tests.rs": {
+        "bytes": 23668,
+        "sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7",
+        "git_blob": "b915d4a441ab51f21735ad8fe65a5ea11c5e5537"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59021,
+        "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276",
+        "git_blob": "ad104c1cc70a944a2ebea124bbb1426eda0d3953"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4936,
+        "sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d",
+        "git_blob": "f7ff7d5429ae0dcc259dc58f10d635574a2e9e9f"
+      },
+      "src/byte_memory/watch.rs": {
+        "bytes": 12227,
+        "sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e",
+        "git_blob": "01bb568eb621f825066f9a8da8b8341cdf34df2a"
+      },
+      "src/native/mod.rs": {
+        "bytes": 54502,
+        "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1",
+        "git_blob": "80884677ce871684bb34fd6eba2a498319f0e7ef"
+      },
+      "src/native/search/order/tests.rs": {
+        "bytes": 63567,
+        "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575",
+        "git_blob": "37b734af584c4be01898d8065882d8f9eac9578f"
+      }
+    }
+  },
+  "source_checks": {
+    "private_index_apply_and_exact_staged_body_check": true,
+    "private_index_removed": true,
+    "working_trees_and_shared_index_untouched": true,
+    "common_oracles_identical_between_arms": true,
+    "rustfmt_check_exit0": true,
+    "trailing_whitespace": []
+  },
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "read-tree",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/common-oracles.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/common-oracles.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 41,
+      "stdout_sha256": "bd850e6569ac9a54eccb76ed451364ffe95fe5a70f43616511018e47c545cbdd"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 53170,
+      "stdout_sha256": "b4024983c6736570153718c72eb1b77dbdce4658aaf1c74041e14439bce3d478"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/signals.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 2320,
+      "stdout_sha256": "4ea39aea17e73929ec8ea58f0cdeb59a0bd4cf2d94defd5c986521df27878bd0"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/singleton_routing_tests.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 23668,
+      "stdout_sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/table.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 58829,
+      "stdout_sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/usage.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 4936,
+      "stdout_sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/watch.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 11824,
+      "stdout_sha256": "1c88e067fde8817a33cdcb04dd60735a66225d1ec7aa150c875d33519a06cab6"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/native/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 54545,
+      "stdout_sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/native/search/order/tests.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 63567,
+      "stdout_sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/production.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/production.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 41,
+      "stdout_sha256": "479629c6e275b509be615a5c774e46ca250d5b04735f7c3d46bd01732cda80c3"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 55537,
+      "stdout_sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/signals.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 2427,
+      "stdout_sha256": "11cb4916bb8306f5698071011ed187619fe71601ba8a8f24a705be2677c48aa6"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/singleton_routing_tests.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 23668,
+      "stdout_sha256": "752497b7155841b6528150f29b746521041527c3fba2735935df6940007f30a7"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/table.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 59021,
+      "stdout_sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/usage.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 4936,
+      "stdout_sha256": "c4a03fb5654f0a2b93ed9aa8faa6f5cec46bc94160fdf0916ea2c62d0f4efd0d"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/watch.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 12227,
+      "stdout_sha256": "e2d7cd5502e90e6fba4c46695f92f6a863f4a319734711d6454d7fe66d90c90e"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/native/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 54502,
+      "stdout_sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/native/search/order/tests.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 63567,
+      "stdout_sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+    },
+    {
+      "argv": [
+        "git",
+        "read-tree",
+        "29e11cdb5200628a97fa3ef16c44c27d9efae7d3"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_guarded_admission.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_guarded_admission.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 55425,
+      "stdout_sha256": "d8926986bc4504d6602f8af96d17f3fb89d95c7edc7d45dd86f56932cad119ad"
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 41,
+      "stdout_sha256": "7d7981d35de754a74b29e891351f448fa1ba8d85802b51fa306dc4fcd88109e0"
+    },
+    {
+      "argv": [
+        "git",
+        "read-tree",
+        "29e11cdb5200628a97fa3ef16c44c27d9efae7d3"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_metadata_publication.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_metadata_publication.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 55553,
+      "stdout_sha256": "5f617482a94a6644709797c1a568eb435550332d2ccb4fd6ea5a93839f56faef"
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 41,
+      "stdout_sha256": "bd279d44bf3c4b5ba8811813296226edf798ae5ae90f9af0803fd6481e4ee4be"
+    },
+    {
+      "argv": [
+        "git",
+        "read-tree",
+        "29e11cdb5200628a97fa3ef16c44c27d9efae7d3"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_observed_route.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_observed_route.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 55511,
+      "stdout_sha256": "2f4d55e13537eb30e7a81024a7189164e53c8fbdf5b75c792dbf4e5c290bc698"
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 41,
+      "stdout_sha256": "0562095cc1f251cb15ab0fe13e8fdf3cd3e2a6f491d9ba6738d5b5ca6d77e1bc"
+    },
+    {
+      "argv": [
+        "git",
+        "read-tree",
+        "29e11cdb5200628a97fa3ef16c44c27d9efae7d3"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_subexpiry_note.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/native-put-isolation/negative-controls/omit_subexpiry_note.patch"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        ":src/byte_memory/mod.rs"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 55271,
+      "stdout_sha256": "70d75d2072a1a8a4000c5e69b18f7670ce53368d76deeec0c13973d1ed09b9c1"
+    },
+    {
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "private_index": "/workspace/scratch/9b095fa4a08b/native-put-isolation/format-check.index",
+      "exit_code": 0,
+      "stderr": "",
+      "stdout_bytes": 41,
+      "stdout_sha256": "06bcaf301d476f306f8f6b5a6b6b230ef5e04da39176ed7a9d971979fee75573"
+    }
+  ],
+  "negative_controls": {
+    "omit_guarded_admission": {
+      "patch": "negative-controls/omit_guarded_admission.patch",
+      "patch_pin": {
+        "bytes": 677,
+        "sha256": "fd3434f0df96be77ad8bf316c1cadfa0b83d53b382743f6d52405a0a70b9a5e9"
+      },
+      "mutated_mod": {
+        "bytes": 55425,
+        "sha256": "d8926986bc4504d6602f8af96d17f3fb89d95c7edc7d45dd86f56932cad119ad",
+        "git_blob": "14be5c5a12c9b68ae07def53564fb36e29362bb0"
+      },
+      "formatted_source": true,
+      "tree_without_manifest_regeneration": "f5ab6b2827d32e0914ed57e91dfd8feb7d9b94b1"
+    },
+    "omit_metadata_publication": {
+      "patch": "negative-controls/omit_metadata_publication.patch",
+      "patch_pin": {
+        "bytes": 552,
+        "sha256": "19261b0410af0c71824899980048979bcbd66207754fc2d3d51a67197602adab"
+      },
+      "mutated_mod": {
+        "bytes": 55553,
+        "sha256": "5f617482a94a6644709797c1a568eb435550332d2ccb4fd6ea5a93839f56faef",
+        "git_blob": "5853020bd7e1b7aa98563e281b0f8fb3767fc13c"
+      },
+      "formatted_source": true,
+      "tree_without_manifest_regeneration": "0770bdafe574bebf77d46cc9116b7bafd4ae6824"
+    },
+    "omit_observed_route": {
+      "patch": "negative-controls/omit_observed_route.patch",
+      "patch_pin": {
+        "bytes": 553,
+        "sha256": "8c1fa184477f507ec15af8942b68adae8a6257f93fd8c9e7cef6bd36e213914e"
+      },
+      "mutated_mod": {
+        "bytes": 55511,
+        "sha256": "2f4d55e13537eb30e7a81024a7189164e53c8fbdf5b75c792dbf4e5c290bc698",
+        "git_blob": "507d86e3d5658c569cb4d9153c51c76424ed296d"
+      },
+      "formatted_source": true,
+      "tree_without_manifest_regeneration": "a228d1ba0d08b034ff599f3a7800c403664263cc"
+    },
+    "omit_subexpiry_note": {
+      "patch": "negative-controls/omit_subexpiry_note.patch",
+      "patch_pin": {
+        "bytes": 1052,
+        "sha256": "970320e8a88b631e58eed8a9eb6c9055c08937435145b83e096a6d9d1f1c6788"
+      },
+      "mutated_mod": {
+        "bytes": 55271,
+        "sha256": "70d75d2072a1a8a4000c5e69b18f7670ce53368d76deeec0c13973d1ed09b9c1",
+        "git_blob": "2f3dcb45059493c5dc0c3a7e1adfab8bd974d7a9"
+      },
+      "formatted_source": true,
+      "tree_without_manifest_regeneration": "56bc1cc2e02dec5ff7f61dcf6d48882d5a6dd410"
+    }
+  },
+  "production.patch": {
+    "bytes": 5438,
+    "sha256": "da31fa726fb276d6671c2e05c8b697be91b9da089e4b2025d1cbe9534de7c982"
+  },
+  "common-oracles.patch": {
+    "bytes": 36186,
+    "sha256": "623edc069ec3f3afd3539c76fd11e0f5bd32f2d9b076504a449d7452e4bcf34c"
+  },
+  "rustfmt": {
+    "execution": "format-execution.json",
+    "additional_mutant_commands": [
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-k05iro1t/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--check",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-k05iro1t/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-9m90ff1a/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--check",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-9m90ff1a/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-sg1pldey/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--check",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-sg1pldey/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-68k1qe6n/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "argv": [
+          "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "--check",
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "/workspace/scratch/9b095fa4a08b/native-put-isolation/fmt-mutant-68k1qe6n/mod.rs"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "fixed_binary": "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+    "version": "rustfmt 1.11.0-stable (0ef1bc3860 2026-11-09)",
+    "compiler_invoked": false
+  },
+  "formatting_before_packet": "preformat-r1",
+  "staged_trees_without_manifest_regeneration": {
+    "common": "35a6fab17242e98373664d29cc3ed0f900ee6367",
+    "candidate": "29e11cdb5200628a97fa3ef16c44c27d9efae7d3"
+  },
+  "inherited_byte_memory_prefix_preserved_after_formatting": true,
+  "packet_files": {
+    "production.patch": {
+      "bytes": 5400,
+      "sha256": "830ea329843457fe4bf38a7fcd748a074a658ad3bf0ed458030f76f2000a7187"
+    },
+    "common-oracles.patch": {
+      "bytes": 36918,
+      "sha256": "42558a6bee7798547d3eb892d0da5c7c4f2a41da692cd715a6646c3e51ecea08"
+    },
+    "gate-plan.json": {
+      "bytes": 11668,
+      "sha256": "10a2347324092bd84ac4d15ae3a3a188e9818fbe66fb3a74900423fb8d18c716"
+    },
+    "README.md": {
+      "bytes": 7876,
+      "sha256": "1ea7d04c09ba6c24480e148095045420f2679ed55217bf4a7cecf54221fb5860"
+    },
+    "format-execution.json": {
+      "bytes": 9482,
+      "sha256": "e7a6555dc66d9dc3d51efcebd8f4b649efcdf9b609c5e4b8e4c667f11dc93cb8"
+    }
+  }
+}
