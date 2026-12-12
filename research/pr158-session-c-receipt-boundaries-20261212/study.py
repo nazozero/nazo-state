@@ -301,7 +301,7 @@ def validate_plan(plan):
         "inherited Embedded driver changed")
     for name, expected in (
         ("boundary_wire.rs", "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839"),
-        ("driver_build.py", "460a6e5e8c5847d9b7aaa362eaeffbb54bab4d3859b9c34f11b90dfb588c9c7a")):
+        ("driver_build.py", "d510525257f11d8f800fe53d02a4dcf5fb6497b69eacb4556064ab0627d248ba")):
         require(plan["driver_inputs"][name] == dict(path=PREFIX + name, sha256=expected)
                 and sha(HERE / name) == expected, "boundary driver input changed: " + name)
     require(plan["segments"] == [dict(name="memory_embedded", start=0, stop=7, windows=112),
@@ -437,6 +437,100 @@ def rustc_invocations(lines):
     require(collections.Counter(c["crate"] for c in compiler) ==
             {"nazo_state": 1, "nazo_state_server": 2}, "expected three actual first-party rustc invocations")
     return compiler
+
+
+
+def embedded_link_inputs(compiler, rlibs):
+    """Use the successful binary's real search paths, without guessing Cargo layout."""
+    binaries = []
+    for record in compiler:
+        command = record["command"]
+        require("Running " in command, "missing actual Running rustc command")
+        tokens = shlex.split(command.split("Running ", 1)[1].strip().strip(chr(96)))
+        kinds = []
+        for index, token in enumerate(tokens):
+            if token == "--crate-type":
+                require(index + 1 < len(tokens), "truncated rustc crate type")
+                kinds.append(tokens[index + 1])
+            elif token.startswith("--crate-type="):
+                kinds.append(token.partition("=")[2])
+        if any("bin" in kind.split(",") for kind in kinds):
+            require(kinds == ["bin"] and record["crate"] == "nazo_state_server", "unexpected binary rustc identity")
+            binaries.append((record, tokens))
+    require(len(binaries) == 1, "one actual final service binary rustc invocation required")
+    record, tokens = binaries[0]
+    search_paths, externs = [], {}
+    for index, token in enumerate(tokens):
+        search = None
+        external = None
+        if token in ("-L", "--extern"):
+            require(index + 1 < len(tokens), "truncated rustc " + token)
+            if token == "-L":
+                search = tokens[index + 1]
+            else:
+                external = tokens[index + 1]
+        elif token.startswith("-L"):
+            search = token[2:]
+        elif token.startswith("--extern="):
+            external = token.partition("=")[2]
+        if search is not None:
+            kind, separator, path = search.partition("=")
+            require(separator and kind in ("dependency", "native") and Path(path).is_absolute(),
+                    "unsupported/nonabsolute actual rustc search path")
+            search_paths.append(search)
+        if external is not None:
+            crate, separator, path = external.partition("=")
+            if crate in ("nazo_state", "nazo_state_server"):
+                require(separator and crate not in externs, "missing/duplicate first-party extern")
+                externs[crate] = path
+    require(search_paths, "actual final binary has no dependency search paths")
+    expected = {"nazo_state": str(rlibs["core"]), "nazo_state_server": str(rlibs["service"])}
+    require(externs == expected, "actual binary externs do not match exact Cargo core/service artifacts")
+    return dict(search_paths=search_paths, externs=externs,
+                actual_command_sha256=hashlib.sha256(record["command"].encode()).hexdigest(),
+                crate="nazo_state_server", crate_type="bin")
+
+
+def embedded_link_reader_regression():
+    # Minimal shape from S2's successful parent build: libs in build/<crate>/<hash>/out,
+    # final binary -L paths, and exact --extern. No full identity or command archive.
+    rlibs = dict(core="/target/release/build/nazo-state/core-hash/out/libnazo_state-core.rlib",
+                 service="/target/release/build/nazo-state-server/service-hash/out/libnazo_state_server-service.rlib")
+    paths = ["dependency=/target/release/build/dep-a/hash-a/out",
+             "dependency=/target/release/build/nazo-state/core-hash/out",
+             "native=/target/release/build/native-lib/hash-b/out/lib"]
+    def record(arguments, crate="nazo_state_server"):
+        return dict(crate=crate, command="Running `" + shlex.join(["rustc", "--crate-name", crate, *arguments]) + "`")
+    args = ["--crate-type", "bin", "--extern", "nazo_state=" + rlibs["core"],
+            "--extern", "nazo_state_server=" + rlibs["service"],
+            "-L", paths[0], "-L" + paths[1], "-L", paths[2], "src/main.rs"]
+    libraries = [record(["--crate-type", "lib"], "nazo_state"), record(["--crate-type", "lib"])]
+    actual = libraries + [record(args)]
+    require(embedded_link_inputs(actual, rlibs)["search_paths"] == paths, "real-layout link reader positive")
+    alternate = ["--crate-type=bin", "--extern=nazo_state=" + rlibs["core"],
+                 "--extern=nazo_state_server=" + rlibs["service"], "-L", paths[0], "-L", paths[0]]
+    require(embedded_link_inputs(libraries + [record(alternate)], rlibs)["search_paths"] == [paths[0], paths[0]],
+            "inline option/repeated search path must retain exact order")
+    bad = [
+        libraries,
+        actual + [record(args)],
+        libraries + [record(args[:6])],
+        libraries + [record(args + ["-L", "framework=/target/framework"])],
+        libraries + [record(args + ["-L", "dependency=relative"])],
+        libraries + [record(args + ["-L"])],
+        libraries + [record(["--crate-type", "bin", "-L", paths[0]])],
+        libraries + [record([v.replace(rlibs["service"], "/other/libnazo_state_server.rlib") for v in args])],
+        libraries + [record(args + ["--extern", "nazo_state=" + rlibs["core"]])],
+        libraries + [record(args, crate="other_binary")],
+    ]
+    for index, records in enumerate(bad):
+        try:
+            embedded_link_inputs(records, rlibs)
+        except RuntimeError:
+            continue
+        raise RuntimeError("link reader accepted invalid fixture " + str(index))
+    return dict(positive_cases=2, rejected_invalid_cases=len(bad),
+                shape_source="S2 run48945864069 parent actual bin: build/<crate>/<hash>/out, exact externs; minimal fixture only.")
 
 
 def reader_regression(plan):
@@ -730,13 +824,15 @@ class Study:
                      if name.endswith(".rlib")]
             require(len(found) == 1 and found[0].is_file(), "one exact Cargo rlib required: " + crate)
             paths[crate] = found[0]
+        link = embedded_link_inputs(self.builds[role]["actual_rustc"], paths)
+        search_arguments = [argument for path in link["search_paths"] for argument in ("--search-path", path)]
         executable = self.work / "binaries" / role / "embedded"
         receipt_path = self.out / "logs" / ("embedded-" + role + ".build.json")
         try:
             self.command("embedded-build-" + role, [sys.executable, str(HERE / "driver_build.py"),
                 "--source", str(self.embedded_source), "--output", str(executable),
                 "--receipt", str(receipt_path), "--core-rlib", str(paths["core"]),
-                "--server-rlib", str(paths["service"]), "--deps", str(self.target / "release" / "deps")],
+                "--server-rlib", str(paths["service"]), *search_arguments],
                 cwd=self.source, seconds=self.plan["driver_build_timeout_seconds"])
         finally:
             record = dict(receipt=str(receipt_path.relative_to(self.out)), status="missing")
@@ -744,8 +840,12 @@ class Study:
                 require(receipt_path.stat().st_size <= 65536, "oversized Embedded build receipt")
                 record.update(json.loads(receipt_path.read_text()))
                 record["receipt_sha256"] = sha(receipt_path)
+            record["cargo_link_source"] = dict(actual_command_sha256=link["actual_command_sha256"],
+                crate=link["crate"], crate_type=link["crate_type"], search_path_count=len(link["search_paths"]))
             self.embedded_builds[role] = record
             save(self.out / "identity.json", self.report)
+        require(record.get("schema") == "pr158-receipt-embedded-driver-build-v2"
+                and record.get("search_paths") == link["search_paths"], "Embedded link search-path receipt mismatch")
         require(record["status"] == "compiled" and record["output"]["sha256"] == sha(executable),
                 "Embedded driver is not the frozen successful link")
         require(record["source"]["sha256"] == self.plan["embedded_driver_source"]["sha256"],
@@ -1416,13 +1516,14 @@ def main():
     validate_plan(plan)
     checks = reader_regression(plan)
     section_checks = elf_section_reader_regression()
+    link_checks = embedded_link_reader_regression()
     if args.check_readers:
-        progress("reader-checks", **checks, elf_section_reader=section_checks)
+        progress("reader-checks", **checks, elf_section_reader=section_checks, embedded_link_reader=link_checks)
         return 0
     if args.check_plan:
         progress("plan-valid", cases=len(plan["cases"]),
                  windows=plan["expected_windows"], products=["parent", "receipt"],
-                 reader_checks=checks, elf_section_reader=section_checks)
+                 reader_checks=checks, elf_section_reader=section_checks, embedded_link_reader=link_checks)
         return 0
     require(all((args.repo, args.work, args.output, args.candidate)), "repo/work/output/candidate required")
     require(sys.platform == "linux", "Linux process accounting is required")
@@ -1439,6 +1540,7 @@ def main():
         study = Study(args, plan)
         study.report["reader_regression"] = checks
         study.report["elf_section_reader_regression"] = section_checks
+        study.report["embedded_link_reader_regression"] = link_checks
         study.prepare()
         for role, commit in study.commits.items():
             study.build(role, commit)

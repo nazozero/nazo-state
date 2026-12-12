@@ -7662,8 +7662,8 @@
       "sha256": "73cc771bc531a25d8fa8e38e29b8d957e078d1ada8e0bb01620f08eedbb30d7d"
     },
     "research/pr158-session-c-receipt-boundaries-20261212/CHECKPOINT.md": {
-      "bytes": 5877,
-      "sha256": "d7e5f661234e451b2d9a0975edaa4d96f0e797cfc88c52773dfe2a802f1c1d4d"
+      "bytes": 7874,
+      "sha256": "751b97bbb27c316e37ae8a36df23c58862c22f6c6d231b494abb3b66b40954ca"
     },
     "research/pr158-session-c-receipt-boundaries-20261212/boundary_wire.rs": {
       "bytes": 36722,
@@ -7674,20 +7674,20 @@
       "sha256": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f"
     },
     "research/pr158-session-c-receipt-boundaries-20261212/driver_build.py": {
-      "bytes": 7736,
-      "sha256": "460a6e5e8c5847d9b7aaa362eaeffbb54bab4d3859b9c34f11b90dfb588c9c7a"
+      "bytes": 9633,
+      "sha256": "d510525257f11d8f800fe53d02a4dcf5fb6497b69eacb4556064ab0627d248ba"
     },
     "research/pr158-session-c-receipt-boundaries-20261212/effects_oracle.py": {
       "bytes": 27686,
       "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
     },
     "research/pr158-session-c-receipt-boundaries-20261212/plan.json": {
-      "bytes": 13018,
-      "sha256": "cec11505f445e725e864493f3b494aa3a5073da9aee1be94a8dd7b46661c4c6e"
+      "bytes": 13438,
+      "sha256": "a031708a8ff99a06915549ee881f46886a2a19da02d500ec709e4a755996842f"
     },
     "research/pr158-session-c-receipt-boundaries-20261212/study.py": {
-      "bytes": 90990,
-      "sha256": "4a969d5fc9531ea2355c3676937cbbc0e71a015d34b1fd711b14018cbbd3ca0a"
+      "bytes": 97137,
+      "sha256": "546c090b8cd57c2253ff0823acb2e851dfee2811ef5192d6ca18a894092fa7a9"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,

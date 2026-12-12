@@ -3,8 +3,10 @@
 
 Call immediately after the corresponding service build, before another arm can
 overwrite its libraries. The controller supplies exact Cargo artifact paths;
-this helper neither invokes Cargo nor searches for an rlib. The controller must
-own an external timeout for this process group, including rustc and its linker.
+it also supplies the actual final binary rustc invocation's ordered dependency
+and native search paths. This helper neither invokes Cargo nor searches for an
+rlib. The controller must own an external timeout for this process group,
+including rustc and its linker.
 
 Runtime: DRIVER memory UNUSED get|hash50 MS, COMMAND_API=commands|request.
 Memory uses ByteStore::new; no FixedClock is instantiated on that path. The
@@ -47,26 +49,64 @@ def save(path, record):
     path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
 
 
+def validated_search_paths(values):
+    require(values, "missing actual rustc search paths")
+    for value in values:
+        kind, separator, directory = value.partition("=")
+        require(separator and kind in ("dependency", "native") and directory,
+                "search path must be dependency=DIR or native=DIR: " + value)
+        path = Path(directory)
+        require(path.is_absolute() and path.is_dir(),
+                "actual rustc search directory is missing or relative: " + directory)
+    # Preserve the compiler's spelling, order and duplicates without guessing a
+    # Cargo output layout or adding the explicit --extern libraries' parents.
+    return list(values)
+
+
 def build(args):
+    receipt = args.receipt.resolve()
+    output = args.output.resolve()
+    stdout = receipt.with_name(receipt.stem + ".rustc.stdout.log")
+    stderr = receipt.with_name(receipt.stem + ".rustc.stderr.log")
+    inputs = {name: getattr(args, name).resolve()
+              for name in ("source", "core_rlib", "server_rlib")}
+    require(len(set(inputs.values()) | {output, receipt, stdout, stderr}) == 7,
+            "input/output/evidence paths overlap")
+    receipt.parent.mkdir(parents=True, exist_ok=True)
+    record = dict(schema="pr158-receipt-embedded-driver-build-v2", status="pending",
+                  input_paths={name: str(path) for name, path in inputs.items()},
+                  search_paths=list(args.search_path), output_path=str(output),
+                  stdout=str(stdout), stderr=str(stderr))
+    # Resolve nonoverlapping evidence paths first, then create exclusively.
+    # Input existence/layout failures now retain a receipt without overwriting
+    # prior evidence or any input file.
+    with receipt.open("x") as stream:
+        stream.write(json.dumps(record, indent=2, sort_keys=True) + "\n")
+    started = time.monotonic()
+    try:
+        return _build(args, record)
+    except BaseException as error:
+        record.update(status="failed", error=type(error).__name__ + ": " + str(error))
+        record.setdefault("wall_seconds", time.monotonic() - started)
+        save(receipt, record)
+        raise
+
+
+def _build(args, record):
     source = args.source.resolve(strict=True)
     core = args.core_rlib.resolve(strict=True)
     server = args.server_rlib.resolve(strict=True)
-    deps = args.deps.resolve(strict=True)
     output = args.output.resolve()
     receipt = args.receipt.resolve()
     require(source.is_file() and digest(source) == SOURCE_SHA256,
             "Embedded source must be the unchanged frozen S1 driver")
-    require(deps.is_dir() and deps.name == "deps" and deps.parent.name == "release",
-            "deps must be the corresponding default release/deps directory")
+    search_paths = validated_search_paths(args.search_path)
     for path, crate in ((core, "nazo_state"), (server, "nazo_state_server")):
         require(path.is_file() and path.suffix == ".rlib", "missing rlib: " + str(path))
         require(path.name == f"lib{crate}.rlib" or path.name.startswith(f"lib{crate}-"),
                 "wrong crate artifact: " + str(path))
-        # Cargo can report a primary library in release/ or a dependency in
-        # release/deps/. Both must come from this one supplied target directory.
-        require(path.parent in (deps, deps.parent), "rlib belongs to a different target")
     require(len({source, core, server, output, receipt}) == 5, "input/output paths overlap")
-    require(not output.exists() and not receipt.exists(), "refuse to overwrite build evidence")
+    require(not output.exists(), "refuse to overwrite an existing ELF")
     output.parent.mkdir(parents=True, exist_ok=True)
     receipt.parent.mkdir(parents=True, exist_ok=True)
     stdout = receipt.with_name(receipt.stem + ".rustc.stdout.log")
@@ -93,15 +133,16 @@ def build(args):
         "-C", "codegen-units=1", "-C", "debuginfo=1",
         "--extern", "nazo_state=" + str(core),
         "--extern", "nazo_state_server=" + str(server),
-        "-L", "dependency=" + str(deps), str(source), "-o", str(output),
     ]
+    for value in search_paths:
+        command.extend(("-L", value))
+    command.extend((str(source), "-o", str(output)))
     inputs = {name: describe(path) for name, path in
               (("source", source), ("core_rlib", core), ("server_rlib", server))}
-    record = dict(
-        schema="pr158-receipt-embedded-driver-build-v1", status="pending",
+    record.update(
         source=inputs["source"], libraries={key: value for key, value in inputs.items()
                                           if key != "source"},
-        dependencies=str(deps), command=command, version_command=version_command,
+        search_paths=search_paths, command=command, version_command=version_command,
         output_path=str(output), stdout=str(stdout), stderr=str(stderr),
         cargo_invoked=False, feature_overrides=[], fixed_clock_instantiated_in_memory=False,
         runtime_scope="Memory EmbeddedCommands and driver in the same process",
@@ -148,8 +189,9 @@ def build(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("source", "output", "receipt", "core-rlib", "server-rlib", "deps"):
+    for name in ("source", "output", "receipt", "core-rlib", "server-rlib"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--search-path", action="append", required=True, metavar="KIND=DIR")
     args = parser.parse_args()
     try:
         record = build(args)
