@@ -1,0 +1,104 @@
+name: Frozen counter-bank correctness controls
+
+on:
+  push:
+    branches:
+      - research/pr158-a-counter-bank-ci-20261212
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-counter-bank-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  counters:
+    name: Linux common and candidate counter controls
+    if: github.ref == 'refs/heads/research/pr158-a-counter-bank-ci-20261212'
+    runs-on: ubuntu-latest
+    # Two isolated builds (20 minutes each), with only three bounded controls per arm.
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_OPT_LEVEL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_TEST_CODEGEN_UNITS: '128'
+      CARGO_PROFILE_TEST_LTO: 'off'
+      CARGO_TERM_COLOR: never
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout isolated gate definition
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: study
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout frozen common controls
+        id: common_source
+        uses: actions/checkout@v4
+        with:
+          ref: b549c0fdfff1806cde312bcba2aee57077c35236
+          path: common
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout frozen candidate
+        id: fix_source
+        uses: actions/checkout@v4
+        with:
+          ref: b01b52aa5ef03fb6733ed599e7e84870e374d700
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install exact Rust toolchain
+        id: rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+
+      - name: Build common ELF and require all three controls to pass
+        id: common
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py
+          --source common
+          --source-sha b549c0fdfff1806cde312bcba2aee57077c35236
+          --role common
+          --selection study/selection.json
+          --output evidence/common
+
+      - name: Build candidate ELF and require all three controls to pass
+        id: candidate
+        if: ${{ always() && steps.common_source.outcome == 'success' && steps.fix_source.outcome == 'success' && steps.rust.outcome == 'success' }}
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py
+          --source candidate
+          --source-sha b01b52aa5ef03fb6733ed599e7e84870e374d700
+          --role candidate
+          --selection study/selection.json
+          --output evidence/candidate
+
+      - name: Retain only this gate's logs and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: counter-bank-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/common/receipt.json
+            evidence/common/build.log
+            evidence/common/tests-list.log
+            evidence/common/case-*.log
+            evidence/candidate/receipt.json
+            evidence/candidate/build.log
+            evidence/candidate/tests-list.log
+            evidence/candidate/case-*.log
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

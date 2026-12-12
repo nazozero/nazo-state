@@ -1,0 +1,32 @@
+{
+  "schema": "pr158-counter-bank-selection-v1",
+  "source_bindings": {
+    "common": "b549c0fdfff1806cde312bcba2aee57077c35236",
+    "candidate": "b01b52aa5ef03fb6733ed599e7e84870e374d700"
+  },
+  "base_reference": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "test_timeout_seconds": 40,
+  "exact_tests": [
+    "diagnostics::counter_tests::stats_histogram_covers_all_boundaries_and_clamped_durations",
+    "diagnostics::counter_tests::stats_tracking_rejections_failures_and_reset_keep_distinct_contracts",
+    "diagnostics::counter_tests::stats_many_real_threads_sum_exactly_after_join_and_reset"
+  ],
+  "groups": [
+    {
+      "prefix": "diagnostics::counter_tests::stats_histogram_covers_all_boundaries_and_clamped_durations",
+      "count": 1
+    },
+    {
+      "prefix": "diagnostics::counter_tests::stats_tracking_rejections_failures_and_reset_keep_distinct_contracts",
+      "count": 1
+    },
+    {
+      "prefix": "diagnostics::counter_tests::stats_many_real_threads_sum_exactly_after_join_and_reset",
+      "count": 1
+    }
+  ],
+  "control_file": {
+    "path": "crates/nazo-state-server/src/diagnostics/counter_tests.rs",
+    "sha256": "31b4a5a474ffe2032082992e6657fadde4e1e3da768f485dde8d209aab369696"
+  }
+}

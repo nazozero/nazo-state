@@ -1,2 +1,0 @@
-{"mode": "write-group", "during_write": null, "write_ack_held": true, "sync_held": true, "checkpoint_held": true, "success_acks": 3, "after_reopen": "new"}
-{"mode": "write-published", "during_write": "new", "write_ack_held": true, "sync_held": true, "checkpoint_held": true, "success_acks": 3, "after_reopen": "new"}
