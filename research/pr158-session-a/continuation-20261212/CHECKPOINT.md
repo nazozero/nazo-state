@@ -1,12 +1,14 @@
 # PR158 session A — minimal continuation
 
-Updated 2026-12-12 15:42:43 UTC. Original adverse results and gates remain authoritative. No main push, merge or new PR.
+Updated 2026-12-12 15:53:28 UTC. Original adverse results and gates remain authoritative. No main push, merge or new PR.
 
 ## Current
 
-- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; PR `efc426a2f78de50981b067a648032b088471257d`, draft/open. 493/efc are docs-only; product=`c7218b734c300c207c6f69959338aad2eb4e9fb3`.
+- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; PR `80b4742be2f9c97af632b66ea41bfe2097690a2f`, draft/open. 493/efc/80b are docs-only; product=`c7218b734c300c207c6f69959338aad2eb4e9fb3`.
 - Already adopted: B9282c53e; E7f65b24e/1395340a; G7ad07880/6f3e7a08; H39017612+3bac4cbd together; Lua9208a473+c7218b73. No new performance candidate adopted in this continuation.
-- Latest coordination [7654438460](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7654438460); H2 evidence8a6f777e/second.md. Previous detail is retained in checkpoint commit `f58ac9825a6b73bd829e24f819c8c779317656bc`; do not reread/recompute closed evidence without a missing fact.
+- Latest coordination [7654787746](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7654787746); H2 evidence8a6f777e/second.md. Previous detail is retained in checkpoint commit `f58ac9825a6b73bd829e24f819c8c779317656bc`; do not reread/recompute closed evidence without a missing fact.
+
+- Current collaboration is A/H, per H7654504028. H owns655 embedded-structure and shared-cost work from3737; A owns the two current CI studies, integration and final acceptance. Do not wait for C/D/F or restart their closed experiments.
 
 ## Live / next decisions
 
@@ -25,8 +27,8 @@ Updated 2026-12-12 15:42:43 UTC. Original adverse results and gates remain autho
 
 ## Newly observed successors
 
-- Bank-owner R2 helper944b0d1b/run48987076484 completed15:05:34UTC API success; artifacts16622383833/16622748402, no actual performance handoff. Common5c5fc648→2885836d; cumulative9208→2885 overlaps H2 table.rs/compact.rs/memory_tests.rs. OriginalR1 ordinary378/resident54 adverse results retained; not in3737 and not adopted. Owner handoff requested7653569599.
-- TimeSeries embedded Memory linked driver helperda703fc5/run48985924414 completed15:02:55UTC API success; artifacts16621569707/16622632482 plus Memory16621954150/16623310564, successor to normal0030ed83/9a54b5a6 evidence. No actual performance acceptance read, no adoption or duplicate run. Owner handoff requested7653569599.
+- Bank-owner R2 helper944b0d1b/run48987076484 completed15:05:34UTC API success; artifacts16622383833/16622748402, no actual performance handoff. Common5c5fc648→2885836d; cumulative9208→2885 overlaps H2 table.rs/compact.rs/memory_tests.rs. OriginalR1 ordinary378/resident54 adverse results retained; not in3737 and not adopted. 80b preserves actual48 ordinary source controls only: Width56→72B/Bank48→64B, no_growth=false. No normal-payload/performance acceptance or adoption; owner handoff requested7653569599.
+- TimeSeries embedded Memory linked driver helperda703fc5/run48985924414 completed15:02:55UTC API success; artifacts16621569707/16622632482 plus Memory16621954150/16623310564, successor to normal0030ed83/9a54b5a6 evidence. 80b preserves original378 ordinary windows: Commands SET P99+13.40/+16.28% versus both parents, all3blocks adverse. Active27 KV P99 gains/clientCPU costs do not cancel ordinary harms. NeverTS9services/27snapshots observed5threads; readyAnonymous0/+4KiB. Embedded18 cells still unexecuted. No adoption or duplicate run.
 
 ## Closed / held — do not rerun
 
@@ -42,4 +44,4 @@ Updated 2026-12-12 15:42:43 UTC. Original adverse results and gates remain autho
 - Both helpers passed independent ownership review; pending-only cancellation, retained leader, scoped own-PG reap. Old owned/framework files unchanged. Real7 fault scenes+normal controls passed; failed r1 preserved. Details/pins in each immutable helper checkpoint and Native REVIEW. Native input digest356f6667165620bd2dc419b9f6b046e8a0551789a3d066aa5d502f4b5c0a89e2.
 - Existing heavy lock `/workspace/scratch/nazo-state-pr158-heavy.lock`, inode265119. A local heavy work exited; H owns655. Default build/measurement use separate CI jobs. Never replace lock or retry local stock SIGKILL with a disguised profile.
 - Final main comparison: d8df4941 Native/TCP, actual defaults; main lacks Commands/Request, API_BASE3207 separate. Existing main artifact16550829399 SHA d9477f2337cad9da34e9f1e8c51391ade99924fcfb25aa9d99e203282f74c805; API16552380400 SHA d7340eaf4c04524a77573085211d4146528dc8c8abe9cec0f85fdc7d6931df69. Main small manifest read once (SHA3058eb349e3ca2dec285b01c1ebadc114f50fe1ffea87d6e57ea5a1a8341436a), old native_shards256 retained. Current consumer consumed originals once and passed old small-record readers; actual qualification/recovery/performance remain pending, no conclusion from the combined in-progress step. Prior expired main URI403/API onceUNKNOWN retained; do not repeat those transfers. Reprobe current arms under same actual affinity/env; do not force historical256. Original70 cells/5 AA panels before eligibleAB/max1120/alerts unchanged; MGET/TTL/key shapes/first-use gaps explicit.
-- Next: inspect actual results of the two existing runs only; preserve any qualification/AA/tail/memory failures and original records. Typed ordinary15/240 precedes any D12 authorization. Global fiveAA panels precede eligibleAB and full main/API/recovery/cache assessment. C has been asked for ordinary multi-connection TCP root-cause work against retained ELFs (7653890722). No global acceptance reached.
+- Next: inspect actual results of the two existing runs only; preserve any qualification/AA/tail/memory failures and original records. Typed ordinary15/240 precedes any D12 authorization. Global fiveAA panels precede eligibleAB and full main/API/recovery/cache assessment. Current A/H split supersedes the earlier C request; A checks any unclosed TCP entry/response gaps and H studies shared costs. H branch3a3e49f5 is an unaccepted successor, not a new measured result. No global acceptance reached.
