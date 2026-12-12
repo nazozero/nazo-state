@@ -1,0 +1,62 @@
+{
+  "README.md": {
+    "bytes": 7105,
+    "sha256": "2ed88da8169a121e5f5faf783a8469a8256b2ee82153455e58b2a483bf0dd068"
+  },
+  "cargo_messages.py": {
+    "bytes": 1101,
+    "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+  },
+  "compare.py": {
+    "bytes": 6219,
+    "sha256": "c002fcac87188d98eed2356d564e123e86c8dd8334f8b8e498c2f60a43d668bb"
+  },
+  "contract.py": {
+    "bytes": 6465,
+    "sha256": "478175302c5d45407d60fb338e77177b792507454134553d70b36981d786f653"
+  },
+  "correctness.py": {
+    "bytes": 20561,
+    "sha256": "bbec698b0976d6edbc8ea671f7fe211fabd783f2ec374af5d7357a5301aaf77c"
+  },
+  "engine-ci.yml": {
+    "bytes": 15282,
+    "sha256": "a9f7b458e31fe87d771f389a3d43fae64e75415ec1be9530d47fec84d9bf158a"
+  },
+  "evidence.py": {
+    "bytes": 6330,
+    "sha256": "1199565e7040bb812ad533c8375500cb47bfc5b35de7af4d749d340e31036f2f"
+  },
+  "owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "patches/common-oracle.patch": {
+    "bytes": 7244,
+    "sha256": "d5e441781aa512a77908c94502832904f361540779981155dc2f92db6648e604"
+  },
+  "patches/production-fix.patch": {
+    "bytes": 5800,
+    "sha256": "86edd6d214611d09c269a08131fe71eefa7a98800dd71842b4b01142df08f09d"
+  },
+  "pr158-lua-worker-task-scope-r1-gates.yml": {
+    "bytes": 6258,
+    "sha256": "f21a0fd5b093efe65564d9d7920831a969cedb0f7704feb6e2d191c7d450e052"
+  },
+  "product-pins.json": {
+    "bytes": 5145,
+    "sha256": "b5d983eaa4eb1a3a0d0b75920b989c069193a3942260f80b2c3bd548da00504b"
+  },
+  "source-review/REVIEW.md": {
+    "bytes": 7906,
+    "sha256": "dcf455ab9c4c193ebbfb4a6167532ab21001491c3d76a161695a49e972ed81fe"
+  },
+  "source-review/source-leaf-planning.json": {
+    "bytes": 2378,
+    "sha256": "335406aaa53235f6e6d8e8b578409e542b93c9773fd8a40d5532202ed65d7407"
+  },
+  "source-review/source-pins.json": {
+    "bytes": 2791,
+    "sha256": "f82da9f388a89262f9c248fa68129f0f89a1e002aa0530bfae45dac3958f176e"
+  }
+}

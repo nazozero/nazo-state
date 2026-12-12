@@ -1,0 +1,192 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-lua-worker-task-scope-r1-gates"
+  },
+  "jobs": {
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": [
+        "parent",
+        "fixed"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-lua-worker-task-scope-r1-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require nine actual passes and one precise original ownership failure",
+          "run": "python3 harness/tools/research/pr158_lua_worker_task_scope_r1_gates/compare.py --summaries summaries --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact pair result or refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-task-scope-r1-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    },
+    "fixed": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "needs": "parent",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "c7218b734c300c207c6f69959338aad2eb4e9fb3"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Build fresh default test ELF and execute exact five-test contract",
+          "run": "python3 harness/tools/research/pr158_lua_worker_task_scope_r1_gates/correctness.py --repo source --harness harness --target test-target --output evidence-fixed --role fixed"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw exits, compilation, test logs and lossless ELF body",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-task-scope-r1-raw-fixed-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-fixed.tar.gz\nevidence-fixed.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual outcome summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-task-scope-r1-summary-fixed-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-fixed/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 75
+    },
+    "parent": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "d3624652b37ea22b634ff557a07d25eed8632b2c"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Build fresh default test ELF and execute exact five-test contract",
+          "run": "python3 harness/tools/research/pr158_lua_worker_task_scope_r1_gates/correctness.py --repo source --harness harness --target test-target --output evidence-parent --role parent"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw exits, compilation, test logs and lossless ELF body",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-task-scope-r1-raw-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-parent.tar.gz\nevidence-parent.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual outcome summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-task-scope-r1-summary-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-parent/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 75
+    }
+  },
+  "name": "Lua healthy Task destruction: precise original regression and minimal correction",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-worker-task-scope-r1-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

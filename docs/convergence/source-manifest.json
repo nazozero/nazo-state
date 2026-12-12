@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15282,
+      "sha256": "a9f7b458e31fe87d771f389a3d43fae64e75415ec1be9530d47fec84d9bf158a"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-worker-task-scope-r1-gates.yml": {
+      "bytes": 6258,
+      "sha256": "f21a0fd5b093efe65564d9d7920831a969cedb0f7704feb6e2d191c7d450e052"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10880,6 +10884,70 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/README.md": {
+      "bytes": 7105,
+      "sha256": "2ed88da8169a121e5f5faf783a8469a8256b2ee82153455e58b2a483bf0dd068"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/compare.py": {
+      "bytes": 6219,
+      "sha256": "c002fcac87188d98eed2356d564e123e86c8dd8334f8b8e498c2f60a43d668bb"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/contract.py": {
+      "bytes": 6465,
+      "sha256": "478175302c5d45407d60fb338e77177b792507454134553d70b36981d786f653"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/correctness.py": {
+      "bytes": 20561,
+      "sha256": "bbec698b0976d6edbc8ea671f7fe211fabd783f2ec374af5d7357a5301aaf77c"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/engine-ci.yml": {
+      "bytes": 15282,
+      "sha256": "a9f7b458e31fe87d771f389a3d43fae64e75415ec1be9530d47fec84d9bf158a"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/evidence.py": {
+      "bytes": 6330,
+      "sha256": "1199565e7040bb812ad533c8375500cb47bfc5b35de7af4d749d340e31036f2f"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/helper-pins.json": {
+      "bytes": 1997,
+      "sha256": "92056601a46b849db6e82b9978b06daa53b1ffdf0c7657f06c533e138ce2180c"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/patches/common-oracle.patch": {
+      "bytes": 7244,
+      "sha256": "d5e441781aa512a77908c94502832904f361540779981155dc2f92db6648e604"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/patches/production-fix.patch": {
+      "bytes": 5800,
+      "sha256": "86edd6d214611d09c269a08131fe71eefa7a98800dd71842b4b01142df08f09d"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/pr158-lua-worker-task-scope-r1-gates.yml": {
+      "bytes": 6258,
+      "sha256": "f21a0fd5b093efe65564d9d7920831a969cedb0f7704feb6e2d191c7d450e052"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/product-pins.json": {
+      "bytes": 5145,
+      "sha256": "b5d983eaa4eb1a3a0d0b75920b989c069193a3942260f80b2c3bd548da00504b"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/source-review/REVIEW.md": {
+      "bytes": 7906,
+      "sha256": "dcf455ab9c4c193ebbfb4a6167532ab21001491c3d76a161695a49e972ed81fe"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/source-review/source-leaf-planning.json": {
+      "bytes": 2378,
+      "sha256": "335406aaa53235f6e6d8e8b578409e542b93c9773fd8a40d5532202ed65d7407"
+    },
+    "tools/research/pr158_lua_worker_task_scope_r1_gates/source-review/source-pins.json": {
+      "bytes": 2791,
+      "sha256": "f82da9f388a89262f9c248fa68129f0f89a1e002aa0530bfae45dac3958f176e"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

@@ -1,0 +1,76 @@
+{
+  "arms": {
+    "common": {
+      "compiled": false,
+      "manifest_entries": 2730,
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "planned_tree": "c90348665c3874fa99e3f5decff2cbf9658ee93d",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 7968,
+          "git_blob": "c3748f7c2af736d1d44079f730dcee629ba96617",
+          "path": "crates/nazo-state-server/src/script/work.rs",
+          "sha256": "3c1fc168f8ecc17347639788d369bb275d9c5ed0624978389f8fd5c7058a6ccb"
+        },
+        {
+          "bytes": 21884,
+          "git_blob": "faf539441c7077605f8df2788dc007e3f0e8caa9",
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "sha256": "1caf3de56166e490837d479228fca2a8f762707afec2670d5ed74282094f966c"
+        },
+        {
+          "bytes": 476027,
+          "git_blob": "d6b9d5b208ac16fdb3aac732aeb92c478a93bfd3",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "69b32451cebb7c9e406e54698639d301a503e169424de91b7bd1c083686c28a7"
+        }
+      ],
+      "tested": false
+    },
+    "fixed": {
+      "compiled": false,
+      "manifest_entries": 2730,
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "planned_tree": "080fec200f737e4b37a514b3742de488670668e4",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 8341,
+          "git_blob": "3da1de03aa1c718c5ce6d577c889808a400aeefb",
+          "path": "crates/nazo-state-server/src/script/work.rs",
+          "sha256": "bcbe239ef3e0a0856b9544b3c8effa946e881e34cb23cb075bebc7f2a23c4355"
+        },
+        {
+          "bytes": 21884,
+          "git_blob": "faf539441c7077605f8df2788dc007e3f0e8caa9",
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "sha256": "1caf3de56166e490837d479228fca2a8f762707afec2670d5ed74282094f966c"
+        },
+        {
+          "bytes": 476027,
+          "git_blob": "e51372a8ffd5b2948a38403328b5a2f54bc81f8e",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "f8bb2ab632c601c63c5c6960c34d014e740c88d1d6e0368aabb5d7825108018a"
+        }
+      ],
+      "tested": false
+    }
+  },
+  "base": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "common_oracle_bytes_identical": true,
+  "compiled": false,
+  "original_four_tests_prefix_unchanged": true,
+  "published": false,
+  "rustfmt_exit": 0,
+  "target": {
+    "assertion_column": 5,
+    "assertion_line": 598,
+    "message": "healthy task owners must retire before the next receive",
+    "name": "script::work::tests::healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive",
+    "parent_left": "(2, 2, 4)",
+    "right": "(1, 1, 2)",
+    "source": "crates/nazo-state-server/src/script/work_tests.rs"
+  },
+  "tested": false
+}
