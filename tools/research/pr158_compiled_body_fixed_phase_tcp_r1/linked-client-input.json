@@ -1,0 +1,14 @@
+{
+  "schema": "pr158-compiled-body-existing-std-client-input-r1",
+  "artifact_id": 16586498818,
+  "artifact_name": "pr158-lua-body-supplement-std-link-r1-48907365632",
+  "run_id": 48907365632,
+  "job_id": 150413652462,
+  "helper_head": "f49c7b1f9200e7416d6f16d12d20b1ad92dcc1a8",
+  "zip_bytes": 776893,
+  "zip_sha256": "93ca27c6010645ad655fccdbebd2f86d2b81dbca1e7fcfb6e366185b7387642f",
+  "binary_bytes": 2687456,
+  "binary_sha256": "2e34b41a7e4c7d50a180c4e800ffe7a5d700fd5056315797d3594ac18670ecb2",
+  "source_gate_receipt_blob": "f305b300127550bba1d5ef48a1281e93b028b3c4",
+  "body_scope": "Root actual link summary plus immutable whole ZIP/body pins. Original dynamic link.json has not been fetched by the source author; runtime must stream-verify/read/assert it before any product launch."
+}

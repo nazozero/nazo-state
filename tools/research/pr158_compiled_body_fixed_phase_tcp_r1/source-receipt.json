@@ -1,0 +1,597 @@
+{
+  "schema": "pr158-compiled-body-fixed-phase-tcp-source-receipt-r1",
+  "status": "frozen source-only108cell execution kit; preliminary std link passed separately; no108product run by author",
+  "repository": "nazozero/nazo-state",
+  "helper_prefix": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1",
+  "prospective_branch": "research/pr158-compiled-body-fixed-phase-tcp-r1",
+  "root_controls_publication_and_execution": true,
+  "files": [
+    {
+      "path": "builder/PLAN.md",
+      "git_blob": "b53ee35f1e8b21e800cf5aa624c4ba2dce334ff5",
+      "bytes": 1636,
+      "sha256": "bd4cd22c20a219bec97443b3cd8d1081fd12b085b1aa6a30f453de57a1375743",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/PLAN.md"
+    },
+    {
+      "path": "builder/frozen-originals.json",
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/frozen-originals.json"
+    },
+    {
+      "path": "builder/common.py",
+      "git_blob": "a89f88f53f52aedaa869787e1f6b57388a75e29d",
+      "bytes": 10658,
+      "sha256": "578f59c1a24f4f4702a1507cfc4d855d9eafd48175e5778edd579af0b7c916e3",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/common.py"
+    },
+    {
+      "path": "builder/build.py",
+      "git_blob": "a1cf05564d4ff2e33bdc1d9695f8a4148f530de7",
+      "bytes": 26216,
+      "sha256": "91c9c8c4a8baa3fe0dee80344595d87a362a43cda9ad12c494b7d42665d28557",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/build.py"
+    },
+    {
+      "path": "builder/run.py",
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/run.py"
+    },
+    {
+      "path": "builder/summary.py",
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/summary.py"
+    },
+    {
+      "path": "builder/driver.rs",
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/driver.rs"
+    },
+    {
+      "path": "builder/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/read.lua"
+    },
+    {
+      "path": "builder/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/write_read.lua"
+    },
+    {
+      "path": "builder/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/set_value.lua"
+    },
+    {
+      "path": "builder/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/compute.lua"
+    },
+    {
+      "path": "builder/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/library.lua"
+    },
+    {
+      "path": "builder/panel.json",
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/panel.json"
+    },
+    {
+      "path": "builder/smoke.json",
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder/smoke.json"
+    },
+    {
+      "path": "driver/driver.rs",
+      "git_blob": "a886843dcf661b3227d8482a64997c89507ec498",
+      "bytes": 226,
+      "sha256": "6dda8a5773bb7067332016b3f9db04977ea93776b149ef254690667397fddf9d",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/driver.rs"
+    },
+    {
+      "path": "driver/frozen-driver.rs",
+      "git_blob": "5ca89d81bc1b2d06e2cf661415fb6bb841e55a3e",
+      "bytes": 22279,
+      "sha256": "2917b0ddef62eb61cedba9e57f7ff30dd9ce56f0f07504536cc505e92850a7aa",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/frozen-driver.rs"
+    },
+    {
+      "path": "driver/supplement-body.rs",
+      "git_blob": "dfc28660b4b9e17d6aeb058730aaaac2c82557ea",
+      "bytes": 20649,
+      "sha256": "f9b57a9544c33eac59a0c884018f352676e94052d2acc2b6041b23dfcb3259c0",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/supplement-body.rs"
+    },
+    {
+      "path": "driver/fixture-digests.rs",
+      "git_blob": "f7896b7cc4b08c85b0d1f82a6ee8033332ee3bda",
+      "bytes": 29155,
+      "sha256": "e1f92aac126b106cf242e5d92145985614c8e973fbc3b19516a3036a6bb5ab15",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/fixture-digests.rs"
+    },
+    {
+      "path": "driver/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/read.lua"
+    },
+    {
+      "path": "driver/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/write_read.lua"
+    },
+    {
+      "path": "driver/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/set_value.lua"
+    },
+    {
+      "path": "driver/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/compute.lua"
+    },
+    {
+      "path": "driver/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver/library.lua"
+    },
+    {
+      "path": "owned_runner.py",
+      "git_blob": "ab3ee0da33fc4faa0d1faa88dd44d6a1dfcb730d",
+      "bytes": 3433,
+      "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/owned_runner.py"
+    },
+    {
+      "path": "service_launch.py",
+      "git_blob": "af6728651f49e4b5bcd0679e39983b9085942772",
+      "bytes": 5743,
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/service_launch.py"
+    },
+    {
+      "path": "reference-vectors.json",
+      "git_blob": "badd0abdb4224ace74d8ed32c7a50bab97a7eeb4",
+      "bytes": 88755,
+      "sha256": "fa9b0f4fadefddbe1aa0e05ffb4b095816da97e01f098e6af77931ec41619b76",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/reference-vectors.json"
+    },
+    {
+      "path": "draft/README.md",
+      "git_blob": "fa66f345af5314b27f3e2e3f9cf1dbcbf5f0580d",
+      "bytes": 14907,
+      "sha256": "c1e97cb59a337ff230ca2cedcce6dacc6fa0b3987fac8868658500bb1709dbce",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/draft/README.md"
+    },
+    {
+      "path": "draft/PLAN.json",
+      "git_blob": "b3d170089c1b4ef07ca86f9486de6497e06954b4",
+      "bytes": 12711,
+      "sha256": "a224b9302662e63d7ac97f2ef095147df2e25fdb2e9800cd0366a97a2e5cd0d1",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/draft/PLAN.json"
+    },
+    {
+      "path": "draft/source-receipt.json",
+      "git_blob": "4febd42480b1d57e91bb0c34f5ad3c19afa02fce",
+      "bytes": 7233,
+      "sha256": "8c8ec3cfdee4a67a0a7eac1b5a64f9a097798f5f8f17dff5ee5e21e3ce7ec347",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/draft/source-receipt.json"
+    },
+    {
+      "path": "draft/frozen-driver-capability-review.json",
+      "git_blob": "b48619f1abfeca60c7c7ff94155668de0c48b821",
+      "bytes": 5359,
+      "sha256": "9738621395add887296ab450c575fec3bb62fe46cbad5bf405c1f76abfec766b",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/draft/frozen-driver-capability-review.json"
+    },
+    {
+      "path": "link_gate.py",
+      "git_blob": "75d2906f755012a6457c39bbbbd3c45a09bb2f5b",
+      "bytes": 5321,
+      "sha256": "f5982d3a16b0527d3446c09aa64e2b6903d33a22e6a63974c2dac5ccfec8e68c",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/link_gate.py"
+    },
+    {
+      "path": "driver-sources.json",
+      "git_blob": "ecb7d7bb9b3bad744beeba5f5d478c56f04f667b",
+      "bytes": 1195,
+      "sha256": "dd7121acaa44a4e0443794ced7a877ecd91a19b51ffc4a7c8f19951a93c16400",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/driver-sources.json"
+    },
+    {
+      "path": "std-link-gate-source-receipt.json",
+      "git_blob": "f305b300127550bba1d5ef48a1281e93b028b3c4",
+      "bytes": 3908,
+      "sha256": "e01985bd36d12f474f0b391e5ece98a3b08594f535bca7519558665657f21b9e",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/std-link-gate-source-receipt.json"
+    },
+    {
+      "path": "artifact_import.py",
+      "git_blob": "22744eb315a9d00c2490e0a90888da57be007c28",
+      "bytes": 19965,
+      "sha256": "29af77cf3137fb6f50a982b0e819c6a5de58e2fae0bb55133ed1978dc7e78bf9",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/artifact_import.py"
+    },
+    {
+      "path": "products.json",
+      "git_blob": "7f3fe285a93e88930034afc7f3192ea32dcfbb19",
+      "bytes": 1813,
+      "sha256": "b1d296a2d152660a00da53503f68cf3da3fb4ca4340c1600777e6c1638578971",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/products.json"
+    },
+    {
+      "path": "expected-orders.json",
+      "git_blob": "e6b5b2c3396622d440fed2b20e2c772c55679f85",
+      "bytes": 10558,
+      "sha256": "9f84c0804454598d55a9091c5ffde1a63c48bdb5a851de4fa58205cf5a670ab7",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/expected-orders.json"
+    },
+    {
+      "path": "plan.json",
+      "git_blob": "508f90d58f039f0a9b8dc037baaa9ce438989d96",
+      "bytes": 6072,
+      "sha256": "2eb04c79d41089ea606ba4f369bedfebdbd45676b74e5ee4044a71806210bc13",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/plan.json"
+    },
+    {
+      "path": "verify.py",
+      "git_blob": "75dba68ea978cb5313c34c7b06fc6d15d061a7d2",
+      "bytes": 19328,
+      "sha256": "cf897f8baf199b0208282a680e5d4706b0c478edb48f820d010f4d4ae2ecd44a",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/verify.py"
+    },
+    {
+      "path": "run.py",
+      "git_blob": "d1eae7b3a673f0fb1d16ec1a3a16a5a2bc3259ae",
+      "bytes": 15327,
+      "sha256": "cec411a122ce0d7f07d3cffd9d762960c9f0dfb703d76ca681bad87780119202",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/run.py"
+    },
+    {
+      "path": "ci-measure.py",
+      "git_blob": "bd2235aec0d5b49220acbce839d839ae9bd16ab1",
+      "bytes": 13901,
+      "sha256": "11a9b7b60b05e1cff5d4d81842ac3437145a9f9d9e9555a15d4059299933ab10",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/ci-measure.py"
+    },
+    {
+      "path": "linked_client.py",
+      "git_blob": "2ad144842203ef7ede274bc92613b5df26a894f6",
+      "bytes": 8254,
+      "sha256": "6daeca1720a27423bb61dcbacdc8cbfb56c53ce297165e9db5f212863f381c6d",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/linked_client.py"
+    },
+    {
+      "path": "linked-client-input.json",
+      "git_blob": "ab9b76aa9a2575d4c5c5887f680e78f9f09120be",
+      "bytes": 795,
+      "sha256": "822548d614b0cccda362352d4c3635ccff99869018bf45ea15790bf78f5cbbf9",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/linked-client-input.json"
+    },
+    {
+      "path": "builder-sources.json",
+      "git_blob": "409ec93ca04994199d9a73ba332048235b0c9b43",
+      "bytes": 1186,
+      "sha256": "b57968297eb4d3d3629adcdfff69efea64f7ba94e1f5780c1c67a396d492d267",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/builder-sources.json"
+    },
+    {
+      "path": "pr158-compiled-body-fixed-phase-tcp-r1.yml",
+      "git_blob": "57a2e207653d13841ff0d87b0de6436868776222",
+      "bytes": 2836,
+      "sha256": "9909a0d410ab66d79a40e75227dfb2bc42c41260ffc6d74b86224f3efccae708",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/pr158-compiled-body-fixed-phase-tcp-r1.yml"
+    },
+    {
+      "path": "README.md",
+      "git_blob": "18056d5281d14c95faa302aee3aedc0025de05db",
+      "bytes": 8120,
+      "sha256": "4603b3f6b54a612fc619dea4de64ace78a51b679c6e63e1efc127a39ae2abaf3",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/README.md"
+    },
+    {
+      "path": "source-boundaries.json",
+      "git_blob": "d149dc36bbbb32ac5884695674a141ed5a51191c",
+      "bytes": 4124,
+      "sha256": "98ff9f74a478c7260423ac0acefe9f5cb26e6fb5df55196f3c88415a68e40d01",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/source-boundaries.json"
+    },
+    {
+      "path": "source-pins.json",
+      "git_blob": "712b136e1593fa711644dd2ed7b71a75d7f7dce2",
+      "bytes": 6075,
+      "sha256": "18714ccc9d447788317632a63825fb2ed60f87587920ca7d9a136f867094c44e",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/source-pins.json"
+    },
+    {
+      "path": "artifact-pins.json",
+      "git_blob": "c35c6446762a04c75ba0b8d6d4f474ee9aa7514a",
+      "bytes": 1187,
+      "sha256": "74d9787a9cfe3f0fc7810dfb3be0eea0b7ff0f5b2d89ef366b56fcc93a1524b1",
+      "readback_verified": true,
+      "git_object_recomputed": true,
+      "deploy_path": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/artifact-pins.json"
+    }
+  ],
+  "source_pins": {
+    "path": "source-pins.json",
+    "git_blob": "712b136e1593fa711644dd2ed7b71a75d7f7dce2",
+    "sha256": "18714ccc9d447788317632a63825fb2ed60f87587920ca7d9a136f867094c44e",
+    "bytes": 6075,
+    "pinned_file_count": 46
+  },
+  "artifact_binding": {
+    "path": "artifact-pins.json",
+    "git_blob": "c35c6446762a04c75ba0b8d6d4f474ee9aa7514a",
+    "sha256": "74d9787a9cfe3f0fc7810dfb3be0eea0b7ff0f5b2d89ef366b56fcc93a1524b1",
+    "products": {
+      "parent": {
+        "artifact_id": 16579577597,
+        "archive_sha256": "84667d10f40466abbf0dcdf6a75e23f22002c5d994b696436f976502659b1fb3",
+        "archive_bytes": 200707878,
+        "manifest_sha256": "b70753ed21a7792b3b2ceaeaa3bc1c371518685638e08e4492c68b3977665720",
+        "ordinary_manifest_sha256": "3af47ccb6964a7c54bcda0e44f8a63c59e6dfb29f6bd98ae7d0267d64dabcaaa",
+        "zip_sha256": "6044bb2bf4e0b666945976f0ef2697ef4571c078e7af38c599bc2e8f64a51c8f",
+        "zip_bytes": 200714889
+      },
+      "body": {
+        "artifact_id": 16578578067,
+        "archive_sha256": "c35ec57a95c57863473a562d8917351271af1d07e6aa19bb079683e80b308ee2",
+        "archive_bytes": 200851875,
+        "manifest_sha256": "53b96a396b8dae11ff0c15aa17bd86477264d3cfd551f76133bf595fcbec93d6",
+        "ordinary_manifest_sha256": "4e4a1514edc84e31a754f594a7d9416031e8a75605158134e4dbfd8752bf02ee",
+        "zip_sha256": "b2990d6b8a2710af16f9ca6542cea887f20f36ce1dedd510a33d8377be420208",
+        "zip_bytes": 200858864
+      }
+    }
+  },
+  "normal_audit_dependency": {
+    "commit": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+    "path": "tools/research/pr158_zero_r4_ci_measure_r2/evidence/normal-audit-review.json",
+    "git_blob": "0f508fa5ded62d6b14abf799334f6553f8a016ed",
+    "bytes": 956858,
+    "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+    "group": "lua_body",
+    "source_author_read": true,
+    "source_author_hash_verified": true,
+    "normal_rlib_bodies_rehashed": false,
+    "normal_ELF_bodies_prior_root_full_verified": true
+  },
+  "linked_client": {
+    "schema": "pr158-compiled-body-existing-std-client-input-r1",
+    "artifact_id": 16586498818,
+    "artifact_name": "pr158-lua-body-supplement-std-link-r1-48907365632",
+    "run_id": 48907365632,
+    "job_id": 150413652462,
+    "helper_head": "f49c7b1f9200e7416d6f16d12d20b1ad92dcc1a8",
+    "zip_bytes": 776893,
+    "zip_sha256": "93ca27c6010645ad655fccdbebd2f86d2b81dbca1e7fcfb6e366185b7387642f",
+    "binary_bytes": 2687456,
+    "binary_sha256": "2e34b41a7e4c7d50a180c4e800ffe7a5d700fd5056315797d3594ac18670ecb2",
+    "source_gate_receipt_blob": "f305b300127550bba1d5ef48a1281e93b028b3c4",
+    "body_scope": "Root actual link summary plus immutable whole ZIP/body pins. Original dynamic link.json has not been fetched by the source author; runtime must stream-verify/read/assert it before any product launch."
+  },
+  "review_entrypoints": [
+    "linked_client.py",
+    "run.py",
+    "verify.py",
+    "ci-measure.py",
+    "plan.json",
+    "expected-orders.json",
+    "README.md",
+    "source-boundaries.json"
+  ],
+  "immutable_reuse": {
+    "draft_receipt": "4febd42480b1d57e91bb0c34f5ad3c19afa02fce",
+    "driver_files_unchanged": 9,
+    "normal_builder_files_unchanged": 14,
+    "owned_runner": "ab3ee0da33fc4faa0d1faa88dd44d6a1dfcb730d",
+    "service_launch": "af6728651f49e4b5bcd0679e39983b9085942772",
+    "importer_inverse_byte_exact": true,
+    "importer_only_3_line_identities": true
+  },
+  "protocol": {
+    "cells": 108,
+    "ordinal": 72,
+    "lifecycle": 36,
+    "roles": {
+      "p0": "parent639b",
+      "c0": "bodyebe",
+      "p1": "same exact parent ELF"
+    },
+    "blocks": 3,
+    "order_checked": true,
+    "role_position_balanced": true,
+    "client_threads": 1,
+    "mode": "memory",
+    "every_checkpoint_and_ACK": true,
+    "allphase_process_raw_and_tid_affinity": true,
+    "all_call_full_replies_checked": true,
+    "original1377_unchanged": true,
+    "compiler_invocations_in_new_job": 0,
+    "product_builds_in_new_job": 0
+  },
+  "complete_cost_boundary": {
+    "client_fixture_preparation": "before harness_ready; initial client CPU/memory and waited-child lifetime retained",
+    "server_startup": true,
+    "first_three_calls": "ordinal and command phases, never cache-hit labels or P99",
+    "all_FLUSH_EXISTS_NOSCRIPT_and_release_markers": true,
+    "client_full_exit_cpu": true,
+    "server_full_exit_cpu": true,
+    "server_destructors_observed": false,
+    "server_cleanup": "original planned SIGKILL/wait after client0 exit",
+    "RSS_PSS_not_allocations": true,
+    "private_fallback_and_held_Arc_not_measured": true
+  },
+  "actual_gate_scope": {
+    "run": 48907365632,
+    "job": 150413652462,
+    "root_reported_std_link_success": true,
+    "author_read_dynamic_link_json": false,
+    "runtime_must_read_and_validate_link_json_before_product": true,
+    "no_product_or_client_execution_in_type_gate": true,
+    "new108_status": "not run"
+  },
+  "source_author_checks": {
+    "create_blob_only": true,
+    "all48file_full_Git_readbacks": true,
+    "all48Git_blob_SHA1_recomputed": true,
+    "all48SHA256_and_lengths": true,
+    "portable_order_independently_recomputed_V8": true,
+    "Python_import_compile_or_execution": false,
+    "Rust_compiler_or_ELF_execution": false,
+    "product_execution": false,
+    "CI_dispatch": false,
+    "ref_or_commit_creation": false
+  },
+  "independent_peer": {
+    "new_runner": "pending; root review required; SourceNext occupied with main/e08 audit",
+    "root_read_Rust_draft": "root message reports complete20649-byte review and actual std-only type/link success"
+  },
+  "publication_extra": {
+    "active_workflow": {
+      "path": ".github/workflows/pr158-compiled-body-fixed-phase-tcp-r1.yml",
+      "git_blob": "57a2e207653d13841ff0d87b0de6436868776222",
+      "sha256": "9909a0d410ab66d79a40e75227dfb2bc42c41260ffc6d74b86224f3efccae708",
+      "helper_copy": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1/pr158-compiled-body-fixed-phase-tcp-r1.yml"
+    },
+    "source_receipt": "Deploy this enclosing blob as tools/research/pr158_compiled_body_fixed_phase_tcp_r1/source-receipt.json; no self-hash cycle",
+    "normal_product_sources_unchanged": true
+  },
+  "expected_publication_rows": 50,
+  "source_files_bytes": 482140,
+  "failure_policy": "Every assertion/parse/import/reply/exit/timeout failure remains failed. Partial raw preserved only after owned-group quiescence; no retries/stitching. Unknown cleanup archives receipts only. No performance-based filtering.",
+  "frozen_superseded_prepublication_blobs": [
+    {
+      "path": "README.md",
+      "git_blob": "d3d3e23b299527f0c20c86125814f1100783d99f",
+      "reason": "Added explicit TCP handshake versus application accept boundary before final source freeze; no executable change."
+    }
+  ]
+}

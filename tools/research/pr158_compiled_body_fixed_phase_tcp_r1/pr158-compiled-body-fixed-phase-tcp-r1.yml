@@ -1,0 +1,81 @@
+{
+  "name": "PR158 compiled-body fixed TCP ordinal and lifecycle108 r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-compiled-body-fixed-phase-tcp-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pr158-compiled-body-fixed-phase-tcp-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "measure": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "steps": [
+        {
+          "name": "Checkout frozen fixed-call source kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1\n.github/workflows",
+            "sparse-checkout-cone-mode": true
+          }
+        },
+        {
+          "name": "Parse all frozen Python sources without importing helpers",
+          "run": "python3 -m compileall -q harness/tools/research/pr158_compiled_body_fixed_phase_tcp_r1"
+        },
+        {
+          "name": "Download exact audited normal parent server artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "name": "pr158-o3-lua-compiled-body-r2-e08-default-parent-48889840222",
+            "path": "artifacts/parent",
+            "run-id": 48889840222
+          }
+        },
+        {
+          "name": "Download exact audited normal body server artifact",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "github-token": "${{ secrets.GITHUB_TOKEN }}",
+            "name": "pr158-o3-lua-compiled-body-r2-e08-default-body-48889840222",
+            "path": "artifacts/body",
+            "run-id": 48889840222
+          }
+        },
+        {
+          "name": "Verify existing std client and normal servers, run fixed108 cells",
+          "if": "always() && !cancelled()",
+          "run": "python3 harness/tools/research/pr158_compiled_body_fixed_phase_tcp_r1/ci-measure.py --repo harness --artifacts artifacts --artifact-pins harness/tools/research/pr158_compiled_body_fixed_phase_tcp_r1/artifact-pins.json --private work/tcp --output output/tcp",
+          "env": {
+            "GITHUB_TOKEN": "${{ secrets.GITHUB_TOKEN }}"
+          }
+        },
+        {
+          "name": "Retain all complete and failed raw fixed phases",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-compiled-body-fixed-tcp-r1-${{ github.run_id }}",
+            "path": "output/tcp",
+            "retention-days": 30,
+            "if-no-files-found": "error",
+            "compression-level": 1
+          }
+        }
+      ]
+    }
+  }
+}

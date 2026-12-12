@@ -1,0 +1,181 @@
+{
+  "schema": "pr158-compiled-body-fixed-phase-source-draft-receipt-r1",
+  "packet_name": "compiled-body-fixed-phase-supplement-draft-r1",
+  "status": "source_only_draft_for_root_review; unreferenced Git blobs only",
+  "repository": "nazozero/nazo-state",
+  "source_pair": {
+    "parent": "639b16925e0bbbf395a519a79e58d81310f922b8",
+    "candidate": "ebe138e483e6f00db40a590fb00779f72773182e"
+  },
+  "normal_builder": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+  "prior_boundary_note": "06b7929a7d940b44010e6ee6a2e5b4961c74bca9",
+  "package_files": [
+    {
+      "path": "driver.rs",
+      "git_blob": "a886843dcf661b3227d8482a64997c89507ec498",
+      "bytes": 226,
+      "sha256": "6dda8a5773bb7067332016b3f9db04977ea93776b149ef254690667397fddf9d",
+      "status": "source-only draft; not formatted/compiled/linked/executed",
+      "readback_verified": true
+    },
+    {
+      "path": "frozen-driver.rs",
+      "git_blob": "5ca89d81bc1b2d06e2cf661415fb6bb841e55a3e",
+      "bytes": 22279,
+      "sha256": "2917b0ddef62eb61cedba9e57f7ff30dd9ce56f0f07504536cc505e92850a7aa",
+      "original_prefix_bytes": 22218,
+      "original_prefix_sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "suffix_bytes": 61,
+      "suffix_sha256": "abf58e6f3863bc437fb671d730b50ee94cf8e2528b5916fcac8aa18ff27f8c86",
+      "inverse_removal_exact": true,
+      "status": "new wrapper module source; original prefix byte-exact; not compiled",
+      "readback_verified": true
+    },
+    {
+      "path": "supplement-body.rs",
+      "git_blob": "dfc28660b4b9e17d6aeb058730aaaac2c82557ea",
+      "bytes": 20649,
+      "sha256": "f9b57a9544c33eac59a0c884018f352676e94052d2acc2b6041b23dfcb3259c0",
+      "status": "source-only draft; not formatted/compiled/linked/executed",
+      "readback_verified": true
+    },
+    {
+      "path": "fixture-digests.rs",
+      "git_blob": "f7896b7cc4b08c85b0d1f82a6ee8033332ee3bda",
+      "bytes": 29155,
+      "sha256": "e1f92aac126b106cf242e5d92145985614c8e973fbc3b19516a3036a6bb5ab15",
+      "status": "source-only draft; not formatted/compiled/linked/executed",
+      "readback_verified": true
+    },
+    {
+      "path": "read.lua",
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "readback_verified": true
+    },
+    {
+      "path": "write_read.lua",
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "readback_verified": true
+    },
+    {
+      "path": "set_value.lua",
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "readback_verified": true
+    },
+    {
+      "path": "compute.lua",
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "readback_verified": true
+    },
+    {
+      "path": "library.lua",
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "readback_verified": true
+    },
+    {
+      "path": "PLAN.json",
+      "git_blob": "b3d170089c1b4ef07ca86f9486de6497e06954b4",
+      "bytes": 12711,
+      "sha256": "a224b9302662e63d7ac97f2ef095147df2e25fdb2e9800cd0366a97a2e5cd0d1",
+      "readback_verified": true
+    },
+    {
+      "path": "reference-vectors.json",
+      "git_blob": "badd0abdb4224ace74d8ed32c7a50bab97a7eeb4",
+      "bytes": 88755,
+      "sha256": "fa9b0f4fadefddbe1aa0e05ffb4b095816da97e01f098e6af77931ec41619b76",
+      "readback_verified": true
+    },
+    {
+      "path": "README.md",
+      "git_blob": "fa66f345af5314b27f3e2e3f9cf1dbcbf5f0580d",
+      "bytes": 14907,
+      "sha256": "c1e97cb59a337ff230ca2cedcce6dacc6fa0b3987fac8868658500bb1709dbce",
+      "readback_verified": true
+    },
+    {
+      "path": "frozen-driver-capability-review.json",
+      "git_blob": "b48619f1abfeca60c7c7ff94155668de0c48b821",
+      "bytes": 5359,
+      "sha256": "9738621395add887296ab450c575fec3bb62fe46cbad5bf405c1f76abfec766b",
+      "readback_verified": true
+    }
+  ],
+  "preservation": {
+    "original_1377_changed": false,
+    "original_driver_prefix_exact_bytes": 22218,
+    "appended_child_module_bytes": 61,
+    "normal_builder_changed": false,
+    "production_source_changed": false,
+    "existing_failed_artifacts_rewritten": false,
+    "old_lost_append_recovered": false
+  },
+  "preparations_performed": [
+    "Exact immutable Git reads",
+    "ASCII SHA256 source/readback identities",
+    "SHA1 standard vectors empty/abc and deterministic fixture digest derivation",
+    "Finite RESP reference vector construction and command/byte arithmetic",
+    "Unreferenced create_blob plus complete text readback verification"
+  ],
+  "static_results": {
+    "original_driver_has_no_custom_source_cli": true,
+    "zero_duration_rejected": true,
+    "warmup_is_hardcoded_four_batches": true,
+    "existing_first_second_third_not_individually_available": true,
+    "all591_declared_digests_match_generated_fixture_roster": true,
+    "new_body_has_no_unsafe_or_call_to_original_warm_measure": true,
+    "all_reference_cases_finite": true,
+    "maximum_planned_cell_request_bytes": 21179358
+  },
+  "actual_execution": {
+    "formatter": false,
+    "Rust_compiler": false,
+    "linker": false,
+    "Python_helper": false,
+    "product": false,
+    "Cargo": false,
+    "tests": false,
+    "benchmark": false,
+    "CI": false,
+    "ref_or_commit_created": false,
+    "background_process": false
+  },
+  "pending": [
+    "Independent static review of the new Rust module/API/lifetime and phase definitions",
+    "Root selection/freezing of a minimal execution schedule and actual artifact bindings",
+    "Actual compile/link gates for any new client before use",
+    "A phase-aware collector/owned supervisor adaptation; none implemented in this draft",
+    "Normal embedded rlib availability or one explicitly authorized future closure build",
+    "Separately reviewed allocation observer; RSS/PSS do not fill this scope",
+    "Private fallback/held-Arc execution evidence remains separate from normal measurements"
+  ],
+  "limits": [
+    "No observed cache hit/export/import counters",
+    "No measured image capacity/admission counters from public API",
+    "No fixed-call P99 or throughput acceptance",
+    "No allocation-count claims",
+    "No whole-product shutdown proof from TCP driver complete",
+    "No current artifact pin placeholders",
+    "No inherited old performance result or destroyed raw evidence reconstruction"
+  ],
+  "draft_only_superseded_unreferenced_objects": [
+    {
+      "blob": "1efb227f31b964106c78fbd39d0ce04ffc6a7397",
+      "reason": "pre-freeze draft renamed a misleading request-payload field; not used by final packet"
+    },
+    {
+      "blob": "9bb885334cb7422abe63ba4419c5d4d35aa672df",
+      "reason": "pre-freeze draft split long machine reference vectors into their own immutable file; not used by final packet"
+    }
+  ]
+}

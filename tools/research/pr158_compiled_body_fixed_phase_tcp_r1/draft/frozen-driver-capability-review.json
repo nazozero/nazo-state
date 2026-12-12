@@ -1,0 +1,134 @@
+{
+  "schema": "pr158-compiled-body-supplement-frozen-driver-capability-review-r1",
+  "status": "source_only; no driver/helper/product/Cargo execution; no new normal build requested",
+  "repository": "nazozero/nazo-state",
+  "source_pair": {
+    "parent": {
+      "head": "639b16925e0bbbf395a519a79e58d81310f922b8",
+      "tree": "d13ca749004438ed6ebee100ac76baebae957626"
+    },
+    "candidate": {
+      "head": "ebe138e483e6f00db40a590fb00779f72773182e",
+      "tree": "dc858910ff6925d7f30b559165727041a4ace4f1"
+    }
+  },
+  "builder": {
+    "head": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+    "tree": "4332e54700fcb748959597a754b0ed75cf858b53",
+    "directory": "tools/research/pr158_lua_compiled_body_r2_service_build_r1"
+  },
+  "inspected": [
+    {
+      "path": "driver.rs",
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    {
+      "path": "build.py",
+      "git_blob": "a1cf05564d4ff2e33bdc1d9695f8a4148f530de7",
+      "bytes": 26216,
+      "sha256": "91c9c8c4a8baa3fe0dee80344595d87a362a43cda9ad12c494b7d42665d28557"
+    },
+    {
+      "path": "ci-build.py",
+      "git_blob": "d9a72b684baac55a44226aafacbf03fdafabc681",
+      "bytes": 14081,
+      "sha256": "99e9a92181e3d319de1d4f2984c25378e619001fa2ae878e9f36ca4b139ce71e"
+    },
+    {
+      "path": "common.py",
+      "git_blob": "a89f88f53f52aedaa869787e1f6b57388a75e29d",
+      "bytes": 10658,
+      "sha256": "578f59c1a24f4f4702a1507cfc4d855d9eafd48175e5778edd579af0b7c916e3"
+    }
+  ],
+  "original_driver_byte_equal_prior_1377": true,
+  "findings": [
+    {
+      "id": "ms_zero",
+      "lines": [
+        447,
+        453
+      ],
+      "supported": false,
+      "evidence": "MS=0 is explicitly rejected. MIN_BATCHES=1 and BATCH_LIMIT=1 are parsed but do not bypass the nonzero-duration predicate; a short result is not an original successful warm cell."
+    },
+    {
+      "id": "warmup_one",
+      "lines": [
+        479,
+        485
+      ],
+      "supported": false,
+      "evidence": "Warmup is literal for _ in 0..4; no WARMUP option. With pipeline=1, first_measured->ready executes Lua invocations 2 through 5 followed by MGET validation."
+    },
+    {
+      "id": "ordinal_three",
+      "lines": [
+        471,
+        509
+      ],
+      "supported": false,
+      "evidence": "ready->measured begins at invocation 6 for a fresh serial pipeline=1 case. No checkpoint occurs between warmup invocation 2 and invocation 3."
+    },
+    {
+      "id": "custom_script",
+      "lines": [
+        11,
+        19,
+        108,
+        147,
+        294,
+        318,
+        604,
+        615
+      ],
+      "supported": false,
+      "evidence": "CLI accepts MODE TARGET METHOD WORKLOAD MS [VERIFY_PHASE]; workload is read/write_read/set_value/compute and its source is compile-time include_bytes!. No file/source/expected-reply parameter."
+    },
+    {
+      "id": "script_load",
+      "lines": [
+        335,
+        358,
+        457,
+        478
+      ],
+      "supported": true,
+      "evidence": "EVALSHA leader preparation runs SCRIPT LOAD followed by PING before prepared. prepared->first_measured includes the first invocation and MGET verification. first_ns separately measures only the original run(plan.first) wall interval."
+    },
+    {
+      "id": "existing_resource_scope",
+      "lines": [
+        454,
+        485,
+        572,
+        654
+      ],
+      "supported": true,
+      "evidence": "prepare_ready follows embedded runtime/connection construction, ordinary setup, and histogram allocation. Phase CPU deltas additionally include driver checks and checkpoint overhead; they do not isolate constructor allocation or exact cache branches."
+    },
+    {
+      "id": "fixed_counter_diagnostic",
+      "supported": "requires new source/driver identity",
+      "evidence": "A fixed-count ordinal diagnostic must not be passed off as the original >=500ms/>=1000-batch warm workload; unchanged 1377 cells retain their exact original validation."
+    },
+    {
+      "id": "relink_scope",
+      "supported": "TCP std-only possible; embedded conditional",
+      "evidence": "Current outer archives only output, disjoint from Cargo target. Normal rlib identities are recorded, but rlib payloads are not copied into the output. New embedded link requires the original verified normal closure still present or a separately authorized prospective normal build."
+    }
+  ],
+  "observational_limits": [
+    "No public command/API reports compiled image hit, export, import, rejection, image capacity, or held Arc.",
+    "Public ordinal 1/2/3 labels identify invocations only; branch descriptions remain source-based expectations unless private instrumentation/tests prove them.",
+    "Prepared::new's local image Arc is released before Prepared is returned. A long-running script is not an established image lease across FLUSH.",
+    "RSS/PSS/thread deltas are not allocation counts or proof of post-destructor balances.",
+    "No new script body, link, observer, source mutation, test, or measurement has executed in this review."
+  ],
+  "old_draft": {
+    "blob": "06b7929a7d940b44010e6ee6a2e5b4961c74bca9",
+    "meaning": "recovered drafting boundary only; the attempted Rust append never executed; no lost complete source reconstructed as original"
+  }
+}

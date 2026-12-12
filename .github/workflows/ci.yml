@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - 'research/pr158-compiled-body-fixed-phase-tcp-r1'
   pull_request:
   workflow_dispatch:
 

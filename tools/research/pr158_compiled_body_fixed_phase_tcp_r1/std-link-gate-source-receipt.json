@@ -1,0 +1,107 @@
+{
+  "schema": "pr158-compiled-body-tcp-type-link-gate-source-r1",
+  "status": "source_only_no_compiler_or_product_executed",
+  "driver_draft_receipt": "4febd42480b1d57e91bb0c34f5ad3c19afa02fce",
+  "files": [
+    {
+      "path": "driver/driver.rs",
+      "git_blob": "a886843dcf661b3227d8482a64997c89507ec498",
+      "bytes": 226,
+      "sha256": "6dda8a5773bb7067332016b3f9db04977ea93776b149ef254690667397fddf9d"
+    },
+    {
+      "path": "driver/frozen-driver.rs",
+      "git_blob": "5ca89d81bc1b2d06e2cf661415fb6bb841e55a3e",
+      "bytes": 22279,
+      "sha256": "2917b0ddef62eb61cedba9e57f7ff30dd9ce56f0f07504536cc505e92850a7aa"
+    },
+    {
+      "path": "driver/supplement-body.rs",
+      "git_blob": "dfc28660b4b9e17d6aeb058730aaaac2c82557ea",
+      "bytes": 20649,
+      "sha256": "f9b57a9544c33eac59a0c884018f352676e94052d2acc2b6041b23dfcb3259c0"
+    },
+    {
+      "path": "driver/fixture-digests.rs",
+      "git_blob": "f7896b7cc4b08c85b0d1f82a6ee8033332ee3bda",
+      "bytes": 29155,
+      "sha256": "e1f92aac126b106cf242e5d92145985614c8e973fbc3b19516a3036a6bb5ab15"
+    },
+    {
+      "path": "driver/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    {
+      "path": "driver/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    },
+    {
+      "path": "driver/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    {
+      "path": "driver/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    {
+      "path": "driver/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    {
+      "path": "link_gate.py",
+      "git_blob": "75d2906f755012a6457c39bbbbd3c45a09bb2f5b",
+      "bytes": 5321,
+      "sha256": "f5982d3a16b0527d3446c09aa64e2b6903d33a22e6a63974c2dac5ccfec8e68c"
+    },
+    {
+      "path": "driver-sources.json",
+      "git_blob": "ecb7d7bb9b3bad744beeba5f5d478c56f04f667b",
+      "bytes": 1195,
+      "sha256": "dd7121acaa44a4e0443794ced7a877ecd91a19b51ffc4a7c8f19951a93c16400"
+    },
+    {
+      "path": "owned_runner.py",
+      "git_blob": "ab3ee0da33fc4faa0d1faa88dd44d6a1dfcb730d",
+      "bytes": 3433,
+      "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+    }
+  ],
+  "entrypoint": "python3 link_gate.py --rustc <exact Rust 1.100.0 rustc> --output <new directory>",
+  "contract": {
+    "compiler_invocations": 1,
+    "std_only": true,
+    "product_builds": 0,
+    "product_execution": 0,
+    "driver_execution": 0,
+    "normal_artifacts_download_required": false,
+    "normal_feature_contract": "not linked by std-only gate; exact existing servers validated by subsequent artifact importer",
+    "expected_compiler_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "normal_flags": [
+      "opt-level=3",
+      "codegen-units=1",
+      "lto=thin",
+      "debuginfo=1"
+    ],
+    "source_unchanged_from_draft": true
+  },
+  "preserve": {
+    "compile_failure": "link.json + owned runner logs; never reclassify as runtime failure",
+    "cleanup_unproven": "Only link.json may be archived; no live ELF/log scanning",
+    "owner": "exact frozen owned_runner.py; new owned PG; no post-reap signal"
+  },
+  "pending": [
+    "Actual rustc type/link result by root",
+    "Independent Rust source peer",
+    "Complete108runner source and actual normal artifact importer gate"
+  ]
+}

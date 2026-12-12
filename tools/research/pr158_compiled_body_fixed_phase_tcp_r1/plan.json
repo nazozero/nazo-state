@@ -1,0 +1,199 @@
+{
+  "schema": "pr158-compiled-body-fixed-phase-tcp-plan-r1",
+  "purpose": "Fixed ordinal/lifecycle diagnostics only; unchanged1377 warm/persistence evidence remains separate",
+  "mode": "memory",
+  "surface": "tcp1",
+  "clients": 1,
+  "role_order": [
+    "p0",
+    "c0",
+    "p1"
+  ],
+  "roles": {
+    "p0": "parent",
+    "c0": "body",
+    "p1": "parent"
+  },
+  "blocks": 3,
+  "expected_cells": 108,
+  "ordinal_cells": 72,
+  "lifecycle_cells": 36,
+  "product_builds": false,
+  "compiler_invocations": 0,
+  "embedded_enabled": false,
+  "allocation_observer": false,
+  "p99_reportable": false,
+  "throughput_acceptance": false,
+  "order": {
+    "algorithm": "SHA256 lexical case order per block; SHA256 initial role permutation per case; rotate by block to balance each role in all three within-case positions",
+    "seed": "pr158-compiled-body-fixed-phase-tcp-r1",
+    "expected_file": "expected-orders.json"
+  },
+  "cases": [
+    {
+      "id": "tiny_eval",
+      "scenario": "tiny",
+      "method": "eval",
+      "kind": "ordinal",
+      "expected_steps": 13,
+      "expected_commands": 13,
+      "expected_request_bytes": 658,
+      "expected_reply_bytes": 154
+    },
+    {
+      "id": "tiny_evalsha",
+      "scenario": "tiny",
+      "method": "evalsha",
+      "kind": "ordinal",
+      "expected_steps": 15,
+      "expected_commands": 15,
+      "expected_request_bytes": 818,
+      "expected_reply_bytes": 208
+    },
+    {
+      "id": "parse_heavy_eval",
+      "scenario": "parse_heavy",
+      "method": "eval",
+      "kind": "ordinal",
+      "expected_steps": 13,
+      "expected_commands": 13,
+      "expected_request_bytes": 30868,
+      "expected_reply_bytes": 178
+    },
+    {
+      "id": "parse_heavy_evalsha",
+      "scenario": "parse_heavy",
+      "method": "evalsha",
+      "kind": "ordinal",
+      "expected_steps": 15,
+      "expected_commands": 15,
+      "expected_request_bytes": 20958,
+      "expected_reply_bytes": 232
+    },
+    {
+      "id": "over_image_limit_eval",
+      "scenario": "over_image_limit",
+      "method": "eval",
+      "kind": "ordinal",
+      "expected_steps": 13,
+      "expected_commands": 13,
+      "expected_request_bytes": 443134,
+      "expected_reply_bytes": 178
+    },
+    {
+      "id": "over_image_limit_evalsha",
+      "scenario": "over_image_limit",
+      "method": "evalsha",
+      "kind": "ordinal",
+      "expected_steps": 15,
+      "expected_commands": 15,
+      "expected_request_bytes": 295802,
+      "expected_reply_bytes": 232
+    },
+    {
+      "id": "large_comment_eval",
+      "scenario": "large_comment",
+      "method": "eval",
+      "kind": "ordinal",
+      "expected_steps": 13,
+      "expected_commands": 13,
+      "expected_request_bytes": 443134,
+      "expected_reply_bytes": 154
+    },
+    {
+      "id": "large_comment_evalsha",
+      "scenario": "large_comment",
+      "method": "evalsha",
+      "kind": "ordinal",
+      "expected_steps": 15,
+      "expected_commands": 15,
+      "expected_request_bytes": 295802,
+      "expected_reply_bytes": 208
+    },
+    {
+      "id": "lru_501_none",
+      "scenario": "lru_501",
+      "method": "none",
+      "kind": "lifecycle",
+      "expected_steps": 14,
+      "expected_commands": 2509,
+      "expected_request_bytes": 190645,
+      "expected_reply_bytes": 28700
+    },
+    {
+      "id": "pinned_501_none",
+      "scenario": "pinned_501",
+      "method": "none",
+      "kind": "lifecycle",
+      "expected_steps": 17,
+      "expected_commands": 1517,
+      "expected_request_bytes": 166110,
+      "expected_reply_bytes": 38841
+    },
+    {
+      "id": "flush_32_none",
+      "scenario": "flush_32",
+      "method": "none",
+      "kind": "lifecycle",
+      "expected_steps": 100,
+      "expected_commands": 166,
+      "expected_request_bytes": 7219,
+      "expected_reply_bytes": 2153
+    },
+    {
+      "id": "byte_pressure_4m_none",
+      "scenario": "byte_pressure_4m",
+      "method": "none",
+      "kind": "lifecycle",
+      "expected_steps": 15,
+      "expected_commands": 525,
+      "expected_request_bytes": 21179358,
+      "expected_reply_bytes": 5377
+    }
+  ],
+  "timeouts": {
+    "phase_receive_seconds": 60,
+    "cell_seconds": 180,
+    "original_tcp_read_write_seconds": 30,
+    "compile_seconds": 600,
+    "wrapper_seconds": 4200
+  },
+  "storage_reserve_bytes": 536870912,
+  "driver_version": "pr158-compiled-body-fixed-phases-draft-r1",
+  "cpu_scope": "Linux per-process CPU clock including all threads, separately for service/client; source-original clock ID ((~pid << 3) | 2). Final child user/system CPU obtained from exclusive-child RUSAGE_CHILDREN deltas. Retain raw intervals/resolution.",
+  "affinity_policy": "First half of allowed logical CPUs for service; first CPU in remaining half for one TCP client. Retain topology, real leader/TID masks. No host exclusivity or physical-core-disjointness claim.",
+  "five_ordinal_anchors": {
+    "eval": [
+      "harness_ready",
+      "transport_connected",
+      "call_1",
+      "call_2",
+      "call_3"
+    ],
+    "evalsha": [
+      "transport_connected",
+      "script_load_fence",
+      "call_1",
+      "call_2",
+      "call_3"
+    ]
+  },
+  "full_recording": "Every driver checkpoint plus before/after ACK and full process snapshots, not only the five anchors; final service cleanup is separate from client transport Drop.",
+  "reference_vectors": "reference-vectors.json",
+  "readme_draft_receipt": "4febd42480b1d57e91bb0c34f5ad3c19afa02fce",
+  "normal_audit": {
+    "commit": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+    "path": "tools/research/pr158_zero_r4_ci_measure_r2/evidence/normal-audit-review.json",
+    "git_blob": "0f508fa5ded62d6b14abf799334f6553f8a016ed",
+    "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+    "selected_group": "lua_body",
+    "only_metadata_rlib_scope": true
+  },
+  "already_linked_client": {
+    "run_id": 48907365632,
+    "artifact_id": 16586498818,
+    "link_gate_passed_root_report": true,
+    "client_executed_in_gate": false,
+    "binary_sha256": "2e34b41a7e4c7d50a180c4e800ffe7a5d700fd5056315797d3594ac18670ecb2"
+  }
+}

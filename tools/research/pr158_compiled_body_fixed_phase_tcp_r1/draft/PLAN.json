@@ -1,0 +1,330 @@
+{
+  "schema": "pr158-compiled-body-fixed-phase-supplement-draft-r1",
+  "status": "prospective_source_only; no experiment, link, build or executable validation",
+  "source_pair": {
+    "parent": {
+      "head": "639b16925e0bbbf395a519a79e58d81310f922b8",
+      "tree": "d13ca749004438ed6ebee100ac76baebae957626"
+    },
+    "candidate": {
+      "head": "ebe138e483e6f00db40a590fb00779f72773182e",
+      "tree": "dc858910ff6925d7f30b559165727041a4ace4f1"
+    }
+  },
+  "normal_builder": {
+    "head": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+    "tree": "4332e54700fcb748959597a754b0ed75cf858b53",
+    "path": "tools/research/pr158_lua_compiled_body_r2_service_build_r1",
+    "artifact_binding_status": "not supplied by this draft; no placeholders are accepted identities"
+  },
+  "preserved_1377": {
+    "rows": 1377,
+    "lua_rows": 540,
+    "ordinary_rows": 837,
+    "modified": false,
+    "ms": 500,
+    "min_batches": 1000,
+    "source": "the existing separately frozen matched full normal-CGU1 kit; no fixture, cap, deadline or validator change"
+  },
+  "proposed_fixed_phase_panel": {
+    "surfaces": [
+      "tcp1-memory",
+      "embedded-request-memory"
+    ],
+    "roles": [
+      {
+        "name": "p0",
+        "source": "parent"
+      },
+      {
+        "name": "c0",
+        "source": "candidate"
+      },
+      {
+        "name": "p1",
+        "source": "parent",
+        "exact_same_elf_as": "p0"
+      }
+    ],
+    "repeats": 3,
+    "ordinal_cases": 8,
+    "lifecycle_cases": 4,
+    "prospective_ordinal_cells": 144,
+    "prospective_lifecycle_cells": 72,
+    "prospective_total_cells": 216,
+    "order_status": "not yet frozen or authorized for execution",
+    "one_client_per_cell": true,
+    "fresh_owner_per_cell": true,
+    "no_warm_throughput_acceptance": true,
+    "p99_reportable": false,
+    "requested_duration_ms": null,
+    "minimum_batches": null,
+    "comparison_groups": [
+      "c0/p0",
+      "c0/p1",
+      "p1/p0"
+    ],
+    "all_negatives_retained": true,
+    "no_cross_surface_or_host_pooling": true
+  },
+  "new_fixture_definition": {
+    "revision": "new deterministic source generators; not a reconstruction of lost Rust append bytes",
+    "ordinal": [
+      {
+        "id": "tiny",
+        "source_bytes": 9,
+        "source_sha1": "0f7aaf03d08bc0312c02f978969e733cc619f7ba",
+        "source_sha256": "4336023f72dee9bfa682ee0e6cb6384369e92d47b1e99acf621fa88d5b874515",
+        "expected_resp": ":7\r\n",
+        "expected_resp_bytes": 4
+      },
+      {
+        "id": "parse_heavy",
+        "source_bytes": 5041,
+        "source_sha1": "250433fb25f1e47263c37ffa55f1d2aab47d3702",
+        "source_sha256": "c213a2d23f2b1fa280becdae38644aae04fb6c125ccda694fd553a65b90f1637",
+        "expected_resp": ":32896\r\n",
+        "expected_resp_bytes": 8
+      },
+      {
+        "id": "over_image_limit",
+        "source_bytes": 73751,
+        "source_sha1": "0af5c573349716a01d236d1a328b6733b550b5bb",
+        "source_sha256": "3a45c9a1189f9bf8e6a831083ddecfc23d743eef45c3eaa28e7aed7a1cfddd0f",
+        "expected_resp": ":73728\r\n",
+        "expected_resp_bytes": 8
+      },
+      {
+        "id": "large_comment",
+        "source_bytes": 73751,
+        "source_sha1": "0292d5047cfc6b496c74d9491ba3abfaca6cff68",
+        "source_sha256": "9986944e11d7a6b433d13f59fb87f52dab288aec0f4a33a2fa8c6c18398e4a5b",
+        "expected_resp": ":7\r\n",
+        "expected_resp_bytes": 4
+      }
+    ],
+    "lru": {
+      "count": 501,
+      "source_template": "return {100000+i}\\n; i=0..500",
+      "reply_template": ":{100000+i}\\r\\n",
+      "per_source_bytes": 14,
+      "digests": "LRU_DIGESTS in fixture-digests.rs",
+      "ordered_source_metadata_sha256": "587d05849f6cc49dd50c7080e8b6cb7795e7284a20cb31f896157db0ef934813"
+    },
+    "pressure": {
+      "count": 86,
+      "source_template": "local s = '{x repeated 49152}'\\nreturn #s + {i}\\n; i=0..85",
+      "reply_template": ":{49152+i}\\r\\n",
+      "literal_bytes_each": 49152,
+      "total_literal_bytes": 4227072,
+      "retention_byte_limit_from_source": 4194304,
+      "per_image_limit_from_source": 65536,
+      "image_count_limit_from_source": 500,
+      "digests": "PRESSURE_DIGESTS in fixture-digests.rs",
+      "ordered_source_metadata_sha256": "23629a50d38da586235aef6174a6e3f79cfa7359867da6a7fc34d93a12592abb",
+      "claim_limit": "A public pressure workload. It does not reveal actual encoded length/capacity, number admitted, or first refusal. The image owner charges Vec.capacity(), and all public commands must remain semantically correct."
+    }
+  },
+  "resource_scopes": {
+    "command_wall": "Instant interval includes public call, actual response matching and embedded response Vec Drop; excludes phase record serialization and external checkpoint wait.",
+    "phase_cpu": "Collector before/after process samples include driver bookkeeping, JSON/checkpoint work and any verification within the phase; actual clock resolution and all server/client thread scopes must be retained. A zero tick delta does not mean zero CPU.",
+    "phase_memory": "Live process RSS/PSS and thread snapshots are observations, not allocation counts. Harness buffers remain alive at the embedded store_dropped checkpoint.",
+    "embedded_lifetime": [
+      "harness_ready",
+      "store_constructed",
+      "runtime_constructed",
+      "connection_constructed",
+      "command phases",
+      "connection_dropped",
+      "runtime_dropped",
+      "store_dropped",
+      "complete"
+    ],
+    "tcp_lifetime": [
+      "harness_ready",
+      "transport_connected",
+      "command phases",
+      "transport_dropped",
+      "driver complete",
+      "outer server stop/wait/PG-quiescence separately"
+    ],
+    "tcp_shutdown_limit": "Closing transport does not prove service destructor completion. The outer runner must retain server exit/status and owned process quiescence; driver complete alone is insufficient.",
+    "no_p99": "Fixed one-call or fixed-batch ordinal/lifecycle intervals are not latency-distribution P99 samples.",
+    "allocation_status": "Not implemented in this source draft. A separate observer with independently validated forwarding/TLS and explicitly scoped allocations is required; RSS/PSS cannot substitute."
+  },
+  "unobservable_through_normal_api": [
+    {
+      "item": "Exact export/import/cache-hit decisions",
+      "resolution": "Ordinal labels only in normal data. Source expectations and private tests remain separate."
+    },
+    {
+      "item": "Forced invalid image or import quota failure followed by text fallback",
+      "resolution": "Existing candidate private tests inject/limit these states. Public source fixture cannot assert that this branch occurred."
+    },
+    {
+      "item": "Arc<Image> kept alive across FLUSH",
+      "resolution": "Prepared::new releases its temporary image lease before returning Prepared. Existing retention test holds explicit private Arcs; a long-running Lua callback is not that lease."
+    },
+    {
+      "item": "Exact 64KiB/4MiB/500 retained-image counters",
+      "resolution": "Existing private retention tests prove the exact counters; public source LRU behavior is checked with EXISTS and NOSCRIPT. Source byte length is not encoded-image capacity."
+    }
+  ],
+  "normal_link_boundary": {
+    "tcp": "The existing builder links wire drivers without --extern/normal rlibs. The new draft can likewise be a std-only O3/CGU1/ThinLTO/debug1 client for existing exact server artifacts, after a separately authorized compile.",
+    "embedded": "Requires --cfg embedded_commands and exact native/service normal rlibs plus complete dependency search paths. Use a still-live verified original closure only after before/after identity checks. Current six-ELF archive retains rlib identities, not bodies.",
+    "no_new_build_requested": true,
+    "fallback_if_closure_absent": "Report embedded/allocation scope blocked and ask root to decide one explicit prospective normal build extension. Do not fabricate a link or substitute O0/test libraries.",
+    "driver_flags": [
+      "-C",
+      "opt-level=3",
+      "-C",
+      "codegen-units=1",
+      "-C",
+      "lto=thin",
+      "-C",
+      "debuginfo=1",
+      "--edition=2024"
+    ],
+    "product_cpu_specialization": false,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ]
+  },
+  "result_requirements": [
+    "Every command's full RESP reply is matched; unknown bytes or an early EOF fail the cell.",
+    "One cumulative JSON record is emitted per checkpoint, followed by the original one-line ACK protocol; never two JSON lines per phase.",
+    "Partial/failed stages remain incomplete with unknown completed-command count instead of claiming all planned commands ran.",
+    "Every successful fixed sequence must finish every declared step and the terminal EXISTS/NOSCRIPT checks. No short-run threshold exception exists.",
+    "Only fixed bounded request counts are used. These cells do not invoke the old warm measurement loop or synthesize 1000 observations.",
+    "Fresh executable source/body identities and actual masks, topology, all child statuses, and source/build cost receipts must be bound before execution.",
+    "No general product hook, cache counter command, forged source identity, benchmark hash special case, or modified persistence policy is proposed."
+  ],
+  "reference_vectors": {
+    "file": "reference-vectors.json",
+    "git_blob": "badd0abdb4224ace74d8ed32c7a50bab97a7eeb4",
+    "sha256": "fa9b0f4fadefddbe1aa0e05ffb4b095816da97e01f098e6af77931ec41619b76",
+    "bytes": 88755,
+    "computed_by": "pure offline JavaScript constructing declared RESP bytes; not by the Rust driver, product or original analyzer",
+    "total_planned_commands_if_full216": 86922,
+    "max_per_cell_planned_request_bytes": 21179358,
+    "per_case": [
+      {
+        "scenario": "tiny",
+        "method": "eval",
+        "planned_steps": 13,
+        "planned_commands": 13,
+        "planned_request_bytes": 658,
+        "planned_reply_bytes": 154
+      },
+      {
+        "scenario": "tiny",
+        "method": "evalsha",
+        "planned_steps": 15,
+        "planned_commands": 15,
+        "planned_request_bytes": 818,
+        "planned_reply_bytes": 208
+      },
+      {
+        "scenario": "parse_heavy",
+        "method": "eval",
+        "planned_steps": 13,
+        "planned_commands": 13,
+        "planned_request_bytes": 30868,
+        "planned_reply_bytes": 178
+      },
+      {
+        "scenario": "parse_heavy",
+        "method": "evalsha",
+        "planned_steps": 15,
+        "planned_commands": 15,
+        "planned_request_bytes": 20958,
+        "planned_reply_bytes": 232
+      },
+      {
+        "scenario": "over_image_limit",
+        "method": "eval",
+        "planned_steps": 13,
+        "planned_commands": 13,
+        "planned_request_bytes": 443134,
+        "planned_reply_bytes": 178
+      },
+      {
+        "scenario": "over_image_limit",
+        "method": "evalsha",
+        "planned_steps": 15,
+        "planned_commands": 15,
+        "planned_request_bytes": 295802,
+        "planned_reply_bytes": 232
+      },
+      {
+        "scenario": "large_comment",
+        "method": "eval",
+        "planned_steps": 13,
+        "planned_commands": 13,
+        "planned_request_bytes": 443134,
+        "planned_reply_bytes": 154
+      },
+      {
+        "scenario": "large_comment",
+        "method": "evalsha",
+        "planned_steps": 15,
+        "planned_commands": 15,
+        "planned_request_bytes": 295802,
+        "planned_reply_bytes": 208
+      },
+      {
+        "scenario": "lru_501",
+        "method": "none",
+        "planned_steps": 14,
+        "planned_commands": 2509,
+        "planned_request_bytes": 190645,
+        "planned_reply_bytes": 28700
+      },
+      {
+        "scenario": "pinned_501",
+        "method": "none",
+        "planned_steps": 17,
+        "planned_commands": 1517,
+        "planned_request_bytes": 166110,
+        "planned_reply_bytes": 38841
+      },
+      {
+        "scenario": "flush_32",
+        "method": "none",
+        "planned_steps": 100,
+        "planned_commands": 166,
+        "planned_request_bytes": 7219,
+        "planned_reply_bytes": 2153
+      },
+      {
+        "scenario": "byte_pressure_4m",
+        "method": "none",
+        "planned_steps": 15,
+        "planned_commands": 525,
+        "planned_request_bytes": 21179358,
+        "planned_reply_bytes": 5377
+      }
+    ]
+  }
+}

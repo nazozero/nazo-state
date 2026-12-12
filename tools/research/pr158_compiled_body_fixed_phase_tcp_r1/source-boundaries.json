@@ -1,0 +1,86 @@
+{
+  "schema": "pr158-compiled-body-fixed-phase-source-boundaries-r1",
+  "normal_audit": {
+    "commit": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+    "path": "tools/research/pr158_zero_r4_ci_measure_r2/evidence/normal-audit-review.json",
+    "git_blob": "0f508fa5ded62d6b14abf799334f6553f8a016ed",
+    "bytes": 956858,
+    "sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+    "group": "lua_body",
+    "source_author_read": true,
+    "source_author_hash_verified": true,
+    "normal_rlib_bodies_rehashed": false,
+    "normal_ELF_bodies_prior_root_full_verified": true
+  },
+  "reuse": {
+    "source_commit": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+    "normal_builder": "27e5f37d4d0e51001d1cefe89327ddce89d7a216",
+    "owned_runner_git_blob": "ab3ee0da33fc4faa0d1faa88dd44d6a1dfcb730d",
+    "service_launcher_git_blob": "af6728651f49e4b5bcd0679e39983b9085942772",
+    "original_importer_git_blob": "e801518aa93daf71350d80994c90dd3fbca9dce0",
+    "importer_delta": "Exactly description + binding schema + actual CI build schema; inverse restoration byte-exact. No parser/profile/normal/body validation relaxed."
+  },
+  "static_checks": {
+    "importer_inverse_byte_exact": true,
+    "importer_changed_lines": 3,
+    "owned_runner_byte_exact": true,
+    "server_launcher_byte_exact": true,
+    "driver9_byte_exact": true,
+    "builder14_byte_exact": true,
+    "order_complete108": true,
+    "ordinal72": true,
+    "lifecycle36": true,
+    "role_position_balanced": true,
+    "compiler_runs_by_agent": 0,
+    "Python_executed_by_agent": false,
+    "product_runs_by_agent": 0,
+    "stdio_type_gate_root_report": {
+      "run": 48907365632,
+      "complete": true,
+      "client_executed": false,
+      "product_executed": false
+    },
+    "new_plan_current_compilers": 0,
+    "readiness_script_calls": 0,
+    "raw_link_json_read_by_agent": false,
+    "raw_link_json_runtime_gate_required": true
+  },
+  "actual_std_gate": {
+    "source": "f49c7b1f9200e7416d6f16d12d20b1ad92dcc1a8",
+    "run": 48907365632,
+    "job": 150413652462,
+    "artifact": 16586498818,
+    "root_reported_complete": true,
+    "root_reported_rustc_invocations": 1,
+    "product_builds": false,
+    "client_executed": false,
+    "raw_quiescent": true,
+    "ELF_bytes": 2687456,
+    "ELF_sha256": "2e34b41a7e4c7d50a180c4e800ffe7a5d700fd5056315797d3594ac18670ecb2",
+    "original_link_json_not_yet_read_by_source_author": true,
+    "strict_runtime_archive_and_link_receipt_gate": true
+  },
+  "runtime_kit_status": {
+    "Python_not_imported_or_run_by_source_author": true,
+    "compiler_or_ELF_not_run_by_source_author": true,
+    "CI_not_dispatched_by_source_author": true,
+    "refs_or_commits_not_created_by_source_author": true,
+    "only_unreferenced_source_blobs_created": true,
+    "independent_new_runner_peer": "pending; root review required",
+    "actual108": "not executed"
+  },
+  "raw_scope": {
+    "request_and_full_response_checked": "Frozen Rust Batch writes and exact same_reply inside each call; reference bytes/digests from fixed source. No packet sniffer is claimed.",
+    "phase_stdout": "Exact cumulative driver JSONL plus partial bytes on errors",
+    "every_ACK": "expected phase, before-write and after-flush monotonic timestamps",
+    "resource": "both full process clocks plus raw status/smaps/stat and observed TID data before every ACK",
+    "lifetime": "waited child user/system CPU with serial runner attribution; ru_maxrss remains cumulative",
+    "destruction": "TCP transport Drop observed; service is SIGKILL/reaped; no destructor memory balance",
+    "allocations": "not observed",
+    "private_cache_branches": "not observed; separate private correctness evidence required",
+    "p99": false,
+    "throughput_acceptance": false
+  },
+  "prior_failures_and_results": "All historical1377, profile, Admission/LRU failures and negative measurements remain independent. No old result is rewritten or extended.",
+  "deployment": "Active workflow must have the identical helper-local copy. Artifact binding hashes the immutable source-pins map; source-pins excludes itself and artifact binding."
+}
