@@ -32,12 +32,16 @@ mod published;
 mod pubsub;
 mod rdb;
 mod reactor;
+#[cfg(feature = "replication")]
+mod reaper;
 mod replay;
 #[cfg(feature = "replication")]
 mod replication;
 mod resp;
 pub mod resp_codec;
 mod runtime;
+#[cfg(feature = "replication")]
+mod thread_exit;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod function_catalog;
 #[cfg(feature = "lua")]

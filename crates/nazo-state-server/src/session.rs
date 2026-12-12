@@ -48,6 +48,8 @@ pub(super) struct Waiters {
     pub(super) shutdown: Arc<crate::shutdown::Shutdown>,
     #[cfg(feature = "replication")]
     pub(super) failover: Arc<crate::replication::failover::Failover>,
+    #[cfg(feature = "replication")]
+    pub(super) reaper: crate::reaper::Reaper,
     #[cfg(feature = "timeseries")]
     pub(super) timeseries: Arc<crate::timeseries_cluster::Coordinator>,
     #[cfg(all(feature = "search", feature = "cluster"))]

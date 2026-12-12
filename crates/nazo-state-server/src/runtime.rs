@@ -40,6 +40,10 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     });
     #[cfg(feature = "cluster")]
     waiters.follower.bind_service(&waiters)?;
+    #[cfg(feature = "cluster")]
+    if let Some(cluster) = waiters.cluster.as_ref() {
+        cluster.bind_service(&waiters)?;
+    }
     let _ = waiters.server_info.set((crate::identity::new(), port));
     waiters.acl.configure()?;
     db.with_engine(|db| {

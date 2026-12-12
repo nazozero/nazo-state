@@ -16,6 +16,7 @@ const WAIT: Duration = Duration::from_secs(10);
 
 struct Fixture {
     cluster: Option<Arc<Cluster>>,
+    shared: Arc<crate::session::Waiters>,
     directory: PathBuf,
 }
 impl Fixture {
@@ -42,8 +43,11 @@ impl Fixture {
             follower: Arc::default(),
         });
         cluster.save(&mut cluster.state.lock().unwrap()).unwrap();
+        let shared = Arc::new(crate::session::Waiters::default());
+        cluster.bind_service(&shared).unwrap();
         Self {
             cluster: Some(cluster),
+            shared,
             directory,
         }
     }
@@ -55,6 +59,8 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         if let Some(cluster) = self.cluster.take() {
             cluster.request_stop();
+            self.shared.reaper.request_stop();
+            let _ = self.shared.reaper.join();
             let _ = cluster.join();
             drop(cluster);
         }
@@ -144,8 +150,8 @@ fn real_outgoing_worker_joins_and_releases_socket_with_external_arc() {
     fixture
         .cluster()
         .bus
-        .spawn(|| {
-            super::spawn_outgoing(&running, address, || {
+        .spawn_dynamic(|launch| {
+            super::spawn_outgoing(launch, &running, address, || {
                 move || {
                     let _ = super::outgoing_loop(address, weak, owner);
                 }

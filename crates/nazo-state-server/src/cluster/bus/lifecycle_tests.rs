@@ -344,14 +344,14 @@ fn rejected_and_terminal_launches_never_detach_or_publish_new_workers() {
     let failed = super::super::launch_tests::reject_next("nazo-cluster-link", || {
         cleanup
             .owner
-            .spawn(|| super::super::spawn_incoming(&active, || {}))
+            .spawn(|| super::super::spawn_incoming(super::Launcher::untracked(), &active, || {}))
     });
     let retained = cleanup.owner.registry.lock().unwrap().workers.len();
     cleanup.owner.request_stop();
     let attempted = AtomicBool::new(false);
     let late = cleanup.owner.spawn(|| {
         attempted.store(true, Ordering::Release);
-        super::super::spawn_incoming(&active, || {})
+        super::super::spawn_incoming(super::Launcher::untracked(), &active, || {})
     });
     let (result, _) = cleanup.finish();
     assert!(failed.is_err() && late.is_err() && result.is_ok());

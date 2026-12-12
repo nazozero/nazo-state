@@ -670,8 +670,13 @@ impl Cluster {
         cluster.save(&mut cluster.state.lock().unwrap())?;
         Ok(Some(cluster))
     }
-    /// Start transport only after the runtime admission registry and follower
-    /// callbacks have been bound, including the initial replication role.
+    /// Bind weakly without registering a slot, allocating a reaper or spawning.
+    pub(crate) fn bind_service(&self, shared: &Arc<crate::session::Waiters>) -> io::Result<()> {
+        self.bus.bind_service(shared)
+    }
+
+    /// Start transport only after runtime admission and follower callbacks
+    /// have been bound, including the initial replication role.
     pub(crate) fn start(self: &Arc<Self>) -> io::Result<()> {
         bus::start(self)
     }
@@ -681,8 +686,8 @@ impl Cluster {
         self.bus.request_stop();
     }
     /// External owner only, with no work locks, following the service producer
-    /// dependency order. Resource gate HOLD: completed worker handles accrue
-    /// until this correctness-baseline join. The config lock remains Arc-owned.
+    /// dependency order. Normal cold reaping does not replace this actual join
+    /// or release the separately Arc-owned configuration lock.
     pub(crate) fn join(&self) -> io::Result<()> {
         self.bus.join()
     }

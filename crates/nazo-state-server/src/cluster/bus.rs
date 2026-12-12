@@ -571,6 +571,7 @@ fn spawn_worker(
 }
 
 fn spawn_incoming(
+    launch: lifecycle::Launcher<'_>,
     active: &Arc<AtomicUsize>,
     work: impl FnOnce() + Send + 'static,
 ) -> io::Result<Option<thread::JoinHandle<()>>> {
@@ -579,14 +580,16 @@ fn spawn_incoming(
         return Ok(None);
     }
     let reservation = IncomingSlot(active.clone());
-    spawn_worker("nazo-cluster-link", move || {
-        let _reservation = reservation;
-        work();
-    })
-    .map(Some)
+    launch
+        .spawn("nazo-cluster-link", move || {
+            let _reservation = reservation;
+            work();
+        })
+        .map(Some)
 }
 
 fn spawn_outgoing<F: FnOnce() + Send + 'static>(
+    launch: lifecycle::Launcher<'_>,
     running: &Arc<Mutex<BTreeSet<SocketAddr>>>,
     target: SocketAddr,
     work: impl FnOnce() -> F,
@@ -599,11 +602,12 @@ fn spawn_outgoing<F: FnOnce() + Send + 'static>(
         target,
     };
     let work = work();
-    spawn_worker("nazo-cluster-ping", move || {
-        let _reservation = reservation;
-        work();
-    })
-    .map(Some)
+    launch
+        .spawn("nazo-cluster-ping", move || {
+            let _reservation = reservation;
+            work();
+        })
+        .map(Some)
 }
 
 pub(super) fn start(cluster: &Arc<Cluster>) -> io::Result<()> {
@@ -630,6 +634,9 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
         let weak = Arc::downgrade(cluster);
         let owner = cluster.bus.clone();
         startup.spawn("nazo-cluster-accept", move || {
+            let _panic = owner.panic_guard();
+            // Close ready on setup unwind before waiting for Startup's gate.
+            let initialized = initialized;
             // Poller is created and destroyed on its native owner; no backend
             // is required to be Send. Report setup failure before activation.
             let source = match AcceptSource::new(listener, stopped) {
@@ -640,7 +647,7 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
                 }
             };
             if initialized.send(Ok(())).is_ok() && ready_accept.recv().is_ok() {
-                let _ = accept_loop(source, weak, owner);
+                let _ = accept_loop(source, weak, &owner);
             }
         })?;
         ready
@@ -649,8 +656,9 @@ fn start_with_listener(cluster: &Arc<Cluster>, listener: TcpListener) -> io::Res
         let weak = Arc::downgrade(cluster);
         let owner = cluster.bus.clone();
         startup.spawn("nazo-cluster-gossip", move || {
+            let _panic = owner.panic_guard();
             if ready_gossip.recv().is_ok() {
-                let _ = gossip_loop(address, weak, owner);
+                let _ = gossip_loop(address, weak, &owner);
             }
         })
     })();
@@ -697,7 +705,11 @@ impl AcceptSource {
     }
 }
 
-fn accept_loop(mut source: AcceptSource, weak: Weak<Cluster>, owner: Arc<Owner>) -> io::Result<()> {
+fn accept_loop(
+    mut source: AcceptSource,
+    weak: Weak<Cluster>,
+    owner: &Arc<Owner>,
+) -> io::Result<()> {
     let active = Arc::new(AtomicUsize::new(0));
     loop {
         owner.check()?;
@@ -735,8 +747,8 @@ fn accept_loop(mut source: AcceptSource, weak: Weak<Cluster>, owner: Arc<Owner>)
         let Some(cluster) = weak.upgrade() else {
             return Ok(());
         };
-        let _ = owner.spawn(|| {
-            spawn_incoming(&active, move || {
+        let _ = owner.spawn_dynamic(|launch| {
+            spawn_incoming(launch, &active, move || {
                 let _ = incoming_loop(stream, peer, cluster);
             })
         });
@@ -767,7 +779,7 @@ fn incoming_loop(stream: TcpStream, peer: SocketAddr, cluster: Arc<Cluster>) -> 
     }
 }
 
-fn gossip_loop(address: SocketAddr, weak: Weak<Cluster>, owner: Arc<Owner>) -> io::Result<()> {
+fn gossip_loop(address: SocketAddr, weak: Weak<Cluster>, owner: &Arc<Owner>) -> io::Result<()> {
     let running = Arc::new(Mutex::new(BTreeSet::new()));
     loop {
         owner.check()?;
@@ -790,10 +802,10 @@ fn gossip_loop(address: SocketAddr, weak: Weak<Cluster>, owner: Arc<Owner>) -> i
         };
         for target in targets {
             owner.check()?;
-            let _ = owner.spawn(|| {
-                spawn_outgoing(&running, target, || {
+            let _ = owner.spawn_dynamic(|launch| {
+                spawn_outgoing(launch, &running, target, || {
                     let weak = weak.clone();
-                    let owner = owner.clone();
+                    let owner = Arc::clone(owner);
                     move || {
                         let _ = outgoing_loop(target, weak, owner);
                     }
