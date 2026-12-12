@@ -1,0 +1,25 @@
+# R6 WorkerState 独立窄源复核
+
+当前未发现阻止进入真实门禁的源码问题。本结论只支持受控编译/现有正常生命周期验证，不声称编译、性能或尺寸已经通过。
+
+读取身份：source-index a5440a83fc8278f6c51e39dff5e806474ccefbae79edb32a64b1fee21aab6f0d，27项1,452,712B已逐项独立重算；production.patch 2,482B SHA594fea53c1f0098ab61e8a388c7e54d7891c14643166dcab161ff6855304e361。两生产文件原/候选正文均与真实Git base2293与treeb5dcdedf对应正文逐字一致。实际树只变work.rs、client/pause.rs与完整manifest。
+
+## 所有权与原子合同
+
+Executor.busy仍是唯一的Arc持有入口，现类型变为Arc<WorkerState>。pause等待者接收该同一Arc的clone；没有再分配另一个busy Arc，没有Arc强制转换或指向内部字段的伪造Arc。WorkerState的Deref仅返回self.busy的共享引用，原claim的compare_exchange(AcqRel/Acquire)、release的store(Release)及Pause::poll的load(Acquire)表达式未变。两原子独立，未合并位协议。
+
+Derived Default初始化两个AtomicBool为false。network在prepare、既有install、test_sender三处仍按原先顺序Release发布；configured仍Acquire读取同一状态，只增加先经Arc指针定位network的路径。OnceLock sender、Startup/Shutdown握手和所有start失败回收逻辑无差异。Busy首字段的repr(C)保证这个两字段值内部busy偏移0；不把这一事实扩大成所有外层Rust布局或实际堆大小已验证。
+
+Pause::Wait.worker的类型和wait_for_worker参数均处于原cfg(lua)下，WorkerState本身在只启用Lua才存在的script::work模块中。无Lua构建不因这两个类型引用引入新依赖。AtomicBool仍用于其他Pause字段，原import保留合理。
+
+已枚举base源码的executor.busy、wait_for_worker和Arc<AtomicBool>使用。除两个明确改型位置外，Lua生产使用点都是clone/atomic方法调用；工作测试的load与Arc::strong_count仍可从新Arc类型推导，没有发现显式Arc<AtomicBool>构造必须连带改动的遗漏。lib.rs与三个R3测试模块真实Git字节完全不变。
+
+## 门禁复用边界
+
+R3的cold/layout观察器只检查实际layout字段存在且为正数，不硬编码40/1264，所以完整共同oracle可逐字复用。仍需实际构建输出验证Executor/Waiters恢复32/1256、Runtime保持152；不能由源布局推导代替真实结果。
+
+源码身份校验必须适应真实父链：R6叶以2293为parent，不能沿旧helper把它写成直接parent c721。若共同控制继续使用eager R3 common175751，原cold精确反证规则保持；若选择2293为控制，则双方都是lazy，不能沿旧parent预期失败口径，需要另立清楚的双正例合同。建议保留原eager共同控制与R3全部oracle作为完整目标验收，R5失败结果单独保留。
+
+性能因果仍未证明。实际R5汇编已看到普通调用边和字段/帧变化；恢复这两个类型尺寸不保证ThinLTO恢复原调用或消除吞吐损失。network间接定位代价必须包含在完整Lua首次/热态成本中。Starter和原warm sender完全未改，保持单变量实验是合理的。
+
+本复核0编译、0产品、0ELF读取、0源码/ref修改。首次读取时猜错README.md路径的FileNotFound仅为只读定位错误，随后读取实际README.zh-CN.md；没有运行或重试任何产品。

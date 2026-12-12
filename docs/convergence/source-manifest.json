@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15276,
-      "sha256": "9e9f8df77583a373745fb56280dfd9755de94ebd7e8227f7f1547b75d23a1e6a"
+      "bytes": 15285,
+      "sha256": "60413a0cd11d756da4013f46b856dd4436751740c2cee097261194cd8797bae7"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-lua-worker-lazy-r5-gates.yml": {
       "bytes": 6276,
       "sha256": "0901b49e3c09f718d58ad4f4de9f033f1f1464a6c04911f2dcbcdc1975991c51"
+    },
+    ".github/workflows/pr158-lua-worker-status-layout-r6-gates.yml": {
+      "bytes": 6375,
+      "sha256": "11009c41e7e89665e7efd5388a64792892c971f8f8a5a45988927361ffcd8a42"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10980,6 +10984,66 @@
     "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/source-review-pins.json": {
       "bytes": 17473,
       "sha256": "33c946c792b430f36199cd7efb627bf3ffd816beeab5601200aba9b07f3c25e1"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/README.zh-CN.md": {
+      "bytes": 1459,
+      "sha256": "df1bc6018b6ad964e96b475b4831dde0dbf3817f6f88539cb381295a453c8e5d"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/compare.py": {
+      "bytes": 7007,
+      "sha256": "f1887b4bed73f743291e2e192054a7ce6e7c336a81c4d8a96ebd57c49652fa39"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/contract.py": {
+      "bytes": 7771,
+      "sha256": "313b316cb92d7d549f918d6e8a6475db246545518364562c218ad7ce2ae96cf4"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/correctness.py": {
+      "bytes": 25408,
+      "sha256": "0ba05f5e91fba7ddcdcf0617004e079158bb4995d5ca73d37aa8090eca728a7f"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/engine-ci.yml": {
+      "bytes": 15285,
+      "sha256": "60413a0cd11d756da4013f46b856dd4436751740c2cee097261194cd8797bae7"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/evidence.py": {
+      "bytes": 6336,
+      "sha256": "8a1ae21608857102e41b85c3f9d0bbf2777c1a16562d5683fc2d705dc4074d1d"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/helper-pins.json": {
+      "bytes": 1886,
+      "sha256": "6c6bf46b30b297031ec748d1da9f932a4bb023fcb231313386055f73e737be82"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/pr158-lua-worker-status-layout-r6-gates.yml": {
+      "bytes": 6375,
+      "sha256": "11009c41e7e89665e7efd5388a64792892c971f8f8a5a45988927361ffcd8a42"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/product-pins.json": {
+      "bytes": 9093,
+      "sha256": "c262931f198229fe53b4226a7db329ce9ba992bd51f8e88b5b0378f4876b1af4"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/source-review/INDEPENDENT_REVIEW.zh-CN.md": {
+      "bytes": 3400,
+      "sha256": "7fa4e712556df1cf2a8fda10bc4e4bd17a23668af0f22f4791d6875e19e6673f"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/source-review/PRODUCTION_REVIEW.zh-CN.md": {
+      "bytes": 3234,
+      "sha256": "8fe7e5b2e47d9750b616fe0a8d53a3c5f5c10f4ee82509f2e72bfd1855e16689"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/source-review/production.patch": {
+      "bytes": 2482,
+      "sha256": "594fea53c1f0098ab61e8a388c7e54d7891c14643166dcab161ff6855304e361"
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_gates/source-review/publication.json": {
+      "bytes": 468,
+      "sha256": "d1b624d4468aa6907391f12de509a15db35499959d3cd5f0f8bb98f6a948342e"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

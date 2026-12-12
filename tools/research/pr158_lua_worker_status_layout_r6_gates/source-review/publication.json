@@ -1,0 +1,12 @@
+{
+  "candidate_commit": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+  "candidate_tree": "b5dcdedf2102b9a93af855dd94167ab232096e6a",
+  "complete": true,
+  "local_compilers": 0,
+  "local_products": 0,
+  "new_branch": false,
+  "pr_ref_updated": false,
+  "schema": "pr158-lua-status-layout-r6-source-publication-r1",
+  "sole_parent": "2293ae00d21419a96eda023257a7f0f38e964f8b",
+  "source_index_sha256": "a5440a83fc8278f6c51e39dff5e806474ccefbae79edb32a64b1fee21aab6f0d"
+}

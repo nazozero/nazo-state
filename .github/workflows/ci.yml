@@ -3,7 +3,7 @@ name: Engine and inline service correctness
 on:
   push:
     branches-ignore:
-      - research/pr158-lua-worker-lazy-r5-gates
+      - research/pr158-lua-worker-status-layout-r6-gates
   pull_request:
   workflow_dispatch:
 
