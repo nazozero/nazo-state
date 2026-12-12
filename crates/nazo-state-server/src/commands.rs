@@ -67,12 +67,11 @@ mod vector;
 
 pub(super) struct Adapter<'a, E>(pub(super) &'a E);
 
-// Keep command-specific closures and their return values out of the storage
+// Keep mutation-specific closures and their return values out of the storage
 // engine's generic transaction, search and WAL paths. Only the editor crosses
 // this boundary, borrowed on the stack for one synchronous call. A successful
 // engine operation has to produce R by running its FnOnce exactly once.
 type Entry<'a> = Option<EntryRef<'a, [u8]>>;
-type BatchReader<'a> = dyn FnMut(&[Option<&[u8]>]) + 'a;
 type ByteEditor<'a> = dyn FnMut(Entry<'_>) -> io::Result<(nazo_state::ByteEdit, ())> + 'a;
 type ChangeEditor<'a> = dyn FnMut(Entry<'_>) -> (Change<Vec<u8>>, ()) + 'a;
 type TransactionEditor<'a> =
@@ -207,13 +206,7 @@ impl<E: Engine> NativeBackend for Adapter<'_, E> {
         keys: &[&[u8]],
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
-        let mut read = Some(read);
-        let mut result = None;
-        let visit: &mut BatchReader<'_> = &mut |rows| {
-            result = Some(read.take().unwrap()(rows));
-        };
-        self.0.read_many_dyn(keys, visit)?;
-        Ok(result.unwrap())
+        self.0.read_many_dyn(keys, read)
     }
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         self.0.replace_many(pairs)

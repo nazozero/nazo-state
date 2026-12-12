@@ -754,8 +754,8 @@
       "sha256": "816d28217a09937dbedee0401a26ed9f7ea56e06e90c1ec1b15286a03ede3ce2"
     },
     "crates/nazo-state-server/src/commands.rs": {
-      "bytes": 44057,
-      "sha256": "ae24c2a657a5ad618929e6f301a86cc8aeff2299da85ba5f17f195ab152cfda2"
+      "bytes": 43782,
+      "sha256": "c12519f13bbc74eadbeec4ea964c8260968d82767e5767ea24460faee01ae919"
     },
     "crates/nazo-state-server/src/commands/adapter_tests.rs": {
       "bytes": 3335,
@@ -7572,6 +7572,10 @@
     "research/pr158-session-a/sorted-pop-integration-20261211/verification.json.gz": {
       "bytes": 54241,
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
+    },
+    "research/pr158-session-c-mget-callback-20261212/CHECKPOINT.md": {
+      "bytes": 1455,
+      "sha256": "9caf7846c585d1b50bdcd6f1acb6c0aad5c32c54ef64b8bec0807c4d901b4566"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
