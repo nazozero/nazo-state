@@ -926,8 +926,8 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42022,
-      "sha256": "fea166849dff96b8942141818bf398c80cfbfa2d9685c42737492f5870231f68"
+      "bytes": 42239,
+      "sha256": "fb8c1b53d7d26336185e3670cb0de748dd1e609b57e4b30315f07134f8efd790"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -7532,6 +7532,10 @@
     "research/pr158-session-a/lua-worker-integration-20261211/original-controls.zip": {
       "bytes": 127718,
       "sha256": "be5a91291cc0426c5670273565769c0366b4d5f47bd669eb74dbe2b792755ad6"
+    },
+    "research/pr158-session-a/observation-layout-20261212/CHECKPOINT.md": {
+      "bytes": 2332,
+      "sha256": "062e62ca2fa06a0cd4e4f90d8ee74608b21ad9f54d72a1ccff7c261abb196209"
     },
     "research/pr158-session-a/recovered-handoffs-20261211/README.addition.md": {
       "bytes": 1375,

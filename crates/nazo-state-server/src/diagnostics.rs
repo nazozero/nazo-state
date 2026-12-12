@@ -39,10 +39,17 @@ struct Active {
     key: (usize, usize),
     transaction: bool,
     rejected: bool,
-    database: Option<u64>,
+    database: u64,
+    has_database: bool,
     script: bool,
     #[cfg(feature = "lua")]
     reply_errors: u64,
+}
+impl Active {
+    #[inline]
+    fn database(&self) -> Option<u64> {
+        self.has_database.then_some(self.database)
+    }
 }
 pub(crate) struct Scope {
     previous: Option<Context>,
@@ -102,7 +109,8 @@ impl Probe {
                 key,
                 transaction: args.at(0).eq_ignore_ascii_case(b"EXEC"),
                 rejected: false,
-                database: None,
+                database: 0,
+                has_database: false,
                 script: false,
                 #[cfg(feature = "lua")]
                 reply_errors: 0,
@@ -124,7 +132,8 @@ impl Probe {
     pub(crate) fn location(self, database: u64, script: bool) -> Self {
         ACTIVE.update(|active| {
             active.map(|mut active| {
-                active.database = Some(database);
+                active.database = database;
+                active.has_database = true;
                 active.script = script;
                 active
             })
@@ -150,7 +159,7 @@ impl Probe {
                         context.stats.monitors.feed(
                             &context.record,
                             args,
-                            active.and_then(|active| active.database),
+                            active.and_then(|active| active.database()),
                             active.is_some_and(|active| active.script),
                             false,
                         );
