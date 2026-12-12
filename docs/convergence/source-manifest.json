@@ -7497,6 +7497,10 @@
       "bytes": 814,
       "sha256": "3b353c95fc22420dc4cdffcf0dd13dd5d0a366a33c9b839952e0aeb8c4734d06"
     },
+    "research/pr158-session-a/resume-20261212/CHECKPOINT.md": {
+      "bytes": 7549,
+      "sha256": "1a9f494272fb3aee657fb374019ce6909cd7e658b8c923c5ea6f7ab112045682"
+    },
     "research/pr158-session-a/shared-owner-20261211/01-snapshot-static.json": {
       "bytes": 18432,
       "sha256": "3dcfa55d3146d052a6bea99f475ff11493d2a17e2d47cc4283a8fc4295e6bf97"
