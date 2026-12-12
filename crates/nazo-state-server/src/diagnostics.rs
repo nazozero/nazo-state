@@ -626,10 +626,10 @@ impl Stats {
             }
         });
         let threshold = self.slow_us.load(Relaxed);
-        if !names()[index].skip_slowlog
-            && threshold >= 0
+        if threshold >= 0
             && micros >= threshold as u64
             && self.slow_len.load(Relaxed) != 0
+            && !names()[index].skip_slowlog
         {
             self.slow_entry(client, args, micros, cpu_start);
         }
