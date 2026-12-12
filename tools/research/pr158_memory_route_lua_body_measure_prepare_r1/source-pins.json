@@ -1,0 +1,34 @@
+{
+  "PLAN.md": {
+    "bytes": 7384,
+    "sha256": "b14132728fff39ba6c3c308094c69d92efa8e9020a63c18c15731855b191c96d"
+  },
+  "author-static-proof.json": {
+    "bytes": 17793,
+    "sha256": "688b81ddeed2fdd740aff199f6132e7040da5ce8dc1d7b5821025ffbad6f5e8c"
+  },
+  "download.py": {
+    "bytes": 7944,
+    "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+  },
+  "export_sources.py": {
+    "bytes": 2403,
+    "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52"
+  },
+  "pr158-memory-route-lua-body-measure-prepare-r1.yml": {
+    "bytes": 3177,
+    "sha256": "47bbd3facfef59f25febb0e8de59e20c5128121a5ded5d101e4a5ed69a5252f2"
+  },
+  "prepare.py": {
+    "bytes": 31533,
+    "sha256": "c71a111c01c9007930e1096c9a23005adf7d080b0fade8ca4af247d0d287e385"
+  },
+  "show_status.py": {
+    "bytes": 513,
+    "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290"
+  },
+  "source-lock.json": {
+    "bytes": 45089,
+    "sha256": "d6f57b79e45624de0660adacf14dc35da1ef41db2339f999bc078f358a0dd719"
+  }
+}

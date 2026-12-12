@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15294,
+      "sha256": "305c0825e49c5c0302d08afd6ed29fb79637de92d8b7978cdfabd195332390b9"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-memory-route-lua-body-measure-prepare-r1.yml": {
+      "bytes": 3177,
+      "sha256": "47bbd3facfef59f25febb0e8de59e20c5128121a5ded5d101e4a5ed69a5252f2"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,54 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/PLAN.md": {
+      "bytes": 7384,
+      "sha256": "b14132728fff39ba6c3c308094c69d92efa8e9020a63c18c15731855b191c96d"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/author-static-proof.json": {
+      "bytes": 17793,
+      "sha256": "688b81ddeed2fdd740aff199f6132e7040da5ce8dc1d7b5821025ffbad6f5e8c"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/download.py": {
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/export_sources.py": {
+      "bytes": 2403,
+      "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/pr158-memory-route-lua-body-measure-prepare-r1.yml": {
+      "bytes": 3177,
+      "sha256": "47bbd3facfef59f25febb0e8de59e20c5128121a5ded5d101e4a5ed69a5252f2"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/prepare.py": {
+      "bytes": 31533,
+      "sha256": "c71a111c01c9007930e1096c9a23005adf7d080b0fade8ca4af247d0d287e385"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/root-review.json": {
+      "bytes": 752,
+      "sha256": "dee1ac6c654cfafa2bc0ad09c6c347e1b7d0c4100bc9f62a2f135e96afe4cf91"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/show_status.py": {
+      "bytes": 513,
+      "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-index.json": {
+      "bytes": 4784,
+      "sha256": "f8afdf9797514f4231228136e0b0aa4ea1d0352e05da8260bc33e7be6086d3de"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-lock.json": {
+      "bytes": 45089,
+      "sha256": "d6f57b79e45624de0660adacf14dc35da1ef41db2339f999bc078f358a0dd719"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-pins.json": {
+      "bytes": 1058,
+      "sha256": "a1a6eca00c7c89fee8047a7e4fe255037069d8e162a67d714aed2f83d2ae73d4"
+    },
+    "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-receipt.json": {
+      "bytes": 26186,
+      "sha256": "b9dc069a0b6097fcc465e90dc337bd5f7adb45dc1ae797d4ef99270f4a84bd8c"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

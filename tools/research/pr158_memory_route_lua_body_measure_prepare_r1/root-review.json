@@ -1,0 +1,24 @@
+{
+  "schema": "pr158-pair-preparation-root-review-r1",
+  "source_only": true,
+  "prepare_sha256": "c71a111c01c9007930e1096c9a23005adf7d080b0fade8ca4af247d0d287e385",
+  "independent_review": {
+    "normal_roles": [
+      "lua_body/body",
+      "lua_body/parent",
+      "memory_route/parent",
+      "memory_route/route"
+    ],
+    "actual_review_sha256": "8c960f21321ece0727686310947ea7abaaac8708712cac43370e67276bcfc927",
+    "all_4_runtime_replacements_each_pair_unique_and_hash_match": true
+  },
+  "read_all_preparer_source": true,
+  "read_workflow_and_plan": true,
+  "no_new_product_build_or_execution": true,
+  "preserved_helpers": [
+    "download.py",
+    "export_sources.py",
+    "show_status.py"
+  ],
+  "actual_preparation_still_pending": true
+}

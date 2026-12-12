@@ -1,0 +1,124 @@
+{
+  "schema": "pr158-memory-route-lua-body-preparation-source-index-r1",
+  "repository": "nazozero/nazo-state",
+  "source_only": true,
+  "unattached_blobs": true,
+  "package": "tools/research/pr158_memory_route_lua_body_measure_prepare_r1",
+  "planned_branch": "research/pr158-memory-route-lua-body-measure-prepare-r1",
+  "root_review_required_before_execution": true,
+  "files": {
+    "PLAN.md": {
+      "git_blob": "142405a332eccfede76c02810077e83efb2a1fb0",
+      "bytes": 7384,
+      "sha256": "b14132728fff39ba6c3c308094c69d92efa8e9020a63c18c15731855b191c96d",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/PLAN.md"
+      ]
+    },
+    "author-static-proof.json": {
+      "git_blob": "95405751d1ca7515d255f9a0cd969bd3f9ee0b62",
+      "bytes": 17793,
+      "sha256": "688b81ddeed2fdd740aff199f6132e7040da5ce8dc1d7b5821025ffbad6f5e8c",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/author-static-proof.json"
+      ]
+    },
+    "download.py": {
+      "git_blob": "4749da9a05b3ed47d650b9c0f13693b5806d03f1",
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/download.py"
+      ]
+    },
+    "export_sources.py": {
+      "git_blob": "c97b2f117bda8271b415b15dc028c8582059bcad",
+      "bytes": 2403,
+      "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/export_sources.py"
+      ]
+    },
+    "pr158-memory-route-lua-body-measure-prepare-r1.yml": {
+      "git_blob": "7ff7c4aba5c3627ae71d88a20afe27f91c0f280e",
+      "bytes": 3177,
+      "sha256": "47bbd3facfef59f25febb0e8de59e20c5128121a5ded5d101e4a5ed69a5252f2",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/pr158-memory-route-lua-body-measure-prepare-r1.yml",
+        ".github/workflows/pr158-memory-route-lua-body-measure-prepare-r1.yml"
+      ]
+    },
+    "prepare.py": {
+      "git_blob": "a0e744fbf4511a0f8b4ada64847a07f57ed40b69",
+      "bytes": 31533,
+      "sha256": "c71a111c01c9007930e1096c9a23005adf7d080b0fade8ca4af247d0d287e385",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/prepare.py"
+      ]
+    },
+    "show_status.py": {
+      "git_blob": "450a0569ea6f5c3430169cf65d438b89f045b66d",
+      "bytes": 513,
+      "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/show_status.py"
+      ]
+    },
+    "source-lock.json": {
+      "git_blob": "a180581dcd4acf18a9459b372424d3771b8db69c",
+      "bytes": 45089,
+      "sha256": "d6f57b79e45624de0660adacf14dc35da1ef41db2339f999bc078f358a0dd719",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-lock.json"
+      ]
+    },
+    "source-pins.json": {
+      "git_blob": "c75e354aebbbd6ab001b1a6b0dbc3f720e74336c",
+      "bytes": 1058,
+      "sha256": "a1a6eca00c7c89fee8047a7e4fe255037069d8e162a67d714aed2f83d2ae73d4",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-pins.json"
+      ]
+    },
+    "source-receipt.json": {
+      "git_blob": "a5b2ddd9f48c794c9839ce286835ab69cabbf435",
+      "bytes": 26186,
+      "sha256": "b9dc069a0b6097fcc465e90dc337bd5f7adb45dc1ae797d4ef99270f4a84bd8c",
+      "destinations": [
+        "tools/research/pr158_memory_route_lua_body_measure_prepare_r1/source-receipt.json"
+      ]
+    }
+  },
+  "source_files": 10,
+  "source_bytes": 143080,
+  "read_first": [
+    "prepare.py",
+    "source-lock.json",
+    "PLAN.md",
+    "pr158-memory-route-lua-body-measure-prepare-r1.yml",
+    "author-static-proof.json"
+  ],
+  "unchanged_reused": [
+    "download.py",
+    "export_sources.py",
+    "show_status.py"
+  ],
+  "workflow_summary": {
+    "matrix": [
+      "memory_route",
+      "lua_body"
+    ],
+    "reads_only_artifact": 16583180977,
+    "run_id": 48899969344,
+    "no_new_normal_build": true,
+    "no_product_execution": true,
+    "no_performance_driver_execution": true,
+    "one_generated_package_per_job": true,
+    "original_source_export_protocol": true
+  },
+  "expected_generated_packages": {
+    "memory_route": "tools/research/pr158_memory_route_ci_measure_r1",
+    "lua_body": "tools/research/pr158_lua_body_ci_measure_r1"
+  },
+  "result_boundary": "This index freezes only source. Mandatory Python AST/RNG verification and exact 32 small-record acquisition are future read-only job work; no generated result or measurement pass is claimed."
+}

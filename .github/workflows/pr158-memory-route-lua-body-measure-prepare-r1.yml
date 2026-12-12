@@ -1,0 +1,78 @@
+{
+  "name": "PR158 Memory route and Lua body: read-only paired measurement source preparation r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-memory-route-lua-body-measure-prepare-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-memory-route-lua-body-source-prepare-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "prepare": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "group": [
+            "memory_route",
+            "lua_body"
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Parse inert source preparation and readonly acquisition helpers",
+          "run": "python3 -B -c 'import ast,pathlib; p=pathlib.Path(\"tools/research/pr158_memory_route_lua_body_measure_prepare_r1\"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob(\"*.py\")]'"
+        },
+        {
+          "name": "Read and verify the fixed completed normal audit ZIP",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_memory_route_lua_body_measure_prepare_r1/download.py --id 16583180977 --run 48899969344 --head f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a --bytes 2483407 --sha256 a5ea3efc102d455a98b833bd7082c50396327d2dac7de8ed26b96f5092f86e29 --output \"${RUNNER_TEMP}/normal-audit-input\""
+        },
+        {
+          "name": "Prepare one independent exact source package only",
+          "run": "python3 -B tools/research/pr158_memory_route_lua_body_measure_prepare_r1/prepare.py --audit-root \"${RUNNER_TEMP}/normal-audit-input/archive\" --acquisition \"${RUNNER_TEMP}/normal-audit-input/acquisition.json\" --output \"${RUNNER_TEMP}/prepared-pair\" --group '${{ matrix.group }}'"
+        },
+        {
+          "name": "Expose bounded source preparation status",
+          "if": "always()",
+          "run": "python3 -B tools/research/pr158_memory_route_lua_body_measure_prepare_r1/show_status.py \"${RUNNER_TEMP}/prepared-pair/${{ matrix.group }}\""
+        },
+        {
+          "name": "Export exact UTF-8 source chunks after successful preparation",
+          "if": "success()",
+          "run": "python3 -B tools/research/pr158_memory_route_lua_body_measure_prepare_r1/export_sources.py \"${RUNNER_TEMP}/prepared-pair/${{ matrix.group }}\""
+        },
+        {
+          "name": "Retain all actual small evidence, generated sources and partial status",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-independent-pair-measure-prepare-r1-${{ matrix.group }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/prepared-pair/\n${{ runner.temp }}/normal-audit-input/acquisition.json",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
