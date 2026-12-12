@@ -1,0 +1,13 @@
+# Callback cell R1: original normal full-feature artifact pair
+
+Parent: 9c8b6bf43b88364c5d1d341b44398752594feb82, tree 0b0b2b34b85bf331e964c5e1dc48ee95a6873b48.
+Candidate (inherited recipe role native): 74d5fa945504ef6147507d8ed314f8564dda221c, tree d3c1121647b14bd1533541199ed5dc414ec3b5c5.
+Both sole-parent source leaves use c776ac89d4a645539c3fa47358a83733aeb9d73c. Their complete 2727-entry manifests and identical external oracle are frozen in integration-source-pins.json. Only the candidate runtime private callback cell/trampoline differs in production.
+
+This remains the reviewed Completion/8cc normal recipe, including all five original drivers, helper dependencies, scripts, compiler/link flags, actual producer checks, nested owned-process supervision, cleanup and archives. ci-build.py, common.py and engine-ci.yml receive only fixed source identities and experiment labels. build.py also receives the already approved single existing-execute locked-fetch stage before unchanged offline metadata; removing that line and reversing identity substitutions recovers the reviewed bytes. The fetch covers the complete locked workspace without feature/target narrowing. The author-static-proof.json and external normal-reuse.diff state these exceptions precisely.
+
+Run parent seven-test external semantics first, then candidate against the same frozen lock and byte-identical test file. The normal matrix has an explicit successful candidate-job prerequisite, so neither normal arm can run before both seven-test semantics gates pass. No O0 output is relabeled normal output. Actual setup/compile failure skips any unsupported pass claim and remains archived.
+
+Normal parent/native role names remain inherited. Both roles select the full default service/core feature union. Both checkouts are named source. Use checked-in Rust 1.100.0 O3/ThinLTO/debug1/CGU1/jobs1, incremental0, no injected Rust flags or CPU specialization. Require the original fresh repository-local producer closure, real core/server lib/bin rustc commands, five driver links and six complete normal ELF bodies per arm. Existing transitive dependency identity capture remains unchanged; it does not claim full unarchived rlib bodies were rehashed.
+
+The job builds only; products and benchmark drivers are not executed. Root must review the returned normal manifests/ELFs and run equivalent full TCP and embedded tests, Lua construction and warm invocation, ordinary command controls, persistence and shutdown cases before adoption. The previous invalid registry cache/public replacement, adverse completion/worker results and failed Arc offline setup remain separate retained evidence. No such optimization is stacked with this callback-cell pair.

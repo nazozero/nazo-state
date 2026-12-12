@@ -1,0 +1,57 @@
+--- a/crates/nazo-lua-runtime/src/lib.rs
++++ b/crates/nazo-lua-runtime/src/lib.rs
+@@ -947,6 +947,7 @@
+ // ---------------------------------------------------------------------------
+ 
+ struct RustCallbackCell {
++    lua: Weak<LuaInner>,
+     function: LuaRustFunction,
+ }
+ 
+@@ -1455,18 +1456,7 @@
+     }
+ 
+     fn create_registered_function(&self, callable: LuaRustFunction) -> Result<Function> {
+-        // A callback can run on a coroutine's state. Host calls it makes
+-        // re-enter through `active_state`, so point that at the calling state:
+-        // a GC step taken from there roots the running coroutine's stack.
+         let lua_weak = Rc::downgrade(&self.inner);
+-        let inner_callable = callable;
+-        let callable: LuaRustFunction = Rc::new(move |state: &mut LuaState| {
+-            let Some(inner) = lua_weak.upgrade() else {
+-                return inner_callable(state);
+-            };
+-            let _active = inner.enter_active(state as *mut LuaState);
+-            inner_callable(state)
+-        });
+         let root = self.with_state(|state| {
+             let trampoline = rust_callback_trampoline as lua_vm::state::LuaCFunction;
+             let idx = {
+@@ -1489,9 +1479,10 @@
+                     data: Box::new([]),
+                     uv: RefCell::new(Vec::new()),
+                     metatable: RefCell::new(None),
+-                    host_value: RefCell::new(Some(
+-                        Rc::new(RustCallbackCell { function: callable }) as Rc<dyn Any>,
+-                    )),
++                    host_value: RefCell::new(Some(Rc::new(RustCallbackCell {
++                        lua: lua_weak,
++                        function: callable,
++                    }) as Rc<dyn Any>)),
+                 });
+                 RawLuaValue::Function(RawLuaClosure::C(GcRef::new(RawLuaCClosure {
+                     func: idx,
+@@ -4077,6 +4068,13 @@
+             )));
+         }
+     };
++    let Some(inner) = callback.lua.upgrade() else {
++        return (callback.function)(state);
++    };
++    // A callback can run on a coroutine's state. Host calls it makes
++    // re-enter through `active_state`, so point that at the calling state:
++    // a GC step taken from there roots the running coroutine's stack.
++    let _active = inner.enter_active(state as *mut LuaState);
+     (callback.function)(state)
+ }
+ 

@@ -1,0 +1,195 @@
+{
+  "compilation_product_test_performance_executions": 0,
+  "identity_only_files": {
+    "ci-build.py": {
+      "after": {
+        "bytes": 14071,
+        "git_blob": "83ffb65f1b4d6dcafad1dfd3c30e64be32c7b1c2",
+        "sha256": "09124f4e803fdadcfdfaa0f16c93d4e85fef4a54d2da7ba7b38d994d820bb245"
+      },
+      "before": {
+        "bytes": 14100,
+        "git_blob": "dadedafb5744e5efe0d5817fc4dea387d9e39967",
+        "sha256": "a8f26db05ec39d728b35b75a9b9fb604ec01a8a6d89cea3d4543f425d253cbb8"
+      },
+      "inverse_byte_equal": true
+    },
+    "common.py": {
+      "after": {
+        "bytes": 10662,
+        "git_blob": "d69fd195f1f213b4768b59fd450661144c4f762b",
+        "sha256": "6681e6db2131ef46b4926dbb3cb79e4136876ad06ed78e2732a9f9a365d43548"
+      },
+      "before": {
+        "bytes": 10670,
+        "git_blob": "1cc308745126f2a451e25628509bbae01bc99c18",
+        "sha256": "a2102d5db9f92bc165fb96fa8965aca4db2e2badf139d50ecd68f5ac901db887"
+      },
+      "inverse_byte_equal": true
+    },
+    "engine-ci.yml": {
+      "after": {
+        "bytes": 15278,
+        "git_blob": "b0801df99315d367b1bfb8615180e266fc728486",
+        "sha256": "2df512befe6fb221a9ceaaf4da3ea7e6b17e00fb475434e6a7c690e52a8cdbe4"
+      },
+      "before": {
+        "bytes": 15296,
+        "git_blob": "e4b6f7e96613a23378fb8b393d35cf5ed1130e6b",
+        "sha256": "a3f46ef36ebda5df0551fe73d8d4d0e8a04171aff643a27052571548e1f35667"
+      },
+      "inverse_byte_equal": true
+    }
+  },
+  "inherited_normal_template": "lua-completion-event-normal-kit/kit; complete reviewed 8cc descendant recipe",
+  "normal_flags_drivers_features_preclean_freshness_ownership_unchanged": true,
+  "normal_workflow_body_identity_only": false,
+  "normal_workflow_composition": "Parent seven-test success then candidate seven-test success; only then original normal jobs. Standalone uncaptured fetch is replaced by approved fetch-locked inside existing normal execute owner.",
+  "product_manifests_frozen": true,
+  "ref_mutations": 0,
+  "replacements": [
+    [
+      "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "9c8b6bf43b88364c5d1d341b44398752594feb82"
+    ],
+    [
+      "de4ab6a5031ed2db29cc435f156e392ee252e0f1",
+      "0b0b2b34b85bf331e964c5e1dc48ee95a6873b48"
+    ],
+    [
+      "9b7c1bfcb9fa00071b7a68606964b56eab6df2e3",
+      "74d5fa945504ef6147507d8ed314f8564dda221c"
+    ],
+    [
+      "28f2edaaf4d2d48ce42fa0490bc729ef0cbc37e2",
+      "d3c1121647b14bd1533541199ed5dc414ec3b5c5"
+    ],
+    [
+      "tools/research/pr158_lua_completion_event_r1_service_build_r1",
+      "tools/research/pr158_lua_callback_cell_r1_service_build_r1"
+    ],
+    [
+      "pr158-lua-completion-event-r1-service-artifacts-r1.yml",
+      "pr158-lua-callback-cell-r1-gates.yml"
+    ],
+    [
+      "research/pr158-lua-completion-event-r1-service-artifacts-r1",
+      "research/pr158-lua-callback-cell-r1-gates"
+    ],
+    [
+      "lua-completion-event-r1",
+      "lua-callback-cell-r1"
+    ],
+    [
+      "Lua completion event R1",
+      "Lua callback cell R1"
+    ],
+    [
+      "bbf-default",
+      "c776-default"
+    ],
+    [
+      "bbf-common",
+      "c776-common"
+    ]
+  ],
+  "setup_repair_files": {
+    "build.py": {
+      "after": {
+        "bytes": 26286,
+        "git_blob": "1d13772cf921fa0dcadcc8b1915732768d07b722",
+        "sha256": "3d30ad60dbdb11ae05e8529f63dfd688158862097e5b555ce24a4ac7ebddf5b5"
+      },
+      "before": {
+        "bytes": 26228,
+        "git_blob": "1e5e66e5c91221793bae4030e48543f8ca422c98",
+        "sha256": "e093a5c8a681671ece84279030a7d28dabf418615fa3bb62af0d9d6ab783d71d"
+      },
+      "setup_removed_inverse_byte_equal": true,
+      "single_setup_line": "execute('fetch-locked', [cargo, 'fetch', '--locked'])"
+    }
+  },
+  "source_only": true,
+  "unchanged_files": {
+    "compute.lua": {
+      "bytes": 69,
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh": {
+      "bytes": 305,
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+    },
+    "tools/redis_compat/pr158_performance/build.py": {
+      "bytes": 9426,
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+    },
+    "tools/redis_compat/pr158_performance/driver.rs": {
+      "bytes": 19037,
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "tools/redis_compat/pr158_performance/run.py": {
+      "bytes": 19703,
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    "tools/redis_compat/pr158_performance/summary.py": {
+      "bytes": 3669,
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  }
+}

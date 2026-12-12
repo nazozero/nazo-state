@@ -1,0 +1,285 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-lua-callback-cell-r1-gates"
+  },
+  "jobs": {
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": [
+        "semantics-parent",
+        "semantics-candidate",
+        "normal"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-lua-callback-cell-r1-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require actual fourteen-test equality and successful original normal jobs",
+          "run": "python3 harness/tools/research/pr158_lua_callback_cell_r1_gates/compare.py --summaries summaries --normal-result '${{ needs.normal.result }}' --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual pair validation or refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-callback-cell-r1-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    },
+    "normal": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "needs": "semantics-candidate",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-service-ubuntu2404-lua-callback-cell-r1-c776-default-cgu1-r1",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "id": "normal",
+          "if": "always() && !cancelled()",
+          "name": "Build original full normal service plus all five original drivers after both semantic arms pass",
+          "run": "python3 harness/tools/research/pr158_lua_callback_cell_r1_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact normal artifacts and original failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-o3-lua-callback-cell-r1-c776-default-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "9c8b6bf43b88364c5d1d341b44398752594feb82"
+            },
+            {
+              "role": "native",
+              "sha": "74d5fa945504ef6147507d8ed314f8564dda221c"
+            }
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    },
+    "semantics-candidate": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "needs": "semantics-parent",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "74d5fa945504ef6147507d8ed314f8564dda221c"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "name": "Read the successful parent lock and exact evidence proof",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "name": "pr158-lua-callback-cell-r1-parent-lock-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "parent-input"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Compile actual production libraries and execute the seven shared external oracles",
+          "run": "python3 harness/tools/research/pr158_lua_callback_cell_r1_gates/correctness.py --repo source --harness harness --target semantic-target --output semantics --role candidate --parent-input parent-input"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual semantic ELF, lock, logs and any setup/compile/test failure",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-callback-cell-r1-semantics-candidate-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "semantics.tar.gz\nsemantics.archive.json\nsemantics/summary.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual semantic summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-callback-cell-r1-summary-candidate-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "semantics/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 75
+    },
+    "semantics-parent": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "9c8b6bf43b88364c5d1d341b44398752594feb82"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Compile actual production libraries and execute the seven shared external oracles",
+          "run": "python3 harness/tools/research/pr158_lua_callback_cell_r1_gates/correctness.py --repo source --harness harness --target semantic-target --output semantics --role parent"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual semantic ELF, lock, logs and any setup/compile/test failure",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-callback-cell-r1-semantics-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "semantics.tar.gz\nsemantics.archive.json\nsemantics/summary.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual semantic summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-callback-cell-r1-summary-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "semantics/summary.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always() && !cancelled() && steps.gate.outcome == 'success' && steps.gate.outputs.quiescent == 'true'",
+          "name": "Export only the actually successful parent frozen lock/proof",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-callback-cell-r1-parent-lock-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "semantics/frozen.Cargo.lock\nsemantics/summary.json\nsemantics/parent-proof.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 75
+    }
+  },
+  "name": "PR158 Lua callback cell R1: parent-first semantics and original normal artifacts",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-callback-cell-r1-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

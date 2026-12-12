@@ -1,0 +1,8 @@
+{
+  "commit": "9c8b6bf43b88364c5d1d341b44398752594feb82",
+  "branch": "research/pr158-lua-callback-cell-c776-r1-parent",
+  "tree": "0b0b2b34b85bf331e964c5e1dc48ee95a6873b48",
+  "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "source_only": true,
+  "tests_executed": false
+}

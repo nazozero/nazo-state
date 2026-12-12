@@ -1,0 +1,110 @@
+{
+  "base_commit": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "base_tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d",
+  "candidate_is_independent_of_registry_entry_arc_and_completion": true,
+  "common_oracles": {
+    "callback_contract.rs": {
+      "bytes": 10221,
+      "git_blob": "2184bc113e6319d6f3b1836017dc12675c6d8790",
+      "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+    }
+  },
+  "compiler_or_product_executions": 0,
+  "expected_external_tests": [
+    "nested_coroutine_callbacks_restore_parent_arguments_and_gc_roots",
+    "error_and_panic_restore_parent_state_with_traceback_capture",
+    "unrooted_callback_releases_capture_once_after_gc",
+    "last_function_handle_owns_state_without_a_callback_cycle",
+    "scoped_callback_coroutine_calls_keep_invalidation_and_borrow_rules",
+    "userdata_method_callbacks_keep_the_current_coroutine_stack",
+    "retained_public_payload_after_owner_drop_keeps_original_fallback_error"
+  ],
+  "formatting": {
+    "receipt": {
+      "after_bytes": 10221,
+      "before_bytes": 9285,
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2021",
+        "--emit",
+        "stdout",
+        "--config",
+        "skip_children=true"
+      ],
+      "exit_code": 0,
+      "file": "callback_contract.rs",
+      "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2",
+      "stderr": ""
+    },
+    "scope": "new common oracle only; rustfmt parses and formats source, no typechecking or compilation"
+  },
+  "performance_executions": 0,
+  "production": {
+    "crates/nazo-lua-runtime/src/lib.rs": {
+      "before": {
+        "bytes": 279317,
+        "git_blob": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+        "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+      },
+      "candidate": {
+        "bytes": 279181,
+        "git_blob": "6522eb0d6ee5802d92f79046a51a9e24e1e40930",
+        "sha256": "5ff9de71bab2bd95d21e26241c67ad8a16328ffb385de3876d69bd050b1abfa1"
+      }
+    }
+  },
+  "production_item_formatting": {
+    "command": [
+      "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+      "--edition",
+      "2021",
+      "--emit",
+      "stdout",
+      "--config",
+      "skip_children=true"
+    ],
+    "formatted_payload_applied": {
+      "exit_code": 0,
+      "format_byte_equal": true,
+      "item": "create_registered_function",
+      "scope": "only new RustCallbackCell literal formatting changed",
+      "stderr": ""
+    },
+    "items": [
+      {
+        "exit_code": 0,
+        "format_byte_equal": true,
+        "item": "RustCallbackCell",
+        "stderr": ""
+      },
+      {
+        "exit_code": 0,
+        "format_byte_equal": false,
+        "item": "create_registered_function",
+        "stderr": ""
+      },
+      {
+        "exit_code": 0,
+        "format_byte_equal": true,
+        "item": "rust_callback_trampoline",
+        "stderr": ""
+      }
+    ],
+    "scope": "isolated changed items only; existing unrelated upstream formatting is not rewritten"
+  },
+  "published": false,
+  "ref_mutations": 0,
+  "review_documents": {
+    "AUDIT.md": {
+      "bytes": 8489,
+      "sha256": "114ccb3552f2a3ea91d1419f8a96f5c21be53f60e4785129d361a4bd395f64ab"
+    },
+    "GATE_PLAN.md": {
+      "bytes": 3832,
+      "sha256": "1b44edadaef879364e71f425183b75187ce8e02cca8d47c7686cb5d151b6c389"
+    }
+  },
+  "schema": "pr158-lua-callback-cell-r1/source-only",
+  "semantic_tests_executed": 0
+}

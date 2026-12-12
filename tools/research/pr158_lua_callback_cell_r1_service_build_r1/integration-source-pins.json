@@ -1,0 +1,214 @@
+{
+  "arms": {
+    "candidate": {
+      "commit": "74d5fa945504ef6147507d8ed314f8564dda221c",
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-lua-gc/Cargo.toml": {
+          "bytes": 1055,
+          "git_blob": "333c2b441294504fa7aede78779a575e2e478ccc",
+          "sha256": "326d645aca27d16b2947c022ea9d1c74f3633a8ad3af1564f32b24477a3c4fd2"
+        },
+        "crates/nazo-lua-lexer/Cargo.toml": {
+          "bytes": 1074,
+          "git_blob": "2f3fbb8145fffd648d34333a3f260d7cb7da99c2",
+          "sha256": "8085869da9b7c194d7f0a8c6d38cb16b0a63b546ba24742904146ece88d6f7d1"
+        },
+        "crates/nazo-lua-libraries/Cargo.toml": {
+          "bytes": 334,
+          "git_blob": "21764a3e8c14f6ceceebef7573910617514fe551",
+          "sha256": "43486e0c5c56d5e2e329110252ec2d9ca062b114661cabc666820f06a993edaa"
+        },
+        "crates/nazo-lua-parser/Cargo.toml": {
+          "bytes": 1119,
+          "git_blob": "97356513d3d07f7be5385c5981acb6c65ffa5366",
+          "sha256": "3aedb643a071310515b0fc2b30872ccb0c307f0413a44e2a4a29ca910381d6ba"
+        },
+        "crates/nazo-lua-runtime/Cargo.toml": {
+          "bytes": 4923,
+          "git_blob": "e9f3bd0971ee4724abfb9e5a2b09cb6735b28dc0",
+          "sha256": "8c0b976d7070e32332efd604ab9a11179eee7be49ab62966b22262a3ce5c79ce"
+        },
+        "crates/nazo-lua-runtime/src/lib.rs": {
+          "bytes": 279181,
+          "git_blob": "6522eb0d6ee5802d92f79046a51a9e24e1e40930",
+          "sha256": "5ff9de71bab2bd95d21e26241c67ad8a16328ffb385de3876d69bd050b1abfa1"
+        },
+        "crates/nazo-lua-stdlib/Cargo.toml": {
+          "bytes": 2097,
+          "git_blob": "e39c1c56ef8d77ffdbeb173f88fc10bd205a6fe6",
+          "sha256": "2037f84d4908cd7a91febcc72cafce6695937c8402cf42cfcd7aba3cc0402ed8"
+        },
+        "crates/nazo-lua-types/Cargo.toml": {
+          "bytes": 1079,
+          "git_blob": "6e01150e02d0007bb5ee5eff13f808c0b9894d92",
+          "sha256": "7286facb00157d72718e05326c7556f739247d4651b91a1e5fbbf3c54ba4d9e8"
+        },
+        "crates/nazo-lua-vm/Cargo.toml": {
+          "bytes": 1164,
+          "git_blob": "48e97260d73c9ee12c17c9c99d4e32cc8138d9bd",
+          "sha256": "4d76415963541c93ab9f3c11198ed458208c8c23ff5f01cd450543e2783e8cf5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475439,
+          "git_blob": "d513c613051e2fcbf1eefdc2ca5892f99d619dfa",
+          "sha256": "3bbb08421eda171dce77bb705c98785cc14843d0a764cde99d4cce5d94675ab8"
+        },
+        "rust-toolchain.toml": {
+          "bytes": 87,
+          "git_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+          "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+        },
+        "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs": {
+          "bytes": 10221,
+          "git_blob": "2184bc113e6319d6f3b1836017dc12675c6d8790",
+          "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+        },
+        "tools/source_manifest.py": {
+          "bytes": 2685,
+          "git_blob": "bfbf896a151ae27aef73163279dcb9cff8ed2449",
+          "sha256": "11ad4a29adf7e7efc59a87e2c2f35daa7dae314bcc3c5d90f299929547307c46"
+        }
+      },
+      "manifest_entries": 2727,
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "publication_receipt": {
+        "bytes": 285,
+        "git_blob": "6aff7ffe376d2a0916a7c3ee2713911c9fce7bcb",
+        "sha256": "11b10ab821c0dd3b774cbc5a349cad9a447a10bd651ec7396ce34f659acc32be"
+      },
+      "tree": "d3c1121647b14bd1533541199ed5dc414ec3b5c5"
+    },
+    "parent": {
+      "commit": "9c8b6bf43b88364c5d1d341b44398752594feb82",
+      "files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-lua-gc/Cargo.toml": {
+          "bytes": 1055,
+          "git_blob": "333c2b441294504fa7aede78779a575e2e478ccc",
+          "sha256": "326d645aca27d16b2947c022ea9d1c74f3633a8ad3af1564f32b24477a3c4fd2"
+        },
+        "crates/nazo-lua-lexer/Cargo.toml": {
+          "bytes": 1074,
+          "git_blob": "2f3fbb8145fffd648d34333a3f260d7cb7da99c2",
+          "sha256": "8085869da9b7c194d7f0a8c6d38cb16b0a63b546ba24742904146ece88d6f7d1"
+        },
+        "crates/nazo-lua-libraries/Cargo.toml": {
+          "bytes": 334,
+          "git_blob": "21764a3e8c14f6ceceebef7573910617514fe551",
+          "sha256": "43486e0c5c56d5e2e329110252ec2d9ca062b114661cabc666820f06a993edaa"
+        },
+        "crates/nazo-lua-parser/Cargo.toml": {
+          "bytes": 1119,
+          "git_blob": "97356513d3d07f7be5385c5981acb6c65ffa5366",
+          "sha256": "3aedb643a071310515b0fc2b30872ccb0c307f0413a44e2a4a29ca910381d6ba"
+        },
+        "crates/nazo-lua-runtime/Cargo.toml": {
+          "bytes": 4923,
+          "git_blob": "e9f3bd0971ee4724abfb9e5a2b09cb6735b28dc0",
+          "sha256": "8c0b976d7070e32332efd604ab9a11179eee7be49ab62966b22262a3ce5c79ce"
+        },
+        "crates/nazo-lua-runtime/src/lib.rs": {
+          "bytes": 279317,
+          "git_blob": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+          "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+        },
+        "crates/nazo-lua-stdlib/Cargo.toml": {
+          "bytes": 2097,
+          "git_blob": "e39c1c56ef8d77ffdbeb173f88fc10bd205a6fe6",
+          "sha256": "2037f84d4908cd7a91febcc72cafce6695937c8402cf42cfcd7aba3cc0402ed8"
+        },
+        "crates/nazo-lua-types/Cargo.toml": {
+          "bytes": 1079,
+          "git_blob": "6e01150e02d0007bb5ee5eff13f808c0b9894d92",
+          "sha256": "7286facb00157d72718e05326c7556f739247d4651b91a1e5fbbf3c54ba4d9e8"
+        },
+        "crates/nazo-lua-vm/Cargo.toml": {
+          "bytes": 1164,
+          "git_blob": "48e97260d73c9ee12c17c9c99d4e32cc8138d9bd",
+          "sha256": "4d76415963541c93ab9f3c11198ed458208c8c23ff5f01cd450543e2783e8cf5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 475439,
+          "git_blob": "99d2ae54eab68e3ce26ffcbd45d9eb0c3e38a5fc",
+          "sha256": "e852db7fd1380002be650bc7af111320c8507245e52ef9acd8f43ec8c6f0d951"
+        },
+        "rust-toolchain.toml": {
+          "bytes": 87,
+          "git_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+          "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+        },
+        "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs": {
+          "bytes": 10221,
+          "git_blob": "2184bc113e6319d6f3b1836017dc12675c6d8790",
+          "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+        },
+        "tools/source_manifest.py": {
+          "bytes": 2685,
+          "git_blob": "bfbf896a151ae27aef73163279dcb9cff8ed2449",
+          "sha256": "11ad4a29adf7e7efc59a87e2c2f35daa7dae314bcc3c5d90f299929547307c46"
+        }
+      },
+      "manifest_entries": 2727,
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "publication_receipt": {
+        "bytes": 282,
+        "git_blob": "2793ad2bc5e19b10ef8e0d08753ed0e65ae0c313",
+        "sha256": "faecc908d7038029ad12e442a9c51a32613edd647df312640d833b473ea46f10"
+      },
+      "tree": "0b0b2b34b85bf331e964c5e1dc48ee95a6873b48"
+    }
+  },
+  "base": {
+    "commit": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+    "tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d"
+  },
+  "frozen": true,
+  "local_verification_scope": "Complete local tree objects and exact root publication receipts; actual commit/sole-parent checkout verification occurs again in CI",
+  "normal_helper_prefix": "tools/research/pr158_lua_callback_cell_r1_service_build_r1",
+  "normal_roles": {
+    "native": "candidate",
+    "parent": "parent"
+  },
+  "original_leaf_planning_receipt": {
+    "bytes": 3903,
+    "git_blob": "1947c02ae7450c3872d60d4f466a7bef3fa88e03",
+    "sha256": "cad1a7038f2c4b58ace00a4c19fddf8e55ced7f16ea814823d3e4a16de96a728"
+  },
+  "schema": "pr158-lua-callback-cell-r1/frozen-source-pair",
+  "source_only_status": "Published source leaves; no gate/build/product/test/performance execution by this kit author",
+  "source_packet": {
+    "bytes": 3509,
+    "git_blob": "8588367da8b4da2d68964ccdfd9951d83f0429b8",
+    "sha256": "8f41fa572507bd1e0f0eb8e1060c1f2cd4d4485c21a0a33475d901800ffa93c7"
+  },
+  "workflow": "pr158-lua-callback-cell-r1-gates.yml"
+}

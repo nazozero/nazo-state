@@ -1,0 +1,97 @@
+{
+  "base_commit": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "base_tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d",
+  "commits_created": 0,
+  "compiler_product_executions": 0,
+  "leaves": {
+    "candidate": {
+      "files": {
+        "crates/nazo-lua-runtime/src/lib.rs": {
+          "after": {
+            "bytes": 279181,
+            "git_blob": "6522eb0d6ee5802d92f79046a51a9e24e1e40930",
+            "sha256": "5ff9de71bab2bd95d21e26241c67ad8a16328ffb385de3876d69bd050b1abfa1"
+          },
+          "before": {
+            "bytes": 279317,
+            "git_blob": "f49f3277a9390ddf763f6402bb37f3b4cb20084a",
+            "sha256": "f5da88b90f2c896f7b94d431b7b2409b594d441a593377d0d0d3a4754eb15a7e"
+          }
+        },
+        "docs/convergence/source-manifest.json": {
+          "after": {
+            "bytes": 475439,
+            "git_blob": "d513c613051e2fcbf1eefdc2ca5892f99d619dfa",
+            "sha256": "3bbb08421eda171dce77bb705c98785cc14843d0a764cde99d4cce5d94675ab8"
+          },
+          "before": {
+            "bytes": 475255,
+            "git_blob": "1e2e6f2c9c76ec5a412a5550bcb6f788ca8ef429",
+            "sha256": "87664ba04618de312d69368874dcf25286bd917410671fbadfb34775cab9b95d"
+          }
+        },
+        "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs": {
+          "after": {
+            "bytes": 10221,
+            "git_blob": "2184bc113e6319d6f3b1836017dc12675c6d8790",
+            "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+          },
+          "before": null
+        }
+      },
+      "manifest": {
+        "bytes": 475439,
+        "git_blob": "d513c613051e2fcbf1eefdc2ca5892f99d619dfa",
+        "sha256": "3bbb08421eda171dce77bb705c98785cc14843d0a764cde99d4cce5d94675ab8"
+      },
+      "manifest_entries": 2727,
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "planned_complete_tree": "d3c1121647b14bd1533541199ed5dc414ec3b5c5",
+      "product_commit": null,
+      "published": false
+    },
+    "parent": {
+      "files": {
+        "docs/convergence/source-manifest.json": {
+          "after": {
+            "bytes": 475439,
+            "git_blob": "99d2ae54eab68e3ce26ffcbd45d9eb0c3e38a5fc",
+            "sha256": "e852db7fd1380002be650bc7af111320c8507245e52ef9acd8f43ec8c6f0d951"
+          },
+          "before": {
+            "bytes": 475255,
+            "git_blob": "1e2e6f2c9c76ec5a412a5550bcb6f788ca8ef429",
+            "sha256": "87664ba04618de312d69368874dcf25286bd917410671fbadfb34775cab9b95d"
+          }
+        },
+        "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs": {
+          "after": {
+            "bytes": 10221,
+            "git_blob": "2184bc113e6319d6f3b1836017dc12675c6d8790",
+            "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+          },
+          "before": null
+        }
+      },
+      "manifest": {
+        "bytes": 475439,
+        "git_blob": "99d2ae54eab68e3ce26ffcbd45d9eb0c3e38a5fc",
+        "sha256": "e852db7fd1380002be650bc7af111320c8507245e52ef9acd8f43ec8c6f0d951"
+      },
+      "manifest_entries": 2727,
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "planned_complete_tree": "0b0b2b34b85bf331e964c5e1dc48ee95a6873b48",
+      "product_commit": null,
+      "published": false
+    }
+  },
+  "manifest_derivation": "Frozen base manifest inherited byte claims; all base tree path membership checked; runtime old content checked; only oracle addition/runtime edit updated. CI must run actual complete source_manifest check before/after.",
+  "oracle": {
+    "bytes": 10221,
+    "git_blob": "2184bc113e6319d6f3b1836017dc12675c6d8790",
+    "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+  },
+  "oracle_path": "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs",
+  "ref_mutations": 0,
+  "schema": "pr158-lua-callback-cell-r1/source-leaves"
+}
