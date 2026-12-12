@@ -3,7 +3,7 @@
 ## Identities / responsibility
 
 - Main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
-- Latest observed PR: `320c490e56b1dcd6e3acc495cada24bfa1208755`.
+- Latest observed PR: `bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68`.
 - C frozen parent: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`.
 - A integrates; C does not merge or open another PR. No local performance load.
   Shared heavy lock `/workspace/scratch/nazo-state-pr158-heavy.lock`, inode
@@ -127,14 +127,23 @@ No C build or performance job remains in flight.
 
 ## Next
 
-1. Three C leaf decisions and evidence were sent to A; no leaf is approved.
+1. Three completed C leaf decisions were sent to A; no leaf is approved.
    Severe main-to-PR ordinary TCP regression remains unresolved. Do not rerun
    the completed panels (A comment 7642513070) or infer general recovery.
-2. Reuse H's existing symbols/clock conclusions at 9e21fcf7. Read-only pause
-   and RESP cost review must exclude A's R3 retained-turn announcement before
-   proposing a distinct mechanism. No weakening pause ordering or statistics.
-   A owns CPU sampling frequency/common scheduling; H owns slowlog work.
-3. C has no authorized 655 SSH entry and no load there. Coordinate any new
-   fixed-branch experiment with H after explicit resource release, or use
-   isolated Actions; no credentials or source archives through model context.
-   Shared Args/runtime/owner product changes require A coordination first.
+2. New independent identity product `52a61497e3289aeb0942f1f1e42feaea0a868a24`
+   is based on bbf4bf8b. Frozen study `f3b10e494cada6a5f93b2efaadcc10b9e3eb8526`
+   on `research/pr158-session-c-command-identity-20261212` is running in
+   isolated ARM default run `48925686517`; ordinary CI `48925686425` is pending.
+   See that branch's small CHECKPOINT and plan, not a duplicate archive here.
+   Route/engine/stats reuse a lazy root identity without changing Args or
+   dynamic ACL/pause/owner semantics. Added state/static bytes are measured.
+   A positive TCP screen still needs embedded performance and A's composed tree.
+3. Pause retained-turn is exactly prior R3; do not repeat. Direct unchecked
+   Args slicing lacks a closed payload/span invariant and is not implemented.
+   H owns observer/access/admission follow-ups; A owns shared lifecycle/CPU.
+   No C local build or 655 load; no authorized 655 entry. Shared mechanism
+   changes remain coordinated through #158; A alone integrates.
+4. Parent bbf4bf8b ordinary CI succeeded, but Redis behavior run `48920368978`
+   job `150457787532` step 29 (client pause/expiry admission) failed. No actual
+   traceback was obtained; webpage logs require sign-in. A was notified.
+   Do not invent a concrete mismatch or remove its strict comparator assertion.
