@@ -261,12 +261,14 @@ impl Follower {
         };
         // Do not hold either replication lock while waking or closing transport.
         // Epoch revocation also covers connect/handshake and retry-sleep phases.
-        if let Some(client) = client {
+        if let Some(client) = client.as_ref() {
             client.closed.store(true, Ordering::Release);
-            client.wake();
         }
         if let Some(socket) = socket {
             let _ = socket.shutdown(Shutdown::Both);
+        }
+        if let Some(client) = client {
+            client.wake_terminal();
         }
     }
     pub(crate) fn configure_failover(

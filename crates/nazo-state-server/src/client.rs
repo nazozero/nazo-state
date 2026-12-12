@@ -230,6 +230,23 @@ impl Record {
             wake.ready(*slot);
         }
     }
+    /// Terminal cancellation can finish notification after an earlier unwind.
+    /// Keep the poison bit and release this guard before touching Wake's slots.
+    #[cfg(feature = "replication")]
+    pub(crate) fn wake_terminal(&self) {
+        let notification = {
+            let notification = self
+                .notification
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            notification
+                .as_ref()
+                .and_then(|(wake, slot)| wake.upgrade().map(|wake| (wake, *slot)))
+        };
+        if let Some((wake, slot)) = notification {
+            wake.ready_terminal(slot);
+        }
+    }
     fn kill(&self, current: i64) {
         let socket = self.socket.lock().unwrap();
         self.closed.store(true, Ordering::Release);

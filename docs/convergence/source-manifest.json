@@ -666,8 +666,8 @@
       "sha256": "493ff4d52dd7000ad03ce727e0992de747cb7e8b48fc8d71ed09a9bb9931cddd"
     },
     "crates/nazo-state-server/src/client.rs": {
-      "bytes": 27733,
-      "sha256": "c18a95cf9cd97b93c21e3654803f81fedb0c2c4e257f040ed798182d92483f4a"
+      "bytes": 28403,
+      "sha256": "48423878a197d74e98c774d6a5997a93c69d9143a29627c8bfacfff9229ac370"
     },
     "crates/nazo-state-server/src/client/monitor.rs": {
       "bytes": 17432,
@@ -1178,8 +1178,8 @@
       "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 36184,
-      "sha256": "a977a1546e492c039455c3bc6f5b0019c6deff53fb76f9843162f8c4aa947890"
+      "bytes": 36251,
+      "sha256": "9401d09777ef44c4439b83399a32d33e01ef0b0a311bbd9d1388df48c64305b4"
     },
     "crates/nazo-state-server/src/replication/follower_shutdown_connected_tests.rs": {
       "bytes": 13986,
@@ -1422,8 +1422,8 @@
       "sha256": "573055846cbbf44ccffea85fa3de6bcc5c11c3775d27dbcf920e66434e21ff09"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 65996,
-      "sha256": "f019122f7c09527e4271d9081ced9e9e45aec74633d002ffd7884fb5c2910e62"
+      "bytes": 66988,
+      "sha256": "15769d73f52ff8f4f1602027c28ffcc16f1de76344b5ba9f6b7dc6953e493a92"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 11055,
@@ -1444,6 +1444,10 @@
     "crates/nazo-state-server/src/session/route.rs": {
       "bytes": 9392,
       "sha256": "f7df97c7097d64037d95fa1d519c682dbec3823f657286cb97163861c5562333"
+    },
+    "crates/nazo-state-server/src/session_terminal_wake_tests.rs": {
+      "bytes": 1571,
+      "sha256": "1c60251a3b58888e99ae7e9d613f66692b42825815b53db11337659b317cac89"
     },
     "crates/nazo-state-server/src/shutdown.rs": {
       "bytes": 9841,
@@ -8118,8 +8122,8 @@
       "sha256": "77643117350de3dc453dc9d7a776d4fcb9c3f3ab0799039af5cfc5540a567653"
     },
     "research/pr158-session-f/resume-20261212/terminal-wake.md": {
-      "bytes": 1202,
-      "sha256": "0cd723c64379952713cc78665b136d70f2c2a93bf4e32f2a353485ce2d7ebf18"
+      "bytes": 2551,
+      "sha256": "4e7203028f522fdfa6e566af76802cdb288bbe41fa1cc8b1c0b328a627473405"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,

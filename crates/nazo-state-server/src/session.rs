@@ -2,6 +2,9 @@ pub(crate) mod controls;
 pub(crate) mod info;
 pub(crate) mod pubsub;
 mod route;
+#[cfg(all(test, feature = "replication"))]
+#[path = "session_terminal_wake_tests.rs"]
+mod terminal_wake_tests;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -51,6 +54,27 @@ impl Wake {
                     Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
                     _ => break,
                 }
+            }
+        }
+    }
+    /// Complete a terminal wake without allowing poisoned bookkeeping to skip
+    /// notification. An earlier unwind can leave a slot without its wake byte.
+    #[cfg(feature = "replication")]
+    pub(super) fn ready_terminal(&self, slot: usize) {
+        {
+            let mut slots = self
+                .slots
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            slots.insert(slot);
+        }
+        // The writer is nonblocking. Always attempt this byte, even for an
+        // existing slot: WouldBlock coalesces an existing notification, while
+        // a closed reader needs no further wake. Preserve the normal EINTR retry.
+        loop {
+            match (&self.writer).write(&[1]) {
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                _ => break,
             }
         }
     }
