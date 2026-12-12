@@ -807,14 +807,19 @@ impl Connection {
                 }
                 #[cfg(feature = "replication")]
                 let replication_before = history.as_ref().map(|state| state.offset());
+                let plain = self.session.plain_command(args.at(0));
                 #[cfg(feature = "replication")]
                 let effect_database =
                     database::Database::new(db, self.session.db).with_waiters(delivery.waiters);
                 #[cfg(feature = "replication")]
                 let effect_db = self.session.db;
                 #[cfg(feature = "replication")]
-                let effect_command =
-                    replication::effects::Command::begin(&effect_database, effect_db, args);
+                // Direct native dispatch owns its effects in the engine. A
+                // connection-level collector is needed only for commands that
+                // can execute through session controls or a transaction.
+                let effect_command = (!plain).then(|| {
+                    replication::effects::Command::begin(&effect_database, effect_db, args)
+                });
                 #[cfg(feature = "cluster")]
                 if let Some(cluster) = delivery.waiters.cluster.as_ref()
                     && cluster.paused()
@@ -828,7 +833,6 @@ impl Connection {
                     self.buffered = false;
                     break;
                 }
-                let plain = self.session.plain_command(args.at(0));
                 let tracking = waiters.tracking.enter(&record, !plain);
                 #[cfg(feature = "replication")]
                 let follower = &delivery.waiters.follower;
@@ -964,12 +968,14 @@ impl Connection {
                     }
                 };
                 #[cfg(feature = "replication")]
-                effect_command.finish(
-                    &effect_database,
-                    effect_db,
-                    args,
-                    self.tx.get(reply..).unwrap_or_default(),
-                );
+                if let Some(effect_command) = effect_command {
+                    effect_command.finish(
+                        &effect_database,
+                        effect_db,
+                        args,
+                        self.tx.get(reply..).unwrap_or_default(),
+                    );
+                }
                 #[cfg(feature = "replication")]
                 if let Some(history) = history.as_mut() {
                     let offset = replication.capture(history, db);
