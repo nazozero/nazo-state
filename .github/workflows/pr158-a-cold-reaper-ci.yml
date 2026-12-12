@@ -1,0 +1,40 @@
+name: PR158 A cold reaper standalone
+
+on:
+  push:
+    branches: [research/pr158-a-cold-reaper-ci-20261212]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-a-cold-reaper-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  standalone:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /crates/nazo-state-server/src/reaper.rs
+            /crates/nazo-state-server/src/reaper/tests.rs
+            /research/pr158-session-a/cold-reaper-20261212/ci.rs
+            /research/pr158-session-a/cold-reaper-20261212/ci.py
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen source and run twelve exact native tests
+        run: python research/pr158-session-a/cold-reaper-20261212/ci.py

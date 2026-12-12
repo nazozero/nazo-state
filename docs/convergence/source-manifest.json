@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-a-cold-reaper-ci.yml": {
+      "bytes": 1162,
+      "sha256": "56f9f5f24deb4c0b4564a651ab3b90e1b9ab1379ab490bdb32e40619fcb097ce"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -1160,6 +1164,14 @@
     "crates/nazo-state-server/src/reactor.rs": {
       "bytes": 16330,
       "sha256": "e0f698886fdfec7666edc6817ab42526b5faa1a4b55d7911abb5d2ddac7efcf9"
+    },
+    "crates/nazo-state-server/src/reaper.rs": {
+      "bytes": 12856,
+      "sha256": "33500c8ce4829343114042451b49723e22278687a99d099c771b247aa56990fd"
+    },
+    "crates/nazo-state-server/src/reaper/tests.rs": {
+      "bytes": 20857,
+      "sha256": "e2d72ab57761773ad23dd56cf027664bf8ffe52fae5ebdd262653f8a7bb05ece"
     },
     "crates/nazo-state-server/src/replay.rs": {
       "bytes": 437,
@@ -7400,6 +7412,18 @@
     "research/pr158-performance/session-e-destination-20261211/README.md": {
       "bytes": 3244,
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
+    },
+    "research/pr158-session-a/cold-reaper-20261212/CHECKPOINT.md": {
+      "bytes": 4188,
+      "sha256": "860fae1bea0189aa8232382406bfdc334f1f8bccfdbda914948972e029897b1e"
+    },
+    "research/pr158-session-a/cold-reaper-20261212/ci.py": {
+      "bytes": 6338,
+      "sha256": "b6e9b2aeba0cd9a8a3640ad8e579b8e4f7eb169bedf922a662a05dfc7212d94e"
+    },
+    "research/pr158-session-a/cold-reaper-20261212/ci.rs": {
+      "bytes": 72,
+      "sha256": "8a07c44738391f9d925d705faf0e3872479355375ff0c33643288e70a229aec7"
     },
     "research/pr158-session-a/f-acceptance-20261211/COMPOSITION.md": {
       "bytes": 4508,
