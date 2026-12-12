@@ -1,0 +1,22 @@
+{
+  "changes": [
+    "new explicit mixed-producer verifier",
+    "new schema",
+    "origin_path reference",
+    "child entry filename"
+  ],
+  "ordinary_functions": {
+    "measure": {
+      "adapted_sha256": "917bd7cc25edccdb768ec10c43d82879c4bc964e420ba424bbfb68a14dbcd646",
+      "original_sha256": "85d48ca8a90f31575c76b0e270e4c68c46ed413bdf17257b193d1a7aaac6a10a"
+    },
+    "measure_child": {
+      "adapted_sha256": "a300e563f5dacb424e675a49fe3c5475b4200c3600145f128cd60e006d681852",
+      "original_sha256": "5ef762fb17ab96f9e4d91dbd230ed95c6e4f0c791434d159756497ecff58b849"
+    }
+  },
+  "ordinary_method_source": "d497d587b68a35388b5d02838c7069befcfa99c5",
+  "schema": "pr158-typed-lifecycle-resume-adapter-v1",
+  "stock_inputs_changed": false,
+  "workload_pairing_thresholds_changed": false
+}

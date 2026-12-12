@@ -1,0 +1,92 @@
+name: PR158 typed lifecycle link resume and first ordinary screen
+
+on:
+  push:
+    branches: [research/pr158-a-typed-lifecycle-link-resume-20261212]
+    paths:
+      - tools/research/pr158_typed_lifecycle_resume/**
+      - .github/workflows/pr158-typed-lifecycle-link-resume.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: pr158-default-heavy
+  cancel-in-progress: false
+
+jobs:
+  resume-first-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      REVIEW_PATH: tools/research/pr158_typed_lifecycle_resume/REVIEW.json
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require the first reviewed continuation, never a job rerun
+        id: reviewed
+        shell: bash
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git diff --name-status HEAD^ HEAD -- "$REVIEW_PATH")" = "$(printf 'A\t%s' "$REVIEW_PATH")"
+          python3 -B tools/research/pr158_typed_lifecycle_resume/resume.py preflight --review "$REVIEW_PATH"
+      - name: Verify the exact existing failed producer and artifact locator
+        shell: bash
+        run: |
+          gh api repos/nazozero/nazo-state/actions/artifacts/16621331433 \
+            --jq '{id,name,size_in_bytes,digest,expired,workflow_run}' > "$RUNNER_TEMP/typed-resume-origin-artifact.json"
+          gh api repos/nazozero/nazo-state/actions/runs/48983086294 \
+            --jq '{id,head_sha,run_attempt,status,conclusion}' > "$RUNNER_TEMP/typed-resume-origin-run.json"
+          python3 -B - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          sys.path.insert(0,'tools/research/pr158_typed_lifecycle_resume')
+          from origin import artifact_metadata
+          root=Path(os.environ['RUNNER_TEMP'])
+          artifact_metadata(json.loads((root/'typed-resume-origin-artifact.json').read_text()),
+                            json.loads((root/'typed-resume-origin-run.json').read_text()))
+          print('Verified fixed failed R2 producer and artifact metadata; no product has run')
+          PY
+      - name: Consume the original P ELF and reported link inventory once
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.reviewed.outputs.artifact_id }}
+          run-id: ${{ steps.reviewed.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/typed-resume-origin
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Fetch only the frozen product commits
+        run: |
+          git fetch --no-tags origin c7218b734c300c207c6f69959338aad2eb4e9fb3 53d5476e0b152e5581ef0699f5bdbab9110ea0a7
+      - name: Controller-only continuation controls
+        run: python3 -B tools/research/pr158_typed_lifecycle_resume/test_resume.py -v
+      - name: Complete missing P links, first build N, qualify, and run unchanged ordinary fifteen
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -B tools/research/pr158_typed_lifecycle_resume/resume.py run \
+            --origin "$RUNNER_TEMP/typed-resume-origin" \
+            --origin-artifact-metadata "$RUNNER_TEMP/typed-resume-origin-artifact.json" \
+            --origin-run-metadata "$RUNNER_TEMP/typed-resume-origin-run.json" \
+            --review "$REVIEW_PATH" \
+            --output "$RUNNER_TEMP/typed-resume-new" \
+            --work "$RUNNER_TEMP/typed-resume-work" \
+            --lock-path "$RUNNER_TEMP/typed-resume-heavy.lock" \
+            2>&1 | tee "$RUNNER_TEMP/typed-resume-console.log"
+      - name: Preserve only new links, N inputs, new measurements, and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: typed-lifecycle-link-resume-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/typed-resume-new
+            ${{ runner.temp }}/typed-resume-console.log
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6

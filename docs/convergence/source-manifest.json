@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15290,
+      "sha256": "cb15d29ec56baa605315d99941f01f24e3ab82d8eb634075948147fde70e3233"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -36,6 +36,10 @@
     ".github/workflows/pr158-typed-lifecycle-build.yml": {
       "bytes": 6234,
       "sha256": "e31ae60bd88af3d07c6af08102c2bc8a24a7ac9550c2a97ccf404ad8ec7a9078"
+    },
+    ".github/workflows/pr158-typed-lifecycle-link-resume.yml": {
+      "bytes": 4101,
+      "sha256": "20c4db776ee9062a050219812b59ea91ae87312968f6af640b2fbd9db2cd57c2"
     },
     ".github/workflows/pr158-typed-lifecycle-measure.yml": {
       "bytes": 3302,
@@ -11056,6 +11060,58 @@
     "tools/research/pr158_typed_lifecycle/test_study.py": {
       "bytes": 16901,
       "sha256": "c59e31ec76baaeb2136f806cd931472a8e236b18ed7c53b6d3050b318a8a7bbc"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/CHECKPOINT.md": {
+      "bytes": 1430,
+      "sha256": "6d02ed148abea404e13f284f1b5f03810b4d3eb3555c8446eecdee6cead0562a"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/README.md": {
+      "bytes": 5320,
+      "sha256": "19bbd535639a7f68190050732521a98116208fd523560903dfcdef000830a623"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/REVIEW.json": {
+      "bytes": 7626,
+      "sha256": "e2bdf37cf5e72537e54ad6ebdc9dd47559b2dc9633cd4e58ec540a59df059592"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/build.py": {
+      "bytes": 10592,
+      "sha256": "683a1e52c5c647c02f1c53b9a0b0f45f129002c563a777b513ec988fe210d5e6"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/common.py": {
+      "bytes": 4790,
+      "sha256": "b26331731e072d9735a1e8fadec39f9ff2ef95c4f439f6c14b3fa9fdf4fc4b9b"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/frozen-resume.json": {
+      "bytes": 3590,
+      "sha256": "51561ed90c42ca34e3811ffa533b8b9f05e879e522c9463361e803fff3b63320"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/ordinary.py": {
+      "bytes": 7636,
+      "sha256": "b07453dca2c024b2ad76bebf370e0da61e50cb2b4bab3a0f3d86ca8d941e43b8"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/origin.py": {
+      "bytes": 6957,
+      "sha256": "41405eee17ad5048f75f69562a3623758cd8b0b8394fb3485c2b783ddf69bc51"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/provenance.json": {
+      "bytes": 801,
+      "sha256": "bf5047bdb4698ec8e87030bd368000d79f09f708e76872309a7076a39192f5d8"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/resume.py": {
+      "bytes": 5519,
+      "sha256": "611a99bad2377bfb42b6d28b8398d37faaae2519f47d07077a37f92de77cd63a"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/review-template.json": {
+      "bytes": 681,
+      "sha256": "940e4c438ad567bef93f02a3bf66c1b4c7fc01902b8a3c2312c32c4a53c98a2a"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/test_resume.py": {
+      "bytes": 6135,
+      "sha256": "8ebbe81b167e993e01251a89ea17ec8332d6bb3175453b328dbb3443b540d2d6"
+    },
+    "tools/research/pr158_typed_lifecycle_resume/verify.py": {
+      "bytes": 11910,
+      "sha256": "d3bd18f6f108a0e3ef22d58ca25117441b8e2846aa765c9b532c5a071d932a4d"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

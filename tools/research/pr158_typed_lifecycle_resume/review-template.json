@@ -1,0 +1,24 @@
+{
+  "conditional_same_job_first_screen_reviewed": false,
+  "controller_inputs": {},
+  "decision": "HOLD",
+  "mixed_producer_and_toolchain_limits_reviewed": false,
+  "reviewed_at": "",
+  "reviewed_by": "",
+  "schema": "pr158-typed-lifecycle-resume-review-v1",
+  "source_correctness": {
+    "baseline": {
+      "evidence": "",
+      "passed": false,
+      "sha": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4"
+    },
+    "candidate": {
+      "evidence": "",
+      "passed": false,
+      "sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+      "tree": "079a200217ee08091da616d044044ceed0988419"
+    }
+  },
+  "stock_inputs": {}
+}

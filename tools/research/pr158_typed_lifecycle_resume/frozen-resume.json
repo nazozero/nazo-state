@@ -1,0 +1,93 @@
+{
+  "baseline_rebuild_allowed": false,
+  "build_budget_seconds": 18000,
+  "build_jobs": 2,
+  "default_profile": "production-default-thinlto",
+  "demand_driver_source": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "execution_enabled": true,
+  "maximum_windows": 240,
+  "measurement_budget_seconds": 3600,
+  "ordinary_cases": 15,
+  "origin": {
+    "archive_bytes": 428485607,
+    "artifact_id": 16621331433,
+    "artifact_name": "typed-lifecycle-elf-48983086294",
+    "attempt": 1,
+    "audit_artifact_id": 16621750326,
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)\n",
+    "compiler_elf": {
+      "bytes": 647568,
+      "path": "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
+    },
+    "conclusion": "failure",
+    "files": {
+      "builds/baseline/link-inputs.json": {
+        "bytes": 118085,
+        "sha256": "92326fdcda5259176e51ae2bbd33ea9b66f3d9cde968455f6f4fb957c2072971"
+      },
+      "builds/baseline/manifest.json": {
+        "bytes": 417163,
+        "sha256": "d00ebf6b8eec4d1b228418a60b92caa4ce6671227c832db0cb5d72dd4e01a91b"
+      },
+      "commands/014-metadata-baseline.stdout": {
+        "bytes": 778849,
+        "sha256": "a86949e140d752c81d99285451b699884312bdb004dbed48e84e100ef09388a9"
+      },
+      "commands/028-baseline-demand-driver.json": {
+        "bytes": 54394,
+        "sha256": "77762899152e2b47995c22aa89abae661499425ded280f2b0646116d05506c0e"
+      },
+      "commands/028-baseline-demand-driver.stderr": {
+        "bytes": 560,
+        "sha256": "02b337d8b5dea1c991e07cf41e2cfd1a5fabfd8fac8245a135b6a9679fba161d"
+      },
+      "plan.json": {
+        "bytes": 15003,
+        "sha256": "31df7d7be4bef77671a2dee3b9919a9f458b318a43a429da69f785ad601eae9d"
+      },
+      "status.json": {
+        "bytes": 321,
+        "sha256": "718553edfa1ab0c0cf3c923979b6082d14d405e71667fafe39dc3c9ab426fb0d"
+      }
+    },
+    "github_archive_digest": "sha256:20f62126b3eb2a603a331211cb687fbd8950f3c0896f614440880115b0664bca",
+    "head": "d497d587b68a35388b5d02838c7069befcfa99c5",
+    "link_input_count": 268,
+    "old_binaries": {
+      "commands-driver": {
+        "bytes": 254565312,
+        "retained_path": "builds/baseline/bin/commands-driver",
+        "sha256": "ab22a56c181d075c89fdac14f1f4b0c0530199d360cc02443cb7a4acd739ffdf"
+      },
+      "native-driver": {
+        "bytes": 51139912,
+        "retained_path": "builds/baseline/bin/native-driver",
+        "sha256": "96b2ba9b468acf6b29aaa652bfb87756269d03cc8dc24203b5a7ae130fc75073"
+      },
+      "server": {
+        "bytes": 355637928,
+        "retained_path": "builds/baseline/bin/server",
+        "sha256": "4883d8f019c19d526bd31b3221d9bdf8724686357ad4f2d13b3c7c22bb8a9e81"
+      }
+    },
+    "run_id": 48983086294,
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "timing_windows": 0,
+    "tree": "62909c6f28c66e7d845460fd9e67d5a936264124"
+  },
+  "pairs_per_phase": 4,
+  "performance_accepted": false,
+  "schema": "pr158-typed-lifecycle-link-resume-v1",
+  "sources": {
+    "baseline": {
+      "sha": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4"
+    },
+    "candidate": {
+      "sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+      "tree": "079a200217ee08091da616d044044ceed0988419"
+    }
+  },
+  "status": "ROOT_REVIEWED_CONDITIONAL_MACHINE_GATES"
+}
