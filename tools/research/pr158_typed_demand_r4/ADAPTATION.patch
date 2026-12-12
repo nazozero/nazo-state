@@ -1,0 +1,222 @@
+--- 2738c1de:lua_demand_panel.py:main
++++ panel.py:main
+@@ -1,18 +1,23 @@
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+-    for key in ('protocol', 'output', 'data-root', 'parent-identity', 'peer-identity'):
+-        parser.add_argument('--' + key, type=Path, required=True)
+-    for key in ('server-cpus', 'driver-cpus'):
+-        parser.add_argument('--' + key, required=True)
+-    parser.add_argument('--comparison', choices=('AA', 'AB', 'SMOKE'), required=True)
+-    parser.add_argument('--global-deadline-ns', type=int, required=True)
+-    args = parser.parse_args()
+-    p = load_protocol(args.protocol)
++    parser.add_argument('--plan', type=Path, required=True)
++    parser.add_argument('--plan-sha256', required=True)
++    parser.add_argument('--comparison', choices=('SMOKE','AA','AB'), required=True)
++    given = parser.parse_args()
++    plan_, proof = qualification.validate_launch(given.plan, given.plan_sha256, given.comparison)
++    args = SimpleNamespace(comparison=given.comparison,
++        output=Path(plan_['output'])/c.panel_name(given.comparison),
++        data_root=Path(plan_['storage'])/('data-'+given.comparison.lower()),
++        server_cpus=','.join(map(str,plan_['cpu_topology']['server_cpus'])),
++        driver_cpus=','.join(map(str,plan_['cpu_topology']['driver_cpus'])),
++        global_deadline_ns=plan_['deadline_ns'])
++    p = c.protocol()
+     require(not args.output.exists() and not args.data_root.exists(), 'existing evidence/data cannot be overwritten')
+     args.output.mkdir(parents=True)
+     args.data_root.mkdir(parents=True)
+-    identities = identities_for(args, p)
+-    metadata = {'schema': p['panel_schema'], 'protocol': p, 'comparison': args.comparison,
++    identities = qualification.identities(proof, args.comparison, rehash=True)
++    metadata = {'schema': c.PANEL_SCHEMA, 'protocol': p, 'comparison': args.comparison,
++        'qualification_sha256': plan_['qualification_sha256'], 'plan_sha256': given.plan_sha256,
+         'started_ns': time.monotonic_ns(), 'global_deadline_ns': args.global_deadline_ns,
+         'identities': identities, 'host_before': host_counters(),
+         'memory_scope': 'whole driver/server RSS/PSS, retained observation buffers disclosed; no GC/trim',
+@@ -20,7 +25,7 @@
+     if args.comparison == 'SMOKE':
+         metadata['scope'] = 'contract-only-no-adoption'
+     write(args.output / 'metadata.json', metadata)
+-    schedule = smoke_plan(p) if args.comparison == 'SMOKE' else plan(p, args.comparison)
++    schedule = c.schedule(p, args.comparison)
+     write(args.output / 'plan.json', schedule)
+     with (args.output / 'runs.jsonl').open('w') as rows:
+         for cell in schedule:
+@@ -97,7 +102,7 @@
+                     'error': repr(failed), 'finished_ns': time.monotonic_ns(),
+                     'global_deadline_ns': args.global_deadline_ns, 'no_retry': True})
+                 raise failed
+-    identities_for(args, p)
++    qualification.identities(proof, args.comparison, rehash=True)
+     complete = {'status': 'complete', 'cells': len(schedule),
+         'finished_ns': time.monotonic_ns(), 'host_after': host_counters(), 'no_retry': True}
+     if args.comparison == 'SMOKE':
+--- 2738c1de:lua_demand_analyze.py:audit_smoke
++++ audit.py:audit_smoke
+@@ -2,15 +2,12 @@
+     """Re-read all actual contract reports with full unchanged sample floors."""
+     folder = Path(folder)
+     meta = read_json(folder / 'metadata.json')
+-    require(meta['schema'] == p['panel_schema'] and meta['protocol'] == p
++    require(meta['schema'] == c.PANEL_SCHEMA and meta['protocol'] == p
+             and meta['comparison'] == 'SMOKE' and meta['scope'] == 'contract-only-no-adoption',
+             'contract smoke identity/scope differs')
+-    identities(meta, p)
+-    manifest = read_json(folder.parent / 'manifest.json')
+-    require('artifact_reuse' in manifest, 'contract smoke is only declared for exact artifact reuse')
+-    envelope = execution_envelope(folder, meta, p)
+-    expected = smoke_plan(p)
+-    require(len(expected) == 108, 'contract smoke inventory differs')
++    envelope = qualification.execution_envelope(folder, meta, p)
++    expected = c.schedule(p, 'SMOKE')
++    require(len(expected) == 24, 'contract smoke inventory differs')
+     errors, observations = [], []
+     started = integer(meta['started_ns'], 'contract smoke start', envelope['started_ns'])
+     require(started < envelope['deadline_ns'], 'contract smoke started after global budget')
+@@ -23,6 +20,7 @@
+     if source.exists():
+         with source.open() as stream:
+             for index, line in enumerate(stream):
++                cell_id = expected[index]['cell'] if index < len(expected) else index
+                 try:
+                     row = loads(line)
+                     require(index < len(expected) and all(row[key] == value for key, value in expected[index].items()),
+@@ -32,11 +30,11 @@
+                     require(row['cell_lifecycle']['start_ns'] >= previous_end
+                             and row['cell_lifecycle']['end_ns'] <= envelope['deadline_ns'],
+                             'contract smoke cell overlaps or escapes global budget')
+-                    report, path = referenced_report(folder, row['driver_report'], f'cell-{index:04d}/driver.stdout')
++                    report, path = referenced_report(folder, row['driver_report'], f'cell-{cell_id:04d}/driver.stdout')
+                     reopened = None
+                     if row['reopen'] is not None:
+                         reopened, reopened_path = referenced_report(folder, row['reopen']['driver_report'],
+-                                                                     f'cell-{index:04d}/reopen-driver/driver.stdout')
++                                                                     f'cell-{cell_id:04d}/reopen-driver/driver.stdout')
+                         command_receipt(reopened_path, row['reopen']['driver_report'], reopened, row,
+                                         meta['identities'][row['role']], True, envelope['driver_cpus'])
+                     command_receipt(path, row['driver_report'], report, row, meta['identities'][row['role']],
+@@ -51,13 +49,13 @@
+                     ledger_continuity(previous_ledger, row['cell_lifecycle'])
+                     previous_ledger = row['cell_lifecycle']
+                     previous_end = row['cell_lifecycle']['end_ns']
+-                    observations.append({'cell': index, 'valid': True})
++                    observations.append({'cell': cell_id, 'valid': True})
+                     # No metrics, ratios or quality gates are exported from this
+                     # contract pass. Full raw observations remain in their files.
+                     del value, report, reopened
+                 except (OSError, ValueError, KeyError, TypeError, OverflowError, StopIteration) as error:
+-                    errors.append(f'contract cell {index}: {error}')
+-                    observations.append({'cell': index, 'valid': False, 'error': repr(error)})
++                    errors.append(f'contract cell {cell_id}: {error}')
++                    observations.append({'cell': cell_id, 'valid': False, 'error': repr(error)})
+     if len(observations) != len(expected):
+         errors.append(f'expected {len(expected)} contract rows, observed {len(observations)}')
+     try:
+@@ -70,7 +68,7 @@
+     except (OSError, ValueError, KeyError, TypeError) as error:
+         finished = None
+         errors.append('contract completion: ' + repr(error))
+-    return {'schema': 'pr158.lua-demand-smoke-analysis.v1', 'valid': not errors,
++    return {'schema': 'pr158-typed-demand-r4-smoke-analysis-v1', 'valid': not errors,
+             'comparison': 'SMOKE', 'scope': 'contract-only-no-adoption', 'no_adoption': True,
+             'cells': len(observations), 'expected_cells': len(expected), 'errors': errors,
+             'started_ns': started, 'finished_ns': finished, 'observations': observations,
+@@ -79,7 +77,6 @@
+             'binary_sha256': {role: {kind: item['sha256'] for kind, item in identity['executables'].items()}
+                               for role, identity in meta['identities'].items()},
+             'global_deadline_ns': envelope['deadline_ns'],
+-            'private_gate_sha256': envelope['private_gate_sha256'],
+-            'private_audit_sha256': envelope['private_audit_sha256'],
++            'source_qualification_sha256': envelope['source_qualification_sha256'],
+             'cpu_topology_sha256': envelope['cpu_topology_sha256'],
+-            'artifact_reuse': {key: value for key, value in envelope.items() if key.startswith('reuse_')}}
++            'source_scope': 'stock R2 receipt v2 and actual same-runtime optimized cache exacts'}
+--- 2738c1de:lua_demand_analyze.py:_audit_panel
++++ audit.py:_audit_panel
+@@ -1,11 +1,10 @@
+ def _audit_panel(folder, p, derived_output=None):
+     folder = Path(folder)
+     meta = read_json(folder / 'metadata.json')
+-    require(meta['schema'] == p['panel_schema'] and meta['protocol'] == p
++    require(meta['schema'] == c.PANEL_SCHEMA and meta['protocol'] == p
+             and meta['comparison'] in ('AA', 'AB'), 'panel protocol differs')
+-    identities(meta, p)
+-    envelope = execution_envelope(folder, meta, p)
+-    expected = plan(p, meta['comparison'])
++    envelope = qualification.execution_envelope(folder, meta, p)
++    expected = c.schedule(p, meta['comparison'])
+     errors = []
+     started = integer(meta['started_ns'], 'panel start', envelope['started_ns'])
+     require(started < envelope['deadline_ns'], 'panel started after global budget')
+@@ -20,6 +19,7 @@
+     if source.exists():
+         with source.open() as stream:
+             for index, line in enumerate(stream):
++                cell_id = expected[index]['cell'] if index < len(expected) else index
+                 try:
+                     row = loads(line)
+                     require(index < len(expected) and all(row[key] == value for key, value in expected[index].items()),
+@@ -29,11 +29,11 @@
+                     require(row['cell_lifecycle']['start_ns'] >= previous_end,
+                             'cells overlap or run out of chronological order')
+                     require(row['cell_lifecycle']['end_ns'] <= envelope['deadline_ns'], 'cell exceeded global budget')
+-                    report, path = referenced_report(folder, row['driver_report'], f'cell-{index:04d}/driver.stdout')
++                    report, path = referenced_report(folder, row['driver_report'], f'cell-{cell_id:04d}/driver.stdout')
+                     reopened = None
+                     if row['reopen'] is not None:
+                         reopened, reopened_path = referenced_report(folder, row['reopen']['driver_report'],
+-                                                                     f'cell-{index:04d}/reopen-driver/driver.stdout')
++                                                                     f'cell-{cell_id:04d}/reopen-driver/driver.stdout')
+                         command_receipt(reopened_path, row['reopen']['driver_report'], reopened, row,
+                                         meta['identities'][row['role']], True, envelope['driver_cpus'])
+                     command_receipt(path, row['driver_report'], report, row, meta['identities'][row['role']],
+@@ -50,7 +50,7 @@
+                     previous_end = row['cell_lifecycle']['end_ns']
+                     if value['pulse'] is not None:
+                         if derived_output is not None:
+-                            derived_output.write(json.dumps({'cell': index, 'comparison': meta['comparison'],
++                            derived_output.write(json.dumps({'cell': cell_id, 'comparison': meta['comparison'],
+                                 'windows': value['pulse']['windows']}, separators=(',', ':')) + '\n')
+                         for window in value['pulse']['windows']:
+                             for scope in ('schedule', 'service'):
+@@ -62,10 +62,10 @@
+                     # pairing and observation arrays contain scalar summaries.
+                     del report, reopened
+                 except (OSError, ValueError, KeyError, TypeError, OverflowError, StopIteration) as error:
+-                    errors.append(f'cell {index}: {error}')
++                    errors.append(f'cell {cell_id}: {error}')
+                     if index < len(expected):
+                         rows.append(expected[index]); values.append(None)
+-                    observations.append({'cell': index, 'valid': False, 'error': repr(error)})
++                    observations.append({'cell': cell_id, 'valid': False, 'error': repr(error)})
+     if len(observations) != len(expected):
+         errors.append(f'expected {len(expected)} rows, observed {len(observations)}')
+     try:
+@@ -77,21 +77,20 @@
+     except (OSError, ValueError, KeyError, TypeError) as error:
+         finished = None
+         errors.append('completion receipt: ' + repr(error))
+-    summaries = paired(rows, values, p, meta['comparison'])
++    summaries = paired(rows, values, p, meta['comparison'], inventory=c.inventory(p))
+     failures = [item['case'] for item in summaries if item['aa_passed'] is False]
+     valid = not errors and all(item['complete'] for item in summaries)
+-    return {'schema': 'pr158.lua-demand-analysis.v1', 'directory': str(folder), 'comparison': meta['comparison'],
++    return {'schema': 'pr158-typed-demand-r4-analysis-v1', 'directory': str(folder), 'comparison': meta['comparison'],
+             'valid': valid, 'errors': errors, 'expected_rows': len(expected), 'observed_rows': len(observations),
+             'started_ns': started, 'finished_ns': finished, 'global_deadline_ns': envelope['deadline_ns'],
+-            'private_gate_sha256': envelope['private_gate_sha256'],
+-            'private_audit_sha256': envelope['private_audit_sha256'],
++            'source_qualification_sha256': envelope['source_qualification_sha256'],
+             'cpu_topology_sha256': envelope['cpu_topology_sha256'],
+-            'artifact_reuse': {key: value for key, value in envelope.items() if key.startswith('reuse_')},
++            'source_scope': 'stock R2 receipt v2 and actual same-runtime optimized cache exacts',
+             'binary_sha256': {role: {name: item['sha256'] for name, item in identity['executables'].items()}
+                               for role, identity in meta['identities'].items()},
+             'cases': summaries, 'observations': observations,
+             'aa_gate': {'ab_allowed': valid and not failures, 'failed_cases': failures,
+-                        'policy': 'All 54 cases/all six blocks before any AB; overall and both execution-order strata medians must pass unchanged bounds; original same-ELF pairs; no retries.'}
++                        'policy': 'All selected 12 cases/all six blocks before any AB; overall and both execution-order strata medians must pass unchanged bounds; original same-ELF pairs; no retries.'}
+                        if meta['comparison'] == 'AA' else None,
+             'methods': {'quantile': 'nearest rank ceil(N*p/100); all exact integer-ns frequencies retained or reconstructible from raw arrivals',
+                         'pair_summary': 'all 6/24 within-pair ratios, six block medians, median/min/max; no IID assumption or bootstrap',

@@ -1,0 +1,130 @@
+{
+  "adaptation_patch_sha256": "54a31c2190fa3870cfd3faec44c4abea9aa4183b9f8b99d4dc6855ef82ece07d",
+  "adapted_functions": {
+    "_audit_panel": {
+      "adapted_sha256": "e75f2df1f7dcf94f65ba94aecaef7ddcb6416941ee439ec3e5f617c0c2325149",
+      "original_sha256": "f0a227db7d35228d4fba3b076620ab528312300f9454142822d934c0e504833b"
+    },
+    "audit_smoke": {
+      "adapted_sha256": "f985bb6ff4738aca88cfe3c40eda0d427bdb5a30a7271a461abc4ee8ee8e5f69",
+      "original_sha256": "2a80bac79ddaeeabee297ee06921a6e887461670bfcdfddbc9b1fb724ad33c1d"
+    }
+  },
+  "mixed_reader": {
+    "adaptation": "historical producer paths checked as facts; current bodies resolved only through origin/new relative refs; no source/ELF rebuild",
+    "functions": {
+      "check_baseline_cache": {
+        "adapted_sha256": "82cbaf5876d583054685c7bfa1f2dd7206aa3ee91ec14f2a51bd187e41b721c7",
+        "original_sha256": "d24d4ffaf8bc1208651e823b2b389221a07254aca01e4a04a7c8e8a25b9499f6"
+      },
+      "verified_payload": {
+        "adapted_sha256": "3c98a575984bd53ea4d00dba9f6734989eb9f4d064ee67ecd69d283be2b346f1",
+        "original_sha256": "510b18dfd5c0f0a47d8bf14509b34ead041f3eff3ceaefddee3fbb4060768d86"
+      }
+    },
+    "source_commit": "14271866608cc73d005b53294612c73168ba595d",
+    "source_path": "tools/research/pr158_typed_lifecycle_resume/verify.py"
+  },
+  "original_files": {
+    "original/demand_protocol.json": {
+      "bytes": 14342,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "4e7f9f4cf3b0aa6744f5f1f9c92d49ebbc69a5b1",
+      "path": "tools/redis_compat/demand_protocol.json",
+      "sha256": "b248c1a354380931abbd4c493304e2a1c096cbe5689443d630c066315f700719"
+    },
+    "original/lua_cache_analyze.py": {
+      "bytes": 32745,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "d3d9377ac33b80866af2e6fcb7d822ed82a1bb50",
+      "path": "tools/redis_compat/lua_cache_analyze.py",
+      "sha256": "18d3db578948e993a1368471a332317e91cc1bae6a7fe63944a3c92c812ee0bd"
+    },
+    "original/lua_cache_panel.py": {
+      "bytes": 15378,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "bb7eebb76f34bced90a1e1b0161bb2e1e99d7117",
+      "path": "tools/redis_compat/lua_cache_panel.py",
+      "sha256": "9b1e28fc7c05d558ac206c5d8cf99fe8fb27b9beb69f6547dd94f499b06d3aef"
+    },
+    "original/lua_demand_analyze.py": {
+      "bytes": 110116,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "86d771bdb336901417d230160d9d379815f559db",
+      "path": "tools/redis_compat/lua_demand_analyze.py",
+      "sha256": "698063088ea4c37c5f5e3620c7b9dee603bd823cb77e5a27992d70a2a9110efc"
+    },
+    "original/lua_demand_panel.py": {
+      "bytes": 14295,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "a7a086001779a2066ce1c664dbc5686f812a5235",
+      "path": "tools/redis_compat/lua_demand_panel.py",
+      "sha256": "d8bf5b004c6c6797bf5e515fc26853be0ba3bde786e3bff5ea90f1ed9003b7d2"
+    },
+    "original/lua_evalsha_ci.py": {
+      "bytes": 18413,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "ec3b8450a6507cdd833b67d35859a956f847b712",
+      "path": "tools/redis_compat/lua_evalsha_ci.py",
+      "sha256": "7cac0efbcc8232c59190420f4e3af76f5b46f9edda7dceb0d2d6bbb6c835cd10"
+    },
+    "original/lua_evalsha_gate.py": {
+      "bytes": 13531,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "3de7b5c48983787fa015da640706dfc9a3ec7a81",
+      "path": "tools/redis_compat/lua_evalsha_gate.py",
+      "sha256": "eaa8a53d77fb1e9061c88127547a942e458af8729a58ad31eb6a7c6ff267d533"
+    },
+    "original/lua_evalsha_sources.py": {
+      "bytes": 2100,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "29e2f1594f9a9cc700c2c9b83c3150bca0054f09",
+      "path": "tools/redis_compat/lua_evalsha_sources.py",
+      "sha256": "5d3e987c70b00f07d8c8a347c6062bb525a04ac31275fedb1aa7ff2b61df010e"
+    },
+    "original/lua_research.py": {
+      "bytes": 12952,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "c8cabb4a398c3a30b3bdb5a7f17eb7a474793cfc",
+      "path": "tools/redis_compat/lua_research.py",
+      "sha256": "48fdf7e78ff5540da2076d2e87ec3e8e2ff43a2a81e1b0dbfdca7f7771a50fd8"
+    },
+    "original/lua_research_analyze.py": {
+      "bytes": 33735,
+      "commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "git_blob": "8e5954e35d7bfcac5340bd6804d5d02fa01d237a",
+      "path": "tools/redis_compat/lua_research_analyze.py",
+      "sha256": "a6b57ced3aa45ddd23c05cb305887c657ea1e8063bb884072d076034b2017f3a"
+    }
+  },
+  "resume_helper": {
+    "inputs_sha256": "106f02edd2ce675ffecb19ad530ae6ef32ad538f87fec92d089e229be52e1ebb",
+    "path": "tools/research/pr158_typed_lifecycle_resume",
+    "sha": "14271866608cc73d005b53294612c73168ba595d",
+    "transformation": "none; immutable sibling imports isolated from D12 common/origin/verify",
+    "tree": "4f626b243c9c3150b03fb1d11a6686d290907c44"
+  },
+  "schema": "pr158-typed-demand-r4-source-provenance-v1",
+  "stock_helper": {
+    "path": "tools/research/pr158_typed_lifecycle",
+    "sha": "d497d587b68a35388b5d02838c7069befcfa99c5",
+    "transformation": "none; imported from frozen base, never copied or edited"
+  },
+  "unchanged_topology_functions": {
+    "cpu_list": {
+      "sha256": "9c6522cc494f13991143c6cdca9e75a581af1b03fb18b8b0079d39ec81b21c24",
+      "source_commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "source_path": "tools/redis_compat/lua_demand_ci.py"
+    },
+    "guest_cpu_topology": {
+      "sha256": "988b924349b1b9f67063e481ef1da8c1d608a853c203feff927d04117877310c",
+      "source_commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "source_path": "tools/redis_compat/lua_demand_ci.py"
+    },
+    "require_guest_partition": {
+      "sha256": "8d967920a25e7ce4e2ca10c73bbaf4305b08542d86a44dc16ab9347bb0413cd0",
+      "source_commit": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+      "source_path": "tools/redis_compat/lua_demand_ci.py"
+    }
+  }
+}

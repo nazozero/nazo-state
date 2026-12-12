@@ -1,0 +1,359 @@
+{
+  "budgets": {
+    "case_timeout_seconds": 180,
+    "global_soft_seconds": 16200,
+    "job_minutes": 300,
+    "rethreshold": false,
+    "retry_failed_cells": false
+  },
+  "build": {
+    "codegen_units": 1,
+    "debuginfo": 1,
+    "expected_features": {
+      "lua-stdlib": [
+        "coroutine",
+        "debug"
+      ],
+      "nazo-lua-libraries": [],
+      "nazo-state": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "nazo-state-server": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "omnilua": [
+        "coroutine",
+        "debug"
+      ]
+    },
+    "legacy_profile_allowed": false,
+    "lto": "thin",
+    "opt_level": "3",
+    "profile": "native-default-release",
+    "require_equal_actual_dependency_feature_profiles": true,
+    "rustc": "1.100.0"
+  },
+  "candidate_commit": "c75287c813c0bd89055128c993192cf76de910c5",
+  "candidate_tree": "51d8cd635cafd775f97609b33b158a21bdb2473c",
+  "clock": "CLOCK_MONOTONIC",
+  "common_oracles": {
+    "lua_runtime": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+    "tcp": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage"
+  },
+  "cpu_isolation": {
+    "affinity": "exact unique coverage of the effective preflight affinity; no CPU added or omitted",
+    "comparison_scope": "same retained topology and whole-group partition across AA/AB; no inference about host exclusivity or the cause of prior order effects",
+    "driver_partition": "the last entire observed package/core group",
+    "group_key": [
+      "physical_package_id",
+      "core_id"
+    ],
+    "group_order": "ascending package/core tuple; CPU members ascending within each group",
+    "minimum_groups": 2,
+    "raw_file_evidence": "original ASCII text, bytes, SHA256 and path per allowed CPU; parsed records must agree",
+    "raw_files": [
+      "physical_package_id",
+      "core_id",
+      "thread_siblings_list"
+    ],
+    "record_schema": "pr158.lua-demand-cpu-topology.v1",
+    "scope": "Linux guest sysfs only; no host physical exclusivity claim",
+    "server_partition": "all entire observed groups except the last, flattened in group order",
+    "siblings": "original thread_siblings_list intersect allowed affinity equals the observed package/core group"
+  },
+  "families": {
+    "activation": {
+      "arrival_duration_ns": 6000000000,
+      "blocks": 6,
+      "commands_per_window": 10000,
+      "event_plan_ns": [
+        2000000000,
+        4000000000
+      ],
+      "fixed_offered_rate_is_throughput_gain": false,
+      "interval_ns": 200000,
+      "logical_cases": 12,
+      "overlap_intervals": "half-open; both [send,ACK) and [scheduled,ACK) against actual first/hot event brackets",
+      "overlap_tail_floor": 10000,
+      "pairs": 24,
+      "primary_AA_gates": {
+        "complete_cell_children_cpu_ns_per_workload_ack": 0.05,
+        "window_0_schedule_p99_ns": 0.15,
+        "window_1_schedule_p99_ns": 0.15,
+        "window_2_schedule_p99_ns": 0.15
+      },
+      "rate_per_second": 5000,
+      "repetitions": 4,
+      "start_lead_ns": 20000000,
+      "window_rule": "index // 10000; never rewindow by ACK",
+      "windows": 3,
+      "workloads": [
+        "demand_pulse_eval",
+        "demand_pulse_function"
+      ]
+    },
+    "cold": {
+      "blocks": 6,
+      "logical_cases": 18,
+      "pairs": 24,
+      "primary_AA_gates": {
+        "complete_cell_children_cpu_ns": 0.1,
+        "complete_cell_wall_ns": 0.1,
+        "first_use_cost_ns": 0.1
+      },
+      "repetitions": 4,
+      "tail_policy": "No P99; individual samples and paired median/min/max only.",
+      "workloads": [
+        "demand_cold_ping",
+        "demand_cold_eval",
+        "demand_cold_function"
+      ]
+    },
+    "steady": {
+      "blocks": 6,
+      "logical_cases": 24,
+      "pairs": 6,
+      "primary_AA_gates": {
+        "measure_p99_ns": 0.15,
+        "measure_unique_cpu_ns_per_ack": 0.05,
+        "throughput_ops_s": 0.05
+      },
+      "repetitions": 1,
+      "workloads": [
+        "demand_hot_get_unused",
+        "demand_hot_get_active",
+        "demand_hot_eval",
+        "demand_hot_fcall"
+      ]
+    }
+  },
+  "modes": [
+    "memory",
+    "write",
+    "sync"
+  ],
+  "pairing": {
+    "AA_all_families_before_any_AB": true,
+    "AA_order_strata": {
+      "bounds": "each group must independently satisfy the same primary metric bounds as the overall median",
+      "groups": [
+        "parent_first",
+        "peer_first"
+      ],
+      "pairs_per_group": {
+        "activation": 12,
+        "cold": 12,
+        "steady": 3
+      },
+      "statistic": "median of the same within-pair peer/parent ratios in each first-role group"
+    },
+    "AA_order_strata_required": true,
+    "AA_peer": "parent",
+    "AB_peer": "candidate",
+    "AB_requires_same_invocation_AA_reaudit": true,
+    "blocks": 6,
+    "bootstrap": false,
+    "cells_per_panel": 1728,
+    "first_role": "parent when (case_index + block + rep) % 2 == 0, otherwise peer",
+    "gate_statistic": "median of within-pair peer/parent ratios",
+    "logical_cases": 54,
+    "pair_index": "block * family.repetitions + rep",
+    "panels": [
+      "AA",
+      "AB"
+    ],
+    "plan_iteration": "block, case, rep, order",
+    "prospective_order_counterexample": {
+      "interpretation": "Overall median can pass while first-role strata flip. This new study adds prospective quality gates before any data; the old completion protocol and run remain unchanged.",
+      "origin": "completion 48813408572 independent measurement audit; TCP Memory GET AA same ELF",
+      "ratios": [
+        0.887,
+        1.1242,
+        0.7191,
+        1.246,
+        0.8479,
+        1.3202
+      ]
+    },
+    "report_block_medians": true,
+    "roles": [
+      "parent",
+      "peer"
+    ],
+    "total_cells": 3456,
+    "zero_denominator": "not computable; required gate fails"
+  },
+  "panel_schema": "pr158.lua-demand-panel.v1",
+  "parent_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+  "parent_tree": "08034138594034b3429e3634ae51eeb338bf970a",
+  "paths": [
+    "embedded",
+    "tcp"
+  ],
+  "production_base": "7b434a55b2d6718453ed5857234efed7c9eda8cb",
+  "production_base_tree": "a3c943e2e5a95b24196718f14f611f824f8caddf",
+  "protocol": "RESP2",
+  "public_oracle_scope": "The common cache contract exacts run against each actual native release runtime. They cover shared public storage/cache/function behavior across Embedded/TCP and normal close/reopen as implemented by the common source model; private on-demand resources and stopped admission are proven separately by the frozen private gate.",
+  "rejected_candidate_provenance": [
+    {
+      "commit": "e97b5a09177f3f16ac79c3224478cb348a143eb2",
+      "reason": "Root observed E0499 in an independent minimal language probe. This is not a claim of a product CI failure; the original CI remains retained. c752 applies the capture correction without changing the performance contract.",
+      "tree": "711a7a9c11ed3c2fd2eed89c042c85150c47f31f"
+    }
+  ],
+  "report_contract": {
+    "all_successful_cell_arrivals_retained": true,
+    "artifact_binding": "Panel identity equals its actual manifest.builds role; original link-driver command, Cargo.lock source proof, saved common driver bytes and artifact fingerprints are bound. ELF body rehash remains a separate artifact audit.",
+    "cold_initial_memory": "Primary cold driver lifecycle.memory_before=null with initial_snapshot_deferred_until_business_ack; primary cold TCP ready smaps/status=null with deferred_until_business_ack. Reopen/steady/activation still use normal observations.",
+    "cold_memory": "Only cold open/first/business_first have null memory_before/after plus memory_observation=deferred_until_business_ack. cold_after_memory={observed_ns,memory} is observed after the final business ACK and before verify; never relabel it as a constructor boundary.",
+    "cpu_fields": [
+      "driver_before_ns",
+      "driver_after_ns",
+      "driver_ns",
+      "server_before_ns",
+      "server_after_ns",
+      "server_ns",
+      "total_ns"
+    ],
+    "cpu_panel_ledger": "Within one panel collector, next children_cpu_before equals previous children_cpu_after for user/system; runner CPU is monotone. AA and AB are independent collector processes, so no cross-panel CPU continuity is asserted.",
+    "driver_whole_field": "lifecycle",
+    "embedded_server": null,
+    "first_request_fields": [
+      "kind",
+      "send_ns",
+      "ack_ns",
+      "reply_verified"
+    ],
+    "first_use_cost": "constructor to business first ACK for function, otherwise constructor to first ACK",
+    "histogram_ns": "Strictly increasing [[integer_ns, positive_count], ...], complete frequency table",
+    "kind_fields": [
+      "samples",
+      "checked_replies",
+      "histogram_ns"
+    ],
+    "late_policy": "Catch up from unchanged schedule, never reset planned time",
+    "memory_pid_fields": [
+      "rss_kib",
+      "pss_kib",
+      "threads"
+    ],
+    "ordinary_row": "[index, scheduled_ns, send_ns, ack_ns] for all 30000 requests",
+    "partial_arrivals": "Ordinary errors emit verified prefixes when available; panic/SIGKILL may leave only periodic progress. All partial cells are invalid for performance and never retried.",
+    "phase_fields": [
+      "name",
+      "start_ns",
+      "end_ns",
+      "wall_ns",
+      "cpu",
+      "memory_before",
+      "memory_after",
+      "commands",
+      "business_lua_commands",
+      "kinds",
+      "retained_samples_bytes"
+    ],
+    "pulse_cpu_scope": "One coarse phase includes spawn/barriers/all windows/drain/join; no periodic RSS sampling on core path",
+    "pulse_fields": [
+      "start_ready_ns",
+      "epoch_ns",
+      "interval_ns",
+      "count",
+      "ordinary",
+      "events",
+      "first_event",
+      "hot_event",
+      "first_spill",
+      "hot_start_late_ns",
+      "drained_ns",
+      "first_after_memory",
+      "hot_after_memory",
+      "start_lead_ns",
+      "retained_arrivals_bytes"
+    ],
+    "raw_layout": "One driver report per cell; runs.jsonl contains relative file refs/hash/bytes only; analyzer retains no all-cell raw tables.",
+    "recovery_scope": "Normal close/reopen of counter/function definition for Write/Sync; no crash or power-loss claim",
+    "tcp_readiness": "Only stdout listener-ready line; readiness_public_commands=0; readiness=stdout-listener-line. First owned PID INFO occurs in verify.",
+    "terminal_fields": [
+      "counter",
+      "counter_present",
+      "ordinary_present",
+      "function_present",
+      "counter_reply_hex",
+      "ordinary_reply_hex",
+      "function_reply_hex",
+      "native_verified"
+    ],
+    "whole_cpu_scope": "Driver lifecycle includes sample allocation/histogram work; outer family rusage is separate and is not added to inner CPU"
+  },
+  "report_schema": "pr158.lua-demand-bench.v1",
+  "required_correctness_gate": {
+    "audit_receipt_sha256": "1959091c0b4ca6e78017b5ff1d072a9503cd043b1b1d472901f13b2bf507fd4f",
+    "independent_audit_checks": 857,
+    "independent_audit_run": 48836224319,
+    "independent_audit_schema": "pr158.independent-on-demand-resource-audit.v1",
+    "must_pass_before_performance_workflow": true,
+    "negative_exact": "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+    "negative_marker": "D_LUA_STOPPED_COLD_START_FENCE: a stopped runtime accepted its first dispatch",
+    "negative_removed_bytes": 98,
+    "negative_source_path": "crates/nazo-state-server/src/shutdown.rs",
+    "negative_variant": "remove only the 98-byte STOPPED check, preserving mutex/wrapper",
+    "positive_exact_count": 11,
+    "positive_exacts": [
+      "script::work::resource_tests::default_and_empty_script_administration_leave_owner_resources_uninitialized",
+      "script::work::resource_tests::registering_an_unused_source_starts_nothing_and_drop_releases_its_only_lease",
+      "script::work::resource_tests::cold_start_failure_returns_resources_then_same_registration_retries_once",
+      "script::library::resource_tests::untouched_catalog_observation_and_reset_do_not_create_config_or_random",
+      "script::library::resource_tests::existing_config_callbacks_observe_reset_without_replacing_config_or_random",
+      "script::library::resource_tests::eval_function_and_flush_share_one_random_sequence_per_runtime",
+      "script::work::resource_tests::stopped_lifecycle_rejects_first_dispatch_without_starting_a_worker",
+      "script::work::resource_tests::failed_shutdown_save_restores_admission_for_the_first_lua_dispatch",
+      "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "script::work::tests::failed_dispatch_keeps_reactor_connections_alive"
+    ],
+    "producer_schema": "pr158.on-demand-resource-correctness.v1",
+    "raw_receipt_schema": "status complete; eleven unique passed exacts, expected negative failure, restored input flags; no top-level passed wrapper",
+    "receipt_sha256": "feb44f2c01d0d6fb1949f7381dc7dc61c027fce853d14a07e6b9c33949b95fba",
+    "source_commit": "c75287c813c0bd89055128c993192cf76de910c5"
+  },
+  "row_schema": "pr158.lua-demand-row.v1",
+  "schema": "pr158.lua-demand-protocol.v1",
+  "settings": {
+    "min_commands": 10000,
+    "rate": 5000,
+    "seconds": 5,
+    "seed": 15807,
+    "warmup": 32,
+    "window_commands": 10000,
+    "window_ns": 2000000000
+  },
+  "sources": {
+    "counter_suffix": ":lua",
+    "eval": "return {1,ARGV[1],redis.call('INCR',KEYS[1])}",
+    "eval_source_id": 1,
+    "function": "#!lua name=pr158_d_demand\nredis.register_function('pr158_d_demand_run',function(keys,args)return {2,args[1],redis.call('INCR',keys[1])}end)",
+    "function_library": "pr158_d_demand",
+    "function_name": "pr158_d_demand_run",
+    "function_source_id": 2,
+    "nonce_rule": "Decimal 1..business_lua_commands; replies are [source_id, bulk nonce, integer counter].",
+    "ordinary_value": "0123456789abcdef0123456789abcdef"
+  },
+  "status": "frozen"
+}

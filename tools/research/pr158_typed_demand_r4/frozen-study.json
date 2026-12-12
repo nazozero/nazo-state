@@ -1,0 +1,113 @@
+{
+  "blocks": 6,
+  "cases": [
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_hot_get_unused"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_hot_get_active"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_hot_eval"
+    },
+    {
+      "family": "steady",
+      "mode": "write",
+      "path": "embedded",
+      "workload": "demand_hot_get_unused"
+    },
+    {
+      "family": "steady",
+      "mode": "write",
+      "path": "embedded",
+      "workload": "demand_hot_eval"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_hot_get_unused"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_hot_get_active"
+    },
+    {
+      "family": "steady",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_hot_eval"
+    },
+    {
+      "family": "cold",
+      "mode": "memory",
+      "path": "embedded",
+      "workload": "demand_cold_eval"
+    },
+    {
+      "family": "cold",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_cold_eval"
+    },
+    {
+      "family": "activation",
+      "mode": "memory",
+      "path": "tcp",
+      "workload": "demand_pulse_eval"
+    },
+    {
+      "family": "activation",
+      "mode": "sync",
+      "path": "tcp",
+      "workload": "demand_pulse_eval"
+    }
+  ],
+  "cell_timeout_seconds": 180,
+  "cells_per_phase": 288,
+  "controller_source": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "driver_source": "7e98d1d499cf23cafb4a4dce5ac444403b744f27",
+  "execution_enabled": false,
+  "global_budget_seconds": 16200,
+  "logical_cases": 12,
+  "minimum_free_bytes": 8589934592,
+  "mixed_producer": {
+    "run_id": 48990330050,
+    "sha": "14271866608cc73d005b53294612c73168ba595d",
+    "tree": "4f626b243c9c3150b03fb1d11a6686d290907c44"
+  },
+  "not_covered": [
+    "all 54 old cases",
+    "FUNCTION/FCALL cold or activation",
+    "Embedded Sync Lua",
+    "TCP Write first activation",
+    "general Pareto or current-combination acceptance"
+  ],
+  "performance_accepted": false,
+  "prior_decision_commit": "89cdb8b3e4bedb28a28ee3a1248743f9eaa0838d",
+  "schema": "pr158-typed-demand-r4-subset-v1",
+  "separate_smoke_cells": 24,
+  "sources": {
+    "baseline": {
+      "sha": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4"
+    },
+    "candidate": {
+      "sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+      "tree": "079a200217ee08091da616d044044ceed0988419"
+    }
+  },
+  "status": "HOLD_MIXED_ARTIFACT_AND_ORDINARY_REVIEW_PENDING",
+  "total_aa_ab_cells": 576
+}

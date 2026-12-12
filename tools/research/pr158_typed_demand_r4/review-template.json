@@ -1,0 +1,32 @@
+{
+  "artifact": {
+    "archive_digest": null,
+    "evidence": "",
+    "id": null,
+    "name": "typed-lifecycle-link-resume-48990330050",
+    "receipt_sha256": null,
+    "run_id": 48990330050,
+    "size_in_bytes": null
+  },
+  "controller_inputs": {},
+  "decision": "HOLD",
+  "mixed_sources_and_ordinary_reviewed": false,
+  "ordinary": {
+    "evidence": "",
+    "machine_qualification_sha256": null,
+    "owned_sha256": null,
+    "plan_sha256": null,
+    "result_sha256": null,
+    "reviewed": false
+  },
+  "origin_artifact": {
+    "archive_digest": "sha256:20f62126b3eb2a603a331211cb687fbd8950f3c0896f614440880115b0664bca",
+    "id": 16621331433,
+    "name": "typed-lifecycle-elf-48983086294",
+    "run_id": 48983086294
+  },
+  "reviewed_at": "",
+  "reviewed_by": "",
+  "schema": "pr158-typed-demand-r4-review-v2",
+  "subset_method_and_scope_reviewed": false
+}
