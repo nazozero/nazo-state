@@ -1,0 +1,56 @@
+{
+  "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "tree": "21c26db1a7d3052fe48a6069a227bf881c1e20b5",
+  "tree_before_manifest": "a096b895f6e2669d586c932dbb096e319e035329",
+  "source_files": {
+    "src/byte_memory/access.rs": {
+      "bytes": 15282,
+      "sha256": "3ee0a73316da4e8f3ed33077a388528505ecbf4c9460ceb58e36c59351316752",
+      "git_blob": "72483a23361527bc6e87be1fd0fc38c85beac3e3",
+      "mode": "100644"
+    },
+    "src/byte_memory/table.rs": {
+      "bytes": 59249,
+      "sha256": "a2a338b511f1f993f98b30432e0f930af08fc997b361126b38f1a83d9358a084",
+      "git_blob": "596aacd052ebb5c893375e496e110c15527728ec",
+      "mode": "100644"
+    },
+    "src/byte_memory/table/compact.rs": {
+      "bytes": 59390,
+      "sha256": "726542329c0b53aed3bb7bf4094e5009096a1783022ef7ca0a2168c79b8cb9a4",
+      "git_blob": "80a21f25d064cbf214422f198f6007172ba60fce",
+      "mode": "100644"
+    },
+    "src/byte_memory/table/slot_index.rs": {
+      "bytes": 1986,
+      "sha256": "ec9915d338b158e2b5abea3d944119c6ad0d9ccf753c181feb85804369401cec",
+      "git_blob": "e1d2d24134bfff11d8aaea7404487387a42460dd",
+      "mode": "100644"
+    },
+    "src/byte_memory/table/memory_tests.rs": {
+      "bytes": 22948,
+      "sha256": "05053b33accbc66bb0991f43b8ef38bc108e29dde4e42546934d09aa575b7ce6",
+      "git_blob": "9a376d0068b4467ec68fcdfeec54043996eb3cce",
+      "mode": "100644"
+    },
+    "docs/convergence/source-manifest.json": {
+      "bytes": 476027,
+      "sha256": "330208d90d483f385b4dc88cad5318391907f6adef2631b97e393bd820f6df7a",
+      "git_blob": "19283665f39329f27420d9f7e9e8c8bdab49f38e"
+    }
+  },
+  "changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/byte_memory/access.rs",
+    "src/byte_memory/table.rs",
+    "src/byte_memory/table/compact.rs",
+    "src/byte_memory/table/memory_tests.rs"
+  ],
+  "base_manifest_files": 2730,
+  "manifest_files": 2730,
+  "manifest_sha256": "330208d90d483f385b4dc88cad5318391907f6adef2631b97e393bd820f6df7a",
+  "payload_bytes": 671134,
+  "source_gates_passed": false,
+  "shared_index_modified": false,
+  "preserved_base_file_modes": {}
+}

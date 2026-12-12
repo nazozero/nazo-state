@@ -1,0 +1,41 @@
+{
+  "base": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "tree": "03baf52cab1e29f1b36c6eefd73b2e52612abbb2",
+  "parent": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "core": {
+    "src/byte_memory/access.rs": {
+      "3cc_blob": "94648d162cc929097e3476b440739d0de5684acb",
+      "9208_blob": "94648d162cc929097e3476b440739d0de5684acb",
+      "same_blob": true
+    },
+    "src/byte_memory/table.rs": {
+      "3cc_blob": "c0479924ba19700a4aefc4747d683856b57c152b",
+      "9208_blob": "c0479924ba19700a4aefc4747d683856b57c152b",
+      "same_blob": true
+    },
+    "src/byte_memory/table/compact.rs": {
+      "3cc_blob": "b6905db81c343895fc2becd17888468263e527e8",
+      "9208_blob": "b6905db81c343895fc2becd17888468263e527e8",
+      "same_blob": true
+    },
+    "src/byte_memory/table/slot_index.rs": {
+      "3cc_blob": "e1d2d24134bfff11d8aaea7404487387a42460dd",
+      "9208_blob": "e1d2d24134bfff11d8aaea7404487387a42460dd",
+      "same_blob": true
+    },
+    "src/byte_memory/table/memory_tests.rs": {
+      "3cc_blob": "d8d47ee7ca2cb19b95b231547195278215c68b41",
+      "9208_blob": "d8d47ee7ca2cb19b95b231547195278215c68b41",
+      "same_blob": true
+    }
+  },
+  "changed_paths": [
+    "crates/nazo-state-server/src/script/work.rs",
+    "crates/nazo-state-server/src/script/work_tests.rs",
+    "docs/convergence/source-manifest.json",
+    "research/pr158-performance/lua-source-task-retirement-r1/REPORT.zh-CN.md",
+    "research/pr158-performance/lua-source-task-retirement-r1/source-pins.json"
+  ],
+  "source_only": true,
+  "shared_checkout_head": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+}

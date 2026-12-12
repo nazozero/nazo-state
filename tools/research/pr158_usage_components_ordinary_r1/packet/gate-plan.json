@@ -1,0 +1,221 @@
+{
+  "base": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "build_profile": {
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "incremental": false,
+    "jobs": 1,
+    "opt_level": "0",
+    "overflow_checks": true
+  },
+  "common_exact_tests": [
+    "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+    "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+    "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+    "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+    "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+    "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+    "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+    "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+    "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+    "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+    "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+    "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution"
+  ],
+  "compile_commands_are_plans_only": true,
+  "configs": {
+    "full_core": {
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_exit": 0,
+      "expected_root_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "test_argv_template": [
+        "${ACTUAL_FRESH_LIBTEST_ELF}",
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    "minus_search_watch": {
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,postcard-codec,probabilistic,replication,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_exit": 0,
+      "expected_root_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "test_argv_template": [
+        "${ACTUAL_FRESH_LIBTEST_ELF}",
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    }
+  },
+  "environment_contract": {
+    "actual_rustc_and_cargo_stdout_must_be_verified": true,
+    "fresh_target_each_arm_config": true,
+    "scrub_inherited": [
+      "CARGO_PROFILE_*",
+      "CARGO_TARGET_*",
+      "CARGO_BUILD_*",
+      "RUSTFLAGS",
+      "CARGO_ENCODED_RUSTFLAGS",
+      "RUSTC_WRAPPER",
+      "RUSTC_WORKSPACE_WRAPPER",
+      "RUSTUP_TOOLCHAIN",
+      "LD_PRELOAD"
+    ],
+    "set": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+      "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+      "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+      "CARGO_TARGET_DIR": "${ABSENT_OWNED_TARGET_FOR_THIS_ARM_CONFIG}",
+      "CARGO_TERM_COLOR": "never"
+    }
+  },
+  "executed_test_count": 0,
+  "first_gate": {
+    "compare_absolute_layouts": true,
+    "exact_name": "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+    "per_arm_before_other_tests": true,
+    "report_growth_before_continuing": true
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "normal_performance": "Separate future ordinary O3 full server+five-driver/six-ELF pair, original recipe/closure/profile, with actual frame/text evidence and full TCP/embedded paired experiments. Not executed by this plan.",
+  "normal_scope": "Ordinary state transitions only. No new exception/fault-injection/reproduction tests or mutation controls. Existing baseline test bodies and complete CI unchanged. This subset is not full correctness acceptance.",
+  "planned_test_executions": 48,
+  "required_evidence": [
+    "actual source HEAD/index tree and full manifest before/after",
+    "actual rustc and cargo -Vv release/host/commit identity",
+    "fresh isolated target; exact actual root rustc cfg and profile",
+    "all first-party Cargo producers fresh and frozen dependency contract",
+    "real full libtest ELF body plus SHA256 and exact inventory",
+    "every selected raw test name/count/exit code",
+    "separate actual layout print for every arm/config",
+    "bounded owned process group, no product performance process, quiescence and safe retained raw output"
+  ],
+  "retained_limits": [
+    "No new compile or runtime correctness claim",
+    "No new evidence for exceptional completion, overflow directory runtime, WAL failure, or complete service lifecycle",
+    "No change to old ledger or current Native performance negatives",
+    "No declaration that the 9208 Lua lifecycle review is closed"
+  ],
+  "schema": "pr158-usage-components-ordinary-plan/v1",
+  "source_only": true,
+  "source_trees": {
+    "candidate": {
+      "manifest_files": 2730,
+      "manifest_sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8",
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c"
+    },
+    "common": {
+      "manifest_files": 2730,
+      "manifest_sha256": "330208d90d483f385b4dc88cad5318391907f6adef2631b97e393bd820f6df7a",
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "tree": "21c26db1a7d3052fe48a6069a227bf881c1e20b5"
+    }
+  },
+  "toolchain": "1.100.0"
+}

@@ -1,0 +1,57 @@
+{
+  "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+  "tree_before_manifest": "62b85e2578132aea04cf8ad60a460faa604815fb",
+  "source_files": {
+    "src/byte_memory/access.rs": {
+      "bytes": 17793,
+      "sha256": "46b6ee440803b59105fe805b7161c774f876fa4e2ff1270c85f14886eb42ce9d",
+      "git_blob": "f6cebba426b015c1639d9c433cabbc0fc9700cb3",
+      "mode": "100644"
+    },
+    "src/byte_memory/table.rs": {
+      "bytes": 59804,
+      "sha256": "c8819d19e2f44cad4a467cb1d77f67f2c25b2496bb0c2247a596e0ec3cba9b00",
+      "git_blob": "dce4c6e216cd6cf6acf1caea55ab0bfb2b19bbaa",
+      "mode": "100644"
+    },
+    "src/byte_memory/table/compact.rs": {
+      "bytes": 62219,
+      "sha256": "459f33c2a90b8153d81b3e496d7a8ab718bd19562051ead98c1f2458b60b8ea6",
+      "git_blob": "cf9a1c570574315df7565f1f404dad4f74938d92",
+      "mode": "100644"
+    },
+    "src/byte_memory/table/slot_index.rs": {
+      "bytes": 2165,
+      "sha256": "282d55d7efdc54ab49b3073f8237e8255e3ba432455b21904b4b03453255d7e2",
+      "git_blob": "4f2d4a5f36942061ec52f08b85af4b7f17c888e6",
+      "mode": "100644"
+    },
+    "src/byte_memory/table/memory_tests.rs": {
+      "bytes": 22948,
+      "sha256": "05053b33accbc66bb0991f43b8ef38bc108e29dde4e42546934d09aa575b7ce6",
+      "git_blob": "9a376d0068b4467ec68fcdfeec54043996eb3cce",
+      "mode": "100644"
+    },
+    "docs/convergence/source-manifest.json": {
+      "bytes": 476027,
+      "sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8",
+      "git_blob": "db8ce15e41ddfb43849fe1aaa141245ae6cd7652"
+    }
+  },
+  "changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/byte_memory/access.rs",
+    "src/byte_memory/table.rs",
+    "src/byte_memory/table/compact.rs",
+    "src/byte_memory/table/memory_tests.rs",
+    "src/byte_memory/table/slot_index.rs"
+  ],
+  "base_manifest_files": 2730,
+  "manifest_files": 2730,
+  "manifest_sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8",
+  "payload_bytes": 679549,
+  "source_gates_passed": false,
+  "shared_index_modified": false,
+  "preserved_base_file_modes": {}
+}

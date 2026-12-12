@@ -1,0 +1,861 @@
+--- a/src/byte_memory/access.rs
++++ b/src/byte_memory/access.rs
+@@ -414,33 +414,115 @@
+     *rows = next;
+     *access = next_access;
+ }
++#[inline]
+ pub(super) fn insert<T>(
++    rows: &mut HashTable<T>,
++    access: &mut Option<Box<Access>>,
++    allocated: &mut usize,
++    hash: u64,
++    row: T,
++    hasher: impl Fn(&T) -> u64,
++) -> usize {
++    // Hashbrown's capacity is len + growth_left. A non-full table cannot
++    // allocate on this insertion; retain its existing counted capacity.
++    if rows.len() == rows.capacity() {
++        return insert_growing(rows, access, allocated, hash, row, hasher);
++    }
++    insert_ready(rows, access, hash, row, hasher)
++}
++#[inline(never)]
++fn insert_growing<T>(
++    rows: &mut HashTable<T>,
++    access: &mut Option<Box<Access>>,
++    allocated: &mut usize,
++    hash: u64,
++    row: T,
++    hasher: impl Fn(&T) -> u64,
++) -> usize {
++    let resize = Resize::new(rows, access, allocated);
++    if let Some(access) = resize.access {
++        let capacity = resize.rows.len().saturating_mul(2).max(3);
++        rehash(resize.rows, access, capacity, &hasher);
++    }
++    insert_ready(resize.rows, resize.access, hash, row, hasher)
++}
++fn insert_ready<T>(
+     rows: &mut HashTable<T>,
+     access: &mut Option<Box<Access>>,
+     hash: u64,
+     row: T,
+     hasher: impl Fn(&T) -> u64,
+ ) -> usize {
++    let index = rows.insert_unique(hash, row, hasher).bucket_index();
+     if let Some(access) = access {
+-        if rows.len() == rows.capacity() {
+-            rehash(rows, access, rows.len().saturating_mul(2).max(3), &hasher);
+-        }
+-        let index = rows.insert_unique(hash, row, &hasher).bucket_index();
+         access.set(index, access.settings.initial());
+-        index
+-    } else {
+-        rows.insert_unique(hash, row, hasher).bucket_index()
+-    }
++    }
++    index
+ }
+ pub(super) fn shrink<T>(
+     rows: &mut HashTable<T>,
+     access: &mut Option<Box<Access>>,
++    allocated: &mut usize,
+     hasher: impl Fn(&T) -> u64,
+ ) {
+-    if let Some(access) = access {
+-        rehash(rows, access, rows.len(), hasher);
++    let resize = Resize::new(rows, access, allocated);
++    if let Some(access) = resize.access {
++        let capacity = resize.rows.len();
++        rehash(resize.rows, access, capacity, hasher);
+     } else {
+-        rows.shrink_to_fit(hasher);
++        resize.rows.shrink_to_fit(hasher);
++    }
++}
++
++// Only structural mutations need capacity inspection. Reconcile the installed
++// objects on scope exit, including unwind, without retaining another ledger in
++// a table or publishing before its original write guard is released.
++struct Resize<'a, T> {
++    rows: &'a mut HashTable<T>,
++    access: &'a mut Option<Box<Access>>,
++    allocated: &'a mut usize,
++    before: usize,
++}
++impl<'a, T> Resize<'a, T> {
++    fn new(
++        rows: &'a mut HashTable<T>,
++        access: &'a mut Option<Box<Access>>,
++        allocated: &'a mut usize,
++    ) -> Self {
++        let before = rows.allocation_size() + access.as_ref().map_or(0, |a| a.bytes());
++        Self {
++            rows,
++            access,
++            allocated,
++            before,
++        }
++    }
++}
++impl<T> Drop for Resize<'_, T> {
++    fn drop(&mut self) {
++        let after = self.rows.allocation_size() + self.access.as_ref().map_or(0, |a| a.bytes());
++        *self.allocated = *self.allocated - self.before + after;
++    }
++}
++
++pub(super) fn configure(
++    slot: &mut Option<Box<Access>>,
++    buckets: usize,
++    settings: Option<Arc<Settings>>,
++    allocated: &mut usize,
++) {
++    match settings {
++        None => {
++            if let Some(access) = slot.take() {
++                *allocated -= std::mem::size_of::<Access>() + access.bytes();
++            }
++        }
++        Some(settings) if slot.is_none() => {
++            let access = Box::new(Access::new(settings, buckets));
++            *allocated += std::mem::size_of::<Access>() + access.bytes();
++            *slot = Some(access);
++        }
++        _ => {}
+     }
+ }
+ 
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -275,10 +275,16 @@
+             retired
+         } else {
+             let row: Row<Heap> = Row::new(k, v, at);
+-            self.allocated += row.body.footprint();
+-            access::insert(&mut self.rows, &mut self.access, h, row, |r| {
+-                hasher.hash_bytes(r.body.key())
+-            });
++            let body = row.body.footprint();
++            access::insert(
++                &mut self.rows,
++                &mut self.access,
++                &mut self.allocated.allocated,
++                h,
++                row,
++                |r| hasher.hash_bytes(r.body.key()),
++            );
++            self.allocated += body;
+             None
+         }
+     }
+@@ -319,6 +325,7 @@
+     }
+ }
+ struct Rows<B, D = Option<Instant>> {
++    // Row owners plus installed buckets and optional access metadata.
+     allocated: Footprint,
+     access: Option<Box<Access>>,
+     rows: HashTable<Row<B, D>>,
+@@ -330,6 +337,11 @@
+         for row in &self.rows {
+             expected.allocated += row.body.allocated_bytes();
+             expected.payload += row.body.key().len() + row.body.value().len();
++        }
++        expected.allocated += self.rows.allocation_size();
++        if let Some(access) = &self.access {
++            expected.allocated += std::mem::size_of::<Access>()
++                + access.physical_word_capacity() * std::mem::size_of::<u32>();
+         }
+         assert_eq!(
+             self.allocated, expected,
+@@ -417,10 +429,16 @@
+             return Some(std::mem::replace(row, next));
+         }
+         let row: Row<B, D> = Row::new(key, value, at);
+-        self.allocated += row.body.footprint();
+-        access::insert(&mut self.rows, &mut self.access, hash, row, |r| {
+-            hasher.hash_bytes(r.body.key())
+-        });
++        let body = row.body.footprint();
++        access::insert(
++            &mut self.rows,
++            &mut self.access,
++            &mut self.allocated.allocated,
++            hash,
++            row,
++            |r| hasher.hash_bytes(r.body.key()),
++        );
++        self.allocated += body;
+         None
+     }
+ 
+@@ -605,16 +623,20 @@
+ impl Table {
+     pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
+         self.short.configure_access(settings.clone());
+-        for (slot, buckets) in [
+-            (&mut self.heap.access, self.heap.rows.num_buckets()),
+-            (&mut self.long.access, self.long.rows.num_buckets()),
++        for (slot, buckets, allocated) in [
++            (
++                &mut self.heap.access,
++                self.heap.rows.num_buckets(),
++                &mut self.heap.allocated.allocated,
++            ),
++            (
++                &mut self.long.access,
++                self.long.rows.num_buckets(),
++                &mut self.long.allocated.allocated,
++            ),
+         ] {
+-            match &settings {
+-                None => *slot = None,
+-                Some(settings) if slot.is_none() => {
+-                    *slot = Some(Box::new(Access::new(settings.clone(), buckets)))
+-                }
+-                _ => {}
++            if settings.is_none() || slot.is_none() {
++                access::configure(slot, buckets, settings.clone(), allocated);
+             }
+         }
+     }
+@@ -640,6 +662,7 @@
+             encoding,
+         }
+     }
++    #[inline]
+     pub(super) fn memory_usage(&self) -> super::MemoryUsage {
+         let short = self.short.memory_usage();
+         let payload =
+@@ -647,19 +670,7 @@
+         super::MemoryUsage {
+             allocated_bytes: short.allocated_bytes
+                 + self.heap.allocated.allocated
+-                + self.long.allocated.allocated
+-                + self.heap.rows.allocation_size()
+-                + self.long.rows.allocation_size()
+-                + self
+-                    .heap
+-                    .access
+-                    .as_ref()
+-                    .map_or(0, |a| a.bytes() + std::mem::size_of::<Access>())
+-                + self
+-                    .long
+-                    .access
+-                    .as_ref()
+-                    .map_or(0, |a| a.bytes() + std::mem::size_of::<Access>()),
++                + self.long.allocated.allocated,
+             payload_bytes: payload,
+             keys: self.len(),
+             peak_bytes: 0,
+@@ -777,12 +788,18 @@
+ 
+     pub(super) fn shrink_to_fit(&mut self, hash: &RandomState) {
+         self.short.shrink_to_fit(hash);
+-        access::shrink(&mut self.heap.rows, &mut self.heap.access, |row| {
+-            hash.hash_bytes(row.body.key())
+-        });
+-        access::shrink(&mut self.long.rows, &mut self.long.access, |row| {
+-            hash.hash_bytes(row.body.key())
+-        });
++        access::shrink(
++            &mut self.heap.rows,
++            &mut self.heap.access,
++            &mut self.heap.allocated.allocated,
++            |row| hash.hash_bytes(row.body.key()),
++        );
++        access::shrink(
++            &mut self.long.rows,
++            &mut self.long.access,
++            &mut self.long.allocated.allocated,
++            |row| hash.hash_bytes(row.body.key()),
++        );
+     }
+ 
+     pub(super) fn reclaim_idle_deadlines(&mut self) -> bool {
+@@ -1043,13 +1060,14 @@
+         at: Option<Instant>,
+     ) {
+         note_earlier(&mut self.heap_deadline, at);
+-        self.heap.allocated += Footprint {
++        let body = Footprint {
+             allocated: v.capacity(),
+             payload: k.len() + v.len(),
+         };
+         access::insert(
+             &mut self.heap.rows,
+             &mut self.heap.access,
++            &mut self.heap.allocated.allocated,
+             h,
+             Row {
+                 body: Heap::owned(k, v),
+@@ -1057,6 +1075,7 @@
+             },
+             |row| hash.hash_bytes(row.body.key()),
+         );
++        self.heap.allocated += body;
+     }
+     pub(super) fn exchange_heap(
+         &mut self,
+@@ -1158,10 +1177,16 @@
+                 row,
+             ));
+         }
+-        self.long.allocated += row.body.footprint();
+-        access::insert(&mut self.long.rows, &mut self.long.access, h, row, |r| {
+-            hash.hash_bytes(r.body.key())
+-        });
++        let body = row.body.footprint();
++        access::insert(
++            &mut self.long.rows,
++            &mut self.long.access,
++            &mut self.long.allocated.allocated,
++            h,
++            row,
++            |r| hash.hash_bytes(r.body.key()),
++        );
++        self.long.allocated += body;
+         None
+     }
+ 
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -64,7 +64,8 @@
+     live: u32,
+     // Keep the overflow map header outside every ordinary shard.
+     excess: Option<Box<OverflowDeadlines>>,
+-    excess_keys: usize,
++    // Installed slot capacity, overflow header/buckets and owned overflow keys.
++    allocated_bytes: usize,
+ }
+ impl Default for Deadlines {
+     fn default() -> Self {
+@@ -73,7 +74,7 @@
+             free: PERMANENT,
+             live: 0,
+             excess: Default::default(),
+-            excess_keys: 0,
++            allocated_bytes: 0,
+         }
+     }
+ }
+@@ -140,17 +141,28 @@
+         }
+         if self.slots.len() < limit as usize {
+             let id = self.slots.len() as u32;
+-            self.slots.push(DeadlineSlot::Live(at));
++            if self.slots.len() == self.slots.capacity() {
++                let before = self.slots.capacity();
++                self.slots.push(DeadlineSlot::Live(at));
++                self.allocated_bytes +=
++                    (self.slots.capacity() - before) * std::mem::size_of::<DeadlineSlot>();
++            } else {
++                self.slots.push(DeadlineSlot::Live(at));
++            }
+             self.live += 1;
+             return id;
+         }
+-        if self
+-            .excess
+-            .get_or_insert_default()
+-            .insert(key.into(), at)
+-            .is_none()
+-        {
+-            self.excess_keys += key.len();
++        if self.excess.is_none() {
++            self.excess = Some(Box::default());
++            self.allocated_bytes += std::mem::size_of::<OverflowDeadlines>();
++        }
++        let rows = self.excess.as_mut().unwrap();
++        let before = (rows.len() == rows.capacity()).then(|| rows.allocation_size());
++        if rows.insert(key.into(), at).is_none() {
++            self.allocated_bytes += key.len();
++        }
++        if let Some(before) = before {
++            self.allocated_bytes = self.allocated_bytes - before + rows.allocation_size();
+         }
+         BY_KEY
+     }
+@@ -163,7 +175,7 @@
+             (BY_KEY, Some(at)) => *self.excess.as_mut().unwrap().get_mut(key).unwrap() = at,
+             (BY_KEY, None) => {
+                 if self.excess.as_mut().unwrap().remove(key).is_some() {
+-                    self.excess_keys -= key.len();
++                    self.allocated_bytes -= key.len();
+                 }
+                 *id = PERMANENT;
+             }
+@@ -180,6 +192,21 @@
+                 }
+                 *id = PERMANENT;
+             }
++        }
++    }
++
++    fn replace_slots(&mut self, slots: Vec<DeadlineSlot>) {
++        let before = self.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
++        let after = slots.capacity() * std::mem::size_of::<DeadlineSlot>();
++        self.slots = slots;
++        self.allocated_bytes = self.allocated_bytes - before + after;
++    }
++
++    fn release_empty_excess(&mut self) {
++        if self.excess.as_ref().is_some_and(|rows| rows.is_empty()) {
++            let rows = self.excess.take().unwrap();
++            self.allocated_bytes -=
++                std::mem::size_of::<OverflowDeadlines>() + rows.allocation_size();
+         }
+     }
+ }
+@@ -436,7 +463,6 @@
+ banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
+     W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
+ struct Bank<B: Body> {
+-    allocated: super::Footprint,
+     access: Option<Box<Access>>,
+     rows: HashTable<Item<B>>,
+     deadline_bucket: usize,
+@@ -445,7 +471,6 @@
+     fn default() -> Self {
+         Self {
+             rows: HashTable::new(),
+-            allocated: super::Footprint::default(),
+             access: None,
+             deadline_bucket: usize::MAX,
+         }
+@@ -479,8 +504,13 @@
+         Self::finish_take(item, time, live)
+     }
+ 
+-    fn take(&mut self, i: usize, time: &mut Deadlines) -> Option<Vec<u8>> {
+-        self.allocated -= self.rows.get_bucket(i).unwrap().body.footprint();
++    fn take(
++        &mut self,
++        allocated: &mut super::Footprint,
++        i: usize,
++        time: &mut Deadlines,
++    ) -> Option<Vec<u8>> {
++        *allocated -= self.rows.get_bucket(i).unwrap().body.footprint();
+         let row = self
+             .rows
+             .get_bucket_entry(i)
+@@ -490,9 +520,15 @@
+         Self::take_item(row, time)
+     }
+ 
+-    fn take_key(&mut self, h: u64, key: &[u8], time: &mut Deadlines) -> Option<Option<Vec<u8>>> {
++    fn take_key(
++        &mut self,
++        allocated: &mut super::Footprint,
++        h: u64,
++        key: &[u8],
++        time: &mut Deadlines,
++    ) -> Option<Option<Vec<u8>>> {
+         let entry = self.rows.find_entry(h, |r| r.body.matches(key)).ok()?;
+-        self.allocated -= entry.get().body.footprint();
++        *allocated -= entry.get().body.footprint();
+         Some(Self::take_item(entry.remove().0, time))
+     }
+ 
+@@ -516,6 +552,7 @@
+     }
+     fn overwrite(
+         &mut self,
++        allocated: &mut super::Footprint,
+         h: u64,
+         key: &[u8],
+         value: &[u8],
+@@ -532,7 +569,7 @@
+         }
+         let before = row.body.footprint();
+         row.body.overwrite(value);
+-        self.allocated = self.allocated - before + row.body.footprint();
++        *allocated = *allocated - before + row.body.footprint();
+         row.assign(time, at);
+         if let Some(at) = at {
+             let bucket = entry.bucket_index();
+@@ -540,15 +577,22 @@
+         }
+         true
+     }
+-    fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
+-        self.allocated = super::Footprint::default();
++    fn move_to(
++        &mut self,
++        allocated: &mut super::Footprint,
++        next: &mut Width,
++        next_allocated: &mut super::Footprint,
++        hasher: &RandomState,
++        time: &mut Deadlines,
++    ) {
+         if let Some(access) = &self.access {
+-            visit!(next,b=> {if b.access.is_none(){b.access=Some(Box::new(Access::new(access.settings.clone(),b.rows.num_buckets())));}});
++            visit!(next,b=> access::configure(&mut b.access, b.rows.num_buckets(), Some(access.settings.clone()), &mut next_allocated.allocated));
+         }
+         for index in 0..self.rows.num_buckets() {
+             let Ok(entry) = self.rows.get_bucket_entry(index) else {
+                 continue;
+             };
++            *allocated -= entry.get().body.footprint();
+             let mut item = entry.remove().0;
+             let stamp = self.access.as_ref().map(|a| a.word(index));
+             let at = item.expiry(time);
+@@ -557,15 +601,15 @@
+             let key = item.body.key();
+             let hash = hasher.hash_bytes(key);
+             visit!(next,bank=> {
+-                bank.put(hasher,hash,None,(key,item.body.value()),at,time);
++                bank.put(next_allocated,hasher,hash,None,(key,item.body.value()),at,time);
+                 let target=bank.find(hash,key).unwrap();
+                 if protected{bank.rows.get_bucket_mut(target).unwrap().body.set_no_evict(true);}
+                 if let Some(stamp)=stamp{bank.access.as_ref().unwrap().set(target,stamp);}
+             });
+         }
+     }
+-    fn remove(&mut self, index: usize, time: &mut Deadlines) {
+-        self.allocated -= self.rows.get_bucket(index).unwrap().body.footprint();
++    fn remove(&mut self, allocated: &mut super::Footprint, index: usize, time: &mut Deadlines) {
++        *allocated -= self.rows.get_bucket(index).unwrap().body.footprint();
+         let mut row = self
+             .rows
+             .get_bucket_entry(index)
+@@ -612,6 +656,7 @@
+     }
+     fn replace_if_present(
+         &mut self,
++        allocated: &mut super::Footprint,
+         h: u64,
+         k: &[u8],
+         v: &[u8],
+@@ -625,12 +670,13 @@
+         }
+         let before = row.body.footprint();
+         row.body.overwrite(v);
+-        self.allocated = self.allocated - before + row.body.footprint();
++        *allocated = *allocated - before + row.body.footprint();
+         row.assign(time, None);
+         Some(true)
+     }
+     fn exchange(
+         &mut self,
++        allocated: &mut super::Footprint,
+         h: u64,
+         k: &[u8],
+         v: &[u8],
+@@ -652,7 +698,7 @@
+         }
+         let before = row.body.footprint();
+         let old = row.body.swap(k, v);
+-        self.allocated = self.allocated - before + row.body.footprint();
++        *allocated = *allocated - before + row.body.footprint();
+         Some(live.then_some(old))
+     }
+     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
+@@ -680,6 +726,7 @@
+     }
+     fn put(
+         &mut self,
++        allocated: &mut super::Footprint,
+         hasher: &RandomState,
+         h: u64,
+         i: Option<usize>,
+@@ -695,16 +742,23 @@
+             }
+             let before = row.body.footprint();
+             row.body.overwrite(v);
+-            self.allocated = self.allocated - before + row.body.footprint();
++            *allocated = *allocated - before + row.body.footprint();
+             row.assign(time, at);
+             i
+         } else {
+             let mut row = Item { body: B::new(k, v) };
+-            self.allocated += row.body.footprint();
++            let body = row.body.footprint();
+             row.assign(time, at);
+-            access::insert(&mut self.rows, &mut self.access, h, row, |r| {
+-                hasher.hash_bytes(r.body.key())
+-            })
++            let bucket = access::insert(
++                &mut self.rows,
++                &mut self.access,
++                &mut allocated.allocated,
++                h,
++                row,
++                |r| hasher.hash_bytes(r.body.key()),
++            );
++            *allocated += body;
++            bucket
+         };
+         if let Some(at) = at {
+             self.remember_deadline(bucket, at, time);
+@@ -712,6 +766,7 @@
+     }
+     fn sweep(
+         &mut self,
++        allocated: &mut super::Footprint,
+         now: Instant,
+         note: &mut impl FnMut(Instant),
+         time: &mut Deadlines,
+@@ -737,7 +792,7 @@
+                 if let Some(at) = row.expiry(time) {
+                     if at <= now {
+                         row.assign(time, None);
+-                        self.allocated -= row.body.footprint();
++                        *allocated -= row.body.footprint();
+                         return true;
+                     }
+                     earliest = Some(earliest.map_or(at, |old: Instant| old.min(at)));
+@@ -755,7 +810,7 @@
+             .for_each(|row| retire(row.body.key()));
+         if let Some(slots) = packed {
+             debug_assert_eq!(slots.len(), time.live as usize);
+-            time.slots = slots;
++            time.replace_slots(slots);
+             time.free = PERMANENT;
+         } else if !compact && time.sparse() {
+             // A dense arena became sparse in this scan. Arrange one more
+@@ -768,12 +823,15 @@
+     }
+ }
+ pub(super) struct Compact {
++    // The active bank has one contribution, independent of its physical width.
++    allocated: super::Footprint,
+     width: Width,
+     time: Deadlines,
+ }
+ impl Default for Compact {
+     fn default() -> Self {
+         Self {
++            allocated: super::Footprint::default(),
+             width: Width::B24(Bank::default()),
+             time: Deadlines::default(),
+         }
+@@ -846,7 +904,7 @@
+     }
+ 
+     pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
+-        visit!(&mut self.width,bank=>match settings {None=>bank.access=None,Some(settings) if bank.access.is_none()=>bank.access=Some(Box::new(Access::new(settings,bank.rows.num_buckets()))),_=>{}});
++        visit!(&mut self.width,bank=>access::configure(&mut bank.access, bank.rows.num_buckets(), settings, &mut self.allocated.allocated));
+     }
+     pub(super) fn access_word(&self, index: usize) -> u32 {
+         visit!(&self.width,bank=>bank.access.as_ref().map_or(0,|a|a.word(index)))
+@@ -863,15 +921,11 @@
+             (row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(),bank.access.as_ref().map(|a|a.summary(index)),"compact")
+         })
+     }
++    #[inline]
+     pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
+-        let (table, payload) = visit!(&self.width, bank => (bank.rows.allocation_size()+bank.access.as_ref().map_or(0,|a|a.bytes()+std::mem::size_of::<Access>()), bank.allocated));
+-        let deadlines = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
+-        let excess = self.time.excess.as_ref().map_or(0, |rows| {
+-            rows.allocation_size() + std::mem::size_of_val(rows.as_ref()) + self.time.excess_keys
+-        });
+         super::super::MemoryUsage {
+-            allocated_bytes: table + payload.allocated + deadlines + excess,
+-            payload_bytes: payload.payload,
++            allocated_bytes: self.allocated.allocated + self.time.allocated_bytes,
++            payload_bytes: self.allocated.payload,
+             keys: self.len(),
+             peak_bytes: 0,
+         }
+@@ -924,17 +978,25 @@
+                 expected.allocated += row.body.physical_owned_bytes();
+                 expected.payload += row.body.key().len() + row.body.value().len();
+             }
+-            assert_eq!(bank.allocated, expected, "compact body contribution differs from physical owners");
++            expected.allocated += bank.rows.allocation_size();
++            if let Some(access) = &bank.access {
++                expected.allocated += std::mem::size_of::<Access>()
++                    + access.physical_word_capacity() * std::mem::size_of::<u32>();
++            }
++            assert_eq!(self.allocated, expected, "compact bank contribution differs from physical owners");
+             if let Some(access) = &bank.access {
+                 assert_eq!(access.buckets(), bank.rows.num_buckets());
+             }
+         });
++        let expected = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>()
++            + self.time.excess.as_ref().map_or(0, |rows| {
++                std::mem::size_of::<OverflowDeadlines>()
++                    + rows.allocation_size()
++                    + rows.keys().map(|key| key.len()).sum::<usize>()
++            });
+         assert_eq!(
+-            self.time.excess_keys,
+-            self.time
+-                .excess
+-                .as_ref()
+-                .map_or(0, |rows| rows.keys().map(|key| key.len()).sum::<usize>())
++            self.time.allocated_bytes, expected,
++            "deadline contribution differs from physical owners"
+         );
+     }
+     pub(super) fn is_empty(&self) -> bool {
+@@ -945,15 +1007,16 @@
+             let settings =
+                 visit!(&self.width,bank=>bank.access.as_ref().map(|a|a.settings.clone()));
+             self.width = Width::B24(Bank::default());
++            self.allocated = super::Footprint::default();
+             self.configure_access(settings);
+         } else {
+-            visit!(&mut self.width, bank => access::shrink(&mut bank.rows,&mut bank.access,|row| hash.hash_bytes(row.body.key())));
++            visit!(&mut self.width, bank => access::shrink(&mut bank.rows,&mut bank.access,&mut self.allocated.allocated,|row| hash.hash_bytes(row.body.key())));
+         }
+         if self.time.slots.is_empty() {
+-            self.time.slots.shrink_to_fit();
++            self.time.replace_slots(Vec::new());
+         }
+         if !self.time.has_excess() {
+-            self.time.excess = None;
++            self.time.release_empty_excess();
+         }
+     }
+     #[inline(always)]
+@@ -961,10 +1024,10 @@
+         visit!(&self.width,b=>b.contains(h,k,&self.time,permanent))
+     }
+     pub(super) fn replace_if_present(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<bool> {
+-        visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
++        visit!(&mut self.width,b=>b.replace_if_present(&mut self.allocated,h,k,v,&mut self.time))
+     }
+     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
+-        visit!(&mut self.width,b=>b.exchange(h,k,v,&mut self.time))
++        visit!(&mut self.width,b=>b.exchange(&mut self.allocated,h,k,v,&mut self.time))
+     }
+     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
+         visit!(&self.width,b=>b.find(h,k))
+@@ -1015,7 +1078,7 @@
+         v.len() <= self.width.room(k.len())
+     }
+     pub(super) fn overwrite(&mut self, h: u64, k: &[u8], v: &[u8], at: Option<Instant>) -> bool {
+-        visit!(&mut self.width, bank => bank.overwrite(h, k, v, at, &mut self.time))
++        visit!(&mut self.width, bank => bank.overwrite(&mut self.allocated, h, k, v, at, &mut self.time))
+     }
+     pub(super) fn admit(&mut self, h: &RandomState, k: &[u8], v: &[u8], can_widen: bool) -> bool {
+         let room = self.width.room(k.len());
+@@ -1038,8 +1101,10 @@
+             visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()).max().unwrap_or(0)),
+             visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()+r.body.key().len()).max().unwrap_or(0)),
+         );
+-        visit!(&mut self.width, bank => bank.move_to(&mut next,h,&mut self.time));
++        let mut next_allocated = super::Footprint::default();
++        visit!(&mut self.width, bank => bank.move_to(&mut self.allocated, &mut next, &mut next_allocated, h, &mut self.time));
+         self.width = next;
++        self.allocated = next_allocated;
+         true
+     }
+     pub(super) fn put(
+@@ -1051,7 +1116,7 @@
+         v: &[u8],
+         at: Option<Instant>,
+     ) {
+-        visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time))
++        visit!(&mut self.width,b=>b.put(&mut self.allocated,hb,h,i,(k,v),at,&mut self.time))
+     }
+     #[cfg(feature = "persistence")]
+     pub(super) fn swap_at(
+@@ -1068,7 +1133,7 @@
+             row.assign(&mut self.time, None);
+             let before = row.body.footprint();
+             let previous = row.body.swap(key, value);
+-            bank.allocated = bank.allocated - before + row.body.footprint();
++            self.allocated = self.allocated - before + row.body.footprint();
+             row.assign(&mut self.time, at);
+             if let Some(at) = at { bank.remember_deadline(i, at, &self.time); }
+             previous
+@@ -1077,19 +1142,19 @@
+     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
+         visit!(&mut self.width, bank => {
+             let mut row=bank.rows.get_bucket_entry(i).unwrap_or_else(|_| unreachable!("occupied bucket")).remove().0;
+-            bank.allocated -= row.body.footprint();
++            self.allocated -= row.body.footprint();
+             row.assign(&mut self.time,None);
+             row.body.into_value()
+         })
+     }
+     pub(super) fn take_key(&mut self, h: u64, key: &[u8]) -> Option<Option<Vec<u8>>> {
+-        visit!(&mut self.width, b => b.take_key(h, key, &mut self.time))
++        visit!(&mut self.width, b => b.take_key(&mut self.allocated, h, key, &mut self.time))
+     }
+     pub(super) fn take(&mut self, i: usize) -> Option<Vec<u8>> {
+-        visit!(&mut self.width,b=>b.take(i,&mut self.time))
++        visit!(&mut self.width,b=>b.take(&mut self.allocated,i,&mut self.time))
+     }
+     pub(super) fn remove(&mut self, i: usize) {
+-        visit!(&mut self.width, bank => bank.remove(i,&mut self.time))
++        visit!(&mut self.width, bank => bank.remove(&mut self.allocated,i,&mut self.time))
+     }
+     pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
+         &mut self,
+@@ -1102,7 +1167,7 @@
+     }
+     pub(super) fn reclaim_idle(&mut self) -> bool {
+         if self.time.slots.is_empty() && self.time.slots.capacity() > WARM_DEADLINES {
+-            self.time.slots = Vec::new();
++            self.time.replace_slots(Vec::new());
+         }
+         if self
+             .time
+@@ -1110,7 +1175,7 @@
+             .as_ref()
+             .is_some_and(|rows| rows.is_empty() && rows.capacity() > WARM_DEADLINES)
+         {
+-            self.time.excess = None;
++            self.time.release_empty_excess();
+         }
+         self.time.sparse() || self.time.sparse_excess()
+     }
+@@ -1135,7 +1200,7 @@
+                         return false;
+                     }
+                     let mut removed = entry.remove().0;
+-                    bank.allocated -= removed.body.footprint();
++                    self.allocated -= removed.body.footprint();
+                     removed.assign(&mut self.time, None);
+                     retire(removed.body.key());
+                     true
+@@ -1166,7 +1231,7 @@
+         if !self.time.slots.is_empty() || self.time.has_excess() {
+             let rows = self.len();
+             if !self.sweep_sparse(now, rows, note, &mut examined, retire) {
+-                visit!(&mut self.width,b=>b.sweep(now,note,&mut self.time,retire));
++                visit!(&mut self.width,b=>b.sweep(&mut self.allocated,now,note,&mut self.time,retire));
+                 examined += rows;
+             }
+         }
+@@ -1174,8 +1239,11 @@
+             let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
+             let rows = self.time.excess.as_deref_mut().unwrap();
+             if replacement.try_reserve(rows.len()).is_ok() {
++                let before = rows.allocation_size();
+                 replacement.extend(rows.drain());
+                 *rows = replacement;
++                self.time.allocated_bytes =
++                    self.time.allocated_bytes - before + rows.allocation_size();
+             }
+         }
+         self.reclaim_idle();
+--- a/src/byte_memory/table/slot_index.rs
++++ b/src/byte_memory/table/slot_index.rs
+@@ -63,10 +63,16 @@
+                 },
+                 expires_at: (),
+             };
+-            self.long.allocated += row.body.footprint();
+-            self.long
+-                .rows
+-                .insert_unique(hash, row, |row| hasher.hash_bytes(row.body.key()));
++            let body = row.body.footprint();
++            super::access::insert(
++                &mut self.long.rows,
++                &mut self.long.access,
++                &mut self.long.allocated.allocated,
++                hash,
++                row,
++                |row| hasher.hash_bytes(row.body.key()),
++            );
++            self.long.allocated += body;
+         }
+     }
+ }
