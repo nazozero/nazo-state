@@ -6,6 +6,22 @@ use nazo_state::{Change, EntryRef};
 use std::io;
 use std::time::Instant;
 
+// Keep the general borrowed update out of the permanent-write entry. A
+// deadline still uses the same indexed update and publication boundary.
+#[cfg(feature = "search")]
+#[inline(never)]
+fn put_with_deadline(db: &Memory, key: &[u8], val: &[u8], at: Instant) -> io::Result<()> {
+    crate::indexing::borrowed_update(db, key, |_| {
+        (
+            Change::Put {
+                value: val,
+                expires_at: Some(at),
+            },
+            (),
+        )
+    })
+}
+
 impl Engine for Memory {
     fn opaque_search_catalog(&self) -> bool {
         self.native_opaque_search_catalog()
@@ -224,15 +240,23 @@ impl Engine for Memory {
         Ok(Memory::read_entry_no_expire_at(self, key, at, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
-        crate::indexing::borrowed_update(self, key, |_| {
-            (
-                Change::Put {
-                    value: val,
-                    expires_at: at,
-                },
-                (),
-            )
-        })?;
+        match at {
+            // Service admission remains separate from core feature unification.
+            #[cfg(feature = "search")]
+            None => self.native_put(key, val)?,
+            #[cfg(feature = "search")]
+            Some(at) => put_with_deadline(self, key, val, at)?,
+            #[cfg(not(feature = "search"))]
+            _ => crate::indexing::borrowed_update(self, key, |_| {
+                (
+                    Change::Put {
+                        value: val,
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?,
+        }
         if nazo_state::native::has_subexpiry(val) {
             self.native_note_subexpiry(key);
         }
