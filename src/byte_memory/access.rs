@@ -60,6 +60,10 @@ pub struct EvictionCandidate {
 pub trait MemoryIntrospection {
     fn access_config(&self) -> AccessConfig;
     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()>;
+    /// Query the committed allocation used for admission without aggregating live data.
+    fn memory_allocated(&self) -> std::io::Result<usize> {
+        Ok(self.memory_usage()?.allocated_bytes)
+    }
     fn memory_usage(&self) -> std::io::Result<super::MemoryUsage>;
     fn key_memory(&self, key: &[u8]) -> std::io::Result<Option<KeyMemory>>;
     fn eviction_candidates(
@@ -90,6 +94,9 @@ impl MemoryIntrospection for super::ByteStore {
     }
     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()> {
         self.configure_access(config)
+    }
+    fn memory_allocated(&self) -> std::io::Result<usize> {
+        Ok(self.totals.allocated())
     }
     fn memory_usage(&self) -> std::io::Result<super::MemoryUsage> {
         Ok(self.memory_usage())

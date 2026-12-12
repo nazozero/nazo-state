@@ -47,6 +47,7 @@ fn check(store: &ByteStore) {
     }
     assert_eq!(store.memory_usage().keys, keys);
     assert_eq!(store.memory_usage().payload_bytes, payload);
+    assert_eq!(store.memory_allocated().unwrap(), allocated);
     assert_eq!(store.memory_usage().allocated_bytes, allocated);
     assert!(store.memory_usage().peak_bytes >= allocated);
 }
@@ -535,4 +536,33 @@ fn stable_bucket_preserves_watch_word_and_post_callback_access() -> std::io::Res
         check(&store);
     }
     Ok(())
+}
+
+#[test]
+fn live_reports_cannot_skip_a_completed_move_between_tables() {
+    // A writer publishes the replacement before taking the previous key.
+    // A plain sum of independent counters can return 0 or 3 here.
+    let db = ByteStore::new(256);
+    let keys: Vec<_> = (0..256u64).map(u64::to_le_bytes).collect();
+    let value = [5; 32];
+    db.set(&keys[0], &value);
+    let start = std::sync::Barrier::new(3);
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| {
+                start.wait();
+                for _ in 0..32_768 {
+                    let report = db.memory_usage();
+                    assert!(matches!(report.keys, 1 | 2));
+                    assert!(matches!(report.payload_bytes, 40 | 80));
+                }
+            });
+        }
+        start.wait();
+        for i in 0..32_768 {
+            db.set(&keys[(i + 1) % keys.len()], &value);
+            assert_eq!(db.take(&keys[i % keys.len()]).unwrap(), value);
+        }
+    });
+    check(&db);
 }

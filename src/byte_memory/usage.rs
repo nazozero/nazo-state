@@ -5,7 +5,7 @@ use std::{
     ops::{Deref, DerefMut},
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicU8, AtomicUsize, Ordering},
     },
 };
 
@@ -16,12 +16,80 @@ pub struct MemoryUsage {
     pub keys: usize,
     pub peak_bytes: usize,
 }
+// Bound the observation work independently of the number of shards. Each
+// shard always publishes to the same lane under its original table guard.
+// Only payload/key counts can be split. The allocated/peak pair must
+// observe every size transition, even between two full reports.
+const LANES: usize = 8;
+#[derive(Default)]
+#[repr(C)]
+struct Lane {
+    payload: AtomicUsize,
+    keys: AtomicUsize,
+    _pad: [u64; 6],
+}
+
 #[derive(Default)]
 pub(super) struct Totals {
     allocated: AtomicUsize,
-    payload: AtomicUsize,
-    keys: AtomicUsize,
     peak: AtomicUsize,
+    lanes: [Lane; LANES],
+    reader: parking_lot::Mutex<()>,
+    phase: AtomicU8,
+}
+
+const IDLE: u8 = 0;
+const SAMPLE: u8 = 1;
+const RETRY: u8 = 2;
+const CUT: u8 = 3;
+
+struct Account {
+    totals: Arc<Totals>,
+    id: usize,
+}
+impl Account {
+    #[inline]
+    fn adjust(&self, before: usize, after: usize, old_keys: usize, keys: usize) {
+        // Use the same SC order for the delta, the phase, and every
+        // sampled lane. An update missed by a lane load has its phase
+        // check after that load, before unlocking the table.
+        let totals = &self.totals;
+        let lane = &totals.lanes[self.id % LANES];
+        if before != after {
+            lane.payload
+                .fetch_add(after.wrapping_sub(before), Ordering::SeqCst);
+        }
+        if old_keys != keys {
+            lane.keys
+                .fetch_add(keys.wrapping_sub(old_keys), Ordering::SeqCst);
+        }
+        if totals.phase.load(Ordering::SeqCst) != IDLE {
+            totals.overlap();
+        }
+    }
+    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
+        let prev = before.allocated_bytes;
+        let next = after.allocated_bytes;
+        if prev != next {
+            let totals = &self.totals;
+            let delta = next.wrapping_sub(prev);
+            let current = totals
+                .allocated
+                .fetch_add(delta, Ordering::Relaxed)
+                .wrapping_add(delta);
+            if current > totals.peak.load(Ordering::Relaxed) {
+                totals.peak.fetch_max(current, Ordering::Relaxed);
+            }
+        }
+        if before.keys != after.keys || before.payload_bytes != after.payload_bytes {
+            self.adjust(
+                before.payload_bytes,
+                after.payload_bytes,
+                before.keys,
+                after.keys,
+            );
+        }
+    }
 }
 impl Totals {
     pub(super) fn add_base(&self, bytes: usize) {
@@ -31,52 +99,63 @@ impl Totals {
             .saturating_add(bytes);
         self.peak.fetch_max(current, Ordering::Relaxed);
     }
-    fn delta(target: &AtomicUsize, before: usize, after: usize) -> usize {
-        if after > before {
-            target.fetch_add(after - before, Ordering::Relaxed) + (after - before)
-        } else if before > after {
-            target.fetch_sub(before - after, Ordering::Relaxed) - (before - after)
-        } else {
-            target.load(Ordering::Relaxed)
+    pub(super) fn allocated(&self) -> usize {
+        self.allocated.load(Ordering::Relaxed)
+    }
+    #[cold]
+    fn overlap(&self) {
+        // A writer not included in a sample cannot release its table guard
+        // during that sample. Invalidate the optimistic pass or complete
+        // after the cut. The reader never accesses tables or runs user code.
+        if self
+            .phase
+            .compare_exchange(SAMPLE, RETRY, Ordering::SeqCst, Ordering::SeqCst)
+            == Err(CUT)
+        {
+            drop(self.reader.lock());
         }
     }
-    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
-        if before.allocated_bytes != after.allocated_bytes {
-            let current = Self::delta(
-                &self.allocated,
-                before.allocated_bytes,
-                after.allocated_bytes,
-            );
-            if current > self.peak.load(Ordering::Relaxed) {
-                self.peak.fetch_max(current, Ordering::Relaxed);
-            }
+    fn collect(&self) -> MemoryUsage {
+        let mut view = MemoryUsage {
+            allocated_bytes: self.allocated(),
+            ..MemoryUsage::default()
+        };
+        for lane in &self.lanes {
+            view.payload_bytes = view
+                .payload_bytes
+                .wrapping_add(lane.payload.load(Ordering::SeqCst));
+            view.keys = view.keys.wrapping_add(lane.keys.load(Ordering::SeqCst));
         }
-        if before.payload_bytes != after.payload_bytes {
-            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
-        }
-        if before.keys != after.keys {
-            Self::delta(&self.keys, before.keys, after.keys);
-        }
+        view.peak_bytes = self.peak.load(Ordering::Relaxed);
+        view
     }
     pub(super) fn read(&self) -> MemoryUsage {
-        MemoryUsage {
-            allocated_bytes: self.allocated.load(Ordering::Relaxed),
-            payload_bytes: self.payload.load(Ordering::Relaxed),
-            keys: self.keys.load(Ordering::Relaxed),
-            peak_bytes: self.peak.load(Ordering::Relaxed),
+        // Serialize reports, never table access. A contended first
+        // pass gets one bounded retry. In that pass a missed update
+        // cannot complete before the last load, so a later dependent
+        // write cannot overtake it. No spin/retry loop under load.
+        let _guard = self.reader.lock();
+        self.phase.store(SAMPLE, Ordering::SeqCst);
+        let first = self.collect();
+        if self.phase.swap(IDLE, Ordering::SeqCst) == SAMPLE {
+            return first;
         }
+        self.phase.store(CUT, Ordering::SeqCst);
+        let last = self.collect();
+        self.phase.store(IDLE, Ordering::SeqCst);
+        last
     }
 }
 
 pub(crate) struct TableLock {
     inner: RwLock<Table>,
-    totals: Arc<Totals>,
+    totals: Account,
 }
 impl TableLock {
-    pub(super) fn new(totals: Arc<Totals>) -> Self {
+    pub(super) fn new(totals: Arc<Totals>, id: usize) -> Self {
         Self {
             inner: RwLock::new(Table::default()),
-            totals,
+            totals: Account { totals, id },
         }
     }
     pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
@@ -130,7 +209,7 @@ impl TableLock {
 /// on guard exit, including unwinding. Fixed extents need no usage snapshots.
 pub(super) struct Prepared<'a> {
     guard: RwLockWriteGuard<'a, Table>,
-    totals: &'a Totals,
+    totals: &'a Account,
 }
 impl Deref for Prepared<'_> {
     type Target = Table;
@@ -209,7 +288,7 @@ impl super::ByteStore {
                 Ok(prev) => {
                     self.note(s, key, at);
                     if prev != val.len() {
-                        Totals::delta(&pending.totals.payload, prev, val.len());
+                        pending.totals.adjust(prev, val.len(), 0, 0);
                     }
                     return true;
                 }
@@ -232,7 +311,7 @@ impl super::ByteStore {
 }
 pub(crate) struct TableWrite<'a> {
     guard: RwLockWriteGuard<'a, Table>,
-    totals: &'a Totals,
+    totals: &'a Account,
     before: MemoryUsage,
 }
 impl Deref for TableWrite<'_> {
@@ -253,7 +332,7 @@ impl Drop for TableWrite<'_> {
 }
 pub(super) struct TableEdit<'a> {
     table: &'a mut Table,
-    totals: &'a Totals,
+    totals: &'a Account,
     before: MemoryUsage,
 }
 impl Deref for TableEdit<'_> {

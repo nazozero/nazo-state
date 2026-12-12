@@ -154,8 +154,8 @@ impl ByteStore {
             #[cfg(not(feature = "search"))]
             opaque_search: AtomicBool::new(false),
             shards: (0..n)
-                .map(|_| Shard {
-                    table: TableLock::new(totals.clone()),
+                .map(|id| Shard {
+                    table: TableLock::new(totals.clone(), id),
                     short_deadline: AtomicU64::new(NEVER),
                     long_deadline: AtomicU64::new(NEVER),
                 })
@@ -171,6 +171,8 @@ impl ByteStore {
             native_expiry_rebuild: AtomicBool::new(false),
         }
     }
+    /// Read the per-field totals without taking any table locks.
+    /// As before, different fields may reflect different instants.
     pub fn memory_usage(&self) -> MemoryUsage {
         self.totals.read()
     }
