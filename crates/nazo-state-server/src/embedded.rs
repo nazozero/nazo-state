@@ -301,7 +301,8 @@ fn dispatch_inner<E: Engine>(
     );
     let observation = crate::diagnostics::Probe::start(args);
     let _authority = session.authority_scope();
-    let plain = session.plain_command(args.at(0));
+    let command = crate::commands::metadata::Command::new(args);
+    let plain = session.plain_command(&command);
     let _tracking = waiters.tracking.enter(&record, !plain);
     #[cfg(feature = "replication")]
     let primary = &waiters.primary;
@@ -358,7 +359,7 @@ fn dispatch_inner<E: Engine>(
             }
         }
         let named = Database::new(db, session.db).with_waiters(waiters);
-        *closed = engine::execute_version(&named, args, &mut out, session.version)?;
+        *closed = engine::execute_command_version(&named, &command, &mut out, session.version)?;
         Ok(())
     })();
     #[cfg(feature = "replication")]
@@ -378,7 +379,7 @@ fn dispatch_inner<E: Engine>(
     if out.as_slice() == b"+QUEUED\r\n" {
         observation.cancel();
     } else {
-        observation.finish(args, &out, 0);
+        observation.finish_command(&command, &out, 0);
     }
     if session.wait.is_some() {
         drop(admission.take());

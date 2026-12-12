@@ -64,7 +64,7 @@ mod transfer;
 #[cfg(test)]
 mod turn_admission_tests;
 
-use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply};
+use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_command};
 use resp::{Decoder, MAX_FRAME, error};
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
@@ -830,7 +830,8 @@ impl Connection {
                     self.buffered = false;
                     break;
                 }
-                let plain = self.session.plain_command(args.at(0));
+                let command = commands::metadata::Command::new(args);
+                let plain = self.session.plain_command(&command);
                 let tracking = waiters.tracking.enter(&record, !plain);
                 #[cfg(feature = "replication")]
                 let follower = &delivery.waiters.follower;
@@ -898,7 +899,7 @@ impl Connection {
                         let database = database::Database::new(db, self.session.db)
                             .with_waiters(delivery.waiters);
                         let emit = self.session.replies.enabled();
-                        execute_with_reply(&database, args, &mut self.tx, version, |out, reply| {
+                        execute_command(&database, &command, &mut self.tx, version, |out, reply| {
                             if !emit {
                                 return;
                             }
@@ -995,10 +996,10 @@ impl Connection {
                     observation.cancel();
                 } else {
                     if direct_reply_bytes != 0 {
-                        observation.finish(args, &[], direct_reply_bytes);
+                        observation.finish_command(&command, &[], direct_reply_bytes);
                     } else {
-                        observation.finish(
-                            args,
+                        observation.finish_command(
+                            &command,
                             self.tx.get(response_start..).unwrap_or_default(),
                             0,
                         );

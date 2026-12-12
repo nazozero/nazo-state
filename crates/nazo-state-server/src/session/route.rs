@@ -61,7 +61,23 @@ pub(super) fn classify(verb: &[u8]) -> Route {
     };
     name.copy_from_slice(verb);
     name.make_ascii_uppercase();
-    match &*name {
+    classify_canonical(name)
+}
+
+/// Classify a complete uppercase command word supplied by immutable metadata.
+#[inline]
+pub(super) fn classify_canonical(name: &[u8]) -> Route {
+    if name.len() < 4 {
+        return if name == b"ACL" {
+            Route::Acl
+        } else {
+            Route::Native
+        };
+    }
+    if name.len() > 32 {
+        return Route::Native;
+    }
+    match name {
         b"MULTI" | b"EXEC" | b"DISCARD" | b"WATCH" | b"UNWATCH" => Route::Transaction,
         b"PING" | b"QUIT" | b"RESET" | b"MONITOR" | b"SELECT" | b"SUBSCRIBE" | b"PSUBSCRIBE"
         | b"SSUBSCRIBE" | b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" | b"PUBSUB"
@@ -128,7 +144,7 @@ pub(super) fn classify(verb: &[u8]) -> Route {
 
 #[cfg(test)]
 mod tests {
-    use super::{Route, classify};
+    use super::{Route, classify, classify_canonical};
     use std::collections::{BTreeMap, BTreeSet};
 
     #[test]
@@ -161,6 +177,7 @@ mod tests {
             let upper = name.as_bytes().to_ascii_uppercase();
             for verb in [name.as_bytes(), upper.as_slice(), mixed.as_slice()] {
                 let route = classify(verb);
+                assert_eq!(classify_canonical(&upper), route, "canonical {verb:?}");
                 assert_eq!(
                     route == Route::Persistence,
                     crate::persistence::is_command(verb),
@@ -227,11 +244,15 @@ mod tests {
             let mut unknown = name.to_vec();
             unknown.push(0);
             assert_eq!(classify(&unknown), Route::Native);
+            assert_eq!(classify_canonical(&unknown), Route::Native);
             unknown.pop();
             unknown[0] |= 128;
             assert_eq!(classify(&unknown), Route::Native);
+            assert_eq!(classify_canonical(&unknown), Route::Native);
         }
         assert_eq!(classify(&[]), Route::Native);
         assert_eq!(classify(&[b'A'; 4096]), Route::Native);
+        assert_eq!(classify_canonical(&[]), Route::Native);
+        assert_eq!(classify_canonical(&[b'A'; 4096]), Route::Native);
     }
 }
