@@ -1,7 +1,6 @@
 use super::HashBytes;
 use super::access::{self, Access};
 use super::{EntryRef, HashTable, Instant, RandomState};
-use crate::Change;
 
 // Small identifiers fit two machine words. Larger keys occupy a single allocation with the payload.
 pub(super) const SHORT_KEY: usize = 16;
@@ -220,11 +219,15 @@ impl Heap {
     fn exchange(&mut self, value: Vec<u8>) -> Vec<u8> {
         std::mem::replace(&mut self.data, value)
     }
+    fn reusable(&self, len: usize) -> bool {
+        let capacity = self.data.capacity();
+        len <= capacity && capacity - len <= (len / 4).min(MAX_VALUE_SLACK)
+    }
     pub(super) fn replace_value(&mut self, value: &[u8]) -> Option<Vec<u8>> {
         let capacity = self.data.capacity();
         let len = value.len();
         let slack = (len / 4).min(MAX_VALUE_SLACK);
-        if len <= capacity && capacity - len <= slack {
+        if self.reusable(len) {
             self.data.clear();
             self.data.extend_from_slice(value);
             return None;
@@ -527,6 +530,11 @@ impl<L: LongStorage> Table<L> {
             }
         }
     }
+    fn observe_access(&self, h: u64, key: &[u8]) -> Option<u32> {
+        self.heap.access.as_ref()?;
+        let bucket = self.locate(h, key, Instant::now).map(|(bucket, _)| bucket);
+        self.capture_access(bucket)
+    }
     fn capture_access(&self, bucket: Option<Bucket>) -> Option<u32> {
         self.heap.access.as_ref()?;
         Some(bucket.map_or(0, |bucket| {
@@ -777,94 +785,114 @@ impl Table {
         self.short.reclaim_idle()
     }
 
-    pub(super) fn update<R, V: AsRef<[u8]>>(
+    #[inline]
+    pub(super) fn needs_write_observation(&self) -> bool {
+        #[cfg(feature = "key-watch")]
+        if self.watches.has_listeners() {
+            return true;
+        }
+        self.heap.access.is_some() || !self.signals.is_empty()
+    }
+    #[inline]
+    pub(super) fn overwrite_in_place(
         &mut self,
-        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+        at: Option<Instant>,
+    ) -> Result<usize, Option<Bucket>> {
+        if k.len() <= SHORT_KEY {
+            if !self.short.is_empty() {
+                match self.short.overwrite::<true>(h, k, v, at) {
+                    Ok(len) => return Ok(len),
+                    Err(Some(i)) => return Err(Some(Bucket::Short(i))),
+                    Err(None) => {}
+                }
+            }
+            let Ok(mut e) = self.heap.rows.find_entry(h, |r| r.body.matches_key(k)) else {
+                return Err(None);
+            };
+            let row = e.get_mut();
+            if !row.body.reusable(v.len()) {
+                return Err(Some(Bucket::Heap(e.bucket_index())));
+            }
+            let len = row.body.data.len();
+            if row.body.no_evict() && row.expires_at.is_some_and(|t| t <= Instant::now()) {
+                row.body.set_no_evict(false);
+            }
+            if at.is_some() || row.expires_at.is_some() {
+                row.expires_at = at;
+                note_earlier(&mut self.heap_deadline, at);
+            }
+            if len == v.len() {
+                row.body.data.copy_from_slice(v);
+            } else {
+                row.body.data.clear();
+                row.body.data.extend_from_slice(v);
+                self.heap.allocated.payload = self.heap.allocated.payload - len + v.len();
+            }
+            Ok(len)
+        } else {
+            let Ok(mut e) = self.long.rows.find_entry(h, |r| r.body.matches_key(k)) else {
+                return Err(None);
+            };
+            let row = e.get_mut();
+            if row.expires_at.is_some() || at.is_some() || row.body.value().len() != v.len() {
+                return Err(Some(Bucket::Long(e.bucket_index())));
+            }
+            row.body.value_mut().copy_from_slice(v);
+            Ok(v.len())
+        }
+    }
+
+    // Preserve the heap-only update view (including its row-only allocation
+    // charge). Access tracking still observes the lookup on a rejected write.
+    pub(super) fn locate_update(
+        &self,
         h: u64,
         key: &[u8],
-        f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
-        replace_heap: impl FnOnce(&mut Heap, V) -> Option<Vec<u8>>,
-        put: impl FnOnce(
-            &mut Self,
-            &RandomState,
-            u64,
-            Option<Bucket>,
-            &[u8],
-            V,
-            Option<Instant>,
-        ) -> Option<Vec<u8>>,
-    ) -> (R, Option<Instant>, Option<Vec<u8>>) {
-        if key.len() <= SHORT_KEY && self.short.is_empty() {
-            if let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) {
-                let mut prev = entry.get().entry(Instant::now);
-                if let Some(prev) = &mut prev
-                    && let Some(access) = &self.heap.access
-                {
-                    access.observe(entry.bucket_index());
-                    prev.access_word = access.word(entry.bucket_index());
-                    prev.access = Some(access.reference(entry.bucket_index()));
-                }
-                let protected = prev.is_some_and(|row| row.no_evict);
-                let (change, out) = f(prev, prev.is_none());
-                if matches!(change, Change::Put { .. }) || matches!(change, Change::Delete) {
-                    self.signals.touch(key);
-                    #[cfg(feature = "key-watch")]
-                    self.watches.touch(key);
-                }
-                return match change {
-                    Change::Keep => (out, None, None),
-                    Change::Delete => {
-                        self.heap.allocated -= entry.get().body.footprint();
-                        (out, None, Some(entry.remove().0.body.data))
-                    }
-                    Change::Put { value, expires_at } => {
-                        if let Some(access) = &self.heap.access {
-                            access.modified(entry.bucket_index());
-                        }
-                        let row = entry.get_mut();
-                        row.body.set_no_evict(protected);
-                        let old = std::mem::replace(&mut row.expires_at, expires_at);
-                        // A later deadline is already covered by the shard's lower bound.
-                        let earlier = expires_at.filter(|next| old.is_none_or(|old| *next < old));
-                        note_earlier(&mut self.heap_deadline, earlier);
-                        let before = row.body.footprint();
-                        let retired = replace_heap(&mut row.body, value);
-                        self.heap.allocated = self.heap.allocated - before + row.body.footprint();
-                        (out, earlier, retired)
-                    }
-                };
-            }
-            let (change, out) = f(None, false);
-            return match change {
-                Change::Put { value, expires_at } => (
-                    out,
-                    expires_at,
-                    put(self, hash, h, None, key, value, expires_at),
-                ),
-                Change::Keep | Change::Delete => (out, None, None),
-            };
+    ) -> Option<(Bucket, Option<EntryRef<'_, [u8]>>)> {
+        if key.len() > SHORT_KEY || !self.short.is_empty() {
+            return self.locate(h, key, Instant::now);
         }
-        let located = self.locate(h, key, Instant::now);
-        let index = located.map(|(i, _)| i);
-        let prev = located.and_then(|(_, entry)| entry);
-        let protected = prev.is_some_and(|row| row.no_evict);
-        let (change, out) = f(prev, index.is_some() && prev.is_none());
-        match change {
-            Change::Keep => (out, None, None),
-            Change::Delete => {
-                if index.is_some() {
-                    self.touch(key);
-                }
-                (out, None, index.and_then(|i| self.remove(i)))
-            }
-            Change::Put { value, expires_at } => {
-                let old = put(self, hash, h, index, key, value, expires_at);
-                if protected {
-                    self.set_no_evict(self.find(h, key).unwrap(), true);
-                }
-                (out, expires_at, old)
-            }
+        let i = self.heap.find(h, key)?;
+        let mut prev = self.heap.rows.get_bucket(i).unwrap().entry(Instant::now);
+        if let Some(prev) = &mut prev
+            && let Some(access) = &self.heap.access
+        {
+            access.observe(i);
+            prev.access_word = access.word(i);
+            prev.access = Some(access.reference(i));
         }
+        Some((Bucket::Heap(i), prev))
+    }
+
+    pub(super) fn update_heap(
+        &mut self,
+        i: usize,
+        key: &[u8],
+        protected: bool,
+        expires_at: Option<Instant>,
+        replace: impl FnOnce(&mut Heap) -> Option<Vec<u8>>,
+    ) -> (Option<Instant>, Option<Vec<u8>>) {
+        self.touch(key);
+        if let Some(access) = &self.heap.access {
+            access.modified(i);
+        }
+        let row = self.heap.rows.get_bucket_mut(i).unwrap();
+        row.body.set_no_evict(protected);
+        let old = std::mem::replace(&mut row.expires_at, expires_at);
+        // A later deadline is already covered by the shard's lower bound.
+        let earlier = expires_at.filter(|next| old.is_none_or(|old| *next < old));
+        note_earlier(&mut self.heap_deadline, earlier);
+        let before = row.body.footprint();
+        let retired = replace(&mut row.body);
+        self.heap.allocated = self.heap.allocated - before + row.body.footprint();
+        (earlier, retired)
+    }
+
+    pub(super) fn heap_only(&self) -> bool {
+        self.short.is_empty()
     }
     pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
         if key.len() > SHORT_KEY {
@@ -1053,10 +1081,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, k, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, k));
+        let word = self.observe_access(h, k);
         let result = self.exchange_heap_inner(hash, h, k, v);
         self.finish_access(h, k, word, true);
         result
@@ -1102,10 +1127,7 @@ impl Table {
         key: &[u8],
         value: Packed,
     ) -> (Option<Vec<u8>>, bool) {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, key, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, key));
+        let word = self.observe_access(h, key);
         let result = self.exchange_packed_inner(hash, h, key, value);
         self.finish_access(h, key, word, true);
         result
@@ -1290,10 +1312,7 @@ impl Table {
         k: &[u8],
         v: &[u8],
     ) -> (Option<Vec<u8>>, bool) {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, k, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, k));
+        let word = self.observe_access(h, k);
         let result = self.exchange_inner(hash, h, k, v);
         self.finish_access(h, k, word, true);
         result
@@ -1577,10 +1596,7 @@ impl<L: LongStorage> Table<L> {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, k, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, k));
+        let word = self.observe_access(h, k);
         let result = self.upsert_inner(hasher, h, k, v, at);
         self.finish_access(h, k, word, true);
         result
@@ -1609,7 +1625,7 @@ impl<L: LongStorage> Table<L> {
             return self.put(hasher, h, None, k, v, at);
         }
         if k.len() <= SHORT_KEY && self.short.fits(k, v) {
-            if self.short.overwrite(h, k, v, at) {
+            if self.short.overwrite::<false>(h, k, v, at).is_ok() {
                 self.touch(k);
                 return None;
             }

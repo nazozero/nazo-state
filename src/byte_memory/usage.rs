@@ -47,7 +47,9 @@ impl Totals {
                 before.allocated_bytes,
                 after.allocated_bytes,
             );
-            self.peak.fetch_max(current, Ordering::Relaxed);
+            if current > self.peak.load(Ordering::Relaxed) {
+                self.peak.fetch_max(current, Ordering::Relaxed);
+            }
         }
         if before.payload_bytes != after.payload_bytes {
             Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
@@ -95,22 +97,22 @@ impl TableLock {
         self.inner.is_locked_exclusive()
     }
     pub(crate) fn write(&self) -> TableWrite<'_> {
-        let guard = self.inner.write();
-        let before = guard.memory_usage();
-        TableWrite {
-            guard,
-            totals: &self.totals,
-            before,
-        }
+        self.prepare().track()
     }
     pub(crate) fn try_write(&self) -> Option<TableWrite<'_>> {
-        let guard = self.inner.try_write()?;
-        let before = guard.memory_usage();
-        Some(TableWrite {
-            guard,
+        Some(
+            Prepared {
+                guard: self.inner.try_write()?,
+                totals: &self.totals,
+            }
+            .track(),
+        )
+    }
+    pub(super) fn prepare(&self) -> Prepared<'_> {
+        Prepared {
+            guard: self.inner.write(),
             totals: &self.totals,
-            before,
-        })
+        }
     }
     pub(super) fn get_mut(&mut self) -> TableEdit<'_> {
         let table = self.inner.get_mut();
@@ -120,6 +122,89 @@ impl TableLock {
             totals: &self.totals,
             before,
         }
+    }
+}
+
+/// Hold the original exclusive guard through admission and preparation.
+/// No DerefMut: a structural change must pass through track() and publish
+/// on guard exit, including unwinding. Fixed extents need no usage snapshots.
+pub(super) struct Prepared<'a> {
+    guard: RwLockWriteGuard<'a, Table>,
+    totals: &'a Totals,
+}
+impl Deref for Prepared<'_> {
+    type Target = Table;
+    fn deref(&self) -> &Table {
+        &self.guard
+    }
+}
+impl<'a> Prepared<'a> {
+    pub(super) fn track(self) -> TableWrite<'a> {
+        let before = self.guard.memory_usage();
+        TableWrite {
+            guard: self.guard,
+            totals: self.totals,
+            before,
+        }
+    }
+    pub(super) fn replace_compact(mut self, i: usize, value: &[u8]) {
+        self.guard
+            .value_mut(super::table::Bucket::Short(i))
+            .copy_from_slice(value);
+    }
+    pub(super) fn patch(
+        mut self,
+        store: &super::ByteStore,
+        key: &[u8],
+        bucket: super::table::Bucket,
+        patch: &crate::BytePatch,
+    ) {
+        store.apply_patch(&mut self.guard, key, bucket, patch);
+    }
+}
+
+impl super::ByteStore {
+    #[inline]
+    pub(super) fn store_if(
+        &self,
+        key: &[u8],
+        val: &[u8],
+        at: Option<std::time::Instant>,
+        admit: impl FnOnce(&Table) -> bool,
+    ) -> bool {
+        let (h, id) = self.write_route(key);
+        let s = &self.shards[id];
+        let mut pending = s.table.prepare();
+        if !admit(&pending) {
+            return false;
+        }
+        // Metadata and subscribers retain their normal notification ordering.
+        // A successful reuse changes at most the payload length. On a miss or
+        // promotion, pass the original lookup to the accounting guard.
+        let found = if !pending.needs_write_observation() && !Self::search_metadata_key(key) {
+            match pending.guard.overwrite_in_place(h, key, val, at) {
+                Ok(prev) => {
+                    self.note(s, key, at);
+                    if prev != val.len() {
+                        Totals::delta(&pending.totals.payload, prev, val.len());
+                    }
+                    return true;
+                }
+                Err(bucket) => Some(bucket),
+            }
+        } else {
+            None
+        };
+        let mut t = pending.track();
+        let retired = match found {
+            Some(bucket) => t.put(&self.hash, h, bucket, key, val, at),
+            None => t.upsert(&self.hash, h, key, val, at),
+        };
+        self.note_search_catalog(key, Some(val));
+        self.note(s, key, at);
+        drop(t);
+        drop(retired);
+        true
     }
 }
 pub(crate) struct TableWrite<'a> {

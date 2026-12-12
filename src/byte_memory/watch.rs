@@ -117,6 +117,21 @@ struct Tracking {
 }
 
 impl Watches {
+    pub(super) fn has_listeners(&self) -> bool {
+        let Some(tracking) = &self.0 else {
+            return false;
+        };
+        #[cfg(feature = "search")]
+        if tracking.epoch != 0 {
+            return true;
+        }
+        !tracking.observers.is_empty()
+            || tracking
+                .watches
+                .as_ref()
+                .is_some_and(|registry| registry.nonempty.load(Ordering::Relaxed))
+    }
+
     #[cold]
     fn register(&mut self, key: &[u8], deadline: Option<Instant>) -> io::Result<KeyWatch> {
         let registry = self

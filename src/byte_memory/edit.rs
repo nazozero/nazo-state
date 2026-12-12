@@ -25,7 +25,7 @@ impl ByteStore {
         let mut result = None;
         let mut retired = None;
         let route = self.write_route(key);
-        let mut table = self.shards[route.1].table.write();
+        let table = self.shards[route.1].table.prepare();
         let located = table.locate(route.0, key, Instant::now);
         let bucket = located.map(|(bucket, _)| bucket);
         let entry = located.and_then(|(_, entry)| entry);
@@ -44,7 +44,9 @@ impl ByteStore {
         let no_evict = entry.is_some_and(|row| row.no_evict);
         commit(entry, edit)?;
         match edit {
+            ByteEdit::Value(Change::Keep) => drop(table),
             ByteEdit::Value(change) => {
+                let mut table = table.track();
                 retired = self.apply_change(
                     &mut table,
                     route,
@@ -54,15 +56,10 @@ impl ByteStore {
                 );
             }
             ByteEdit::Patch(patch) => {
-                self.apply_patch(
-                    &mut table,
-                    key,
-                    bucket.expect("validated live byte patch"),
-                    patch,
-                );
+                table.patch(self, key, bucket.expect("validated live byte patch"), patch);
             }
         }
-        drop(table);
+
         drop(retired);
         drop(staged);
         Ok(result.take().unwrap())
@@ -84,8 +81,9 @@ impl ByteStore {
         table.modified(bucket);
         patch.apply_validated(table.value_mut(bucket));
         table.touch(key);
-        self.note_search_catalog(key, Some(table.physical_entry(bucket).value));
-        if crate::native::has_subexpiry(table.physical_entry(bucket).value) {
+        let value = table.physical_entry(bucket).value;
+        self.note_search_catalog(key, Some(value));
+        if crate::native::has_subexpiry(value) {
             self.note_subexpiry(key);
         }
     }

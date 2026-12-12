@@ -988,17 +988,17 @@ impl NativeBackend for ByteStore {
         )
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        #[cfg(all(test, not(feature = "search")))]
+        admission_test_hook::run(admission_test_hook::Point::BeforePut);
+        if self.try_native_put(key, value) {
+            return Ok(());
+        }
         #[cfg(feature = "search")]
         {
             search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
         }
         #[cfg(not(feature = "search"))]
         {
-            #[cfg(test)]
-            admission_test_hook::run(admission_test_hook::Point::BeforePut);
-            if self.try_native_put(key, value) {
-                return Ok(());
-            }
             self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
         }
     }
