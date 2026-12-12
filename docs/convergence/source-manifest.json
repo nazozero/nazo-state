@@ -7322,8 +7322,8 @@
       "sha256": "2a9da4acb022977888d69f9a5d861e4f0eab8ea44361851f3d3b8b0d341bf49b"
     },
     "research/pr158-session-d/resume-20261211-2305/CHECKPOINT.md": {
-      "bytes": 17529,
-      "sha256": "61e4b8c9b090d7fd9e4a0cf6c57424d0c23a905ff10f2245204a6303db8ad6a3"
+      "bytes": 3326,
+      "sha256": "c7b2979869795b2030d4e2c28e15b7e8c181649592de485a9251900cce9f4256"
     },
     "research/pr158-session-d/resume-20261211-2305/architecture/ENGINE_COST_REVIEW.md": {
       "bytes": 14967,
@@ -7940,6 +7940,14 @@
     "research/pr158-session-d/resume-20261211-2305/on-demand-audit/e97-compile-failure/receipt.json": {
       "bytes": 1509,
       "sha256": "785784c2a301abe851304b964248947643f55dae21bb7efade184a48bc73c26a"
+    },
+    "research/pr158-session-d/resume-20261211-2305/on-demand-study/FINAL-20261212.json": {
+      "bytes": 3359,
+      "sha256": "29466277975426c98bd3164d3203b8e8c2654bba87c738d0c99dfc9066ec3987"
+    },
+    "research/pr158-session-d/resume-20261211-2305/on-demand-study/FINAL-20261212.md": {
+      "bytes": 17410,
+      "sha256": "56f0d68c729f9e8e44a0eeade77f7d6853f33e42ae5b617d5c28318990ff6da9"
     },
     "research/pr158-session-d/resume-20261211-2305/on-demand-study/compiled-input-gate/COMPILED-GATE-HANDOFF.json": {
       "bytes": 2563,
