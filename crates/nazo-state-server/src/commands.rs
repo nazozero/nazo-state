@@ -17,6 +17,7 @@ mod bitmap;
 pub(crate) mod bless;
 mod catalog;
 mod collections;
+pub(crate) mod dispatch_receipt;
 #[cfg(feature = "lua")]
 pub(super) use catalog::script_access;
 pub(crate) use catalog::{acl_commands, acl_metadata};
@@ -395,12 +396,13 @@ pub(crate) fn execute(
     args: Args<'_>,
     out: &mut Vec<u8>,
     ver: RespVersion,
+    receipt: Option<&metadata::Receipt<'_>>,
 ) -> io::Result<bool> {
     if builtin_help(args, out) {
         return Ok(true);
     }
     let start = out.len();
-    let result = dispatch(db, name, args, out, ver);
+    let result = dispatch(db, name, args, out, ver, receipt);
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
         error(out, "-ERR reply exceeds service limit");
@@ -636,6 +638,7 @@ fn dispatch<E: Engine>(
     a: Args<'_>,
     out: &mut Vec<u8>,
     v: RespVersion,
+    receipt: Option<&metadata::Receipt<'_>>,
 ) -> io::Result<bool> {
     if name.starts_with(b"X") {
         check_stream_arity(a)?;
@@ -650,7 +653,7 @@ fn dispatch<E: Engine>(
     // visit unrelated module handlers before reaching its operation. Keep the
     // count form of LPOP/RPOP separate from their scalar forms, and retain the
     // family-prefix fallbacks after the exact verbs for unknown family members.
-    match name {
+    dispatch_receipt::with_receipt!(receipt, name, {
         b"SRANDMEMBER" | b"SPOP" | b"HRANDFIELD" | b"ZRANDMEMBER" | b"HSCAN" | b"SSCAN"
         | b"ZSCAN" => return iterate::run(&db, name, a, out, v),
         b"INCRBYFLOAT" | b"INCREX" | b"SUBSTR" | b"LCS" | b"FLUSHALL" | b"FLUSHDB" | b"SWAPDB" => {
@@ -1131,7 +1134,7 @@ fn dispatch<E: Engine>(
         #[cfg(feature = "json")]
         name if name.starts_with(b"JSON.") => return json::execute(&db, name, a, out, v),
         _ => return Ok(false),
-    }
+    });
     Ok(true)
 }
 
