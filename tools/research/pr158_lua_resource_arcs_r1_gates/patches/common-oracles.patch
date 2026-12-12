@@ -1,0 +1,607 @@
+diff --git a/crates/nazo-state-server/src/embedded.rs b/crates/nazo-state-server/src/embedded.rs
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -47,6 +47,10 @@
+             waiters,
+             broker,
+         }
++    }
++    #[cfg(all(test, feature = "lua"))]
++    pub(crate) fn lua_resources_for_test(&self) -> &crate::script::Scripts {
++        &self.waiters.scripts
+     }
+     pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a> {
+         let mut session = Session::default();
+diff --git a/crates/nazo-state-server/src/script.rs b/crates/nazo-state-server/src/script.rs
+--- a/crates/nazo-state-server/src/script.rs
++++ b/crates/nazo-state-server/src/script.rs
+@@ -561,6 +561,8 @@
+                 return None;
+             }
+         };
++        #[cfg(test)]
++        vm::resource_tests::pause(vm::resource_tests::Stage::BeforeEvalOwners, None);
+         let result = vm::Vm::with_config(
+             cache.lua_config.clone(),
+             cache.functions.random(),
+diff --git a/crates/nazo-state-server/src/script/library.rs b/crates/nazo-state-server/src/script/library.rs
+--- a/crates/nazo-state-server/src/script/library.rs
++++ b/crates/nazo-state-server/src/script/library.rs
+@@ -60,6 +60,13 @@
+     }
+     pub(super) fn random(&self) -> Arc<super::vm::Random> {
+         self.2.clone()
++    }
++    #[cfg(test)]
++    pub(super) fn resource_owners(&self) -> [Option<usize>; 2] {
++        [
++            super::vm::resource_tests::owner_id(&self.1),
++            super::vm::resource_tests::owner_id(&self.2),
++        ]
+     }
+     pub(super) fn counts(&self) -> (usize, usize) {
+         let cache = self.0.lock().unwrap();
+@@ -253,6 +260,11 @@
+             if sub.eq_ignore_ascii_case(b"LOAD")
+                 && (a.len() == 3 || (a.len() == 4 && a.at(2).eq_ignore_ascii_case(b"REPLACE")))
+             {
++                #[cfg(test)]
++                super::vm::resource_tests::pause(
++                    super::vm::resource_tests::Stage::BeforeFunctionOwners,
++                    None,
++                );
+                 let lib = parse(
+                     a.at(a.len() - 1),
+                     cache.1.clone(),
+diff --git a/crates/nazo-state-server/src/script/vm.rs b/crates/nazo-state-server/src/script/vm.rs
+--- a/crates/nazo-state-server/src/script/vm.rs
++++ b/crates/nazo-state-server/src/script/vm.rs
+@@ -129,6 +129,11 @@
+         random: Arc<Random>,
+         bootstrap: &Bootstrap,
+     ) -> VmResult<Self> {
++        #[cfg(test)]
++        resource_tests::pause(
++            resource_tests::Stage::BeforeVm,
++            Some([Arc::as_ptr(&config) as usize, Arc::as_ptr(&random) as usize]),
++        );
+         memory_boundary(|| Self::create(config, random, bootstrap)).map_err(Into::into)
+     }
+     fn create(
+@@ -1149,3 +1154,6 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++pub(super) mod resource_tests;
+diff --git a/crates/nazo-state-server/src/script/vm/resource_tests.rs b/crates/nazo-state-server/src/script/vm/resource_tests.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/nazo-state-server/src/script/vm/resource_tests.rs
+@@ -0,0 +1,525 @@
++//! Identical semantic and owner-observation oracles for eager and lazy resources.
++//! No global allocator, timing threshold, arm flag or production resource factory.
++use super::Vm;
++use crate::{
++    EmbeddedCommands,
++    resp::Args,
++    resp_codec::RespVersion,
++    script::{Prepared, Program, Scripts, library, script_command},
++};
++use nazo_state::ByteStore;
++use std::{
++    cell::RefCell,
++    sync::{Arc, OnceLock, mpsc},
++    time::Duration,
++};
++
++const DEADLINE: Duration = Duration::from_secs(10);
++const LIBRARY: &[u8] = b"#!lua name=owners\nredis.register_function('owners',function() return cjson.encode_number_precision() end)";
++
++pub(in crate::script) trait ExistingOwner {
++    fn existing_id(&self) -> Option<usize>;
++}
++impl<T> ExistingOwner for Arc<T> {
++    fn existing_id(&self) -> Option<usize> {
++        Some(Arc::as_ptr(self) as usize)
++    }
++}
++impl<T> ExistingOwner for OnceLock<Arc<T>> {
++    fn existing_id(&self) -> Option<usize> {
++        self.get().map(|owner| Arc::as_ptr(owner) as usize)
++    }
++}
++pub(in crate::script) fn owner_id(owner: &impl ExistingOwner) -> Option<usize> {
++    owner.existing_id()
++}
++fn owners(scripts: &Scripts) -> [Option<usize>; 3] {
++    let functions = scripts.functions.resource_owners();
++    [owner_id(&scripts.lua_config), functions[0], functions[1]]
++}
++
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub(in crate::script) enum Stage {
++    BeforeEvalOwners,
++    BeforeFunctionOwners,
++    BeforeVm,
++}
++struct Observer {
++    stage: Stage,
++    reached: mpsc::Sender<Option<[usize; 2]>>,
++    resume: mpsc::Receiver<()>,
++}
++thread_local! {
++    static OBSERVER: RefCell<Option<Observer>> = const { RefCell::new(None) };
++}
++struct ObserverGuard;
++impl Drop for ObserverGuard {
++    fn drop(&mut self) {
++        OBSERVER.with(|slot| slot.borrow_mut().take());
++    }
++}
++fn observe(
++    stage: Stage,
++    reached: mpsc::Sender<Option<[usize; 2]>>,
++    resume: mpsc::Receiver<()>,
++) -> ObserverGuard {
++    OBSERVER.with(|slot| {
++        assert!(slot.borrow().is_none());
++        *slot.borrow_mut() = Some(Observer {
++            stage,
++            reached,
++            resume,
++        });
++    });
++    ObserverGuard
++}
++pub(in crate::script) fn pause(stage: Stage, received: Option<[usize; 2]>) {
++    let observer = OBSERVER.with(|slot| {
++        let mut slot = slot.borrow_mut();
++        if slot
++            .as_ref()
++            .is_some_and(|observer| observer.stage == stage)
++        {
++            slot.take()
++        } else {
++            None
++        }
++    });
++    if let Some(observer) = observer {
++        observer.reached.send(received).unwrap();
++        observer
++            .resume
++            .recv_timeout(DEADLINE)
++            .expect("resource oracle was not resumed");
++    }
++}
++struct Resume(Option<mpsc::Sender<()>>);
++impl Resume {
++    fn release(&mut self) {
++        if let Some(sender) = self.0.take() {
++            let _ = sender.send(());
++        }
++    }
++}
++impl Drop for Resume {
++    fn drop(&mut self) {
++        self.release();
++    }
++}
++
++fn with_args<R>(parts: &[&[u8]], run: impl FnOnce(Args<'_>) -> R) -> R {
++    let mut bytes = Vec::new();
++    let mut spans = Vec::new();
++    for part in parts {
++        let start = bytes.len();
++        bytes.extend_from_slice(part);
++        spans.push((start, bytes.len()));
++    }
++    run(Args::from_spans(&bytes, &spans))
++}
++fn command(service: &EmbeddedCommands<'_>, parts: &[&[u8]]) -> Vec<u8> {
++    service.connect(RespVersion::Resp2).command(parts).unwrap()
++}
++fn bulk_body(reply: &[u8]) -> Vec<u8> {
++    assert_eq!(reply.first(), Some(&b'$'));
++    let end = reply.windows(2).position(|pair| pair == b"\r\n").unwrap();
++    let size: usize = std::str::from_utf8(&reply[1..end])
++        .unwrap()
++        .parse()
++        .unwrap();
++    assert_eq!(reply.len(), end + 2 + size + 2);
++    assert_eq!(&reply[reply.len() - 2..], b"\r\n");
++    reply[end + 2..end + 2 + size].to_vec()
++}
++fn eval_vm(scripts: &Scripts, body: &[u8]) -> Vm {
++    let mut error = Vec::new();
++    let prepared = with_args(&[b"EVAL", body, b"0"], |args| {
++        Prepared::new(scripts, args, None, &mut error)
++    })
++    .unwrap_or_else(|| panic!("prepare failed: {}", String::from_utf8_lossy(&error)));
++    match prepared.program {
++        Program::Eval(vm, _) => vm,
++        Program::Library(_, _) => panic!("EVAL selected a library"),
++    }
++}
++fn precision(vm: &Vm) -> i64 {
++    vm.compiled(
++        b"return cjson.encode_number_precision()",
++        "@resource_oracle",
++    )
++    .unwrap()
++    .call::<_, i64>(())
++    .unwrap()
++}
++fn function_command(store: &ByteStore, scripts: &Scripts, parts: &[&[u8]]) -> Vec<u8> {
++    let mut out = Vec::new();
++    with_args(parts, |args| {
++        library::command(
++            store,
++            &scripts.functions,
++            args,
++            RespVersion::Resp2,
++            &mut out,
++        )
++        .unwrap()
++    });
++    out
++}
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++enum Kind {
++    Eval,
++    Function,
++}
++fn first_use(kind: Kind, store: &ByteStore, scripts: &Scripts) -> i64 {
++    match kind {
++        Kind::Eval => precision(&eval_vm(scripts, b"return cjson.encode_number_precision()")),
++        Kind::Function => {
++            assert_eq!(
++                function_command(store, scripts, &[b"FUNCTION", b"LOAD", LIBRARY]),
++                b"$6\r\nowners\r\n"
++            );
++            let library = library::find(store, &scripts.functions, b"owners")
++                .unwrap()
++                .unwrap();
++            let (index, _) = library.select(b"owners").unwrap();
++            library.with_function(index, |vm, _| precision(vm))
++        }
++    }
++}
++fn reset(kind: Kind, scripts: &Scripts) {
++    match kind {
++        Kind::Eval => {
++            let mut out = Vec::new();
++            with_args(&[b"SCRIPT", b"FLUSH"], |args| {
++                script_command(scripts, args, &mut out)
++            });
++            assert_eq!(out, b"+OK\r\n");
++        }
++        Kind::Function => scripts.reload_functions(),
++    }
++}
++fn assert_used(kind: Kind, initial: [Option<usize>; 3], current: [Option<usize>; 3]) {
++    let index = usize::from(kind == Kind::Function);
++    assert!(current[index].is_some());
++    assert!(current[2].is_some());
++    assert_eq!(current[1 - index], initial[1 - index]);
++    for position in [index, 2] {
++        if initial[position].is_some() {
++            assert_eq!(current[position], initial[position]);
++        }
++    }
++}
++
++#[test]
++fn unused_commands_and_temporary_script_load_keep_service_owners_unchanged() {
++    let store = ByteStore::new(2);
++    let service = EmbeddedCommands::memory(&store);
++    let scripts = service.lua_resources_for_test();
++    let initial = owners(scripts);
++    assert!(initial.iter().all(Option::is_some) || initial.iter().all(Option::is_none));
++    println!(
++        "lua_resource_initial_owners={}",
++        initial.iter().filter(|owner| owner.is_some()).count()
++    );
++    println!(
++        "lua_resource_layout scripts={} catalog={}",
++        std::mem::size_of::<Scripts>(),
++        std::mem::size_of::<library::VmCatalog>()
++    );
++    for (parts, expected) in [
++        (vec![b"PING".as_slice()], b"+PONG\r\n".as_slice()),
++        (vec![b"SET", b"ordinary", b"value"], b"+OK\r\n"),
++        (vec![b"GET", b"ordinary"], b"$5\r\nvalue\r\n"),
++        (vec![b"EXISTS", b"ordinary"], b":1\r\n"),
++        (vec![b"SCRIPT", b"FLUSH"], b"+OK\r\n"),
++        (vec![b"FUNCTION", b"FLUSH"], b"+OK\r\n"),
++        (vec![b"FUNCTION", b"LIST"], b"*0\r\n"),
++    ] {
++        assert_eq!(command(&service, &parts), expected);
++        assert_eq!(owners(scripts), initial, "{parts:?}");
++    }
++    let body = b"cjson.encode_number_precision(2);math.randomseed(1);return 17";
++    let loaded = command(&service, &[b"SCRIPT", b"LOAD", body]);
++    assert_eq!(bulk_body(&loaded), crate::script::digest(body).as_bytes());
++    assert_eq!(
++        owners(scripts),
++        initial,
++        "SCRIPT LOAD must not use service owners"
++    );
++    let stats = command(&service, &[b"FUNCTION", b"STATS"]);
++    assert!(stats.starts_with(b"*4\r\n"));
++    assert_eq!(owners(scripts), initial);
++    let empty = bulk_body(&command(&service, &[b"FUNCTION", b"DUMP"]));
++    assert_eq!(empty.len(), 10);
++    for policy in [b"APPEND".as_slice(), b"REPLACE", b"FLUSH"] {
++        assert_eq!(
++            command(&service, &[b"FUNCTION", b"RESTORE", &empty, policy]),
++            b"+OK\r\n"
++        );
++        scripts.reload_functions();
++        assert_eq!(command(&service, &[b"FUNCTION", b"LIST"]), b"*0\r\n");
++        assert_eq!(owners(scripts), initial, "empty RESTORE/reset {policy:?}");
++    }
++    assert_eq!(command(&service, &[b"SCRIPT", b"FLUSH"]), b"+OK\r\n");
++    assert_eq!(owners(scripts), initial);
++}
++
++#[test]
++fn first_eval_and_function_use_keep_config_owners_distinct_and_random_shared() {
++    for first in [Kind::Eval, Kind::Function] {
++        let store = ByteStore::new(2);
++        let scripts = Scripts::default();
++        let initial = owners(&scripts);
++        assert_eq!(first_use(first, &store, &scripts), 14);
++        let after_first = owners(&scripts);
++        assert_used(first, initial, after_first);
++        let second = if first == Kind::Eval {
++            Kind::Function
++        } else {
++            Kind::Eval
++        };
++        assert_eq!(first_use(second, &store, &scripts), 14);
++        let live = owners(&scripts);
++        assert!(live.iter().all(Option::is_some));
++        assert_ne!(
++            live[0], live[1],
++            "EVAL and FUNCTION config owners must differ"
++        );
++        assert_eq!(
++            live[2], after_first[2],
++            "the service random owner must not change"
++        );
++        reset(Kind::Eval, &scripts);
++        reset(Kind::Function, &scripts);
++        assert_eq!(
++            owners(&scripts),
++            live,
++            "reset must retain published owner identity"
++        );
++    }
++}
++
++#[test]
++fn recovered_catalog_metadata_initializes_only_function_owners() {
++    let store = ByteStore::new(2);
++    let producer = EmbeddedCommands::memory(&store);
++    assert_eq!(
++        command(&producer, &[b"FUNCTION", b"LOAD", LIBRARY]),
++        b"$6\r\nowners\r\n"
++    );
++    let expected: Vec<_> = [b"LIST".as_slice(), b"DUMP", b"STATS"]
++        .into_iter()
++        .map(|sub| (sub, command(&producer, &[b"FUNCTION", sub])))
++        .collect();
++    drop(producer);
++    for (sub, expected) in expected {
++        let service = EmbeddedCommands::memory(&store);
++        let scripts = service.lua_resources_for_test();
++        let initial = owners(scripts);
++        scripts.reload_functions();
++        assert_eq!(owners(scripts), initial, "cold reset initialized an owner");
++        assert_eq!(command(&service, &[b"FUNCTION", sub]), expected);
++        let live = owners(scripts);
++        assert_used(Kind::Function, initial, live);
++        assert_eq!(command(&service, &[b"FCALL", b"owners", b"0"]), b":14\r\n");
++        scripts.reload_functions();
++        assert_eq!(owners(scripts), live);
++        assert_eq!(command(&service, &[b"FCALL", b"owners", b"0"]), b":14\r\n");
++    }
++}
++
++fn reset_interleaving(kind: Kind, after_publication: bool) {
++    let store = ByteStore::new(2);
++    let scripts = Scripts::default();
++    let initial = owners(&scripts);
++    let stage = if after_publication {
++        Stage::BeforeVm
++    } else if kind == Kind::Eval {
++        Stage::BeforeEvalOwners
++    } else {
++        Stage::BeforeFunctionOwners
++    };
++    std::thread::scope(|scope| {
++        let (reached, arrived) = mpsc::channel();
++        let (release, resume) = mpsc::channel();
++        let mut release = Resume(Some(release));
++        let worker = scope.spawn(|| {
++            let _observer = observe(stage, reached, resume);
++            first_use(kind, &store, &scripts)
++        });
++        let received = arrived
++            .recv_timeout(DEADLINE)
++            .expect("first owner boundary was not reached");
++        let before_reset = owners(&scripts);
++        if after_publication {
++            assert_used(kind, initial, before_reset);
++            let index = usize::from(kind == Kind::Function);
++            assert_eq!(
++                received,
++                Some([before_reset[index].unwrap(), before_reset[2].unwrap()])
++            );
++            if kind == Kind::Eval {
++                // A second VM sees the already-published config while the first
++                // VM has not yet been created. Reset must affect both owners.
++                let vm = eval_vm(&scripts, b"return cjson.encode_number_precision(6)");
++                assert_eq!(
++                    vm.compiled(
++                        b"return cjson.encode_number_precision(6)",
++                        "@resource_oracle"
++                    )
++                    .unwrap()
++                    .call::<_, i64>(())
++                    .unwrap(),
++                    6
++                );
++                assert_eq!(precision(&vm), 6);
++            }
++        } else {
++            assert_eq!(received, None);
++            assert_eq!(before_reset, initial);
++        }
++        reset(kind, &scripts);
++        assert_eq!(
++            owners(&scripts),
++            before_reset,
++            "reset changed owner publication or identity"
++        );
++        release.release();
++        assert_eq!(worker.join().unwrap(), 14);
++    });
++    assert_used(kind, initial, owners(&scripts));
++}
++
++#[test]
++fn reset_before_first_owner_acquisition_keeps_uninitialized_resources_cold() {
++    for kind in [Kind::Eval, Kind::Function] {
++        reset_interleaving(kind, false);
++    }
++}
++
++#[test]
++fn reset_after_first_owner_publication_reaches_the_pending_vm() {
++    for kind in [Kind::Eval, Kind::Function] {
++        reset_interleaving(kind, true);
++    }
++}
++
++#[test]
++fn simultaneous_first_vms_receive_one_eval_config_and_one_random_owner() {
++    let scripts = Scripts::default();
++    let initial = owners(&scripts);
++    std::thread::scope(|scope| {
++        let (reached, arrived) = mpsc::channel();
++        let mut releases = Vec::new();
++        let mut workers = Vec::new();
++        for _ in 0..4 {
++            let (release, resume) = mpsc::channel();
++            releases.push(Resume(Some(release)));
++            let reached = reached.clone();
++            let scripts = &scripts;
++            workers.push(scope.spawn(move || {
++                let _observer = observe(Stage::BeforeVm, reached, resume);
++                let vm = eval_vm(scripts, b"return cjson.encode_number_precision(6)");
++                vm.compiled(
++                    b"return cjson.encode_number_precision(6)",
++                    "@resource_oracle",
++                )
++                .unwrap()
++                .call::<_, i64>(())
++                .unwrap()
++            }));
++        }
++        drop(reached);
++        for _ in 0..4 {
++            let received = arrived
++                .recv_timeout(DEADLINE)
++                .expect("concurrent first VM did not arrive");
++            let live = owners(&scripts);
++            assert_used(Kind::Eval, initial, live);
++            assert_eq!(received, Some([live[0].unwrap(), live[2].unwrap()]));
++        }
++        for release in &mut releases {
++            release.release();
++        }
++        for worker in workers {
++            assert_eq!(worker.join().unwrap(), 6);
++        }
++    });
++    assert_eq!(
++        precision(&eval_vm(
++            &scripts,
++            b"return cjson.encode_number_precision()"
++        )),
++        6
++    );
++}
++
++fn integers(reply: &[u8]) -> Vec<i64> {
++    let text = std::str::from_utf8(reply).unwrap();
++    let mut lines = text.split_terminator("\r\n");
++    let first = lines.next().unwrap();
++    if let Some(value) = first.strip_prefix(':') {
++        assert!(lines.next().is_none());
++        return vec![value.parse().unwrap()];
++    }
++    let count: usize = first.strip_prefix('*').unwrap().parse().unwrap();
++    let values: Vec<_> = lines
++        .map(|line| line.strip_prefix(':').unwrap().parse::<i64>().unwrap())
++        .collect();
++    assert_eq!(values.len(), count);
++    values
++}
++
++#[test]
++fn eval_functions_flushes_and_restore_consume_one_service_random_sequence() {
++    // Metamorphic sequence witness, independent of the RNG's arithmetic.
++    // The broader existing redis_compat/lua_random.py contract is also retained.
++    let reference_store = ByteStore::new(2);
++    let reference = EmbeddedCommands::memory(&reference_store);
++    let expected = integers(&command(&reference, &[b"EVAL", b"math.randomseed(7);local out={};for i=1,9 do out[i]=math.random(1000000) end;return out", b"0"]));
++    assert_eq!(expected.len(), 9);
++    let store = ByteStore::new(2);
++    let service = EmbeddedCommands::memory(&store);
++    let mut actual = integers(&command(
++        &service,
++        &[
++            b"EVAL",
++            b"math.randomseed(7);return math.random(1000000)",
++            b"0",
++        ],
++    ));
++    for name in ["one", "two"] {
++        let source = format!(
++            "#!lua name={name}\nredis.register_function('{name}',function() return {{math.random(1000000),math.random(1000000)}} end)"
++        );
++        assert_eq!(
++            bulk_body(&command(
++                &service,
++                &[b"FUNCTION", b"LOAD", source.as_bytes()]
++            )),
++            name.as_bytes()
++        );
++        actual.extend(integers(&command(
++            &service,
++            &[b"FCALL", name.as_bytes(), b"0"],
++        )));
++    }
++    let dump = bulk_body(&command(&service, &[b"FUNCTION", b"DUMP"]));
++    assert_eq!(command(&service, &[b"SCRIPT", b"FLUSH"]), b"+OK\r\n");
++    actual.extend(integers(&command(
++        &service,
++        &[b"EVAL", b"return math.random(1000000)", b"0"],
++    )));
++    assert_eq!(command(&service, &[b"FUNCTION", b"FLUSH"]), b"+OK\r\n");
++    actual.extend(integers(&command(
++        &service,
++        &[b"EVAL", b"return math.random(1000000)", b"0"],
++    )));
++    assert_eq!(
++        command(&service, &[b"FUNCTION", b"RESTORE", &dump, b"FLUSH"]),
++        b"+OK\r\n"
++    );
++    actual.extend(integers(&command(&service, &[b"FCALL", b"one", b"0"])));
++    assert_eq!(actual, expected);
++    assert_eq!(integers(&command(&service, &[b"EVAL", b"math.randomseed(7);local ok=pcall(math.random,0);return {ok and 1 or 0,math.random(1000000)}", b"0"])), vec![0, expected[1]]);
++}

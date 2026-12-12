@@ -1,0 +1,70 @@
+{
+  "README.md": {
+    "bytes": 11149,
+    "sha256": "dc7de55af878e8df9f1e476e12b1fbc49dffc88482005950d9e905e7c00dffbe"
+  },
+  "cargo_messages.py": {
+    "bytes": 1101,
+    "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+  },
+  "compare.py": {
+    "bytes": 6001,
+    "sha256": "2b74214cc59444447e17e3b8a230a1a5561810a9bcd6af26264291233fce52cd"
+  },
+  "contract.py": {
+    "bytes": 6724,
+    "sha256": "81cd8f96aaaef4e9306f38619927374499c83a35732bb54a09474239cc380c3b"
+  },
+  "correctness.py": {
+    "bytes": 15839,
+    "sha256": "0348ff66adf6d3be1dbeed18d7279ff64733ccbbffac140d0f18c14f4f4f0a1f"
+  },
+  "evidence.py": {
+    "bytes": 6322,
+    "sha256": "2cdea21e4ce3aeeaf73423fb5398bd71d6e4ac49c3fd7f98d5f9030035fb5856"
+  },
+  "normal-helper-pins.json": {
+    "bytes": 4823,
+    "sha256": "d02409caf19dd9e63ebf5e4eae756a890a94b236925ac5915a64aee7f4f12c34"
+  },
+  "owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "patches/candidate-vs-common.patch": {
+    "bytes": 5283,
+    "sha256": "d089546a9c4b90bc654ae0f0dbdefbead8ebb8981ff4924cc33db42249bd853b"
+  },
+  "patches/common-oracles.patch": {
+    "bytes": 21743,
+    "sha256": "2e53b24bf7a6c9881cd8ae84b555832501cc5b20d939db28618a710739595a19"
+  },
+  "patches/production.patch": {
+    "bytes": 5209,
+    "sha256": "08361059c99460ec7512e1173fd723cbcf56bd6e5bb2e35a13d9a68f136183c6"
+  },
+  "pr158-lua-resource-arcs-r1-gates.yml": {
+    "bytes": 6468,
+    "sha256": "eb75f9caa0da3936d275b6782b61748edcada13d708e8641c8dd23429e87a7cb"
+  },
+  "product-pins.json": {
+    "bytes": 10458,
+    "sha256": "7f09ab6baacbeae3937a9adf600dcff9cb71cc81003d7758f5d3e7c7d2ceec34"
+  },
+  "rng.py": {
+    "bytes": 9509,
+    "sha256": "1435eee95dfba3077377dc266607d34e6e5e2b5666ebc90194c5d31fb6d404f2"
+  },
+  "source-review/GATE_PLAN.md": {
+    "bytes": 5606,
+    "sha256": "a60470b5300ee7637dd6fdbc84a4b88ae9012239daa12415ce51a55fc04aea89"
+  },
+  "source-review/REVIEW.md": {
+    "bytes": 9723,
+    "sha256": "35af83473836d12e0b3a989f331aebf78632853e9e5b5416e15cdb79fbf6a819"
+  },
+  "source-review/source-pins.json": {
+    "bytes": 18326,
+    "sha256": "676db39c4281e5ee27da9720f90a08995435f14718f34aae6f723e0a4fb86d5c"
+  }
+}

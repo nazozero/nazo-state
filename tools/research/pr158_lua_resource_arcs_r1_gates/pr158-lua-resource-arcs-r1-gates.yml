@@ -1,0 +1,173 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-lua-resource-arcs-r1-gates"
+  },
+  "jobs": {
+    "build": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-service-ubuntu2404-lua-resource-arcs-r1-f1-default-cgu1-r1",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "id": "correctness",
+          "if": "always() && !cancelled()",
+          "name": "Run exact O0 resource, config, bootstrap and actual no-Lua build gates",
+          "run": "python3 harness/tools/research/pr158_lua_resource_arcs_r1_gates/correctness.py --repo source --harness harness --target correctness-target --output correctness-${{ matrix.role }} --role '${{ matrix.role }}'"
+        },
+        {
+          "id": "normal",
+          "if": "always() && !cancelled() && steps.correctness.outputs.quiescent == 'true'",
+          "name": "Build full normal service and all five original drivers",
+          "run": "python3 harness/tools/research/pr158_lua_resource_arcs_r1_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+        },
+        {
+          "id": "rng",
+          "if": "always() && !cancelled() && steps.normal.outcome == 'success'",
+          "name": "Run unchanged original TCP RNG contract on actual normal ELF",
+          "run": "python3 harness/tools/research/pr158_lua_resource_arcs_r1_gates/rng.py --repo source --harness harness --normal artifact-${{ matrix.role }} --output rng-${{ matrix.role }} --role '${{ matrix.role }}'"
+        },
+        {
+          "if": "always()",
+          "name": "Retain original normal builder artifacts and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-o3-lua-resource-arcs-r1-f1-default-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain O0 and RNG raw evidence, actual ELF bodies and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-resource-arcs-r1-gates-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "correctness-${{ matrix.role }}.tar.gz\ncorrectness-${{ matrix.role }}.archive.json\ncorrectness-${{ matrix.role }}/summary.json\nrng-${{ matrix.role }}.tar.gz\nrng-${{ matrix.role }}.archive.json\nrng-${{ matrix.role }}/summary.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small pair comparison inputs without duplicate ELF uploads",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-resource-arcs-r1-summary-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "correctness-${{ matrix.role }}/summary.json\nrng-${{ matrix.role }}/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "e27c12ea46c95430ceeb7685865c12c0f16ba992"
+            },
+            {
+              "role": "native",
+              "sha": "154d13ce16269b2eff8ff700f1c0b22e87032db3"
+            }
+          ]
+        }
+      },
+      "timeout-minutes": 180
+    },
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": "build",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-lua-resource-arcs-r1-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require actual paired counts, closures and complete ordered RNG equality",
+          "run": "python3 harness/tools/research/pr158_lua_resource_arcs_r1_gates/compare.py --summaries summaries --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain pair verification or actual refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-resource-arcs-r1-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    }
+  },
+  "name": "PR158 Lua resource Arcs R1: paired correctness and normal artifacts",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-resource-arcs-r1-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

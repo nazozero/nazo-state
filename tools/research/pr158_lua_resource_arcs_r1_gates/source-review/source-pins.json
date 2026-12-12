@@ -1,0 +1,462 @@
+{
+  "status": "formatted source only; zero compilation/tests/products/performance",
+  "base": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "base_tree": "b026b898a9700db7d98581e16accf351604a2741",
+  "audit_base": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+  "lua_production_inheritance_from_audit_base": "exact Git diff empty",
+  "planned_source_trees": {
+    "common": {
+      "tree": "9ebf003673849c4ce02918623c1da918412b11e3",
+      "paths": [
+        "crates/nazo-state-server/src/embedded.rs",
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/library.rs",
+        "crates/nazo-state-server/src/script/vm.rs",
+        "crates/nazo-state-server/src/script/vm/resource_tests.rs"
+      ],
+      "files": {
+        "crates/nazo-state-server/src/embedded.rs": {
+          "bytes": 14651,
+          "sha256": "41f32aa5d1c1b66f08815de663608c4e88900f70fa7a1447184d936f2145b1ce",
+          "git_blob": "758df6fdaf7c2340c1250287a984f4732b9383c8"
+        },
+        "crates/nazo-state-server/src/script.rs": {
+          "bytes": 30748,
+          "sha256": "77bb6fba3010d63fbe0c9a9f8a5fe610e009ba06b1ad9267d42378274164320c",
+          "git_blob": "2a4727f64d0162baa1fd1195ab4423784d819631"
+        },
+        "crates/nazo-state-server/src/script/library.rs": {
+          "bytes": 19383,
+          "sha256": "03ad063ebb555c9f8704930581dc268ebaa26433fb93dca35ac4577da2ed91df",
+          "git_blob": "760b9da2f53056372dbc4c956daa9da46ca8d8bc"
+        },
+        "crates/nazo-state-server/src/script/vm.rs": {
+          "bytes": 47866,
+          "sha256": "a3b4b7f048ca70f86d66c405087e71d9e1e448eafbc2cfbbce0ee0ae4f4d04e4",
+          "git_blob": "26cf8bbe9e1a09ec94a64fcc7794d7b723893b31"
+        },
+        "crates/nazo-state-server/src/script/vm/resource_tests.rs": {
+          "bytes": 18063,
+          "sha256": "6ae5ec1653bd443a7e316d1b182e7c468efd263b681dc79e85cd842c77d68c7a",
+          "git_blob": "ef508606507640f71a9ccb200ee95918296acd46"
+        }
+      }
+    },
+    "candidate-production": {
+      "tree": "154f380944e73a440d00b406dab2402d44143896",
+      "paths": [
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/library.rs"
+      ],
+      "files": {
+        "crates/nazo-state-server/src/script.rs": {
+          "bytes": 30746,
+          "sha256": "0fbd30897cf01dc334aa91c39b98088f6b115295d199cd5cda9f678a5ba2d44b",
+          "git_blob": "c5178434ba52f3a73056258fbc3f1b79b26c399c"
+        },
+        "crates/nazo-state-server/src/script/library.rs": {
+          "bytes": 19207,
+          "sha256": "2eeed93af765f67ca13ad51590f5b1eca903c837e91d18d4dd0edfa10d7e5f1c",
+          "git_blob": "82b759bc4578196753966502aa538fdf40f471fb"
+        }
+      }
+    },
+    "candidate-with-oracles": {
+      "tree": "d00595d4283e34d29fe4ccedbffd9e78caabe51d",
+      "paths": [
+        "crates/nazo-state-server/src/embedded.rs",
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/library.rs",
+        "crates/nazo-state-server/src/script/vm.rs",
+        "crates/nazo-state-server/src/script/vm/resource_tests.rs"
+      ],
+      "files": {
+        "crates/nazo-state-server/src/embedded.rs": {
+          "bytes": 14651,
+          "sha256": "41f32aa5d1c1b66f08815de663608c4e88900f70fa7a1447184d936f2145b1ce",
+          "git_blob": "758df6fdaf7c2340c1250287a984f4732b9383c8"
+        },
+        "crates/nazo-state-server/src/script.rs": {
+          "bytes": 30853,
+          "sha256": "b57ea0a868356886b4d1016a94f9a0d33e100af3bcd975a43bc5be620e88baee",
+          "git_blob": "b0732977c2d293cf1b05197da7b68a593575c526"
+        },
+        "crates/nazo-state-server/src/script/library.rs": {
+          "bytes": 19631,
+          "sha256": "9f66ddc80f2faff1a48ed86b337ad6eb98f6037b5d92816ce7383c8fd39130ba",
+          "git_blob": "31d195ca9926878948e5649948ece6435c96ce63"
+        },
+        "crates/nazo-state-server/src/script/vm.rs": {
+          "bytes": 47866,
+          "sha256": "a3b4b7f048ca70f86d66c405087e71d9e1e448eafbc2cfbbce0ee0ae4f4d04e4",
+          "git_blob": "26cf8bbe9e1a09ec94a64fcc7794d7b723893b31"
+        },
+        "crates/nazo-state-server/src/script/vm/resource_tests.rs": {
+          "bytes": 18063,
+          "sha256": "6ae5ec1653bd443a7e316d1b182e7c468efd263b681dc79e85cd842c77d68c7a",
+          "git_blob": "ef508606507640f71a9ccb200ee95918296acd46"
+        }
+      }
+    }
+  },
+  "identical_oracle": {
+    "bytes": 18063,
+    "sha256": "6ae5ec1653bd443a7e316d1b182e7c468efd263b681dc79e85cd842c77d68c7a",
+    "git_blob": "ef508606507640f71a9ccb200ee95918296acd46"
+  },
+  "new_test_count": 7,
+  "patches": {
+    "production.patch": {
+      "bytes": 5209,
+      "sha256": "08361059c99460ec7512e1173fd723cbcf56bd6e5bb2e35a13d9a68f136183c6",
+      "git_blob": "3d2b95af744fb7e5a7dd29c6357153023f75c1c0"
+    },
+    "common-oracles.patch": {
+      "bytes": 21743,
+      "sha256": "2e53b24bf7a6c9881cd8ae84b555832501cc5b20d939db28618a710739595a19",
+      "git_blob": "4993af17f9aa9fc5721940041800f1f11623d309"
+    },
+    "candidate-vs-common.patch": {
+      "bytes": 5283,
+      "sha256": "d089546a9c4b90bc654ae0f0dbdefbead8ebb8981ff4924cc33db42249bd853b",
+      "git_blob": "39d7898271c35cead84716a1f479531de4b2d595"
+    }
+  },
+  "validation": [
+    {
+      "label": "rustfmt-version",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/rustfmt-version.stdout.log",
+      "stderr": "static-logs/rustfmt-version.stderr.log"
+    },
+    {
+      "label": "format-common",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/embedded.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script/library.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script/vm/resource_tests.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script/vm.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script.rs"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/format-common.stdout.log",
+      "stderr": "static-logs/format-common.stderr.log"
+    },
+    {
+      "label": "check-format-common",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/embedded.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script/library.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script/vm/resource_tests.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script/vm.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common/crates/nazo-state-server/src/script.rs"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/check-format-common.stdout.log",
+      "stderr": "static-logs/check-format-common.stderr.log"
+    },
+    {
+      "label": "format-candidate-production",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/embedded.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/script/library.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/script/vm.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/script.rs"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/format-candidate-production.stdout.log",
+      "stderr": "static-logs/format-candidate-production.stderr.log"
+    },
+    {
+      "label": "check-format-candidate-production",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/embedded.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/script/library.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/script/vm.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-production/crates/nazo-state-server/src/script.rs"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/check-format-candidate-production.stdout.log",
+      "stderr": "static-logs/check-format-candidate-production.stderr.log"
+    },
+    {
+      "label": "format-candidate-with-oracles",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/embedded.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script/library.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script/vm/resource_tests.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script/vm.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script.rs"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/format-candidate-with-oracles.stdout.log",
+      "stderr": "static-logs/format-candidate-with-oracles.stderr.log"
+    },
+    {
+      "label": "check-format-candidate-with-oracles",
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/cargo/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "skip_children=true",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/embedded.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script/library.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script/vm/resource_tests.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script/vm.rs",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-with-oracles/crates/nazo-state-server/src/script.rs"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/check-format-candidate-with-oracles.stdout.log",
+      "stderr": "static-logs/check-format-candidate-with-oracles.stderr.log"
+    },
+    {
+      "label": "read-tree-common",
+      "argv": [
+        "git",
+        "read-tree",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/read-tree-common.stdout.log",
+      "stderr": "static-logs/read-tree-common.stderr.log"
+    },
+    {
+      "label": "apply-check-common-0",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common-oracles.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-check-common-0.stdout.log",
+      "stderr": "static-logs/apply-check-common-0.stderr.log"
+    },
+    {
+      "label": "apply-common-0",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common-oracles.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-common-0.stdout.log",
+      "stderr": "static-logs/apply-common-0.stderr.log"
+    },
+    {
+      "label": "write-tree-common",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/write-tree-common.stdout.log",
+      "stderr": "static-logs/write-tree-common.stderr.log"
+    },
+    {
+      "label": "changed-paths-common",
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+        "9ebf003673849c4ce02918623c1da918412b11e3"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/changed-paths-common.stdout.log",
+      "stderr": "static-logs/changed-paths-common.stderr.log"
+    },
+    {
+      "label": "read-tree-candidate-production",
+      "argv": [
+        "git",
+        "read-tree",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/read-tree-candidate-production.stdout.log",
+      "stderr": "static-logs/read-tree-candidate-production.stderr.log"
+    },
+    {
+      "label": "apply-check-candidate-production-0",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/production.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-check-candidate-production-0.stdout.log",
+      "stderr": "static-logs/apply-check-candidate-production-0.stderr.log"
+    },
+    {
+      "label": "apply-candidate-production-0",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/production.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-candidate-production-0.stdout.log",
+      "stderr": "static-logs/apply-candidate-production-0.stderr.log"
+    },
+    {
+      "label": "write-tree-candidate-production",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/write-tree-candidate-production.stdout.log",
+      "stderr": "static-logs/write-tree-candidate-production.stderr.log"
+    },
+    {
+      "label": "changed-paths-candidate-production",
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+        "154f380944e73a440d00b406dab2402d44143896"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/changed-paths-candidate-production.stdout.log",
+      "stderr": "static-logs/changed-paths-candidate-production.stderr.log"
+    },
+    {
+      "label": "read-tree-candidate-with-oracles",
+      "argv": [
+        "git",
+        "read-tree",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/read-tree-candidate-with-oracles.stdout.log",
+      "stderr": "static-logs/read-tree-candidate-with-oracles.stderr.log"
+    },
+    {
+      "label": "apply-check-candidate-with-oracles-0",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common-oracles.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-check-candidate-with-oracles-0.stdout.log",
+      "stderr": "static-logs/apply-check-candidate-with-oracles-0.stderr.log"
+    },
+    {
+      "label": "apply-candidate-with-oracles-0",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/common-oracles.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-candidate-with-oracles-0.stdout.log",
+      "stderr": "static-logs/apply-candidate-with-oracles-0.stderr.log"
+    },
+    {
+      "label": "apply-check-candidate-with-oracles-1",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-vs-common.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-check-candidate-with-oracles-1.stdout.log",
+      "stderr": "static-logs/apply-check-candidate-with-oracles-1.stderr.log"
+    },
+    {
+      "label": "apply-candidate-with-oracles-1",
+      "argv": [
+        "git",
+        "apply",
+        "--cached",
+        "/workspace/scratch/9b095fa4a08b/lua-resource-arcs-r1/candidate-vs-common.patch"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/apply-candidate-with-oracles-1.stdout.log",
+      "stderr": "static-logs/apply-candidate-with-oracles-1.stderr.log"
+    },
+    {
+      "label": "write-tree-candidate-with-oracles",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/write-tree-candidate-with-oracles.stdout.log",
+      "stderr": "static-logs/write-tree-candidate-with-oracles.stderr.log"
+    },
+    {
+      "label": "changed-paths-candidate-with-oracles",
+      "argv": [
+        "git",
+        "diff",
+        "--name-only",
+        "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+        "d00595d4283e34d29fe4ccedbffd9e78caabe51d"
+      ],
+      "exit": 0,
+      "stdout": "static-logs/changed-paths-candidate-with-oracles.stdout.log",
+      "stderr": "static-logs/changed-paths-candidate-with-oracles.stderr.log"
+    }
+  ],
+  "unmodified_domains": [
+    "busy",
+    "worker",
+    "completion",
+    "Snapshot owners",
+    "Cargo dependency or feature contract"
+  ],
+  "runtime_profile_contract": {
+    "common_initial_data_owners": 3,
+    "candidate_initial_data_owners": 0,
+    "measurement": "pending; same test prints actual observed existing owner count; runner must separately assert these resource-profile expectations"
+  },
+  "correctness_contract": "same 7 test bodies and same cfg(test) observers in both arms; no per-arm expected RESP values",
+  "scope_limit": "The two reset windows bracket owner acquisition/publication; no claim to pause inside std OnceLock initialization instructions."
+}

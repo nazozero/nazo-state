@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15278,
+      "sha256": "d4cb6cb8ab3ce29e658bc157adf5cd45c3080c50a215ea42da90235fd5757c20"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-resource-arcs-r1-gates.yml": {
+      "bytes": 6468,
+      "sha256": "eb75f9caa0da3936d275b6782b61748edcada13d708e8641c8dd23429e87a7cb"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10860,6 +10864,158 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/README.md": {
+      "bytes": 11149,
+      "sha256": "dc7de55af878e8df9f1e476e12b1fbc49dffc88482005950d9e905e7c00dffbe"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/compare.py": {
+      "bytes": 6001,
+      "sha256": "2b74214cc59444447e17e3b8a230a1a5561810a9bcd6af26264291233fce52cd"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/contract.py": {
+      "bytes": 6724,
+      "sha256": "81cd8f96aaaef4e9306f38619927374499c83a35732bb54a09474239cc380c3b"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/correctness.py": {
+      "bytes": 15839,
+      "sha256": "0348ff66adf6d3be1dbeed18d7279ff64733ccbbffac140d0f18c14f4f4f0a1f"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/evidence.py": {
+      "bytes": 6322,
+      "sha256": "2cdea21e4ce3aeeaf73423fb5398bd71d6e4ac49c3fd7f98d5f9030035fb5856"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/helper-pins.json": {
+      "bytes": 2255,
+      "sha256": "a07c2895a8b0aab4dd323582da0c1e3bca8cc50d9cf542a685a4ffb7014a4d80"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/normal-helper-pins.json": {
+      "bytes": 4823,
+      "sha256": "d02409caf19dd9e63ebf5e4eae756a890a94b236925ac5915a64aee7f4f12c34"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/patches/candidate-vs-common.patch": {
+      "bytes": 5283,
+      "sha256": "d089546a9c4b90bc654ae0f0dbdefbead8ebb8981ff4924cc33db42249bd853b"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/patches/common-oracles.patch": {
+      "bytes": 21743,
+      "sha256": "2e53b24bf7a6c9881cd8ae84b555832501cc5b20d939db28618a710739595a19"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/patches/production.patch": {
+      "bytes": 5209,
+      "sha256": "08361059c99460ec7512e1173fd723cbcf56bd6e5bb2e35a13d9a68f136183c6"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/pr158-lua-resource-arcs-r1-gates.yml": {
+      "bytes": 6468,
+      "sha256": "eb75f9caa0da3936d275b6782b61748edcada13d708e8641c8dd23429e87a7cb"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/product-pins.json": {
+      "bytes": 10458,
+      "sha256": "7f09ab6baacbeae3937a9adf600dcff9cb71cc81003d7758f5d3e7c7d2ceec34"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/rng.py": {
+      "bytes": 9509,
+      "sha256": "1435eee95dfba3077377dc266607d34e6e5e2b5666ebc90194c5d31fb6d404f2"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/source-review/GATE_PLAN.md": {
+      "bytes": 5606,
+      "sha256": "a60470b5300ee7637dd6fdbc84a4b88ae9012239daa12415ce51a55fc04aea89"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/source-review/REVIEW.md": {
+      "bytes": 9723,
+      "sha256": "35af83473836d12e0b3a989f331aebf78632853e9e5b5416e15cdb79fbf6a819"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_gates/source-review/source-pins.json": {
+      "bytes": 18326,
+      "sha256": "676db39c4281e5ee27da9720f90a08995435f14718f34aae6f723e0a4fb86d5c"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/PLAN.md": {
+      "bytes": 3229,
+      "sha256": "a44ff78dced59b3481eba4052c124896de465c495c887733887962ad015f2b25"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/author-static-proof.json": {
+      "bytes": 6909,
+      "sha256": "13bb8f1dd1256fab9f2b13b2ac2d1037327e41d010a1526fdb4de32bf5b94619"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/build.py": {
+      "bytes": 26212,
+      "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/ci-build.py": {
+      "bytes": 14069,
+      "sha256": "a201bfd315a34e0d6acd5ff8e913e31aff7da258345129da61a90597b4e8e829"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/common.py": {
+      "bytes": 10654,
+      "sha256": "0b374b9d0b082e0022330e1c398e58c748de9fa2e13a496177f9050a8f54f320"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/engine-ci.yml": {
+      "bytes": 15278,
+      "sha256": "d4cb6cb8ab3ce29e658bc157adf5cd45c3080c50a215ea42da90235fd5757c20"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/integration-source-pins.json": {
+      "bytes": 10458,
+      "sha256": "7f09ab6baacbeae3937a9adf600dcff9cb71cc81003d7758f5d3e7c7d2ceec34"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/pr158-lua-resource-arcs-r1-gates.yml": {
+      "bytes": 6468,
+      "sha256": "eb75f9caa0da3936d275b6782b61748edcada13d708e8641c8dd23429e87a7cb"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/source-pins.json": {
+      "bytes": 2145,
+      "sha256": "6344ca3dda8753d02ad85c73b87721678d2c636bff871292532f2a49565d40d4"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/research/pr158_lua_resource_arcs_r1_service_build_r1/write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

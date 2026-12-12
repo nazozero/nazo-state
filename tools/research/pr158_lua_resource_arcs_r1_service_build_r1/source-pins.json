@@ -1,0 +1,70 @@
+{
+  "PLAN.md": {
+    "bytes": 3229,
+    "sha256": "a44ff78dced59b3481eba4052c124896de465c495c887733887962ad015f2b25"
+  },
+  "build.py": {
+    "bytes": 26212,
+    "sha256": "feba99750f176db472bc558a7dcf3628bc0715618a769dee6eb56dc8707d42af"
+  },
+  "ci-build.py": {
+    "bytes": 14069,
+    "sha256": "a201bfd315a34e0d6acd5ff8e913e31aff7da258345129da61a90597b4e8e829"
+  },
+  "common.py": {
+    "bytes": 10654,
+    "sha256": "0b374b9d0b082e0022330e1c398e58c748de9fa2e13a496177f9050a8f54f320"
+  },
+  "compute.lua": {
+    "bytes": 69,
+    "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+  },
+  "driver.rs": {
+    "bytes": 22218,
+    "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+  },
+  "frozen-originals.json": {
+    "bytes": 422,
+    "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+  },
+  "integration-source-pins.json": {
+    "bytes": 10458,
+    "sha256": "7f09ab6baacbeae3937a9adf600dcff9cb71cc81003d7758f5d3e7c7d2ceec34"
+  },
+  "library.lua": {
+    "bytes": 713,
+    "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+  },
+  "panel.json": {
+    "bytes": 10458,
+    "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+  },
+  "pr158-lua-resource-arcs-r1-gates.yml": {
+    "bytes": 6468,
+    "sha256": "eb75f9caa0da3936d275b6782b61748edcada13d708e8641c8dd23429e87a7cb"
+  },
+  "read.lua": {
+    "bytes": 40,
+    "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+  },
+  "run.py": {
+    "bytes": 25071,
+    "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+  },
+  "set_value.lua": {
+    "bytes": 51,
+    "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+  },
+  "smoke.json": {
+    "bytes": 37186,
+    "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+  },
+  "summary.py": {
+    "bytes": 5784,
+    "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+  },
+  "write_read.lua": {
+    "bytes": 165,
+    "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+  }
+}

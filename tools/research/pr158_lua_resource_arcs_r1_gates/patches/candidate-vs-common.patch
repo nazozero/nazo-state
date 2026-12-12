@@ -1,0 +1,156 @@
+diff --git a/crates/nazo-state-server/src/script.rs b/crates/nazo-state-server/src/script.rs
+--- a/crates/nazo-state-server/src/script.rs
++++ b/crates/nazo-state-server/src/script.rs
+@@ -19,7 +19,7 @@
+ use std::{
+     collections::{HashMap, VecDeque},
+     io,
+-    sync::{Arc, Mutex},
++    sync::{Arc, Mutex, OnceLock},
+     time::Instant,
+ };
+ 
+@@ -89,7 +89,7 @@
+     // All cached chunks are source text. An EVAL entry is eligible for Redis's
+     // 500-entry LRU; an explicitly SCRIPT LOADed entry survives eviction.
+     cache: Mutex<Cache>,
+-    lua_config: Arc<nazo_lua_libraries::Config>,
++    lua_config: OnceLock<Arc<nazo_lua_libraries::Config>>,
+     functions: VmCatalog,
+     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
+     watches: Mutex<Option<Arc<watch::Scope>>>,
+@@ -483,7 +483,9 @@
+                     .any(|v| v.eq_ignore_ascii_case(a.at(2)))))
+     {
+         *cache.cache.lock().unwrap() = Cache::default();
+-        cache.lua_config.reset();
++        if let Some(config) = cache.lua_config.get() {
++            config.reset();
++        }
+         out.extend_from_slice(resp::OK);
+     } else if sub.eq_ignore_ascii_case(b"KILL") && a.len() == 2 {
+         cache.kill(false, out);
+@@ -564,7 +566,7 @@
+         #[cfg(test)]
+         vm::resource_tests::pause(vm::resource_tests::Stage::BeforeEvalOwners, None);
+         let result = vm::Vm::with_config(
+-            cache.lua_config.clone(),
++            cache.lua_config.get_or_init(Arc::default).clone(),
+             cache.functions.random(),
+             cache.functions.bootstrap(),
+         )
+diff --git a/crates/nazo-state-server/src/script/library.rs b/crates/nazo-state-server/src/script/library.rs
+--- a/crates/nazo-state-server/src/script/library.rs
++++ b/crates/nazo-state-server/src/script/library.rs
+@@ -11,7 +11,12 @@
+     resp_codec::RespVersion,
+ };
+ use nazo_state::Change;
+-use std::{borrow::Cow, collections::BTreeMap, io, sync::Arc};
++use std::{
++    borrow::Cow,
++    collections::BTreeMap,
++    io,
++    sync::{Arc, OnceLock},
++};
+ pub(super) struct Library {
+     name: Vec<u8>,
+     source: Arc<[u8]>,
+@@ -50,16 +55,19 @@
+ #[derive(Default)]
+ pub(super) struct VmCatalog(
+     std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>,
+-    Arc<nazo_lua_libraries::Config>,
+-    Arc<super::vm::Random>,
++    OnceLock<Arc<nazo_lua_libraries::Config>>,
++    OnceLock<Arc<super::vm::Random>>,
+     Bootstrap,
+ );
+ impl VmCatalog {
+     pub(super) fn bootstrap(&self) -> &Bootstrap {
+         &self.3
+     }
++    fn config(&self) -> Arc<nazo_lua_libraries::Config> {
++        self.1.get_or_init(Arc::default).clone()
++    }
+     pub(super) fn random(&self) -> Arc<super::vm::Random> {
+-        self.2.clone()
++        self.2.get_or_init(Arc::default).clone()
+     }
+     #[cfg(test)]
+     pub(super) fn resource_owners(&self) -> [Option<usize>; 2] {
+@@ -79,7 +87,9 @@
+     }
+     pub(super) fn reset(&self) {
+         *self.0.lock().unwrap() = None;
+-        self.1.reset();
++        if let Some(config) = self.1.get() {
++            config.reset();
++        }
+     }
+     fn read(&self, raw: Option<&[u8]>) -> io::Result<Arc<Catalog>> {
+         let Some(raw) = raw else {
+@@ -91,10 +101,7 @@
+         {
+             return Ok(defs.clone());
+         }
+-        let defs = Arc::new(
+-            deserialize(raw, self.1.clone(), self.random(), self.bootstrap())
+-                .map_err(io::Error::other)?,
+-        );
++        let defs = Arc::new(deserialize(raw, self).map_err(io::Error::other)?);
+         *cache = Some((raw.to_vec(), defs.clone()));
+         Ok(defs)
+     }
+@@ -267,7 +274,7 @@
+                 );
+                 let lib = parse(
+                     a.at(a.len() - 1),
+-                    cache.1.clone(),
++                    cache.config(),
+                     cache.random(),
+                     cache.bootstrap(),
+                 )?;
+@@ -297,8 +304,7 @@
+                         .into(),
+                 );
+                 }
+-                let incoming =
+-                    deserialize(a.at(2), cache.1.clone(), cache.random(), cache.bootstrap())?;
++                let incoming = deserialize(a.at(2), cache)?;
+                 if policy.eq_ignore_ascii_case(b"FLUSH") {
+                     next.clear();
+                 }
+@@ -327,7 +333,9 @@
+             }
+             Ok(name) => {
+                 if sub.eq_ignore_ascii_case(b"FLUSH") {
+-                    cache.1.reset();
++                    if let Some(config) = cache.1.get() {
++                        config.reset();
++                    }
+                 }
+                 let change = if next.is_empty() {
+                     *cache.0.lock().unwrap() = None;
+@@ -546,14 +554,15 @@
+     }
+     Ok(body)
+ }
+-fn deserialize(
+-    bytes: &[u8],
+-    config: Arc<nazo_lua_libraries::Config>,
+-    random: Arc<super::vm::Random>,
+-    bootstrap: &Bootstrap,
+-) -> Result<Catalog, String> {
++fn deserialize(bytes: &[u8], cache: &VmCatalog) -> Result<Catalog, String> {
+     let mut input = payload_body(bytes)?;
+     let mut out = Catalog::new();
++    if input.is_empty() {
++        return Ok(out);
++    }
++    let config = cache.config();
++    let random = cache.random();
++    let bootstrap = cache.bootstrap();
+     let mut total = 0;
+     while !input.is_empty() {
+         add(
