@@ -1,0 +1,132 @@
+{
+  "bounded_rustc_mode": "100755",
+  "compile_or_performance_executed": false,
+  "identity_mapping": {
+    "-usage-components-default": "-lua-worker-lazy-default",
+    "21c26db1a7d3052fe48a6069a227bf881c1e20b5": "13bd3d38919b2d79c054f7206408d6f0e18f0355",
+    "38702aa0be65922c199dbd90cde61d9212fe6d4c": "b06c8ee3aeb907359870dbe7a1135fba984066a1",
+    "5c5fc64819cfcbcec74200dd003ffad7c47ffb64": "bdb9d5dae3fd848b44f8b6737f7ff5317f593916",
+    "7357a5a3ee75c975c0cef8b2f533e512811ccc2c": "1895234192c9c365ee24592ab5c4abb695d670c7",
+    "PR158 usage components: ordinary full service artifact pair r1": "PR158 Lua lazy worker: ordinary full service artifact pair r5",
+    "pr158-usage-components-artifacts-r1.yml": "pr158-lua-worker-lazy-r5-artifacts-r1.yml",
+    "research/pr158-usage-components-artifacts-r1": "research/pr158-lua-worker-lazy-r5-artifacts-r1",
+    "tools/research/pr158_usage_components_normal_r1": "tools/research/pr158_lua_worker_lazy_r5_normal_r1",
+    "usage-9208-common": "lua-worker-lazy-c721-common",
+    "usage-components-r1": "lua-worker-lazy-r5"
+  },
+  "inverse_byte_proofs": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15283,
+        "git_blob": "af0b65d16ddea8a4301b3423e4164559c5ae54a7",
+        "sha256": "bd62efe6d41f4033993831048006c3f1ad99cd49099519678dc01ff20019d5d6"
+      },
+      "before": {
+        "bytes": 15281,
+        "git_blob": "4d54a5f9c84c42fd308091f8f9277ce349d776d2",
+        "sha256": "a29f5c7a3f83e001f96fb3af36c90136c67ae90bb4a7d6c062e8287ea57c39aa"
+      },
+      "inverse_exact": true
+    },
+    ".github/workflows/pr158-lua-worker-lazy-r5-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3006,
+        "git_blob": "706b8d238009896b2ae1604aafe65a8468261f4e",
+        "sha256": "4a545b971dacbd65abd374e2fdd4e4ad7b72d1a9eba2e1da61c90b6e008a4360"
+      },
+      "before": {
+        "bytes": 3008,
+        "git_blob": "076b99a836eef8b4236d4a8e4c4f749dacee7dd2",
+        "sha256": "c4bb641961a664765d2ea22db16e444594e5dc008b1a2270b84f4638c24e423d"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/build.py": {
+      "after": {
+        "bytes": 26261,
+        "git_blob": "ad665ab33986de15a00f664366ec6c965ab8ad0c",
+        "sha256": "99a299d08c65362b6144fa84982812b0d8ef151450386e6a6b71c86d22508141"
+      },
+      "before": {
+        "bytes": 26258,
+        "git_blob": "da30beb3557be370b381b7209e81fd78a69782bc",
+        "sha256": "16433209abfcd72108cf0cc28cc9f19689e9c10124792bf32785cc484a200e66"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/ci-build.py": {
+      "after": {
+        "bytes": 14065,
+        "git_blob": "a137e94b19d5b08865c05d9b32ddffd962d8062b",
+        "sha256": "f9dfd34fe840f350a2b919584ce0ee8a2f17a6d31eecb756b7b708e8f82f8925"
+      },
+      "before": {
+        "bytes": 14062,
+        "git_blob": "a1d9cc0feeceb5dc8f2c75142c73783d51982444",
+        "sha256": "8cf8313804c8372e643c44e66cec2baf1ff62e778dc2752a5e2653c69b1345f4"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/common.py": {
+      "after": {
+        "bytes": 10708,
+        "git_blob": "64364f5b670498b1d27cb170f322da66da816bc6",
+        "sha256": "9c98c97e0ce18753ed683d208804584863d4694473ff9c19c48b5d43978c3324"
+      },
+      "before": {
+        "bytes": 10694,
+        "git_blob": "5570efad95e58454d81f43342524b722d3cb91ef",
+        "sha256": "8959963e0ffca2cae42423953a2df7e552ee20dc0638137419e58edae870dcd0"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/engine-ci.yml": {
+      "after": {
+        "bytes": 15283,
+        "git_blob": "af0b65d16ddea8a4301b3423e4164559c5ae54a7",
+        "sha256": "bd62efe6d41f4033993831048006c3f1ad99cd49099519678dc01ff20019d5d6"
+      },
+      "before": {
+        "bytes": 15281,
+        "git_blob": "4d54a5f9c84c42fd308091f8f9277ce349d776d2",
+        "sha256": "a29f5c7a3f83e001f96fb3af36c90136c67ae90bb4a7d6c062e8287ea57c39aa"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/pr158-lua-worker-lazy-r5-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3006,
+        "git_blob": "706b8d238009896b2ae1604aafe65a8468261f4e",
+        "sha256": "4a545b971dacbd65abd374e2fdd4e4ad7b72d1a9eba2e1da61c90b6e008a4360"
+      },
+      "before": {
+        "bytes": 3008,
+        "git_blob": "076b99a836eef8b4236d4a8e4c4f749dacee7dd2",
+        "sha256": "c4bb641961a664765d2ea22db16e444594e5dc008b1a2270b84f4638c24e423d"
+      },
+      "inverse_exact": true
+    }
+  },
+  "normal_contract": "Same Rust1.100 O3/debug1/ThinLTO/CGU1/jobs1/full service closure/five drivers/six ELF per arm",
+  "schema": "pr158-lua-worker-lazy-r5-normal-identity-proof/v1",
+  "template_helper": "9b7122dd6410d376319ba1498cca958c5a418edd",
+  "template_tree": "d6c3bc0454faa4df883a85886f6c6a2e96b73fdd",
+  "unchanged_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/compute.lua",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/driver.rs",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/frozen-originals.json",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/library.lua",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/panel.json",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/read.lua",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/run.py",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/set_value.lua",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/smoke.json",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/summary.py",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/write_read.lua"
+  ]
+}

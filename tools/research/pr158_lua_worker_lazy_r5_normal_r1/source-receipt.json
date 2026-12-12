@@ -1,0 +1,34 @@
+{
+  "actual_commit_headers_verified": true,
+  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "base_tree": "080fec200f737e4b37a514b3742de488670668e4",
+  "branch": "research/pr158-lua-worker-lazy-r5-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_lua_worker_lazy_r5_normal_r1",
+  "integration_source_pins": {
+    "bytes": 15074,
+    "sha256": "abddd107c0295555d2f766761d181a9aa22a467303bebab1d29cab867783d85d"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-lua-worker-lazy-r5-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "manifest_sha256": "4b72c81620fe91c3cdce0a65590e505d42c35dee6a618a7803a731e7f1f1368e",
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "sha": "bdb9d5dae3fd848b44f8b6737f7ff5317f593916",
+      "tree": "b06c8ee3aeb907359870dbe7a1135fba984066a1"
+    },
+    "common": {
+      "manifest_sha256": "d30bd8e5f40f57bd534963ee5dad9c29144a257572afe05b2eb9c8bcc9bb1170",
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "sha": "1895234192c9c365ee24592ab5c4abb695d670c7",
+      "tree": "13bd3d38919b2d79c054f7206408d6f0e18f0355"
+    }
+  },
+  "source_pins": {
+    "bytes": 2150,
+    "sha256": "fdaa7eeeb005381e00e3551480fb23bd606ffa173174d83d11662630ba9757e5"
+  },
+  "template_helper": "9b7122dd6410d376319ba1498cca958c5a418edd",
+  "template_tree": "d6c3bc0454faa4df883a85886f6c6a2e96b73fdd"
+}
