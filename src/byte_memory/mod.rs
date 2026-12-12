@@ -56,6 +56,8 @@ pub(crate) use transaction::RowChange;
 pub use transaction::{BytePreparedRead, SnapshotEntry};
 #[cfg(feature = "key-watch")]
 pub use watch::{KeyObserver, KeyPublication, KeyWatch};
+#[cfg(all(test, feature = "search"))]
+pub(crate) mod singleton_routing_tests;
 #[cfg(test)]
 mod tests;
 pub(crate) use table::Table;
@@ -1040,13 +1042,78 @@ impl ByteStore {
         self.replace_many_slice(&entries)
     }
 
+    /// Unconditional replacements do not need a general old-value view.
+    #[cfg(feature = "search")]
+    pub(crate) fn replace_one(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        let generation = self.search.generation();
+        if !self.search.matches(key) {
+            let (hash, shard) = self.write_route(key);
+            let mut table = self.shards[shard].table.write();
+            // Keep borrowed_update's exact admission policy under the source guard.
+            if self.search.generation() == generation
+                && (generation == 0 || !self.search.matches(key))
+            {
+                let retired = if table.needs_write_observation() {
+                    self.replace_one_observed(&mut table, hash, key, value)
+                } else {
+                    if crate::native::has_subexpiry(value) {
+                        self.note_subexpiry(key);
+                    }
+                    table.upsert_inner(&self.hash, hash, key, value, None)
+                };
+                // This replacement's post-image is known without another lookup.
+                self.note_search_catalog(key, Some(value));
+                drop(table);
+                drop(retired);
+                return Ok(());
+            }
+        }
+        self.replace_one_indexed(key, value)
+    }
+
+    #[cfg(feature = "search")]
+    #[inline(never)]
+    fn replace_one_observed(
+        &self,
+        table: &mut Table,
+        hash: u64,
+        key: &[u8],
+        value: &[u8],
+    ) -> Option<Vec<u8>> {
+        table
+            .update(
+                &self.hash,
+                hash,
+                key,
+                |_, expired| {
+                    // Preserve the old callback's policy and scheduler ordering.
+                    if expired {
+                        let _ = self.lazy_expiry_enabled();
+                    }
+                    if crate::native::has_subexpiry(value) {
+                        self.note_subexpiry(key);
+                    }
+                    (Change::set(value), ())
+                },
+                table::Heap::replace_value,
+                Table::put,
+            )
+            .2
+    }
+
+    #[cfg(feature = "search")]
+    #[inline(never)]
+    fn replace_one_indexed(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
+        crate::native::search::order::update(self, key, crate::native::WriteIntent::All, |_| {
+            (Change::set(value.to_vec()), ())
+        })
+    }
+
     /// Atomically replace a slice of byte pairs. Repeated keys use the last value.
     pub fn replace_many_slice(&self, entries: &[(&[u8], &[u8])]) -> io::Result<()> {
         if let [(key, value)] = entries {
             #[cfg(feature = "search")]
-            return crate::native::search::order::borrowed_update(self, key, |_| {
-                (Change::set(*value), ())
-            });
+            return self.replace_one(key, value);
             #[cfg(not(feature = "search"))]
             {
                 self.set(key, value);

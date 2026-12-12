@@ -596,6 +596,149 @@ fn loaded_index(backend: &impl NativeBackend) -> crate::native::search::SearchIn
     crate::native::search::SearchIndex::new(schema).unwrap()
 }
 
+fn singleton_query_names(store: &crate::ByteStore, term: &[u8]) -> Vec<Vec<u8>> {
+    let mut index = loaded_index(store);
+    index
+        .refresh(|stamps, visit| store.index_snapshot(stamps, visit))
+        .unwrap();
+    index
+        .query(term, None)
+        .unwrap()
+        .into_iter()
+        .map(|hit| hit.name.to_vec())
+        .collect()
+}
+
+#[test]
+fn singleton_schema_activation_and_indexed_replacement_keep_atomic_projections() {
+    let store = crate::ByteStore::new(4);
+    let native = Native::new(&store);
+    let key = b"d:singleton";
+    assert!(!store.native_search_cache().unwrap().matches(key));
+    // Activate the schema after a former negative observation. The operation
+    // must admit against the current cache, not retain that earlier answer.
+    schema(&store);
+    store.native_put(key, &hash()).unwrap();
+    assert_eq!(singleton_query_names(&store, b"value"), [key.to_vec()]);
+    native.set_no_evict(key, true).unwrap();
+    store
+        .expire(
+            key,
+            Some(std::time::Instant::now() + std::time::Duration::from_secs(3600)),
+        )
+        .unwrap();
+    let source = crate::ByteStore::new(1);
+    Native::new(&source)
+        .hset(b"template", b"a", b"other")
+        .unwrap();
+    let replacement = source.get_owned(b"template").unwrap();
+    store.replace_many_slice(&[(key, &replacement)]).unwrap();
+    assert!(singleton_query_names(&store, b"value").is_empty());
+    assert_eq!(singleton_query_names(&store, b"other"), [key.to_vec()]);
+    store.read_entry(key, |row| {
+        let row = row.unwrap();
+        assert_eq!(row.expires_at, None);
+        assert!(row.no_evict);
+    });
+    let before = sequence(&store, key);
+    store.native_put(key, &replacement).unwrap();
+    assert_ne!(
+        sequence(&store, key),
+        before,
+        "equal indexed replacement remains a write"
+    );
+    native.set(key, b"ordinary").unwrap();
+    assert_eq!(sequence(&store, key), None);
+    assert!(singleton_query_names(&store, b"other").is_empty());
+    assert_eq!(native.get(key).unwrap(), Some(b"ordinary".to_vec()));
+    assert_eq!(native.no_evict(key).unwrap(), Some(true));
+}
+
+#[test]
+fn singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route() {
+    let store = crate::ByteStore::new(2);
+    schema(&store);
+    let catalog = store.get_owned(CATALOG).unwrap();
+    let before = store.native_search_cache().unwrap().generation();
+    store.replace_many_slice(&[(CATALOG, &catalog)]).unwrap();
+    assert!(store.native_search_cache().unwrap().generation() > before);
+    assert_eq!(store.get_owned(CATALOG).unwrap(), catalog);
+    store.native_put(b"d:retained", &hash()).unwrap();
+    let original = store.get_owned(b"d:retained").unwrap();
+    // Raw catalog corruption is intentionally observed through the existing
+    // invalid-catalog error path; rejected source edits must not publish.
+    store.put(CATALOG, b"invalid catalog", None).unwrap();
+    assert!(store.native_search_cache().unwrap().matches(b"d:retained"));
+    assert!(
+        store
+            .replace_many_slice(&[(b"d:retained", b"not published")])
+            .is_err()
+    );
+    assert_eq!(store.get_owned(b"d:retained").unwrap(), original);
+    assert!(
+        store
+            .native_put(b"d:retained", b"also not published")
+            .is_err()
+    );
+    assert_eq!(store.get_owned(b"d:retained").unwrap(), original);
+}
+
+#[test]
+fn singleton_metadata_before_catalog_retains_moved_document_ownership() {
+    for native_api in [false, true] {
+        let template = crate::ByteStore::new(4);
+        schema(&template);
+        let definition = loaded_index(&template).schema().clone();
+        let image = template.get_owned(CATALOG).unwrap();
+        let store = crate::ByteStore::new(4);
+        let source = DatabaseId(1).with_key(b"outside-prefix", <[u8]>::to_vec);
+        let raw = hash();
+        store.put(&source, &raw, None).unwrap();
+        let record = Record {
+            index: b"index".to_vec(),
+            document: source.clone(),
+            display: b"d:visible".to_vec(),
+            projection: projection::capture(
+                &definition,
+                &source,
+                &raw,
+                wall_millis(),
+                Default::default(),
+            )
+            .unwrap(),
+            sequence: 7,
+        };
+        let Change::Put { value, .. } = encode(&[record]).unwrap() else {
+            panic!("nonempty document attachment must have a physical image");
+        };
+        let metadata = bucket(DOCUMENT, b"index", &source);
+        assert_eq!(store.search_cache().generation(), 0);
+        // Metadata may precede the catalog in the physical store. Its value
+        // starts with the order format, not the native value escape byte.
+        // Both public singleton entry points must preserve the moved binding.
+        if native_api {
+            store.native_put(&metadata, &value).unwrap();
+        } else {
+            store.replace_many_slice(&[(&metadata, &value)]).unwrap();
+        }
+        store.put(CATALOG, &image, None).unwrap();
+        assert!(store.search_cache().matches(&source));
+        assert_eq!(
+            singleton_query_names(&store, b"value"),
+            [b"d:visible".to_vec()]
+        );
+        Native::new(&store)
+            .set(&source, b"ordinary replacement")
+            .unwrap();
+        assert_eq!(sequence(&store, &source), None);
+        assert!(singleton_query_names(&store, b"value").is_empty());
+        assert_eq!(
+            Native::new(&store).get(&source).unwrap(),
+            Some(b"ordinary replacement".to_vec())
+        );
+    }
+}
+
 #[test]
 fn non_document_deques_keep_delta_publication_under_matching_document_prefixes() {
     use std::time::Instant;
@@ -1448,5 +1591,125 @@ fn transaction_patch_updates_document_projections_and_type_transitions() {
             Some(b"other".to_vec())
         );
         assert_eq!(native.no_evict(b"d:patched").unwrap(), Some(true));
+    }
+}
+
+fn singleton_catalog_for_prefix(prefix: &[u8]) -> Vec<u8> {
+    let template = crate::ByteStore::new(1);
+    schema(&template);
+    let mut definition = loaded_index(&template).schema().clone();
+    definition.prefixes = vec![prefix.to_vec()];
+    serde_json::to_vec(&(
+        vec![(b"index".to_vec(), definition)],
+        Vec::<(Vec<u8>, Vec<u8>)>::new(),
+        Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+    ))
+    .unwrap()
+}
+
+fn singleton_publish_catalog(store: &crate::ByteStore, image: Option<&[u8]>) {
+    store
+        .native_search_scope(|read| Ok((catalog_changes(read, image, Default::default())?, ())))
+        .unwrap();
+}
+
+#[test]
+fn singleton_source_guard_rechecks_catalog_transitions() {
+    use crate::byte_memory::singleton_routing_tests::{
+        scheduler_is_uninitialized, timed_hash_value, with_source_write_pause,
+    };
+    use std::{sync::mpsc, time::Duration};
+
+    for transition in ["activate", "recreate", "invalid"] {
+        for native_api in [false, true] {
+            let store = crate::ByteStore::new(4);
+            let key = b"d:guarded";
+            let original = hash();
+            store.native_put(key, &original).unwrap();
+            if transition == "recreate" {
+                let unrelated = singleton_catalog_for_prefix(b"other:");
+                singleton_publish_catalog(&store, Some(&unrelated));
+            }
+            let generation = store.search_cache().generation();
+            assert!(!store.search_cache().matches(key));
+            assert!(scheduler_is_uninitialized(&store));
+            let replacement = if transition == "invalid" {
+                timed_hash_value()
+            } else {
+                let template = crate::ByteStore::new(1);
+                Native::new(&template)
+                    .hset(b"template", b"a", b"replacement")
+                    .unwrap();
+                template.get_owned(b"template").unwrap()
+            };
+            let image = singleton_catalog_for_prefix(b"d:");
+            let result = std::thread::scope(|scope| {
+                let (entered, ready) = mpsc::channel();
+                let (release, resume) = mpsc::channel();
+                let shared = &store;
+                let value = &replacement;
+                let writer = scope.spawn(move || {
+                    with_source_write_pause(
+                        shared,
+                        key,
+                        move || {
+                            entered.send(()).unwrap();
+                            resume.recv_timeout(Duration::from_secs(10)).unwrap();
+                        },
+                        || {
+                            if native_api {
+                                shared.native_put(key, value)
+                            } else {
+                                shared.replace_many_slice(&[(key, value)])
+                            }
+                        },
+                    )
+                });
+                ready.recv_timeout(Duration::from_secs(10)).unwrap();
+                // The common hook proves the first write guard is this source's
+                // actual TableLock, after the original outer cache observation.
+                assert_eq!(store.search_cache().generation(), generation);
+                if transition == "invalid" {
+                    store
+                        .native_search_scope(|_| {
+                            Ok((
+                                vec![(
+                                    CATALOG.to_vec(),
+                                    Change::set(b"invalid catalog".to_vec()).into(),
+                                )],
+                                (),
+                            ))
+                        })
+                        .unwrap();
+                } else {
+                    if transition == "recreate" {
+                        singleton_publish_catalog(&store, None);
+                    }
+                    singleton_publish_catalog(&store, Some(&image));
+                    assert_eq!(singleton_query_names(&store, b"value"), [key.to_vec()]);
+                    assert!(singleton_query_names(&store, b"replacement").is_empty());
+                }
+                assert!(store.search_cache().generation() > generation);
+                assert!(store.search_cache().matches(key));
+                release.send(()).unwrap();
+                writer.join().unwrap()
+            });
+            if transition == "invalid" {
+                assert!(result.is_err());
+                assert_eq!(store.get_owned(key).unwrap(), original);
+                // Rejected admission must not initialize an encoded value's
+                // scheduler before the original indexed decoder rejects it.
+                assert!(scheduler_is_uninitialized(&store));
+            } else {
+                result.unwrap();
+                assert_eq!(store.get_owned(key).unwrap(), replacement);
+                assert!(singleton_query_names(&store, b"value").is_empty());
+                assert_eq!(
+                    singleton_query_names(&store, b"replacement"),
+                    [key.to_vec()]
+                );
+                assert!(sequence(&store, key).is_some());
+            }
+        }
     }
 }

@@ -990,7 +990,7 @@ impl NativeBackend for ByteStore {
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(feature = "search")]
         {
-            search::order::borrowed_update(self, key, |_| (Change::set(value), ()))
+            self.replace_one(key, value)
         }
         #[cfg(not(feature = "search"))]
         {

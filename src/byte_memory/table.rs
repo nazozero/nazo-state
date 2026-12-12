@@ -777,6 +777,11 @@ impl Table {
         self.short.reclaim_idle()
     }
 
+    #[cfg(feature = "search")]
+    pub(super) fn needs_write_observation(&self) -> bool {
+        self.heap.access.is_some() || !self.signals.is_empty() || self.watches.has_listeners()
+    }
+
     pub(super) fn update<R, V: AsRef<[u8]>>(
         &mut self,
         hash: &RandomState,

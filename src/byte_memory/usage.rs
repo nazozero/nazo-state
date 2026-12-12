@@ -95,6 +95,8 @@ impl TableLock {
         self.inner.is_locked_exclusive()
     }
     pub(crate) fn write(&self) -> TableWrite<'_> {
+        #[cfg(all(test, feature = "search"))]
+        super::singleton_routing_tests::before_write_lock(self);
         let guard = self.inner.write();
         let before = guard.memory_usage();
         TableWrite {
