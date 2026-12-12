@@ -1,0 +1,105 @@
+name: Frozen Lua Task ownership prerequisite
+
+on:
+  push:
+    branches:
+      - research/pr158-a-lua-task-ownership-ci-20261212
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-lua-task-ownership-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ownership:
+    name: Linux common counterexamples and fix controls
+    if: github.ref == 'refs/heads/research/pr158-a-lua-task-ownership-ci-20261212'
+    runs-on: ubuntu-latest
+    # Two isolated builds (20 minutes each) and one shared 600-second test budget.
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_OPT_LEVEL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_TEST_CODEGEN_UNITS: '128'
+      CARGO_PROFILE_TEST_LTO: 'off'
+      CARGO_TERM_COLOR: never
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout isolated gate definition
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: study
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout frozen common controls
+        id: common_source
+        uses: actions/checkout@v4
+        with:
+          ref: 3870f84a307185ea976bf6b4e1e669ce83029dc7
+          path: common
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout frozen fix
+        id: fix_source
+        uses: actions/checkout@v4
+        with:
+          ref: b0f9f2371c441639e4c199aa22f83372d9d969ee
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install exact Rust toolchain
+        id: rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+
+      - name: Build common ELF and require three assertion counterexamples plus one positive
+        id: common
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py
+          --source common
+          --source-sha 3870f84a307185ea976bf6b4e1e669ce83029dc7
+          --role common
+          --selection study/selection.json
+          --output evidence/common
+
+      - name: Build fix ELF and require all four controls to pass
+        id: candidate
+        if: ${{ always() && steps.common_source.outcome == 'success' && steps.fix_source.outcome == 'success' && steps.rust.outcome == 'success' }}
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py
+          --source candidate
+          --source-sha b0f9f2371c441639e4c199aa22f83372d9d969ee
+          --role candidate
+          --prior-receipt evidence/common/receipt.json
+          --selection study/selection.json
+          --output evidence/candidate
+
+      - name: Retain only this gate's logs and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-task-ownership-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/common/receipt.json
+            evidence/common/build.log
+            evidence/common/tests-list.log
+            evidence/common/case-*.log
+            evidence/candidate/receipt.json
+            evidence/candidate/build.log
+            evidence/candidate/tests-list.log
+            evidence/candidate/case-*.log
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

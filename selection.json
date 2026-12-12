@@ -1,0 +1,72 @@
+{
+  "schema": "pr158-task-ownership-selection-v1",
+  "local_common_reference": "5c4eada2ca33ec53653f78d09af0c87571eee5b3",
+  "local_candidate_reference": "ad1317f8c9efc68bd4483b0bd40a58dfc54b7067",
+  "test_timeout_seconds": 40,
+  "test_budget_seconds": 600,
+  "groups": [
+    {
+      "prefix": "script::work::ownership_tests::accepted_task_source_panic_returns_socket_permit_claim_and_one_completion",
+      "count": 1
+    },
+    {
+      "prefix": "script::work::ownership_tests::accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers",
+      "count": 1
+    },
+    {
+      "prefix": "script::work::ownership_tests::abandoned_receiver_returns_task_through_poison_without_clearing_poison",
+      "count": 1
+    },
+    {
+      "prefix": "script::work::tests::old_worker_unwind_does_not_release_a_later_claim",
+      "count": 1
+    }
+  ],
+  "cases": [
+    {
+      "name": "script::work::ownership_tests::accepted_task_source_panic_returns_socket_permit_claim_and_one_completion",
+      "phase": "LUA_TASK_OWNER_PHASE case=accepted-source accepted=true source_panic=true real_join=true socket_released=true permit_released=true",
+      "counterexample": "LUA_TASK_OWNER_COUNTEREXAMPLE accepted-source-claim-not-returned",
+      "common": "assertion-failure",
+      "candidate": "pass"
+    },
+    {
+      "name": "script::work::ownership_tests::accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers",
+      "phase": "LUA_TASK_OWNER_PHASE case=reactor-source accepted=true source_panic=true real_join=true socket_released=true permit_released=true other_peer=true",
+      "counterexample": "LUA_TASK_OWNER_COUNTEREXAMPLE reactor-source-claim-not-returned",
+      "common": "assertion-failure",
+      "candidate": "pass"
+    },
+    {
+      "name": "script::work::ownership_tests::abandoned_receiver_returns_task_through_poison_without_clearing_poison",
+      "phase": "LUA_TASK_OWNER_PHASE case=abandoned-receiver accepted=true receiver_dropped=true socket_released=true permit_released=true",
+      "counterexample": "LUA_TASK_OWNER_COUNTEREXAMPLE abandoned-receiver-claim-not-returned",
+      "common": "assertion-failure",
+      "candidate": "pass"
+    },
+    {
+      "name": "script::work::tests::old_worker_unwind_does_not_release_a_later_claim",
+      "phase": null,
+      "counterexample": null,
+      "common": "pass",
+      "candidate": "pass"
+    }
+  ],
+  "control_locks": [
+    {
+      "path": "crates/nazo-state-server/src/script/work_ownership_tests.rs",
+      "kind": "file",
+      "sha256": "7bf47a2a9a54686eb006a23bfe1b73d4b71c886380b01af2cbdbc76baf29ff18"
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/work_tests.rs",
+      "kind": "top-level-test-region",
+      "marker": "#[test]\nfn old_worker_unwind_does_not_release_a_later_claim() {\n",
+      "sha256": "37531174b0322e807ca320c0d6dcb5ec3098415c23a80e3e790890138239df0c"
+    }
+  ],
+  "source_bindings": {
+    "common": "3870f84a307185ea976bf6b4e1e669ce83029dc7",
+    "candidate": "b0f9f2371c441639e4c199aa22f83372d9d969ee"
+  }
+}
