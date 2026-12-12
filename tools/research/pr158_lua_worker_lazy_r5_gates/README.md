@@ -6,8 +6,8 @@
 
 | 角色 | commit | tree |
 | --- | --- | --- |
-| parent/common | `cfe006cabd104ba51dcd7563837f959dfced21b1` | `a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9` |
-| candidate | `ae5e451ffca912e138269290537a148afa9fc3cb` | `f30340e9a47096d720ea8364284390a081cf04c5` |
+| parent/common | `1895234192c9c365ee24592ab5c4abb695d670c7` | `13bd3d38919b2d79c054f7206408d6f0e18f0355` |
+| candidate | `bdb9d5dae3fd848b44f8b6737f7ff5317f593916` | `b06c8ee3aeb907359870dbe7a1135fba984066a1` |
 
 两叶唯一 parent 为 `c7218b734c300c207c6f69959338aad2eb4e9fb3`。每份完整 manifest 2732 条。`source-review` 保留作者源码冻结、根实际 publication 和门合同；`patches` 分离基线共同 oracle、纯生产及共同源之上的候选差异。
 
@@ -25,7 +25,7 @@ no-Lua 是明确的单个构建合同：`--no-default-features --features cluste
 
 ## 结果接受边界
 
-只有 parent 的 `unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease` 允许失败：先完成全部 owner 清理，实际 marker 为 `(1, 1, 2, true)`，然后在冻结 `work_lifecycle_tests.rs:664:5` 直接断言预期 `(0, 0, 1, false)`。该进程必须 exit101，恰一次 target 执行、恰一个指定失败、恰一个来自该文件/行/列/线程的 assert_eq panic，消息和左右 tuple 均严格核对。candidate 必须以 `(0, 0, 1, false)` marker、无 panic、exit0 通过。watchdog、qualification failure、timeout、signal、未回收子进程和额外 panic 都不成立。
+只有 parent 的 `unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease` 允许失败：先完成全部 owner 清理，实际 marker 为 `(1, 1, 2, true)`，然后在冻结 `work_lifecycle_tests.rs:667:5` 直接断言预期 `(0, 0, 1, false)`。该进程必须 exit101，恰一次 target 执行、恰一个指定失败、恰一个来自该文件/行/列/线程的 assert_eq panic，消息和左右 tuple 均严格核对。candidate 必须以 `(0, 0, 1, false)` marker、无 panic、exit0 通过。watchdog、qualification failure、timeout、signal、未回收子进程和额外 panic 都不成立。
 
 其余 31 个计划正例必须 exit0。三个既定 intentional worker/Source panic 目标只接受各自冻结的单个 `nazo-lua` panic 来源和消息，不能忽略任意线程 panic。原健康 task 测试两臂都必须观察边界 `1/1/2`、外部 drop 后 `0/0/0`，并自然 recv EOF；不能把 forced loop cleanup 当作新版成功。
 
@@ -38,3 +38,7 @@ no-Lua 是明确的单个构建合同：`--no-default-features --features cluste
 ## 本地 helper 检查
 
 `check_parsers.py` 的 54 个目标输出输入和 12 个编译日志输入、`check_pair.py` 的 12 个摘要输入均是明确标记的合成字符串/JSON，未启动产品、Cargo、rustc 或 profiler。它们检查 parser 拒绝错误 file/line/tuple、额外 panic、超时/信号/未回收、错误 feature/profile、遗漏目标、误报冷资源和错配闭包。实际产品门仍待发布后执行；合成输入绝不计入 31+1。
+
+## 共同 fixture r2 与原始失败
+
+原 run `48972266146` 的 parent full-default 编译报 E0597/E0505，实际 0 tests、0 libtest ELF；candidate 未执行。首轮完整 raw 与 SHA 保留。r2 只给同一 cfg(test) fixture 的拥有型 `impl Runtime<Source>` 返回值加 `use<>`，明确不捕获参数借用。生产差异及全部断言不变；rustfmt 使目标从 664:5 移至 667:5。本 helper 只更新源身份/pins/checkout 与这一精确行号，正确性运行/解析代码逐字继承。详见 `source-review/ORACLE_R2.md`。本次尚无实际产品测试结果。

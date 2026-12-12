@@ -1,3 +1,5 @@
+> r2 身份附记：以下生产设计与门合同继承 R5；实际首轮共同 oracle 编译失败已另存。当前源身份与目标行号已更新，唯一 fixture 改动和新实际结果范围以 ORACLE_R2.md / product-pins.json 为准。原冻结版本仍保存在 helper 3b58ccf 及首轮工作包。
+
 # Lua execution owner 延迟启动：c721 独立源码候选 R5
 
 ## 当前状态
@@ -78,10 +80,10 @@ Linux 在旧 install 的准确位置做一次 sched_getaffinity，避免首次 o
 
 ## 本地冻结身份（尚无研究 commit）
 
-- common planned tree：`a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9`。5 个源码覆盖文件加完整 manifest，共 6 个路径。
-- candidate planned tree：`f30340e9a47096d720ea8364284390a081cf04c5`。13 个源码覆盖文件加完整 manifest，共 14 个路径。
+- common planned tree：`13bd3d38919b2d79c054f7206408d6f0e18f0355`。5 个源码覆盖文件加完整 manifest，共 6 个路径。
+- candidate planned tree：`b06c8ee3aeb907359870dbe7a1135fba984066a1`。13 个源码覆盖文件加完整 manifest，共 14 个路径。
 - 两臂唯一计划 parent 均为 c721；manifest 各 2732 条，已有 2730 条按基线逐条保留，仅更新改变文件并加入两个 oracle 文件。
-- 冷资源精确目标断言位于冻结 `script/work_lifecycle_tests.rs:664:5`；共同源码两臂逐字相同。
+- 冷资源精确目标断言位于冻结 `script/work_lifecycle_tests.rs:667:5`；共同源码两臂逐字相同。
 - rustfmt 29 个隔离文件实际 exit0；两个 planned tree 的 `git diff-tree --check` 实际 exit0。无 Cargo、rustc、产品、实际单测、性能执行或 ref 更新。
 
 首次 freeze 的 Python 逆变换校验因为 rustfmt 把私有测试 setter 拆行而 exit1，发生在写树之前；原脚本/输出/回执保存于 `preparation-failures/freeze-r1`。修订仅将空白归一移到两个精确 inverse 替换之前，保留两个调用数量与完整旧测试 token 相等断言；第二次准备 exit0。此失败不计为产品编译或测试。

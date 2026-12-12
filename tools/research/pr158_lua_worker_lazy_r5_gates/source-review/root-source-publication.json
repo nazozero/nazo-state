@@ -1,18 +1,24 @@
 {
-  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
-  "common": {
-    "commit": "cfe006cabd104ba51dcd7563837f959dfced21b1",
-    "tree": "a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9",
-    "manifestSha256": "b9f53aadda98185194724bcd3cfad570052c4fab96a4612841aa841d3c954361"
-  },
-  "candidate": {
-    "commit": "ae5e451ffca912e138269290537a148afa9fc3cb",
-    "tree": "f30340e9a47096d720ea8364284390a081cf04c5",
-    "manifestSha256": "cc8ccd9b3d199c680e45fed7cc4bac66096b891e20d0caeb849d72ff328b342d"
-  },
-  "rootReviewedProductionPatchAndCommonOracles": true,
-  "privateFreezerActualExit": 0,
-  "sourceOnly": true,
-  "productOrTestsExecuted": 0,
-  "prUnchanged": true
+  "source_leaves": [
+    {
+      "role": "common",
+      "bytes": 593565,
+      "tree": "13bd3d38919b2d79c054f7206408d6f0e18f0355",
+      "files": 6,
+      "commit": "1895234192c9c365ee24592ab5c4abb695d670c7"
+    },
+    {
+      "role": "candidate",
+      "bytes": 742299,
+      "tree": "b06c8ee3aeb907359870dbe7a1135fba984066a1",
+      "files": 14,
+      "commit": "bdb9d5dae3fd848b44f8b6737f7ff5317f593916"
+    }
+  ],
+  "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "production_patch_unchanged": true,
+  "oracle_only_change": "Explicit precise capture use<> in cfg(test) bind helper, with rustfmt line wrapping.",
+  "previous_actual_failure_preserved": true,
+  "pr_ref_changed": false,
+  "actual_rust_tests_on_new_leaves": 0
 }

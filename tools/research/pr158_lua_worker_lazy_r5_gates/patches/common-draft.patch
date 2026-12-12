@@ -97,7 +97,7 @@
 +}
 --- /dev/null
 +++ b/crates/nazo-state-server/src/script/work_lifecycle_tests.rs
-@@ -0,0 +1,875 @@
+@@ -0,0 +1,878 @@
 +//! Shared semantic oracles through the real binder and reactor in both arms.
 +use super::*;
 +use std::cell::RefCell;
@@ -345,7 +345,10 @@
 +    let probe = Arc::<Probe>::default();
 +    (Arc::new(bind(address, &probe).unwrap()), probe)
 +}
-+fn bind(address: std::net::SocketAddr, probe: &Arc<Probe>) -> io::Result<impl Runtime<Source>> {
++fn bind(
++    address: std::net::SocketAddr,
++    probe: &Arc<Probe>,
++) -> io::Result<impl Runtime<Source> + use<>> {
 +    let _observing = Observing::new(probe.clone());
 +    crate::runtime::bind(
 +        Source {

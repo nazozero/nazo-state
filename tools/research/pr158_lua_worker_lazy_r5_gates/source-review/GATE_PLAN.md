@@ -1,3 +1,5 @@
+> r2 身份附记：以下生产设计与门合同继承 R5；实际首轮共同 oracle 编译失败已另存。当前源身份与目标行号已更新，唯一 fixture 改动和新实际结果范围以 ORACLE_R2.md / product-pins.json 为准。原冻结版本仍保存在 helper 3b58ccf 及首轮工作包。
+
 # R5 最小实际门禁计划（尚未执行）
 
 ## 身份和执行顺序
@@ -51,4 +53,4 @@
 
 ## 当前冻结计划
 
-common tree `a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9`，candidate tree `f30340e9a47096d720ea8364284390a081cf04c5`，sole parent 均为 c721。当前只是本地 tree；CI 需等待 Root 实际 commit/tree/manifest 回执。共同精确资源 assert 的冻结位置为 `crates/nazo-state-server/src/script/work_lifecycle_tests.rs:664:5`。生产文件、共同 oracle、完整 manifest 与原测试逆变换证明均在 `source-review-pins.json`。
+common tree `13bd3d38919b2d79c054f7206408d6f0e18f0355`，candidate tree `b06c8ee3aeb907359870dbe7a1135fba984066a1`，sole parent 均为 c721。当前只是本地 tree；CI 需等待 Root 实际 commit/tree/manifest 回执。共同精确资源 assert 的冻结位置为 `crates/nazo-state-server/src/script/work_lifecycle_tests.rs:667:5`。生产文件、共同 oracle、完整 manifest 与原测试逆变换证明均在 `source-review-pins.json`。

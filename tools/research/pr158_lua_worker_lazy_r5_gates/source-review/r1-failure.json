@@ -1,0 +1,49 @@
+{
+  "actual_owned_exits": [
+    0,
+    0,
+    0,
+    0,
+    101
+  ],
+  "actual_parent_git_source_bodies_verified": [
+    "crates/nazo-state-server/src/embedded.rs",
+    "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs",
+    "crates/nazo-state-server/src/script/work.rs",
+    "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+    "crates/nazo-state-server/src/script/work_tests.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "all_archive_members_verified": [
+    "private/cargo-version/runner.stderr.log",
+    "private/cargo-version/runner.stdout.log",
+    "private/default-build/runner.stderr.log",
+    "private/default-build/runner.stdout.log",
+    "private/format/runner.stderr.log",
+    "private/format/runner.stdout.log",
+    "private/manifest-before/runner.stderr.log",
+    "private/manifest-before/runner.stdout.log",
+    "private/rustc-version/runner.stderr.log",
+    "private/rustc-version/runner.stdout.log",
+    "summary.json"
+  ],
+  "candidate_executed": false,
+  "complete_raw_ingest": true,
+  "default_compile_exit": 101,
+  "error_call_line": 246,
+  "error_source": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+  "helper": "3b58ccf63fcbe5f5e18f3b2489f77d0e0c972c97",
+  "helper_frozen_body_pins_verified": 18,
+  "libtest_elf_count": 0,
+  "minimal_repair": "Add + use<> to owning cfg(test) bind return type in both arms; no assertion or production change",
+  "no_timeout_or_signal": true,
+  "parent_owned_groups_quiescent": true,
+  "run": 48972266146,
+  "rustc_errors": [
+    "E0597",
+    "E0505"
+  ],
+  "source_before_after_failure_equal": true,
+  "summary_zip_raw_exact": true,
+  "tests_executed": 0
+}

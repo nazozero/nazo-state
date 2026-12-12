@@ -31,7 +31,7 @@
     },
     ".github/workflows/pr158-lua-worker-lazy-r5-gates.yml": {
       "bytes": 6276,
-      "sha256": "2e481f26c17aa44112bf63267b31504dcd7a4eaecd7dc3ead3126bc0fef73fca"
+      "sha256": "bc334a4c925088118b32f24153600063ead2bdc82703b68a3a43d2a3703340e2"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10886,8 +10886,8 @@
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/README.md": {
-      "bytes": 5510,
-      "sha256": "ad5d13f13735afe87ca4bc14a908f978dee48335b0c566bc6a3a2902062831cc"
+      "bytes": 6098,
+      "sha256": "94c2ec9f8a4139dd98275daa017338ccf733b20b91a49528c7df5a2e7c19ebdf"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/cargo_messages.py": {
       "bytes": 1101,
@@ -10914,8 +10914,8 @@
       "sha256": "a2e7068d596c70dc10b1b9ca32063ff1c48d01aedc7627beb4145bed9f548cfb"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/helper-pins.json": {
-      "bytes": 2450,
-      "sha256": "297b74fc1a3a6873d1cb647f69355b2fd29c73d69256d1854a2382ba9f0912ea"
+      "bytes": 2731,
+      "sha256": "f5d8ede2d77c9ada4ea697ad3c4e4070f10bafc9dd69cb73dde79e60026fa472"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/owned.py": {
       "bytes": 3663,
@@ -10926,8 +10926,8 @@
       "sha256": "eb5621db7d2de294f8c4553e356cf28b5ea9a9324cd3aef4fb9abe1e62f5ad21"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/patches/common-draft.patch": {
-      "bytes": 38822,
-      "sha256": "17394074888cbfba97c84ff9537967cd11d2008069d17c5c7a709560b091d441"
+      "bytes": 38844,
+      "sha256": "3d3df73a48f6e4330c7e61fadb92158b5aac49bde7ce5000828628a1fe16a63f"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/patches/production-only.patch": {
       "bytes": 18990,
@@ -10935,31 +10935,39 @@
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/pr158-lua-worker-lazy-r5-gates.yml": {
       "bytes": 6276,
-      "sha256": "2e481f26c17aa44112bf63267b31504dcd7a4eaecd7dc3ead3126bc0fef73fca"
+      "sha256": "bc334a4c925088118b32f24153600063ead2bdc82703b68a3a43d2a3703340e2"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/product-pins.json": {
       "bytes": 8449,
-      "sha256": "d1a84f08cef37e26099fc9b09e3feab0475148a5226fb1cbf165c5f6d811a21c"
+      "sha256": "45f0eef85d381618154acc70119e605578992b59fed4c300c2f22d4517e414c1"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/GATE_PLAN.md": {
-      "bytes": 6808,
-      "sha256": "7e90302f0434a869b0189538aee1be2b042c7a0b7c4057e42f549aa653ded238"
+      "bytes": 7119,
+      "sha256": "5b8ce8e4f9fee0a8d4dd3190d51c3ca5988739e2c0d1f03eb10b56e55e3e7a45"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/ORACLE_R2.md": {
+      "bytes": 4205,
+      "sha256": "e85093cb6eb3743ed7000b21553849ceed10cb478729daa57c6427c603ac6a86"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/REVIEW.zh-CN.md": {
-      "bytes": 11940,
-      "sha256": "56c20427b29251b653b9c4df4c0cbbdda94e8c109a8c3d12042a99598a80f5ab"
+      "bytes": 12251,
+      "sha256": "16966e1bc2b224e75dda1d862e18b579f9e25617854f849f343bc8fee9dda33d"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/r1-failure.json": {
+      "bytes": 1671,
+      "sha256": "70015032e49e84ee4ef937d4e4b7300972cec9cc499fe8361a3d36a05b328161"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/root-source-publication.json": {
-      "bytes": 668,
-      "sha256": "493dfdda534cca3b86482c1d07c931e7fef7096e425907de190702a0f65cd635"
+      "bytes": 740,
+      "sha256": "bbd5a43105fa4ce3c1dd7766df2c6fe6939ecf23c7a703cf8a040ad1348ec86d"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/source-leaf-planning.json": {
-      "bytes": 6776,
-      "sha256": "47549df5ed951d6aa9aa2a5faa8eaed50d3773f61d8bea5550854c2ce7649c3b"
+      "bytes": 7048,
+      "sha256": "a39cb450a653566b5968118d9fe7e31ac066bc96b6e12614f5a088794ecd50ee"
     },
     "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/source-review-pins.json": {
-      "bytes": 15992,
-      "sha256": "ff0e86d834bcb43cd15bbd7d57d6efc6fb6e2fe89d3a16d8187a6667c2122eb7"
+      "bytes": 16729,
+      "sha256": "53fc892f4e3c44ea1d92a7517ed7eb4244e4bc4c97e0cda7953c0594ab5769da"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
