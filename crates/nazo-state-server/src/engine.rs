@@ -1,3 +1,4 @@
+use crate::commands::dispatch_id::native_id;
 use crate::resp::{Args, NIL, OK, bulk, error, int};
 use crate::resp_codec::RespVersion;
 #[cfg(feature = "search")]
@@ -1494,26 +1495,23 @@ fn execute_inner<E: Engine>(
 ) -> io::Result<bool> {
     let args = call.args();
     let verb = args.at(0);
-    // Keep the existing bound and normalized name for handler arguments,
-    // prefix fallbacks and protocol errors. Exact arms use the call's one
-    // native lookup; the fallback dispatcher receives that same identity.
-    let mut buffer = [0; 32];
-    let Some(name) = buffer.get_mut(..verb.len()) else {
+    // Preserve the original execution-name limit even for a registered ID.
+    // Only the fallback dispatcher needs normalized bytes; core handlers use
+    // the same immutable identity for selection and their OR-arm decisions.
+    if verb.len() > 32 {
         crate::resp::unknown_command(out, args);
         return Ok(false);
-    };
-    name.copy_from_slice(verb);
-    name.make_ascii_uppercase();
-    let name = &*name;
+    }
+    let id = call.index();
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
-    crate::commands::dispatch_id::with_id!(call.index(), name, {
-        b"LOLWUT" => {
+    match id {
+        native_id!(b"LOLWUT") => {
             crate::lolwut::run(args, version, out);
             return Ok(false);
         }
-        b"MONITOR" => {
+        native_id!(b"MONITOR") => {
             if !exact(1) {
                 crate::resp::wrong_arity(out, b"monitor");
             } else {
@@ -1521,7 +1519,7 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
-        b"DBSIZE" => {
+        native_id!(b"DBSIZE") => {
             if !exact(1) {
                 crate::resp::wrong_arity(out, verb);
                 return Ok(false);
@@ -1534,7 +1532,7 @@ fn execute_inner<E: Engine>(
             crate::resp::int(out, n);
             return Ok(false);
         }
-        b"GET" => {
+        native_id!(b"GET") => {
             if exact(2) {
                 return db.get(unary(), |value| {
                     match value.map(decode_string).transpose() {
@@ -1551,7 +1549,7 @@ fn execute_inner<E: Engine>(
                 });
             }
         }
-        b"SET" => {
+        native_id!(b"SET") => {
             if exact(3) {
                 db.put(unary(), &encode_string(args.at(2)), None)?;
                 out.extend_from_slice(OK);
@@ -1565,11 +1563,11 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"PUBLISH" | b"SPUBLISH" | b"PUBSUB" => {
+        native_id!(b"PUBLISH") | native_id!(b"SPUBLISH") | native_id!(b"PUBSUB") => {
             crate::pubsub::command(db, args, out)?;
             return Ok(false);
         }
-        b"PING" => {
+        native_id!(b"PING") => {
             match n {
                 1 => out.extend_from_slice(b"+PONG\r\n"),
                 2 => {
@@ -1579,23 +1577,23 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
-        b"DIGEST" => {
+        native_id!(b"DIGEST") => {
             if exact(2) {
                 conditional::digest(db, unary(), out)?;
                 return Ok(false);
             }
         }
-        b"DELEX" => {
+        native_id!(b"DELEX") => {
             conditional::delete(db, args, out)?;
             return Ok(false);
         }
-        b"ECHO" => {
+        native_id!(b"ECHO") => {
             if exact(2) {
                 bulk(out, Some(unary()));
                 return Ok(false);
             }
         }
-        b"STRLEN" => {
+        native_id!(b"STRLEN") => {
             if exact(2) {
                 db.get(unary(), |value| {
                     match value.map(decode_string).transpose() {
@@ -1606,9 +1604,9 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"DEL" | b"UNLINK" | b"GETDEL" => {
+        native_id!(b"DEL") | native_id!(b"UNLINK") | native_id!(b"GETDEL") => {
             if exact(2) {
-                if name != b"GETDEL" {
+                if id != native_id!(b"GETDEL") {
                     int(out, i64::from(db.delete(unary())?));
                 } else {
                     db.getdel(unary(), out, |out, value| {
@@ -1623,7 +1621,7 @@ fn execute_inner<E: Engine>(
                 }
                 return Ok(false);
             }
-            if n > 2 && name != b"GETDEL" {
+            if n > 2 && id != native_id!(b"GETDEL") {
                 if n - 1 > nazo_state::MAX_WRITE_KEYS {
                     wide::remove(db, args, out)?;
                     return Ok(false);
@@ -1633,8 +1631,8 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"EXISTS" | b"TOUCH" => {
-            let _peek = (name == b"EXISTS").then(nazo_state::AccessNoTouch::enter);
+        native_id!(b"EXISTS") | native_id!(b"TOUCH") => {
+            let _peek = (id == native_id!(b"EXISTS")).then(nazo_state::AccessNoTouch::enter);
             if exact(2) {
                 out.extend_from_slice(if db.contains_key(unary())? {
                     b":1\r\n"
@@ -1652,7 +1650,7 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"TIME" => {
+        native_id!(b"TIME") => {
             if exact(1) {
                 let (wall, _) = clock()
                     .sample_at(db.command_time())
@@ -1664,7 +1662,7 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"EXPIRETIME" | b"PEXPIRETIME" => {
+        native_id!(b"EXPIRETIME") | native_id!(b"PEXPIRETIME") => {
             if exact(2) {
                 let stamp = db.expiration(unary())?;
                 let value = match stamp {
@@ -1676,7 +1674,7 @@ fn execute_inner<E: Engine>(
                             .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
                             .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))?
                             .as_millis();
-                        i64::try_from(if name == b"EXPIRETIME" {
+                        i64::try_from(if id == native_id!(b"EXPIRETIME") {
                             (ms + 500) / 1000
                         } else {
                             ms
@@ -1688,7 +1686,7 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"TTL" | b"PTTL" => {
+        native_id!(b"TTL") | native_id!(b"PTTL") => {
             if exact(2) {
                 let now = db.command_time();
                 let result = match db.expiration(unary())? {
@@ -1703,7 +1701,7 @@ fn execute_inner<E: Engine>(
                                 .ok_or_else(|| io::Error::other("invalid expiry clock"))
                         };
                         let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
-                        let units = if name == b"TTL" {
+                        let units = if id == native_id!(b"TTL") {
                             (ms + 500) / 1000
                         } else {
                             ms
@@ -1719,7 +1717,7 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"PERSIST" => {
+        native_id!(b"PERSIST") => {
             if exact(2) {
                 int(
                     out,
@@ -1728,13 +1726,16 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => {
+        native_id!(b"EXPIRE")
+        | native_id!(b"PEXPIRE")
+        | native_id!(b"EXPIREAT")
+        | native_id!(b"PEXPIREAT") => {
             if n >= 3 {
-                let unit: &[u8] = if name == b"EXPIRE" {
+                let unit: &[u8] = if id == native_id!(b"EXPIRE") {
                     b"EX"
-                } else if name == b"PEXPIRE" {
+                } else if id == native_id!(b"PEXPIRE") {
                     b"PX"
-                } else if name == b"EXPIREAT" {
+                } else if id == native_id!(b"EXPIREAT") {
                     b"EXAT"
                 } else {
                     b"PXAT"
@@ -1743,13 +1744,13 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"GETEX" => {
+        native_id!(b"GETEX") => {
             if n >= 2 {
                 getex(db, args, out)?;
                 return Ok(false);
             }
         }
-        b"GETSET" => {
+        native_id!(b"GETSET") => {
             if exact(3) {
                 let options = SetOptions {
                     get: true,
@@ -1759,9 +1760,13 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"SETEX" | b"PSETEX" => {
+        native_id!(b"SETEX") | native_id!(b"PSETEX") => {
             if exact(4) {
-                let unit = if name == b"SETEX" { b"EX" } else { b"PX" };
+                let unit = if id == native_id!(b"SETEX") {
+                    b"EX"
+                } else {
+                    b"PX"
+                };
                 let mut options = SetOptions::default();
                 match options.set_deadline(db.command_time(), unit, args.at(2)) {
                     Ok(()) => store(db, out, unary(), args.at(3), options)?,
@@ -1770,11 +1775,14 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"INCR" | b"DECR" | b"INCRBY" | b"DECRBY" => {
-            let by = name == b"INCRBY" || name == b"DECRBY";
+        native_id!(b"INCR")
+        | native_id!(b"DECR")
+        | native_id!(b"INCRBY")
+        | native_id!(b"DECRBY") => {
+            let by = id == native_id!(b"INCRBY") || id == native_id!(b"DECRBY");
             if n == if by { 3 } else { 2 } {
                 match if by { number(args.at(2)) } else { Ok(1) } {
-                    Ok(i64::MIN) if name == b"DECRBY" => {
+                    Ok(i64::MIN) if id == native_id!(b"DECRBY") => {
                         error(out, "-ERR decrement would overflow")
                     }
                     Ok(delta) => counter(
@@ -1782,18 +1790,18 @@ fn execute_inner<E: Engine>(
                         out,
                         unary(),
                         delta,
-                        name == b"DECR" || name == b"DECRBY",
+                        id == native_id!(b"DECR") || id == native_id!(b"DECRBY"),
                     )?,
                     Err(msg) => error(out, msg),
                 }
                 return Ok(false);
             }
         }
-        b"SCAN" => {
+        native_id!(b"SCAN") => {
             crate::commands::scan::run(db, args, out)?;
             return Ok(false);
         }
-        b"MULTI" | b"WATCH" | b"UNWATCH" => {
+        native_id!(b"MULTI") | native_id!(b"WATCH") | native_id!(b"UNWATCH") => {
             // Unsupported transaction entry must not reinterpret already-pipelined
             // transaction commands as independent writes. No transaction is started.
             error(
@@ -1802,7 +1810,7 @@ fn execute_inner<E: Engine>(
             );
             return Ok(true);
         }
-        b"CLIENT" => {
+        native_id!(b"CLIENT") => {
             if exact(4)
                 && is(unary(), b"SETINFO")
                 && (is(args.at(2), b"LIB-NAME") || is(args.at(2), b"LIB-VER"))
@@ -1813,7 +1821,7 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
-        b"MGET" => {
+        native_id!(b"MGET") => {
             if n >= 2 {
                 if n - 1 > nazo_state::MAX_READ_KEYS {
                     wide::read(db, args, out, true, emit)?;
@@ -1829,11 +1837,11 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"MSETEX" | b"MSETNX" => {
+        native_id!(b"MSETEX") | native_id!(b"MSETNX") => {
             multi_set::execute(db, args, out)?;
             return Ok(false);
         }
-        b"MSET" => {
+        native_id!(b"MSET") => {
             if n >= 3 && !n.is_multiple_of(2) {
                 if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
                     wide::set(db, args, out)?;
@@ -1849,13 +1857,13 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"QUIT" => {
+        native_id!(b"QUIT") => {
             out.extend_from_slice(OK);
             return Ok(true);
         }
-        b"NZSYNC" | b"NZCHECKPOINT" => {
+        native_id!(b"NZSYNC") | native_id!(b"NZCHECKPOINT") => {
             if exact(1) {
-                let enabled = if name == b"NZSYNC" {
+                let enabled = if id == native_id!(b"NZSYNC") {
                     db.barrier()?
                 } else {
                     db.checkpoint()?
@@ -1868,39 +1876,54 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"DUMP" | b"RESTORE" | b"RESTORE-ASKING" => {
+        native_id!(b"DUMP") | native_id!(b"RESTORE") | native_id!(b"RESTORE-ASKING") => {
             if !crate::rdb::command(db, args, out)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-        b"SLOWLOG" | b"LATENCY" | b"HOTKEYS" => {
+        native_id!(b"SLOWLOG") | native_id!(b"LATENCY") | native_id!(b"HOTKEYS") => {
             if !crate::diagnostics::command(args, version, out) {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-        b"OBJECT" | b"MEMORY" => {
+        native_id!(b"OBJECT") | native_id!(b"MEMORY") => {
             if !crate::memory_controls::command(db, args, version, out)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-        b"BLPOP" | b"BRPOP" | b"LMPOP" | b"BLMPOP" | b"LMOVE" | b"BLMOVE" | b"LMOVEM"
-        | b"BLMOVEM" | b"RPOPLPUSH" | b"BRPOPLPUSH" | b"BZPOPMIN" | b"BZPOPMAX" | b"BZMPOP"
-        | b"BZMOVE" => {
+        native_id!(b"BLPOP")
+        | native_id!(b"BRPOP")
+        | native_id!(b"LMPOP")
+        | native_id!(b"BLMPOP")
+        | native_id!(b"LMOVE")
+        | native_id!(b"BLMOVE")
+        | native_id!(b"LMOVEM")
+        | native_id!(b"BLMOVEM")
+        | native_id!(b"RPOPLPUSH")
+        | native_id!(b"BRPOPLPUSH")
+        | native_id!(b"BZPOPMIN")
+        | native_id!(b"BZPOPMAX")
+        | native_id!(b"BZMPOP")
+        | native_id!(b"BZMOVE") => {
             if !crate::blocking_list::execute_immediate(db, args, version, out)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
         _ => {
+            let mut buffer = [0; 32];
+            let name = &mut buffer[..verb.len()];
+            name.copy_from_slice(verb);
+            name.make_ascii_uppercase();
             if !crate::commands::execute(db, name, call, out, version)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-    });
+    }
     crate::resp::wrong_arity(out, verb);
     Ok(false)
 }

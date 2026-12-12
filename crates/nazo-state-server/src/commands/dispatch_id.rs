@@ -11,6 +11,18 @@
 //! are deliberately unsupported. Expansion remains subject to the compiler's
 //! macro recursion limit; there is no separate fixed arm-count table.
 
+// A scalar pattern/expression for dispatchers that do not need a normalized
+// name. Literal still rejects an unknown command at compile time.
+macro_rules! native_id {
+    ($name:literal) => {
+        $crate::commands::metadata::Literal::<
+            { $crate::commands::metadata::native_literal($name).value() },
+        >::VALUE
+    };
+}
+
+pub(crate) use native_id;
+
 macro_rules! with_id {
     // A macro can expand to a pattern, but cannot emit a list of match arms.
     // Accumulate complete arms before emitting the single tuple match.
