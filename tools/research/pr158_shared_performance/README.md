@@ -1,4 +1,4 @@
-# PR158: two independent shared-mechanism screens
+# PR158: independent Stats owner screen
 
 This is a small execution adapter around the unchanged default-profile framework
 at `d8df4941aa7664b40768b5d2bd1c87f6d8d58676`. Its ten required helper files are
@@ -6,21 +6,24 @@ read directly from native Git objects into the runner's temporary directory.
 Counters, request generation, response/final-state checks, WAL limits, crash
 recovery, A/A gates, A/B summaries and schedules are not replaced or edited.
 
-`pairs.json` freezes the public commits for independent tracking and tick leaves.
-Each common parent is directly above `e08ec3a4`; each product is directly above its
-common parent. The source gate checks that only its designated product file and
-the source manifest change, and that the shared oracle source is identical.
+`pairs.json` freezes common parent `56a5a44c` and Stats owner product `6d9285af`.
+The common parent is directly above `e08ec3a4`; the product is directly above its
+common parent. The source gate permits only the two designated product files,
+`client.rs` and `diagnostics.rs`, plus the source manifest; it also requires the
+shared oracle source to be identical. Tracking and tick are not run by this branch.
 
-The workflow runs once on push to `research/pr158-a-shared-measure-20261212` or on
-dispatch. It first runs one serial **O0/debug0** correctness job: tracking common
-parent 13 passes plus the one designated negative control, tracking product 14
-passes, tick 2 passes per arm, and both candidates' existing 2-test client-tracking
-integration target. Actual test executable identities, Cargo features/profiles,
-original logs, and clean source identities before and after execution are kept.
+The workflow runs on push or dispatch only for `research/pr158-a-stats-measure-20261212`.
+It first runs one serial **O0/debug0** correctness job: the seven common
+`diagnostics::context_owner_tests` on each arm, with no expected failure, followed
+by the candidate's existing 2-test client-tracking integration target. The common
+tests use `--show-output`; their complete original stdout, including layout and
+statistics-owner strong counts, is retained and printed to the CI log. Actual test
+executable identities, Cargo features/profiles, original logs, and clean source
+identities before and after execution are kept.
 This is not default-release correctness. Its successful receipt/config hashes
-gate all four performance jobs without downloading the same evidence repeatedly.
+gate both performance jobs without downloading the same evidence repeatedly.
 
-The four jobs are two leaves × the original complete Memory and API panels:
+The two jobs are this one leaf × the original complete Memory and API panels:
 
 | Panel | Cells | AA windows | Maximum AB windows |
 |---|---:|---:|---:|
@@ -47,4 +50,5 @@ the experiment are **excluded from upload**. `EXPORT.json` explicitly lists this
 exception to the upstream capture-time manifests; the artifact cannot independently
 rehash binary bodies. No source archive is created. Existing historical studies
 are not downloaded or rerun. These screens do not establish combined or final
-acceptance, and the adapter never adopts a leaf automatically.
+acceptance, and the adapter never adopts a leaf automatically. This preparation
+does not compile or execute a product; the public source pair remains unaccepted.

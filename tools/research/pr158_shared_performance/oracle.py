@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The two new common-oracle pairs, once, before all performance jobs (O0)."""
+"""The Stats owner common-oracle pair, once, before both performance jobs (O0)."""
 import argparse
 import json
 import os
@@ -92,14 +92,20 @@ def main():
         return binary, dict(artifact=artifact, sha256=shared.digest(binary), bytes=binary.stat().st_size,
                             payload_retained=False)
 
-    def execute(label, binary, prefix, count, failure=None):
+    def execute(label, binary, prefix, count, failure=None, *, show_output=False):
         filters = [prefix] if prefix else []
         listing = command(label + '-list', [binary, *filters, '--list'])
         names = re.findall(r'^(\S+): test$', listing, re.M)
         if len(names) != count:
             raise RuntimeError(f'{label}: listed {len(names)}, expected {count}')
-        text = command(label + '-run', [binary, *filters, '--test-threads=1', '--color', 'never'],
+        argv = [binary, *filters, '--test-threads=1', '--color', 'never']
+        if show_output:
+            argv.append('--show-output')
+        text = command(label + '-run', argv,
                        expected=101 if failure else 0)
+        if show_output:
+            print('COMMON_ORACLE_STDOUT ' + label, flush=True)
+            print(text, end='' if text.endswith('\n') else '\n', flush=True)
         return outcome(text, names, failure)
 
     code = 2
@@ -123,7 +129,7 @@ def main():
                 command(label + '-clean', ['cargo', 'clean', '-p', 'nazo-state-server', '-p', 'nazo-state'])
                 binary, identity = build(label, 'lib')
                 result = execute(label, binary, pair['oracle_filter'], pair['oracle_count'],
-                                 pair['baseline_failure'] if role == 'baseline' else None)
+                                 pair['baseline_failure'] if role == 'baseline' else None, show_output=True)
                 row = dict(pair=pair['id'], role=role, source_before=before, binary=identity, result=result)
                 if role == 'candidate':
                     integration, integration_identity = build(label + '-integration', 'client_tracking')

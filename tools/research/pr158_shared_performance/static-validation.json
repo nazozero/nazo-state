@@ -1,62 +1,114 @@
 {
   "adapter_files": {
     ".github/workflows/pr158-shared-performance.yml": {
-      "bytes": 3477,
-      "sha256": "56cf2fc02791c936b0f52bd1d8e59842a3d1ea2684206bfaeace2cdde90feb3c"
+      "bytes": 3587,
+      "sha256": "8a218ba5def0cdfbdc5b46bbd31f2a485fe0e08fd4d3abe5ba7ce7816f20bd2f"
     },
     "tools/research/pr158_shared_performance/README.md": {
-      "bytes": 3169,
-      "sha256": "49345c7589324adf0c56bb5dd20f33a7cd0e49469c9e64b1e9930d2f06803900"
+      "bytes": 3472,
+      "sha256": "65adf1c45c2b4706ae76e069e97612bced0aa3db64c076ce1328e570c0a5f753"
     },
     "tools/research/pr158_shared_performance/oracle.py": {
-      "bytes": 8957,
-      "sha256": "b03f4f81e29e07a8b0e0f8940426713fca1614d7c82b15c41b2ad25bf4f16a4a"
+      "bytes": 9250,
+      "sha256": "c039e3c993428f0f48baefb42c9fcd932c7f051f76f25b966daf0d73a3196145"
     },
     "tools/research/pr158_shared_performance/pairs.json": {
-      "bytes": 1171,
-      "sha256": "8dda511890201d5757e867e8318b256c52df0a22452598d3dd0cf1cc856af37c"
+      "bytes": 741,
+      "sha256": "d8220b104352573af5f7c5ad5d7ab2c49dcfbbdc47bdd2db4baa155b42d7ce09"
     },
     "tools/research/pr158_shared_performance/run.py": {
-      "bytes": 13157,
-      "sha256": "534f692fe7a8bf7c7a23576f642d739f1b1fe0f95bfb34c602504c94d5766da7"
+      "bytes": 13576,
+      "sha256": "effcdfd62d29434cf73f296ed00bf58f5ac9ed26574268ae717b0a5004ec7a59"
     }
   },
+  "base_adapter": "38e6491f3ac4cb700a666f30396f745428b35a76",
   "checks": [
-    "10 frozen helper files byte-identical to d8df4941",
-    "4 exact public source/default feature/profile contracts",
-    "original 22/6 cells and all-AA-before-AB 4-pair schedules unchanged",
-    "designated negative accepted; missing/unexpected/ignored/duplicate rejected",
-    "raw bytes preserved; ELF and rlib excluded with explicit inventory",
-    "Python/YAML parsed; exact four performance jobs depend on common oracle"
+    "exact Stats-only two-job matrix",
+    "native public tree baseline",
+    "native public tree candidate",
+    "reject wrong pair id",
+    "reject extra pair",
+    "reject wrong oracle count",
+    "reject wrong oracle filter",
+    "reject wrong oracle source",
+    "reject invented expected failure",
+    "reject extra product file",
+    "reject reduced build jobs",
+    "reject changed time budget",
+    "reject abbreviated SHA",
+    "seven actual source oracle names",
+    "show-output retains seven strict result rows",
+    "reject missing oracle output",
+    "reject duplicate oracle output",
+    "reject ignored oracle output",
+    "reject unexpected failure oracle output",
+    "unchanged adapter helpers",
+    "unchanged adapter report",
+    "unchanged adapter export",
+    "unchanged adapter performance",
+    "unchanged adapter resolve",
+    "unchanged frozen FILES",
+    "unchanged frozen UPSTREAM",
+    "unchanged frozen PANELS",
+    "unchanged strict oracle parser",
+    "unchanged correctness capabilities",
+    "show-output flag retained",
+    "original common stdout is printed",
+    "common execution opts into show-output",
+    "candidate client_tracking two-test target retained",
+    "only Stats branch push trigger",
+    "dispatch is gated to same Stats branch",
+    "default performance waits for common oracle",
+    "original job set retained",
+    "performance timeout unchanged",
+    "original d8 helper count retained",
+    "frozen helper available framework.py",
+    "frozen helper available contracts.py",
+    "frozen helper available measurement.py",
+    "frozen helper available process_metrics.py",
+    "frozen helper available driver.rs",
+    "frozen helper available sync_group_recovery.rs",
+    "frozen helper available test_controls.py",
+    "frozen helper available test_framework.py",
+    "frozen helper available global-performance.workflow.yml",
+    "frozen helper available frozen-runs.json",
+    "all other manifest entries retained",
+    "manifest metadata retained"
   ],
   "ci_launched": false,
-  "product_execution": false,
-  "sources": {
-    "tick": {
-      "oracle_blob": "2a320055f383251d9e211bf410ef9600c6e901fd",
-      "sources": {
-        "baseline": {
-          "sha": "8adf6251dcd740bae6691fce80611548a2cf115e",
-          "tree": "e34f850f22672d6a2ca391ac5bb2e39e00def9b4"
-        },
-        "candidate": {
-          "sha": "36d060c702686233685aa0a2077259e73378d810",
-          "tree": "687b24ac84ec5e2d6ecc2b80e72f9d21408d42bc"
-        }
+  "matrix": {
+    "include": [
+      {
+        "id": "stats-owner-memory",
+        "pair": "stats-owner",
+        "panel": "memory"
+      },
+      {
+        "id": "stats-owner-api",
+        "pair": "stats-owner",
+        "panel": "api"
       }
-    },
-    "tracking": {
-      "oracle_blob": "1d4fb9b59b798d788ecdd7b7de08219289d28d99",
+    ]
+  },
+  "prepared_utc": "2026-12-12T00:29:26.850433+00:00",
+  "product_compilation": false,
+  "product_execution": false,
+  "schema": "pr158-stats-owner-static-validation-v1",
+  "scope": "Static source/config/parser checks only; no compiler, product, driver, workload or GitHub write executed.",
+  "sources": {
+    "stats-owner": {
+      "oracle_blob": "dc3c76f216d0d701aad5a5ade6d75435946b954f",
       "sources": {
         "baseline": {
-          "sha": "be399348fc25a5041a51b5aee1afe8209c765aca",
-          "tree": "b74a5068c8bd7a85e2fdaf76fb47cbe8c66bcff2"
+          "sha": "56a5a44cad20e2cca7fed0c9a7b3db1d508fa4c5",
+          "tree": "da17b9bf8ba35bba9687b4aafd8955807ab98de1"
         },
         "candidate": {
-          "sha": "451ca27d5d907c74524a82aa1206e2859ddebc6c",
-          "tree": "312eb46cf83f747385084cd453c08689b348f9f7"
+          "sha": "6d9285af261cac464fef3da811cc253d553c2172",
+          "tree": "e11221ee30128e0c74dc63400ce6b81aad87d56c"
         }
       }
     }
-  }
+  },
+  "upstream": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676"
 }

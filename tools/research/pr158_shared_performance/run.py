@@ -41,16 +41,21 @@ def config():
         raise ValueError('unknown schema or changed frozen framework')
     if value['build_jobs'] != 2 or value['budget_seconds'] != 14400:
         raise ValueError('retain the successful runner build/time configuration')
-    if {p['id'] for p in value['pairs']} != {'tracking', 'tick'} or len(value['pairs']) != 2:
-        raise ValueError('exactly the two independent shared-mechanism pairs are required')
+    if {p['id'] for p in value['pairs']} != {'stats-owner'} or len(value['pairs']) != 1:
+        raise ValueError('exactly the independent Stats owner pair is required')
     for pair in value['pairs']:
         for sha in (value['integration_base'], pair['baseline'], pair['candidate']):
             if not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{40}', sha):
                 raise ValueError('complete frozen lowercase source SHA required')
         if pair['candidate'] == pair['baseline']:
             raise ValueError('A/B identities must differ; AA uses the baseline ELF')
-        if pair['oracle_count'] not in (2, 14) or not pair['oracle_filter'].startswith('client::'):
+        if (pair['oracle_count'] != 7 or pair['oracle_filter'] != 'diagnostics::context_owner_tests'
+                or pair['oracle_source'] != 'crates/nazo-state-server/src/diagnostics/context_owner_tests.rs'
+                or pair['baseline_failure'] is not None):
             raise ValueError('unexpected common oracle')
+        if pair['product_files'] != ['crates/nazo-state-server/src/client.rs',
+                                     'crates/nazo-state-server/src/diagnostics.rs']:
+            raise ValueError('the Stats owner leaf must retain its exact two-file production boundary')
     return value
 
 
@@ -81,7 +86,7 @@ def sources(value):
         if parents(right) != [left] or parents(left) != [value['integration_base']]:
             raise ValueError('each leaf must have its independent common parent directly above e08')
         changed = git('diff', '--name-only', left, right).splitlines()
-        if sorted(changed) != sorted([pair['product_file'], 'docs/convergence/source-manifest.json']):
+        if sorted(changed) != sorted(pair['product_files'] + ['docs/convergence/source-manifest.json']):
             raise ValueError('unexpected production delta: ' + repr(changed))
         oracle = [git('rev-parse', sha + ':' + pair['oracle_source']) for sha in (left, right)]
         if oracle[0] != oracle[1]:
@@ -219,7 +224,7 @@ def performance(args, value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('matrix', 'resolve', 'sources', 'performance'))
-    parser.add_argument('--pair', choices=('tracking', 'tick'))
+    parser.add_argument('--pair', choices=('stats-owner',))
     parser.add_argument('--panel', choices=tuple(PANELS))
     parser.add_argument('--output', type=Path)
     parser.add_argument('--work', type=Path)

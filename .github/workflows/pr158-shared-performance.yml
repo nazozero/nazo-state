@@ -1,7 +1,7 @@
-name: PR158 shared mechanisms default performance
+name: PR158 Stats owner default performance
 on:
   push:
-    branches: ['research/pr158-a-shared-measure-20261212']
+    branches: ['research/pr158-a-stats-measure-20261212']
     paths:
       - 'tools/research/pr158_shared_performance/**'
       - '.github/workflows/pr158-shared-performance.yml'
@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pr158-shared-${{ github.ref }}
+  group: pr158-stats-owner-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   plan:
+    if: github.ref == 'refs/heads/research/pr158-a-stats-measure-20261212'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -43,7 +44,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
-      - name: Run the new common source oracles once, O0 debug0
+      - name: Run seven common Stats owner oracles per arm, O0 debug0 with original output
         id: oracle
         run: |
           python3 -B tools/research/pr158_shared_performance/oracle.py \
@@ -53,7 +54,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: shared-oracle-${{ github.run_id }}-${{ github.run_attempt }}
+          name: stats-owner-oracle-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pr158-shared-oracle-output
           if-no-files-found: error
           retention-days: 30
@@ -90,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: shared-default-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: stats-owner-default-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pr158-shared-export
           if-no-files-found: error
           compression-level: 6
