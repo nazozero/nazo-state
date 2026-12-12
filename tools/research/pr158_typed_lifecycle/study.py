@@ -28,6 +28,7 @@ import framework
 import measurement
 import owned
 import owner_signals
+import stock_inputs
 
 P = 'c7218b734c300c207c6f69959338aad2eb4e9fb3'
 N = '53d5476e0b152e5581ef0699f5bdbab9110ea0a7'
@@ -37,7 +38,8 @@ SOURCES = {
 }
 SURFACES = ('native', 'tcp', 'tcp4', 'commands', 'request')
 WORKLOADS = ('get', 'set', 'mixed20')
-KINDS = ('server', 'native-driver', 'commands-driver', 'demand-driver', 'wire-driver')
+KINDS = ('server', 'native-driver', 'commands-driver', 'demand-driver', 'wire-driver',
+         'cache-embedded-oracle', 'cache-tcp-oracle')
 EXTERNS = ('nazo_state', 'nazo_state_server', 'serde_json', 'sha1', 'libc')
 LOCAL_LOCK = Path('/workspace/scratch/nazo-state-pr158-heavy.lock')
 DRIVER_OS_ENV = frozenset(('PATH', 'LANG', 'LC_ALL', 'TZ', 'TMPDIR'))
@@ -123,6 +125,26 @@ class Build(framework.Study):
     def command(self, *args, **kwargs):
         return owner_signals.command(self, self.args.owner_signals, framework, *args, **kwargs)
 
+    def build(self, role):
+        try:
+            return super().build(role)
+        finally:
+            original_error = sys.exc_info()[1]
+            try:
+                ledger = stock_inputs.retain_link_inputs(self, role)
+                if original_error is None:
+                    require(ledger['complete'], role+': incomplete retained link inputs')
+                path = self.output/'builds'/role/'manifest.json'
+                if path.is_file():
+                    manifest = self.manifests.get(role, read(path))
+                    manifest['retained_link_inputs'] = dict(path='builds/'+role+'/link-inputs.json',
+                        sha256=framework.digest(path.parent/'link-inputs.json'), complete=ledger['complete'])
+                    save(path, manifest)
+            except BaseException as retention_error:
+                self.state['link_input_retention_failure'] = repr(retention_error)
+                if original_error is None:
+                    raise
+
     def preflight(self):
         initial_inputs = input_identities()
         config = frozen()
@@ -145,7 +167,7 @@ class Build(framework.Study):
         self.env['RUSTC'] = self.compiler
         self.environment['RUSTC'] = self.compiler
         require(input_identities() == initial_inputs, 'helper changed during preflight')
-        self.plan = dict(schema='pr158-typed-lifecycle-build-v1', sources=sources, config=config,
+        self.plan = dict(schema='pr158-typed-lifecycle-build-v2', sources=sources, config=config,
             topology=self.topology, environment=self.environment, profile=contracts.PROFILE, harness=initial_inputs,
             compiler_elf=self.compiler_identity, lock=self.args.lock_identity, runner_resources=framework.memory_limits(),
             architecture=os.uname().machine,
@@ -187,20 +209,30 @@ class Build(framework.Study):
             require(all(Path(p).resolve().is_relative_to(self.target) for p in artifact['filenames']), role+': first-party output escaped target')
         manifest['build_anchors'] = dict(source_root=str(self.measured), target_root=str(self.target),
             first_party_rustc=anchors, first_party_artifacts=[{k:a[k] for k in ('package_id','manifest_path','target','profile','features','fresh','filenames')} for a in first_party])
-        self.link_demand_driver(role)
+        manifest['extra_inputs_complete'] = False
         save(self.output/'builds'/role/'manifest.json', manifest)
+        self.link_demand_driver(role)
+        self.cache_oracles(role)
+        manifest['extra_inputs_complete'] = True
+        save(self.output/'builds'/role/'manifest.json', manifest)
+
+    def runtime_inputs(self, role, names):
+        manifest = self.manifests[role]
+        selected = {}
+        for name in names:
+            path = stock_inputs.select_runtime_rlib(manifest, name, self.target)
+            selected[name] = str(path)
+            if name not in manifest['linked_rlibs']:
+                retained = self.output/'builds'/role/'rlibs'/path.name
+                require(retained.is_file() and framework.digest(retained) == framework.digest(path),
+                        role+': actual runtime extern was not retained: '+name)
+                manifest['linked_rlibs'][name] = dict(path=str(retained), retained_path=str(retained.relative_to(self.output)),
+                    source_path=str(path), bytes=retained.stat().st_size, sha256=framework.digest(retained), full_payload_retained=True)
+        return selected
 
     def link_demand_driver(self, role):
         manifest = self.manifests[role]
-        selected = {}
-        for name in EXTERNS:
-            matches = [p for a in manifest['artifacts'] if a['target']['name'] == name for p in a['filenames'] if p.endswith('.rlib')]
-            require(len(matches) == 1, 'one actual demand-driver extern required: '+name)
-            path = Path(matches[0]).resolve()
-            require(path.is_relative_to(self.target), 'demand-driver extern escaped this arm target')
-            selected[name] = str(path)
-            if name not in manifest['linked_rlibs']:
-                manifest['linked_rlibs'][name] = self.retain_binary(path, self.output/'builds'/role/'rlibs'/path.name, role+'-'+name)
+        selected = self.runtime_inputs(role, EXTERNS)
         directories = sorted({str(Path(p).parent) for a in manifest['artifacts'] for p in a['filenames']})
         binary = self.work/'drivers'/role/'demand-driver'
         source = HERE/'demand-driver/lua_path_bench.rs'
@@ -213,12 +245,56 @@ class Build(framework.Study):
         record.update(actual_command=argv, linked_rlibs={name:manifest['linked_rlibs'][name]['sha256'] for name in EXTERNS},
                       measured=False, source_commit='7e98d1d499cf23cafb4a4dce5ac444403b744f27')
         manifest['binaries']['demand-driver'] = record
+        save(self.output/'builds'/role/'manifest.json', manifest)
+
+    def cache_oracles(self, role):
+        manifest = self.manifests[role]
+        provenance = read(HERE/'cache-oracles/provenance.json')
+        for name, pin in provenance['rust_inputs'].items():
+            path = HERE/'cache-oracles'/name
+            require(path.stat().st_size == pin['bytes'] and framework.digest(path) == pin['sha256'], 'cache oracle source changed: '+name)
+        directories = sorted({str(Path(p).parent) for a in manifest['artifacts'] for p in a['filenames']})
+        manifest['cache_oracles'] = dict(complete=False, provenance_sha256=framework.digest(HERE/'cache-oracles/provenance.json'), cases={})
+        for kind in ('embedded', 'tcp'):
+            label = 'cache-'+kind+'-oracle'
+            names = provenance['direct_externs'][kind]
+            selected = self.runtime_inputs(role, names)
+            binary = self.work/'drivers'/role/label
+            argv = [self.compiler, '--test', *contracts.DRIVER_FLAGS, '--crate-name', 'pr158_cache_'+kind+'_oracle']
+            argv += [x for directory in directories for x in ('-L', 'dependency='+directory)]
+            argv += [x for name, path in selected.items() for x in ('--extern', name+'='+path)]
+            argv += [str(HERE/'cache-oracles'/(kind+'.rs')), '-o', str(binary)]
+            self.command(role+'-'+label+'-link', argv)
+            record = self.retain_binary(binary, self.output/'builds'/role/'bin'/label, role+'-'+label, elf=True)
+            record.update(actual_command=argv, linked_rlibs={name:manifest['linked_rlibs'][name]['sha256'] for name in names}, measured=False)
+            manifest['binaries'][label] = record
+            save(self.output/'builds'/role/'manifest.json', manifest)
+            data = self.output/'oracle-data'/role/kind
+            data.mkdir(parents=True, exist_ok=False)
+            environment = dict(self.env, TMPDIR=str(data), NAZO_TEST_DATA_ROOT=str(data),
+                               NAZO_SERVER_UNDER_TEST=manifest['binaries']['server']['path'])
+            listing = self.command(role+'-'+label+'-list', [record['path'], '--list', '--format', 'terse'],
+                                   env=environment, timeout=provenance['execution_bounds_seconds']['list'])
+            exact = provenance['exact_tests'][kind]
+            require(listing.read_text().splitlines().count(exact+': test') == 1, role+': cache oracle exact name is missing or ambiguous')
+            output = self.command(role+'-'+label+'-exact', [record['path'], exact, '--exact', '--test-threads=1', '--nocapture', '--color', 'never'],
+                                  env=environment, timeout=provenance['execution_bounds_seconds']['each_exact'])
+            require('test result: ok. 1 passed; 0 failed; 0 ignored;' in output.read_text(), role+': cache exact did not execute one passing test')
+            manifest['cache_oracles']['cases'][kind] = dict(exact=exact, passed=True, elf_sha256=record['sha256'],
+                server_sha256=manifest['binaries']['server']['sha256'], listing_path=str(listing.relative_to(self.output)),
+                listing_sha256=framework.digest(listing), output_path=str(output.relative_to(self.output)), output_sha256=framework.digest(output))
+            save(self.output/'builds'/role/'manifest.json', manifest)
+        manifest['cache_oracles']['complete'] = True
+        save(self.output/'builds'/role/'manifest.json', manifest)
 
     def release_target(self, role):
         target = self.work/'targets'/role
         require(self.target == target and not target.is_symlink(), 'refuse non-owned target cleanup')
         for item in [*self.manifests[role]['binaries'].values(), *self.manifests[role]['linked_rlibs'].values()]:
             require(framework.digest(item['path']) == item['sha256'], 'retained artifact changed before target release')
+        ledger_path = self.output/'builds'/role/'link-inputs.json'
+        require(framework.digest(ledger_path) == self.manifests[role]['retained_link_inputs']['sha256'], 'link input ledger changed')
+        require(read(ledger_path)['complete'], 'incomplete retained link inputs before target release')
         shutil.rmtree(target)
         save(self.output/('target-release-'+role+'.json'), dict(path=str(target), released=True, completed_utc=framework.utc()))
 
@@ -232,27 +308,26 @@ class Build(framework.Study):
         save(self.output/'builds'/'candidate'/'manifest.json', self.manifests['candidate'])
         self.validate_builds()
         self.release_target('candidate')
-        payload = self.output/'payload'
-        payload.mkdir()
+        payload = self.output
         binaries = {}
         for role, manifest in self.manifests.items():
+            require(manifest['extra_inputs_complete'] is True, role+': extra inputs are incomplete')
             binaries[role] = {}
             for kind in KINDS:
                 item = manifest['binaries'][kind]
-                relative = Path('shared/wire-driver') if kind == 'wire-driver' else Path(role)/kind
+                relative = Path(item['retained_path'])
                 path = payload/relative
-                path.parent.mkdir(parents=True, exist_ok=True)
-                if not path.exists():
-                    os.link(item['path'], path)
                 require(framework.digest(path) == item['sha256'], 'payload ELF changed')
                 binaries[role][kind] = dict(path=relative.as_posix(), bytes=item['bytes'], sha256=item['sha256'])
         require(input_identities() == self.plan['harness'], 'helper changed while building or linking drivers')
-        receipt = dict(schema='pr158-typed-lifecycle-frozen-elf-v1', sources=self.plan['sources'], profile=contracts.PROFILE,
+        receipt = dict(schema='pr158-typed-lifecycle-frozen-elf-v2', sources=self.plan['sources'], profile=contracts.PROFILE,
             rustc=self.rustc, cargo=self.cargo, compiler_elf=self.compiler_identity, controller_inputs=self.plan['harness'],
             producer=dict(head=self.plan['infra_head'], tree=self.plan['infra_tree'], plan_sha256=self.plan_sha256),
             architecture=self.plan['architecture'],
             build_topology=self.topology, build_anchors={r:m['build_anchors'] for r,m in self.manifests.items()},
             binaries=binaries, build_manifests={r:framework.digest(self.output/'builds'/r/'manifest.json') for r in SOURCES},
+            link_inputs={r:m['retained_link_inputs'] for r,m in self.manifests.items()},
+            cache_oracles={r:m['cache_oracles'] for r,m in self.manifests.items()},
             frozen_at=framework.utc(), performance_accepted=False, demand_measured=False)
         save(payload/'receipt.json', receipt)
         save(self.output/'review-template.json', dict(schema='pr158-typed-lifecycle-measure-review-v1', decision='HOLD',
@@ -265,11 +340,99 @@ class Build(framework.Study):
         return 0
 
 
+def payload_file(payload, relative, sha256):
+    relative = Path(relative)
+    require(not relative.is_absolute() and '..' not in relative.parts, 'evidence path is not relative to payload')
+    path = payload/relative
+    require(path.is_file() and path.resolve() == path, 'payload evidence is missing or aliased: '+str(relative))
+    require(framework.digest(path) == sha256, 'payload evidence bytes differ: '+str(relative))
+    return path
+
+
+def verified_cache_evidence(payload, receipt, role):
+    manifest = read(payload_file(payload, 'builds/'+role+'/manifest.json', receipt['build_manifests'][role]))
+    pin = SOURCES[role]
+    require(manifest['source'] == dict(head=pin['sha'], tree=pin['tree'], dirty=False)
+            and manifest['complete'] is True and manifest['extra_inputs_complete'] is True,
+            role+': cache evidence belongs to an incomplete or different source')
+    require(manifest['profile'] == receipt['profile'] and manifest['compiler_elf'] == receipt['compiler_elf']
+            and manifest['build_anchors'] == receipt['build_anchors'][role], role+': cache build identity differs')
+    for kind in KINDS:
+        item = manifest['binaries'][kind]
+        require(dict(path=item['retained_path'], bytes=item['bytes'], sha256=item['sha256']) == receipt['binaries'][role][kind],
+                role+': manifest/receipt ELF differs: '+kind)
+    binding = manifest['retained_link_inputs']
+    require(binding == receipt['link_inputs'][role] and binding['complete'] is True
+            and binding['path'] == 'builds/'+role+'/link-inputs.json', role+': link closure binding differs')
+    ledger = read(payload_file(payload, binding['path'], binding['sha256']))
+    require(ledger['schema'] == 'pr158-stock-link-inputs-v1' and ledger['role'] == role
+            and ledger['target'] == manifest['build_anchors']['target_root'] and ledger['complete'] is True,
+            role+': retained link closure is incomplete or belongs to another arm')
+    provenance = read(HERE/'cache-oracles/provenance.json')
+    cache = manifest['cache_oracles']
+    require(cache == receipt['cache_oracles'][role] and cache['complete'] is True
+            and cache['provenance_sha256'] == framework.digest(HERE/'cache-oracles/provenance.json')
+            and set(cache['cases']) == {'embedded','tcp'}, role+': optimized cache correctness is incomplete')
+    server = manifest['binaries']['server']
+    original_output = Path(server['path']).parents[len(Path(server['retained_path']).parts)-1]
+    directories = sorted({str(Path(p).parent) for a in manifest['artifacts'] for p in a['filenames']})
+    for kind, case in cache['cases'].items():
+        label = 'cache-'+kind+'-oracle'
+        binary = manifest['binaries'][label]
+        exact = provenance['exact_tests'][kind]
+        require(case['passed'] is True and case['exact'] == exact and case['elf_sha256'] == binary['sha256']
+                and case['server_sha256'] == server['sha256'], role+': cache case/ELF identity differs')
+        names = provenance['direct_externs'][kind]
+        selected = {name:str(stock_inputs.select_runtime_rlib(manifest, name, ledger['target'])) for name in names}
+        require(binary['linked_rlibs'] == {name:manifest['linked_rlibs'][name]['sha256'] for name in names},
+                role+': cache direct rlib hashes differ')
+        for name, source in selected.items():
+            linked = manifest['linked_rlibs'][name]
+            rows = [row for row in ledger['files'] if source in row['source_paths']]
+            require(linked['source_path'] == source and len(rows) == 1
+                    and all(rows[0][key] == linked[key] for key in ('bytes','sha256'))
+                    and rows[0]['path'] == linked['retained_path'], role+': cache rlib is outside the retained runtime closure')
+
+        def command(phase, argv):
+            paths = list((payload/'commands').glob('*-'+role+'-'+label+'-'+phase+'.json'))
+            require(len(paths) == 1 and paths[0].resolve() == paths[0], role+': ambiguous cache command evidence')
+            meta = read(paths[0])
+            require(meta['command'] == argv and meta['exit'] == 0 and meta['timeout'] is False
+                    and meta['quiescent'] is True, role+': cache command did not finish cleanly')
+            stdout = payload_file(payload, meta['stdout']['path'], meta['stdout']['sha256'])
+            require(stdout == paths[0].with_suffix('.stdout') and stdout.stat().st_size == meta['stdout']['bytes'],
+                    role+': cache command stdout identity differs')
+            return meta, stdout
+
+        link, _ = command('link', binary['actual_command'])
+        argv = [receipt['compiler_elf']['path'], '--test', *contracts.DRIVER_FLAGS,
+                '--crate-name', 'pr158_cache_'+kind+'_oracle']
+        argv += [x for directory in directories for x in ('-L', 'dependency='+directory)]
+        argv += [x for name, source in selected.items() for x in ('--extern', name+'='+source)]
+        argv += [str(Path(link['cwd'])/'tools/research/pr158_typed_lifecycle/cache-oracles'/(kind+'.rs')),
+                 '-o', binary['source_path']]
+        require(binary['actual_command'] == argv, role+': cache oracle did not use the original optimized test flags/runtime inputs')
+        for phase, key, arguments in (
+                ('list', 'listing', ['--list','--format','terse']),
+                ('exact', 'output', [exact,'--exact','--test-threads=1','--nocapture','--color','never'])):
+            meta, stdout = command(phase, [binary['path'], *arguments])
+            require(meta['command_environment'] == dict(NAZO_SERVER_UNDER_TEST=server['path'],
+                    NAZO_TEST_DATA_ROOT=str(original_output/'oracle-data'/role/kind)), role+': cache command used another arm server/data')
+            evidence = payload_file(payload, case[key+'_path'], case[key+'_sha256'])
+            require(evidence == stdout, role+': cache '+key+' belongs to another command or arm')
+            text = evidence.read_text()
+            if phase == 'list':
+                require(text.splitlines().count(exact+': test') == 1, role+': cache exact name is missing or ambiguous')
+            else:
+                require(text.count('test result: ok. 1 passed; 0 failed; 0 ignored;') == 1,
+                        role+': cache exact did not execute one passing test')
+
+
 def verified_payload(payload, review):
     config = frozen()
     payload = payload.resolve()
     receipt = read(payload/'receipt.json')
-    require(receipt['schema'] == 'pr158-typed-lifecycle-frozen-elf-v1', 'unknown payload')
+    require(receipt['schema'] == 'pr158-typed-lifecycle-frozen-elf-v2', 'unknown payload')
     require(receipt['controller_inputs'] == input_identities(), 'helper changed after build freeze')
     require({r:{k:s[k] for k in ('sha','tree')} for r,s in receipt['sources'].items()} == SOURCES, 'payload source pair differs')
     require(receipt['profile'] == contracts.PROFILE and receipt['performance_accepted'] is False, 'profile/acceptance differs')
@@ -284,6 +447,7 @@ def verified_payload(payload, review):
     for role, pin in SOURCES.items():
         gate = review['source_correctness'][role]
         require(all(gate[k] == pin[k] for k in ('sha','tree')) and gate['passed'] is True and gate['evidence'].strip(), role+': source correctness evidence missing')
+        verified_cache_evidence(payload, receipt, role)
         records = {}
         for kind in KINDS:
             record = receipt['binaries'][role][kind]
@@ -413,11 +577,14 @@ def measure_child(plan_path, expected_sha):
     eligible = {r['cell']['id'] for r in aa if not r['aa_reasons']}
     save(output/'aa-eligibility.json', dict(eligible=sorted(eligible), rejected={r['cell']['id']:r['aa_reasons'] for r in aa if r['aa_reasons']}, all_aa_before_ab=True, retry=False))
     ab = framework.Study.phase(study, 'ab', measurement, eligible)
-    save(output/'result.json', dict(status='COMPLETE_DESCRIPTIVE_ONLY' if len(eligible) == 15 and all(r['valid'] for r in ab) else 'HOLD_PARTIAL_OR_AA',
+    result = dict(status='COMPLETE_DESCRIPTIVE_ONLY' if len(eligible) == 15 and all(r['valid'] for r in ab) else 'HOLD_PARTIAL_OR_AA',
         performance_accepted=False, observed_rows={phase:len(rows) for phase,rows in study.rows.items()},
         original_ab_review_alerts={r['cell']['id']:r['review_alerts'] for r in ab},
         tail_insufficient=[r['cell']['id'] for r in ab if r['aa_eligible'] and not r['tail_sample_target_met']],
-        note='Original AA gates and AB alerts only. No single-noise cancellation, AA subtraction, retries, replacements or automatic adoption.'))
+        note='Original AA gates and AB alerts only. No single-noise cancellation, AA subtraction, retries, replacements or automatic adoption.')
+    save(output/'result.json', result)
+    study.state.update(status=result['status'], stage='measure-complete', performance_accepted=False)
+    save(output/'status.json', study.state)
     return 0
 
 

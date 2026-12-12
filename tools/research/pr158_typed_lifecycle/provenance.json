@@ -13,6 +13,38 @@
     "sha256": "5a2f5989ddc099e508023e9ca8a9a90002f5eb14ab85ae192e0197f837811998"
   },
   "files": {
+    "cache-oracles/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "git_blob": "911aa17912f68abb278ac97db00e2bc99743f80c",
+      "path": "crates/nazo-state-server/tests/protocol/script_cache_contract.rs",
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d",
+      "transformation": "none; byte-identical"
+    },
+    "cache-oracles/support/cache_contract.rs": {
+      "bytes": 17123,
+      "commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "git_blob": "99d87247afa6a5fbf9aa02e22cf53901bcaf0e54",
+      "path": "crates/nazo-state-server/tests/support/cache_contract.rs",
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075",
+      "transformation": "none; byte-identical"
+    },
+    "cache-oracles/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "git_blob": "8c7d9707a89c80e67cc863c900348d64b539707c",
+      "path": "crates/nazo-state-server/tests/support/cache_embedded.rs",
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636",
+      "transformation": "none; byte-identical"
+    },
+    "cache-oracles/support/directory.rs": {
+      "bytes": 850,
+      "commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "git_blob": "c0f0290d45d97577e4edbef621f40cf340188728",
+      "path": "crates/nazo-state-server/tests/support/directory.rs",
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42",
+      "transformation": "none; byte-identical"
+    },
     "contracts.py": {
       "bytes": 8567,
       "commit": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
@@ -117,6 +149,11 @@
     }
   },
   "schema": "pr158-typed-lifecycle-reused-source-v1",
+  "successor_of": {
+    "commit": "45dbb5197476188a77636692aa47163a4ddcb509",
+    "failed_run_id": 48978302585,
+    "old_records_unchanged": true
+  },
   "workflow_origin": {
     "adaptation": "Separate first stock build and committed-review artifact consumption; typed ordinary inventory, no machine-code gate, D execution disabled.",
     "commit": "eb2fcd4b1fce39a0d5791868fa35cf34573ad960",

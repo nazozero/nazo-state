@@ -34,12 +34,12 @@
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
     ".github/workflows/pr158-typed-lifecycle-build.yml": {
-      "bytes": 5842,
-      "sha256": "475ebb36b1777f06fe4d6a37d6e7a53078031ff9ef4974d7b6f64bfed90ec723"
+      "bytes": 6234,
+      "sha256": "e31ae60bd88af3d07c6af08102c2bc8a24a7ac9550c2a97ccf404ad8ec7a9078"
     },
     ".github/workflows/pr158-typed-lifecycle-measure.yml": {
-      "bytes": 3304,
-      "sha256": "33fb9d9da3985707a2b814413735882f3959890fa5d812c17a9548525b61943c"
+      "bytes": 3302,
+      "sha256": "b86800c674d6b8d8003d09ed3a6b9db7e04a4fc40092843ab8f627c68e8bf4e3"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10926,12 +10926,48 @@
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
     },
     "tools/research/pr158_typed_lifecycle/CHECKPOINT.md": {
-      "bytes": 3088,
-      "sha256": "377f5251ff27e51459cb2cc1ef97c0512a7ea54ef9384412f01e7a6d8a58d975"
+      "bytes": 1672,
+      "sha256": "5b4b97345854c5e2e30278fd38b3e8be5e47e09b5b9e712c78fc77913a185514"
     },
     "tools/research/pr158_typed_lifecycle/README.md": {
-      "bytes": 7972,
-      "sha256": "86a2f14317fed8ea3740be24d3e1c681697fc47453aeb7a23ab4f225b73e94c2"
+      "bytes": 4007,
+      "sha256": "4232e17d45c944bfab2746dad5b4e0491842ae631d281917d2031d7f8d5ab6d0"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/README.md": {
+      "bytes": 3890,
+      "sha256": "a14b09afafaa498fb6e335a6397d79feb64c6171a7c0c15bd52d38ec38f01dbf"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/embedded.rs": {
+      "bytes": 211,
+      "sha256": "bcf81391bd04bb1eca4567c7753a5ca61e68090c1d205037a88102417298b14f"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/protocol.rs": {
+      "bytes": 4144,
+      "sha256": "ec64657a9eae000edb3fd7566af900f0b7ab991c1dc8a047f441cfefac676dc4"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/provenance.json": {
+      "bytes": 5946,
+      "sha256": "635af5f4f9c4c3c17c1f608cb337ca4d848a15aa5b457266e681481108ba2bf7"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    },
+    "tools/research/pr158_typed_lifecycle/cache-oracles/tcp.rs": {
+      "bytes": 166,
+      "sha256": "33eed0f27169c56d3379107ce3e31753f9593bba64d124fd0c8c6efda68adb8b"
     },
     "tools/research/pr158_typed_lifecycle/contracts.py": {
       "bytes": 8567,
@@ -10966,8 +11002,8 @@
       "sha256": "19ea927df6bf7884dd192c619925f8c83c065138881efedc86a1d293df043661"
     },
     "tools/research/pr158_typed_lifecycle/demand-subpanel-proposal.json": {
-      "bytes": 4955,
-      "sha256": "e4542afd4fd62eef144cf50e632b9ec3abfb55c6a49b0ad870f28ab0b162b25f"
+      "bytes": 4943,
+      "sha256": "a162d222b490cfeed735055684e9abdf4e437aec3c9fdf22ee6dd91cd26db806"
     },
     "tools/research/pr158_typed_lifecycle/driver.rs": {
       "bytes": 20682,
@@ -10978,8 +11014,8 @@
       "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
     },
     "tools/research/pr158_typed_lifecycle/frozen-study.json": {
-      "bytes": 3231,
-      "sha256": "1fb83300725598218db1234994abed251ac13fa18bf37a2a40a48073a264fb89"
+      "bytes": 3894,
+      "sha256": "6803cd5383f583ab80468e8a798483972c1f468700450b489833393187e676b7"
     },
     "tools/research/pr158_typed_lifecycle/measurement.py": {
       "bytes": 25510,
@@ -10998,20 +11034,28 @@
       "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
     },
     "tools/research/pr158_typed_lifecycle/provenance.json": {
-      "bytes": 6133,
-      "sha256": "d97b1c436297cacbadbd5a5fae510bb64f68881654b4baeb36fdf73f05fbf760"
+      "bytes": 7906,
+      "sha256": "844d1a62ca5d97c7ec5bd960576ee4aaefec46f9cf183deae5785cb7a6fda37c"
+    },
+    "tools/research/pr158_typed_lifecycle/stock_inputs.py": {
+      "bytes": 12617,
+      "sha256": "70472387896e0b033df8106d14184cb5cac640ae52b4e294d64db4c02a94364e"
     },
     "tools/research/pr158_typed_lifecycle/study.py": {
-      "bytes": 31800,
-      "sha256": "cd4003da0ff5d58320d5cd513b844e4ff57f1d3c444a46b685d08118fd60ef3e"
+      "bytes": 43684,
+      "sha256": "7ae2a59fbcf076e539063c8a0812ffe3e2d0267b05856486cc8e3091d3bf726b"
     },
     "tools/research/pr158_typed_lifecycle/test_owner_signals.py": {
       "bytes": 10293,
       "sha256": "5096b8b69b3dc7b098cdff8f188541a0fc580ae07547b4f1d43dd2d71cc097fb"
     },
+    "tools/research/pr158_typed_lifecycle/test_stock_inputs.py": {
+      "bytes": 9895,
+      "sha256": "18c898be81cea6e1fb7b21a462232d2a5e5e1b6f439131396d6c7595f18b3a9d"
+    },
     "tools/research/pr158_typed_lifecycle/test_study.py": {
-      "bytes": 10850,
-      "sha256": "e5c13f34612f00ec3f8037f096292bc147dd30d29d395146bd06db347f1054e9"
+      "bytes": 16901,
+      "sha256": "c59e31ec76baaeb2136f806cd931472a8e236b18ed7c53b6d3050b318a8a7bbc"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

@@ -1,7 +1,7 @@
-name: PR158 typed lifecycle frozen stock build
+name: PR158 typed lifecycle corrected stock build R2
 on:
   push:
-    branches: [research/pr158-a-typed-lifecycle-default-plan-20261212]
+    branches: [research/pr158-a-typed-lifecycle-stock-r2-20261212]
     paths:
       - tools/research/pr158_typed_lifecycle/**
       - .github/workflows/pr158-typed-lifecycle-build.yml
@@ -38,7 +38,9 @@ jobs:
         run: python3 -B -m unittest discover -s tools/research/pr158_typed_lifecycle -p test_study.py -v
       - name: Check short owned-process cancellation controls
         run: python3 -B -m unittest discover -s tools/research/pr158_typed_lifecycle -p test_owner_signals.py -v
-      - name: Build each exact source once and freeze ordinary and demand drivers
+      - name: Check runtime extern selection and partial link-input retention
+        run: python3 -B -m unittest discover -s tools/research/pr158_typed_lifecycle -p test_stock_inputs.py -v
+      - name: Build the frozen pair and retain drivers and optimized cache oracles
         run: |
           python3 -B tools/research/pr158_typed_lifecycle/study.py build \
             --output "$RUNNER_TEMP/pr158-typed-lifecycle-build" \
@@ -72,7 +74,7 @@ jobs:
           status = root/'status.json'
           print(status.read_text()[:3000] if status.is_file() else 'HOLD: no build status')
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
-              out.write('## Typed lifecycle\n\nFirst stock build and ELF freeze only. No timing window or demand panel ran. Root must review exact source correctness, fresh build inputs and actual profile before measurement.\n')
+              out.write('## Typed lifecycle R2\n\nExplicit successor to failed run48978302585. Real default build, optimized cache correctness and retained linking inputs only. No timing window or demand panel ran. Root must review actual artifacts before measurement.\n')
           PY
       - name: Retain build receipts and any failure evidence
         if: always()
@@ -84,19 +86,22 @@ jobs:
             ${{ runner.temp }}/pr158-typed-lifecycle-build/status.json
             ${{ runner.temp }}/pr158-typed-lifecycle-build/plan.json
             ${{ runner.temp }}/pr158-typed-lifecycle-build/review-template.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/receipt.json
             ${{ runner.temp }}/pr158-typed-lifecycle-build/builds/*/manifest.json
+            ${{ runner.temp }}/pr158-typed-lifecycle-build/builds/*/link-inputs.json
             ${{ runner.temp }}/pr158-typed-lifecycle-build/builds/*/first-party-packages.json
             ${{ runner.temp }}/pr158-typed-lifecycle-build/commands
             ${{ runner.temp }}/pr158-typed-lifecycle-build/target-release-*.json
           if-no-files-found: warn
           retention-days: 90
           compression-level: 6
-      - name: Retain the first frozen payload for later consumption without rebuilding
+      - name: Retain collected ELF and link-input bytes even on failure
+        if: always()
         id: payload
         uses: actions/upload-artifact@v4
         with:
           name: typed-lifecycle-elf-${{ github.run_id }}
-          path: ${{ runner.temp }}/pr158-typed-lifecycle-build/payload
+          path: ${{ runner.temp }}/pr158-typed-lifecycle-build
           if-no-files-found: error
           retention-days: 90
           compression-level: 6

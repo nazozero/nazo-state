@@ -1,0 +1,170 @@
+{
+  "api_source_blobs": {
+    "crates/nazo-state-server/src/embedded.rs": {
+      "baseline": "b6a8b50aee3f99bf5d84167af490ca931824a9bf",
+      "candidate": "b6a8b50aee3f99bf5d84167af490ca931824a9bf"
+    },
+    "crates/nazo-state-server/src/resp_codec.rs": {
+      "baseline": "63c6e6266b23ae9cf009fc846a521e8fca86528b",
+      "candidate": "63c6e6266b23ae9cf009fc846a521e8fca86528b"
+    }
+  },
+  "compile_flags": [
+    "--test",
+    "--edition=2024",
+    "-C",
+    "opt-level=3",
+    "-C",
+    "lto=thin",
+    "-C",
+    "debuginfo=1",
+    "-C",
+    "codegen-units=1"
+  ],
+  "compiler": "Rust 1.100.0; same compiler as actual arm",
+  "copied_files": {
+    "protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "git_blob": "911aa17912f68abb278ac97db00e2bc99743f80c",
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/protocol/script_cache_contract.rs",
+      "transformation": "none; byte-identical"
+    },
+    "support/cache_contract.rs": {
+      "bytes": 17123,
+      "git_blob": "99d87247afa6a5fbf9aa02e22cf53901bcaf0e54",
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/support/cache_contract.rs",
+      "transformation": "none; byte-identical"
+    },
+    "support/cache_embedded.rs": {
+      "bytes": 3512,
+      "git_blob": "8c7d9707a89c80e67cc863c900348d64b539707c",
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/support/cache_embedded.rs",
+      "transformation": "none; byte-identical"
+    },
+    "support/directory.rs": {
+      "bytes": 850,
+      "git_blob": "c0f0290d45d97577e4edbef621f40cf340188728",
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/support/directory.rs",
+      "transformation": "none; byte-identical"
+    }
+  },
+  "direct_externs": {
+    "embedded": [
+      "nazo_state",
+      "nazo_state_server",
+      "sha1"
+    ],
+    "tcp": [
+      "nazo_state_server",
+      "sha1"
+    ]
+  },
+  "exact_tests": {
+    "embedded": "cache_contract::public_cache_contract_is_shared_by_embedded_connections_and_native_storage",
+    "tcp": "protocol::script_cache_contract::public_cache_contract_is_shared_by_tcp_and_native_storage"
+  },
+  "execution_bounds_seconds": {
+    "each_exact": 600,
+    "list": 120,
+    "original_normal_shutdown": 5
+  },
+  "module_paths": [
+    {
+      "source": "embedded.rs",
+      "target": "support/cache_embedded.rs"
+    },
+    {
+      "source": "protocol/script_cache_contract.rs",
+      "target": "support/cache_contract.rs"
+    },
+    {
+      "source": "protocol.rs",
+      "target": "protocol/script_cache_contract.rs"
+    },
+    {
+      "source": "protocol.rs",
+      "target": "support/directory.rs"
+    },
+    {
+      "source": "support/cache_embedded.rs",
+      "target": "support/cache_contract.rs"
+    },
+    {
+      "source": "support/cache_embedded.rs",
+      "target": "support/directory.rs"
+    }
+  ],
+  "runtime_extern_selection": "actual server-lib rustc extern .rmeta mapped to same Cargo artifact .rlib; server-lib from its own actual artifact",
+  "rust_inputs": {
+    "embedded.rs": {
+      "bytes": 211,
+      "sha256": "bcf81391bd04bb1eca4567c7753a5ca61e68090c1d205037a88102417298b14f"
+    },
+    "protocol.rs": {
+      "bytes": 4144,
+      "sha256": "ec64657a9eae000edb3fd7566af900f0b7ab991c1dc8a047f441cfefac676dc4"
+    },
+    "protocol/script_cache_contract.rs": {
+      "bytes": 2761,
+      "sha256": "367cc6b34b76eb117d157c4f3866a6964e4eb6dc0941d0b72c8d1405b65c170d"
+    },
+    "support/cache_contract.rs": {
+      "bytes": 17123,
+      "sha256": "c84a61708a21b8408a61d76af3d466018e43c31fc5ebd96519e716a0394f5075"
+    },
+    "support/cache_embedded.rs": {
+      "bytes": 3512,
+      "sha256": "e5f415dacd3de49b42536be0fbe2898f072db6943c277dc2def0fff2e4cc9636"
+    },
+    "support/directory.rs": {
+      "bytes": 850,
+      "sha256": "22e88179130457a70d6f81df4424db1ab9785b8871864526f90fe945cc0aac42"
+    },
+    "tcp.rs": {
+      "bytes": 166,
+      "sha256": "33eed0f27169c56d3379107ce3e31753f9593bba64d124fd0c8c6efda68adb8b"
+    }
+  },
+  "schema": "pr158-typed-cache-oracle-preparation-v1",
+  "static_checks": {
+    "current_api_source_blobs_equal": true,
+    "explicit_module_paths_resolve": true,
+    "four_original_files_identical": true,
+    "one_exact_test_per_crate": true,
+    "product_execution_performed": false,
+    "rust_compilation_performed": false,
+    "three_fixture_functions_identical": true
+  },
+  "status": "PREPARED_NOT_COMPILED_NOT_EXECUTED",
+  "verbatim_fixture_functions": {
+    "frame": {
+      "bytes": 284,
+      "sha256": "fb3142bb267396db62808eb63b8c221a6323d45427b12383ecc55aeeb7db56fa",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/tcp.rs",
+      "transformation": "none; verbatim function"
+    },
+    "hello": {
+      "bytes": 914,
+      "sha256": "89446d77c2725a2fcdbacb51a76ddb2188f856c406eb4f53ab9dda09e56ee98b",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/protocol/mod.rs",
+      "transformation": "none; verbatim function"
+    },
+    "message": {
+      "bytes": 432,
+      "sha256": "4ee2e5c49035693e219437ebc3156e4737c9cbb57ee47ed80f3883fef8f6ce52",
+      "source_commit": "f7ca67585c30881278bb97f2153fb146707bac0a",
+      "source_path": "crates/nazo-state-server/tests/protocol/mod.rs",
+      "transformation": "none; verbatim function"
+    }
+  }
+}

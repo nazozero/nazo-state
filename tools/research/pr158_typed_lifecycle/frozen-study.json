@@ -96,9 +96,20 @@
   ],
   "pairs_per_phase": 4,
   "performance_accepted": false,
+  "prior_failed_build": {
+    "artifact_id": 16619331895,
+    "artifact_sha256": "e2adaaf2305324ca784de69233dc0042286ab956235427cf15071e29e8d44707",
+    "candidate_started": false,
+    "controller": "45dbb5197476188a77636692aa47163a4ddcb509",
+    "failure": "host and target serde_json were treated as globally unique by name",
+    "retention_gap": "baseline server/Native/Commands hashes were recorded but ELF/link-input bytes were not uploaded; no reuse of absent bytes",
+    "run_id": 48978302585,
+    "successor": "exact runtime extern binding, always-retained ELF/link inputs, optimized cache oracles in the same fresh targets",
+    "timing_windows": 0
+  },
   "profile": "Rust1.100.0 checked-in default release; O3/CGU1/ThinLTO/debug1; no environment profile override",
   "reused_controller": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
-  "schema": "pr158-typed-lifecycle-default-study-v1",
+  "schema": "pr158-typed-lifecycle-default-study-v2",
   "source_build_enabled": true,
   "source_gate_evidence": {
     "actual_test_profile": "O0/debug2; test=true; all three service artifacts fresh=false; zero failures/ignored",

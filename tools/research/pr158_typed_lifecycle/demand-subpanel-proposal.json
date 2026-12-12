@@ -2,7 +2,7 @@
   "blocking_boundaries": [
     "original load_protocol pins canonical old protocol/private receipts and original source pair",
     "original cases/plan/load_protocol require 54 logical cases and 1728 cells per panel",
-    "original identities_for requires two same-runtime optimized cache public oracles; current product tree lacks their support/cache_contract.rs and protocol/script_cache_contract.rs bodies",
+    "same-arm optimized Embedded/TCP cache oracle sources are now retained and linked by stock R2; actual four successful exact executions and frozen ELF receipts remain required",
     "subset requires explicit new source and correctness identity envelope plus completeness/order/CPU-ledger binding; do not relabel the original 54-case audit as this 12-case audit"
   ],
   "blocks": 6,
@@ -121,8 +121,8 @@
       "tree": "080fec200f737e4b37a514b3742de488670668e4"
     },
     "candidate": {
-      "sha": "dfae0a90532da4454c8ae42fa43913fe50793f32",
-      "tree": "3695268251f82fb91822d4db58bcde73fcdb4915"
+      "sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+      "tree": "079a200217ee08091da616d044044ceed0988419"
     }
   },
   "status": "HOLD_IDENTITY_AND_SUBSET_ADAPTER_NOT_IMPLEMENTED",

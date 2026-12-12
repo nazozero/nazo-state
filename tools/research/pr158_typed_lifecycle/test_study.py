@@ -30,11 +30,69 @@ class Controls(unittest.TestCase):
                 path.write_bytes(header + relative.as_posix().encode())
                 binaries[role][kind] = dict(path=relative.as_posix(), bytes=path.stat().st_size,
                                             sha256=framework.digest(path))
-        receipt = dict(schema='pr158-typed-lifecycle-frozen-elf-v1', controller_inputs=study.input_identities(),
+        receipt = dict(schema='pr158-typed-lifecycle-frozen-elf-v2', controller_inputs=study.input_identities(),
                        sources=config['sources'], profile=study.contracts.PROFILE, performance_accepted=False,
-                       architecture='x86_64', binaries=binaries,
+                       architecture='x86_64', binaries=binaries, compiler_elf=dict(path='/compiler/rustc', sha256='synthetic'),
+                       cache_oracles={}, build_manifests={}, link_inputs={},
                        build_anchors={r:dict(source_root='/source/'+r, target_root='/target/'+r,
                            first_party_artifacts=[dict(fresh=False)]) for r in study.SOURCES})
+        provenance = study.read(study.HERE/'cache-oracles/provenance.json')
+        for role, pin in study.SOURCES.items():
+            target = Path('/target')/role
+            deps = target/'release/deps'
+            records = {kind:dict(record, path=str(root/record['path']), retained_path=record['path'],
+                        source_path=str(Path('/work/drivers')/role/kind)) for kind,record in binaries[role].items()}
+            linked, artifacts, files = {}, [], []
+            for name in study.EXTERNS:
+                rlib = deps/('lib'+name+'.rlib')
+                relative = 'builds/'+role+'/rlibs/'+rlib.name
+                linked[name] = dict(source_path=str(rlib), retained_path=relative, bytes=1, sha256=role+'-'+name)
+                artifacts.append(dict(target=dict(name=name), filenames=[str(rlib), str(rlib.with_suffix('.rmeta'))]))
+                files.append(dict(path=relative, source_paths=[str(rlib)], bytes=1, sha256=linked[name]['sha256']))
+            ledger = dict(schema='pr158-stock-link-inputs-v1', role=role, target=str(target), complete=True, files=files)
+            ledger_path = root/'builds'/role/'link-inputs.json'
+            study.save(ledger_path, ledger)
+            binding = dict(path=str(ledger_path.relative_to(root)), sha256=framework.digest(ledger_path), complete=True)
+            cache = dict(complete=True, provenance_sha256=framework.digest(study.HERE/'cache-oracles/provenance.json'), cases={})
+            server_argv = ['/compiler/rustc', '--crate-name', 'nazo_state_server', '--out-dir', str(deps)]
+            server_argv += [x for name in study.EXTERNS if name != 'nazo_state_server'
+                           for x in ('--extern', name+'='+str(deps/('lib'+name+'.rmeta')))]
+            manifest = dict(complete=True, extra_inputs_complete=True, source=dict(head=pin['sha'], tree=pin['tree'], dirty=False),
+                profile=receipt['profile'], compiler_elf=receipt['compiler_elf'], build_anchors=receipt['build_anchors'][role],
+                binaries=records, linked_rlibs=linked, artifacts=artifacts, retained_link_inputs=binding, cache_oracles=cache,
+                actual_rustc_commands=[dict(crate='nazo_state_server', kind='lib', argv=server_argv)])
+            for kind in ('embedded','tcp'):
+                label = 'cache-'+kind+'-oracle'
+                binary = records[label]
+                names = provenance['direct_externs'][kind]
+                exact = provenance['exact_tests'][kind]
+                binary['linked_rlibs'] = {name:linked[name]['sha256'] for name in names}
+                binary['actual_command'] = ['/compiler/rustc', '--test', *study.contracts.DRIVER_FLAGS,
+                    '--crate-name', 'pr158_cache_'+kind+'_oracle', '-L', 'dependency='+str(deps)]
+                binary['actual_command'] += [x for name in names for x in ('--extern', name+'='+linked[name]['source_path'])]
+                binary['actual_command'] += [str(study.HERE/'cache-oracles'/(kind+'.rs')), '-o', binary['source_path']]
+                case = dict(exact=exact, passed=True, elf_sha256=binary['sha256'], server_sha256=records['server']['sha256'])
+                for phase, argv, text in (
+                        ('link', binary['actual_command'], ''),
+                        ('list', [binary['path'],'--list','--format','terse'], exact+': test\n'),
+                        ('exact', [binary['path'],exact,'--exact','--test-threads=1','--nocapture','--color','never'],
+                         'test '+exact+' ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n')):
+                    stdout = root/'commands'/('001-'+role+'-'+label+'-'+phase+'.stdout')
+                    stdout.parent.mkdir(exist_ok=True)
+                    stdout.write_text(text)
+                    output = dict(path=str(stdout.relative_to(root)), bytes=stdout.stat().st_size, sha256=framework.digest(stdout))
+                    meta = dict(command=argv, cwd=str(study.ROOT), exit=0, timeout=False, quiescent=True, stdout=output,
+                        command_environment=dict(NAZO_SERVER_UNDER_TEST=records['server']['path'],
+                            NAZO_TEST_DATA_ROOT=str(root/'oracle-data'/role/kind)))
+                    study.save(stdout.with_suffix('.json'), meta)
+                    if phase != 'link':
+                        key = 'listing' if phase == 'list' else 'output'
+                        case.update({key+'_path':output['path'], key+'_sha256':output['sha256']})
+                cache['cases'][kind] = case
+            manifest_path = root/'builds'/role/'manifest.json'
+            study.save(manifest_path, manifest)
+            receipt['build_manifests'][role] = framework.digest(manifest_path)
+            receipt['cache_oracles'][role], receipt['link_inputs'][role] = cache, binding
         review = dict(schema='pr158-typed-lifecycle-measure-review-v1', decision='PASS_FOR_MEASUREMENT',
                       reviewed_by='synthetic-controller-control', reviewed_at='synthetic',
                       actual_default_profile_and_fresh_inputs_reviewed=True,
@@ -79,16 +137,30 @@ class Controls(unittest.TestCase):
                     study.verified_payload(root, review)
 
     def test_missing_review_or_failed_correctness_cannot_become_adoption(self):
-        for mutation in ('review', 'correctness'):
+        for mutation in ('review', 'correctness', 'cache', 'crossed-cache-output'):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as raw:
                 root = Path(raw)
                 receipt, review = self.payload(root)
                 if mutation == 'review':
                     review['decision'] = 'HOLD'
-                else:
+                elif mutation == 'correctness':
                     review['source_correctness']['candidate']['passed'] = False
+                elif mutation == 'cache':
+                    receipt['cache_oracles']['candidate']['complete'] = False
+                else:
+                    # Even a newly sealed manifest/receipt cannot substitute the
+                    # parent's output for the candidate's exact invocation.
+                    parent = receipt['cache_oracles']['baseline']['cases']['embedded']
+                    candidate = receipt['cache_oracles']['candidate']['cases']['embedded']
+                    candidate.update({key:parent[key] for key in ('output_path','output_sha256')})
+                    path = root/'builds/candidate/manifest.json'
+                    manifest = study.read(path)
+                    manifest['cache_oracles'] = receipt['cache_oracles']['candidate']
+                    study.save(path, manifest)
+                    receipt['build_manifests']['candidate'] = framework.digest(path)
                 self.seal(root, receipt, review)
-                with self.assertRaisesRegex(ValueError, 'HOLD'):
+                reason = 'cache output belongs to another command or arm' if mutation == 'crossed-cache-output' else 'HOLD'
+                with self.assertRaisesRegex(ValueError, reason):
                     study.verified_payload(root, review)
 
     def test_original_aa_ineligible_cell_has_zero_ab_invocations(self):

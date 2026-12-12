@@ -1,9 +1,9 @@
 name: PR158 typed lifecycle reviewed frozen ELF measurement
 on:
   push:
-    branches: [research/pr158-a-typed-lifecycle-default-plan-20261212]
+    branches: [research/pr158-a-typed-lifecycle-stock-r2-20261212]
     paths:
-      - research/pr158-session-a/typed-lifecycle-default-20261212/REVIEW.json
+      - research/pr158-session-a/typed-lifecycle-stock-r2-20261212/REVIEW.json
 permissions:
   contents: read
   actions: read
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 80
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      REVIEW_PATH: research/pr158-session-a/typed-lifecycle-default-20261212/REVIEW.json
+      REVIEW_PATH: research/pr158-session-a/typed-lifecycle-stock-r2-20261212/REVIEW.json
     steps:
       - uses: actions/checkout@v4
         with:
