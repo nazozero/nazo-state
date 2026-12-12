@@ -1,5 +1,0 @@
-Linux 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux
-model name	: INTEL(R) XEON(R) PLATINUM 8573C
-Cpus_allowed_list:	0-8
-test volume filesystem=ext2/ext3
-100
