@@ -1,2 +1,0 @@
-{"mode": "memory", "checked": 315, "oversize_reply": "-ERR Protocol error: invalid or oversized multibulk count", "reopen_count": null, "equal_wal_sha256": null, "service_sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675"}
-{"mode": "sync", "checked": 315, "oversize_reply": "-ERR Protocol error: invalid or oversized multibulk count", "reopen_count": 32, "equal_wal_sha256": "12c63e096cc15ae8d4e48084eb21b54f7bd4cf66e11cd8f74d3a279211aef0a0", "service_sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675"}

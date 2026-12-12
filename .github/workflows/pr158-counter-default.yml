@@ -1,0 +1,40 @@
+name: PR158 CounterBank stock default screen
+
+"on":
+  push:
+    branches: [research/pr158-a-counter-default-ci-20261212]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-counter-default-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  paired-default:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build two stock default releases and run the frozen paired panel
+        run: >-
+          python3 tools/research/pr158_counter_default/screen.py
+          --repository "$GITHUB_WORKSPACE"
+          --work-root "$RUNNER_TEMP/pr158-counter-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          --output "$GITHUB_WORKSPACE/counter-screen-output"
+      - name: Retain only this run's compact numeric and identity evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: counter-default-${{ github.run_id }}-${{ github.run_attempt }}
+          path: counter-screen-output/*.json*
+          if-no-files-found: warn
+          retention-days: 14

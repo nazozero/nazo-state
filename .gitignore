@@ -1,8 +1,0 @@
-/target/
-**/__pycache__/
-/acceptance/target/
-/acceptance/work/
-/acceptance/results/
-*.profraw
-perf.data*
-/native-results/
