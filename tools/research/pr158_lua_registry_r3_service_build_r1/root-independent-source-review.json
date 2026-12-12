@@ -1,0 +1,21 @@
+{
+  "actual_deploy_files": 28,
+  "all_unchanged_recipe_files_actual_git_equal": true,
+  "builder_inverse_to_actual_git": true,
+  "engine_ci_only_one_branch_exclusion": true,
+  "hashes_verified": 27,
+  "latest_observed_pr_head": "320c490e56b1dcd6e3acc495cada24bfa1208755",
+  "prepared_source_unchanged": true,
+  "scope": "Fixed a097 independent candidate pair; latest-head integrated review remains required.",
+  "source_pair": {
+    "parent": {
+      "sha": "cd80597107bb4e4c8520e6fd50630586537d8a77",
+      "tree": "a2ec6ceea4e8ebfe164ef5b891f0e584e7d1b4e2"
+    },
+    "registry": {
+      "sha": "bd32769c4da505a2d47b548327688faaaf29665d",
+      "tree": "2a079fc9f75a155f568b5575d4fd6c414453826b"
+    }
+  },
+  "workflow_inverse_to_actual_git": true
+}

@@ -1,0 +1,264 @@
+{
+  "schema": "pr158-lua-c-function-registry-r3-normal-service-builder-source-r1",
+  "status": "source-only normal-builder kit; no normal product/driver built or run by this preparation",
+  "repository": "nazozero/nazo-state",
+  "helper_prefix": "tools/research/pr158_lua_registry_r3_service_build_r1",
+  "branch": "research/pr158-lua-registry-r3-service-artifacts-r1",
+  "source_pair": {
+    "parent": {
+      "sha": "cd80597107bb4e4c8520e6fd50630586537d8a77",
+      "tree": "a2ec6ceea4e8ebfe164ef5b891f0e584e7d1b4e2"
+    },
+    "registry": {
+      "sha": "bd32769c4da505a2d47b548327688faaaf29665d",
+      "tree": "2a079fc9f75a155f568b5575d4fd6c414453826b"
+    }
+  },
+  "template": {
+    "commit": "0a582217155eb696d943ace41c48bd261ad92996",
+    "prefix": "tools/research/pr158_timeseries_native_r3_service_build_r1",
+    "scope": "Reviewed TimeSeries normal-service builder source; prior product results are not borrowed as this pair evidence."
+  },
+  "normal_contract": {
+    "source_directory": "source in each independent job; raw absolute spelling must match",
+    "full_service_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "full_core_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "cargo": "one normal release service lib+bin closure per source; default features; no profile overrides",
+    "rustc": "1.100.0 0ef1bc386; opt-level=3, codegen-units=1, debuginfo=1; bin ThinLTO, lib thin or linker-plugin-lto",
+    "fresh_local_producers": true,
+    "raw_first_party_commands": 3,
+    "normal_elf_count": 6,
+    "original_driver_links": 5,
+    "original_ordinary_driver_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "product_or_driver_execution": false,
+    "rlib_scope": "producer identities/body hashes captured by build; absent archived transitive rlib bodies are not independently rehashed"
+  },
+  "static_checks": {
+    "build_common_ci_inverse_exact": true,
+    "workflow_inverse_exact": true,
+    "workflow_mutations": "fixed source IDs/role/helper path/branch/cache/artifact/display labels only",
+    "engine_ci_change": "only this helper branch exclusion, inverse compared with actual a097 CI body",
+    "all16_source_pins_computed": true,
+    "all5_original_provenance_files_read_and_hashed": true,
+    "python_ast_parse_and_common_hashes_import": true,
+    "cargo_rustc_product_or_driver_execution": false,
+    "git_ref_commit_ci_mutation": false
+  },
+  "unit_evidence_scope": {
+    "old_pair": [
+      "295897e3ab368c870d2e5dd78cc5580309e1c47c",
+      "48546ff7992abbe9d8d90de00357d0666eca79dd"
+    ],
+    "complete_actual_exact_executions": 8,
+    "all_owned_stages_quiescent": true,
+    "source_equality_path": "tools/research/pr158_lua_registry_r3_service_build_r1/lua-unit-source-equality.json",
+    "all123_files_per_arm_byte_equal": true,
+    "scope": "Only exact excluded-lib source/Cargo evidence; normal service correctness and O3 performance must use the new pair."
+  },
+  "planned_followup": "Independent full artifact/profile/source/actual-rustc and dependency audit, exact new-pair full-service correctness, and equivalent-contract ordinary plus Lua measurements before adoption. No performance acceptance from unit tests.",
+  "files": [
+    {
+      "path": "PLAN.md",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/PLAN.md",
+      "bytes": 2083,
+      "sha256": "e936f6cc5ea13dde84c37144206acd596b93acdf4202647040d31b060f9aa1fe"
+    },
+    {
+      "path": "build.py",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/build.py",
+      "bytes": 26200,
+      "sha256": "f12ee50442a83bbb1b1f91b611b9d4420ccf14d8652635b9bafe3b6b8db0d523"
+    },
+    {
+      "path": "ci-build.py",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/ci-build.py",
+      "bytes": 14065,
+      "sha256": "cb21feff0df666fa2b43a143dd3908e5619bdfc9b1cef2dc0c46146790e87fd4"
+    },
+    {
+      "path": "common.py",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/common.py",
+      "bytes": 10642,
+      "sha256": "b28ee2660e7c10eb72931310a05cd8b246f92f427b7c79fc4c53406d756aa03b"
+    },
+    {
+      "path": "compute.lua",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/compute.lua",
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "driver.rs",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/driver.rs",
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "frozen-originals.json",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/frozen-originals.json",
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "library.lua",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/library.lua",
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "panel.json",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/panel.json",
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "pr158-lua-registry-r3-service-artifacts-r1.yml",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/pr158-lua-registry-r3-service-artifacts-r1.yml",
+      "bytes": 2992,
+      "sha256": "114956ce037e2c5749ae8bba1951aa8deebf066c00f4dc24389fe17e70124687"
+    },
+    {
+      "path": "read.lua",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/read.lua",
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "run.py",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/run.py",
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "set_value.lua",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/set_value.lua",
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "smoke.json",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/smoke.json",
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "summary.py",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/summary.py",
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "write_read.lua",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/write_read.lua",
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "source-pins.json",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/source-pins.json",
+      "bytes": 2013,
+      "sha256": "f876cb943cf7018cdb96c9a9e0e4ce361e920eea72a94a03e2fbfe2c609873a8"
+    },
+    {
+      "path": "author-static-proof.json",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/author-static-proof.json",
+      "bytes": 8057,
+      "sha256": "d582c8e87dd112c58144de144865358b65046543c0d4145dcbf012473bb2441b"
+    },
+    {
+      "path": "engine-ci.yml",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/engine-ci.yml",
+      "bytes": 15288,
+      "sha256": "57a2f82c1d4a5d8834611876a9a297556e77669dcfb76fd4de53d631d803dd71"
+    },
+    {
+      "path": "lua-unit-source-equality.json",
+      "deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/lua-unit-source-equality.json",
+      "bytes": 44501,
+      "sha256": "a24db5d9b64ca84ad6a3238e505ed71b42e36b3075c24e60957c29ccd7ca0084"
+    },
+    {
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "deploy_path": "tools/redis_compat/pr158_performance/driver.rs",
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "deploy_path": "tools/redis_compat/pr158_performance/build.py",
+      "bytes": 9426,
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "deploy_path": "tools/redis_compat/pr158_performance/run.py",
+      "bytes": 19703,
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "deploy_path": "tools/redis_compat/pr158_performance/summary.py",
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "unchanged_from_template": true
+    },
+    {
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "deploy_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "bytes": 305,
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "unchanged_from_template": true
+    }
+  ],
+  "publication_extras": [
+    {
+      "deploy_path": ".github/workflows/pr158-lua-registry-r3-service-artifacts-r1.yml",
+      "path": "pr158-lua-registry-r3-service-artifacts-r1.yml",
+      "bytes": 2992,
+      "sha256": "114956ce037e2c5749ae8bba1951aa8deebf066c00f4dc24389fe17e70124687"
+    },
+    {
+      "deploy_path": ".github/workflows/ci.yml",
+      "path": "engine-ci.yml",
+      "bytes": 15288,
+      "sha256": "57a2f82c1d4a5d8834611876a9a297556e77669dcfb76fd4de53d631d803dd71"
+    }
+  ],
+  "source_receipt_deploy_path": "tools/research/pr158_lua_registry_r3_service_build_r1/source-receipt.json",
+  "independent_peer": "pending root review; this agent authored the adaptation"
+}
