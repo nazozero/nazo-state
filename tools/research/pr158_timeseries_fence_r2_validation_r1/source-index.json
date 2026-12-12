@@ -1,0 +1,141 @@
+{
+  "schema": "pr158-timeseries-fence-current-source-r2",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "status": "source-only, formatter/full-tree caller scan and actual gates pending",
+  "groups": {
+    "common": [
+      {
+        "path": "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs",
+        "blob": "099788d19285ee6fdc60b73a7bfb9f1441537962",
+        "bytes": 4284,
+        "sha256": "0a1ffeedfa28abe3aa2a5c30c9951d8681ffec79c0b7c99e4b14d8ef1370113f",
+        "base_blob": null,
+        "base_sha256": null,
+        "note": "Same real fixture Coordinator/Cluster temporarily bound; restores original Source/OnceLock and asserts exact strong/weak counts; explicit Engine import."
+      },
+      {
+        "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+        "blob": "e148673413c85ab72999dd3b753068b3a21b521c",
+        "bytes": 34512,
+        "sha256": "7fc20b6c790a1dfcd1690d5df03742629ea2cbf41c71fa937bfb222f4f08e8ef",
+        "base_blob": "49e4dcfe8dc96a3706e1d03d173411f012bd865d",
+        "base_sha256": "996599426d5582fa158408f429d7ee07188f9de9a3189d96cc8ddadff8e51008",
+        "note": "Common test registration only; TS module is already feature-gated."
+      },
+      {
+        "path": "crates/nazo-state-server/src/cluster/pending_tests.rs",
+        "blob": "5560f4a254fbfb81e6477a731d76de8c9c585cad",
+        "bytes": 50288,
+        "sha256": "98ef611010ea7934593f7bc627c7b71d35ce10111ffbdd3c7af28eb999aa15c2",
+        "base_blob": "a818f7fdd36f38660737106ba653253f03384ac1",
+        "base_sha256": "0419ddeec14b879d3d67c1b0d4bb4f24f6bf5546da953d397a0c4270cbdc072c",
+        "note": "Original fixture IO/order and positive positions preserved; two fixture variables mutable and six helper calls borrow mutable Waiters."
+      }
+    ],
+    "production": [
+      {
+        "path": "crates/nazo-state-server/src/cluster.rs",
+        "blob": "ca5877bc57a585b09a7ae9f6addc7e18875f072f",
+        "bytes": 54240,
+        "sha256": "76f39f1d24a11a836b5c309eb31f5e45a45145ba49b18f1e754998fc396b5277",
+        "base_blob": "275734d0725a77c0bdc81eddc4cc62318850954c",
+        "base_sha256": "6f97ed5b697178529b4736ccf92e4a1f68ac6c87f828155b8783fe504baef5ef",
+        "note": "Read fenced bit and topology in one existing state guard; no state-transition or storage changes."
+      },
+      {
+        "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+        "blob": "fa6e3471f31168cc8795a2ca990f09021cb0ea01",
+        "bytes": 35221,
+        "sha256": "79f7bfe4991d424a7d18626fd765f3f661750f9d450377e527526709d2ee88ca",
+        "base_blob": "e148673413c85ab72999dd3b753068b3a21b521c",
+        "base_sha256": "7fc20b6c790a1dfcd1690d5df03742629ea2cbf41c71fa937bfb222f4f08e8ef",
+        "note": "Candidate relative to common test registration; explicit/automatic fence, dispatch before resource creation, final fanout check; owner/runtime/worker mechanisms unchanged."
+      },
+      {
+        "path": "crates/nazo-state-server/src/commands/timeseries/query.rs",
+        "blob": "8893e82177987024c7158d98e8fd2634b88f4f5a",
+        "bytes": 22844,
+        "sha256": "277b501184021257c5187e16c39f6e11f5e428a5cc1b46093ad5ef0f7f064227",
+        "base_blob": "d8e59182b8e9f48cee27e238324bd183f3e48361",
+        "base_sha256": "c5d4cbfe16cd46de7d6d3552f1a5485e3743155fa59dfaebeabf57e6b2ce8ce0",
+        "note": "Propagate existing ReplyError through original synchronous query formatter."
+      }
+    ]
+  },
+  "patches": [
+    {
+      "path": "recovery/timeseries-fence-current-source-r2/common.patch",
+      "blob": "ca553a3322f75afce5f22c4b09828b7abb388c24",
+      "bytes": 7774,
+      "sha256": "4e03bfe1d30b0d50a4e187ead1b28915f835b419a357864e1bceb40ee2e25b24",
+      "stats": [
+        {
+          "path": "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs",
+          "additions": 103,
+          "deletions": 0
+        },
+        {
+          "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "path": "crates/nazo-state-server/src/cluster/pending_tests.rs",
+          "additions": 14,
+          "deletions": 2
+        }
+      ]
+    },
+    {
+      "path": "recovery/timeseries-fence-current-source-r2/production.patch",
+      "blob": "d942ce216616ee1a54b85501d128cdf8cfdb0056",
+      "bytes": 5229,
+      "sha256": "2fe630d475695bc312ba275227039d04c529e19bc7ca8adacff9fb80e3bad38a",
+      "stats": [
+        {
+          "path": "crates/nazo-state-server/src/cluster.rs",
+          "additions": 5,
+          "deletions": 3
+        },
+        {
+          "path": "crates/nazo-state-server/src/timeseries_cluster.rs",
+          "additions": 32,
+          "deletions": 13
+        },
+        {
+          "path": "crates/nazo-state-server/src/commands/timeseries/query.rs",
+          "additions": 1,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "path": "recovery/timeseries-fence-current-source-r2/common-delta-from-r1.patch",
+      "blob": "8b6aae8449694747acaac567d77227f2d28834dc",
+      "bytes": 9998,
+      "sha256": "3bb831733e0ce0cab565e03716682b33ef08bb64f3d60a795b5cf254579c7b06"
+    }
+  ],
+  "readme": {
+    "path": "recovery/timeseries-fence-current-source-r2/README.md",
+    "blob": "10f9669cf77ff8314dc3a33fea5244d427f29ec5",
+    "bytes": 5055,
+    "sha256": "78e17370faaf8eb95b4c91152d291cec67bd655919c6809953730d0c1d0a31a1"
+  },
+  "existing_fixtures_extended": 3,
+  "new_tests": 0,
+  "expected_parent_red": true,
+  "persistence_state_machine_changed": false,
+  "protocol_included": false,
+  "manifest_update_by_root_required": true,
+  "previous_source_index": {
+    "blob": "56b59e4cb62739cb64838977cb14ca5996a9818f",
+    "sha256": "86c7b3e650b9af6df450f0637f9d04dce41b03d7ec4a63ef4be1179f2221891e",
+    "static_rejections": [
+      "missing explicit Engine import",
+      "persistent test Weak prevented two original Arc::get_mut configuration-path changes"
+    ],
+    "executed": false
+  },
+  "production_byte_identical_to_r1": true
+}

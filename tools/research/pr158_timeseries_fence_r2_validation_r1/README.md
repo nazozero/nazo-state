@@ -1,0 +1,11 @@
+# TimeSeries fencing: independent correctness validation
+
+Exact production baseline e08 is used in two separately frozen arms. Common 2a6ff97b only extends three existing real Cluster publication-failure fixtures; fenced 0d339416 includes those same tests and the three-file production fix. There is no native peer protocol, Lua, worker lifecycle, storage-format or persistence state-machine change in either arm.
+
+The parent is expected to fail each newly added fence assertion after first passing its healthy assertions. An exit code alone is insufficient: the helper requires the exact test name, one executed test, the exact failed count and the intended panic marker. Candidate requires one passed test with no failures for every fixture. Both arms run with full defaults and with only TimeSeries+Cluster (and its required Replication dependency). The candidate also checks the normal TimeSeries-only lib/bin build without Cluster or Lua. These tests do not establish absence of dev-feature unification at runtime and claim no performance result.
+
+The real fixtures retain their original IO failures and original state-machine assertions. Root found and rejected R1 before execution: its helper missed Engine import and retained a Weak that invalidated the fixture's Arc::get_mut calls. R2 temporarily binds the existing Coordinator, then restores both Source and OnceLock and verifies exact Cluster strong/weak counts. It does not substitute another owner. Exact source and full-tree-call scan evidence accompany the helper.
+
+Manifest and formatting checks run on the actual source. Formatting failures are retained while the meaningful oracles still execute, then fail the overall gate. Rust1.100 is pinned. The original owned-group supervisor is copied byte-for-byte. It preserves each raw nonzero test outcome; the wrapper interprets the preregistered parent counterexample without relabeling the original test as passed. No live/unknown cleanup stage logs are traversed or archived.
+
+Root reviewed the complete changed production paths and R2 helper, all source hashes, source/role contracts, exact-test outcome parser and process ownership. Python parsing, Rust type/borrow/format checks and test observations remain future results at publication. All changes remain outside PR #158 until independently verified; no merge is performed.

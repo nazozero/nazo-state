@@ -1,0 +1,102 @@
+{
+  "name": "PR158 TimeSeries fence independent counterexample and candidate checks",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-timeseries-fence-r2-validation-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "pr158-timeseries-fence-r2-validation-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "validate": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "common",
+              "sha": "2a6ff97bcde2e1d25c507cf87f4bb2a53fe4a5a3",
+              "profile": "full"
+            },
+            {
+              "role": "common",
+              "sha": "2a6ff97bcde2e1d25c507cf87f4bb2a53fe4a5a3",
+              "profile": "timeseries-cluster"
+            },
+            {
+              "role": "fenced",
+              "sha": "0d3394161779010f2644d331e4cbfaee690db0fb",
+              "profile": "full"
+            },
+            {
+              "role": "fenced",
+              "sha": "0d3394161779010f2644d331e4cbfaee690db0fb",
+              "profile": "timeseries-cluster"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "ref": "${{ matrix.sha }}",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0",
+            "components": "rustfmt"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "key": "pr158-timeseries-fence-r2-${{ matrix.profile }}",
+            "workspaces": "source -> ../test-target",
+            "cache-on-failure": true
+          }
+        },
+        {
+          "name": "Parse reviewed helper and fetch exact locked dependencies",
+          "run": "python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for p in pathlib.Path(\"harness/tools/research/pr158_timeseries_fence_r2_validation_r1\").glob(\"*.py\")]'\ncargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "name": "Exercise real persistence failures with exact expected outcomes",
+          "run": "python3 -B harness/tools/research/pr158_timeseries_fence_r2_validation_r1/validate.py --repo source --role '${{ matrix.role }}' --profile '${{ matrix.profile }}' --target test-target --output \"$RUNNER_TEMP/fence-evidence\" --private \"$RUNNER_TEMP/fence-work\""
+        },
+        {
+          "name": "Retain stopped-stage logs, source checks and every failure",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-timeseries-fence-r2-${{ matrix.role }}-${{ matrix.profile }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/fence-evidence/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

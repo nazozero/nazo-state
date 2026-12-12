@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - 'research/pr158-timeseries-fence-r2-validation-r1'
   pull_request:
   workflow_dispatch:
 

@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15287,
+      "sha256": "e706f6f9e043690cf83c307cafd59384710657d675ff313cde89a0e17de81d32"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-timeseries-fence-r2-validation-r1.yml": {
+      "bytes": 3319,
+      "sha256": "6d048fdb477fbf367e4ea6521b7561506accc6a4f8ef24d1b699ce5dd9a554af"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10816,6 +10820,26 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_timeseries_fence_r2_validation_r1/README.md": {
+      "bytes": 2347,
+      "sha256": "9fd4dc5bc09b0a56b4298f7cd497f26eef80e394a51285418fb87981f461d2fb"
+    },
+    "tools/research/pr158_timeseries_fence_r2_validation_r1/caller-scan.json": {
+      "bytes": 56909,
+      "sha256": "8f649d4eae3477aec115979db3b656141b5f2cdea2f0f58b8531c9031f59dc52"
+    },
+    "tools/research/pr158_timeseries_fence_r2_validation_r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_timeseries_fence_r2_validation_r1/source-index.json": {
+      "bytes": 6026,
+      "sha256": "e73d3038975b8a6f2b7bd211931eae1223b99ba59dfd9d0d02f5f7f30b38b119"
+    },
+    "tools/research/pr158_timeseries_fence_r2_validation_r1/validate.py": {
+      "bytes": 8019,
+      "sha256": "57dade0aa70947346d0470fd2bc3db67f9fced87ef2c1892d4e184959b52c04f"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
