@@ -184,6 +184,7 @@ macro_rules! with_receipt {
 
     (@body $name:ident; [$binding:ident] $body:expr) => {{
         let $binding = $name;
+        let _ = $binding;
         $body
     }};
     (@body $name:ident; [$($pattern:tt)+] $body:expr) => {{ $body }};
@@ -306,6 +307,12 @@ mod tests {
         });
         assert_eq!(result, 9);
         assert_eq!(prefix, b"outer binding");
+        assert_eq!(recorder.0.get(), 0);
+        let guard_only = with_receipt!(Some(&recorder), b"TIMESERIES.MGET", {
+            name if name.starts_with(b"TIMESERIES.") => 7,
+            _ => 0,
+        });
+        assert_eq!(guard_only, 7);
         assert_eq!(recorder.0.get(), 0);
         with_receipt!(Some(&recorder), b"UNKNOWN", {
             _ => assert_eq!(recorder.0.get(), 0),
