@@ -7570,8 +7570,8 @@
       "sha256": "3b353c95fc22420dc4cdffcf0dd13dd5d0a366a33c9b839952e0aeb8c4734d06"
     },
     "research/pr158-session-a/resume-20261212/CHECKPOINT.md": {
-      "bytes": 9093,
-      "sha256": "fb99145113b7402af75cd9a1dde60fa17ffc400259d1b25577a178552e61bff3"
+      "bytes": 9966,
+      "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/shared-owner-20261211/01-snapshot-static.json": {
       "bytes": 18432,
@@ -7648,6 +7648,10 @@
     "research/pr158-session-a/sorted-pop-integration-20261211/verification.json.gz": {
       "bytes": 54241,
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
+    },
+    "research/pr158-session-a/unpause-contract-20261212/CHECKPOINT.md": {
+      "bytes": 2886,
+      "sha256": "73cc771bc531a25d8fa8e38e29b8d957e078d1ada8e0bb01620f08eedbb30d7d"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
@@ -10086,8 +10090,8 @@
       "sha256": "04d9c7508fa4d78425c383f613c780d29b5f7f5add015e51949df6c2a4466598"
     },
     "tools/redis_compat/client_pause.py": {
-      "bytes": 8014,
-      "sha256": "7bf52df30136838685d4e8d42b3b817a484fa1ea42bfef269e0d57b1abb21dda"
+      "bytes": 13076,
+      "sha256": "571fd51a04737cfe7be9f4d45f6a279d427e6e78d3a42f5facf362d8e8f6f0ac"
     },
     "tools/redis_compat/client_replication.py": {
       "bytes": 11800,
