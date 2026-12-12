@@ -1433,7 +1433,8 @@ pub fn execute_with_reply<E: Engine>(
     let observation = crate::diagnostics::Probe::start(args)
         .location(db.replication_database(), db.script_mode());
     #[cfg(feature = "replication")]
-    let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
+    let effects =
+        crate::replication::effects::Command::capture(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
     let result = execute_inner(db, args, out, version, emit);
@@ -1442,12 +1443,10 @@ pub fn execute_with_reply<E: Engine>(
     read.finish(result.is_ok());
     #[cfg(feature = "replication")]
     if result.is_ok() {
-        effects.finish(
-            db,
-            db.replication_database(),
-            args,
-            out.get(start..).unwrap_or_default(),
-        );
+        let id = db.replication_database();
+        if let Some(effects) = effects {
+            effects.finish(db, id, args, out.get(start..).unwrap_or_default());
+        }
     }
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
         out.truncate(start);
