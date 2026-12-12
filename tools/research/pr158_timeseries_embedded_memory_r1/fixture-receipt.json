@@ -1,0 +1,528 @@
+{
+  "complete": true,
+  "function": "choose_key",
+  "generator_source": {
+    "path": "/workspace/scratch/9b095fa4a08b/ts-r4-placement-r3-source/kit/frozen_r2/recovered/probe.py",
+    "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+  },
+  "keys_sha256": "16f61e6dc9dfa514a7360f4a4c50be1ac829eb68ac0193bff6a10556f9f03c03",
+  "lower": 8192,
+  "prefix": "fair:ts:{n:04}",
+  "rows": [
+    {
+      "key": "fair:ts:0000:0",
+      "slot": 13607
+    },
+    {
+      "key": "fair:ts:0001:2",
+      "slot": 8789
+    },
+    {
+      "key": "fair:ts:0002:2",
+      "slot": 15109
+    },
+    {
+      "key": "fair:ts:0003:0",
+      "slot": 11383
+    },
+    {
+      "key": "fair:ts:0004:0",
+      "slot": 10727
+    },
+    {
+      "key": "fair:ts:0005:2",
+      "slot": 16021
+    },
+    {
+      "key": "fair:ts:0006:2",
+      "slot": 10181
+    },
+    {
+      "key": "fair:ts:0007:0",
+      "slot": 12471
+    },
+    {
+      "key": "fair:ts:0008:2",
+      "slot": 15556
+    },
+    {
+      "key": "fair:ts:0009:0",
+      "slot": 11190
+    },
+    {
+      "key": "fair:ts:0010:2",
+      "slot": 9169
+    },
+    {
+      "key": "fair:ts:0011:0",
+      "slot": 13475
+    },
+    {
+      "key": "fair:ts:0012:0",
+      "slot": 11763
+    },
+    {
+      "key": "fair:ts:0013:2",
+      "slot": 14977
+    },
+    {
+      "key": "fair:ts:0014:2",
+      "slot": 16145
+    },
+    {
+      "key": "fair:ts:0015:0",
+      "slot": 10339
+    },
+    {
+      "key": "fair:ts:0016:0",
+      "slot": 12595
+    },
+    {
+      "key": "fair:ts:0017:2",
+      "slot": 9793
+    },
+    {
+      "key": "fair:ts:0018:0",
+      "slot": 10802
+    },
+    {
+      "key": "fair:ts:0019:2",
+      "slot": 15680
+    },
+    {
+      "key": "fair:ts:0020:2",
+      "slot": 14349
+    },
+    {
+      "key": "fair:ts:0021:0",
+      "slot": 12159
+    },
+    {
+      "key": "fair:ts:0022:0",
+      "slot": 13871
+    },
+    {
+      "key": "fair:ts:0023:2",
+      "slot": 8541
+    },
+    {
+      "key": "fair:ts:0024:2",
+      "slot": 9421
+    },
+    {
+      "key": "fair:ts:0025:0",
+      "slot": 13247
+    },
+    {
+      "key": "fair:ts:0026:0",
+      "slot": 10991
+    },
+    {
+      "key": "fair:ts:0027:2",
+      "slot": 15773
+    },
+    {
+      "key": "fair:ts:0028:0",
+      "slot": 12782
+    },
+    {
+      "key": "fair:ts:0029:2",
+      "slot": 9884
+    },
+    {
+      "key": "fair:ts:0030:0",
+      "slot": 12027
+    },
+    {
+      "key": "fair:ts:0031:2",
+      "slot": 14729
+    },
+    {
+      "key": "fair:ts:0032:2",
+      "slot": 8409
+    },
+    {
+      "key": "fair:ts:0033:0",
+      "slot": 14251
+    },
+    {
+      "key": "fair:ts:0034:0",
+      "slot": 12859
+    },
+    {
+      "key": "fair:ts:0035:2",
+      "slot": 9545
+    },
+    {
+      "key": "fair:ts:0036:2",
+      "slot": 15385
+    },
+    {
+      "key": "fair:ts:0037:0",
+      "slot": 11115
+    },
+    {
+      "key": "fair:ts:0038:2",
+      "slot": 10008
+    },
+    {
+      "key": "fair:ts:0039:0",
+      "slot": 12394
+    },
+    {
+      "key": "fair:ts:0040:0",
+      "slot": 16342
+    },
+    {
+      "key": "fair:ts:0041:2",
+      "slot": 10404
+    },
+    {
+      "key": "fair:ts:0042:2",
+      "slot": 12788
+    },
+    {
+      "key": "fair:ts:0043:0",
+      "slot": 9862
+    },
+    {
+      "key": "fair:ts:0044:0",
+      "slot": 8982
+    },
+    {
+      "key": "fair:ts:0045:2",
+      "slot": 13412
+    },
+    {
+      "key": "fair:ts:0046:2",
+      "slot": 11572
+    },
+    {
+      "key": "fair:ts:0047:0",
+      "slot": 14918
+    },
+    {
+      "key": "fair:ts:0048:2",
+      "slot": 13877
+    },
+    {
+      "key": "fair:ts:0049:0",
+      "slot": 8519
+    },
+    {
+      "key": "fair:ts:0050:2",
+      "slot": 10528
+    },
+    {
+      "key": "fair:ts:0051:0",
+      "slot": 15954
+    },
+    {
+      "key": "fair:ts:0052:0",
+      "slot": 9986
+    },
+    {
+      "key": "fair:ts:0053:2",
+      "slot": 12400
+    },
+    {
+      "key": "fair:ts:0054:2",
+      "slot": 13792
+    },
+    {
+      "key": "fair:ts:0055:0",
+      "slot": 8850
+    },
+    {
+      "key": "fair:ts:0056:0",
+      "slot": 15298
+    },
+    {
+      "key": "fair:ts:0057:2",
+      "slot": 11440
+    },
+    {
+      "key": "fair:ts:0058:0",
+      "slot": 8387
+    },
+    {
+      "key": "fair:ts:0059:2",
+      "slot": 14257
+    },
+    {
+      "key": "fair:ts:0060:2",
+      "slot": 13052
+    },
+    {
+      "key": "fair:ts:0061:0",
+      "slot": 9614
+    },
+    {
+      "key": "fair:ts:0062:0",
+      "slot": 15582
+    },
+    {
+      "key": "fair:ts:0063:2",
+      "slot": 11180
+    },
+    {
+      "key": "fair:ts:0064:2",
+      "slot": 11836
+    },
+    {
+      "key": "fair:ts:0065:0",
+      "slot": 14670
+    },
+    {
+      "key": "fair:ts:0066:0",
+      "slot": 8222
+    },
+    {
+      "key": "fair:ts:0067:2",
+      "slot": 14188
+    },
+    {
+      "key": "fair:ts:0068:0",
+      "slot": 15135
+    },
+    {
+      "key": "fair:ts:0069:2",
+      "slot": 11373
+    },
+    {
+      "key": "fair:ts:0070:0",
+      "slot": 9226
+    },
+    {
+      "key": "fair:ts:0071:2",
+      "slot": 13176
+    },
+    {
+      "key": "fair:ts:0072:2",
+      "slot": 10792
+    },
+    {
+      "key": "fair:ts:0073:0",
+      "slot": 15706
+    },
+    {
+      "key": "fair:ts:0074:0",
+      "slot": 14538
+    },
+    {
+      "key": "fair:ts:0075:2",
+      "slot": 12216
+    },
+    {
+      "key": "fair:ts:0076:2",
+      "slot": 14056
+    },
+    {
+      "key": "fair:ts:0077:0",
+      "slot": 8602
+    },
+    {
+      "key": "fair:ts:0078:2",
+      "slot": 11753
+    },
+    {
+      "key": "fair:ts:0079:0",
+      "slot": 15003
+    },
+    {
+      "key": "fair:ts:0080:0",
+      "slot": 12516
+    },
+    {
+      "key": "fair:ts:0081:2",
+      "slot": 10134
+    },
+    {
+      "key": "fair:ts:0082:2",
+      "slot": 16070
+    },
+    {
+      "key": "fair:ts:0083:0",
+      "slot": 10676
+    },
+    {
+      "key": "fair:ts:0084:0",
+      "slot": 11300
+    },
+    {
+      "key": "fair:ts:0085:2",
+      "slot": 15190
+    },
+    {
+      "key": "fair:ts:0086:2",
+      "slot": 8710
+    },
+    {
+      "key": "fair:ts:0087:0",
+      "slot": 13684
+    },
+    {
+      "key": "fair:ts:0088:2",
+      "slot": 14599
+    },
+    {
+      "key": "fair:ts:0089:0",
+      "slot": 11893
+    },
+    {
+      "key": "fair:ts:0090:2",
+      "slot": 9746
+    },
+    {
+      "key": "fair:ts:0091:0",
+      "slot": 12640
+    },
+    {
+      "key": "fair:ts:0092:0",
+      "slot": 10288
+    },
+    {
+      "key": "fair:ts:0093:2",
+      "slot": 16194
+    },
+    {
+      "key": "fair:ts:0094:2",
+      "slot": 15058
+    },
+    {
+      "key": "fair:ts:0095:0",
+      "slot": 11680
+    },
+    {
+      "key": "fair:ts:0096:0",
+      "slot": 13552
+    },
+    {
+      "key": "fair:ts:0097:2",
+      "slot": 9090
+    },
+    {
+      "key": "fair:ts:0098:0",
+      "slot": 12273
+    },
+    {
+      "key": "fair:ts:0099:2",
+      "slot": 14467
+    },
+    {
+      "key": "fair:ts:0100:2",
+      "slot": 16180
+    },
+    {
+      "key": "fair:ts:0101:0",
+      "slot": 10310
+    },
+    {
+      "key": "fair:ts:0102:0",
+      "slot": 12566
+    },
+    {
+      "key": "fair:ts:0103:2",
+      "slot": 9828
+    },
+    {
+      "key": "fair:ts:0104:2",
+      "slot": 9204
+    },
+    {
+      "key": "fair:ts:0105:0",
+      "slot": 13446
+    },
+    {
+      "key": "fair:ts:0106:0",
+      "slot": 11734
+    },
+    {
+      "key": "fair:ts:0107:2",
+      "slot": 15012
+    },
+    {
+      "key": "fair:ts:0108:0",
+      "slot": 14039
+    },
+    {
+      "key": "fair:ts:0109:2",
+      "slot": 8613
+    },
+    {
+      "key": "fair:ts:0110:0",
+      "slot": 10690
+    },
+    {
+      "key": "fair:ts:0111:2",
+      "slot": 16048
+    },
+    {
+      "key": "fair:ts:0112:2",
+      "slot": 10208
+    },
+    {
+      "key": "fair:ts:0113:0",
+      "slot": 12434
+    },
+    {
+      "key": "fair:ts:0114:0",
+      "slot": 13570
+    },
+    {
+      "key": "fair:ts:0115:2",
+      "slot": 8816
+    },
+    {
+      "key": "fair:ts:0116:2",
+      "slot": 15136
+    },
+    {
+      "key": "fair:ts:0117:0",
+      "slot": 11346
+    },
+    {
+      "key": "fair:ts:0118:2",
+      "slot": 8225
+    },
+    {
+      "key": "fair:ts:0119:0",
+      "slot": 14163
+    },
+    {
+      "key": "fair:ts:0120:0",
+      "slot": 12830
+    },
+    {
+      "key": "fair:ts:0121:2",
+      "slot": 9580
+    },
+    {
+      "key": "fair:ts:0122:2",
+      "slot": 15420
+    },
+    {
+      "key": "fair:ts:0123:0",
+      "slot": 11086
+    },
+    {
+      "key": "fair:ts:0124:0",
+      "slot": 11998
+    },
+    {
+      "key": "fair:ts:0125:2",
+      "slot": 14764
+    },
+    {
+      "key": "fair:ts:0126:2",
+      "slot": 8444
+    },
+    {
+      "key": "fair:ts:0127:0",
+      "slot": 14222
+    }
+  ],
+  "scope": "Pure source fixture generation only; no network/product/proc/ELF access",
+  "series": 128,
+  "upper": 16383
+}

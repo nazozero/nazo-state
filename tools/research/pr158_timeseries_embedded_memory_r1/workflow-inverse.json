@@ -1,0 +1,25 @@
+{
+  "added_driver_links_per_role": 1,
+  "added_steps": 3,
+  "byte_exact_original_after_inverse": true,
+  "identity_labels_changed": [
+    "workflow name",
+    "concurrency group",
+    "push branch"
+  ],
+  "new": {
+    "bytes": 4357,
+    "sha256": "600a8140df3fb40323ea6a492950c413aa2eb4df0d239a44773c62a3dc320eee"
+  },
+  "normal_cargo_commands_added": 0,
+  "original": {
+    "bytes": 3020,
+    "sha256": "757a9467554656079f58dbd140729ef51583a6a52dcc793f409f832228dc30f9"
+  },
+  "original_steps_note": "Only original helper checkout gains explicit immutable ref; removing it restores all 7 original steps byte-for-byte.",
+  "original_steps_unchanged": 7,
+  "restored": {
+    "bytes": 3020,
+    "sha256": "757a9467554656079f58dbd140729ef51583a6a52dcc793f409f832228dc30f9"
+  }
+}

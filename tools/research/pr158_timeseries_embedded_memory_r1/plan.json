@@ -1,0 +1,223 @@
+{
+  "additive_helper_status": "requires_review_publication_and_fresh_CI",
+  "arrival": "single synchronous call at a time; closed loop",
+  "calls_per_cell": 1024,
+  "cell_count": 18,
+  "cell_deadline_seconds": 300,
+  "cells": [
+    {
+      "api": "command",
+      "arm": "p0",
+      "block": 0,
+      "id": "command-0-p0",
+      "role": "parent"
+    },
+    {
+      "api": "command",
+      "arm": "c0",
+      "block": 0,
+      "id": "command-0-c0",
+      "role": "native"
+    },
+    {
+      "api": "command",
+      "arm": "p1",
+      "block": 0,
+      "id": "command-0-p1",
+      "role": "parent"
+    },
+    {
+      "api": "command",
+      "arm": "p1",
+      "block": 1,
+      "id": "command-1-p1",
+      "role": "parent"
+    },
+    {
+      "api": "command",
+      "arm": "p0",
+      "block": 1,
+      "id": "command-1-p0",
+      "role": "parent"
+    },
+    {
+      "api": "command",
+      "arm": "c0",
+      "block": 1,
+      "id": "command-1-c0",
+      "role": "native"
+    },
+    {
+      "api": "command",
+      "arm": "c0",
+      "block": 2,
+      "id": "command-2-c0",
+      "role": "native"
+    },
+    {
+      "api": "command",
+      "arm": "p1",
+      "block": 2,
+      "id": "command-2-p1",
+      "role": "parent"
+    },
+    {
+      "api": "command",
+      "arm": "p0",
+      "block": 2,
+      "id": "command-2-p0",
+      "role": "parent"
+    },
+    {
+      "api": "request",
+      "arm": "p0",
+      "block": 0,
+      "id": "request-0-p0",
+      "role": "parent"
+    },
+    {
+      "api": "request",
+      "arm": "c0",
+      "block": 0,
+      "id": "request-0-c0",
+      "role": "native"
+    },
+    {
+      "api": "request",
+      "arm": "p1",
+      "block": 0,
+      "id": "request-0-p1",
+      "role": "parent"
+    },
+    {
+      "api": "request",
+      "arm": "p1",
+      "block": 1,
+      "id": "request-1-p1",
+      "role": "parent"
+    },
+    {
+      "api": "request",
+      "arm": "p0",
+      "block": 1,
+      "id": "request-1-p0",
+      "role": "parent"
+    },
+    {
+      "api": "request",
+      "arm": "c0",
+      "block": 1,
+      "id": "request-1-c0",
+      "role": "native"
+    },
+    {
+      "api": "request",
+      "arm": "c0",
+      "block": 2,
+      "id": "request-2-c0",
+      "role": "native"
+    },
+    {
+      "api": "request",
+      "arm": "p1",
+      "block": 2,
+      "id": "request-2-p1",
+      "role": "parent"
+    },
+    {
+      "api": "request",
+      "arm": "p0",
+      "block": 2,
+      "id": "request-2-p0",
+      "role": "parent"
+    }
+  ],
+  "comparison": "per API and block: c0/p0, c0/p1 and p1/p0; retain every adverse comparison",
+  "compiler_runs_completed": 0,
+  "count": 128,
+  "cpu_scopes": [
+    "peer process including threads",
+    "driver process including product scoped threads and validation",
+    "peer plus driver",
+    "observer separately"
+  ],
+  "database": 0,
+  "embedded_driver_cpus": [
+    3,
+    4,
+    5
+  ],
+  "final_state": [
+    "all 128 source DUMPs exact",
+    "all 128 PTTLs positive",
+    "64 KV and pulse unchanged",
+    "embedded DBSIZE 0",
+    "both PING"
+  ],
+  "fresh_peer_and_embedded_runtime_per_cell": true,
+  "labels": {
+    "suite": "fair"
+  },
+  "latency_scopes": [
+    "API return minus begin",
+    "verification/drop complete minus begin"
+  ],
+  "markers": [
+    "ready",
+    "measured",
+    "finished"
+  ],
+  "memory_observation": "barrier only; full smaps and rollup retained separately; Anonymous not allocation count",
+  "minimum_allowed_logical_cpus": 9,
+  "normal_helper": [
+    "0030ed83d44f147963fa3fa2c663ad7f94fbe662",
+    "9a54b5a68b849a7865b3a592bcf8860d4b03f48c"
+  ],
+  "observer_cpus": [
+    8
+  ],
+  "owned_failure_cleanup_seconds": 65,
+  "parent_before_after_same_driver_and_server_inode": true,
+  "peer_cpus": [
+    0,
+    1,
+    2
+  ],
+  "peer_default_worker_configuration": true,
+  "pending": [
+    "new helper review/publication",
+    "fresh normal and additive link audit",
+    "minimal existing-owner controller and independent raw reader",
+    "scheduled actual preflight and fixed 18 cells"
+  ],
+  "persistence": "Memory",
+  "preflight_full_query_per_cell": 1,
+  "product_runs_completed": 0,
+  "query": [
+    "TS.MRANGE",
+    "-",
+    "+",
+    "COUNT",
+    "128",
+    "WITHLABELS",
+    "FILTER",
+    "suite=fair"
+  ],
+  "samples_per_series": 128,
+  "schema": "pr158-embedded-ts-remote-memory-18-v1",
+  "series": 128,
+  "source_pair": {
+    "native": [
+      "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+      "d318b840bc25ed1d5470937a35405b0c2b89e083"
+    ],
+    "parent": [
+      "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "a3f328bb3c94eb1d1337841874361bf4d675f60d"
+    ]
+  },
+  "status": "source_only_not_executed",
+  "store_shards": 4,
+  "ttl_ms": 600000,
+  "validation": "all 1024 complete typed replies; outer key order only is independent"
+}

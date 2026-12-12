@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15291,
+      "sha256": "91ea4e2ce0b889759c1ee54e8f558dff4ce968e8849c4638242fd30dc167019b"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-timeseries-embedded-memory-artifacts-r1.yml": {
+      "bytes": 4357,
+      "sha256": "600a8140df3fb40323ea6a492950c413aa2eb4df0d239a44773c62a3dc320eee"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10900,6 +10904,58 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/README.zh-CN.md": {
+      "bytes": 7927,
+      "sha256": "16e1f5d8777f5f63d9b38bdb1a801983e5fdff166d65043e513de3b64ddd29ea"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/driver.rs": {
+      "bytes": 17279,
+      "sha256": "52954d9d372b03f90e24ac8e017af010a5b80ac772f13c52d5f369a83f02c8c0"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/engine-ci.yml": {
+      "bytes": 15207,
+      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/fixture-keys.txt": {
+      "bytes": 1920,
+      "sha256": "16f61e6dc9dfa514a7360f4a4c50be1ac829eb68ac0193bff6a10556f9f03c03"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/fixture-receipt.json": {
+      "bytes": 8700,
+      "sha256": "fa1ce84175c2f44e0902e9e022a41a300c214175d00fdccc6e8f620066a882e8"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/link_driver.py": {
+      "bytes": 13591,
+      "sha256": "ec05ab0bf1b5d76db6a3c3bbc8e713ecca3fc88b72495de89608096e1729a72c"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/normal-reference-pins.json": {
+      "bytes": 7739,
+      "sha256": "cdee0b73e1f8f3a3d880a0533787e25280e95b5ddd56ec0dbc9696f0c40ac575"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/plan.json": {
+      "bytes": 4764,
+      "sha256": "245c70eac3d073321eb8174101c992eca059f31230d9ce7599a8dadb0cf5d6a7"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/pr158-timeseries-embedded-memory-artifacts-r1.yml": {
+      "bytes": 4357,
+      "sha256": "600a8140df3fb40323ea6a492950c413aa2eb4df0d239a44773c62a3dc320eee"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/prepare.py": {
+      "bytes": 11401,
+      "sha256": "70995cf149cd25f7fd04a51611830f8dc15251f3fecd2b7a2dd7aa4ae5b8cec7"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/source-pins.json": {
+      "bytes": 1572,
+      "sha256": "e61637d7188ed41d9b8c83fad361714bb7b0edd7a044d4725d02e6709293561a"
+    },
+    "tools/research/pr158_timeseries_embedded_memory_r1/workflow-inverse.json": {
+      "bytes": 776,
+      "sha256": "3c4f31b3656c11400e419c28c274a443b7464f62c21c8a208132f5fd318ee239"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
