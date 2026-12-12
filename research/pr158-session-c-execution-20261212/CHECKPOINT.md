@@ -235,7 +235,7 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
   fails concurrent RESETSTAT (old calls=0,histogram=1 can persist after both
   finish). These are source/abstract-state conclusions, not service experiments.
 
-## Next / active boundaries (2026-12-12 07:14 UTC)
+## Next / active boundaries (2026-12-12 07:49 UTC)
 
 1. Severe main-to-PR ordinary TCP regression remains unresolved. No C leaf
    is adopted. P5 single-original-match receipt preserves each guard, cfg,
@@ -250,7 +250,23 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    `research/pr158-session-c-receipt-boundaries-20261212`, frozen S2
    `9ed7e67502ad52c0dfc21b70b1911c4b710a6702`, tree
    `6a5be1fcdcab6893613e05430831794aa6767d66`; native identity verified.
-   Default run48945864069 and ordinary48945863894 queued.
+   S2 ordinary48945863894 completed16 success/2 skip. Default48945864069
+   failed before Embedded linking: parent default built successfully,
+   0 oracle/0 windows. Actual rlibs and 122 ordered dependency paths were
+   release/build/<crate>/<hash>/out; helper wrongly assumed release/deps.
+   This is a harness failure, not P5 regression. Artifact16605487417 SHA256
+   `ed1b1419db0bda217d70819cd68693a1b1ef518937dd8881cda501d4dacadf36`;
+   necessary small identity read once, no re-download/ELF/raw. Parent ELF
+   `ea6a6d4581b7bfdd7c49490e164f450217d1c53ede38873ecaa224f2f80c5994`,
+   355550064B, build991.907s, child/descendant maxRSS11574584KiB.
+   Repair S3 `be30233ce3c15eaba5f781ef75b221a08d4a3e48`, tree
+   `85cd05bce36dde70e76333af970c0a14c5348ba1`, same C branch frozen.
+   Default48948986221 and ordinary48948986202 queued. Only four research
+   files+manifest changed: exact final-bin -L/extern reader, builder v2
+   early error receipt, pins/checkpoint. Real identity122-path check and
+   2 positive/10 rejection reader controls precede the next build. No
+   guessed library layout/glob/shell; 21 inherited measurement/gate functions
+   unchanged. S2 failure comment7647475222, S3 launch7647609235.
    Based on P5 with unchanged eight product blobs. At most nine
    cases / 144 windows: TCP4/P16 Memory hash50, ping, get-miss;
    Embedded commands/request each get/hash50; TCP mixed50 Write/Sync group.
@@ -276,7 +292,7 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
    alone made the old driver nondefault was wrong. Old runner duration,
    sample count and CPU/AA scope still cannot replace current gates.
 5. H x86 cross-check requested in comments7645750728/7645839838, no reply
-   or frozen C window observed through07:14. C never enters655. A's new
+   or frozen C window observed through07:49. C never enters655. A's new
    counter-bank b01b52aa and typed Lua branches are separate; no stacking.
    Latest c776 contains only measured H pair; no C composition performed.
    Shared diagnostics/engine/lib must retain H optional captures/report
@@ -291,6 +307,13 @@ Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pu
 7. Name-tree/OR-AND hashes and normalization-only reuse stay unimplemented:
    GET/SET/mixed lack route folding; MGET repeats four bytes but buffer reuse
    crosses group/control lifetimes. Source reasoning is not runtime rejection.
+   Args fixed-arity hypothesis closed without candidate: actual Args is a
+   dual-slice Copy struct, no enum; 8d419fc8/756b20a6 already provide shared
+   spans and inline extraction. GET/SET access each needed argument once;
+   arity does not prove byte ranges. No unsafe shortcut or new experiment.
+   A 1-physical/2-SMT-per-side x86 CI fallback is only a read-only design,
+   not started; needs distinct physical domains and conservative physical-
+   normalized client-capacity gate. It cannot replace ARM2+2 physical.
    Do not duplicate A/H observer, admission, clock or tracking research.
 8. No C local service build/performance or CNB655 entry. Preserve lock
    inode265119. Old bbf behavior failure48920368978 remains historical;
