@@ -178,6 +178,10 @@ fn service_put_publication_unwind_preserves_the_previous_row() {
 #[test]
 fn service_put_preserves_expiry_controls_for_expired_predecessors() {
     use nazo_state::native::{Native, encode_string};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
 
     let controls = [
         "ordinary",
@@ -191,42 +195,61 @@ fn service_put_preserves_expiry_controls_for_expired_predecessors() {
     ];
     for control in controls {
         for expired in [false, true] {
-            let store = Memory::new(1);
-            let native = Native::new(&store);
-            native.set(b"key", b"old").unwrap();
-            native.set_no_evict(b"key", true).unwrap();
-            let deadline = if expired {
-                Instant::now() - Duration::from_secs(60)
-            } else {
-                Instant::now() + Duration::from_secs(3600)
-            };
-            store.expire(b"key", Some(deadline)).unwrap();
-            match control {
-                "paused" => Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000),
-                "elapsed" => Engine::set_expiry_pause(&store, 1),
-                "disabled" => store.native_set_active_expiry(false),
-                #[cfg(feature = "replication")]
-                "replica" | "replica_paused" => {
-                    Engine::set_replica_mode(&store, true);
-                    if control == "replica_paused" {
-                        Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000);
+            for observed in [false, true] {
+                let store = Memory::new(1);
+                let native = Native::new(&store);
+                native.set(b"key", b"old").unwrap();
+                native.set_no_evict(b"key", true).unwrap();
+                let deadline = if expired {
+                    Instant::now() - Duration::from_secs(60)
+                } else {
+                    Instant::now() + Duration::from_secs(3600)
+                };
+                store.expire(b"key", Some(deadline)).unwrap();
+                match control {
+                    "paused" => Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000),
+                    "elapsed" => Engine::set_expiry_pause(&store, 1),
+                    "disabled" => store.native_set_active_expiry(false),
+                    #[cfg(feature = "replication")]
+                    "replica" | "replica_paused" => {
+                        Engine::set_replica_mode(&store, true);
+                        if control == "replica_paused" {
+                            Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000);
+                        }
                     }
+                    _ => {}
                 }
-                _ => {}
+                // Register only after setup. A WATCH of an already expired row
+                // could already be invalid, so use the actual Write publication.
+                let calls = Arc::new(AtomicUsize::new(0));
+                let published = calls.clone();
+                let observer: Arc<nazo_state::KeyObserver> = Arc::new(move |key, kind| {
+                    assert_eq!(key, b"key");
+                    assert_eq!(kind, nazo_state::KeyPublication::Write);
+                    published.fetch_add(1, Ordering::Relaxed);
+                });
+                if observed {
+                    store.observe_keys(&observer);
+                }
+                Engine::put(&store, b"key", &encode_string(b"replacement"), None).unwrap();
+                assert_eq!(
+                    calls.load(Ordering::Relaxed),
+                    usize::from(observed),
+                    "control={control}, expired={expired}, observed={observed}"
+                );
+                assert_eq!(
+                    native.get(b"key").unwrap().as_deref(),
+                    Some(b"replacement".as_slice())
+                );
+                assert_eq!(native.pttl(b"key").unwrap(), -1);
+                assert_eq!(native.no_evict(b"key").unwrap(), Some(!expired));
+                let lazy = !matches!(control, "paused" | "replica" | "replica_paused");
+                assert_eq!(Engine::lazy_expiry_enabled(&store), lazy);
+                assert_eq!(
+                    store.native_active_expiry_enabled(),
+                    lazy && control != "disabled"
+                );
             }
-            Engine::put(&store, b"key", &encode_string(b"replacement"), None).unwrap();
-            assert_eq!(
-                native.get(b"key").unwrap().as_deref(),
-                Some(b"replacement".as_slice())
-            );
-            assert_eq!(native.pttl(b"key").unwrap(), -1);
-            assert_eq!(native.no_evict(b"key").unwrap(), Some(!expired));
-            let lazy = !matches!(control, "paused" | "replica" | "replica_paused");
-            assert_eq!(Engine::lazy_expiry_enabled(&store), lazy);
-            assert_eq!(
-                store.native_active_expiry_enabled(),
-                lazy && control != "disabled"
-            );
         }
     }
 }

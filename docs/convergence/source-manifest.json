@@ -34,8 +34,8 @@
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
     ".github/workflows/redis-812.yml": {
-      "bytes": 24870,
-      "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
+      "bytes": 24938,
+      "sha256": "00a4620c218b6aa34443c1539f715cc66fab450d638b7c2295eaf3ec7d09c4b6"
     },
     ".gitignore": {
       "bytes": 122,
@@ -1058,8 +1058,8 @@
       "sha256": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a"
     },
     "crates/nazo-state-server/src/memory/tests.rs": {
-      "bytes": 13099,
-      "sha256": "cb4fd2aff2157c70758c9e2dddc26ddea2e36f45aff4828542fc6006c517339c"
+      "bytes": 14261,
+      "sha256": "9b6c4f9a198fcdff42b33c47b21fc270774bb08c2849a5f647cbcca224ab6645"
     },
     "crates/nazo-state-server/src/memory_controls.rs": {
       "bytes": 21889,
@@ -7737,6 +7737,10 @@
       "bytes": 1858,
       "sha256": "1f48f87035d946905c8d77db0293659ea5e799e79410d44d86d2a9cf3d6f0fcc"
     },
+    "research/pr158-session-a/composition-h3-20261212/README.md": {
+      "bytes": 3801,
+      "sha256": "e184f18dd88992e391c46f3e9f15041c0021dd897c7787b434cb06a7b517b787"
+    },
     "research/pr158-session-a/f-acceptance-20261211/COMPOSITION.md": {
       "bytes": 4508,
       "sha256": "2e1ef538ee9e34c0e3bcd4846b3f1f2b88d320349cc65f3ae5f46166f906c31f"
@@ -9402,8 +9406,8 @@
       "sha256": "3e10486021acd73d822bb18b01345f6f24895cccd8aaf3f087d0238f566115a1"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 54524,
-      "sha256": "1b04dbb57dd9c81e5543271f98179bc3d49b2c05ce7f8aeffe6fe1641d170b7a"
+      "bytes": 54924,
+      "sha256": "028e61c7b851d802550305dc89182ddbf680f56b02d2f2cda815c1132978d53a"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9222,
@@ -9450,8 +9454,8 @@
       "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
     },
     "src/byte_memory/usage.rs": {
-      "bytes": 7860,
-      "sha256": "c71d4ed8a6c3ce87275c7dfa81a71317e370d2883d04073fee52662ed7f452b1"
+      "bytes": 8548,
+      "sha256": "6755b352e6de04e7f8442979fc1553e15969dde57bc59012f50a912cf7dd4e82"
     },
     "src/byte_memory/watch.rs": {
       "bytes": 12261,
