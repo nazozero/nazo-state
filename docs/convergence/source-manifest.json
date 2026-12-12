@@ -37,6 +37,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-c-receipt-boundaries-study.yml": {
+      "bytes": 2726,
+      "sha256": "53e0d2151630bb824f3bb328a27c61bf6159eea4cb09b39a4bd171b17e60c47b"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -7656,6 +7660,34 @@
     "research/pr158-session-a/unpause-contract-20261212/CHECKPOINT.md": {
       "bytes": 2886,
       "sha256": "73cc771bc531a25d8fa8e38e29b8d957e078d1ada8e0bb01620f08eedbb30d7d"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/CHECKPOINT.md": {
+      "bytes": 5877,
+      "sha256": "d7e5f661234e451b2d9a0975edaa4d96f0e797cfc88c52773dfe2a802f1c1d4d"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/boundary_wire.rs": {
+      "bytes": 36722,
+      "sha256": "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/build_resources.py": {
+      "bytes": 1553,
+      "sha256": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/driver_build.py": {
+      "bytes": 7736,
+      "sha256": "460a6e5e8c5847d9b7aaa362eaeffbb54bab4d3859b9c34f11b90dfb588c9c7a"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/effects_oracle.py": {
+      "bytes": 27686,
+      "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/plan.json": {
+      "bytes": 13018,
+      "sha256": "cec11505f445e725e864493f3b494aa3a5073da9aee1be94a8dd7b46661c4c6e"
+    },
+    "research/pr158-session-c-receipt-boundaries-20261212/study.py": {
+      "bytes": 90990,
+      "sha256": "4a969d5fc9531ea2355c3676937cbbc0e71a015d34b1fd711b14018cbbd3ca0a"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,

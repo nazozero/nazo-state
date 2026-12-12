@@ -1,0 +1,262 @@
+{
+  "schema": "pr158-session-c-receipt-boundaries-v1",
+  "base": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "oracle_sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b",
+  "milliseconds": 3000,
+  "minimum_batches": 10000,
+  "aa_first": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "ab_first": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "deadline_seconds": 6600,
+  "build_timeout_seconds": 2400,
+  "oracle_timeout_seconds": 300,
+  "client_capacity_warning_fraction": 0.9,
+  "core_features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "replication",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "server_features": [
+    "cluster",
+    "default",
+    "json",
+    "lua",
+    "probabilistic",
+    "replication",
+    "search",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "aa_bounds": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "server_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "client_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "total_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "batch_p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "cases": [
+    {
+      "label": "r2-tcp4-p16-hash50",
+      "surface": "tcp",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "hash50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-ping",
+      "surface": "tcp",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "ping",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-get-miss",
+      "surface": "tcp",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "get-miss",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-commands-p16-get",
+      "surface": "commands",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-commands-p16-hash50",
+      "surface": "commands",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "hash50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-request-p16-get",
+      "surface": "request",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-request-p16-hash50",
+      "surface": "request",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "hash50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-write-group-mixed50",
+      "surface": "tcp",
+      "mode": "write-group",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-sync-group-mixed50",
+      "surface": "tcp",
+      "mode": "sync-group",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed50",
+      "mget_keys": 1
+    }
+  ],
+  "policy": {
+    "build": "Original Cargo defaults, native Rust 1.100.0 aarch64 Linux, O3/ThinLTO/debug1/CGU1, complete default features; identical absolute source/target path within one isolated ubuntu-24.04-arm job; sequential builds, no build overlap with performance.",
+    "arms": "One frozen f1b59373 parent and one P5 receipt product only. Exactly eight product source blobs equal 4b839b235e405fb5a43236d471cbef7ad00c953b; the independent product parent/tree/delta are checked. The study manifest may add research entries under the normal manifest gate. No S1 workload repeats or new production changes.",
+    "ordering": "Each role builds its default server, immediately links its Embedded driver from the exact actual core/service rlibs, records server sections, and passes the unchanged common oracle before the next role. The first segment is Memory TCP3 plus Embedded4: all seven shared parent/parent AA cases precede their receipt/parent AB cases, four balanced pairs each, 112 windows. Only then run the ordered-group segment: two cases with AA before AB, 32 further windows. Maximum144 windows. Preserve every recorded negative and failed quality gate, no retries. Invalid process identities/timing or execution exceptions preserve partial evidence and stop.",
+    "resources": "TCP keeps S1's two physical server CPUs, two separate physical client CPUs, maxclients16, at least two stable reactors and two active reactors for TCP4. Embedded runs driver and service in one process on the two server CPUs; independent clients, reactor geometry and client-capacity threshold are explicitly not applicable, not passed. All surfaces retain real process CPU and live RSS/PSS snapshots around the measured barrier.",
+    "correctness": "The common eight-case effects oracle remains byte-identical to S1 and runs for both default server ELFs. Every measured driver checks every reply and final state. Persistent cells reopen and verify each client's final phase. The legacy Embedded source is byte-identical to S1; only the shared TCP boundary source adds ping/get-miss cases. These controls do not replace full API or protocol acceptance.",
+    "denominators": "TCP throughput uses coordinator wall time and CPU includes every server thread plus all independent clients. Embedded throughput also uses coordinator wall time and CPU/RSS/PSS cover its entire driver+service process, never a fabricated server/client split. All P99 values remain pooled nearest-rank whole-batch latencies including reply checks, not per-command latency.",
+    "gates": "Original AA bounds are unchanged. TCP retains all five AA bounds and its original geometry/client-capacity gates. Embedded uses only throughput, total-process CPU and batch-P99 bounds; reactors/independent client capacity are null and not-applicable. Each client or Embedded caller requires at least10000 measured batches, target3000ms, maximum15000ms. Shortfall is retained as ineligible, with no retries, trimming, AA subtraction, workload pooling or automatic adoption. TCP client CPU capacity at least90% blocks throughput conclusions, including absence of benefit. Group witness count/geometry shortfalls retain all mode/arm windows as diagnostic with no positive claim; execution/phase/recovery errors stop with partial evidence.",
+    "memory": "TCP retains live server/client/total RSS and PSS; Embedded reports total in-process RSS/PSS only. Memory is not an AA gate. No cross-surface memory or CPU comparison is treated as the same accounting boundary.",
+    "artifacts": "Only new small JSON/raw histograms/identity/necessary logs. No existing artifact download/reprocessing and no ELF, source bundle, or archive in uploaded evidence.",
+    "build_resources": "Each default Cargo build runs in a fresh Python resource wrapper with unchanged Cargo argv. After its only child exits, RUSAGE_CHILDREN records wall/user/system seconds, Linux max_rss_kib and raw returncode in logs/build-ROLE.resources.json; successful and nonzero-exit receipts are retained. This is the child/its waited-for descendants maximum RSS, not the concurrent process-tree RSS sum or peak. Parent compiles dependencies; Receipt reuses dependency artifacts after first-party clean, so whole-build time/CPU/RSS are resource observations and cannot establish an isolated monomorphization or build-time benefit. Timeout or group kill may leave the receipt missing/invalid; the controller records that state without inventing values.",
+    "elf_sections": "After each successful build, one readelf --wide --sections call records sh_size bytes for .text/.rodata/.data.rel.ro/.data/.bss when present. The .bss NOBITS size is virtual section extent, not file bytes. Complete debug1 ELF bytes remain separate. No ELF, assembly or symbol-table archive. A readelf/section parser failure is a controller_elf_section_reader failure, not a product correctness failure.",
+    "embedded_build": "Immediately link the original S1 driver to the matching default core/service rlibs with Rust1.100.0 O3/ThinLTO/CGU1/debug1. Preserve the actual default feature closure, including fixed-clock/key-watch; the measured Memory case uses ByteStore::new and does not inject FixedClock. No Cargo feature/profile override is added.",
+    "group_witness": "Only the existing ordered_pipeline_probe.c is preloaded in a separate untimed same-input-prefix preflight, per product and group mode. Four OWNER-isolated mixed50 clients finish setup and warmup, all report ready, then arm the probe. Release exactly one P16 batch per client, wait for all measured barriers, and disarm before final checks:64 commands including32 genuine x/y-changing SETs. Record w=write, v=writev and s=fdatasync for the exact WAL inode, not frame/appends counts. Require v>=1 and1<=w+v<32; Write requires s=0, Sync1<=s<32. Do not require an ideal event order/count. CUT/POST_EIO are absent and gate never exists. Verify every reply/final phase, SIGKILL, reopen the same ELF with no preload, and verify each client phase. Scope=preflight_only: this does not prove grouping in any uninstrumented timed window. Timed server/driver launch receipts explicitly record absent preload/fault env. A failed witness is retained without retry or input changes.",
+    "adverse_stop": "After the first112 windows only, stop expansion if an AA-eligible case with no applicable AA or AB client-capacity limitation has all four AB pairs strictly adverse and paired median T<0.95, totalCPU>1.05, or batchP99>1.15. Preserve112 completed windows, record status=preregistered_adverse_stop with complete=false and32 unrun windows, and do not run group preflights/windows. This is an expansion-stopping rule, not a benefit/adoption gate. Smaller or otherwise stable adverse results remain visible and may independently block adoption.",
+    "cleanup": "After each persistent performance window and preflight completes reply/final-state and SIGKILL/reopen verification, retain the ELF/source identity, WAL byte count and recovery receipts and delete its private data directory. On controller failure preserve partial JSON/logs then remove transient stores. No WAL or ELF is uploaded. No cleanup occurs inside timed boundaries."
+  },
+  "runner_source": "99fb708241bee56d335e764388159dd0a5c48365",
+  "runner": "ubuntu-24.04-arm",
+  "architecture": "aarch64",
+  "expected_windows": 144,
+  "receipt": "GITHUB_SHA",
+  "receipt_product": "4b839b235e405fb5a43236d471cbef7ad00c953b",
+  "product_tree": "6c65a49279453438d5c1fc41e1e89b5fd884fe25",
+  "production_paths": [
+    "crates/nazo-state-server/build.rs",
+    "crates/nazo-state-server/src/commands.rs",
+    "crates/nazo-state-server/src/commands/metadata.rs",
+    "crates/nazo-state-server/src/commands/dispatch_receipt.rs",
+    "crates/nazo-state-server/src/diagnostics.rs",
+    "crates/nazo-state-server/src/embedded.rs",
+    "crates/nazo-state-server/src/engine.rs",
+    "crates/nazo-state-server/src/lib.rs"
+  ],
+  "physical_allocation": {
+    "server_cores": 2,
+    "client_cores": 2,
+    "minimum_actual_reactors": 2,
+    "minimum_tcp4_active_reactors": 2
+  },
+  "embedded_driver_source": {
+    "commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+    "path": "research/pr158-session-c-ci-20261211/runtime/driver.rs",
+    "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+  },
+  "driver_build_timeout_seconds": 600,
+  "driver_inputs": {
+    "boundary_wire.rs": {
+      "path": "research/pr158-session-c-receipt-boundaries-20261212/boundary_wire.rs",
+      "sha256": "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839"
+    },
+    "driver_build.py": {
+      "path": "research/pr158-session-c-receipt-boundaries-20261212/driver_build.py",
+      "sha256": "460a6e5e8c5847d9b7aaa362eaeffbb54bab4d3859b9c34f11b90dfb588c9c7a"
+    }
+  },
+  "segments": [
+    {
+      "name": "memory_embedded",
+      "start": 0,
+      "stop": 7,
+      "windows": 112
+    },
+    {
+      "name": "ordered_group",
+      "start": 7,
+      "stop": 9,
+      "windows": 32
+    }
+  ],
+  "adverse_stop": {
+    "after_segment": "memory_embedded",
+    "require_aa_eligible": true,
+    "require_capacity_unlimited": true,
+    "strict_adverse_pairs": 4,
+    "commands_per_second_below": 0.95,
+    "total_cpu_ns_per_command_above": 1.05,
+    "batch_p99_us_above": 1.15
+  },
+  "group_preflight": {
+    "probe_path": "crates/nazo-state-server/tests/linux/ordered_pipeline_probe.c",
+    "scope": "preflight_only",
+    "clients": 4,
+    "batches_per_client": 1,
+    "commands": 64,
+    "changing_sets": 32,
+    "minimum_writev": 1,
+    "minimum_wal_write_syscalls": 1,
+    "maximum_wal_write_syscalls_exclusive": 32,
+    "write_syncs": 0,
+    "minimum_sync_syncs": 1,
+    "maximum_sync_syncs_exclusive": 32,
+    "pipeline": 16,
+    "keys_per_client": 64,
+    "value_bytes": 32,
+    "owners": [
+      "c0:",
+      "c1:",
+      "c2:",
+      "c3:"
+    ]
+  }
+}

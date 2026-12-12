@@ -1,0 +1,69 @@
+name: Session C independent receipt boundaries study
+
+on:
+  push:
+    branches:
+      - research/pr158-session-c-receipt-boundaries-20261212
+    paths:
+      - crates/nazo-state-server/build.rs
+      - crates/nazo-state-server/src/commands.rs
+      - crates/nazo-state-server/src/commands/metadata.rs
+      - crates/nazo-state-server/src/commands/dispatch_receipt.rs
+      - crates/nazo-state-server/src/diagnostics.rs
+      - crates/nazo-state-server/src/embedded.rs
+      - crates/nazo-state-server/src/engine.rs
+      - crates/nazo-state-server/src/lib.rs
+      - docs/convergence/source-manifest.json
+      - research/pr158-session-c-receipt-boundaries-20261212/**
+      - .github/workflows/session-c-receipt-boundaries-study.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-session-c-receipt-boundaries-20261212
+  cancel-in-progress: true
+
+jobs:
+  default-release-receipt-arm:
+    if: github.ref == 'refs/heads/research/pr158-session-c-receipt-boundaries-20261212'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - name: Check out frozen receipt boundaries study inputs
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/workflows
+            research/pr158-session-c-receipt-boundaries-20261212
+            tools/redis_compat
+            tools/acceptance
+            crates/nazo-state-server/tests/linux
+      - name: Install the unchanged compiler
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.0
+      - name: Build, verify, and measure parent then receipt sequentially
+        env:
+          STUDY_CANDIDATE: ${{ github.sha }}
+        run: |
+          python3 research/pr158-session-c-receipt-boundaries-20261212/study.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --work "$RUNNER_TEMP/pr158-session-c-receipt-boundaries-work" \
+            --output "$RUNNER_TEMP/pr158-session-c-receipt-boundaries-evidence" \
+            --candidate "$STUDY_CANDIDATE"
+      - name: Retain bounded evidence, including negative and partial runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: session-c-receipt-boundaries-ubuntu-24.04-arm-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/pr158-session-c-receipt-boundaries-evidence/**/*.json
+            ${{ runner.temp }}/pr158-session-c-receipt-boundaries-evidence/**/*.jsonl
+            ${{ runner.temp }}/pr158-session-c-receipt-boundaries-evidence/**/*.log
+            ${{ runner.temp }}/pr158-session-c-receipt-boundaries-evidence/**/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
