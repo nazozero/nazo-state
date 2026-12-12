@@ -9,6 +9,9 @@ use std::{
     sync::mpsc::{self, Receiver, Sender},
 };
 
+#[path = "follower_fullsync_admission_tests.rs"]
+mod fullsync_admission_tests;
+
 #[cfg(feature = "cluster")]
 thread_local! {
     static REJECT_TRANSPORT: Cell<bool> = const { Cell::new(false) };

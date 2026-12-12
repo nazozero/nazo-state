@@ -1189,9 +1189,13 @@
       "bytes": 32091,
       "sha256": "f16456f38ef22a962f5e0f1e6f3076105c8895be83c132d4621d7c11a92c9d18"
     },
+    "crates/nazo-state-server/src/replication/follower_fullsync_admission_tests.rs": {
+      "bytes": 7738,
+      "sha256": "61a92fdb7902024a4f4ca03e18ebc0f3a54e38e676966a3e508dab200a23d05f"
+    },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
-      "bytes": 17133,
-      "sha256": "0bc9f8db933ff0c81b00c3a4fe8a01963366413f76cb7ac192af7a8ba064f0be"
+      "bytes": 17213,
+      "sha256": "ac7225f80b46996b3d5e5f9b51b112d330dc6d5cdfdf5d26c5de5d23a7a03c60"
     },
     "crates/nazo-state-server/src/replication/primary.rs": {
       "bytes": 37663,
