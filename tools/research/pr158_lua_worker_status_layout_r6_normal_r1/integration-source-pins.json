@@ -1,0 +1,200 @@
+{
+  "actual_correctness": {
+    "CI_owned_stages": 48,
+    "no_lua_builds": 2,
+    "passed": 31,
+    "precise_cold_refutations": 1,
+    "whole_ELFs": 4
+  },
+  "actual_correctness_helper": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+  "actual_correctness_pair_audit": {
+    "bytes": 12823,
+    "sha256": "49720afe9320f83f4b2a38887d07568ee388e02e2503d5485c64d54f1f0dcbdd"
+  },
+  "actual_correctness_receipt": {
+    "bytes": 3152,
+    "sha256": "94137a9abbad018b2cb972a291711b836903d5dd82756879d640d363d757a1cd"
+  },
+  "actual_correctness_run": 48999509005,
+  "arms": {
+    "native": {
+      "commit": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+      "header_provenance": {
+        "api_commit_response": {
+          "bytes": 3873,
+          "path": "provenance/candidate-commit-response.json",
+          "sha256": "d3e6040158a498298789d8a3b3c9cce276270cf7951fb2a8fccd420508934a47",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/7c929fa5a1e5219389161d34cab169e09ecd994e"
+        },
+        "commit": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+        "local_git_commit_created": false,
+        "parents": [
+          "2293ae00d21419a96eda023257a7f0f38e964f8b"
+        ],
+        "raw_commit_header_reconstructed": false,
+        "raw_header_available": false,
+        "raw_header_sha256": null,
+        "source_body_transport": "existing local Git tree/blob objects",
+        "tree": "b5dcdedf2102b9a93af855dd94167ab232096e6a",
+        "verification_transport": "approved-github-connector-immutable-API"
+      },
+      "manifest_entries": 2732,
+      "sole_parent": "2293ae00d21419a96eda023257a7f0f38e964f8b",
+      "source_files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "crates/nazo-state-server/src/client/pause.rs": {
+          "bytes": 41968,
+          "git_blob": "5ed7f1d8a158b42ae299d036eb902391616f4b55",
+          "sha256": "56988efb4244beb708685703a3588baeacf42ed5be17ce50b0aa4b102b3cdef5"
+        },
+        "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+          "bytes": 1375,
+          "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+          "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+        },
+        "crates/nazo-state-server/src/script/work.rs": {
+          "bytes": 15738,
+          "git_blob": "868de5dcffd610e0fc055df3260737bb32d3de79",
+          "sha256": "1422c29c0a95b19d1225a152f19730e8034908d9999697d4f0af411f9ab34f5f"
+        },
+        "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+          "bytes": 33640,
+          "git_blob": "fcad8ee96cd001b00a1c7f99c1b97b8c2fdf035a",
+          "sha256": "c0f9f7c6bedd63208b17c9f40446f4024d5344df2003d32919303a366eb156ab"
+        },
+        "crates/nazo-state-server/src/script/work_tests.rs": {
+          "bytes": 21968,
+          "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+          "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476394,
+          "git_blob": "a0140b1f0d34aefe0a549db3acd90c1db61c232c",
+          "sha256": "4a36209ed5e184b0563348d790d3a7ab72fe2a0bc34cc7123799df2d7fb8ff20"
+        }
+      },
+      "tree": "b5dcdedf2102b9a93af855dd94167ab232096e6a"
+    },
+    "parent": {
+      "commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+      "header_provenance": {
+        "commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+        "local_git_commit_created": false,
+        "parents": [
+          "c7218b734c300c207c6f69959338aad2eb4e9fb3"
+        ],
+        "raw_commit_header_reconstructed": false,
+        "raw_commit_object": {
+          "bytes": 435,
+          "sha256": "08faf41da10f56f65e4f072efecb8477d3d116a00471d51cb45be373cb579565"
+        },
+        "raw_header_available": true,
+        "raw_header_sha256": "7ed8fac08ec8ef449aaabb407ef3e34be3190bcac0cd49cc2c1fbacceaf6393e",
+        "tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7",
+        "verification_transport": "existing local Git commit object"
+      },
+      "manifest_entries": 2732,
+      "sole_parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "source_files": {
+        "Cargo.lock": {
+          "bytes": 37011,
+          "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "Cargo.toml": {
+          "bytes": 3586,
+          "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "crates/nazo-state-server/Cargo.toml": {
+          "bytes": 2008,
+          "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+          "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+        },
+        "crates/nazo-state-server/src/client/pause.rs": {
+          "bytes": 41924,
+          "git_blob": "6db0022abf743341e417165cdc679d7f79afb5dd",
+          "sha256": "7c7b9eb04d63cf2dd2276ef0d3079dd404cd988d6be0e7d059da0de5bb829435"
+        },
+        "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+          "bytes": 1375,
+          "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+          "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+        },
+        "crates/nazo-state-server/src/script/work.rs": {
+          "bytes": 8918,
+          "git_blob": "041b02a3a2263b6474129a333ff8c926538a57e0",
+          "sha256": "8fdacf029fd9a2eaf25faa7f4beba75facbb076d38e97794b409f59f0e2a221f"
+        },
+        "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+          "bytes": 33640,
+          "git_blob": "fcad8ee96cd001b00a1c7f99c1b97b8c2fdf035a",
+          "sha256": "c0f9f7c6bedd63208b17c9f40446f4024d5344df2003d32919303a366eb156ab"
+        },
+        "crates/nazo-state-server/src/script/work_tests.rs": {
+          "bytes": 21968,
+          "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+          "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476392,
+          "git_blob": "cdb6eef147af4006210a61e80ee19f421bc5431f",
+          "sha256": "ea1271378de9647fb18a22de3207fdca9d6b8012d2480b3ff3418bcd6986b087"
+        }
+      },
+      "tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7"
+    }
+  },
+  "common_oracles": [
+    "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+    "crates/nazo-state-server/src/script/work_tests.rs",
+    "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs"
+  ],
+  "excluded_candidates": [
+    "root completion-owner",
+    "stage attribution D",
+    "three Arc",
+    "completion-event",
+    "registry cache",
+    "callback cell",
+    "EVALSHA name"
+  ],
+  "full_common_to_native_paths": [
+    "crates/nazo-state-server/src/admission.rs",
+    "crates/nazo-state-server/src/client/pause.rs",
+    "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs",
+    "crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+    "crates/nazo-state-server/src/cluster/election_tests.rs",
+    "crates/nazo-state-server/src/cluster/promotion_tests.rs",
+    "crates/nazo-state-server/src/reactor.rs",
+    "crates/nazo-state-server/src/runtime.rs",
+    "crates/nazo-state-server/src/script/work.rs",
+    "crates/nazo-state-server/src/shutdown.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "helper_base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "helper_base_tree": "080fec200f737e4b37a514b3742de488670668e4",
+  "native_raw_commit_header_available": false,
+  "normal_build_result_claim": false,
+  "performance_result_claim": false,
+  "r6_only_delta_from_2293": [
+    "crates/nazo-state-server/src/client/pause.rs",
+    "crates/nazo-state-server/src/script/work.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "schema": "pr158-lua-status-layout-r6-normal-source-pair-v1"
+}

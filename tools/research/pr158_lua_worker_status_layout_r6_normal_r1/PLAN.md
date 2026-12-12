@@ -1,0 +1,13 @@
+# Lua R6 status layout: unchanged ordinary full O3 artifact recipe
+
+This source packet adapts the actually audited R5 helper 0887478cea09f1dfc69ee7f84a0dd55bc5565e23, tree 62ed2eaf9ae2a10da3648a7b54e45c455ecc871a. Only identities and labels change in seven runtime/configuration bodies; their inverse is byte-exact. Sixteen original driver/measurement/fixture inputs remain byte-identical.
+
+The fixed parent is eager 175751ac1d7b483034d0e85680ad055016c2aa9e, tree c505a99d95e717c3ced44ff7f7ba480222be7eb7, soleparent c721. The native candidate is 7c929fa5a1e5219389161d34cab169e09ecd994e, tree b5dcdedf2102b9a93af855dd94167ab232096e6a, sole parent 2293ae00d21419a96eda023257a7f0f38e964f8b. The native identity is explicit official canonical API commit provenance plus real local Git tree/blob bodies; no missing raw header is fabricated. Both complete source manifests contain 2732 entries. The helper itself is a c721 research overlay, with no product source changes.
+
+R6 only moves the network flag into the existing busy Arc allocation through WorkerState, preserving the original atomic operations and warm sender. It changes no Starter/dispatch algorithm and adds no Arc or lock. The inherited R5 lazy thread/channel cost still belongs to cold activation. R6 is not stacked with the independent completion-owner or stage-attribution diagnostic configuration.
+
+The actually independently audited correctness run 48999509005 is 31 positive tests plus one exact eager cold-resource negative, two no-Lua builds, 48 fully reaped CI stages and four complete O0 ELF bodies. These O0 results are not normal O3 evidence. The original R5 normal144 performance regression and every earlier failure remain retained. Observed O0 Executor/Waiters sizes match eager 32/1256 B; native Runtime remains 152 B. No performance recovery is claimed.
+
+This builder keeps Rust 1.100, O3, CGU1, ThinLTO, debug1, jobs1,full default feature closure,locked dependency fetch and one fresh normal Cargo closure per arm. The original 10 owned stages, all actual Cargo/rustc producers, before/after 138 library identity guards, quiescent archive rules and bounded_rustc.sh mode100755 remain. Exactly six original ELF outputs per arm: server,control-native-driver,control-wire-driver,control-commands-driver,wire-driver,commands-driver.
+
+The original 144 Lua/ordinary panel driver,run.py,cases,first-use and warm barriers remain byte-identical. Future tests must retain actual parent/parent controls,constructor-through-first cumulative CPU,all ordinary KV paths and min 1000 batch qualification. There is no new benchmark, workload, feature-specific build or compiler specialization. This preparation executes no compiler,product or performance task and changes no remote ref/PR.

@@ -1,0 +1,134 @@
+{
+  "identity_mapping": {
+    "-lua-worker-lazy-default": "-lua-worker-status-layout-default",
+    "13bd3d38919b2d79c054f7206408d6f0e18f0355": "c505a99d95e717c3ced44ff7f7ba480222be7eb7",
+    "1895234192c9c365ee24592ab5c4abb695d670c7": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+    "PR158 Lua lazy worker: ordinary full service artifact pair r5": "PR158 Lua status layout: ordinary full service artifact pair r6",
+    "b06c8ee3aeb907359870dbe7a1135fba984066a1": "b5dcdedf2102b9a93af855dd94167ab232096e6a",
+    "bdb9d5dae3fd848b44f8b6737f7ff5317f593916": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+    "lua-worker-lazy-c721-common": "lua-worker-status-layout-c721-common",
+    "lua-worker-lazy-r5": "lua-worker-status-layout-r6",
+    "pr158-lua-worker-lazy-r5-artifacts-r1.yml": "pr158-lua-worker-status-layout-r6-artifacts-r1.yml",
+    "research/pr158-lua-worker-lazy-r5-artifacts-r1": "research/pr158-lua-worker-status-layout-r6-artifacts-r1",
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1": "tools/research/pr158_lua_worker_status_layout_r6_normal_r1"
+  },
+  "inverse_byte_proofs": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15292,
+        "git_blob": "ffa3b8c0e39d2df86f3c7fdc5c31fa4d5b356e94",
+        "sha256": "a7afbd74acce49a193344e8f13f5429f3f934428754e842ca4ad798f1cb7a810"
+      },
+      "before": {
+        "bytes": 15283,
+        "git_blob": "af0b65d16ddea8a4301b3423e4164559c5ae54a7",
+        "sha256": "bd62efe6d41f4033993831048006c3f1ad99cd49099519678dc01ff20019d5d6"
+      },
+      "inverse_exact": true
+    },
+    ".github/workflows/pr158-lua-worker-status-layout-r6-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3071,
+        "git_blob": "c64b947cb1a5399b8cca97d51b43cbc1d8971560",
+        "sha256": "394a3fe84fdf79a7955403b5f2593a4c577e6942df1ac48a8703c04ef2eec7ce"
+      },
+      "before": {
+        "bytes": 3006,
+        "git_blob": "706b8d238009896b2ae1604aafe65a8468261f4e",
+        "sha256": "4a545b971dacbd65abd374e2fdd4e4ad7b72d1a9eba2e1da61c90b6e008a4360"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/build.py": {
+      "after": {
+        "bytes": 26333,
+        "git_blob": "22db02081357cf09dff68fbe889e72bfa77f7cb5",
+        "sha256": "f299ab1d73cbb06b95e23086a300bef59e2d381a74b46046d38db2472484b087"
+      },
+      "before": {
+        "bytes": 26261,
+        "git_blob": "ad665ab33986de15a00f664366ec6c965ab8ad0c",
+        "sha256": "99a299d08c65362b6144fa84982812b0d8ef151450386e6a6b71c86d22508141"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/ci-build.py": {
+      "after": {
+        "bytes": 14119,
+        "git_blob": "4227126006f03a91f3c5d7919d215cd0d4416e60",
+        "sha256": "b482161f1ae02ccd6443cc7d921723767948fe58d9481692fdbcd8211fc3ff03"
+      },
+      "before": {
+        "bytes": 14065,
+        "git_blob": "a137e94b19d5b08865c05d9b32ddffd962d8062b",
+        "sha256": "f9dfd34fe840f350a2b919584ce0ee8a2f17a6d31eecb756b7b708e8f82f8925"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/common.py": {
+      "after": {
+        "bytes": 10780,
+        "git_blob": "a445c72ed83e3b9d5e1c496dd38627557b7acdea",
+        "sha256": "5dee0faab06b9fd95300927b5f1529733b66c65ffb74baa083c38c908f4253aa"
+      },
+      "before": {
+        "bytes": 10708,
+        "git_blob": "64364f5b670498b1d27cb170f322da66da816bc6",
+        "sha256": "9c98c97e0ce18753ed683d208804584863d4694473ff9c19c48b5d43978c3324"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/engine-ci.yml": {
+      "after": {
+        "bytes": 15292,
+        "git_blob": "ffa3b8c0e39d2df86f3c7fdc5c31fa4d5b356e94",
+        "sha256": "a7afbd74acce49a193344e8f13f5429f3f934428754e842ca4ad798f1cb7a810"
+      },
+      "before": {
+        "bytes": 15283,
+        "git_blob": "af0b65d16ddea8a4301b3423e4164559c5ae54a7",
+        "sha256": "bd62efe6d41f4033993831048006c3f1ad99cd49099519678dc01ff20019d5d6"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/pr158-lua-worker-status-layout-r6-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3071,
+        "git_blob": "c64b947cb1a5399b8cca97d51b43cbc1d8971560",
+        "sha256": "394a3fe84fdf79a7955403b5f2593a4c577e6942df1ac48a8703c04ef2eec7ce"
+      },
+      "before": {
+        "bytes": 3006,
+        "git_blob": "706b8d238009896b2ae1604aafe65a8468261f4e",
+        "sha256": "4a545b971dacbd65abd374e2fdd4e4ad7b72d1a9eba2e1da61c90b6e008a4360"
+      },
+      "inverse_exact": true
+    }
+  },
+  "local_compilers": 0,
+  "local_products": 0,
+  "normal_builds": 0,
+  "normal_contract": "Rust1.100/full default/O3/CGU1/ThinLTO/debug1/jobs1; original 10 stages and five driver links plus server",
+  "performance_executions": 0,
+  "schema": "pr158-lua-status-layout-r6-normal-identity-proof-v1",
+  "template_helper": "0887478cea09f1dfc69ee7f84a0dd55bc5565e23",
+  "template_tree": "62ed2eaf9ae2a10da3648a7b54e45c455ecc871a",
+  "unchanged_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/compute.lua",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/driver.rs",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/frozen-originals.json",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/library.lua",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/panel.json",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/read.lua",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/run.py",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/set_value.lua",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/smoke.json",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/summary.py",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1/write_read.lua"
+  ]
+}

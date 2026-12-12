@@ -1,0 +1,32 @@
+{
+  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "base_tree": "080fec200f737e4b37a514b3742de488670668e4",
+  "branch": "research/pr158-lua-worker-status-layout-r6-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_lua_worker_status_layout_r6_normal_r1",
+  "integration_source_pins": {
+    "bytes": 8615,
+    "sha256": "76c41e97efd3e64ae939fae166c9b880e05d34a450034106470cc8bd4e766dfa"
+  },
+  "native_commit_header_provenance": "official API canonical; raw_header_available=false",
+  "no_local_compile_or_product": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-lua-status-layout-r6-normal-source-v1",
+  "source_pair": {
+    "native": {
+      "commit": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+      "sole_parent": "2293ae00d21419a96eda023257a7f0f38e964f8b",
+      "tree": "b5dcdedf2102b9a93af855dd94167ab232096e6a"
+    },
+    "parent": {
+      "commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+      "sole_parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7"
+    }
+  },
+  "source_pins": {
+    "bytes": 2158,
+    "sha256": "7cee2fbea06a5824efa78fbda72e5e4410aad648bbad491ced0255b67bcf9d5b"
+  },
+  "template_helper": "0887478cea09f1dfc69ee7f84a0dd55bc5565e23",
+  "template_tree": "62ed2eaf9ae2a10da3648a7b54e45c455ecc871a"
+}
