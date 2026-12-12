@@ -152,6 +152,14 @@ impl RoleView {
 }
 
 impl Follower {
+    #[cfg(test)]
+    pub(crate) fn install_failover_lifecycle_transport(
+        &self,
+        role: impl Fn(bool) + Send + Sync + 'static,
+    ) {
+        assert!(self.set_role.set(Box::new(role)).is_ok());
+        assert!(self.start.set(Box::new(|_, _| Ok(()))).is_ok());
+    }
     #[cfg(feature = "cluster")]
     pub(crate) fn bind_service(&self, shared: &Arc<Waiters>) -> io::Result<()> {
         self.service
