@@ -1,6 +1,25 @@
 //! Immutable command identities used by admission and observations. Looking up
 //! a command does not decode key specifications or copy arbitrary key bytes.
 use crate::resp::Args;
+use std::cell::Cell;
+
+/// A compile-time identity for an exact native dispatch literal. The sentinel
+/// represents a literal which is absent from the compiled native catalog.
+#[derive(Clone, Copy)]
+pub(crate) struct NativeIndex(u16);
+
+impl NativeIndex {
+    #[inline]
+    fn in_native_catalog(self, native: bool) -> Option<Option<(usize, &'static Metadata)>> {
+        if !native {
+            return None;
+        }
+        Some((self.0 != u16::MAX).then(|| {
+            let index = usize::from(self.0);
+            (index, &COMMANDS[index])
+        }))
+    }
+}
 
 pub(crate) struct Metadata {
     pub(crate) lookup: &'static str,
@@ -105,11 +124,222 @@ pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
     }
 }
 
+/// Records only the identity proved by a native dispatch arm. Borrowing the
+/// original arguments neither resolves a name nor changes argument ownership.
+pub(crate) struct Receipt<'a> {
+    args: &'a Args<'a>,
+    native: Cell<Option<NativeIndex>>,
+}
+
+impl<'a> Receipt<'a> {
+    #[inline]
+    pub(crate) fn new(args: &'a Args<'a>) -> Self {
+        Self {
+            args,
+            native: Cell::new(None),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn args(&self) -> Args<'a> {
+        *self.args
+    }
+
+    #[inline]
+    pub(crate) fn record_native(&self, index: NativeIndex) {
+        self.native.set(Some(index));
+    }
+
+    #[inline]
+    pub(crate) fn resolve(&self) -> Option<(usize, &'static Metadata)> {
+        let Some(index) = self.native.get() else {
+            return resolve(self.args());
+        };
+        #[cfg(feature = "sentinel")]
+        let native = !crate::sentinel::enabled();
+        #[cfg(not(feature = "sentinel"))]
+        let native = true;
+        // An outer None invalidates the receipt for a different catalog. An
+        // inner None is a proved absence from the immutable native catalog.
+        let Some(entry) = index.in_native_catalog(native) else {
+            return resolve(self.args());
+        };
+        let entry = entry?;
+        if entry.1.family
+            && let Some(sub) = self.args.get(1)
+        {
+            // Child identity still observes the current catalog independently.
+            Some(child(entry.1, sub).unwrap_or(entry))
+        } else {
+            Some(entry)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::Value;
     use std::collections::BTreeMap;
+
+    fn with_args(words: &[&[u8]], check: impl FnOnce(&Args<'_>)) {
+        let mut bytes = Vec::new();
+        let spans: Vec<_> = words
+            .iter()
+            .map(|word| {
+                let start = bytes.len();
+                bytes.extend_from_slice(word);
+                (start, bytes.len())
+            })
+            .collect();
+        let args = Args::from_spans(&bytes, &spans);
+        check(&args);
+    }
+
+    fn identity(entry: Option<(usize, &'static Metadata)>) -> Option<(usize, &'static str)> {
+        entry.map(|(index, metadata)| (index, metadata.lookup))
+    }
+
+    #[test]
+    fn native_literal_constants_cover_compiled_catalog() {
+        assert_eq!(NATIVE_LITERAL_INDICES.len(), COMMANDS.len());
+        for (index, literal) in NATIVE_LITERAL_INDICES.iter().enumerate() {
+            let entry = literal.in_native_catalog(true).unwrap().unwrap();
+            assert_eq!(entry.0, index);
+            assert!(std::ptr::eq(entry.1, &COMMANDS[index]));
+            let raw = COMMANDS[index].lookup.to_ascii_uppercase();
+            assert_eq!(
+                identity(Some(entry)),
+                identity(find_in(
+                    COMMANDS,
+                    COMMANDS_SLOTS,
+                    COMMANDS_MAX,
+                    raw.bytes(),
+                    raw.len(),
+                )),
+            );
+        }
+    }
+
+    #[test]
+    fn native_literal_misses_do_not_alias_registered_commands() {
+        const MISSING: &[NativeIndex] = &[
+            native_literal(b"NZSYNC"),
+            native_literal(b"NZCHECKPOINT"),
+            native_literal(b"BITCONVERT"),
+            native_literal(b"BITROAROP"),
+            native_literal(b"GET\0"),
+            native_literal(b"\xffGET"),
+            native_literal(b"get"),
+            native_literal(&[b'X'; 128]),
+        ];
+        for literal in MISSING {
+            assert!(literal.in_native_catalog(true).unwrap().is_none());
+            assert!(literal.in_native_catalog(false).is_none());
+        }
+    }
+
+    #[test]
+    fn receipt_preserves_raw_arguments_and_family_resolution() {
+        const GET: NativeIndex = native_literal(b"GET");
+        const SET: NativeIndex = native_literal(b"SET");
+        const MGET: NativeIndex = native_literal(b"MGET");
+        const CLIENT: NativeIndex = native_literal(b"CLIENT");
+        const NZSYNC: NativeIndex = native_literal(b"NZSYNC");
+        let cases: &[(&[&[u8]], NativeIndex)] = &[
+            (&[b"gEt", b"\xff\0"], GET),
+            (&[b"GET"], GET),
+            (&[b"sEt", b"key", b"\0\xff"], SET),
+            (&[b"SET", b"key"], SET),
+            (&[b"MgEt", b"\0", b"\xff"], MGET),
+            (&[b"cLiEnT", b"Id"], CLIENT),
+            (&[b"CLIENT", b"unknown"], CLIENT),
+            (&[b"CLIENT", b"\xff"], CLIENT),
+            (&[b"CLIENT"], CLIENT),
+            (&[b"NZSYNC"], NZSYNC),
+        ];
+        for &(words, literal) in cases {
+            with_args(words, |args| {
+                let receipt = Receipt::new(args);
+                assert!(receipt.native.get().is_none());
+                let expected = identity(resolve(*args));
+                assert_eq!(identity(receipt.resolve()), expected);
+                assert!(receipt.native.get().is_none());
+                receipt.record_native(literal);
+                assert_eq!(identity(receipt.resolve()), expected);
+                for (at, word) in words.iter().enumerate() {
+                    assert_eq!(receipt.args().at(at), *word);
+                }
+            });
+        }
+    }
+
+    #[test]
+    fn unrecorded_receipt_keeps_full_names_and_unknown_input() {
+        let long = [b'X'; 128];
+        let cases: &[&[&[u8]]] = &[
+            &[b"cLiEnT|Id"],
+            &[b"CoNfIg", b"GeT", b"*"],
+            &[b"GET\0"],
+            &[b"\xffGET"],
+            &[b"unknown"],
+            &[&long],
+            &[b""],
+        ];
+        for &words in cases {
+            with_args(words, |args| {
+                let receipt = Receipt::new(args);
+                assert_eq!(identity(receipt.resolve()), identity(resolve(*args)));
+                assert!(receipt.native.get().is_none());
+            });
+        }
+    }
+
+    #[cfg(feature = "sentinel")]
+    #[test]
+    fn receipt_catalog_gate_revalidates_native_hits_and_misses() {
+        const CASES: &[(&[u8], NativeIndex)] = &[
+            (b"GET", native_literal(b"GET")),
+            (b"PING", native_literal(b"PING")),
+            (b"SENTINEL", native_literal(b"SENTINEL")),
+        ];
+        for &(raw, literal) in CASES {
+            with_args(&[raw], |args| {
+                let receipt = Receipt::new(args);
+                receipt.record_native(literal);
+                let index = receipt.native.get().unwrap();
+                let before = index.in_native_catalog(true).unwrap();
+                assert_eq!(
+                    identity(before),
+                    identity(find_in(
+                        COMMANDS,
+                        COMMANDS_SLOTS,
+                        COMMANDS_MAX,
+                        raw.iter().copied(),
+                        raw.len(),
+                    )),
+                );
+                // Simulate the catalog predicate, without setting the global
+                // Sentinel OnceLock. Both a native hit and a native miss must
+                // fall through to the newly selected catalog.
+                assert!(index.in_native_catalog(false).is_none());
+                let after = index.in_native_catalog(false).unwrap_or_else(|| {
+                    find_in(
+                        SENTINEL_COMMANDS,
+                        SENTINEL_COMMANDS_SLOTS,
+                        SENTINEL_COMMANDS_MAX,
+                        raw.iter().copied(),
+                        raw.len(),
+                    )
+                });
+                assert_ne!(identity(before), identity(after));
+                assert_eq!(
+                    identity(index.in_native_catalog(true).unwrap()),
+                    identity(before)
+                );
+            });
+        }
+    }
 
     #[test]
     fn compact_metadata_preserves_compiled_catalogs() {
