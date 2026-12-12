@@ -1,0 +1,55 @@
+{
+  "name": "PR158 read exact native TS gate outcomes r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-ts-native-actual-read-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-ts-native-actual-read-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Parse fixed artifact reader",
+          "run": "python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for p in pathlib.Path(\"tools/research/pr158_ts_native_actual_read_r1\").glob(\"*.py\")]'"
+        },
+        {
+          "name": "Verify all eight original artifacts and expose actual failure context",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_ts_native_actual_read_r1/inspect.py --output \"$RUNNER_TEMP/review\""
+        },
+        {
+          "name": "Retain all exact original bytes and separate read-only receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-ts-native-actual-read-r1-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/review",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
