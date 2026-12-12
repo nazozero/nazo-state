@@ -1,0 +1,35 @@
+{
+  "all_original_driver_bodies_and_flags_unchanged": true,
+  "identity_map_and_role_matrix_only": true,
+  "normal_compile_or_measurement_executed": false,
+  "profile": "normal O3/CGU1/ThinLTO/debug1; no overrides",
+  "reverse_transform_equals_reviewed_executable_helpers": true,
+  "semantic_tests_passed": 12,
+  "source_products": {
+    "align64": {
+      "label": "align64",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "3b97d004027d7cd1a37048b668053216f98306fd",
+      "tree": "cc50d4d7ab66caad9776d0a969b6a7186ea19f4f"
+    },
+    "both": {
+      "label": "repr-c-align64",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "cef56379292321742c155015b67c00e9669f949b",
+      "tree": "05cc8c0f773c34ad05384be95785f87b3989d421"
+    },
+    "parent": {
+      "label": "original",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "45cf2e870663cc2f4c1c63e9fd1c7c38ff897301",
+      "tree": "02cab35897519efb27feae32d79d21dcfdbe0073"
+    },
+    "reprc": {
+      "label": "repr-c",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "514ce0b467efc13e685918c804aa094937b540e8",
+      "tree": "475406046126df8dd7ca9dcc2d3875e8d6345d11"
+    }
+  },
+  "template": "8cc53bba9d8404ae6cabd90aa3b5642a93293b08"
+}

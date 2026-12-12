@@ -1,0 +1,218 @@
+{
+  "original_gate_records_sha256": {
+    "align64.json": "ee48941917c1f40e07cb51bd9a112c5a3cdee6178ba8daf04a5baf6a846060eb",
+    "original.attempt-2.json": "1c96656766740188ee654bd0fc9e590e9957df360ac4c2fdab757cad137f674a",
+    "repr-c-align64.json": "ca32f0febea0412e069b34ee592d0b52e4e03a73ab6357ab84d62e2cc73f6001",
+    "repr-c.json": "103f67315941ca9f0bd7412e0752ee39216c09f544201ae5ed3c7e3ea876af07"
+  },
+  "products": {
+    "align64": {
+      "label": "align64",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "3b97d004027d7cd1a37048b668053216f98306fd",
+      "tree": "cc50d4d7ab66caad9776d0a969b6a7186ea19f4f"
+    },
+    "both": {
+      "label": "repr-c-align64",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "cef56379292321742c155015b67c00e9669f949b",
+      "tree": "05cc8c0f773c34ad05384be95785f87b3989d421"
+    },
+    "parent": {
+      "label": "original",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "45cf2e870663cc2f4c1c63e9fd1c7c38ff897301",
+      "tree": "02cab35897519efb27feae32d79d21dcfdbe0073"
+    },
+    "reprc": {
+      "label": "repr-c",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "514ce0b467efc13e685918c804aa094937b540e8",
+      "tree": "475406046126df8dd7ca9dcc2d3875e8d6345d11"
+    }
+  },
+  "schema": "pr158-diagnostics-layout-candidates/v1",
+  "semantic_gates": {
+    "base": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+    "complete": true,
+    "initial_failure": {
+      "error": "E0509 moving Record Arc from Drop Session in common test fixture",
+      "retained": "original.json and original.build logs",
+      "stage": "original-r1 compile",
+      "tests": 0
+    },
+    "normal_release_or_performance": false,
+    "oracle": {
+      "bytes": 7042,
+      "sha256": "9914e409f9723efc081b544d8e9425092585a4d8d59944c2fa325d800ea522d3"
+    },
+    "profile": "O0, CGU256, debug0, LTO off; semantic/layout evidence only",
+    "tests_passed": 12,
+    "variants": {
+      "align64": {
+        "base": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+        "layout": {
+          "alignment_bytes": 64,
+          "allocation_mod64": 0,
+          "calls_offset": 256,
+          "histogram_offset": 0,
+          "nanos_offset": 264,
+          "shared_low_bucket_line_pairs": 0,
+          "size_bytes": 320
+        },
+        "production_attribute": "#[repr(align(64))]",
+        "semantic_elf": {
+          "bytes": 201834296,
+          "sha256": "8f7c55b277605745dcdd5bfdb6e3caf33f8012da3024898db505d6b77ff8f6dc"
+        },
+        "semantic_tests": [
+          "diagnostics::counter_contract_tests::concurrent_stripes_keep_exact_counts_and_lazy_cells",
+          "diagnostics::counter_contract_tests::counter_layout_receipt",
+          "diagnostics::counter_contract_tests::resetstat_clears_counters_and_preserves_slowlog"
+        ],
+        "source_files": {
+          "crates/nazo-state-server/src/diagnostics.rs": {
+            "blob": "45037b2add63513dfd2881c7f2467a556f445f11",
+            "bytes": 42159,
+            "sha256": "fef6ccab3f023d69200e1bdd0405a1ddbeea21c4377d3d0d808d1b780c162aa8"
+          },
+          "crates/nazo-state-server/src/diagnostics/counter_contract_tests.rs": {
+            "blob": "4697b452a923f5d2ff5282bc3eeb810bebfdc819",
+            "bytes": 7042,
+            "sha256": "9914e409f9723efc081b544d8e9425092585a4d8d59944c2fa325d800ea522d3"
+          },
+          "docs/convergence/source-manifest.json": {
+            "blob": "3c17df9a95e9cc96fa7b91238c06b875ad7e132a",
+            "bytes": 474532,
+            "sha256": "a01eaf8da065b35df5e04ee7d96e325afaaf2588c1a9be1cde69d8e9522b35ed"
+          }
+        },
+        "source_manifest_entries": 2722,
+        "tree": "cc50d4d7ab66caad9776d0a969b6a7186ea19f4f"
+      },
+      "original": {
+        "base": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+        "layout": {
+          "alignment_bytes": 8,
+          "allocation_mod64": 16,
+          "calls_offset": 256,
+          "histogram_offset": 0,
+          "nanos_offset": 264,
+          "shared_low_bucket_line_pairs": 8,
+          "size_bytes": 288
+        },
+        "production_attribute": null,
+        "semantic_elf": {
+          "bytes": 201834120,
+          "sha256": "dcf63fdbffff176f6179c14968dfa832d08e643d8442bd085a9305eb7c0534a9"
+        },
+        "semantic_tests": [
+          "diagnostics::counter_contract_tests::concurrent_stripes_keep_exact_counts_and_lazy_cells",
+          "diagnostics::counter_contract_tests::counter_layout_receipt",
+          "diagnostics::counter_contract_tests::resetstat_clears_counters_and_preserves_slowlog"
+        ],
+        "source_files": {
+          "crates/nazo-state-server/src/diagnostics.rs": {
+            "blob": "4fdeb5994f650e0f703a3da579a5091416a81005",
+            "bytes": 42140,
+            "sha256": "862826320025d8860b47ec0b5eb515d76b3483594a3ec70966985ffb546572fb"
+          },
+          "crates/nazo-state-server/src/diagnostics/counter_contract_tests.rs": {
+            "blob": "4697b452a923f5d2ff5282bc3eeb810bebfdc819",
+            "bytes": 7042,
+            "sha256": "9914e409f9723efc081b544d8e9425092585a4d8d59944c2fa325d800ea522d3"
+          },
+          "docs/convergence/source-manifest.json": {
+            "blob": "554e9cae090c78b77a0172cd3ac106e56b8a224c",
+            "bytes": 474532,
+            "sha256": "42a0dc6f27f76766f49c4c2a3fe9f2e8b7fc8de085b06afb2a206c6e5d8ac983"
+          }
+        },
+        "source_manifest_entries": 2722,
+        "tree": "02cab35897519efb27feae32d79d21dcfdbe0073"
+      },
+      "repr-c": {
+        "base": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+        "layout": {
+          "alignment_bytes": 8,
+          "allocation_mod64": 16,
+          "calls_offset": 0,
+          "histogram_offset": 32,
+          "nanos_offset": 8,
+          "shared_low_bucket_line_pairs": 0,
+          "size_bytes": 288
+        },
+        "production_attribute": "#[repr(C)]",
+        "semantic_elf": {
+          "bytes": 201834056,
+          "sha256": "ff0a1da1a80c35e1561e4f530bea7b24849fb4a76979da744a479b8423fd578c"
+        },
+        "semantic_tests": [
+          "diagnostics::counter_contract_tests::concurrent_stripes_keep_exact_counts_and_lazy_cells",
+          "diagnostics::counter_contract_tests::counter_layout_receipt",
+          "diagnostics::counter_contract_tests::resetstat_clears_counters_and_preserves_slowlog"
+        ],
+        "source_files": {
+          "crates/nazo-state-server/src/diagnostics.rs": {
+            "blob": "fda7f1af9cc2c404c8f06303ebda6d828d3f432b",
+            "bytes": 42151,
+            "sha256": "6aaeecbb614521bfc76169fd034f6713a38d6c57f2a1390b0ad0fbf183442eec"
+          },
+          "crates/nazo-state-server/src/diagnostics/counter_contract_tests.rs": {
+            "blob": "4697b452a923f5d2ff5282bc3eeb810bebfdc819",
+            "bytes": 7042,
+            "sha256": "9914e409f9723efc081b544d8e9425092585a4d8d59944c2fa325d800ea522d3"
+          },
+          "docs/convergence/source-manifest.json": {
+            "blob": "5a361a6a8124458eb666291278c1af106bbf87f3",
+            "bytes": 474532,
+            "sha256": "d172f2a4650a217a1fd9aff3d960eb59b442bb1ac5287c160c13c032e29b2f5f"
+          }
+        },
+        "source_manifest_entries": 2722,
+        "tree": "475406046126df8dd7ca9dcc2d3875e8d6345d11"
+      },
+      "repr-c-align64": {
+        "base": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+        "layout": {
+          "alignment_bytes": 64,
+          "allocation_mod64": 0,
+          "calls_offset": 0,
+          "histogram_offset": 32,
+          "nanos_offset": 8,
+          "shared_low_bucket_line_pairs": 0,
+          "size_bytes": 320
+        },
+        "production_attribute": "#[repr(C, align(64))]",
+        "semantic_elf": {
+          "bytes": 201834232,
+          "sha256": "e90fad9d44112a5ed15955ca55dd1e6e9dfeec26980ddd7106332fa879fb543f"
+        },
+        "semantic_tests": [
+          "diagnostics::counter_contract_tests::concurrent_stripes_keep_exact_counts_and_lazy_cells",
+          "diagnostics::counter_contract_tests::counter_layout_receipt",
+          "diagnostics::counter_contract_tests::resetstat_clears_counters_and_preserves_slowlog"
+        ],
+        "source_files": {
+          "crates/nazo-state-server/src/diagnostics.rs": {
+            "blob": "8d4b266782d2b2ab1c1510d4c61bf56f545fd50a",
+            "bytes": 42162,
+            "sha256": "e75b411919205cb85b726f640650b4f9fe5280243612ea552f7d012a581f8c53"
+          },
+          "crates/nazo-state-server/src/diagnostics/counter_contract_tests.rs": {
+            "blob": "4697b452a923f5d2ff5282bc3eeb810bebfdc819",
+            "bytes": 7042,
+            "sha256": "9914e409f9723efc081b544d8e9425092585a4d8d59944c2fa325d800ea522d3"
+          },
+          "docs/convergence/source-manifest.json": {
+            "blob": "de653df7d5303aa9c8cec8da376dc2c383c7d900",
+            "bytes": 474532,
+            "sha256": "5fa17dd0bf4eeb909c31ba1282004beb9073a1b592fde9a795536f9e230eaf1e"
+          }
+        },
+        "source_manifest_entries": 2722,
+        "tree": "05cc8c0f773c34ad05384be95785f87b3989d421"
+      }
+    }
+  }
+}

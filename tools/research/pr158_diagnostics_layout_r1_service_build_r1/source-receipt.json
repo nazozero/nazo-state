@@ -1,0 +1,222 @@
+{
+  "actual_normal_artifacts": false,
+  "branch": "research/pr158-diagnostics-layout-r1-service-artifacts-r1",
+  "files": [
+    {
+      "bytes": 1608,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/PLAN.md",
+      "path": "PLAN.md",
+      "sha256": "0bfe7a4aa76d5e54f812d470dde238f6c76141ee74f60125058abe5621a6da8a"
+    },
+    {
+      "bytes": 1294,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/author-static-proof.json",
+      "path": "author-static-proof.json",
+      "sha256": "f46fc8881127597882c5b67dc1609fca453d8349144f75c39a02f2a91151a2fb"
+    },
+    {
+      "bytes": 26394,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/build.py",
+      "path": "build.py",
+      "sha256": "9d9e8800efc175097cab7dd13dd8272af4a657529d4ad516e8feeec6a4e8c37a"
+    },
+    {
+      "bytes": 14330,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/ci-build.py",
+      "path": "ci-build.py",
+      "sha256": "b9560e71001d9a18ecb92a16bbdec31d4dd2d085c810d49b0122cb4ff59cbcba"
+    },
+    {
+      "bytes": 10842,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/common.py",
+      "path": "common.py",
+      "sha256": "0c7944e4c10ff8e53cd4c4668d17d771ec12e81542fcff3f36a3864c624259c7"
+    },
+    {
+      "bytes": 69,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/compute.lua",
+      "path": "compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    {
+      "bytes": 22218,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/driver.rs",
+      "path": "driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    {
+      "bytes": 15294,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/engine-ci.yml",
+      "path": "engine-ci.yml",
+      "sha256": "03c1aff13ba68672a2bea7a1c38cd7c2a0065081588345db40f3629abd18fc0b"
+    },
+    {
+      "bytes": 422,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/frozen-originals.json",
+      "path": "frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    {
+      "bytes": 9128,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/integration-source-pins.json",
+      "path": "integration-source-pins.json",
+      "sha256": "2d45f9073638344844736bc3a0ec96effe8a16bd18299062af6546d7c205fc1b"
+    },
+    {
+      "bytes": 713,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/library.lua",
+      "path": "library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    {
+      "bytes": 10458,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/panel.json",
+      "path": "panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    {
+      "bytes": 3279,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/pr158-diagnostics-layout-r1-service-artifacts-r1.yml",
+      "path": "pr158-diagnostics-layout-r1-service-artifacts-r1.yml",
+      "sha256": "0af16ad477885c143e0a149ed7373c1d9e10cccbaec2ecc6b1df039735c37dfa"
+    },
+    {
+      "bytes": 40,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/read.lua",
+      "path": "read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    {
+      "bytes": 25071,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/run.py",
+      "path": "run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    {
+      "bytes": 51,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/set_value.lua",
+      "path": "set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    {
+      "bytes": 37186,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/smoke.json",
+      "path": "smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    {
+      "bytes": 2160,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/source-pins.json",
+      "path": "source-pins.json",
+      "sha256": "22451ac3f92b905d1196ac79120de7c0ba47e136a1e8dcf55ebabbffd9826a8b"
+    },
+    {
+      "bytes": 5784,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/summary.py",
+      "path": "summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    {
+      "bytes": 305,
+      "deploy_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+    },
+    {
+      "bytes": 9426,
+      "deploy_path": "tools/redis_compat/pr158_performance/build.py",
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+    },
+    {
+      "bytes": 19037,
+      "deploy_path": "tools/redis_compat/pr158_performance/driver.rs",
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    {
+      "bytes": 19703,
+      "deploy_path": "tools/redis_compat/pr158_performance/run.py",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    {
+      "bytes": 3669,
+      "deploy_path": "tools/redis_compat/pr158_performance/summary.py",
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    {
+      "bytes": 165,
+      "deploy_path": "tools/research/pr158_diagnostics_layout_r1_service_build_r1/write_read.lua",
+      "path": "write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  ],
+  "helper_prefix": "tools/research/pr158_diagnostics_layout_r1_service_build_r1",
+  "matrix_expansion": "two fixed roles to four fixed roles; all compile/driver behavior preserved",
+  "normal_contract": {
+    "cargo": "one normal release service lib+bin closure per source; default features; no profile overrides",
+    "fresh_local_producers": true,
+    "full_core_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "full_service_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "normal_elf_count": 6,
+    "original_driver_links": 5,
+    "original_ordinary_driver_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "product_or_driver_execution": false,
+    "raw_first_party_commands": 3,
+    "rlib_scope": "producer identities/body hashes captured by build; absent archived transitive rlib bodies are not independently rehashed",
+    "rustc": "1.100.0 0ef1bc386; opt-level=3, codegen-units=1, debuginfo=1; bin ThinLTO, lib thin or linker-plugin-lto",
+    "source_directory": "source in each independent job; raw absolute spelling must match"
+  },
+  "schema": "pr158-diagnostics-layout-normal-build-source/v1",
+  "source_only": true,
+  "source_products": {
+    "align64": {
+      "label": "align64",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "3b97d004027d7cd1a37048b668053216f98306fd",
+      "tree": "cc50d4d7ab66caad9776d0a969b6a7186ea19f4f"
+    },
+    "both": {
+      "label": "repr-c-align64",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "cef56379292321742c155015b67c00e9669f949b",
+      "tree": "05cc8c0f773c34ad05384be95785f87b3989d421"
+    },
+    "parent": {
+      "label": "original",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "45cf2e870663cc2f4c1c63e9fd1c7c38ff897301",
+      "tree": "02cab35897519efb27feae32d79d21dcfdbe0073"
+    },
+    "reprc": {
+      "label": "repr-c",
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "514ce0b467efc13e685918c804aa094937b540e8",
+      "tree": "475406046126df8dd7ca9dcc2d3875e8d6345d11"
+    }
+  },
+  "template": "8cc53bba9d8404ae6cabd90aa3b5642a93293b08"
+}
