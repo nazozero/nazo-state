@@ -1,0 +1,92 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-activity-parser-boundary-r1"
+  },
+  "jobs": {
+    "gates": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helper",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact common base",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "c776ac89d4a645539c3fa47358a83733aeb9d73c"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-activity-parser-boundary-r1-o0-cgu256-${{ matrix.leaf }}",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Run exact semantic gates with owned processes",
+          "run": "python3 harness/tools/research/pr158_activity_parser_boundary_r1/run.py --repo source --harness harness --target build-target --output evidence-${{ matrix.leaf }} --leaf '${{ matrix.leaf }}'"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual artifacts and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-activity-parser-boundary-r1-${{ matrix.leaf }}-${{ github.run_id }}",
+            "path": "evidence-${{ matrix.leaf }}.tar.gz\nevidence-${{ matrix.leaf }}.archive.json\nevidence-${{ matrix.leaf }}/execution.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "leaf": [
+            "common",
+            "retention"
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 Activity parser boundary: c776 two-leaf counterexample r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-activity-parser-boundary-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

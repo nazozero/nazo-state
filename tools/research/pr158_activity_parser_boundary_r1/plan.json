@@ -1,0 +1,186 @@
+{
+  "base": {
+    "commit": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+    "parents": [
+      "43d4ea930200bb91d903b0a748ca5a66e9059848"
+    ],
+    "tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d"
+  },
+  "features": [
+    "cluster",
+    "default",
+    "json",
+    "lua",
+    "probabilistic",
+    "replication",
+    "search",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "leaves": {
+    "common": {
+      "files": {
+        "crates/nazo-state-server/src/client/pause.rs": {
+          "bytes": 41924,
+          "git_blob": "6db0022abf743341e417165cdc679d7f79afb5dd",
+          "sha256": "7c7b9eb04d63cf2dd2276ef0d3079dd404cd988d6be0e7d059da0de5bb829435"
+        },
+        "crates/nazo-state-server/src/lib.rs": {
+          "bytes": 72880,
+          "git_blob": "921137c4f5fb1f5c2f996e3362bdfc87511294f3",
+          "sha256": "74b80d6dd5d8602dede60ecaf6362e163b4a7541826e99b2d4923d7d14679651"
+        },
+        "crates/nazo-state-server/src/turn_admission_tests.rs": {
+          "bytes": 23823,
+          "git_blob": "fbb4a247d3bbb87dfdd02b8d6e6cac566b9315bc",
+          "sha256": "33026af9275e9f569a157d5cd7afbcc1084201e4f11a7dd53ec148a38993d8bd"
+        }
+      },
+      "gates": [
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_pause_published_between_commands_finishes_before_next_frame_parse",
+          "new_oracle": true,
+          "observation": "Acknowledged"
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_pause_starting_at_next_frame_parse_does_not_await_the_previous_command",
+          "new_oracle": true,
+          "observation": "Acknowledged"
+        }
+      ],
+      "patches": [
+        "common-oracles.patch"
+      ],
+      "tree": "4d7e8698c117b78446fc056df0b53f5406e71756"
+    },
+    "retention": {
+      "files": {
+        "crates/nazo-state-server/src/client/pause.rs": {
+          "bytes": 43683,
+          "git_blob": "6b312c43b67e9ab06548b989287266eb1f5dd161",
+          "sha256": "c6bb45dde62b6ccf6ee22e63316092d748ee243d20d886751fe23d082429fac7"
+        },
+        "crates/nazo-state-server/src/lib.rs": {
+          "bytes": 74446,
+          "git_blob": "16603ad546e10396ae93d0a4ace17d03b70ca1b2",
+          "sha256": "d942f0463c0d568fce23236284ea1df6a0db1c4d7e537bd705168bc4f44f6f38"
+        },
+        "crates/nazo-state-server/src/turn_admission_tests.rs": {
+          "bytes": 23823,
+          "git_blob": "fbb4a247d3bbb87dfdd02b8d6e6cac566b9315bc",
+          "sha256": "33026af9275e9f569a157d5cd7afbcc1084201e4f11a7dd53ec148a38993d8bd"
+        }
+      },
+      "gates": [
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 0,
+          "name": "turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume",
+          "new_oracle": false,
+          "observation": null
+        },
+        {
+          "expected_exit": 101,
+          "name": "turn_admission_tests::turn_pause_published_between_commands_finishes_before_next_frame_parse",
+          "new_oracle": true,
+          "observation": "WaitingForPreviousActivity"
+        },
+        {
+          "expected_exit": 101,
+          "name": "turn_admission_tests::turn_pause_starting_at_next_frame_parse_does_not_await_the_previous_command",
+          "new_oracle": true,
+          "observation": "WaitingForPreviousActivity"
+        }
+      ],
+      "patches": [
+        "common-oracles.patch",
+        "retention-only.patch"
+      ],
+      "tree": "89116c0de9fa2d7eaa199a72186ec73aa3b4c7f8"
+    }
+  },
+  "purpose": "Two-leaf correctness counterexample, not performance or a new accepted production candidate.",
+  "rustc_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "schema": "pr158-activity-parser-boundary-v1",
+  "target_assertion": "PAUSE still awaited previous Activity at next-frame parse"
+}

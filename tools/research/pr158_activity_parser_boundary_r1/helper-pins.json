@@ -1,0 +1,34 @@
+{
+  "README.md": {
+    "bytes": 5330,
+    "sha256": "0f8d46e04202768fd384edd093321199083eb279c3e041017bff1693ae25843c"
+  },
+  "common-oracles.patch": {
+    "bytes": 11326,
+    "sha256": "1d28408353ffe8308b900c254767482bf852604c3e32813bdd9b27d02c506847"
+  },
+  "engine-ci.yml": {
+    "bytes": 15207,
+    "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+  },
+  "owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "plan.json": {
+    "bytes": 6699,
+    "sha256": "6e13fecf3405beac2f35df0c564a05f31bd3426ebc1823e6f1dc4b11e2759173"
+  },
+  "pr158-activity-parser-boundary-r1.yml": {
+    "bytes": 2725,
+    "sha256": "dd413980991eb03e17becec9ebec4ec404d210f84803341d820dc9d1ab850373"
+  },
+  "retention-only.patch": {
+    "bytes": 6941,
+    "sha256": "4c6140a0b47e6e0a310a552c1a8330951ba61c3edb31f10640a5dcd2b88e7a52"
+  },
+  "run.py": {
+    "bytes": 19957,
+    "sha256": "d17d0d955eb930b96e0bf497fed29309d80937f13a4ee69a926bda2e977d202f"
+  }
+}

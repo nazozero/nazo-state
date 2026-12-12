@@ -1,0 +1,171 @@
+diff --git a/crates/nazo-state-server/src/client/pause.rs b/crates/nazo-state-server/src/client/pause.rs
+--- a/crates/nazo-state-server/src/client/pause.rs
++++ b/crates/nazo-state-server/src/client/pause.rs
+@@ -139,6 +139,25 @@
+     record: &'a Record,
+     pause: &'a Pause,
+     monitor: Option<&'a Registry>,
++}
++
++/// A TCP turn may carry one activity, never a previously granted permission.
++/// Its owner remains on the same thread and every command is admitted again.
++pub(crate) struct Continuation<'a> {
++    registry: &'a Registry,
++    activity: Activity<'a>,
++    _thread: std::marker::PhantomData<std::rc::Rc<()>>,
++}
++impl<'a> Continuation<'a> {
++    pub(crate) fn admit(
++        self,
++        barrier: Barrier,
++        interrupt: bool,
++        classify: impl Fn() -> Option<Classification>,
++    ) -> Admission<'a> {
++        self.registry
++            .admit_activity(self.activity, barrier, interrupt, true, classify)
++    }
+ }
+ pub(crate) struct Exclusive<'a> {
+     registry: &'a Registry,
+@@ -814,11 +833,22 @@
+         classify: impl Fn() -> Option<Classification>,
+     ) -> Admission<'a> {
+         record.executing.store(true, Ordering::SeqCst);
+-        let mut activity = Activity {
++        let activity = Activity {
+             record,
+             pause: &self.pause,
+             monitor: None,
+         };
++        self.admit_activity(activity, barrier, interrupt, command, classify)
++    }
++
++    fn admit_activity<'a>(
++        &'a self,
++        mut activity: Activity<'a>,
++        barrier: Barrier,
++        interrupt: bool,
++        command: bool,
++        classify: impl Fn() -> Option<Classification>,
++    ) -> Admission<'a> {
+         // Classification is cold: no catalog lookup or command-clock sample
+         // is needed while admission is open and no pause is configured.
+         #[cfg(feature = "lua")]
+@@ -934,6 +964,30 @@
+                 control: Some(control),
+             },
+         }
++    }
++
++    /// TCP-only reuse eligibility. A false result drops the current activity.
++    /// These additional loads never replace the next command's admission checks.
++    pub(crate) fn retain_tcp_activity<'a>(
++        &'a self,
++        admission: Admission<'a>,
++    ) -> Option<Continuation<'a>> {
++        let Admission::Active { _activity, .. } = admission else {
++            return None;
++        };
++        debug_assert!(std::ptr::eq(_activity.pause, self.pause.as_ref()));
++        if _activity.monitor.is_some()
++            || self.script_active()
++            || self.pause_active()
++            || self.diagnostics.monitors.active()
++        {
++            return None;
++        }
++        Some(Continuation {
++            registry: self,
++            activity: _activity,
++            _thread: std::marker::PhantomData,
++        })
+     }
+ 
+     pub(crate) fn pause_snapshot(&self) -> Pending {
+diff --git a/crates/nazo-state-server/src/lib.rs b/crates/nazo-state-server/src/lib.rs
+--- a/crates/nazo-state-server/src/lib.rs
++++ b/crates/nazo-state-server/src/lib.rs
+@@ -484,8 +484,10 @@
+             };
+             #[cfg(not(feature = "lua"))]
+             let mut remaining = COMMAND_BUDGET;
++            let mut pending_activity: Option<client::pause::Continuation<'_>> = None;
+             while remaining > 0 {
+                 remaining -= 1;
++                let mut previous = pending_activity.take();
+                 if self.decoder.start == self.rx.len() {
+                     self.rx.clear();
+                     self.decoder.consumed(0);
+@@ -579,6 +581,20 @@
+                     continue;
+                 }
+                 let _authority = self.session.authority_scope();
++                // Compute the existing pure route decision once. Non-native
++                // commands keep their own admission and cannot inherit a turn.
++                let plain = self.session.plain_command(args.at(0));
++                #[cfg(feature = "lua")]
++                let ordinary_turn = !E::MAY_BLOCK && !self.script_worker && plain;
++                #[cfg(not(feature = "lua"))]
++                let ordinary_turn = !E::MAY_BLOCK && plain;
++                #[cfg(feature = "replication")]
++                let ordinary_turn = ordinary_turn
++                    && !args.at(0).eq_ignore_ascii_case(b"SYNC")
++                    && !args.at(0).eq_ignore_ascii_case(b"PSYNC");
++                if !ordinary_turn {
++                    drop(previous.take());
++                }
+                 #[cfg(feature = "cluster")]
+                 let asking = self.session.asking;
+                 let waiters = delivery.waiters;
+@@ -605,12 +621,16 @@
+                     }
+                     break;
+                 }
+-                let _admission = match waiters.clients.admit_command(
+-                    &record,
+-                    self.session.pause_barrier(args),
+-                    client::pause::interrupt(args),
+-                    || self.session.pause_classification(args),
+-                ) {
++                let barrier = self.session.pause_barrier(args);
++                let interrupt = client::pause::interrupt(args);
++                let classify = || self.session.pause_classification(args);
++                let admission = match previous {
++                    Some(activity) => activity.admit(barrier, interrupt, classify),
++                    None => waiters
++                        .clients
++                        .admit_command(&record, barrier, interrupt, classify),
++                };
++                let _admission = match admission {
+                     client::pause::Admission::Blocked(pause) => {
+                         #[cfg(feature = "cluster")]
+                         {
+@@ -834,7 +854,6 @@
+                     self.buffered = false;
+                     break;
+                 }
+-                let plain = self.session.plain_command(args.at(0));
+                 let tracking = waiters.tracking.enter(&record, !plain);
+                 #[cfg(feature = "replication")]
+                 let follower = &delivery.waiters.follower;
+@@ -1077,9 +1096,20 @@
+                 if turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN) {
+                     break;
+                 }
++                if ordinary_turn
++                    && self.buffered
++                    && remaining > 0
++                    && self
++                        .tx
++                        .get(response_start)
++                        .is_some_and(|byte| !matches!(*byte, b'-' | b'!'))
++                {
++                    pending_activity = waiters.clients.retain_tcp_activity(_admission);
++                }
+                 #[cfg(test)]
+                 turn_admission_tests::before_next_command();
+             }
++            drop(pending_activity);
+             // An incomplete frame waits for input instead of spinning.
+             self.buffered = self.buffered && self.partial.is_none() && !self.closing;
+         }
