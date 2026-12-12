@@ -1,0 +1,6 @@
+pr ok
+track ok
+note ok
+diag ok
+combo ok
+chain ok

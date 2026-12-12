@@ -1,0 +1,138 @@
+Sat Dec 12 02:04:03 UTC 2026
+Linux 5.4.241-1-tlinux4-0025.17 x86_64
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Architecture:                    x86_64
+CPU(s):                          192
+Model name:                      AMD EPYC 9K65 192-Core Processor
+Thread(s) per core:              2
+Hypervisor vendor:               KVM
+Cpus_allowed_list:	24-63,168-191
+32 32-33
+34 34-35
+36 36-37
+38 38-39
+40 40-41
+41 40-41
+42 42-43
+43 42-43
+44 44-45
+45 44-45
+46 46-47
+47 46-47
+48 48-49
+49 48-49
+50 50-51
+51 50-51
+52 52-53
+53 52-53
+54 54-55
+55 54-55
+cpu/cpu.cfs_period_us
+100000
+cpu/cpu.cfs_quota_us
+6400000
+memory/memory.limit_in_bytes
+137438953472
+cpu/cpu.stat
+nr_periods 23459
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+main
+6b95449d493b72690265a5ec23ec0c7dcad1bf8e
+6892a9461443f7a5b9253d6e0a927e259284e4df
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  main/Cargo.lock
+pr
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  pr/Cargo.lock
+track
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+6e2a52f06ed4ff5f3c92767b1b72841be2e90696a19505bd2e71c631dd9703f0  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  track/Cargo.lock
+note
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+08e8e3248b331fda242f131aa49f49132986ccdd6f656ec5f296242ce2f46666  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  note/Cargo.lock
+diag
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+b5542b1e99593db2b6b4269ec8bd0e3ad9baf38068d351dbcac54c2c640f9025  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  diag/Cargo.lock
+combo
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+b937af7c5e5681f7a51830f1e09a96e0f1debaf82ece67d0f970c6d556bae7ea  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  combo/Cargo.lock
+chain
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+871b6c4d6c57f42c6cbbbd89d090504e373a6dacd4d54fd80f05df5cd8b0fa13  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  chain/Cargo.lock
+raw
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  raw/Cargo.lock
+lazy
+a0979111a021489014550549fb1177ed83d55637
+e6fa070ac1cb6fef601fe7d5c1c0f1d063f27182
+eb9eefb420c88dfe7a4c2f231a3906bbc961cc5065c1e714c7dc3ade473a2062  -
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  lazy/Cargo.lock
+0b1ef5a7fb2e416d60f3102bca77b59eb29d19fc08ca816d28e5fc3cb2c8478d  bin/chain
+    Build ID: 9a7f04504496031eb36c249885f42c8486df9653
+1d0b2182b3c93d56c491db373818a34fa4a59070de9ff80fb98cd90d8ae54ce2  bin/combo
+    Build ID: 93ff0ff441a3d0a278de7a6474520e8b0d22b2c4
+67a4d3f14b3cb324519d58eb4168a6210cefcccbd9c2c296f7c362fabceb67e6  bin/diag
+    Build ID: 2f0251e308661e18a1a2101d7937331e87fb86fd
+a5331ed19bc3d9c82ea7deefc6b439d993cde802f5cddcceff6beeb6809d2429  bin/main
+    Build ID: 736c37fba968ea3adf69ec54461db242a39ac05a
+19d53e446de32df402c9a5c787845fad1c8edd60e9fe98b2456a040d6d8fdf96  bin/native-chain
+    Build ID: 67300e29e30aae54a75f99b5f96c9d07f8767795
+3cd70a500a5ff1096455ddd2007b441d4a760d2f0b67c2691c006853188be765  bin/native-lazy
+    Build ID: e11e6e66beda600b742075fdc43117c6a0f9f0e6
+8f3a7338bbe523cf17d796d832789d6e52e999d34950441f35208ecc48514e9c  bin/native-main
+    Build ID: 0c1428bc6821fac99c22187ce72c6a7e08d4bcd9
+7bd246a934e21a7dee252ae98fda0267ae8d93722ba9dbb1a78ff6a50e2b56e3  bin/native-pr
+    Build ID: eeda2a5e3967e277252568098a8b7d917d44b671
+064d9fc87a5eabe255e2925ce3ae3903103ae4026fb78e42419e17b17c89287d  bin/native-raw
+    Build ID: 1d5c0e15b87deedbbe8114c48eb8860a5ed246bd
+7bd246a934e21a7dee252ae98fda0267ae8d93722ba9dbb1a78ff6a50e2b56e3  bin/native-twin
+    Build ID: eeda2a5e3967e277252568098a8b7d917d44b671
+02fa68d5432cb1a1345d55270922edd8b33a560f3a548dbe2e8377bd28353821  bin/note
+    Build ID: a123489bc5ee0c9f6ae4df75b8b0e2a30768d8f2
+cbcce327962d4a36d4c2ba9ddb97e2bb40df62245762f57b799dfcdc3ce4aa81  bin/pr
+    Build ID: 48d6a5256a0fc2194624f5d2b64f1d76d4ced875
+7922489945fa394c92b04b7b18aeeb23c3ca482eef7dfee83fcd5c34ba31335a  bin/track
+    Build ID: 919e2c38f1429d915ba51b2de28081f2ac066978
+cbcce327962d4a36d4c2ba9ddb97e2bb40df62245762f57b799dfcdc3ce4aa81  bin/twin
+    Build ID: 48d6a5256a0fc2194624f5d2b64f1d76d4ced875
+1559a4ee4d7bf5cbbe5cbb0f4d4f8ab014caaa53370b6a77ac34f722ab0fe403  client
+    Build ID: ccbb898edb93c46502a5832aafbb3e9d7746a7d1
+77c4ec85e75b31b5b75eede1a01216f1ba03d81c7b63375cea6a98d271657226  libsample.so
+    Build ID: 0fd02824fe56092848ce573b604661e7809026b9
+qa.log:test result: ok. 222 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+qa.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+qa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+qa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+qa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+qa.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+extra.log:test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.05s
+extra.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+extra.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 21.25s
+done
