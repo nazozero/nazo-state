@@ -524,7 +524,7 @@ impl State {
     }
 }
 impl Cluster {
-    #[cfg(any(feature = "search", test))]
+    #[cfg(any(feature = "search", feature = "timeseries", test))]
     pub(crate) fn routing_fenced(&self) -> bool {
         self.state_source().lock().unwrap().fenced
     }
@@ -552,8 +552,10 @@ impl Cluster {
             .is_some()
     }
     #[cfg(feature = "timeseries")]
-    pub(crate) fn timeseries_topology(&self) -> crate::timeseries_cluster::Topology {
-        Self::primary_topology(&self.state_source().lock().unwrap())
+    pub(crate) fn timeseries_topology(&self) -> Option<crate::timeseries_cluster::Topology> {
+        let source = self.state_source();
+        let state = source.lock().unwrap();
+        (!state.fenced).then(|| Self::primary_topology(&state))
     }
     #[cfg(feature = "search")]
     pub(crate) fn search_topology(&self) -> Option<crate::search_cluster::Topology> {
