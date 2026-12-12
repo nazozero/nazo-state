@@ -1,0 +1,308 @@
+{
+  "cases": [
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cleanup-state-results/state-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::cleanup_tests::current_switching_error_clears_target",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-cleanup-state",
+        "elapsed_seconds": 0.0035663520011439687,
+        "ended_utc": "2026-12-12T02:57:34.146066+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T02:57:34.142499+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::cleanup_tests::current_switching_error_clears_target",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 129,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cleanup-state-results/state-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::cleanup_tests::current_switching_success_preserves_target",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-cleanup-state",
+        "elapsed_seconds": 0.0035437079986877507,
+        "ended_utc": "2026-12-12T02:57:34.150456+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T02:57:34.146913+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::cleanup_tests::current_switching_success_preserves_target",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 129,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cleanup-state-results/state-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::cleanup_tests::stale_switching_error_preserves_current_attempt_and_target",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-cleanup-state",
+        "elapsed_seconds": 0.0035450299983494915,
+        "ended_utc": "2026-12-12T02:57:34.154552+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T02:57:34.151007+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::cleanup_tests::stale_switching_error_preserves_current_attempt_and_target",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 129,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    },
+    {
+      "command": {
+        "command": [
+          "/workspace/scratch/9769885248d9/f-cleanup-state-results/state-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+          "replication::failover::cleanup_tests::failover_owner_finishes_cleanup_before_follower_fence",
+          "--exact",
+          "--nocapture",
+          "--test-threads=1",
+          "--color=never"
+        ],
+        "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-failover-cleanup-state",
+        "elapsed_seconds": 0.0036584709996532183,
+        "ended_utc": "2026-12-12T02:57:34.158861+00:00",
+        "returncode": 0,
+        "started_utc": "2026-12-12T02:57:34.155203+00:00",
+        "timed_out": false,
+        "timeout_seconds": 90
+      },
+      "expected_negative": false,
+      "matched_expected": true,
+      "name": "replication::failover::cleanup_tests::failover_owner_finishes_cleanup_before_follower_fence",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 129,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 1,
+        "status": "ok"
+      }
+    }
+  ],
+  "codegen": {
+    "codegen-units": "128",
+    "embed-bitcode": "no",
+    "extra-filename": "-fbeafdce3a088f89",
+    "lto": "off",
+    "metadata": "3d756c92cf5fe0c3",
+    "strip": "debuginfo"
+  },
+  "directory": "/workspace/scratch/9769885248d9/f-cleanup-state-results/state-debug",
+  "elf": {
+    "bytes": 77171784,
+    "sha256": "8bd4814fcec2bce797d36c7358a38f4cc81fce1552284ff80c7937fee9d419be"
+  },
+  "ended_utc": "2026-12-12T02:57:34.293741+00:00",
+  "executable": "/workspace/scratch/9769885248d9/f-cleanup-state-results/state-debug/target/debug/build/nazo-state-server/fbeafdce3a088f89/out/nazo_state_server-fbeafdce3a088f89",
+  "features": [
+    "replication"
+  ],
+  "manifest": {
+    "bytes": 471254,
+    "sha256": "9b86d6d00924b42c038e3e4e6e8376fb440d77b6671779dfc3eaf0ed5c3c5ff4"
+  },
+  "original_driver_passed": true,
+  "original_receipts": {
+    "build/artifact.json": {
+      "bytes": 18591,
+      "sha256": "8b687e402287efa555db86a5926b0e515bdb88485975a99da611ae1bb1c88840"
+    },
+    "build/cargo-script-lines.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "build/command.json": {
+      "bytes": 728,
+      "sha256": "7b60d5604285981cbdafe9c2c2e8f39a12cca39e41c774b45092ff271050b406"
+    },
+    "build/stderr.log": {
+      "bytes": 94791,
+      "sha256": "c0263834e77f6e17013c687a9a9d24f89904f4fc63e413b738fd32053216fbc7"
+    },
+    "build/stdout.log": {
+      "bytes": 73451,
+      "sha256": "754db635d5c19455fb230da5280ad61b979120d903d4dad95b5a4514f6f0bec7"
+    },
+    "cases/000/command.json": {
+      "bytes": 646,
+      "sha256": "94ae0466b00a00f4d7b72ccb7f98ef6ef565550bc6e1124231a43de711e7fed7"
+    },
+    "cases/000/stderr.log": {
+      "bytes": 36,
+      "sha256": "5d30edd74226ae9ff3dc66849afd4eb4347673366820d5dd129b9b7f18710035"
+    },
+    "cases/000/stdout.log": {
+      "bytes": 202,
+      "sha256": "7e3458f52e3d4485975d08eac197c8befc8eb8c44107b05523f2997db70d7426"
+    },
+    "cases/001/command.json": {
+      "bytes": 651,
+      "sha256": "6ed546b7c2c018ef09f28164859276671e25e4ce84b93852b07e13253b3f6322"
+    },
+    "cases/001/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cases/001/stdout.log": {
+      "bytes": 207,
+      "sha256": "74c5b2202f30901fe6a24e4acc4877ca52a21465e3afe04d8059532a87a59ba1"
+    },
+    "cases/002/command.json": {
+      "bytes": 667,
+      "sha256": "8fb366f83a30a14490d55be3eba65a14b38bf142d5130f0b925bb21f8b3ec635"
+    },
+    "cases/002/stderr.log": {
+      "bytes": 42,
+      "sha256": "8ae4342e6f81861a79bd6d289af471fb80f90ac7c43e63472cf5838980876485"
+    },
+    "cases/002/stdout.log": {
+      "bytes": 223,
+      "sha256": "4b4a29f2a5541880521503424e6b77f9d0bc596437bf63e2f7f50bca9be0cadd"
+    },
+    "cases/003/command.json": {
+      "bytes": 662,
+      "sha256": "d74934a47673643f13a0c9ca1ec7e4529915b252db3bd6d2adff6ef8dbb0def0"
+    },
+    "cases/003/stderr.log": {
+      "bytes": 42,
+      "sha256": "ed38856fe88b20277b8c85ca8f3da2488bef7a2e1d7352cf364fe54742615122"
+    },
+    "cases/003/stdout.log": {
+      "bytes": 218,
+      "sha256": "3778121fb3c50a32362cf515fcc280218fdf08b4090940729b143fa1118b0365"
+    },
+    "list/command.json": {
+      "bytes": 519,
+      "sha256": "d8c419c494f8f58de0628b26f75f8ee80c0bfe65a4885df16918020f21f707df"
+    },
+    "list/stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "list/stdout.log": {
+      "bytes": 12229,
+      "sha256": "440f543c4cffbdd95dd9efbdd2aff3442e42e0fb227eb9bf7ac73841c109acbc"
+    },
+    "list/tests.json": {
+      "bytes": 12077,
+      "sha256": "219c93658c92bd59018e780bab0efb3ad51bdc0c2ce511eaebb36543d7de7351"
+    },
+    "replication-failover-regression/command.json": {
+      "bytes": 578,
+      "sha256": "6ed57b998cf62204fdfb131ab9ade92d2f951725f661f72ae3e1707b7d335814"
+    },
+    "replication-failover-regression/result.json": {
+      "bytes": 5166,
+      "sha256": "216d5042ac57cad02d215cf9f423697d379fb237f625158c0951b5c44ad3716a"
+    },
+    "replication-failover-regression/stderr.log": {
+      "bytes": 5514,
+      "sha256": "09c747f51d67b2e77671008f5ad0533dc697d1cb785f45fe2214af774008c041"
+    },
+    "replication-failover-regression/stdout.log": {
+      "bytes": 1895,
+      "sha256": "53471d6425a995b36178b4ebddc6bb5af6395a30e518ec75371c9fa3cf818144"
+    },
+    "result.json": {
+      "bytes": 25549,
+      "sha256": "fc793e78665f719cdb0c1561e1f3ddc1cd7507d22d9ef8adb90128997fc34a13"
+    },
+    "source.json": {
+      "bytes": 97647,
+      "sha256": "522a42cd17ffa34c9694f04e0a7a955778d81785e324832d8f833badc8566c70"
+    }
+  },
+  "plan": {
+    "cases": [
+      {
+        "name": "replication::failover::cleanup_tests::current_switching_error_clears_target"
+      },
+      {
+        "name": "replication::failover::cleanup_tests::current_switching_success_preserves_target"
+      },
+      {
+        "name": "replication::failover::cleanup_tests::stale_switching_error_preserves_current_attempt_and_target"
+      },
+      {
+        "name": "replication::failover::cleanup_tests::failover_owner_finishes_cleanup_before_follower_fence"
+      }
+    ],
+    "features": "replication",
+    "profile": "debug",
+    "regressions": [
+      "replication::failover::"
+    ],
+    "scope": "Four new pure in-process private cleanup/Memory/Attempt controls and mechanically composed owner regressions. No new network/real bind initialization, no protocol-loop failure reproduction, no Native reopen or performance claim. Existing source leaves compose receiver c03 and Failover16f on Record-retention1a; both normal-period Vec resource gates remain HOLD.",
+    "source": "8874856a7386eeb42de824a9d43b354db39e2417"
+  },
+  "product": "8874856a7386eeb42de824a9d43b354db39e2417",
+  "profile": {
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "opt_level": "0",
+    "overflow_checks": true,
+    "test": true
+  },
+  "regressions": [
+    {
+      "passed": true,
+      "prefix": "replication::failover::",
+      "summary": {
+        "failed": 0,
+        "filtered_out": 114,
+        "ignored": 0,
+        "measured": 0,
+        "passed": 16,
+        "status": "ok"
+      }
+    }
+  ],
+  "schema": "pr158-f-local-cleanup-state-v1",
+  "scope": "Four new in-process private production-cleanup/Memory/Attempt controls and sixteen FAILOVER regressions. New controls do not invoke bind, initialize, socket I/O or protocol frames; the result is not a production protocol-loop/network cutover or Native-reopen acceptance. Frozen receiver c03 and Failover16f are mechanically composed over1a. Normal-period Vec resource HOLD remains.",
+  "scoped_correctness_passed": true,
+  "source_commit": "8874856a7386eeb42de824a9d43b354db39e2417",
+  "source_tree": "5c3c197eeab610fece823b03311bd1cc28b88ecb",
+  "started_utc": "2026-12-12T02:56:55.671931+00:00"
+}

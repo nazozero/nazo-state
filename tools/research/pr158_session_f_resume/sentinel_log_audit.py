@@ -23,6 +23,9 @@ GROUPS = {
 }
 WRAPPERS = {f"sentinel::monitor::{group}::{name}"
             for group, (_, names) in GROUPS.items() for name in names}
+PAYLOAD_TEST = ("sentinel::scripts::lifecycle_tests::"
+                "monitor_panic_payload_follows_script_reap_and_terminal_publication")
+PAYLOAD_ORACLE_SHA256 = "99b425b8bec172247d9bcf11096d8f90e0c3b23b41c72035c97e8e526b204259"
 LABELS = [
     "stale node health/INFO/discovery and persistence",
     "old peer cannot read a new owner's HELLO for publication",
@@ -130,26 +133,27 @@ def parse_stdout(text, selected, total):
     return {"outer_tests": outer, "outer_summary": outer_summary, "children": children}
 
 
-def parse_stderr(text):
+def parse_stderr(text, payload_oracle=False):
     expected = {
-        "nazo-sentinel": ("lifecycle_tests.rs", "controlled sentinel monitor failure"),
-        "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process":
-            ("script_lifecycle_tests.rs", "controlled Sentinel queue poison"),
-        "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process":
-            ("script_lifecycle_tests.rs", "controlled Sentinel queue poison"),
+        ("nazo-sentinel", "lifecycle_tests.rs", "controlled sentinel monitor failure"),
+        ("sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+         "script_lifecycle_tests.rs", "controlled Sentinel queue poison"),
+        ("sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+         "script_lifecycle_tests.rs", "controlled Sentinel queue poison"),
     }
+    if payload_oracle:
+        expected.add(("nazo-sentinel", "script_lifecycle_tests.rs", "Box<dyn Any>"))
     header = re.compile(r"thread '([^']+)' (?:\(\d+\) )?panicked at "
                         r"crates/nazo-state-server/src/sentinel/([^:]+):\d+:\d+:")
     lines = [line for line in text.splitlines() if line.strip()]
     seen, i = [], 0
     while i < len(lines):
         match = header.fullmatch(lines[i])
-        require(match is not None and match[1] in expected and match[1] not in seen,
-                "unknown or duplicate stderr panic/output")
-        filename, message = expected[match[1]]
-        require(match[2] == filename and i + 1 < len(lines) and lines[i + 1] == message,
-                "unexpected panic site/message")
-        seen.append(match[1])
+        require(match is not None and i + 1 < len(lines), "invalid stderr panic/output")
+        observation = (match[1], match[2], lines[i + 1])
+        require(observation in expected and observation not in seen,
+                "unknown or duplicate stderr panic/site/message")
+        seen.append(observation)
         i += 2
         while i < len(lines) and not lines[i].startswith("thread '"):
             require(re.fullmatch(r"stack backtrace:|\s+\d+: .+|\s+at .+|note: .+", lines[i]),
@@ -206,12 +210,22 @@ def audit(run, report):
     require(all(not line or line.endswith(": test") for line in listed[:-1])
             and sorted(listed_names) == sorted(names), "raw listing differs from tests.json")
     selected = sorted(name for name in names if name.startswith("sentinel::"))
-    require(len(selected) == 23 and WRAPPERS <= set(selected), "unexpected Sentinel test selection")
+    payload_oracle = PAYLOAD_TEST in selected
+    require(len(selected) == 23 + int(payload_oracle) and WRAPPERS <= set(selected),
+            "unexpected Sentinel test selection")
+    if payload_oracle:
+        path = "crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs"
+        body = subprocess.check_output(["git", "-C", command["cwd"], "show",
+                                        source["commit"] + ":" + path], timeout=30)
+        digest = {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+        require(digest == source["inputs"][path]
+                and digest["sha256"] == PAYLOAD_ORACLE_SHA256,
+                "unrecognized additional payload oracle")
     require(original["command"] == command and original["selected_tests"] == selected,
             "original result no longer matches command/test selection")
     wrappers = wrapper_sources(source, command["cwd"])
     stdout, stderr = (case / "stdout.log").read_text(), (case / "stderr.log").read_text()
-    parsed, panics = parse_stdout(stdout, selected, len(names)), parse_stderr(stderr)
+    parsed, panics = parse_stdout(stdout, selected, len(names)), parse_stderr(stderr, payload_oracle)
     controls = {
         "missing_outer": stdout.replace(f"test {selected[0]} ... ok", "", 1),
         "duplicate_outer": stdout.replace(f"test {selected[0]} ... ok", f"test {selected[0]} ... ok\ntest {selected[0]} ... ok", 1),
@@ -235,6 +249,17 @@ def audit(run, report):
         pass
     else:
         raise ValueError("parser accepted timeout receipt")
+    stderr_controls = {
+        "duplicate_panic": stderr + stderr,
+        "unknown_panic": stderr.replace("controlled sentinel monitor failure", "unknown panic", 1),
+    }
+    for name, changed in stderr_controls.items():
+        require(changed != stderr, "stderr control did not mutate input: " + name)
+        try:
+            parse_stderr(changed, payload_oracle)
+        except ValueError:
+            continue
+        raise ValueError("parser accepted stderr control: " + name)
     require(before == {str(p.relative_to(run)): identity(p) for p in paths}, "original inputs changed")
     return {"passed": True, "original_result_passed": original["passed"], "original_reader_error": original.get("error"),
             "original_inputs_unchanged": True, "input_hashes": before, "source_commit": source["commit"],
@@ -246,7 +271,7 @@ def audit(run, report):
             "child_exit_check": "same-ELF --exact via source-bound current_exe/status.success(), matched child and outer ok; no separate child receipt",
             "child_timeout_seconds": None, "outer_timeout_seconds": command["timeout_seconds"],
             "timeout_scope": "existing outer command boundary; wrappers have no independent child deadline",
-            "negative_parser_controls_rejected": [*controls, "timeout_receipt"]}
+            "negative_parser_controls_rejected": [*controls, "timeout_receipt", *stderr_controls]}
 
 
 def main():

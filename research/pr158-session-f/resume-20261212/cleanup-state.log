@@ -1,0 +1,134 @@
+
+===== cases/000/stderr.log SHA256 5d30edd74226ae9ff3dc66849afd4eb4347673366820d5dd129b9b7f18710035 =====
+failover: controlled cleanup result
+
+===== cases/000/stdout.log SHA256 7e3458f52e3d4485975d08eac197c8befc8eb8c44107b05523f2997db70d7426 =====
+
+running 1 test
+test replication::failover::cleanup_tests::current_switching_error_clears_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 0.00s
+
+
+===== cases/001/stderr.log SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 =====
+
+===== cases/001/stdout.log SHA256 74c5b2202f30901fe6a24e4acc4877ca52a21465e3afe04d8059532a87a59ba1 =====
+
+running 1 test
+test replication::failover::cleanup_tests::current_switching_success_preserves_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 0.00s
+
+
+===== cases/002/stderr.log SHA256 8ae4342e6f81861a79bd6d289af471fb80f90ac7c43e63472cf5838980876485 =====
+failover: controlled stale cleanup result
+
+===== cases/002/stdout.log SHA256 4b4a29f2a5541880521503424e6b77f9d0bc596437bf63e2f7f50bca9be0cadd =====
+
+running 1 test
+test replication::failover::cleanup_tests::stale_switching_error_preserves_current_attempt_and_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 0.00s
+
+
+===== cases/003/stderr.log SHA256 ed38856fe88b20277b8c85ca8f3da2488bef7a2e1d7352cf364fe54742615122 =====
+failover: controlled owner cleanup result
+
+===== cases/003/stdout.log SHA256 3778121fb3c50a32362cf515fcc280218fdf08b4090940729b143fa1118b0365 =====
+
+running 1 test
+test replication::failover::cleanup_tests::failover_owner_finishes_cleanup_before_follower_fence ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 0.00s
+
+
+===== replication-failover-regression/stderr.log SHA256 09c747f51d67b2e77671008f5ad0533dc697d1cb785f45fe2214af774008c041 =====
+failover: controlled cleanup result
+failover: controlled owner cleanup result
+failover: controlled stale cleanup result
+
+thread 'nazo-failover' (2180) panicked at crates/nazo-state-server/src/replication/failover/lifecycle_tests.rs:106:9:
+controlled failover worker panic
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::failover::lifecycle_tests::Source as nazo_state_server::engine::EngineSource>::with_engine::<(), nazo_state_server::replication::failover::bind<nazo_state_server::replication::failover::lifecycle_tests::Source>::{closure#0}::{closure#0}>
+   3: nazo_state_server::replication::failover::bind::<nazo_state_server::replication::failover::lifecycle_tests::Source>::{closure#0}
+   4: <nazo_state_server::replication::failover::Failover>::start::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins' (2179) panicked at crates/nazo-state-server/src/replication/failover/lifecycle_tests.rs:316:9:
+controlled failover active poison
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0}
+   3: <nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0}>, !>
+   8: nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins
+   9: nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0}
+  10: <nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins' (2179) panicked at crates/nazo-state-server/src/replication/failover/lifecycle.rs:158:13:
+controlled failover registry poison
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <nazo_state_server::replication::failover::lifecycle::Workers>::poison_for_test::{closure#0}
+   3: <<nazo_state_server::replication::failover::lifecycle::Workers>::poison_for_test::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<<nazo_state_server::replication::failover::lifecycle::Workers>::poison_for_test::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<<nazo_state_server::replication::failover::lifecycle::Workers>::poison_for_test::{closure#0}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<<nazo_state_server::replication::failover::lifecycle::Workers>::poison_for_test::{closure#0}>, !>
+   8: <nazo_state_server::replication::failover::lifecycle::Workers>::poison_for_test
+   9: nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins
+  10: nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0}
+  11: <nazo_state_server::replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0
+
+running 1 test
+test replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history ... FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=false
+FAILOVER_LOCK_ORACLE completed exec=false
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 0.00s
+
+
+FAILOVER_LOCK_ORACLE child_timed_out=false scheduled=true status=exit status: 0
+
+running 1 test
+test replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history ... FAILOVER_LOCK_ORACLE schedule=ready history_owned=true active_available=true exec=true
+FAILOVER_LOCK_ORACLE completed exec=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 129 filtered out; finished in 0.01s
+
+
+
+===== replication-failover-regression/stdout.log SHA256 53471d6425a995b36178b4ebddc6bb5af6395a30e518ec75371c9fa3cf818144 =====
+
+running 16 tests
+test replication::failover::cleanup_tests::current_switching_error_clears_target ... ok
+test replication::failover::cleanup_tests::current_switching_success_preserves_target ... ok
+test replication::failover::cleanup_tests::failover_owner_finishes_cleanup_before_follower_fence ... ok
+test replication::failover::cleanup_tests::stale_switching_error_preserves_current_attempt_and_target ... ok
+test replication::failover::lifecycle_tests::panic_payload_drops_after_all_native_joins_and_reenters_terminal_join ... ok
+test replication::failover::lifecycle_tests::poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins ... ok
+test replication::failover::lifecycle_tests::rejected_spawn_rolls_back_publication_and_later_attempt_can_be_joined ... ok
+test replication::failover::lifecycle_tests::retired_attempt_tls_does_not_serialize_replacement_but_terminal_joins_both ... ok
+test replication::failover::lifecycle_tests::self_join_is_rejected_while_external_join_owns_the_handle ... ok
+test replication::failover::lifecycle_tests::stopping_switching_attempt_preserves_published_replica_target ... ok
+test replication::failover::lifecycle_tests::terminal_stop_fences_handoff_after_history_capture_without_changing_role ... ok
+test replication::failover::lifecycle_tests::waiting_attempt_stop_joins_bound_source_with_external_runtime_retained ... ok
+test replication::failover::lock_tests::a_cancelled_attempt_cannot_switch_or_resume_its_replacement ... ok
+test replication::failover::lock_tests::direct_abort_completes_while_handoff_waits_for_history ... ok
+test replication::failover::lock_tests::exec_abort_completes_while_handoff_waits_for_history ... ok
+test replication::failover::lock_tests::handoff_captures_current_native_history_before_transport_failure ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 114 filtered out; finished in 0.03s
+

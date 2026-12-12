@@ -1,0 +1,643 @@
+{
+  "common": "3990a9236c8ab3d3885eebe5b6901f154c61769a",
+  "common_oracle_sha256": "99b425b8bec172247d9bcf11096d8f90e0c3b23b41c72035c97e8e526b204259",
+  "independent_audit_reader": {
+    "bytes": 16860,
+    "path": "tools/research/pr158_session_f_resume/sentinel_log_audit.py",
+    "sha256": "349d6774168f057965f31b419d5bc86c3d1483aae8f94b826e7c3e3415c4b8a8"
+  },
+  "product": "d0e03838e42fae601d0c86b2172c8c4696b759e4",
+  "runs": [
+    {
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-payload-results/parent-debug/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-payload-common",
+            "elapsed_seconds": 2.0807171710002876,
+            "ended_utc": "2026-12-12T02:42:20.046610+00:00",
+            "returncode": 101,
+            "started_utc": "2026-12-12T02:42:17.966017+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": true,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+          "summary": {
+            "failed": 1,
+            "filtered_out": 100,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 0,
+            "status": "FAILED"
+          }
+        }
+      ],
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-8ec9d269db4bbfe1",
+        "lto": "off",
+        "metadata": "3c43debcb7b4c346",
+        "strip": "debuginfo"
+      },
+      "directory": "/workspace/scratch/9769885248d9/f-sentinel-payload-results/parent-debug",
+      "elf": {
+        "bytes": 69021048,
+        "sha256": "5e785ae72218bc7416d5570cac0bf5264388dc14eeae834ff377b959d9589b28"
+      },
+      "ended_utc": "2026-12-12T02:42:20.255251+00:00",
+      "executable": "/workspace/scratch/9769885248d9/f-sentinel-payload-results/parent-debug/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+      "features": [
+        "sentinel"
+      ],
+      "manifest": {
+        "bytes": 472279,
+        "sha256": "7d4d40681ba150920788e47321b20b8154591569651b2f1bbdba7479c75b2b3c"
+      },
+      "original_driver_passed": true,
+      "original_receipts": {
+        "build/artifact.json": {
+          "bytes": 19002,
+          "sha256": "66f60801185e1dc40a4cf32d170d15307e83ebc7bf12a5791efad399d1581594"
+        },
+        "build/cargo-script-lines.json": {
+          "bytes": 3,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "build/command.json": {
+          "bytes": 731,
+          "sha256": "492d93b1e5dcd45f28f9cbd5d1b147239ebd2fd882c78370d92b334011e224bc"
+        },
+        "build/stderr.log": {
+          "bytes": 95847,
+          "sha256": "6357b55e04f900438af35750585c983db954560c1c062b139fc8a819d2aeae8b"
+        },
+        "build/stdout.log": {
+          "bytes": 74007,
+          "sha256": "82189d2ba7eb89e626f813ebb81746f6a9baf5f36854badda8d9120ecb9930f1"
+        },
+        "cases/000/command.json": {
+          "bytes": 677,
+          "sha256": "12b3eb3501534c634b32d21d6d3dbf6fd69fe55d6324abd0dea15d255382f56d"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 1703,
+          "sha256": "d34ae2e0653f51b6b967af328577c8f6f5e02d39f97d5513bfe58a1cc11b438a"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 366,
+          "sha256": "671f76c3fb286605f029c57b6b1aafa62505b5ce4f1d42af0953b6a99c951fc8"
+        },
+        "list/command.json": {
+          "bytes": 524,
+          "sha256": "07386a5f37cb425310e57ffb8c546ab79a4a97bcac23cb8712e4964a9aa9b70d"
+        },
+        "list/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "list/stdout.log": {
+          "bytes": 9145,
+          "sha256": "aac936731b88181e66dbecb7e03927e614359944bba10e69d5fdc406c72628c1"
+        },
+        "list/tests.json": {
+          "bytes": 9022,
+          "sha256": "d4f0fec8b4d0857a16ce8e8b1f1a90af02707cfe9eae708659bde71f094c999c"
+        },
+        "result.json": {
+          "bytes": 22035,
+          "sha256": "21b1f0b5b55fb806bd9580fb7ea2d3eb199daec4b44ea66a5178fd0c6f71e704"
+        },
+        "source.json": {
+          "bytes": 97494,
+          "sha256": "bbc839f2443d4c2954f6058c21ad3c6411572273d1109e440ea4c822776f9dd5"
+        }
+      },
+      "plan": {
+        "cases": [
+          {
+            "name": "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+            "negative_marker": "F_SENTINEL_PAYLOAD_ORDER_NEGATIVE"
+          }
+        ],
+        "features": "sentinel",
+        "profile": "debug",
+        "regressions": [],
+        "scope": "Same common oracle: actual monitor panic, real script child, native cleanup and bounded concurrent join inside payload Drop. The specified parent negative requires completed cleanup and causally frozen pre-publication snapshot; ordinary timeout is not accepted. No public serve/Native reopen/cross-platform/performance claim.",
+        "source": "3990a9236c8ab3d3885eebe5b6901f154c61769a"
+      },
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "regressions": [],
+      "role": "parent",
+      "source_commit": "3990a9236c8ab3d3885eebe5b6901f154c61769a",
+      "source_tree": "028168cad3ef8d9c0224546abc5a0ad81f34a716",
+      "started_utc": "2026-12-12T02:41:40.481871+00:00"
+    },
+    {
+      "cases": [
+        {
+          "command": {
+            "command": [
+              "/workspace/scratch/9769885248d9/f-sentinel-payload-results/candidate-debug/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+              "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+              "--exact",
+              "--nocapture",
+              "--test-threads=1",
+              "--color=never"
+            ],
+            "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-payload",
+            "elapsed_seconds": 0.015711645000919816,
+            "ended_utc": "2026-12-12T02:43:08.690014+00:00",
+            "returncode": 0,
+            "started_utc": "2026-12-12T02:43:08.674309+00:00",
+            "timed_out": false,
+            "timeout_seconds": 90
+          },
+          "expected_negative": false,
+          "matched_expected": true,
+          "name": "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+          "summary": {
+            "failed": 0,
+            "filtered_out": 100,
+            "ignored": 0,
+            "measured": 0,
+            "passed": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "codegen": {
+        "codegen-units": "128",
+        "embed-bitcode": "no",
+        "extra-filename": "-8ec9d269db4bbfe1",
+        "lto": "off",
+        "metadata": "3c43debcb7b4c346",
+        "strip": "debuginfo"
+      },
+      "directory": "/workspace/scratch/9769885248d9/f-sentinel-payload-results/candidate-debug",
+      "elf": {
+        "bytes": 69021808,
+        "sha256": "d40a10bddf321793e6d43c8c8036a3a0d56819876fa5c0a7655faea39e45bf72"
+      },
+      "ended_utc": "2026-12-12T02:43:12.163166+00:00",
+      "executable": "/workspace/scratch/9769885248d9/f-sentinel-payload-results/candidate-debug/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+      "features": [
+        "sentinel"
+      ],
+      "independent_nested_audit": {
+        "actual_test_count": 101,
+        "auditor": {
+          "bytes": 16860,
+          "sha256": "349d6774168f057965f31b419d5bc86c3d1483aae8f94b826e7c3e3415c4b8a8"
+        },
+        "child_exit_check": "same-ELF --exact via source-bound current_exe/status.success(), matched child and outer ok; no separate child receipt",
+        "child_timeout_seconds": null,
+        "children": [
+          {
+            "child_line": 10,
+            "name": "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+            "outer_completed_line": 15,
+            "outer_line": 8,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 13,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 18,
+            "name": "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+            "outer_completed_line": 28,
+            "outer_line": 16,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 26,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 31,
+            "name": "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+            "outer_completed_line": 35,
+            "outer_line": 29,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 33,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 38,
+            "name": "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+            "outer_completed_line": 42,
+            "outer_line": 36,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 40,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 45,
+            "name": "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+            "outer_completed_line": 49,
+            "outer_line": 43,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 47,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 52,
+            "name": "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+            "outer_completed_line": 56,
+            "outer_line": 50,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 54,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 59,
+            "name": "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+            "outer_completed_line": 63,
+            "outer_line": 57,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 61,
+              "measured": 0,
+              "passed": 1
+            }
+          },
+          {
+            "child_line": 66,
+            "name": "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+            "outer_completed_line": 70,
+            "outer_line": 64,
+            "summary": {
+              "failed": 0,
+              "filtered_out": 100,
+              "ignored": 0,
+              "line": 68,
+              "measured": 0,
+              "passed": 1
+            }
+          }
+        ],
+        "codegen": {
+          "codegen-units": "128",
+          "embed-bitcode": "no",
+          "extra-filename": "-8ec9d269db4bbfe1",
+          "lto": "off",
+          "metadata": "3c43debcb7b4c346",
+          "strip": "debuginfo"
+        },
+        "command_receipt": {
+          "command": [
+            "/workspace/scratch/9769885248d9/f-sentinel-payload-results/candidate-debug/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+            "sentinel::",
+            "--nocapture",
+            "--test-threads=1",
+            "--color=never"
+          ],
+          "cwd": "/workspace/scratch/9769885248d9/nazo-state-f-sentinel-payload",
+          "elapsed_seconds": 3.3335531060001813,
+          "ended_utc": "2026-12-12T02:43:12.024264+00:00",
+          "returncode": 0,
+          "started_utc": "2026-12-12T02:43:08.690974+00:00",
+          "timed_out": false,
+          "timeout_seconds": 600
+        },
+        "elf": {
+          "bytes": 69021808,
+          "path": "/workspace/scratch/9769885248d9/f-sentinel-payload-results/candidate-debug/target/debug/build/nazo-state-server/8ec9d269db4bbfe1/out/nazo_state_server-8ec9d269db4bbfe1",
+          "sha256": "d40a10bddf321793e6d43c8c8036a3a0d56819876fa5c0a7655faea39e45bf72"
+        },
+        "expected_controlled_panics": [
+          [
+            "nazo-sentinel",
+            "lifecycle_tests.rs",
+            "controlled sentinel monitor failure"
+          ],
+          [
+            "nazo-sentinel",
+            "script_lifecycle_tests.rs",
+            "Box<dyn Any>"
+          ],
+          [
+            "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+            "script_lifecycle_tests.rs",
+            "controlled Sentinel queue poison"
+          ],
+          [
+            "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+            "script_lifecycle_tests.rs",
+            "controlled Sentinel queue poison"
+          ]
+        ],
+        "features": [
+          "sentinel"
+        ],
+        "input_hashes": {
+          "build/artifact.json": {
+            "bytes": 19296,
+            "sha256": "642710cb036489c1e2a518acbd1498d91205147e62174225fa40c8aa45ae0c40"
+          },
+          "list/command.json": {
+            "bytes": 520,
+            "sha256": "591c3f1b3695d7ffbaf27a525ace98b2e6e916aca75ae0a863d0e95a51a5f890"
+          },
+          "list/stderr.log": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "list/stdout.log": {
+            "bytes": 9145,
+            "sha256": "aac936731b88181e66dbecb7e03927e614359944bba10e69d5fdc406c72628c1"
+          },
+          "list/tests.json": {
+            "bytes": 9022,
+            "sha256": "d4f0fec8b4d0857a16ce8e8b1f1a90af02707cfe9eae708659bde71f094c999c"
+          },
+          "sentinel-regression/command.json": {
+            "bytes": 565,
+            "sha256": "557866d24bf001734e3d129f8489c2d486f3d6d111d4f83e5da220abcbd710a7"
+          },
+          "sentinel-regression/result.json": {
+            "bytes": 3203,
+            "sha256": "42bbc3fb1282d996770d380452290a483d3b82477b534a1366178fb3289b75a1"
+          },
+          "sentinel-regression/stderr.log": {
+            "bytes": 4378,
+            "sha256": "2e770f1ded826cb16bb3f57681c7b3153164d61d3adcf4a61191c6fac1dfcb98"
+          },
+          "sentinel-regression/stdout.log": {
+            "bytes": 5322,
+            "sha256": "e25f39e10246e78b849df0bca2e8843272e4b7e83eba0da5faff463a5a321b1f"
+          },
+          "source.json": {
+            "bytes": 97494,
+            "sha256": "3ac115f19a14b86ec0f1a0a3321009a01b82dcdb663cf88e1b2d8d30d2206bfa"
+          }
+        },
+        "negative_parser_controls_rejected": [
+          "missing_outer",
+          "duplicate_outer",
+          "unknown_test",
+          "wrong_nested_count",
+          "child_failure",
+          "child_filter",
+          "outer_filter",
+          "extra_output",
+          "timeout_receipt",
+          "duplicate_panic",
+          "unknown_panic"
+        ],
+        "original_inputs_unchanged": true,
+        "original_reader_error": "expected one libtest summary, found 9",
+        "original_result_passed": false,
+        "original_results_rewritten": false,
+        "outer_summary": {
+          "failed": 0,
+          "filtered_out": 77,
+          "ignored": 0,
+          "line": 83,
+          "measured": 0,
+          "passed": 24
+        },
+        "outer_tests": [
+          "sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes",
+          "sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting",
+          "sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes",
+          "sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained",
+          "sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread",
+          "sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+          "sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor",
+          "sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info",
+          "sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse",
+          "sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout",
+          "sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+          "sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target",
+          "sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate",
+          "sentinel::monitor::transition_tests::stale_completion_cannot_replace_a_newer_master_or_decision",
+          "sentinel::monitor::transition_tests::stale_timeout_cannot_abort_a_later_election_or_phase",
+          "sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it",
+          "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication",
+          "sentinel::scripts::lifecycle_tests::owned_script_child",
+          "sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process",
+          "sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it",
+          "sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket",
+          "sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader"
+        ],
+        "outer_timeout_seconds": 600,
+        "passed": true,
+        "product_reruns": 0,
+        "profile": {
+          "debug_assertions": true,
+          "debuginfo": 0,
+          "opt_level": "0",
+          "overflow_checks": true,
+          "test": true
+        },
+        "run_directory": "/workspace/scratch/9769885248d9/f-sentinel-payload-results/candidate-debug",
+        "schema": "pr158-f-sentinel-nested-log-audit-v1",
+        "scope": "one-level Sentinel stdout attribution only; no original gate rewrite or performance claim",
+        "selected_count": 24,
+        "source_commit": "d0e03838e42fae601d0c86b2172c8c4696b759e4",
+        "source_tree": "fdd54df2ad9def4c325379bdcc94dda75b53acbe",
+        "timeout_scope": "existing outer command boundary; wrappers have no independent child deadline",
+        "wrapper_sources": {
+          "crates/nazo-state-server/src/sentinel/incarnation_tests.rs": {
+            "bytes": 29551,
+            "environment_guard": "NAZO_SENTINEL_INCARNATION_ORACLE",
+            "sha256": "8c8979f52b18a4663764e52d531d21b22cddcab4658f19f35ae04349d057e2b6",
+            "test_names": [
+              "remove_readd_between_snapshots_replaces_same_auth_peers_and_timers",
+              "stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor"
+            ],
+            "wrapper_sha256": "8a0522b478b70950a0a3f2b7e2f613ada291434ff79b50675f1df824e1e1c17b"
+          },
+          "crates/nazo-state-server/src/sentinel/peer_identity_tests.rs": {
+            "bytes": 19658,
+            "environment_guard": "NAZO_SENTINEL_PEER_IDENTITY_ORACLE",
+            "sha256": "670c2fa94a77122e45d1c535649fd16d87d4276e637392ba9ddb79fd5f175023",
+            "test_names": [
+              "same_address_monitors_each_receive_health_and_info",
+              "same_address_monitors_keep_auth_rename_and_connection_reuse"
+            ],
+            "wrapper_sha256": "602e3a781027e42a9f1a4a8b29cae9e632e801ce5b1fa7abc5ca3777378bb66c"
+          },
+          "crates/nazo-state-server/src/sentinel/timeout_tests.rs": {
+            "bytes": 14401,
+            "environment_guard": "NAZO_SENTINEL_TIMEOUT_ORACLE",
+            "sha256": "bfbfeb70e833f62e518dde4551946e3e86608561ce8f08eeb4209221aa66e29c",
+            "test_names": [
+              "promoted_reconfiguration_completes_before_timeout",
+              "promoted_timeout_keeps_committed_topology_and_reopen_agreement",
+              "promoted_timeout_save_failure_preserves_durable_recovery_target",
+              "unpromoted_timeout_aborts_without_publishing_candidate"
+            ],
+            "wrapper_sha256": "99fad3781db5809aab4a6f754655c85894b2cee0da61341cadeb008ab0037c44"
+          }
+        }
+      },
+      "manifest": {
+        "bytes": 472279,
+        "sha256": "084f2139bdcddd93669858a913185489610030ea95f7e002480bf633525e9226"
+      },
+      "original_driver_passed": false,
+      "original_receipts": {
+        "build/artifact.json": {
+          "bytes": 19296,
+          "sha256": "642710cb036489c1e2a518acbd1498d91205147e62174225fa40c8aa45ae0c40"
+        },
+        "build/cargo-script-lines.json": {
+          "bytes": 3,
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        "build/command.json": {
+          "bytes": 728,
+          "sha256": "f97731749066bae94a0e49e6354359c7e8aa14119d37dca80dfb6320a3e7b55c"
+        },
+        "build/stderr.log": {
+          "bytes": 96635,
+          "sha256": "ccb4323e4d36d6177af4b1a702f1507077b2d58d782fab530e5d7ec993b98522"
+        },
+        "build/stdout.log": {
+          "bytes": 74315,
+          "sha256": "b160e710eaef6a8809c2458d8a7e138df640513747f215a0f143059c63cf944f"
+        },
+        "cases/000/command.json": {
+          "bytes": 673,
+          "sha256": "ad7df5772a19f82083267068ca390dcb29eb84df43c9d3fa754b5d29427b5bd5"
+        },
+        "cases/000/stderr.log": {
+          "bytes": 704,
+          "sha256": "6b451a38c80b87d112001b84f1a5d97210229e62ca6bee68c612da392d0c8018"
+        },
+        "cases/000/stdout.log": {
+          "bytes": 229,
+          "sha256": "c8cc21ca369f552f5817e1c5e44cacf9d84f7b285bfed53dc54cd7c7bafc2b68"
+        },
+        "list/command.json": {
+          "bytes": 520,
+          "sha256": "591c3f1b3695d7ffbaf27a525ace98b2e6e916aca75ae0a863d0e95a51a5f890"
+        },
+        "list/stderr.log": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "list/stdout.log": {
+          "bytes": 9145,
+          "sha256": "aac936731b88181e66dbecb7e03927e614359944bba10e69d5fdc406c72628c1"
+        },
+        "list/tests.json": {
+          "bytes": 9022,
+          "sha256": "d4f0fec8b4d0857a16ce8e8b1f1a90af02707cfe9eae708659bde71f094c999c"
+        },
+        "result.json": {
+          "bytes": 22373,
+          "sha256": "b0b67bf8b69848fe171da265f6591385bc7431af0fd74579429f3e0568c1ef8e"
+        },
+        "sentinel-regression/command.json": {
+          "bytes": 565,
+          "sha256": "557866d24bf001734e3d129f8489c2d486f3d6d111d4f83e5da220abcbd710a7"
+        },
+        "sentinel-regression/payload-nested-audit.json": {
+          "bytes": 11995,
+          "sha256": "c2d7358f83c706d747459a23953a99f5482266ad11db831ec54a444a38c2789b"
+        },
+        "sentinel-regression/result.json": {
+          "bytes": 3203,
+          "sha256": "42bbc3fb1282d996770d380452290a483d3b82477b534a1366178fb3289b75a1"
+        },
+        "sentinel-regression/stderr.log": {
+          "bytes": 4378,
+          "sha256": "2e770f1ded826cb16bb3f57681c7b3153164d61d3adcf4a61191c6fac1dfcb98"
+        },
+        "sentinel-regression/stdout.log": {
+          "bytes": 5322,
+          "sha256": "e25f39e10246e78b849df0bca2e8843272e4b7e83eba0da5faff463a5a321b1f"
+        },
+        "source.json": {
+          "bytes": 97494,
+          "sha256": "3ac115f19a14b86ec0f1a0a3321009a01b82dcdb663cf88e1b2d8d30d2206bfa"
+        }
+      },
+      "plan": {
+        "cases": [
+          {
+            "name": "sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication"
+          }
+        ],
+        "features": "sentinel",
+        "profile": "debug",
+        "regressions": [
+          "sentinel::"
+        ],
+        "scope": "Same common oracle: actual monitor panic, real script child, native cleanup and bounded concurrent join inside payload Drop. The specified parent negative requires completed cleanup and causally frozen pre-publication snapshot; ordinary timeout is not accepted. No public serve/Native reopen/cross-platform/performance claim.",
+        "source": "d0e03838e42fae601d0c86b2172c8c4696b759e4"
+      },
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "regressions": [
+        {
+          "passed": false,
+          "prefix": "sentinel::",
+          "summary": null
+        }
+      ],
+      "role": "candidate",
+      "source_commit": "d0e03838e42fae601d0c86b2172c8c4696b759e4",
+      "source_tree": "fdd54df2ad9def4c325379bdcc94dda75b53acbe",
+      "started_utc": "2026-12-12T02:42:31.079184+00:00"
+    }
+  ],
+  "schema": "pr158-f-sentinel-payload-pair-v1",
+  "scope": "Linux sentinel-only/O0. Parent specified payload-order negative only after actual monitor/script cleanup; candidate exact passes and source-bound independent audit confirms24 outer/8 known child regressions. Original generic-reader false is preserved. No full public serve, Native reopen, cross-platform or performance claim; concurrent sticky Err does not promise arbitrary payload Drop completion.",
+  "scoped_correctness_passed": true
+}

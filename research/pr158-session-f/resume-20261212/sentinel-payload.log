@@ -1,0 +1,189 @@
+
+===== parent/cases/000/stderr.log SHA256 d34ae2e0653f51b6b967af328577c8f6f5e02d39f97d5513bfe58a1cc11b438a =====
+
+thread 'nazo-sentinel' (2156) panicked at crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs:283:13:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::Payload>
+   1: std::panic::panic_any::<nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::Payload>
+   2: nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication' (2153) panicked at crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs:310:5:
+F_SENTINEL_PAYLOAD_ORDER_NEGATIVE: payload preceded script reap and terminal publication; its join caller completed only after Drop returned and real cleanup finished
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication
+   3: nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::{closure#0}
+   4: <nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== parent/cases/000/stdout.log SHA256 671f76c3fb286605f029c57b6b1aafa62505b5ce4f1d42af0953b6a99c951fc8 =====
+
+running 1 test
+test sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication ... FAILED
+
+failures:
+
+failures:
+    sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 100 filtered out; finished in 2.03s
+
+
+===== candidate/cases/000/stderr.log SHA256 6b451a38c80b87d112001b84f1a5d97210229e62ca6bee68c612da392d0c8018 =====
+
+thread 'nazo-sentinel' (2156) panicked at crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs:283:13:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::Payload>
+   1: std::panic::panic_any::<nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::Payload>
+   2: nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== candidate/cases/000/stdout.log SHA256 c8cc21ca369f552f5817e1c5e44cacf9d84f7b285bfed53dc54cd7c7bafc2b68 =====
+
+running 1 test
+test sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.01s
+
+
+===== candidate/sentinel-regression/stderr.log SHA256 2e770f1ded826cb16bb3f57681c7b3153164d61d3adcf4a61191c6fac1dfcb98 =====
+
+thread 'nazo-sentinel' (2160) panicked at crates/nazo-state-server/src/sentinel/lifecycle_tests.rs:129:13:
+controlled sentinel monitor failure
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'nazo-sentinel' (2242) panicked at crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs:283:13:
+Box<dyn Any>
+stack backtrace:
+   0: std::panicking::begin_panic::<nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::Payload>
+   1: std::panic::panic_any::<nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::Payload>
+   2: nazo_state_server::sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication::{closure#0}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process' (2247) panicked at crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs:80:13:
+controlled Sentinel queue poison
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}
+   3: <nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}>, !>
+   8: nazo_state_server::sentinel::scripts::lifecycle_tests::poison
+   9: nazo_state_server::sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process
+  10: nazo_state_server::sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process::{closure#0}
+  11: <nazo_state_server::sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+thread 'sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process' (2250) panicked at crates/nazo-state-server/src/sentinel/script_lifecycle_tests.rs:80:13:
+controlled Sentinel queue poison
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}
+   3: <nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+   4: <core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+   5: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}>, !>
+   6: __rust_try
+   7: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<nazo_state_server::sentinel::scripts::lifecycle_tests::poison::{closure#0}>, !>
+   8: nazo_state_server::sentinel::scripts::lifecycle_tests::poison
+   9: nazo_state_server::sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process
+  10: nazo_state_server::sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process::{closure#0}
+  11: <nazo_state_server::sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+===== candidate/sentinel-regression/stdout.log SHA256 e25f39e10246e78b849df0bca2e8843272e4b7e83eba0da5faff463a5a321b1f =====
+
+running 24 tests
+test sentinel::lifecycle::tests::controlled_monitor_panic_is_joined_and_script_cleanup_still_finishes ... ok
+test sentinel::lifecycle::tests::failed_monitor_start_can_be_stopped_and_joined_without_restarting ... ok
+test sentinel::lifecycle::tests::monitor_self_join_is_rejected_and_an_external_join_still_completes ... ok
+test sentinel::lifecycle::tests::real_monitor_and_concurrent_joiners_wait_with_external_owner_retained ... ok
+test sentinel::lifecycle::tests::stop_racing_an_admitted_spawn_waits_for_the_published_actual_thread ... ok
+test sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers ... 
+running 1 test
+test sentinel::monitor::incarnation_tests::remove_readd_between_snapshots_replaces_same_auth_peers_and_timers ... same-auth ABA: fresh_info=true closed=true old=Observations { accepted: 4, active: {1: "alpha", 2: "alpha", 3: "beta", 4: "beta"}, closed: {}, info: [(1, "alpha"), (3, "beta")], quorum: 0, rejected: 0 } next=Observations { accepted: 6, active: {3: "beta", 4: "beta", 5: "alpha", 6: "alpha"}, closed: {1, 2}, info: [(1, "alpha"), (3, "beta"), (5, "alpha")], quorum: 0, rejected: 0 }
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.02s
+
+ok
+test sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor ... 
+running 1 test
+test sentinel::monitor::incarnation_tests::stale_node_quorum_and_subscription_results_cannot_enter_readded_monitor ... incarnation oracle: stale node health/INFO/discovery and persistence: true
+incarnation oracle: old peer cannot read a new owner's HELLO for publication: true
+incarnation oracle: old quorum result cannot populate a new monitor peer: true
+incarnation oracle: old group cannot reread the new monitor for a quorum RPC: true
+incarnation oracle: old subscription cannot update replacement owner: true
+incarnation oracle: subscription cannot update a replacement payload target: true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.02s
+
+ok
+test sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info ... 
+running 1 test
+test sentinel::monitor::peer_identity_tests::same_address_monitors_each_receive_health_and_info ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.01s
+
+ok
+test sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse ... 
+running 1 test
+test sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.82s
+
+ok
+test sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout ... 
+running 1 test
+test sentinel::monitor::timeout_tests::promoted_reconfiguration_completes_before_timeout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.00s
+
+ok
+test sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement ... 
+running 1 test
+test sentinel::monitor::timeout_tests::promoted_timeout_keeps_committed_topology_and_reopen_agreement ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.00s
+
+ok
+test sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target ... 
+running 1 test
+test sentinel::monitor::timeout_tests::promoted_timeout_save_failure_preserves_durable_recovery_target ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 1.23s
+
+ok
+test sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate ... 
+running 1 test
+test sentinel::monitor::timeout_tests::unpromoted_timeout_aborts_without_publishing_candidate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.00s
+
+ok
+test sentinel::monitor::transition_tests::stale_completion_cannot_replace_a_newer_master_or_decision ... ok
+test sentinel::monitor::transition_tests::stale_timeout_cannot_abort_a_later_election_or_phase ... ok
+test sentinel::scripts::lifecycle_tests::failed_script_reap_keeps_ownership_and_later_join_retries_it ... ok
+test sentinel::scripts::lifecycle_tests::monitor_panic_payload_follows_script_reap_and_terminal_publication ... ok
+test sentinel::scripts::lifecycle_tests::owned_script_child ... ok
+test sentinel::scripts::lifecycle_tests::permanent_script_stop_rejects_new_jobs_and_retry_spawns ... ok
+test sentinel::scripts::lifecycle_tests::poisoned_script_queue_drop_reaps_the_owned_process ... ok
+test sentinel::scripts::lifecycle_tests::poisoned_script_queue_stop_and_join_reaps_the_owned_process ... ok
+test sentinel::scripts::lifecycle_tests::script_poll_error_keeps_the_live_child_and_does_not_restart_it ... ok
+test sentinel::wire::lifecycle_tests::real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket ... ok
+test sentinel::wire::lifecycle_tests::real_pubsub_connection_stops_with_external_owner_and_joins_the_reader ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 3.32s
+
