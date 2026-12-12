@@ -1,0 +1,169 @@
+{
+  "activity_optimization_applied": false,
+  "build": {
+    "actual_rustc_commands": [
+      "     Running `CARGO=/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo CARGO_CRATE_NAME=nazo_state_server CARGO_MANIFEST_DIR=/workspace/scratch/9b095fa4a08b/activity-r2-common/crates/nazo-state-server CARGO_MANIFEST_PATH=/workspace/scratch/9b095fa4a08b/activity-r2-common/crates/nazo-state-server/Cargo.toml CARGO_PKG_AUTHORS='' CARGO_PKG_DESCRIPTION='Bounded loopback RESP2 and RESP3 service for Nazo-State' CARGO_PKG_HOMEPAGE='' CARGO_PKG_LICENSE='' CARGO_PKG_LICENSE_FILE='' CARGO_PKG_NAME=nazo-state-server CARGO_PKG_README='' CARGO_PKG_REPOSITORY='' CARGO_PKG_RUST_VERSION=1.100 CARGO_PKG_VERSION=0.1.0 CARGO_PKG_VERSION_MAJOR=0 CARGO_PKG_VERSION_MINOR=1 CARGO_PKG_VERSION_PATCH=0 CARGO_PKG_VERSION_PRE='' CARGO_PRIMARY_PACKAGE=1 LD_LIBRARY_PATH=/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/lib OUT_DIR=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/2b59a1a5c4bdf770/out /workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc --crate-name nazo_state_server --edition=2024 crates/nazo-state-server/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --emit=dep-info,link -C lto=off -C embed-bitcode=no -C codegen-units=256 --test --cfg 'feature=\"replication\"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values(\"cluster\", \"default\", \"json\", \"lua\", \"probabilistic\", \"replication\", \"research-uring\", \"search\", \"sentinel\", \"timeseries\", \"vector\"))' -C metadata=72f51641ab532b04 -C extra-filename=-acf61c0971fc69f7 --out-dir /workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/acf61c0971fc69f7/out -C strip=debuginfo -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/ahash/d7a583bbb5e050c5/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/aho-corasick/282f7e14aefc16c7/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/bitflags/15f93023665d4972/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/block-buffer/78ae5ab6f41d8ed7/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/bytemuck/288a9ea85577f6a8/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/byteorder/caf6be427f3b54a1/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/cfg-if/f9bbbb9999613ef5/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/cobs/1d5b331ff7e16ea1/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/cpufeatures/80ca9c1bf3d82e11/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/crc32fast/2165254dcc007197/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/crypto-common/67caf1988fdb7132/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/digest/02b32d8706ddcce1/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/generic-array/80a25cb7bff62f31/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/getrandom/6ac7ad522b965c67/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/hashbrown/d640da2a249eff6b/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/itoa/d62eba55f54fa5a7/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/libc/a7f301c35052e274/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/lock_api/d24e0c0d8bbd2f5b/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/memchr/cf436ac43afd9cc0/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-linux-io/9599f56ce220e060/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/once_cell/735ce988d08a79dd/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/parking_lot/4165a1ff1c85ff05/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/parking_lot_core/e2e24627b77db581/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/postcard/5d36fe4b62af9afe/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/regex-automata/a54fa05fc36265d3/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/regex-syntax/f5f41847c2838c1f/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/roaring/d522ea9cdd5ee7e6/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/rustc_apfloat/508eb34dd4d97ca6/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/scopeguard/3af69feef6b75341/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/serde/f33895a23b6f4a7d/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/serde_core/e27d37fd18bd7d42/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/serde_derive/11bd3ad934f84c83/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/serde_json/21d65d5c885d6b35/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/smallvec/57311d02c8c84210/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/thiserror-impl/c36206802d68032b/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/thiserror/3c660204dc2d9a5f/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/typenum/c6bfa3be78c923e9/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/xxhash-rust/8e27345333d99db9/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/zerocopy/7743a93a4ff8cbc3/out -L dependency=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/zmij/5bb600de49f93d7e/out --extern getrandom=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/getrandom/6ac7ad522b965c67/out/libgetrandom-6ac7ad522b965c67.rlib --extern libc=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/libc/a7f301c35052e274/out/liblibc-a7f301c35052e274.rlib --extern nazo_regex=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-regex/bb59448bd0216960/out/libnazo_regex-bb59448bd0216960.rlib --extern nazo_state=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state/da8770e70f0fb96b/out/libnazo_state-da8770e70f0fb96b.rlib --extern postcard=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/postcard/5d36fe4b62af9afe/out/libpostcard-5d36fe4b62af9afe.rlib --extern serde=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/serde/f33895a23b6f4a7d/out/libserde-f33895a23b6f4a7d.rlib --extern serde_json=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/serde_json/21d65d5c885d6b35/out/libserde_json-21d65d5c885d6b35.rlib --extern sha1=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/sha1/274381333e237b00/out/libsha1-274381333e237b00.rlib --extern sha2=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/sha2/6dc9cef07550dbd3/out/libsha2-6dc9cef07550dbd3.rlib --extern smallvec=/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/smallvec/57311d02c8c84210/out/libsmallvec-57311d02c8c84210.rlib --force-warn=unused_crate_dependencies`"
+    ],
+    "command": [
+      "cargo",
+      "+1.100.0",
+      "test",
+      "--locked",
+      "-p",
+      "nazo-state-server",
+      "--lib",
+      "--no-default-features",
+      "--features",
+      "replication",
+      "--no-run",
+      "--message-format=json",
+      "-vv"
+    ],
+    "compiler_artifact": {
+      "executable": "/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/acf61c0971fc69f7/out/nazo_state_server-acf61c0971fc69f7",
+      "features": [
+        "replication"
+      ],
+      "filenames": [
+        "/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/acf61c0971fc69f7/out/nazo_state_server-acf61c0971fc69f7"
+      ],
+      "fresh": false,
+      "manifest_path": "/workspace/scratch/9b095fa4a08b/activity-r2-common/crates/nazo-state-server/Cargo.toml",
+      "package_id": "path+file:///workspace/scratch/9b095fa4a08b/activity-r2-common/crates/nazo-state-server#0.1.0",
+      "profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "reason": "compiler-artifact",
+      "target": {
+        "crate_types": [
+          "lib"
+        ],
+        "doc": true,
+        "doctest": true,
+        "edition": "2024",
+        "kind": [
+          "lib"
+        ],
+        "name": "nazo_state_server",
+        "src_path": "/workspace/scratch/9b095fa4a08b/activity-r2-common/crates/nazo-state-server/src/lib.rs",
+        "test": true
+      }
+    },
+    "elapsed_seconds": 43.150138971999695,
+    "elf": {
+      "bytes": 75453992,
+      "sha256": "b5053ea9a060d67f1f44894fd927e8eea825ca54e5bb22c2ac9d62106274d16e"
+    },
+    "elf_path": "/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/acf61c0971fc69f7/out/nazo_state_server-acf61c0971fc69f7",
+    "exit_code": 0,
+    "stderr": {
+      "bytes": 59633,
+      "sha256": "b14d6e53243d2a85f02c3bfe2918749a2e6412c8af39ab1791893214ec58c33b"
+    },
+    "stdout": {
+      "bytes": 90869,
+      "sha256": "c823e35fc58f3df954b2fedd5278d0a9cb902ff0b3f95d97d2c667b2d84c0421"
+    }
+  },
+  "compiled_source_base": "320c490e56b1dcd6e3acc495cada24bfa1208755",
+  "complete": true,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_LTO": "off",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_TARGET_DIR": "/workspace/scratch/9b095fa4a08b/activity-r2-gates/target",
+    "CARGO_TERM_COLOR": "never"
+  },
+  "feature_mode": "replication",
+  "files": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "crates/nazo-state-server/src/client/pause.rs": {
+      "bytes": 41678,
+      "sha256": "e3bab0f801f6256bc2531ef89d3ccfa178c738cad15c3bd884cbd86ccf94c44d"
+    },
+    "crates/nazo-state-server/src/lib.rs": {
+      "bytes": 72614,
+      "sha256": "0baf7b6f05220da52d5b0cd280492d62de7e7d98eb57c34baa65af1d7ed9f0e2"
+    },
+    "crates/nazo-state-server/src/replication/follower.rs": {
+      "bytes": 32398,
+      "sha256": "9ae01352925be1393fdcfe27e96bb29c040e3a70e4a05b85065089a43661441f"
+    },
+    "crates/nazo-state-server/src/replication/follower_fullsync_admission_tests.rs": {
+      "bytes": 7738,
+      "sha256": "61a92fdb7902024a4f4ca03e18ebc0f3a54e38e676966a3e508dab200a23d05f"
+    },
+    "crates/nazo-state-server/src/replication/follower_tests.rs": {
+      "bytes": 17213,
+      "sha256": "ac7225f80b46996b3d5e5f9b51b112d330dc6d5cdfdf5d26c5de5d23a7a03c60"
+    },
+    "crates/nazo-state-server/src/session.rs": {
+      "bytes": 65640,
+      "sha256": "a8c1c0a0a2938bda2633627419f8ecbc39d0ae585fef206a3d12d28bfd14cc5c"
+    },
+    "crates/nazo-state-server/src/turn_admission_tests.rs": {
+      "bytes": 15078,
+      "sha256": "332d101ccff8108b652238b8808adaba098623cbc602092a42a735f4fc24b97f"
+    }
+  },
+  "gates": [
+    {
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/acf61c0971fc69f7/out/nazo_state_server-acf61c0971fc69f7",
+        "turn_admission_tests::",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "elapsed_seconds": 0.020410557999639423,
+      "exit_code": 0,
+      "expected_passed": 6,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1315,
+        "sha256": "41312c2dd6c5046ec73705b3dd205292317a79c30f984e9bb58dc658b16aa5e5"
+      }
+    },
+    {
+      "command": [
+        "/workspace/scratch/9b095fa4a08b/activity-r2-gates/target/debug/build/nazo-state-server/acf61c0971fc69f7/out/nazo_state_server-acf61c0971fc69f7",
+        "fullsync_admission_tests::",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "elapsed_seconds": 0.005880262000573566,
+      "exit_code": 0,
+      "expected_passed": 2,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1515,
+        "sha256": "5db4f4a43f46a9fcb423b6ff3cfcfa76847dd047f4a580bc589c2fc688debeb9"
+      }
+    }
+  ],
+  "repository_git_head": "a0979111a021489014550549fb1177ed83d55637",
+  "source_form": "exact 320c patch over a097 worktree, plus independent UNPAUSE fix/common oracles"
+}

@@ -1,0 +1,65 @@
+{
+  "all20_passed": true,
+  "base": "320c490e56b1dcd6e3acc495cada24bfa1208755",
+  "latest_gates": [
+    {
+      "artifact_profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "compiler_fresh": false,
+      "elf": {
+        "bytes": 201723144,
+        "sha256": "ec5e5517e97bd6f5a189ba9676957904bf93de3f86518a6c3bf43b1e547c5f1e"
+      },
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "mode": "full",
+      "passed": 12
+    },
+    {
+      "artifact_profile": {
+        "debug_assertions": true,
+        "debuginfo": 0,
+        "opt_level": "0",
+        "overflow_checks": true,
+        "test": true
+      },
+      "compiler_fresh": false,
+      "elf": {
+        "bytes": 75453992,
+        "sha256": "b5053ea9a060d67f1f44894fd927e8eea825ca54e5bb22c2ac9d62106274d16e"
+      },
+      "features": [
+        "replication"
+      ],
+      "mode": "replication",
+      "passed": 8
+    }
+  ],
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "old_a097_six_oracles": {
+    "elf_sha_captured": false,
+    "exit_code": 101,
+    "failed": 2,
+    "passed": 4
+  },
+  "production_candidate": "independent CLIENT UNPAUSE Resume admission only",
+  "root_checked_actual_stdout_counts": true,
+  "scope": "O0 correctness gates; no performance acceptance or Activity optimization",
+  "source_pins_match_exact_compiled_files": true,
+  "tests_use_real_connection_step_and_existing_admission_controls": true
+}

@@ -674,8 +674,8 @@
       "sha256": "6cb21d69dbc6b57d7c40d5f343f1ee48675b2a5682b77c39940594997b4c8f4b"
     },
     "crates/nazo-state-server/src/client/pause.rs": {
-      "bytes": 41018,
-      "sha256": "1b9d6cfab3b96de33e6ce6881cbb4ae8be0319c30090907969e43e88faf3b1e6"
+      "bytes": 41678,
+      "sha256": "e3bab0f801f6256bc2531ef89d3ccfa178c738cad15c3bd884cbd86ccf94c44d"
     },
     "crates/nazo-state-server/src/client/replies.rs": {
       "bytes": 1684,
@@ -1006,8 +1006,8 @@
       "sha256": "ebb077bef44253c8f3df809cdd8c7850129b57d655c13d8c1712b6333dea198d"
     },
     "crates/nazo-state-server/src/lib.rs": {
-      "bytes": 72485,
-      "sha256": "f9edad99427f21f34371da2d3b7186e635eeb638c155bf22f41d89b27d8b6227"
+      "bytes": 72614,
+      "sha256": "0baf7b6f05220da52d5b0cd280492d62de7e7d98eb57c34baa65af1d7ed9f0e2"
     },
     "crates/nazo-state-server/src/limits.rs": {
       "bytes": 350,
@@ -1422,8 +1422,8 @@
       "sha256": "573055846cbbf44ccffea85fa3de6bcc5c11c3775d27dbcf920e66434e21ff09"
     },
     "crates/nazo-state-server/src/session.rs": {
-      "bytes": 65446,
-      "sha256": "bbc4879260a2205520a71c5938fa8315df98e010a4d9f5fb8b87575932ec9130"
+      "bytes": 65640,
+      "sha256": "a8c1c0a0a2938bda2633627419f8ecbc39d0ae585fef206a3d12d28bfd14cc5c"
     },
     "crates/nazo-state-server/src/session/controls.rs": {
       "bytes": 11055,
@@ -1488,6 +1488,10 @@
     "crates/nazo-state-server/src/transfer.rs": {
       "bytes": 9035,
       "sha256": "dab48ed0aedfab1748733850ab23a523f3075397f7eada2edf8c4b0a302757a8"
+    },
+    "crates/nazo-state-server/src/turn_admission_tests.rs": {
+      "bytes": 15078,
+      "sha256": "332d101ccff8108b652238b8808adaba098623cbc602092a42a735f4fc24b97f"
     },
     "crates/nazo-state-server/tests/client_replies.rs": {
       "bytes": 5556,
@@ -2068,6 +2072,58 @@
     "docs/convergence/pr158-session-a-20261211/recovery-1511.json": {
       "bytes": 5918,
       "sha256": "e217db55d93840ea3b3b6b3967a545a76d4d44a8a8ba37952dfbc3331f98b554"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/README.md": {
+      "bytes": 2612,
+      "sha256": "4c99fc1d092bc5f30cb73548bd1936d57ff7fcd3c8d426d4f6f97d5ca9738409"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/review.json": {
+      "bytes": 1685,
+      "sha256": "8aab8786c195d504f78748c5f6465a81112fd667e067b1f0750481ea18ba0e5d"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-full.gate-0.stdout.log": {
+      "bytes": 1505,
+      "sha256": "7b76110e7cda6dc2b9cfa96eb744518415bec88f704ce4daaceef124b4f47820"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-full.gate-1.stdout.log": {
+      "bytes": 1515,
+      "sha256": "370bb97c852dc3b24d64a8df1f149a55182e0ce51b2fb92141864f52d4f2c3e2"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-full.gate-2.stdout.log": {
+      "bytes": 727,
+      "sha256": "e429d1ab542fbcc73c0fe301e1230115e2f6ffdfe6f0878dcd2777b6609d0dfa"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-full.json": {
+      "bytes": 23854,
+      "sha256": "6e7f080f23b2f35f4c84c79b507dbc2abb0a8c61eae82cddfc653426cfac73ac"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-replication.gate-0.stdout.log": {
+      "bytes": 1315,
+      "sha256": "41312c2dd6c5046ec73705b3dd205292317a79c30f984e9bb58dc658b16aa5e5"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-replication.gate-1.stdout.log": {
+      "bytes": 1515,
+      "sha256": "5db4f4a43f46a9fcb423b6ff3cfcfa76847dd047f4a580bc589c2fc688debeb9"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-320c-replication.json": {
+      "bytes": 13780,
+      "sha256": "eae6fbd8ebd6b64d8e0b529dd3e0ca0d29c885643fd01a18d85f736d540eaa53"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-common-red.json": {
+      "bytes": 1182,
+      "sha256": "cbe6cda0a47b7353ddff689a13706b8e84722f7a43d1db6fe1184e6f0548fcdc"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-common-red.stderr.log": {
+      "bytes": 420,
+      "sha256": "1af8da4c78ba02c02ebb91064da079f7ba07bd63e85e8c024a9e3f0e9079ac29"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-common-red.stdout.log": {
+      "bytes": 2447,
+      "sha256": "d168f089e1ce2f0c38e3a78088c09444bc1a1f88cb60aaa1482db60ba33246ba"
+    },
+    "docs/convergence/pr158-unpause-admission-20261212/unpause-current-head-source-pins.json": {
+      "bytes": 974,
+      "sha256": "2e2962c227f1711c40c2d7f616e5ca556fb8fc7568f3e9bf892b575f0f64a447"
     },
     "docs/convergence/production-inputs.json": {
       "bytes": 2322,

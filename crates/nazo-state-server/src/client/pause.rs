@@ -37,6 +37,29 @@ pub(crate) enum Barrier {
     Pause,
     #[cfg(feature = "lua")]
     Script,
+    Resume,
+}
+
+impl Barrier {
+    // UNPAUSE ignores only the client pause it clears. It still waits for
+    // controller transitions; the earlier script phase checks stay intact.
+    fn blocked(self, pause: &Pause, writes: bool, interrupt: bool) -> bool {
+        if self == Self::Resume {
+            pause.transition.load(Ordering::SeqCst)
+        } else {
+            pause.blocked(writes, interrupt)
+        }
+    }
+
+    fn wait_kind(self, command: bool) -> WaitKind {
+        if self == Self::Resume {
+            WaitKind::Resume
+        } else if command {
+            WaitKind::Command
+        } else {
+            WaitKind::Work
+        }
+    }
 }
 
 pub(crate) struct Classification {
@@ -133,6 +156,7 @@ pub(crate) struct Wait {
 #[derive(Clone, Copy)]
 enum WaitKind {
     Work,
+    Resume,
     #[cfg(feature = "lua")]
     ScriptWork,
     Command,
@@ -304,7 +328,12 @@ impl Wait {
         #[cfg(feature = "lua")]
         let phase = self.pause.script_phase(Ordering::SeqCst);
         #[cfg(feature = "lua")]
-        if phase >= EVAL_RUNNING && matches!(self.kind, WaitKind::Command | WaitKind::Monitor) {
+        if phase >= EVAL_RUNNING
+            && matches!(
+                self.kind,
+                WaitKind::Command | WaitKind::Monitor | WaitKind::Resume
+            )
+        {
             self.deadline = *self.pause.script_deadline.lock().unwrap();
             if self.deadline.is_some_and(|at| at <= Instant::now()) {
                 // The native observer may still be finishing a bounded piece
@@ -321,6 +350,10 @@ impl Wait {
             self.deadline = None;
             return;
         }
+        if matches!(self.kind, WaitKind::Resume) {
+            self.deadline = None;
+            return;
+        }
         self.deadline = UNIX_EPOCH
             .checked_add(Duration::from_millis(
                 self.pause.state.load(Ordering::Acquire) & DEADLINE,
@@ -330,6 +363,9 @@ impl Wait {
     pub(crate) fn poll(&mut self) -> bool {
         let phase = self.pause.script_phase(Ordering::SeqCst);
         let ready = match self.kind {
+            WaitKind::Resume => {
+                phase >= EVAL_BUSY || phase == 0 && !self.pause.transition.load(Ordering::SeqCst)
+            }
             WaitKind::Monitor => {
                 // A wake does not reserve the permit. Another command may
                 // acquire it before this waiter is polled, so re-arm the
@@ -790,11 +826,7 @@ impl Registry {
                 return Admission::Blocked(Wait::new(
                     self.pause.clone(),
                     writes,
-                    if command {
-                        WaitKind::Command
-                    } else {
-                        WaitKind::Work
-                    },
+                    barrier.wait_kind(command),
                 ));
             }
             if class.as_ref().is_some_and(|class| !class.allow_busy) {
@@ -824,16 +856,12 @@ impl Registry {
         {
             let writes = class.writes;
             let scripted = self.pause.script_phase(Ordering::SeqCst) != 0;
-            if self.pause.blocked(writes, interrupt && !scripted) {
+            if barrier.blocked(&self.pause, writes, interrupt && !scripted) {
                 drop(activity);
                 return Admission::Blocked(Wait::new(
                     self.pause.clone(),
                     writes,
-                    if scripted && command {
-                        WaitKind::Command
-                    } else {
-                        WaitKind::Work
-                    },
+                    barrier.wait_kind(scripted && command),
                 ));
             }
         }
@@ -866,11 +894,7 @@ impl Registry {
                 return Admission::Blocked(Wait::new(
                     self.pause.clone(),
                     classify().is_some_and(|class| class.writes),
-                    if command {
-                        WaitKind::Command
-                    } else {
-                        WaitKind::Work
-                    },
+                    barrier.wait_kind(command),
                 ));
             }
             Err(TryLockError::Poisoned(error)) => {
@@ -878,16 +902,12 @@ impl Registry {
             }
         };
         if let Some(class) = classify()
-            && self.pause.blocked(class.writes, interrupt)
+            && barrier.blocked(&self.pause, class.writes, interrupt)
         {
             return Admission::Blocked(Wait::new(
                 self.pause.clone(),
                 class.writes,
-                if command {
-                    WaitKind::Command
-                } else {
-                    WaitKind::Work
-                },
+                barrier.wait_kind(command),
             ));
         }
         // SeqCst supplies the store/load ordering between this transition and
@@ -899,6 +919,8 @@ impl Registry {
             self.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
         }
         self.pause.transition.store(true, Ordering::SeqCst);
+        #[cfg(test)]
+        crate::turn_admission_tests::transition_published();
         self.await_activities();
         Admission::Exclusive {
             _exclusive: Exclusive {

@@ -61,6 +61,8 @@ mod timeseries_cluster;
 mod topology;
 mod transaction;
 mod transfer;
+#[cfg(test)]
+mod turn_admission_tests;
 
 use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};
@@ -1069,6 +1071,8 @@ impl Connection {
                 if turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN) {
                     break;
                 }
+                #[cfg(test)]
+                turn_admission_tests::before_next_command();
             }
             // An incomplete frame waits for input instead of spinning.
             self.buffered = self.buffered && self.partial.is_none() && !self.closing;

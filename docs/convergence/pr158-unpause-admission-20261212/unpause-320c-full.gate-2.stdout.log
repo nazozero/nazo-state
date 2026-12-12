@@ -1,0 +1,15 @@
+
+running 3 tests
+test client::pause::tests::maintenance_expires_producers_during_pause_but_never_crosses_script_admission ... ok
+test client::pause::tests::transition_keeps_reactors_available_for_script_cancellation ... ok
+test client::pause::tests::transition_waits_for_running_commands_including_closed_transports ... ok
+
+successes:
+
+successes:
+    client::pause::tests::maintenance_expires_producers_during_pause_but_never_crosses_script_admission
+    client::pause::tests::transition_keeps_reactors_available_for_script_cancellation
+    client::pause::tests::transition_waits_for_running_commands_including_closed_transports
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 228 filtered out; finished in 0.06s
+

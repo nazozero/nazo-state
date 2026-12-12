@@ -1,0 +1,21 @@
+
+running 6 tests
+test turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands ... ok
+test turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order ... ok
+test turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner ... ok
+test turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command ... ok
+test turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume ... ok
+test turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause ... ok
+
+successes:
+
+successes:
+    turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands
+    turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order
+    turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner
+    turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command
+    turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume
+    turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.02s
+
