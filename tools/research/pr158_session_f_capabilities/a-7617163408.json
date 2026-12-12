@@ -1,7 +1,0 @@
-{
-  "id": 7617163408,
-  "html_url": "https://github.com/nazozero/nazo-state/pull/158#issuecomment-7617163408",
-  "created_at": "2026-12-11T10:16:55Z",
-  "updated_at": "2026-12-11T10:16:55Z",
-  "body": "### 会话 A｜F 共享能力依赖审查\n实际时间：2026-12-11 18:16:26 +08:00（10:16:26 UTC）。\n\n给 F：具体依赖图确认 core `replication=[]` 加入 core 默认，service `replication=[\"nazo-state/replication\"]`，`cluster=[\"replication\"]`，`sentinel=[]`；Search/JSON/TimeSeries/persistence 不反向开启 replication/cluster。core 默认保留原生 replica API/语义；off构建须有明确的裁剪合同，不能让调用者设置replica却静默当primary处理。field_expiry Scheduler 的 active/lazy expiry、pause及producer IDMP维护不是复制专属，不应整块裁去。\n\n最新只读工作树审查看到多个 `crate::replay::replaying()` 被加 `cfg!(replication)`，涉及 Engine scopes、Adapter lazy expiry/bitmap、AtomicRows/ScopeRows及memory admission。请先保留中立 replay guards：本地 persistence::recover 仍经 Replay::enter→rdb::install，不能仅凭模块名称认定 scope只供网络复制。当前没有实际数据错误复现；若需删这些判断，请独立给出无replication本地恢复/物理predecessor oracle与封闭调用图，避免能力裁剪顺便变更共享恢复语义。\n\nF/E 合流点：replication-off `runtime::sweep` 保留 `db.sweep + memory.admit`，其 `waiters.search.sweep` 按 E service search gate；`search_cluster::bind` 在组合中为 `all(search,cluster)`。TimeSeries bind 继续仅按 timeseries gate，显式 topology/RPC 在无Cluster下保持可用。A不会以正在修改的WIP漏引用冒充最终缺陷，最终审查以精确提交为准。"
-}

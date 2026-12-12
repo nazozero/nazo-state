@@ -1,0 +1,160 @@
+name: Frozen Lua typed startup and Task ownership controls
+
+on:
+  push:
+    branches:
+      - research/pr158-a-lua-typed-ci-20261212
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr158-lua-typed-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  behavior:
+    name: Linux common four and candidate twenty-nine controls
+    if: github.ref == 'refs/heads/research/pr158-a-lua-typed-ci-20261212'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout isolated gate definition
+        id: study
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: study
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout frozen common fixture controls
+        id: common_source
+        uses: actions/checkout@v4
+        with:
+          ref: 38b123013f779095fa84412977e8d898cbe7872e
+          path: common
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout frozen typed candidate
+        id: candidate_source
+        uses: actions/checkout@v4
+        with:
+          ref: d8f3ac0c83e8278269c8548c3ccb9952272e6f4e
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install exact Rust toolchain
+        id: rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build common ELF and require all four Task controls
+        id: common
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py --source common
+          --source-sha 38b123013f779095fa84412977e8d898cbe7872e --role common
+          --selection study/selection.json --output evidence/common
+      - name: Build typed ELF and require all twenty-nine controls
+        id: candidate
+        if: ${{ always() && steps.study.outcome == 'success' && steps.common_source.outcome == 'success' && steps.candidate_source.outcome == 'success' && steps.rust.outcome == 'success' }}
+        timeout-minutes: 32
+        run: >-
+          python3 study/run_gate.py --source candidate
+          --source-sha d8f3ac0c83e8278269c8548c3ccb9952272e6f4e --role candidate
+          --selection study/selection.json --output evidence/candidate
+      - name: Retain this behavior gate's logs and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-typed-behavior-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/common/receipt.json
+            evidence/common/build.log
+            evidence/common/tests-list.log
+            evidence/common/case-*.log
+            evidence/candidate/receipt.json
+            evidence/candidate/build.log
+            evidence/candidate/tests-list.log
+            evidence/candidate/case-*.log
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6
+
+  metadata:
+    name: Candidate non-test full minimal and Lua metadata
+    if: github.ref == 'refs/heads/research/pr158-a-lua-typed-ci-20261212'
+    runs-on: ubuntu-latest
+    # Three existing 20-minute compile deadlines plus checkout and receipt upload.
+    timeout-minutes: 70
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TERM_COLOR: never
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Checkout isolated gate definition
+        id: study
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: study
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout frozen typed candidate
+        id: source
+        uses: actions/checkout@v4
+        with:
+          ref: d8f3ac0c83e8278269c8548c3ccb9952272e6f4e
+          path: source
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install exact Rust toolchain
+        id: rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check all-feature non-test library and binary metadata
+        id: full
+        timeout-minutes: 22
+        run: >-
+          python3 study/run_check.py --source source
+          --source-sha d8f3ac0c83e8278269c8548c3ccb9952272e6f4e --case all-features
+          --selection study/selection.json --output evidence/full
+      - name: Check minimal non-test library and binary metadata
+        id: minimal
+        if: ${{ always() && steps.study.outcome == 'success' && steps.source.outcome == 'success' && steps.rust.outcome == 'success' }}
+        timeout-minutes: 22
+        run: >-
+          python3 study/run_check.py --source source
+          --source-sha d8f3ac0c83e8278269c8548c3ccb9952272e6f4e --case minimal
+          --selection study/selection.json --output evidence/minimal
+      - name: Check Lua-only non-test library and binary metadata
+        id: lua
+        if: ${{ always() && steps.study.outcome == 'success' && steps.source.outcome == 'success' && steps.rust.outcome == 'success' }}
+        timeout-minutes: 22
+        run: >-
+          python3 study/run_check.py --source source
+          --source-sha d8f3ac0c83e8278269c8548c3ccb9952272e6f4e --case lua-only
+          --selection study/selection.json --output evidence/lua
+      - name: Retain this metadata gate's logs and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lua-typed-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence/full/receipt.json
+            evidence/full/check.log
+            evidence/minimal/receipt.json
+            evidence/minimal/check.log
+            evidence/lua/receipt.json
+            evidence/lua/check.log
+          if-no-files-found: warn
+          retention-days: 14
+          compression-level: 6

@@ -1,0 +1,203 @@
+{
+  "schema": "pr158-lua-typed-selection-v1",
+  "source_bindings": {
+    "common": "38b123013f779095fa84412977e8d898cbe7872e",
+    "candidate": "d8f3ac0c83e8278269c8548c3ccb9952272e6f4e"
+  },
+  "local_common_reference": "c75550b1206f1d1df42e9cf240e50b9f990b847a",
+  "local_candidate_rust_reference": "69f03ca2bfbaf3a4fc5c4c6b986ad9df31309eca",
+  "test_timeout_seconds": 40,
+  "test_budget_seconds": 600,
+  "shared_control_locks": [
+    {
+      "path": "crates/nazo-state-server/src/script/work_ownership_tests.rs",
+      "kind": "top-level-test-region",
+      "marker": "#[test]\nfn accepted_task_source_panic_returns_socket_permit_claim_and_one_completion() {\n",
+      "sha256": "7b5787306d2d67499f904582f00d6cd44e60aca9330d90534aa1ac7e16ae0de1"
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/work_ownership_tests.rs",
+      "kind": "top-level-test-region",
+      "marker": "#[test]\nfn accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers() {\n",
+      "sha256": "4e6f01ac48d9b824ca038ec2cf0a669ef5b3f2473f2fbd1638aec017a509bba4"
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/work_ownership_tests.rs",
+      "kind": "top-level-test-region",
+      "marker": "#[test]\nfn abandoned_receiver_returns_task_through_poison_without_clearing_poison() {\n",
+      "sha256": "b70234abffec546ec20317a9532313c704c4f7b70c69ed8bbda7053ca01d3d60"
+    },
+    {
+      "path": "crates/nazo-state-server/src/script/work_tests.rs",
+      "kind": "top-level-test-region",
+      "marker": "#[test]\nfn old_worker_unwind_does_not_release_a_later_claim() {\n",
+      "sha256": "cc95e7856dea1c1a5c3f4310d11740677b9875b7f99ef906f114d61db07efdb1"
+    }
+  ],
+  "excluded_exact_tests": [
+    "script::work::lifecycle_tests::kill_then_stop_joins_a_busy_lua_owner_with_its_original_completion",
+    "script::work::lifecycle_tests::terminal_kill_covers_queued_and_claimed_infinite_scripts"
+  ],
+  "forbidden_literals": [
+    "LUA_TASK_OWNER_COUNTEREXAMPLE ",
+    "LUA_TYPED_AFFINITY_COUNTEREXAMPLE "
+  ],
+  "arms": {
+    "common": {
+      "exact_tests": [
+        "script::work::ownership_tests::accepted_task_source_panic_returns_socket_permit_claim_and_one_completion",
+        "script::work::ownership_tests::accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers",
+        "script::work::ownership_tests::abandoned_receiver_returns_task_through_poison_without_clearing_poison",
+        "script::work::tests::old_worker_unwind_does_not_release_a_later_claim"
+      ],
+      "control_locks": [
+        {
+          "path": "crates/nazo-state-server/src/script/work_ownership_tests.rs",
+          "kind": "file",
+          "sha256": "3575a93f62f3702704d706fcaf6b805b084724e2f0592323c578f9c813a0addb"
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "kind": "file",
+          "sha256": "d4d942c672497027332979a6f9fdfa0f952488d8f7c269c297bce12f71232073"
+        }
+      ],
+      "witnesses": {
+        "script::work::ownership_tests::accepted_task_source_panic_returns_socket_permit_claim_and_one_completion": [
+          {
+            "kind": "literal",
+            "text": "LUA_TASK_OWNER_PHASE case=accepted-source accepted=true source_panic=true real_join=true socket_released=true permit_released=true"
+          }
+        ],
+        "script::work::ownership_tests::accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers": [
+          {
+            "kind": "literal",
+            "text": "LUA_TASK_OWNER_PHASE case=reactor-source accepted=true source_panic=true real_join=true socket_released=true permit_released=true other_peer=true"
+          }
+        ],
+        "script::work::ownership_tests::abandoned_receiver_returns_task_through_poison_without_clearing_poison": [
+          {
+            "kind": "literal",
+            "text": "LUA_TASK_OWNER_PHASE case=abandoned-receiver accepted=true receiver_dropped=true socket_released=true permit_released=true"
+          }
+        ]
+      },
+      "case_forbidden_literals": {}
+    },
+    "candidate": {
+      "exact_tests": [
+        "script::work::ownership_tests::accepted_task_source_panic_returns_socket_permit_claim_and_one_completion",
+        "script::work::ownership_tests::accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers",
+        "script::work::ownership_tests::abandoned_receiver_returns_task_through_poison_without_clearing_poison",
+        "script::work::tests::old_worker_unwind_does_not_release_a_later_claim",
+        "script::work::start_tests::unused_configuration_does_not_retain_or_enter_the_source",
+        "script::work::start_tests::ready_does_not_wait_for_an_existing_source_view",
+        "script::work::start_tests::permanent_fence_rejects_first_dispatch_but_ordinary_kill_keeps_it_available",
+        "script::work::start_tests::pre_spawn_rejection_keeps_no_handle_and_allows_one_later_worker",
+        "script::work::start_tests::post_spawn_error_and_panic_keep_one_owned_handle_without_retry",
+        "script::work::start_tests::creator_unwind_after_ready_ends_pending_without_losing_the_handle",
+        "script::work::start_tests::terminal_stop_during_ready_wait_keeps_the_registered_thread_joinable",
+        "script::work::start_tests::typed_start_restores_binding_affinity_without_changing_the_producer",
+        "script::work::start_tests::typed_affinity_accepts_kernel_intersection_without_hiding_set_errors",
+        "script::work::start_tests::capture_failure_keeps_eager_inheritance_at_the_binding_thread",
+        "script::work::start_tests::rejected_first_start_preserves_other_peers_and_reuses_the_slot",
+        "runtime::tests::binding_unwind_before_lua_activation_releases_native_on_first_attempt",
+        "runtime::tests::single_view_unwind_releases_all_runtime_owners_before_native_reopen",
+        "runtime::tests::first_lua_source_unwind_is_joined_before_native_reopen",
+        "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+        "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+        "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+        "script::work::lifecycle_tests::idle_stop_joins_source_while_waiters_and_sender_remain_live",
+        "script::work::lifecycle_tests::terminal_before_install_and_duplicate_install_never_spawn_an_extra_owner",
+        "script::work::lifecycle_tests::failure_during_source_entry_still_leaves_a_joinable_worker",
+        "script::work::lifecycle_tests::late_dispatch_after_queued_stop_or_join_never_creates_a_fake_completion",
+        "script::work::lifecycle_tests::stop_behind_a_queued_task_preserves_its_real_completion_and_permit",
+        "script::work::lifecycle_tests::concurrent_join_waits_for_thread_exit_and_self_join_keeps_the_handle_owned",
+        "script::work::lifecycle_tests::ordinary_shutdown_scan_keeps_late_execution_available",
+        "script::work::lifecycle_tests::terminal_kill_recovers_poison_without_reopening_business_paths"
+      ],
+      "control_locks": [
+        {
+          "path": "crates/nazo-state-server/src/script/work_ownership_tests.rs",
+          "kind": "file",
+          "sha256": "b2cfdc13d8974fe27cb8476e9337882c99c51fbc80e042fc0786fe38f8de339a"
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "kind": "file",
+          "sha256": "1880abdb89c39c6dac42fe37ed2fea3d092b1ea3d6b53d10c7159183ee0c331c"
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/work_start_tests.rs",
+          "kind": "file",
+          "sha256": "be60b1955c21b19c363b5906c4dafa2a53914eca3b0413446e79adcfc8ac1bc8"
+        },
+        {
+          "path": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "kind": "file",
+          "sha256": "d402aac2d61f66850e44d253e6c95ba89a23387f67f4a30491fe91c6daf55a2e"
+        },
+        {
+          "path": "crates/nazo-state-server/src/runtime/tests.rs",
+          "kind": "file",
+          "sha256": "cb29429fd5d201855719a16b4d228cea16d5e5c82a71cfc0227efceaaf3b5ab2"
+        }
+      ],
+      "witnesses": {
+        "script::work::ownership_tests::accepted_task_source_panic_returns_socket_permit_claim_and_one_completion": [
+          {
+            "kind": "literal",
+            "text": "LUA_TYPED_SOURCE_CONFIGURATION worker_absent=true sender_absent=true"
+          },
+          {
+            "kind": "literal",
+            "text": "LUA_TASK_OWNER_PHASE case=accepted-source accepted=true source_panic=true real_join=true socket_released=true permit_released=true"
+          }
+        ],
+        "script::work::ownership_tests::accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers": [
+          {
+            "kind": "literal",
+            "text": "LUA_TYPED_SOURCE_CONFIGURATION worker_absent=true sender_absent=true"
+          },
+          {
+            "kind": "literal",
+            "text": "LUA_TASK_OWNER_PHASE case=reactor-source accepted=true source_panic=true real_join=true socket_released=true permit_released=true other_peer=true"
+          }
+        ],
+        "script::work::ownership_tests::abandoned_receiver_returns_task_through_poison_without_clearing_poison": [
+          {
+            "kind": "literal",
+            "text": "LUA_TASK_OWNER_PHASE case=abandoned-receiver accepted=true receiver_dropped=true socket_released=true permit_released=true"
+          }
+        ],
+        "script::work::start_tests::typed_start_restores_binding_affinity_without_changing_the_producer": [
+          {
+            "kind": "regex",
+            "pattern": "LUA_TYPED_AFFINITY case=typed_start_restores_binding_affinity_without_changing_the_producer original=\\[[^\\r\\n]+\\] producer=\\[[^\\r\\n]+\\] worker=\\[[^\\r\\n]+\\] narrowed=true"
+          }
+        ],
+        "script::work::start_tests::typed_affinity_accepts_kernel_intersection_without_hiding_set_errors": [
+          {
+            "kind": "regex",
+            "pattern": "LUA_TYPED_AFFINITY_INTERSECTION_PHASE unavailable_errno=[0-9]+ raw_set_ok=true strict_subset=true request=\\[[^\\r\\n]+\\] actual=\\[[^\\r\\n]+\\]"
+          },
+          {
+            "kind": "regex",
+            "pattern": "LUA_TYPED_AFFINITY_INTERSECTION case=typed_affinity_accepts_kernel_intersection_without_hiding_set_errors unavailable=[0-9]+ request=\\[[^\\r\\n]+\\] actual=\\[[^\\r\\n]+\\] intersection=true empty_intersection_errno=[0-9]+ parent_unchanged=true"
+          }
+        ]
+      },
+      "case_forbidden_literals": {
+        "script::work::start_tests::typed_start_restores_binding_affinity_without_changing_the_producer": [
+          "narrowed=false",
+          "precondition=require_two_cpus"
+        ],
+        "script::work::start_tests::typed_affinity_accepts_kernel_intersection_without_hiding_set_errors": [
+          "observed=false",
+          "intersection=false"
+        ]
+      }
+    }
+  },
+  "local_candidate_reference": "9810f1d7d3d7bc1bf7400963faf7cee74660b94c"
+}
