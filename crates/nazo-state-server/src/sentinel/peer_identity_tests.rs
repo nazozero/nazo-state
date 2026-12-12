@@ -338,6 +338,7 @@ impl Harness {
             address: "127.0.0.1:26379".parse().unwrap(),
             channels: Default::default(),
             scripts: Default::default(),
+            lifecycle: Default::default(),
             unsynced: AtomicBool::new(false),
             _file_lock: File::create(file.with_extension("lock")).unwrap(),
         });

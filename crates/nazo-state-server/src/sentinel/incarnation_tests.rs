@@ -383,6 +383,7 @@ impl Harness {
             address: "127.0.0.1:26379".parse().unwrap(),
             channels: Default::default(),
             scripts: Default::default(),
+            lifecycle: Default::default(),
             unsynced: AtomicBool::new(false),
             _file_lock: File::create(file.with_extension("lock")).unwrap(),
         };
@@ -511,6 +512,7 @@ impl Harness {
         let state = self.snapshot();
         let master = state.masters[owner].clone();
         self.node.broadcast(raw.as_bytes());
+        let lifecycle = &self.sentinel.lifecycle;
         let peer = self
             .worker
             .group(owner, &master)
@@ -522,7 +524,7 @@ impl Harness {
                     .subscription
                     .as_mut()
                     .expect("production poll made this subscription")
-                    .messages()
+                    .messages(lifecycle)
                     .unwrap()
                 {
                     if value == raw.as_bytes() {
