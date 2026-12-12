@@ -1,0 +1,98 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-usage-components-r1-service-artifacts-r1"
+  },
+  "jobs": {
+    "build": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-service-ubuntu2404-usage-components-r1-usage-components-default-cgu1-r1",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Build exact checked-in default CGU1 normal service closure",
+          "run": "python3 harness/tools/research/pr158_usage_components_normal_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact artifacts and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-o3-usage-components-r1-usage-components-default-${{ matrix.role }}-${{ github.run_id }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c"
+            },
+            {
+              "role": "native",
+              "sha": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64"
+            }
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 usage components: ordinary full service artifact pair r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-usage-components-artifacts-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

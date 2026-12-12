@@ -1,0 +1,34 @@
+{
+  "actual_commit_headers_verified": true,
+  "base": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "base_tree": "03baf52cab1e29f1b36c6eefd73b2e52612abbb2",
+  "branch": "research/pr158-usage-components-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_usage_components_normal_r1",
+  "integration_source_pins": {
+    "bytes": 9782,
+    "sha256": "e25c25d7850690e0b497e7c4a645b59fa9eed460ee3cd3a9fa5bcdcad7c0c4b6"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-usage-components-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "branch": "research/pr158-usage-components-r1-candidate",
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "sha": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+      "tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c"
+    },
+    "common": {
+      "branch": "research/pr158-usage-components-r1-common",
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "sha": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c",
+      "tree": "21c26db1a7d3052fe48a6069a227bf881c1e20b5"
+    }
+  },
+  "source_pins": {
+    "bytes": 2147,
+    "sha256": "6e8d44a35aee6c4dd304f1402e72978251975db460a975898aa2e6343a5687db"
+  },
+  "template_helper": "5b8c9e323131a68fc2cffdb48bc939799f6acd09",
+  "template_tree": "96240350a0a57d8479cda9ab01207cbe81706bb0"
+}
