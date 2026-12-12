@@ -7701,6 +7701,10 @@
       "bytes": 110850,
       "sha256": "1d21335db096ad1136d61729f4cd2529d7b7c82cce82191d88443d2ce21eed95"
     },
+    "research/pr158-session-c-resume-20261212/CHECKPOINT.md": {
+      "bytes": 2810,
+      "sha256": "5fcd8511d0b2948ae77df8100918f7cae10b1a715d7690208824c92c4981c29c"
+    },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
       "sha256": "dad43219827b80e359b08a9343c139db9a846ecf3e4b1ca322b20c6db83501f3"
