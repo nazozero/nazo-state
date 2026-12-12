@@ -1,6 +1,7 @@
-# F configure-record retention: common controls
+# F configure-record retention: common controls and product leaf
 
 - Base: 06826451ecb948aea0bcb07d46102777c94af63d.
+- Common: f747688ba4aa5a40006285471098b2e75925a805.
 - Branch: research/pr158-session-f-configure-record-20261212.
 - Common oracle SHA-256: d7d3f3f1070d9cee76cf56c7ce53edc418dbebc2f4a8f7ad50a4ba24cf537117.
 - Status: static preparation only; no compile, test, experiment or push.
@@ -40,9 +41,10 @@ child; the outer stdout contains its own libtest summary, while the child log
 and child receipt are emitted to stderr. Passing arms require the completed
 marker. Preserve this source distinction when auditing test counts.
 
-## Minimal product direction
+## Minimal product delta
 
-Retain State.client by borrowing it during ordinary wake; use the existing
-State.client=None only after wake succeeds. Add no Arc clone and do not recover
-or clear any business poison. Terminal revoke can then find the same Record.
+The product changes only State.client.take() to State.client.as_ref() at normal
+configure wake. The existing State.client=None runs only after wake succeeds.
+There is no extra Arc clone, business poison recovery or poison clearing.
+Terminal revoke can then find the same Record after ordinary wake panics.
 Root owns publication and isolated paired acceptance. A owns final integration.

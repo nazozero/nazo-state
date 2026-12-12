@@ -312,7 +312,7 @@ impl Follower {
         if target.is_some() && self.start.get().is_none() {
             return Err(io::Error::other("replication transport unavailable"));
         }
-        if let Some(client) = state.client.take() {
+        if let Some(client) = state.client.as_ref() {
             client.closed.store(true, Ordering::Release);
             client.wake();
         }

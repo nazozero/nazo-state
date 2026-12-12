@@ -1178,8 +1178,8 @@
       "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 36340,
-      "sha256": "4762a2699aad700ebab97313a47267c7620c055543400a4a85ca418625aeb265"
+      "bytes": 36342,
+      "sha256": "1c55657367a900cb7736e398412af90c948255d661c0d6cb454abb0782934bfb"
     },
     "crates/nazo-state-server/src/replication/follower_configure_record_tests.rs": {
       "bytes": 11848,
@@ -8122,8 +8122,8 @@
       "sha256": "4cdc14b71a36be8dcb54115d6f690a26ac889bdcc21dfd970d8a11d90ab12156"
     },
     "research/pr158-session-f/resume-20261212/configure-record-retention.md": {
-      "bytes": 2643,
-      "sha256": "35dbd903ce7104017dab6d8cfe4834dfbafff279fc27e261e0e62ce8adee97e8"
+      "bytes": 2782,
+      "sha256": "25450ff5306a6406b07863472c79d4a9134cadcff8b7e20e9ddcc45c99241157"
     },
     "research/pr158-session-f/resume-20261212/initial-shutdown-compile-error.txt": {
       "bytes": 881,
