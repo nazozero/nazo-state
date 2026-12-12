@@ -194,6 +194,7 @@ fn late_dispatch_after_queued_stop_or_join_never_creates_a_fake_completion() {
                     12,
                     completed.clone(),
                     wake.clone(),
+                    &unavailable_start,
                 )
                 .is_err()
         );
@@ -228,6 +229,7 @@ fn stop_behind_a_queued_task_preserves_its_real_completion_and_permit() {
             7,
             completed.clone(),
             wake,
+            &unavailable_start,
         )
         .unwrap();
     let owner = waiters.clone();
@@ -342,6 +344,7 @@ fn kill_then_stop_joins_a_busy_lua_owner_with_its_original_completion() {
             9,
             completed.clone(),
             wake,
+            &unavailable_start,
         )
         .unwrap();
     let deadline = Instant::now() + GUARD;
@@ -431,6 +434,7 @@ fn terminal_kill_covers_queued_and_claimed_infinite_scripts() {
                     17,
                     completed.clone(),
                     wake.clone(),
+                    &unavailable_start,
                 )
                 .unwrap();
         };
@@ -509,6 +513,7 @@ fn ordinary_shutdown_scan_keeps_late_execution_available() {
             18,
             completed.clone(),
             delivery.notifier().unwrap(),
+            &unavailable_start,
         )
         .unwrap();
     waiters.scripts.shutdown();

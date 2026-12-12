@@ -1,6 +1,6 @@
 # A: accepted Lua Task ownership
 
-- Status: eager common fixture for a later typed-start composition; **HOLD / uncompiled / unexecuted / unpublished**. No performance result.
+- Status: Task ownership in an unexecuted typed-start composition; **HOLD / uncompiled / unexecuted / unpublished**. No performance result.
 - Product parent: `91f726d6cdacb2f4f89d44250d5e31c700a3e671`, tree `657359ee42a4f88aced51f655935b59cb4bd14f4`.
 - Common-control commit: `5c4eada2ca33ec53653f78d09af0c87571eee5b3`, tree `d73f05deb5340e4b52f13055afe9769515928afc`. Its eager product behavior is unchanged; the only production-file additions are conditional test observations. The new ownership test file is byte-identical in this fix, SHA-256 `7bf47a2a9a54686eb006a23bfe1b73d4b71c886380b01af2cbdbc76baf29ff18`. The separate old-worker/new-claim control body is also identical, SHA-256 `37531174b0322e807ca320c0d6dcb5ec3098415c23a80e3e790890138239df0c`.
 - Borrowed typed startup remains separately frozen at WIP `7895f6310ea8d7771b5f94e2d447cd102b1989d7`, tree `fd9059b57f60bcefc939b2dd4861832b7458cb78`. Its accepted-first-Task boundary is not validated by prior owner/startup controls. This prerequisite retains the eager parent and imports none of D's old completion-container changes.
@@ -61,3 +61,9 @@ Frozen common fixture/body identities:
 - `old_worker_unwind_does_not_release_a_later_claim`: `cc95e7856dea1c1a5c3f4310d11740677b9875b7f99ef906f114d61db07efdb1`.
 
 The first-use source holder is test-only and is relinquished at the accepted-task boundary. It must not become a retained product source factory. The running public Task pair and frozen typed/affinity leaves remain unchanged. No Cargo, local experiment or publication is authorized by this common fixture step.
+
+## Typed candidate adapter identity
+
+The composition common is `c75550b1206f1d1df42e9cf240e50b9f990b847a` / tree `f204b36d8def2377b76a9caf9de9a52e8be58846`. The current candidate ownership file hashes to `b2cfdc13d8974fe27cb8476e9337882c99c51fbc80e042fc0786fe38f8de339a`; its fixture prefix is `63b3cc797f07032542ea84e66edbbc0c22193c76cebfd6179dfb8ef6ea939ece`. All four test-body hashes and the PHASE-string hash above match this common exactly. Only configuration, direct typed dispatch, the existing-channel signature bridge and the production-reactor startup callback differ in that prefix.
+
+Candidate configuration asserts that both worker and sender remain absent and emits `LUA_TYPED_SOURCE_CONFIGURATION worker_absent=true sender_absent=true`. The first real dispatch must call production ensure; the reactor fixture uses a temporary Cell-held Arc only to supply that borrowed callback, and relinquishes it before dispatch completes. The main fixture retains its own lease until the actual accepted notification, then drops it before observing Source or joining. This temporary test representation is not a product factory or a replacement for real Source/JoinHandle ownership. The new common/candidate pair is still uncompiled and unexecuted; the earlier eager gate is not inherited as its result.

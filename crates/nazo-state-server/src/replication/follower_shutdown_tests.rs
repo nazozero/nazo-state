@@ -382,6 +382,8 @@ impl Probe {
         self.bound = true;
         let trace = self.trace.clone();
         self.reactor = Some(thread::Builder::new().name(REACTOR.into()).spawn(move || {
+            #[cfg(feature = "lua")]
+            let start_script = || crate::script::work::ensure(&source, &shared);
             let result = source.with_engine(|view| {
                 reactor::run(
                     admission::Source::Listener(listener),
@@ -390,6 +392,8 @@ impl Probe {
                     &shared,
                     8,
                     true,
+                    #[cfg(feature = "lua")]
+                    &start_script,
                     || {
                         trace.record("reactor_ready", |state| state.ready = true);
                         Ok(())

@@ -112,6 +112,8 @@ impl Fixture {
         completed: Arc<Completions>,
         wake: Arc<Wake>,
     ) -> io::Result<()> {
+        let source = self.source.as_ref().unwrap();
+        let start = || ensure(source, &self.waiters);
         self.waiters.scripts.executor.dispatch(
             &self.waiters.clients,
             connection,
@@ -119,6 +121,7 @@ impl Fixture {
             slot,
             completed,
             wake,
+            &start,
         )
     }
 
@@ -173,7 +176,15 @@ impl Drop for Fixture {
 }
 
 fn configure_source(source: &Arc<Source>, waiters: &Arc<Waiters>) -> io::Result<()> {
-    install(source.clone(), waiters)
+    configure(source, waiters)?;
+    let executor = &waiters.scripts.executor;
+    assert!(
+        matches!(executor.lifecycle.lock().unwrap().worker, Worker::Absent),
+        "first-dispatch Source control requires an unstarted worker"
+    );
+    assert!(executor.sender.get().is_none());
+    eprintln!("LUA_TYPED_SOURCE_CONFIGURATION worker_absent=true sender_absent=true");
+    Ok(())
 }
 
 pub(super) fn dispatch_existing(
@@ -185,7 +196,15 @@ pub(super) fn dispatch_existing(
     completed: Arc<Completions>,
     wake: Arc<Wake>,
 ) -> io::Result<()> {
-    executor.dispatch(clients, connection, permit, slot, completed, wake)
+    executor.dispatch(
+        clients,
+        connection,
+        permit,
+        slot,
+        completed,
+        wake,
+        &unavailable_start,
+    )
 }
 
 fn run_reactor(
@@ -195,12 +214,26 @@ fn run_reactor(
     startup: Arc<Source>,
     initialized: mpsc::Sender<()>,
 ) -> io::Result<()> {
-    // The eager common arm is already installed. The fixture retains its
-    // independent source lease until the same actual dispatch Ok observation.
-    drop(startup);
-    crate::reactor::run(source, db, &waiters.channels, waiters, 2, false, || {
-        initialized.send(()).map_err(io::Error::other)
-    })
+    // The main fixture retains the source through the actual send. This
+    // temporary callback lease is consumed by the real first ensure, so it
+    // cannot survive as an unrelated Native owner after the accepted task.
+    let startup = std::cell::Cell::new(Some(startup));
+    let start = || {
+        let source = startup
+            .take()
+            .ok_or_else(|| io::Error::other("first Source startup was already attempted"))?;
+        ensure(&source, waiters)
+    };
+    crate::reactor::run(
+        source,
+        db,
+        &waiters.channels,
+        waiters,
+        2,
+        false,
+        &start,
+        || initialized.send(()).map_err(io::Error::other),
+    )
 }
 
 #[test]

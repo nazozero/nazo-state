@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
@@ -46,6 +46,10 @@ struct Signal {
     changed: Condvar,
 }
 impl Signal {
+    fn is_set(&self) -> bool {
+        *self.value.lock().unwrap()
+    }
+
     fn set(&self) {
         *self.value.lock().unwrap() = true;
         self.changed.notify_all();
@@ -65,6 +69,8 @@ enum Failure {
     None,
     #[cfg(feature = "lua")]
     Bind,
+    #[cfg(feature = "lua")]
+    LuaEntry,
     SingleView,
     SecondIo,
 }
@@ -72,6 +78,7 @@ struct Source<const SYNC: bool> {
     native: Arc<Persisted<SYNC>>,
     failure: Failure,
     entries: AtomicUsize,
+    failure_reached: Arc<AtomicBool>,
     lua: Arc<Signal>,
     snapshot: Arc<Signal>,
 }
@@ -83,6 +90,11 @@ impl<const SYNC: bool> EngineSource for Source<SYNC> {
         let name = current.name().unwrap_or("");
         if name == "nazo-lua" {
             self.lua.set();
+            #[cfg(feature = "lua")]
+            if self.failure == Failure::LuaEntry {
+                self.failure_reached.store(true, Ordering::Release);
+                panic!("intentional first Lua source failure");
+            }
         } else if name == "nazo-snapshot" {
             SNAPSHOT_LEASE.with(|lease| {
                 *lease.borrow_mut() = Some(Box::new(self.native.clone()));
@@ -94,13 +106,13 @@ impl<const SYNC: bool> EngineSource for Source<SYNC> {
             let entry = self.entries.fetch_add(1, Ordering::SeqCst) + 1;
             #[cfg(feature = "lua")]
             if self.failure == Failure::Bind && entry == 2 {
-                // Lua has already taken the Source into its actual worker.
-                self.lua.wait();
-                panic!("intentional bind failure after Lua installation");
+                // Persistence recovery follows Lua configuration, but no Lua
+                // activation has happened during this failed binding.
+                self.failure_reached.store(true, Ordering::Release);
+                panic!("intentional bind failure before Lua activation");
             }
             if self.failure == Failure::SingleView && entry == 3 {
-                #[cfg(feature = "lua")]
-                self.lua.wait();
+                self.failure_reached.store(true, Ordering::Release);
                 panic!("intentional single-reactor source failure");
             }
         }
@@ -113,6 +125,7 @@ fn source<const SYNC: bool>(path: &Path, failure: Failure) -> Source<SYNC> {
         native: Arc::new(Persisted::open(path.to_owned(), 2, false).unwrap()),
         failure,
         entries: AtomicUsize::new(0),
+        failure_reached: Arc::default(),
         lua: Arc::default(),
         snapshot: Arc::default(),
     }
@@ -253,13 +266,15 @@ fn multiple_sync_owners_shutdown_and_reopen_native_on_first_attempt() {
 
 #[cfg(feature = "lua")]
 #[test]
-fn binding_unwind_after_actual_lua_entry_releases_native_on_first_attempt() {
+fn binding_unwind_before_lua_activation_releases_native_on_first_attempt() {
     isolated(
-        "binding_unwind_after_actual_lua_entry_releases_native_on_first_attempt",
+        "binding_unwind_before_lua_activation_releases_native_on_first_attempt",
         || {
             let directory = Directory::new();
             let path = directory.0.join("native");
             let source = source::<true>(&path, Failure::Bind);
+            let lua = source.lua.clone();
+            let failure_reached = source.failure_reached.clone();
             let worker = thread::Builder::new()
                 .name("a-runtime-bind-failure".into())
                 .spawn(move || {
@@ -270,10 +285,56 @@ fn binding_unwind_after_actual_lua_entry_releases_native_on_first_attempt() {
                             nazo_state::pubsub::PubSub::default(),
                         )
                     }))
-                    .is_err()
+                    .is_err_and(|payload| {
+                        payload.downcast_ref::<&str>().is_some_and(|message| {
+                            *message == "intentional bind failure before Lua activation"
+                        })
+                    })
                 })
                 .unwrap();
             assert!(worker.join().unwrap());
+            assert!(failure_reached.load(Ordering::Acquire));
+            assert!(!lua.is_set(), "failed binding activated a Lua worker");
+            first_reopen::<true>(&path, false);
+        },
+    );
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn first_lua_source_unwind_is_joined_before_native_reopen() {
+    isolated(
+        "first_lua_source_unwind_is_joined_before_native_reopen",
+        || {
+            let directory = Directory::new();
+            let path = directory.0.join("native");
+            let source = source::<true>(&path, Failure::LuaEntry);
+            let lua = source.lua.clone();
+            let failure_reached = source.failure_reached.clone();
+            let worker = thread::Builder::new()
+                .name("a-runtime-lua-entry-failure".into())
+                .spawn(move || {
+                    let (db, waiters) = super::bind(
+                        source,
+                        "127.0.0.1:0".parse().unwrap(),
+                        nazo_state::pubsub::PubSub::default(),
+                    )
+                    .unwrap();
+                    let owner = super::Owner::new(waiters.clone());
+                    assert!(!lua.is_set(), "binding activated Lua before first use");
+                    crate::script::work::ensure(&db, &waiters).unwrap();
+                    // This is the actual worker's Source entry, after startup
+                    // readiness. A timeout cannot satisfy the join-error oracle.
+                    lua.wait();
+                    owner.finish(Ok(()))
+                })
+                .unwrap();
+            let error = worker.join().unwrap().unwrap_err();
+            assert!(failure_reached.load(Ordering::Acquire));
+            assert!(
+                error.to_string().contains("Lua join"),
+                "unexpected runtime cleanup failure: {error}"
+            );
             first_reopen::<true>(&path, false);
         },
     );
@@ -287,6 +348,8 @@ fn single_view_unwind_releases_all_runtime_owners_before_native_reopen() {
             let directory = Directory::new();
             let path = directory.0.join("native");
             let source = source::<false>(&path, Failure::SingleView);
+            let lua = source.lua.clone();
+            let failure_reached = source.failure_reached.clone();
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let worker = thread::Builder::new()
                 .name("a-runtime-single-failure".into())
@@ -294,10 +357,16 @@ fn single_view_unwind_releases_all_runtime_owners_before_native_reopen() {
                     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                         crate::reactor::serve(listener, source, 2)
                     }))
-                    .is_err()
+                    .is_err_and(|payload| {
+                        payload.downcast_ref::<&str>().is_some_and(|message| {
+                            *message == "intentional single-reactor source failure"
+                        })
+                    })
                 })
                 .unwrap();
             assert!(worker.join().unwrap());
+            assert!(failure_reached.load(Ordering::Acquire));
+            assert!(!lua.is_set(), "failed first view activated a Lua worker");
             first_reopen::<false>(&path, false);
         },
     );

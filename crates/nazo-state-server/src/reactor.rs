@@ -26,6 +26,8 @@ pub(super) fn serve(
     let broker = nazo_state::pubsub::PubSub::default();
     let (db, waiters) = crate::runtime::bind(db, address, broker.clone())?;
     let owner = crate::runtime::Owner::new(waiters.clone());
+    #[cfg(feature = "lua")]
+    let start_script = || script::work::ensure(&db, &waiters);
     let result = db.with_engine(|db| {
         run(
             admission::Source::Listener(listener),
@@ -34,6 +36,8 @@ pub(super) fn serve(
             &waiters,
             limit,
             true,
+            #[cfg(feature = "lua")]
+            &start_script,
             || {
                 println!("{address}");
                 io::stdout().flush()
@@ -50,6 +54,7 @@ pub(super) fn run<E: Engine>(
     waiters: &session::Waiters,
     limit: usize,
     sweep: bool,
+    #[cfg(feature = "lua")] start_script: &dyn Fn() -> io::Result<()>,
     ready_to_accept: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
@@ -293,6 +298,7 @@ pub(super) fn run<E: Engine>(
                         index,
                         script_completions.clone(),
                         wake,
+                        start_script,
                     )
                     .is_err()
                 {

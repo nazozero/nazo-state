@@ -233,7 +233,7 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
             reader.set_nonblocking(true)?;
             let source = Source::Assigned(reader, rx);
             let (initialized, ready) = mpsc::sync_channel(0);
-            let db = &*db;
+            let db = &db;
             let broker = &broker;
             let waiters = &waiters;
             joins.push(
@@ -247,14 +247,26 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                         let _stop = StopAccept(stop);
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(bind_worker);
+                        #[cfg(feature = "lua")]
+                        let start_script = || crate::script::work::ensure(db, waiters);
                         db.with_engine(|db| {
-                            reactor::run(source, db, broker, waiters, capacity, id == 0, || {
-                                #[cfg(target_os = "linux")]
-                                let placement = (bound, unsafe { libc::gettid() });
-                                #[cfg(not(target_os = "linux"))]
-                                let placement = ();
-                                initialized.send(placement).map_err(io::Error::other)
-                            })
+                            reactor::run(
+                                source,
+                                db,
+                                broker,
+                                waiters,
+                                capacity,
+                                id == 0,
+                                #[cfg(feature = "lua")]
+                                &start_script,
+                                || {
+                                    #[cfg(target_os = "linux")]
+                                    let placement = (bound, unsafe { libc::gettid() });
+                                    #[cfg(not(target_os = "linux"))]
+                                    let placement = ();
+                                    initialized.send(placement).map_err(io::Error::other)
+                                },
+                            )
                         })
                     })?,
             );

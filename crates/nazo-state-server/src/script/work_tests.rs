@@ -79,6 +79,7 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
             2,
             completed.clone(),
             wake.clone(),
+            &unavailable_start,
         )
         .unwrap();
     ready.recv_timeout(Duration::from_secs(3)).unwrap();
@@ -105,6 +106,7 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
                 3,
                 completed.clone(),
                 wake,
+                &unavailable_start,
             )
             .is_err()
     );
@@ -141,6 +143,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
             let (sender, receiver) = mpsc::sync_channel(1);
             drop(receiver);
             assert!(executor.sender.set(sender).is_ok());
+            assert!(executor.configuration.set(None).is_ok());
         }
         let mut delivery = Delivery::new(&waiters.channels, &waiters);
         let wake = delivery.notifier().unwrap();
@@ -162,6 +165,7 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
                 2,
                 completed.clone(),
                 wake,
+                &unavailable_start,
             )
             .unwrap_err();
         assert_eq!(
@@ -292,6 +296,7 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     let (worker_sender, worker_receiver) = mpsc::sync_channel(1);
     drop(worker_receiver);
     assert!(waiters.scripts.executor.sender.set(worker_sender).is_ok());
+    assert!(waiters.scripts.executor.configuration.set(None).is_ok());
     let (sender, receiver) = mpsc::channel();
     let (mut wake, source) = crate::admission::wake_pair().unwrap();
     source.set_nonblocking(true).unwrap();
@@ -306,6 +311,7 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
             &shared,
             2,
             false,
+            &unavailable_start,
             || initialized.send(()).map_err(io::Error::other),
         )
     });
