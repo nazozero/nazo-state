@@ -160,6 +160,16 @@ impl RoleView {
 }
 
 impl Follower {
+    #[cfg(test)]
+    pub(super) fn install_failover_cleanup_transport(
+        &self,
+        role: impl Fn(bool) + Send + Sync + 'static,
+    ) {
+        // Local state fixture only: no receiver thread or transport is started.
+        assert!(self.set_role.set(Box::new(role)).is_ok());
+        assert!(self.start.set(Box::new(|_, _| Ok(()))).is_ok());
+    }
+
     #[cfg(feature = "cluster")]
     pub(crate) fn bind_service(&self, shared: &Arc<Waiters>) -> io::Result<()> {
         self.service

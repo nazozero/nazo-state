@@ -1194,8 +1194,12 @@
       "sha256": "76d2ae628f884e9a5fb2da1a939978263055290eb3df47fc155cb277c2cf623e"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
-      "bytes": 20628,
-      "sha256": "1f59fdbad3e1cf5cae78a9399f8fd7783fe3b553e06bd06c31c2aca3a6c4586f"
+      "bytes": 20991,
+      "sha256": "6a1471561fb91ec9421ad469c495f9c4a7798757277987a3ff77b475ecf063c7"
+    },
+    "crates/nazo-state-server/src/replication/failover/cleanup_tests.rs": {
+      "bytes": 4262,
+      "sha256": "9aea3a5b4d15e27a4ebb092c45428428ffd7f58bbcf6c24c37457716932464d8"
     },
     "crates/nazo-state-server/src/replication/failover/lock_tests.rs": {
       "bytes": 11082,
@@ -1205,9 +1209,13 @@
       "bytes": 25016,
       "sha256": "de2c45d9dccb6ea1b2586a277dc2fcf9ea395cc75f176e527b38949fd8293b21"
     },
+    "crates/nazo-state-server/src/replication/failover/phase_tests.rs": {
+      "bytes": 6486,
+      "sha256": "e1d21eb8bd67a2c12f3668ac3f8e1884fba4427abe63b7c5764a972499a1874d"
+    },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 36973,
-      "sha256": "7de365ec9ce5e138784662bc3f07254b0fabddc84f447716a1a56c9f22922cb8"
+      "bytes": 37334,
+      "sha256": "4a6ff2c350b37b27d6a3b6e80f1e9989794beb269e5ea1a96ccd0ae9e9579b29"
     },
     "crates/nazo-state-server/src/replication/follower_fullsync_admission_tests.rs": {
       "bytes": 7738,
@@ -1258,8 +1266,8 @@
       "sha256": "5e4343ab4215018d6a79c444d9c20ad65b57ac6bc5186ada5a359e62ffab1935"
     },
     "crates/nazo-state-server/src/runtime/owner.rs": {
-      "bytes": 11388,
-      "sha256": "4811002ab6182916daa5b29b9527f708e7f6b5dad40a9540b78a52796bc0ca53"
+      "bytes": 11443,
+      "sha256": "042deda3fb35bac4058bce952cb555e3a41b77f47bd6226041bba0899cd739d8"
     },
     "crates/nazo-state-server/src/runtime/tests.rs": {
       "bytes": 12121,
@@ -7574,8 +7582,8 @@
       "sha256": "151c8ee23a07f72c92216860c8035af570925a19b0ae329c2fb40ac3058aa0b3"
     },
     "research/pr158-session-a/lifecycle-reaper-integration-20261212/CHECKPOINT.md": {
-      "bytes": 6205,
-      "sha256": "e142aeb19b10989af5ee71f59df6e0d27cbd161bc2dd78718d3a4fcd87767050"
+      "bytes": 8511,
+      "sha256": "7d53decbed28af227282447b49ddf3ab16b9b78f413719d42f65406f9161fc19"
     },
     "research/pr158-session-a/lifecycle-unpause-sentinel-20261212/CHECKPOINT.md": {
       "bytes": 2883,
@@ -8320,6 +8328,14 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-f/fixed-failover-cleanup-common-20261212/README.md": {
+      "bytes": 1943,
+      "sha256": "b3063d9de4fd14ae0d797591a8ebb6e8bd0840069c82d6d4343f80bcf98123d6"
+    },
+    "research/pr158-session-f/fixed-failover-phase-20261212/README.md": {
+      "bytes": 2269,
+      "sha256": "d56eba4f0577a97c7d68b99775b744681d458def3b5bcb3648243d3f135d937f"
     },
     "research/pr158-session-f/resume-20261212/terminal-wake.md": {
       "bytes": 2551,

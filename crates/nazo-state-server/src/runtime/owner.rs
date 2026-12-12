@@ -125,20 +125,23 @@ impl Owner {
         }
         #[cfg(feature = "lua")]
         self.attempt("Lua join", || shared.scripts.executor.join());
-        // Admission has drained role-changing background transitions and the
-        // network scope has exited. FAILOVER can restore a role while unwinding
-        // a cancelled handoff, so its actual join must precede this closure.
+        // Admission has drained background transitions and the network scope
+        // has exited. Cluster's remaining producers can still use Follower;
+        // stop and actually join them while normal retirement remains alive.
+        #[cfg(feature = "cluster")]
+        if let Some(cluster) = &shared.cluster {
+            self.stop("final cluster cancellation", || cluster.request_stop());
+            self.attempt("cluster join", || cluster.join());
+        }
+        // FAILOVER may restore a role while unwinding a cancelled handoff.
+        // Its actual join and Cluster's actual join must precede this closure.
         #[cfg(feature = "replication")]
         self.stop("replication cancellation", || {
             shared.follower.request_stop()
         });
-        #[cfg(feature = "cluster")]
-        if let Some(cluster) = &shared.cluster {
-            self.stop("final cluster cancellation", || cluster.request_stop());
-        }
-        // Module stop must seal new workers and retirement notifications before
-        // Reaper closes; it does not prove that transport workers have exited.
-        // Waiters retains both module owners until every weak callback exits.
+        // Module stop seals new workers and retirement notifications before
+        // Reaper closes. Waiters retains both module owners until every weak
+        // callback exits; stopping is not proof that receivers have exited.
         #[cfg(any(feature = "replication", feature = "cluster"))]
         {
             self.stop("retired worker cancellation", || {
@@ -146,12 +149,8 @@ impl Owner {
             });
             self.attempt("retired worker join", || shared.reaper.join());
         }
-        // Normal retired callbacks can no longer compete for handles. Module
-        // terminal joins still owe every remaining native worker and payload.
-        #[cfg(feature = "cluster")]
-        if let Some(cluster) = &shared.cluster {
-            self.attempt("cluster join", || cluster.join());
-        }
+        // Normal retired callbacks can no longer compete for receiver handles.
+        // Follower still owes every remaining native worker and retained payload.
         #[cfg(feature = "replication")]
         self.attempt("replication join", || shared.follower.join_receivers());
     }
