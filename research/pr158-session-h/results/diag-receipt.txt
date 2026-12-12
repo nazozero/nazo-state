@@ -1,0 +1,95 @@
+Sat Dec 12 03:00:54 UTC 2026
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+joined
+ab0349a0b4a8ac6ce4b6be8b23e392c2f1453d62
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joined/Cargo.lock
+a59fe7baa99130d0fdd93d233601d2a51b1b3cdf0772155928ba8932386a170f  bin/joined
+    Build ID: 85d21c188741ea44862b683290c729197a1539cb
+.text                 30646597    6587216
+000000000207a9f0 0000000000000392 t _RNvMs_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB4_5Probe5start
+000000000207ae40 0000000000002550 T _RNvMs_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB4_5Probe6report
+logleaf
+81a3ceed745ed01dd791b2be2a40913933793e41
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  logleaf/Cargo.lock
+e8f8736aaf398ba85e09f78128ec34237e7b6e24f2d910015628d0fb55b9c9d5  bin/logleaf
+    Build ID: 6053dd3260b7d5d90163ceb621210d1cb3e5127c
+.text                 30646869    6587232
+000000000207ab10 0000000000000392 t _RNvMs_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB4_5Probe5start
+000000000207af60 0000000000002550 T _RNvMs_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB4_5Probe6report
+owner
+b6302ed9b66684d5fda92eb9aed604f89d0f8489
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  owner/Cargo.lock
+a92eb67791a7d01e8f8d5fda8b31edfb99ffe3d7f7d4a6b64674d8e04e6c4e4d  bin/owner
+    Build ID: 5b9294d576d876d0041a886eee00610c7e75b6fa
+.text                 30645893    6587136
+0000000001f6bee0 00000000000024a5 T _RNvMs0_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB5_11Observation6report
+000000000207cc50 000000000000033f t _RNvMs_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB4_5Probe5start
+fresh
+de4ab6a5031ed2db29cc435f156e392ee252e0f1
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  fresh/Cargo.lock
+b9b86d4870dd8d55243bd887c9f2987dfa5ab947a92e3ed5f5124942f811fd18  bin/fresh
+    Build ID: 5f59763a7b1b7b5de1838026574b4682de067f5d
+.text                 30643413    6589808
+0000000002079910 0000000000000392 t _RNvMs_NtCsf6bUl5fzDFU_17nazo_state_server11diagnosticsNtB4_5Probe5start
+c2b3be129f80cce86e637735ca6159913020a4a65bd483b13af9a547fa6c3284  owner.diff
+ec7c78a05d6e552654a0fbac64c751f6b63792c4de418320142f41009004768d  logleaf.diff
+fbafae624dac35edc45105d57c7d208c700d39611926629f71ef20fd4e46dcf7  libevents.so
+37cbaf352e6e627acdc885b90945b8b21e86e3334f55196932618635ced82dba  libclock.so
+1559a4ee4d7bf5cbbe5cbb0f4d4f8ab014caaa53370b6a77ac34f722ab0fe403  client
+slowleaf.log:Sat Dec 12 10:37:13 CST 2026
+slowleaf.log:81a3ceed745ed01dd791b2be2a40913933793e41
+slowleaf.log:    Finished `release` profile [optimized + debuginfo] target(s) in 13m 04s
+slowleaf.log:Sat Dec 12 10:50:24 CST 2026
+slowleaf.log:logleaf ok
+ownership.log:Sat Dec 12 10:39:51 CST 2026
+ownership.log:b6302ed9b66684d5fda92eb9aed604f89d0f8489
+ownership.log:    Finished `release` profile [optimized + debuginfo] target(s) in 13m 53s
+ownership.log:Sat Dec 12 10:53:50 CST 2026
+ownership.log:owner ok
+fresh.log:Sat Dec 12 10:41:43 CST 2026
+fresh.log:de4ab6a5031ed2db29cc435f156e392ee252e0f1
+fresh.log:    Finished `release` profile [optimized + debuginfo] target(s) in 14m 42s
+fresh.log:Sat Dec 12 10:56:30 CST 2026
+fresh.log:fresh ok
+slowqa.log:    Finished `test` profile [unoptimized] target(s) in 1m 01s
+slowqa.log:test result: ok. 225 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+slowqa.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+slowqa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+slowqa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+slowqa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+slowqa.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+slowqa.log:    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.26s
+slowqa.log:done
+ownerqa.log:    Finished `test` profile [unoptimized] target(s) in 1m 08s
+ownerqa.log:test result: ok. 225 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.70s
+ownerqa.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+ownerqa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+ownerqa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+ownerqa.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+ownerqa.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+ownerqa.log:    Finished `dev` profile [unoptimized + debuginfo] target(s) in 29.41s
+ownerqa.log:done
+nested.log:ab0349a0b4a8ac6ce4b6be8b23e392c2f1453d62
+nested.log:    Finished `test` profile [unoptimized] target(s) in 55.03s
+nested.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 225 filtered out; finished in 0.00s
+nested.log:b6302ed9b66684d5fda92eb9aed604f89d0f8489
+nested.log:    Finished `test` profile [unoptimized] target(s) in 44.24s
+nested.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 225 filtered out; finished in 0.00s
+nested.log:done
+slowrun.log:Sat Dec 12 10:50:27 CST 2026
+slowrun.log:joined bounded resize/overwrite/order/binary ok
+slowrun.log:logleaf bounded resize/overwrite/order/binary ok
+slowrun.log:Sat Dec 12 10:57:09 CST 2026
+owner-run.log:Sat Dec 12 10:57:10 CST 2026
+owner-run.log:Sat Dec 12 10:59:59 CST 2026
+fresh-run.log:Sat Dec 12 11:00:00 CST 2026
+fresh-run.log:Sat Dec 12 11:00:43 CST 2026
+after.log:Sat Dec 12 11:00:48 CST 2026
+after.log:Sat Dec 12 11:00:50 CST 2026
+nr_periods 55154
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0

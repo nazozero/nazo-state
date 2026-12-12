@@ -44,8 +44,30 @@ ln bin/latest bin/same
 python3 paired.py latest,same leaves >latest-aa.jsonl
 python3 isolate.py >isolate.jsonl
 python3 pages.py >pages.jsonl
+python3 logcheck.py >logcheck.jsonl
+python3 logcost.py >logcost.jsonl
 python3 summary.py confirm.jsonl native-confirm.jsonl
 python3 compare.py confirm.jsonl latest joined qps cpu p99 pss
+if [ "${H_DIAG:-0}" = 1 ]; then
+  build logleaf 79a98d4 logleaf
+  build owner 79a98d4 owner
+  build fresh bbf4bf8b
+  python3 wirecheck.py logleaf owner fresh
+  python3 slowtest.py
+  python3 paired.py joined,owner final >owner.jsonl
+  python3 paired.py main,fresh leaves >fresh.jsonl
+  python3 clocks.py --events --slow >slow-events.jsonl
+  rustc --edition 2024 -O --crate-type cdylib clock.rs --extern libc="$(find pr/target/release -name 'liblibc-*.rlib' -print -quit)"
+  python3 clocks.py --slow >slow-clocks.jsonl
+  for arm in joined owner; do
+    git clone -q --local --no-checkout "$repo" "nested-$arm"
+    (cd "nested-$arm"
+     git -c advice.detachedHead=false checkout -q 79a98d4
+     if [ "$arm" = owner ]; then git apply --index ../owner.diff;fi
+     cat "$here/nested.rs" >>crates/nazo-state-server/src/diagnostics.rs
+     CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -p nazo-state-server --lib nested_observation_restores_visibility_on_cancel_and_unwind)
+  done
+fi
 if [ "${H_CONTROLS:-0}" = 1 ]; then
   build track a0979111 tracking
   build note a0979111 tracking note
@@ -59,6 +81,7 @@ if [ "${H_CONTROLS:-0}" = 1 ]; then
      cargo build --locked --release -p nazo-state --no-default-features --features fixed-clock,json,key-watch,probabilistic,replication,search,timeseries,vector)
   done
   bash native.sh raw lazy chain
+  bash "$here/view.sh"
   ln bin/pr bin/twin
   ln bin/native-pr bin/native-twin
   for a in sample clock;do

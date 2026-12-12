@@ -1,0 +1,12 @@
+{"arm": "latest", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "latest", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "latest", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "latest", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "latest", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "latest", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}
+{"arm": "joined", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "joined", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "joined", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "joined", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "joined", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "joined", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}
