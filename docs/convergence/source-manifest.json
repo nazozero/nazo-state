@@ -2469,6 +2469,110 @@
       "bytes": 7446,
       "sha256": "0a3d65f82f44f28647cd2b3ed87c0b3c5e5a941179f908718331101e39f00740"
     },
+    "docs/performance/pr158-global-isolation-r3/README.zh-CN.md": {
+      "bytes": 6675,
+      "sha256": "ccb69b48a4f992ad8c1fdb0fd631b65d1be8c8911dd5b1dfe2fbd89fe981d14c"
+    },
+    "docs/performance/pr158-global-isolation-r3/availability/ts-cache-retirement.json": {
+      "bytes": 8342,
+      "sha256": "a4b4ca1a2eaa655d7c3e0e42c0d739bfbf033fbb4ce25163f482020279396abe"
+    },
+    "docs/performance/pr158-global-isolation-r3/evidence-index.json": {
+      "bytes": 13180,
+      "sha256": "853ec1d56e49582af058dd57aefe6d0864d643e6f0d86ec7b85e81fae41bb746"
+    },
+    "docs/performance/pr158-global-isolation-r3/lua-completion-owner/FINAL-RECEIPT.json": {
+      "bytes": 2493,
+      "sha256": "6476b3fce5c8ede09a3dd548508e56b4a17d9ed62fc9f346970720c61f67af3d"
+    },
+    "docs/performance/pr158-global-isolation-r3/lua-completion-owner/REPORT.zh-CN.md": {
+      "bytes": 6181,
+      "sha256": "cfe472aedcfad91ca46b27c1c122dcffd9c4b9228fac4fa7a208df7ffd2c1a81"
+    },
+    "docs/performance/pr158-global-isolation-r3/lua-completion-owner/independent-pair-audit.json": {
+      "bytes": 5670,
+      "sha256": "7aa1425bf81870c5b66ad24a62e972448ae38cd49cc7ab278e1672e2d64847c6"
+    },
+    "docs/performance/pr158-global-isolation-r3/lua-status-layout/FINAL-RECEIPT.json": {
+      "bytes": 3152,
+      "sha256": "94137a9abbad018b2cb972a291711b836903d5dd82756879d640d363d757a1cd"
+    },
+    "docs/performance/pr158-global-isolation-r3/lua-status-layout/REPORT.zh-CN.md": {
+      "bytes": 5748,
+      "sha256": "0405a5c019d34835877bc74c68466b96696db417a1ed2a78407f782f1eadfa80"
+    },
+    "docs/performance/pr158-global-isolation-r3/lua-status-layout/independent-pair-audit.json": {
+      "bytes": 12823,
+      "sha256": "49720afe9320f83f4b2a38887d07568ee388e02e2503d5485c64d54f1f0dcbdd"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/REPORT.zh-CN.md": {
+      "bytes": 14209,
+      "sha256": "f7a7521611a70da0287f0ff98fdd4b6a76024c7cce6e3f1d05502882b5a44909"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/SOURCE.zh-CN.md": {
+      "bytes": 5206,
+      "sha256": "edddeb2a88d2f5f8a0fb8377a539fe9c24afca782ff6b098fb6bcf676ea9b35b"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/aa-summary.csv": {
+      "bytes": 4703,
+      "sha256": "dfe24afeaf7186b718a050c955dd4128e1eb654ee575a364d0483d4ec2932ca4"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/actual-summary.json": {
+      "bytes": 9882,
+      "sha256": "d8cc110acac62e08f008e34acff94f93f82f0c9a9803b1877ece8e60aa28169b"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/all-case-metric-medians.csv": {
+      "bytes": 144661,
+      "sha256": "dd4f648b341a6c30dd50db37e53317c0488ad97dd5f3195038a3f333e25b07bf"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/input-index.json": {
+      "bytes": 17641,
+      "sha256": "db7db0a52c3830859b0c021dc7ae3888e405e74a0cfbb38f4dae6ece69f79d49"
+    },
+    "docs/performance/pr158-global-isolation-r3/native-owner/source-pins.json": {
+      "bytes": 8813,
+      "sha256": "2eaf61b13f9c5983f4ed83c5973c1d06401422df82d04c5d7531435449d65935"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-asm/REPORT.zh-CN.md": {
+      "bytes": 6036,
+      "sha256": "4c83dd233a3201fd069dfd36fb939b18e0ae524b18859fc54fb83d7d4c48db2e"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/18-cell-compact.csv": {
+      "bytes": 6529,
+      "sha256": "ff079693d56b6cbd6b175f066a16df0975e2b084c13df6be0aecaea9fa408eb4"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/REPORT.zh-CN.md": {
+      "bytes": 14024,
+      "sha256": "a3ab9255e0dfd8ab1cc7d98d6356d66daac1ce334fdbae3fe3fa1759f560519a"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/adverse-comparisons.csv": {
+      "bytes": 972,
+      "sha256": "278193f4daaadc61e15f4f942ffa225d0decb7d502453776d15d9e24b802b1b8"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/analysis.json": {
+      "bytes": 3453,
+      "sha256": "2fb68578c6ae006c1f95c12be2a66074ac3ce763a7cc232d29bff8076063c1a2"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/derived-lifecycle-total-cpu.csv": {
+      "bytes": 1017,
+      "sha256": "d8ea59a748d444910ccd31e2ed3cef6c97be85847885279412ada17a51f15dcd"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/evidence-pins.json": {
+      "bytes": 9480,
+      "sha256": "b8757aff36cf99802f90be5d88ec600589944cba5e5822f5d65172ffae112973"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/metric-medians-and-aa.csv": {
+      "bytes": 15095,
+      "sha256": "bc15d3b1acdaf83cfcea0f7beda07ba7146c274ba807adb3f65e8e5916d7dacc"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/paired-metrics.csv": {
+      "bytes": 43015,
+      "sha256": "0dcf92ee736ccbb264dc65fec7f33ec22e525fe947ab0a15a0f0d924eb8012b6"
+    },
+    "docs/performance/pr158-global-isolation-r3/timeseries-embedded/smaps-groups.csv": {
+      "bytes": 25184,
+      "sha256": "7dcc80afdde3795d7df2089228ac20d08486cf059807c0382028c0f4d4e06e96"
+    },
     "docs/research/pr158-redis-failure-observability-r1.md": {
       "bytes": 2048,
       "sha256": "20deb94cc294514c2525502c87f31c6267b272b2f44690516d986fd44bc8fcc4"

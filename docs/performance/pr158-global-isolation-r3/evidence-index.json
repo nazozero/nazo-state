@@ -1,0 +1,342 @@
+{
+  "schema": "pr158-global-isolation-r3-evidence-v1",
+  "files": [
+    {
+      "path": "native-owner/REPORT.zh-CN.md",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/REPORT.zh-CN.md",
+      "source": {
+        "bytes": 14827,
+        "sha256": "ccabc467f477fe4daf3a75521b11ddcc2ddac865b41c7df2a1e2703636769717"
+      },
+      "published": {
+        "bytes": 14209,
+        "sha256": "f7a7521611a70da0287f0ff98fdd4b6a76024c7cce6e3f1d05502882b5a44909"
+      },
+      "only_link_rewrites": [
+        {
+          "old": "sandbox:/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/all-case-metric-medians.csv",
+          "relative": "all-case-metric-medians.csv"
+        },
+        {
+          "old": "sandbox:/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/aa-summary.csv",
+          "relative": "aa-summary.csv"
+        },
+        {
+          "old": "sandbox:/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/actual-summary.json",
+          "relative": "actual-summary.json"
+        },
+        {
+          "old": "sandbox:/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/input-index.json",
+          "relative": "input-index.json"
+        },
+        {
+          "old": "sandbox:/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/native-set-source-boundary-r1/REVIEW.zh-CN.md",
+          "relative": "SOURCE.zh-CN.md"
+        }
+      ]
+    },
+    {
+      "path": "native-owner/all-case-metric-medians.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/all-case-metric-medians.csv",
+      "source": {
+        "bytes": 144661,
+        "sha256": "dd4f648b341a6c30dd50db37e53317c0488ad97dd5f3195038a3f333e25b07bf"
+      },
+      "published": {
+        "bytes": 144661,
+        "sha256": "dd4f648b341a6c30dd50db37e53317c0488ad97dd5f3195038a3f333e25b07bf"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "native-owner/aa-summary.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/aa-summary.csv",
+      "source": {
+        "bytes": 4703,
+        "sha256": "dfe24afeaf7186b718a050c955dd4128e1eb654ee575a364d0483d4ec2932ca4"
+      },
+      "published": {
+        "bytes": 4703,
+        "sha256": "dfe24afeaf7186b718a050c955dd4128e1eb654ee575a364d0483d4ec2932ca4"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "native-owner/actual-summary.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/actual-summary.json",
+      "source": {
+        "bytes": 9882,
+        "sha256": "d8cc110acac62e08f008e34acff94f93f82f0c9a9803b1877ece8e60aa28169b"
+      },
+      "published": {
+        "bytes": 9882,
+        "sha256": "d8cc110acac62e08f008e34acff94f93f82f0c9a9803b1877ece8e60aa28169b"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "native-owner/input-index.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary378-main162-report-r1/input-index.json",
+      "source": {
+        "bytes": 17641,
+        "sha256": "db7db0a52c3830859b0c021dc7ae3888e405e74a0cfbb38f4dae6ece69f79d49"
+      },
+      "published": {
+        "bytes": 17641,
+        "sha256": "db7db0a52c3830859b0c021dc7ae3888e405e74a0cfbb38f4dae6ece69f79d49"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "native-owner/SOURCE.zh-CN.md",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/native-set-source-boundary-r1/REVIEW.zh-CN.md",
+      "source": {
+        "bytes": 5206,
+        "sha256": "edddeb2a88d2f5f8a0fb8377a539fe9c24afca782ff6b098fb6bcf676ea9b35b"
+      },
+      "published": {
+        "bytes": 5206,
+        "sha256": "edddeb2a88d2f5f8a0fb8377a539fe9c24afca782ff6b098fb6bcf676ea9b35b"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "native-owner/source-pins.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/native-set-source-boundary-r1/source-pins.json",
+      "source": {
+        "bytes": 8813,
+        "sha256": "2eaf61b13f9c5983f4ed83c5973c1d06401422df82d04c5d7531435449d65935"
+      },
+      "published": {
+        "bytes": 8813,
+        "sha256": "2eaf61b13f9c5983f4ed83c5973c1d06401422df82d04c5d7531435449d65935"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/REPORT.zh-CN.md",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/REPORT.zh-CN.md",
+      "source": {
+        "bytes": 14024,
+        "sha256": "a3ab9255e0dfd8ab1cc7d98d6356d66daac1ce334fdbae3fe3fa1759f560519a"
+      },
+      "published": {
+        "bytes": 14024,
+        "sha256": "a3ab9255e0dfd8ab1cc7d98d6356d66daac1ce334fdbae3fe3fa1759f560519a"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/18-cell-compact.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/18-cell-compact.csv",
+      "source": {
+        "bytes": 6529,
+        "sha256": "ff079693d56b6cbd6b175f066a16df0975e2b084c13df6be0aecaea9fa408eb4"
+      },
+      "published": {
+        "bytes": 6529,
+        "sha256": "ff079693d56b6cbd6b175f066a16df0975e2b084c13df6be0aecaea9fa408eb4"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/metric-medians-and-aa.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/metric-medians-and-aa.csv",
+      "source": {
+        "bytes": 15095,
+        "sha256": "bc15d3b1acdaf83cfcea0f7beda07ba7146c274ba807adb3f65e8e5916d7dacc"
+      },
+      "published": {
+        "bytes": 15095,
+        "sha256": "bc15d3b1acdaf83cfcea0f7beda07ba7146c274ba807adb3f65e8e5916d7dacc"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/paired-metrics.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/paired-metrics.csv",
+      "source": {
+        "bytes": 43015,
+        "sha256": "0dcf92ee736ccbb264dc65fec7f33ec22e525fe947ab0a15a0f0d924eb8012b6"
+      },
+      "published": {
+        "bytes": 43015,
+        "sha256": "0dcf92ee736ccbb264dc65fec7f33ec22e525fe947ab0a15a0f0d924eb8012b6"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/smaps-groups.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/smaps-groups.csv",
+      "source": {
+        "bytes": 25184,
+        "sha256": "7dcc80afdde3795d7df2089228ac20d08486cf059807c0382028c0f4d4e06e96"
+      },
+      "published": {
+        "bytes": 25184,
+        "sha256": "7dcc80afdde3795d7df2089228ac20d08486cf059807c0382028c0f4d4e06e96"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/adverse-comparisons.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/adverse-comparisons.csv",
+      "source": {
+        "bytes": 972,
+        "sha256": "278193f4daaadc61e15f4f942ffa225d0decb7d502453776d15d9e24b802b1b8"
+      },
+      "published": {
+        "bytes": 972,
+        "sha256": "278193f4daaadc61e15f4f942ffa225d0decb7d502453776d15d9e24b802b1b8"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/derived-lifecycle-total-cpu.csv",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/derived-lifecycle-total-cpu.csv",
+      "source": {
+        "bytes": 1017,
+        "sha256": "d8ea59a748d444910ccd31e2ed3cef6c97be85847885279412ada17a51f15dcd"
+      },
+      "published": {
+        "bytes": 1017,
+        "sha256": "d8ea59a748d444910ccd31e2ed3cef6c97be85847885279412ada17a51f15dcd"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/evidence-pins.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/evidence-pins.json",
+      "source": {
+        "bytes": 9480,
+        "sha256": "b8757aff36cf99802f90be5d88ec600589944cba5e5822f5d65172ffae112973"
+      },
+      "published": {
+        "bytes": 9480,
+        "sha256": "b8757aff36cf99802f90be5d88ec600589944cba5e5822f5d65172ffae112973"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-embedded/analysis.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-report/analysis.json",
+      "source": {
+        "bytes": 3453,
+        "sha256": "2fb68578c6ae006c1f95c12be2a66074ac3ce763a7cc232d29bff8076063c1a2"
+      },
+      "published": {
+        "bytes": 3453,
+        "sha256": "2fb68578c6ae006c1f95c12be2a66074ac3ce763a7cc232d29bff8076063c1a2"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "timeseries-asm/REPORT.zh-CN.md",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-ordinary-asm-analysis-r2/REPORT.zh-CN.md",
+      "source": {
+        "bytes": 6036,
+        "sha256": "4c83dd233a3201fd069dfd36fb939b18e0ae524b18859fc54fb83d7d4c48db2e"
+      },
+      "published": {
+        "bytes": 6036,
+        "sha256": "4c83dd233a3201fd069dfd36fb939b18e0ae524b18859fc54fb83d7d4c48db2e"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "lua-status-layout/REPORT.zh-CN.md",
+      "source_path": "/workspace/scratch/9b095fa4a08b/lua-worker-status-layout-r6-actual-audit/REPORT.zh-CN.md",
+      "source": {
+        "bytes": 5748,
+        "sha256": "0405a5c019d34835877bc74c68466b96696db417a1ed2a78407f782f1eadfa80"
+      },
+      "published": {
+        "bytes": 5748,
+        "sha256": "0405a5c019d34835877bc74c68466b96696db417a1ed2a78407f782f1eadfa80"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "lua-status-layout/FINAL-RECEIPT.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/lua-worker-status-layout-r6-actual-audit/FINAL-RECEIPT.json",
+      "source": {
+        "bytes": 3152,
+        "sha256": "94137a9abbad018b2cb972a291711b836903d5dd82756879d640d363d757a1cd"
+      },
+      "published": {
+        "bytes": 3152,
+        "sha256": "94137a9abbad018b2cb972a291711b836903d5dd82756879d640d363d757a1cd"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "lua-status-layout/independent-pair-audit.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/lua-worker-status-layout-r6-actual-audit/gate/independent-pair-audit.json",
+      "source": {
+        "bytes": 12823,
+        "sha256": "49720afe9320f83f4b2a38887d07568ee388e02e2503d5485c64d54f1f0dcbdd"
+      },
+      "published": {
+        "bytes": 12823,
+        "sha256": "49720afe9320f83f4b2a38887d07568ee388e02e2503d5485c64d54f1f0dcbdd"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "lua-completion-owner/REPORT.zh-CN.md",
+      "source_path": "/workspace/scratch/9b095fa4a08b/lua-completion-owner-r1-actual-audit/REPORT.zh-CN.md",
+      "source": {
+        "bytes": 6181,
+        "sha256": "cfe472aedcfad91ca46b27c1c122dcffd9c4b9228fac4fa7a208df7ffd2c1a81"
+      },
+      "published": {
+        "bytes": 6181,
+        "sha256": "cfe472aedcfad91ca46b27c1c122dcffd9c4b9228fac4fa7a208df7ffd2c1a81"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "lua-completion-owner/FINAL-RECEIPT.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/lua-completion-owner-r1-actual-audit/FINAL-RECEIPT.json",
+      "source": {
+        "bytes": 2493,
+        "sha256": "6476b3fce5c8ede09a3dd548508e56b4a17d9ed62fc9f346970720c61f67af3d"
+      },
+      "published": {
+        "bytes": 2493,
+        "sha256": "6476b3fce5c8ede09a3dd548508e56b4a17d9ed62fc9f346970720c61f67af3d"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "lua-completion-owner/independent-pair-audit.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/lua-completion-owner-r1-actual-audit/gate/independent-pair-audit.json",
+      "source": {
+        "bytes": 5670,
+        "sha256": "7aa1425bf81870c5b66ad24a62e972448ae38cd49cc7ab278e1672e2d64847c6"
+      },
+      "published": {
+        "bytes": 5670,
+        "sha256": "7aa1425bf81870c5b66ad24a62e972448ae38cd49cc7ab278e1672e2d64847c6"
+      },
+      "only_link_rewrites": []
+    },
+    {
+      "path": "availability/ts-cache-retirement.json",
+      "source_path": "/workspace/scratch/9b095fa4a08b/ts-r6-asm-and-zip-cache-retirement/retirement.json",
+      "source": {
+        "bytes": 8342,
+        "sha256": "a4b4ca1a2eaa655d7c3e0e42c0d739bfbf033fbb4ce25163f482020279396abe"
+      },
+      "published": {
+        "bytes": 8342,
+        "sha256": "a4b4ca1a2eaa655d7c3e0e42c0d739bfbf033fbb4ce25163f482020279396abe"
+      },
+      "only_link_rewrites": []
+    }
+  ],
+  "production_changes": 0,
+  "accepted_performance_candidates": [],
+  "task_complete": false,
+  "scope": "Actual completed measurements and limited correctness. Unpublished proposals remain distinct; original raw retained in workspace."
+}

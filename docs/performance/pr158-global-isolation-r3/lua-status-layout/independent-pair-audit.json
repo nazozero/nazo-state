@@ -1,0 +1,328 @@
+{
+  "actual_no_lua_builds": 2,
+  "actual_owned_stages": 48,
+  "actual_passed_tests": 31,
+  "actual_tests": 32,
+  "all_stages_waited_and_quiescent": true,
+  "arms": {
+    "candidate": {
+      "actual_owned_stages": 24,
+      "actual_tests": 16,
+      "audit_body": {
+        "bytes": 41743,
+        "sha256": "a847a4a687f7474465b0469d30276a432f818305d66158f173849ee60f288928"
+      },
+      "exit_101_stages": 0,
+      "expected_cold_refutations": 0,
+      "owner_layout": [
+        32,
+        1256,
+        152
+      ],
+      "positive_tests": 16,
+      "r3_to_r6_only_paths": [
+        "crates/nazo-state-server/src/client/pause.rs",
+        "crates/nazo-state-server/src/script/work.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "source_commit": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+      "source_identity": {
+        "api_commit_response": {
+          "bytes": 3873,
+          "path": "provenance/candidate-commit-response.json",
+          "sha256": "d3e6040158a498298789d8a3b3c9cce276270cf7951fb2a8fccd420508934a47",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/7c929fa5a1e5219389161d34cab169e09ecd994e"
+        },
+        "commit": "7c929fa5a1e5219389161d34cab169e09ecd994e",
+        "local_git_commit_created": false,
+        "parents": [
+          "2293ae00d21419a96eda023257a7f0f38e964f8b"
+        ],
+        "raw_commit_header_reconstructed": false,
+        "raw_header_available": false,
+        "raw_header_sha256": null,
+        "source_body_transport": "existing local Git tree/blob objects",
+        "tree": "b5dcdedf2102b9a93af855dd94167ab232096e6a",
+        "verification_transport": "approved-github-connector-immutable-API"
+      },
+      "source_tree": "b5dcdedf2102b9a93af855dd94167ab232096e6a",
+      "zero_exit_stages": 24
+    },
+    "parent": {
+      "actual_owned_stages": 24,
+      "actual_tests": 16,
+      "audit_body": {
+        "bytes": 36923,
+        "sha256": "d024c992a964d3570651a998894e80a630fa27eeb162ef7707d738fb11f6d004"
+      },
+      "exit_101_stages": 1,
+      "expected_cold_refutations": 1,
+      "owner_layout": [
+        32,
+        1256,
+        16
+      ],
+      "positive_tests": 15,
+      "r3_to_r6_only_paths": [],
+      "source_commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+      "source_identity": {
+        "commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+        "local_git_commit_created": false,
+        "parents": [
+          "c7218b734c300c207c6f69959338aad2eb4e9fb3"
+        ],
+        "raw_commit_header_reconstructed": false,
+        "raw_commit_object": {
+          "bytes": 435,
+          "sha256": "08faf41da10f56f65e4f072efecb8477d3d116a00471d51cb45be373cb579565"
+        },
+        "raw_header_available": true,
+        "raw_header_sha256": "7ed8fac08ec8ef449aaabb407ef3e34be3190bcac0cd49cc2c1fbacceaf6393e",
+        "tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7",
+        "verification_transport": "existing local Git commit object"
+      },
+      "source_tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7",
+      "zero_exit_stages": 23
+    }
+  },
+  "audit_complete": true,
+  "elfs": {
+    "candidate": {
+      "private/elf-bodies/full-default-server-lib-test.elf.gz": {
+        "bytes": 202691824,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "cb544f4b93e0b94e70522def6b7ddecadf3f4d36ca519a2629cec89c5a01c51b"
+      },
+      "private/elf-bodies/without-lua-server-bin.elf.gz": {
+        "bytes": 180711624,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "4c91672a5d027e4a57e17a5d51a5f50db9952a3aaaa4918c81e4e96e1fce4748"
+      }
+    },
+    "parent": {
+      "private/elf-bodies/full-default-server-lib-test.elf.gz": {
+        "bytes": 202646808,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "3842db0a1066ac77397773be334f0db4c48fcd1063365cf9b7f06e098eb60bd9"
+      },
+      "private/elf-bodies/without-lua-server-bin.elf.gz": {
+        "bytes": 180705840,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "1732acbc5d76bea864e58b1885535459c301130ea80571ef31e1e2ce2e66bd39"
+      }
+    }
+  },
+  "ended_unix": 1797097122.7331796,
+  "exact_target_exit_101_stages": 1,
+  "expected_cold_refutations": 1,
+  "helper_commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+  "helper_tree": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f",
+  "local_compiler_executed": 0,
+  "local_products_executed": 0,
+  "no_lua_product_executions": 0,
+  "normal_o3_performance_not_yet_independently_audited_or_run": true,
+  "pair_artifact_matches_independent_arm_results": true,
+  "performance_executions": 0,
+  "product_gate_complete": true,
+  "r5_prior_normal_sources_and_results_remain_distinct": true,
+  "retained_failure_chain": [
+    "R1 source compilation E0597/E0505, 0 tests",
+    "R2 parent 14 pass, 1 expected cold refutation, 1 observation-order fixture failure; candidate skipped",
+    "R3 local pair ingestion initially assumed pair.json instead of the actual paired-verification.json; no product execution",
+    "R5 original 144 qualified normal cells retained; ordinary TCP KV throughput regressed, candidate held",
+    "R6 local two commit headers absent; explicit official API canonical identity, no forged raw header"
+  ],
+  "run": 48999509005,
+  "schema": "pr158-lua-worker-status-layout-r6/independent-complete-audit",
+  "seven_core_helper_identity_inverse": {
+    "cargo_messages.py": {
+      "actual_blob": {
+        "bytes": 1101,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "b416fd6507a9a3e0e63921b43fc7d0028bf2c83a",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/cargo_messages.py",
+        "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 1101,
+        "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+      },
+      "r6": {
+        "bytes": 1101,
+        "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+      }
+    },
+    "compare.py": {
+      "actual_blob": {
+        "bytes": 7007,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "a4dd0bee22ef39c193e06c6a0c833a9ce79b6acd",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/compare.py",
+        "sha256": "f1887b4bed73f743291e2e192054a7ce6e7c336a81c4d8a96ebd57c49652fa39",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 6998,
+        "sha256": "3e220fc44e512e12f01d864a75f2d152a17512cd3fb69a5eae9647c34ee666d1"
+      },
+      "r6": {
+        "bytes": 7007,
+        "sha256": "f1887b4bed73f743291e2e192054a7ce6e7c336a81c4d8a96ebd57c49652fa39"
+      }
+    },
+    "contract.py": {
+      "actual_blob": {
+        "bytes": 7771,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "a1e8ed9ed92cb2900cefcfbcef9bace62939fdd8",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/contract.py",
+        "sha256": "313b316cb92d7d549f918d6e8a6475db246545518364562c218ad7ce2ae96cf4",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 7756,
+        "sha256": "4b47263e08c1503ff9cfea667d6097c0efa6df7bd8f1d1262e7d1b5d49600c5d"
+      },
+      "r6": {
+        "bytes": 7771,
+        "sha256": "313b316cb92d7d549f918d6e8a6475db246545518364562c218ad7ce2ae96cf4"
+      }
+    },
+    "correctness.py": {
+      "actual_blob": {
+        "bytes": 25408,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "08dcd2747eccdf2100c6013001da8412977790de",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/correctness.py",
+        "sha256": "0ba05f5e91fba7ddcdcf0617004e079158bb4995d5ca73d37aa8090eca728a7f",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 25408,
+        "sha256": "0ba05f5e91fba7ddcdcf0617004e079158bb4995d5ca73d37aa8090eca728a7f"
+      },
+      "r6": {
+        "bytes": 25408,
+        "sha256": "0ba05f5e91fba7ddcdcf0617004e079158bb4995d5ca73d37aa8090eca728a7f"
+      }
+    },
+    "engine-ci.yml": {
+      "actual_blob": {
+        "bytes": 15285,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "aebbdaac2524467ba50e6c44e291c57311379b57",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/engine-ci.yml",
+        "sha256": "60413a0cd11d756da4013f46b856dd4436751740c2cee097261194cd8797bae7",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 15276,
+        "sha256": "9e9f8df77583a373745fb56280dfd9755de94ebd7e8227f7f1547b75d23a1e6a"
+      },
+      "r6": {
+        "bytes": 15285,
+        "sha256": "60413a0cd11d756da4013f46b856dd4436751740c2cee097261194cd8797bae7"
+      }
+    },
+    "evidence.py": {
+      "actual_blob": {
+        "bytes": 6336,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "54c1ff8ade2f53a50638c8a8b9687680dbc6e12e",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/evidence.py",
+        "sha256": "8a1ae21608857102e41b85c3f9d0bbf2777c1a16562d5683fc2d705dc4074d1d",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 6318,
+        "sha256": "a2e7068d596c70dc10b1b9ca32063ff1c48d01aedc7627beb4145bed9f548cfb"
+      },
+      "r6": {
+        "bytes": 6336,
+        "sha256": "8a1ae21608857102e41b85c3f9d0bbf2777c1a16562d5683fc2d705dc4074d1d"
+      }
+    },
+    "owned.py": {
+      "actual_blob": {
+        "bytes": 3663,
+        "commit": "3228d8422e4ba164ca44c3ceffb24c318f79c81f",
+        "git_blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
+        "mode": "100644",
+        "path": "tools/research/pr158_lua_worker_status_layout_r6_gates/owned.py",
+        "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
+        "source_body_transport": "existing local Git tree/blob objects",
+        "source_revision": "950e7dc4e5a6b4c29eda2bfbe8f21e6351b7498f"
+      },
+      "inverse_byte_equal": true,
+      "r3": {
+        "bytes": 3663,
+        "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+      },
+      "r6": {
+        "bytes": 3663,
+        "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+      }
+    }
+  },
+  "shared_source_bodies": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "crates/nazo-state-server/build.rs": {
+      "bytes": 6557,
+      "sha256": "13a4469e477a92c16eafeedd7ca4fb451064d5b1f92d962428456c857173a295"
+    },
+    "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+      "bytes": 1375,
+      "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+    },
+    "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+      "bytes": 33640,
+      "sha256": "c0f9f7c6bedd63208b17c9f40446f4024d5344df2003d32919303a366eb156ab"
+    },
+    "crates/nazo-state-server/src/script/work_tests.rs": {
+      "bytes": 21968,
+      "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+    }
+  },
+  "started_unix": 1797097122.192569,
+  "unexpected_test_failures": 0,
+  "whole_elf_bodies_stream_verified": 4,
+  "zero_exit_stages": 47
+}

@@ -1,0 +1,193 @@
+{
+  "schema": "pr158-owner-components-ordinary378-main162-actual-summary/v1",
+  "complete": true,
+  "performance_accepted": false,
+  "source_ids": {
+    "common": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+    "candidate": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+    "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+  },
+  "pair_parent": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+  "normal_run": 48998563863,
+  "normal_helper": "c63cc032bb938e19f41d21128cc0de41d1fa5b42",
+  "normal_actual_audit_sha256": "138ac5903a3401d6b8ea692db730710c1f41e7bae0146a01b4bb2d6c34b7802f",
+  "execution_kit_index_sha256": "e64d80e7a80e5af3d66dfcbf5535ce06b0ef65cc649b24c5133277c039d3300a",
+  "ordinary378_counts": {
+    "client_histograms": 540,
+    "client_summaries": 540,
+    "rows": 378,
+    "histogram_bytes": 5462963,
+    "commands": 742744848,
+    "batches": 41876139,
+    "tcp_launches": 135
+  },
+  "direct_main162_counts": {
+    "client_histograms": 162,
+    "client_summaries": 162,
+    "rows": 162,
+    "histogram_bytes": 1189573,
+    "commands": 1481821280,
+    "batches": 87450308
+  },
+  "six_product_owners_waited_quiescent": true,
+  "five_cache_owners_waited_quiescent": true,
+  "independent_readers_exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "per_panel": {
+    "native": {
+      "counts": {
+        "client_histograms": 81,
+        "client_summaries": 81,
+        "rows": 81,
+        "histogram_bytes": 695224,
+        "commands": 554535696,
+        "batches": 31800190
+      },
+      "audit_sha256": "39347973feba24c3b6965e3df1cf0b8d8c52b33c00d27bda6dee0a6016eb371f",
+      "owner_seconds": 42.47025418281555,
+      "plan_sha256": "06068e16296240d5cb0087474cee028a218dd416c0a44d70b5a7a78b5b3e688c",
+      "original_paired_summary_recomputed_match": true,
+      "nonempty_stderr_logs": [],
+      "individual_adverse_records": 152
+    },
+    "tcp": {
+      "counts": {
+        "client_histograms": 297,
+        "client_summaries": 297,
+        "tcp_launches": 135,
+        "rows": 135,
+        "histogram_bytes": 3395820,
+        "commands": 71094240,
+        "batches": 3971853
+      },
+      "audit_sha256": "be63a179523ef96b33f160035f3078fa7189caac396524c6c0f688f0e578491d",
+      "owner_seconds": 73.52722215652466,
+      "plan_sha256": "36e4d2f04a4f0657a75abd7186ff5b683e700d6afc29ffaea50929ee5d9f5637",
+      "original_paired_summary_recomputed_match": true,
+      "nonempty_stderr_logs": [],
+      "individual_adverse_records": 215
+    },
+    "commands": {
+      "counts": {
+        "client_histograms": 81,
+        "client_summaries": 81,
+        "rows": 81,
+        "histogram_bytes": 698706,
+        "commands": 55962480,
+        "batches": 2911279
+      },
+      "audit_sha256": "f210ed2991453eb96099518718895a78c729f696642e1abadfc95bd17eee0e17",
+      "owner_seconds": 43.116438150405884,
+      "plan_sha256": "b16d839773c7c818477299570da66300435f09ff60e626d291356c58118bd706",
+      "original_paired_summary_recomputed_match": true,
+      "nonempty_stderr_logs": [],
+      "individual_adverse_records": 201
+    },
+    "request": {
+      "counts": {
+        "client_histograms": 81,
+        "client_summaries": 81,
+        "rows": 81,
+        "histogram_bytes": 673213,
+        "commands": 61152432,
+        "batches": 3192817
+      },
+      "audit_sha256": "47c77649aee784669f5c688547d7dffe7cf8d27740210b79e095c2f5da31e59e",
+      "owner_seconds": 43.05467772483826,
+      "plan_sha256": "399d379b489db227e0994adb14611fc6356bdd3a0e0beb005f671971c4a1e959",
+      "original_paired_summary_recomputed_match": true,
+      "nonempty_stderr_logs": [],
+      "individual_adverse_records": 211
+    },
+    "main-native": {
+      "counts": {
+        "client_histograms": 81,
+        "client_summaries": 81,
+        "rows": 81,
+        "histogram_bytes": 593177,
+        "commands": 742892368,
+        "batches": 43816371
+      },
+      "audit_sha256": "bb5df8ae9673671e422288826257df0cd371e9e49f88564aec362e91c57f9a1f",
+      "owner_seconds": 43.93684792518616,
+      "plan_sha256": "7bb66bf05cea2e5a3013b85ddbb7971eac90a8e4408106a8afb5baca318c1889",
+      "original_paired_summary_recomputed_match": true,
+      "nonempty_stderr_logs": [],
+      "individual_adverse_records": 329
+    },
+    "main-parent": {
+      "counts": {
+        "client_histograms": 81,
+        "client_summaries": 81,
+        "rows": 81,
+        "histogram_bytes": 596396,
+        "commands": 738928912,
+        "batches": 43633937
+      },
+      "audit_sha256": "bda1eb13dccb66afbc3f992a82c8cb5a2ee67fe626919b347f8505fd1ddb2535",
+      "owner_seconds": 43.900718450546265,
+      "plan_sha256": "57e8c5316515141304190e21279a19e1c30baaa9cebed6a9e246399f35632b2b",
+      "original_paired_summary_recomputed_match": true,
+      "nonempty_stderr_logs": [],
+      "individual_adverse_records": 328
+    }
+  },
+  "ordinary_cache_removed_bytes": 1219085176,
+  "retained_native_bodies_stat_only": [
+    {
+      "role": "parent",
+      "path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary-materialized-r1/parent/build/control-native-driver",
+      "bytes": 51122400,
+      "device": 65040,
+      "inode": 1065886,
+      "mode": 493,
+      "body_rehashed_by_report": false
+    },
+    {
+      "role": "native",
+      "path": "/workspace/scratch/9b095fa4a08b/native-usage-owner-components-r1/ordinary-materialized-r1/native/build/control-native-driver",
+      "bytes": 50839176,
+      "device": 65040,
+      "inode": 1065912,
+      "mode": 493,
+      "body_rehashed_by_report": false
+    }
+  ],
+  "no_new_elf_or_archive_reads_for_report": true,
+  "no_product_restart_or_retry": true,
+  "products_and_large_io_window_returned_to_root": true,
+  "scope": {
+    "replication_unit": "Three temporal blocks per case; two observations of the same parent ELF and one candidate. Actual role order is retained and is not always p0,c0,p1. Histogram samples are not independent experiment replicates.",
+    "throughput": "Single-client TCP/Native/Commands/Request: commands/driver seconds. TCP4: total commands/recorded coordinator wall interval. No separate raw monotonic endpoints were saved for TCP4.",
+    "latency": "Nearest-rank upper-bound whole-batch p50/p99 for every API. TCP4 pools all four raw histograms; neither per-command latency nor mean-of-client-P99.",
+    "push": "33 timed operations (reset DEL plus 32 LPUSH), original denominator 32; queues 64 and scalar batches 16.",
+    "cpu": "Numeric process CPU-after minus CPU-before / declared commands. TCP/TCP4 are service only; Native/Commands/Request are whole embedded driver including dispatch/reply checks/histogram. TCP client and orchestrator CPU are not recorded, and no total-system CPU conclusion follows.",
+    "memory": "After-barrier RSS/PSS plus process-lifetime VmHWM, including startup. No separate Anonymous, heap, executable mapping or allocation counts in these panels.",
+    "stdout": "Driver ready/result values are retained parsed stdout JSON, not verbatim stdout bytes. Those records, raw runner progress stdout, server readiness stdout and all stderr logs are reparsed. Final-state assertions are the unchanged driver source plus true result/exit0; no new product-state read was made.",
+    "proc": "Numeric snapshots are retained; the original /proc text and raw kernel clock observations are not separate files.",
+    "durability": "Memory only; no Write/Sync/reopen or crash guarantee is measured by these panels.",
+    "artifact_recovery": "Both measured current arms remain materialized during this replay. Their full bodies were checked by the normal artifact audit and original runner before/after execution; this reader stat-checks those same paths, and does not claim historical recovery or rehash large bodies.",
+    "api_binding": "Commands and Request use the same ordinary control-commands ELF. The unchanged executed runner selects COMMAND_API=command/request from the saved surface; per-process environment snapshots were not separately retained. Native uses its own direct-core ELF and cannot substitute for either API.",
+    "paired_aggregate": "Per block c0/sqrt(p0*p1); per case geometric mean of three block ratios. All individual-parent ratios and adverse rows retained; no cross-panel pooling or latest-head inference.",
+    "limits": [
+      "Fixed R2 common versus stable lock owner plus existing components, both soleparent2885836; no other unadopted research candidates are stacked and this is not latest PR/main.",
+      "Independent Memory API phase; no cross-surface pooling, durable or active optional modules claim.",
+      "The Commands and request APIs were already implemented in the original ordinary driver and runner, but were not cases in the original Native/TCP panel; these are explicit additional API contracts, not old measurement results.",
+      "CPU/RSS/PSS cover the entire embedded driver process, including reply checks, driver and histogram; no server-only CPU substitution.",
+      "Whole-batch P99, not single-command P99; >=1000 samples is a minimum, not a precision guarantee.",
+      "RSS/PSS retain executable file-state effects; separate smaps diagnostics cannot correct these ordinary metrics.",
+      "No optional modules operation or thread census is added to this original timing panel.",
+      "Distinct candidate Native ELF: this panel measures stable lock owner plus existing components against R2, and makes no active optional-module claim.",
+      "Planner reads only small metadata/source and stats bodies. Bodies listed as archived must be materialized and root-verified before running; unchanged runner retains its before/after actual ELF hashing.",
+      "CPU masks do not prove physical-core or whole-host exclusivity.",
+      "Three blocks do not establish significance, an equivalence margin or Pareto dominance.",
+      "No RSS correction derived from a separate same-body/inode counterexperiment."
+    ]
+  }
+}

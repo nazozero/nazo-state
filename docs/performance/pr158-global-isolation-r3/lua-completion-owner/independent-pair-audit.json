@@ -1,0 +1,153 @@
+{
+  "acceptance_limit": "Six exact ordinary correctness targets and two no-Lua builds; no performance or complete module-isolation claim.",
+  "actual_no_lua_builds": 2,
+  "actual_owned_stages": 28,
+  "actual_passed_tests": 12,
+  "actual_target_refutations": 0,
+  "actual_tests": 12,
+  "all_stages_waited_and_quiescent": true,
+  "arms": {
+    "candidate": {
+      "actual_owned_stages": 14,
+      "actual_tests": 6,
+      "audit_body": {
+        "bytes": 32425,
+        "sha256": "ec58b0a3a7e6a32f69f76e34ea85b23f78e05d4d16314c72ed10e8cfdbf84642"
+      },
+      "source_commit": "89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+      "source_tree": "d8749b503d5e85b8f1439a7671dd3a55275a1b7d"
+    },
+    "parent": {
+      "actual_owned_stages": 14,
+      "actual_tests": 6,
+      "audit_body": {
+        "bytes": 32419,
+        "sha256": "359a6bc6982998bf0dc85f34a06b82938ae85d22d08e295148b7090f78bc49f6"
+      },
+      "source_commit": "24c74a384d6d83e59a1b9e4bac52a61421512346",
+      "source_tree": "9606f97aff93145c40bae923c99c5fccb07a116e"
+    }
+  },
+  "audit_complete": true,
+  "coverage_limit": "Reactor test does not force simultaneous multiple outstanding completions; ordinary SET/GET follows the script client joins.",
+  "elfs": {
+    "candidate": {
+      "private/elf-bodies/full-default-server-lib-test.elf.gz": {
+        "bytes": 202336824,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "db3d64421f21dcf6036a10ac68dfbbc4815bc0cb36cda59e7c3c938d341fdf38"
+      },
+      "private/elf-bodies/without-lua-server-bin.elf.gz": {
+        "bytes": 180705840,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "6707a5300dcc95c1504fad028ef34cb5c009b93b5af0658d829f2b0860525149"
+      }
+    },
+    "parent": {
+      "private/elf-bodies/full-default-server-lib-test.elf.gz": {
+        "bytes": 202333568,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "42c5535d7a5b882d2c8060f101010da96d1d3b5138e6c5211f77b91630d3940b"
+      },
+      "private/elf-bodies/without-lua-server-bin.elf.gz": {
+        "bytes": 180705840,
+        "executed": false,
+        "materialized": false,
+        "retained_as": "complete original ZIP",
+        "sha256": "1732acbc5d76bea864e58b1885535459c301130ea80571ef31e1e2ce2e66bd39"
+      }
+    }
+  },
+  "ended_unix": 1797100126.738135,
+  "helper_canonical_identity": {
+    "api_commit_response": {
+      "bytes": 3281,
+      "path": "provenance/helper-commit-response.json",
+      "sha256": "a1fad25323c20a01bea3000cff095e018612e6780089c17355659936a8801d32",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/f74582b8793b9102568b55bdb0a05b98b7125c9b"
+    },
+    "commit": "f74582b8793b9102568b55bdb0a05b98b7125c9b",
+    "local_git_commit_created": false,
+    "parents": [
+      "e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6"
+    ],
+    "raw_commit_header_reconstructed": false,
+    "raw_header_available": false,
+    "raw_header_sha256": null,
+    "source_body_transport": "existing local Git tree/blob objects",
+    "tree": "468f1add568893cc04af57ef52d91322d3528380",
+    "verification_transport": "approved-github-connector-immutable-API"
+  },
+  "helper_commit": "f74582b8793b9102568b55bdb0a05b98b7125c9b",
+  "helper_tree": "468f1add568893cc04af57ef52d91322d3528380",
+  "local_compiler_executed": 0,
+  "local_products_executed": 0,
+  "no_lua_product_executions": 0,
+  "pair_artifact_matches_independent_raw_results": true,
+  "performance_executions": 0,
+  "previous_phase_owner_receipts": {
+    "candidate-audit": {
+      "bytes": 926,
+      "sha256": "571cce9d14dfc383e970ddcdbe8f472e6658b7c0082aac7baf9ddf1b0d5b16ea"
+    },
+    "candidate-ingest": {
+      "bytes": 919,
+      "sha256": "966269e7b22098306f541f049514b6784e465836369fac126e02d80e966470af"
+    },
+    "pair-ingest": {
+      "bytes": 904,
+      "sha256": "06c85aa9c3eb6107f828477c1287e349886f047c42cd255e507e671e8208488d"
+    },
+    "parent-audit": {
+      "bytes": 920,
+      "sha256": "9a84b161f41e9bc6ddec733efc40c312584f34a75d3f53ab7ecba47bb386a21c"
+    },
+    "parent-ingest": {
+      "bytes": 911,
+      "sha256": "a5e97b37cb10ca521e2d7631cd4775c65e6de262d199f74cec2d59a4d6425867"
+    }
+  },
+  "product_gate_complete": true,
+  "run": 49007343891,
+  "schema": "pr158-lua-completion-owner-r1/independent-complete-audit",
+  "shared_source_bodies": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "crates/nazo-state-server/build.rs": {
+      "bytes": 6557,
+      "sha256": "13a4469e477a92c16eafeedd7ca4fb451064d5b1f92d962428456c857173a295"
+    },
+    "crates/nazo-state-server/src/script/work.rs": {
+      "bytes": 8341,
+      "sha256": "bcbe239ef3e0a0856b9544b3c8effa946e881e34cb23cb075bebc7f2a23c4355"
+    },
+    "crates/nazo-state-server/src/script/work_tests.rs": {
+      "bytes": 26401,
+      "sha256": "3b6ce5ab1bf231028f6fa8de8daca51fe11851832d31bb69698641396f0ec6df"
+    }
+  },
+  "sole_production_difference": [
+    "crates/nazo-state-server/src/reactor.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "started_unix": 1797100126.3285768,
+  "unexpected_test_failures": 0,
+  "whole_elf_bodies_stream_verified": 4,
+  "zero_exit_stages": 28
+}

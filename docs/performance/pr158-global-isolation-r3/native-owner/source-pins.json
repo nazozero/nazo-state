@@ -1,0 +1,329 @@
+{
+  "schema": "pr158-native-set-source-boundary/v1",
+  "source_only": true,
+  "products": 0,
+  "compilations": 0,
+  "elf_or_archive_body_reads": 0,
+  "headers": {
+    "main": {
+      "commit": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+      "parents": [
+        "ad42de0ea44072e993bc005d60df58daa07acb93",
+        "660da0a4f4dc925bb128f52bdec92640c5c4fe15"
+      ]
+    },
+    "common": {
+      "commit": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+      "tree": "ef87e5851e5eafa6298b046b1c3c086e6e795433",
+      "parents": [
+        "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53"
+      ]
+    },
+    "candidate": {
+      "commit": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+      "tree": "b4c02ce6fcd6cc4d6aa55d6ee3dd09cdcda6d4bc",
+      "parents": [
+        "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53"
+      ]
+    },
+    "singleton": {
+      "commit": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "tree": "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58",
+      "parents": [
+        "c776ac89d4a645539c3fa47358a83733aeb9d73c"
+      ]
+    }
+  },
+  "source_files": [
+    {
+      "role": "main",
+      "commit": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "path": "src/native/mod.rs",
+      "bytes": 8971,
+      "sha256": "76080d6ee0cc7fd066e7d45e6cb60368235f4e6da3dbadbc451299886e114d25"
+    },
+    {
+      "role": "main",
+      "commit": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "path": "src/byte_memory/mod.rs",
+      "bytes": 35911,
+      "sha256": "a29dced97f4776230427a009e8122b5eeac02c9e9626323f4ffa5b8608617212"
+    },
+    {
+      "role": "common",
+      "commit": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+      "path": "src/native/mod.rs",
+      "bytes": 54545,
+      "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+    },
+    {
+      "role": "common",
+      "commit": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+      "path": "src/native/search/order.rs",
+      "bytes": 66369,
+      "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+    },
+    {
+      "role": "common",
+      "commit": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+      "path": "src/byte_memory/mod.rs",
+      "bytes": 53092,
+      "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+    },
+    {
+      "role": "common",
+      "commit": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+      "path": "src/byte_memory/table.rs",
+      "bytes": 59804,
+      "sha256": "c8819d19e2f44cad4a467cb1d77f67f2c25b2496bb0c2247a596e0ec3cba9b00"
+    },
+    {
+      "role": "common",
+      "commit": "eb896eca56e89e4f6876efd102185ef0bb38cfc1",
+      "path": "src/byte_memory/usage.rs",
+      "bytes": 4825,
+      "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+    },
+    {
+      "role": "candidate",
+      "commit": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+      "path": "src/native/mod.rs",
+      "bytes": 54545,
+      "sha256": "69f565e68a5806248914f0b75e40fa01d1c61650cc9b886a1e1e178f492e5157"
+    },
+    {
+      "role": "candidate",
+      "commit": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+      "path": "src/native/search/order.rs",
+      "bytes": 66369,
+      "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+    },
+    {
+      "role": "candidate",
+      "commit": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+      "path": "src/byte_memory/mod.rs",
+      "bytes": 53073,
+      "sha256": "077b3e517d2a5a2117d0643eb6a2f2e71996a9633132160fc65cf5520e517b76"
+    },
+    {
+      "role": "candidate",
+      "commit": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+      "path": "src/byte_memory/table.rs",
+      "bytes": 59793,
+      "sha256": "930a218184fa0a1813353c7dffa165a4a98525ceb74e89e52253a123ac9cbb4f"
+    },
+    {
+      "role": "candidate",
+      "commit": "6abea29a94c919dc2aada2929b7db5b6c57b6a8b",
+      "path": "src/byte_memory/usage.rs",
+      "bytes": 5779,
+      "sha256": "6676d11f69a46bb0dcadb42b5dd6ddd8ee10fb9dcf48b528dbbdeb4b7d7622f1"
+    },
+    {
+      "role": "singleton",
+      "commit": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "path": "src/native/mod.rs",
+      "bytes": 54502,
+      "sha256": "473b8e07833289c5e20dc62089a152848f5d9a530d96db7be3e3f147366ddec1"
+    },
+    {
+      "role": "singleton",
+      "commit": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "path": "src/byte_memory/mod.rs",
+      "bytes": 55537,
+      "sha256": "23968ec3597db254ffbce956c383a28f170b160c7993b9c85ba989a443553ac3"
+    },
+    {
+      "role": "singleton",
+      "commit": "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "path": "src/byte_memory/table.rs",
+      "bytes": 59021,
+      "sha256": "ade3fa35adad93dbb66a6c2c92a18d05716707ca918726a32ecd9338d268f276"
+    }
+  ],
+  "driver": {
+    "path": "/workspace/scratch/9b095fa4a08b/native-audit/ordinary-provenance/ordinary/driver.rs",
+    "bytes": 19037,
+    "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+  },
+  "route_equality_checks": {
+    "common_candidate_native_module_equal": true,
+    "common_candidate_search_order_equal": true,
+    "common_candidate_observed_update_route_equal": true,
+    "common_candidate_table_update_equal": true,
+    "common_candidate_capture_access_equal": true
+  },
+  "final_git_reads": [
+    {
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H%n%T%n%P",
+        "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6b95449d493b72690265a5ec23ec0c7dcad1bf8e:src/native/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6b95449d493b72690265a5ec23ec0c7dcad1bf8e:src/byte_memory/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H%n%T%n%P",
+        "eb896eca56e89e4f6876efd102185ef0bb38cfc1"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "eb896eca56e89e4f6876efd102185ef0bb38cfc1:src/native/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "eb896eca56e89e4f6876efd102185ef0bb38cfc1:src/native/search/order.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "eb896eca56e89e4f6876efd102185ef0bb38cfc1:src/byte_memory/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "eb896eca56e89e4f6876efd102185ef0bb38cfc1:src/byte_memory/table.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "eb896eca56e89e4f6876efd102185ef0bb38cfc1:src/byte_memory/usage.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H%n%T%n%P",
+        "6abea29a94c919dc2aada2929b7db5b6c57b6a8b"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6abea29a94c919dc2aada2929b7db5b6c57b6a8b:src/native/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6abea29a94c919dc2aada2929b7db5b6c57b6a8b:src/native/search/order.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6abea29a94c919dc2aada2929b7db5b6c57b6a8b:src/byte_memory/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6abea29a94c919dc2aada2929b7db5b6c57b6a8b:src/byte_memory/table.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "6abea29a94c919dc2aada2929b7db5b6c57b6a8b:src/byte_memory/usage.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H%n%T%n%P",
+        "3213d1caf9c53f4765212f7211ca6ac4badfb5c7"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "3213d1caf9c53f4765212f7211ca6ac4badfb5c7:src/native/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "3213d1caf9c53f4765212f7211ca6ac4badfb5c7:src/byte_memory/mod.rs"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "git",
+        "show",
+        "3213d1caf9c53f4765212f7211ca6ac4badfb5c7:src/byte_memory/table.rs"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "prior_read_failure": {
+    "argv": [
+      "git",
+      "show",
+      "3213d1caf9c53f4765212f7211ca6ac4badfb5c7:src/byte_memory/search.rs"
+    ],
+    "exit_code": 128,
+    "reason": "incorrect guessed path; actual path found by existing git grep is src/byte_memory/mod.rs",
+    "no_mutation": true
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "files": [
+    {
+      "bytes": 240949,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-independent/audit.json",
+      "sha256": "6c1131cbb4e76c8cea50ea5c12c3f9db61bf50759ae14aa9b768ddc12f83a2b3"
+    },
+    {
+      "bytes": 1077730,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-independent/raw-inventory.json",
+      "sha256": "f8094225628602ad7c2b312bb092a6afbbcc18c3cbdb49281b9cb62d3d0b99d0"
+    },
+    {
+      "bytes": 43015,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-independent/paired-metrics.csv",
+      "sha256": "0dcf92ee736ccbb264dc65fec7f33ec22e525fe947ab0a15a0f0d924eb8012b6"
+    },
+    {
+      "bytes": 972,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-independent/adverse-comparisons.csv",
+      "sha256": "278193f4daaadc61e15f4f942ffa225d0decb7d502453776d15d9e24b802b1b8"
+    },
+    {
+      "bytes": 7867,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-launch-preparation/launch-preparation.json",
+      "sha256": "cf705ed885c54c129b31165eb12aab8785e19a737260bd49c8b02893b44b14b3"
+    },
+    {
+      "bytes": 2839,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-launch-preparation/panel-collection.json",
+      "sha256": "8dc5af543e59645ba00f4d7ba98c393d180b0313868b14d6df61be3fa31d8af8"
+    },
+    {
+      "bytes": 930,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-launch-preparation/reader-owned-execution.json",
+      "sha256": "8b4f3c73876ffd7d3020baaea8f6c00d64b546078a3f1daf5412f55727621b89"
+    },
+    {
+      "bytes": 6335,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-execution-kit/source-index.json",
+      "sha256": "84e43163770d86d959d4587c21667926ef1ef1de9d13976798e5fbe95318f4d0"
+    },
+    {
+      "bytes": 13883,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-execution-kit/run.py",
+      "sha256": "a987d08cb304a5228a9978e49f174546f8dafd6df19205fd2090b9ce225cc760"
+    },
+    {
+      "bytes": 28538,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-execution-kit/read_raw.py",
+      "sha256": "8db14f829b7277b582ef6a30a9665d1c945269337ee90baf6b754255f2ef490c"
+    },
+    {
+      "bytes": 9252,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-execution-kit/contract.py",
+      "sha256": "53116c513d4dbc77b2d96bc25d18e3d89b28e263fb6ccb1b15b8023ebf5311b9"
+    },
+    {
+      "bytes": 17279,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-kit/driver.rs",
+      "sha256": "52954d9d372b03f90e24ac8e017af010a5b80ac772f13c52d5f369a83f02c8c0"
+    },
+    {
+      "bytes": 4538,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-materialize-kit/runtime-binding.complete.json",
+      "sha256": "011677ee7bba70a22677b44b0d9cc16c2387522ec59c3ce038f365963ce3c90c"
+    },
+    {
+      "bytes": 10498,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/execution.json",
+      "sha256": "7922d4a997f8934705f6155a9c1507e73923aec80e9ef44b812fa6a4e7ad26d6"
+    },
+    {
+      "bytes": 176323,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/environment.json",
+      "sha256": "352808aeee6c59142a4321ac60712dd6d8aaa10437cff999bce06ea694c20684"
+    },
+    {
+      "bytes": 1381,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/body-after.json",
+      "sha256": "658bd64fb7bbdc1e6f2bbd6d38fdd1e8005a57ca8aec3a02986ea97625ec29d8"
+    },
+    {
+      "bytes": 1893,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-0-c0/owned-execution.json",
+      "sha256": "104317d7ac8011a8bddb4114182987096638f51ac75ed2404ab0110602113d38"
+    },
+    {
+      "bytes": 1877,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-0-p0/owned-execution.json",
+      "sha256": "68536fec2b5d67886a7ebb37d697c4be054011e45f7a411f88967c2819698c10"
+    },
+    {
+      "bytes": 1884,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-0-p1/owned-execution.json",
+      "sha256": "816671d382b1eebf91275ce01be2cf4393b6ff38c785477cdd2ef3f5d225888b"
+    },
+    {
+      "bytes": 1876,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-1-c0/owned-execution.json",
+      "sha256": "96b99e461742b8cce7bba3989a6a49b7450f433e471932867c3dc2d554233ea6"
+    },
+    {
+      "bytes": 1877,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-1-p0/owned-execution.json",
+      "sha256": "3d7b96dc04daaf03d651351bdc630248c69cc930ea039590a41313ff1a040f90"
+    },
+    {
+      "bytes": 1908,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-1-p1/owned-execution.json",
+      "sha256": "ccbc436e6fbafd281be704ac2ea5783acc1df04b6c0ecd55c3e1d2661a7b94e1"
+    },
+    {
+      "bytes": 1878,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-2-c0/owned-execution.json",
+      "sha256": "768faf7e183d60191dac53213406835db1d3e0ea1645c1a408c8d6c89358e3a8"
+    },
+    {
+      "bytes": 1879,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-2-p0/owned-execution.json",
+      "sha256": "97341f78bd477c982ef1134a8f67c8fe22c59f4dde49662df28cee3e9555f65e"
+    },
+    {
+      "bytes": 1878,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/command-2-p1/owned-execution.json",
+      "sha256": "26a1f4ba4670cfd720401606fa6955cd085cbddaf65f889bc3e8940a1f335aa4"
+    },
+    {
+      "bytes": 1910,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-0-c0/owned-execution.json",
+      "sha256": "8c0c40edac3cf53ea4e780f9c669ff0525fa0f548b8a981fa8775f51cc1a287e"
+    },
+    {
+      "bytes": 1880,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-0-p0/owned-execution.json",
+      "sha256": "8c6e2d82fd32632ed7b67fcf587f286f048573cf35067ed7bb88943a6ab920bc"
+    },
+    {
+      "bytes": 1881,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-0-p1/owned-execution.json",
+      "sha256": "57f1d3974eea8bbeb7263289a391a9af4ed3a2d6545b96ce8a42e58df92d8bc7"
+    },
+    {
+      "bytes": 1879,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-1-c0/owned-execution.json",
+      "sha256": "37b0bf09836aabb4268a412e95de3377a5f9ce8e1381f366a5968b04bce51731"
+    },
+    {
+      "bytes": 1881,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-1-p0/owned-execution.json",
+      "sha256": "897b1ed8f6083e5c1fc13f4319a350214dab391661d1106e7ba9c8924864db78"
+    },
+    {
+      "bytes": 1881,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-1-p1/owned-execution.json",
+      "sha256": "62c4de31988826bb279559eb31d3e172bb5a3b492dbb6a2d8242fa393fcac196"
+    },
+    {
+      "bytes": 1878,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-2-c0/owned-execution.json",
+      "sha256": "99a6ea538df72fb3adb22a4734f8756685f537344974602d22956e9f40af9573"
+    },
+    {
+      "bytes": 1883,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-2-p0/owned-execution.json",
+      "sha256": "e367db7bb22736da9ccbe56415f755b00ff85b471032d83182e19bb68fc1cd09"
+    },
+    {
+      "bytes": 1882,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-run/request-2-p1/owned-execution.json",
+      "sha256": "a143aeccbabc1e7e6a53526cb6795bd61a1233b6e7be459a996e7ad56e453b82"
+    },
+    {
+      "bytes": 404,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-launch-preparation/reader-tool-collection.json",
+      "sha256": "3dcacec27dc1f61f18a7e85298e65460bd0422f55a80988cf316be8792121a5a"
+    },
+    {
+      "bytes": 107,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-launch-preparation/reader-owned/runner.stdout.log",
+      "sha256": "1dde31cfd1103a7ded963a23c9ffae2a587c82ffeecbba2565d9755781c85edb"
+    },
+    {
+      "bytes": 0,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-launch-preparation/reader-owned/runner.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 5286,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-materialize-kit/materialization.json",
+      "sha256": "9f5d9e46e94b3bd774dc87c63ca9095dc7dec8eb918cf6f8a3c35b81bed353be"
+    },
+    {
+      "bytes": 790,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-materialize-kit/owned-execution.json",
+      "sha256": "b23c4d7016c66ae83bcaee67e422b3f6c2a22c0c76c264198fa99228989bcb21"
+    },
+    {
+      "bytes": 241662,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-embedded-memory-artifact-audit-kit/actual-audit/actual-artifact-review.json",
+      "sha256": "503c04146fa8ddeb197144ac4ee6281f42ec94d14b11b2998ea42e08a4bbdc7f"
+    },
+    {
+      "bytes": 16427,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-ordinary-report/REPORT.zh-CN.md",
+      "sha256": "7bff4500300099c3f0e04e0ef9e9df71ab53a0562b4bc074662c9e03e8a05238"
+    }
+  ]
+}
