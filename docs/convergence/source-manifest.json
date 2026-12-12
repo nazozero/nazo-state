@@ -1170,16 +1170,28 @@
       "sha256": "76d2ae628f884e9a5fb2da1a939978263055290eb3df47fc155cb277c2cf623e"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
-      "bytes": 11068,
-      "sha256": "fc372a704ecb0c4ce68a000fd6a24661f6af40e52f1e3de0156dff21e7ef5119"
+      "bytes": 13669,
+      "sha256": "9ab97d89f5439f848ef135304624316369fd4525d27e0b994d79af919737c2cc"
+    },
+    "crates/nazo-state-server/src/replication/failover/cleanup_tests.rs": {
+      "bytes": 7025,
+      "sha256": "1d64fc889ca66d73cf8583e50fdedffd7b1ed3420c87296d09c23e8185670582"
+    },
+    "crates/nazo-state-server/src/replication/failover/lifecycle.rs": {
+      "bytes": 6028,
+      "sha256": "0c3999ebb95a3bb031353aa92c4a8f71ceeb4154a6619d4a2462ec35ba42ad7b"
+    },
+    "crates/nazo-state-server/src/replication/failover/lifecycle_tests.rs": {
+      "bytes": 16993,
+      "sha256": "ac43c644fd02aaab905110039a140566c92f2bf0a259778c489c7e88de01bc04"
     },
     "crates/nazo-state-server/src/replication/failover/lock_tests.rs": {
       "bytes": 11082,
       "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
-      "bytes": 36342,
-      "sha256": "1c55657367a900cb7736e398412af90c948255d661c0d6cb454abb0782934bfb"
+      "bytes": 42586,
+      "sha256": "dd324b83dbf4ab298ae2d56b35ecc0a2a1882e4f05e34e887a3e693dc74b0458"
     },
     "crates/nazo-state-server/src/replication/follower_configure_record_tests.rs": {
       "bytes": 11848,
@@ -1198,8 +1210,8 @@
       "sha256": "58da38f525d59fff8e07e5fd4b5fb56233de3ad6c07445e3e6ec824660013249"
     },
     "crates/nazo-state-server/src/replication/follower_tests.rs": {
-      "bytes": 17133,
-      "sha256": "0bc9f8db933ff0c81b00c3a4fe8a01963366413f76cb7ac192af7a8ba064f0be"
+      "bytes": 17275,
+      "sha256": "8cb760a571d7ce7d141657be946c7fc67be29e02432e487708b52cccfbe4fb5d"
     },
     "crates/nazo-state-server/src/replication/primary.rs": {
       "bytes": 37663,
@@ -1208,6 +1220,10 @@
     "crates/nazo-state-server/src/replication/primary/tests.rs": {
       "bytes": 7849,
       "sha256": "a9d592ff390da798d14f7c66c8ce7db2bbb318ffa7a7efa038d9e69e4efaf998"
+    },
+    "crates/nazo-state-server/src/replication/receiver_owner_tests.rs": {
+      "bytes": 17048,
+      "sha256": "595e835feb63977b647fa2bf887893f21d14cf7ceb7c606a93d38689fec3ee27"
     },
     "crates/nazo-state-server/src/resp.rs": {
       "bytes": 16639,
@@ -8116,6 +8132,10 @@
     "research/pr158-session-f/20261211/topology-handoff/manifest.json": {
       "bytes": 236,
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
+    },
+    "research/pr158-session-f/failover-cleanup-state-20261212/README.md": {
+      "bytes": 2827,
+      "sha256": "d9a1373ae4b8d9f371d47a8edb0582db64ee6a895e4587d8cd1c8d5cb73579b9"
     },
     "research/pr158-session-f/resume-20261212/CHECKPOINT.md": {
       "bytes": 2636,

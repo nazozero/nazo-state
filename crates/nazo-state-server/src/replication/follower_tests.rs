@@ -317,7 +317,13 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
     let db = Arc::new(Memory::new(1));
     let shared = Arc::new(Waiters::default());
     let order = Arc::new(Mutex::new(Vec::new()));
-    assert!(shared.follower.start.set(Box::new(|_, _| Ok(()))).is_ok());
+    assert!(
+        shared
+            .follower
+            .start
+            .set(Box::new(|_, _| thread::Builder::new().spawn(|| {})))
+            .is_ok()
+    );
     let role_db = db.clone();
     let role_order = order.clone();
     assert!(
@@ -446,6 +452,7 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
     write.unwrap();
     let role = shared.follower.role_view();
     shared.follower.configure(None).unwrap();
+    shared.follower.join_receivers().unwrap();
     assert!(
         boundary_observed,
         "role worker never reached admission or completion"

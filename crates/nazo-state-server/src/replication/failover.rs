@@ -1,6 +1,6 @@
 //! Coordinated primary handoff: stop writes, await an applied offset, and PSYNC.
 use crate::{
-    engine::EngineSource,
+    engine::{Engine, EngineSource},
     resp::{self, Args},
     session::Waiters,
 };
@@ -8,12 +8,20 @@ use std::{
     io,
     net::SocketAddr,
     sync::{
-        Arc, Mutex, OnceLock,
-        atomic::{AtomicU8, AtomicU64, Ordering},
+        Arc, Mutex, MutexGuard, OnceLock,
+        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
 
+mod lifecycle;
+
+#[cfg(test)]
+#[path = "failover/cleanup_tests.rs"]
+mod cleanup_tests;
+#[cfg(test)]
+#[path = "failover/lifecycle_tests.rs"]
+mod lifecycle_tests;
 #[cfg(test)]
 #[path = "failover/lock_tests.rs"]
 mod lock_tests;
@@ -34,8 +42,45 @@ pub(crate) struct Failover {
     active: Mutex<Option<Arc<Attempt>>>,
     execute: OnceLock<Arc<Execute>>,
     generation: AtomicU64,
+    closed: AtomicBool,
+    workers: OnceLock<Box<lifecycle::Workers>>,
+}
+impl Drop for Failover {
+    fn drop(&mut self) {
+        self.request_stop();
+    }
 }
 impl Failover {
+    /// Permanently fence attempts without rolling back a published replica role.
+    /// The outer owner first closes/drains command admission. Unlike ABORT this
+    /// only cancels background progress; receiver cancellation is a separate leaf.
+    /// Do not hold active/history/apply/storage/control guards when calling.
+    pub(crate) fn request_stop(&self) {
+        {
+            let _active = self
+                .active
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            // Spawn and handle publication both happen under this same lock.
+            self.closed.store(true, Ordering::Release);
+        }
+        if let Some(workers) = self.workers.get() {
+            workers.wake();
+        }
+    }
+    /// Wait for every actual attempt thread, including retired generations/TLS.
+    /// Call only from the final owner, outside all service working locks.
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.request_stop();
+        let result = self.workers.get().map_or(Ok(()), |workers| workers.join());
+        if !matches!(&result, Err(error) if error.kind() == io::ErrorKind::WouldBlock) {
+            self.active
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .take();
+        }
+        result
+    }
     pub(crate) fn active(&self) -> bool {
         self.active.lock().unwrap().is_some()
     }
@@ -63,7 +108,9 @@ impl Failover {
         // Capture before active, then revalidate the attempt before changing role.
         let (id, offset) = capture();
         let active = self.active.lock().unwrap();
-        if !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
+        if self.closed.load(Ordering::Acquire)
+            || !active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt))
+        {
             return Ok(false);
         }
         attempt.phase.store(SWITCHING, Ordering::Release);
@@ -88,6 +135,9 @@ impl Failover {
         args: Args<'_>,
         out: &mut Vec<u8>,
     ) -> io::Result<()> {
+        if self.closed.load(Ordering::Acquire) {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
         if shared.cluster_mode() {
             resp::error(
                 out,
@@ -142,6 +192,9 @@ impl Failover {
             }
         }
         let mut active = self.active.lock().unwrap();
+        if self.closed.load(Ordering::Acquire) {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
         if active.is_some() {
             resp::error(out, "-ERR FAILOVER already in progress.");
             return Ok(());
@@ -193,11 +246,26 @@ impl Failover {
             deadline: timeout.and_then(|v| Instant::now().checked_add(v)),
             force,
         });
-        *active = Some(attempt.clone());
+        self.start(shared, &mut active, attempt, execute)?;
+        out.extend_from_slice(resp::OK);
+        Ok(())
+    }
+    fn start(
+        &self,
+        shared: &Waiters,
+        active: &mut MutexGuard<'_, Option<Arc<Attempt>>>,
+        attempt: Arc<Attempt>,
+        execute: Arc<Execute>,
+    ) -> io::Result<()> {
+        if self.closed.load(Ordering::Acquire) {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
+        **active = Some(attempt.clone());
         shared.follower.coordinating(true);
         shared.clients.failover_request(attempt.generation);
-        if let Err(error) = std::thread::Builder::new()
-            .name("nazo-failover".into())
+        if let Err(error) = self
+            .workers
+            .get_or_init(Default::default)
             .spawn(move || execute(attempt))
         {
             let attempt = active.take().unwrap();
@@ -205,8 +273,29 @@ impl Failover {
             shared.clients.failover_cancel(attempt.generation);
             return Err(error);
         }
-        out.extend_from_slice(resp::OK);
         Ok(())
+    }
+}
+
+fn finish_attempt(
+    db: &impl Engine,
+    shared: &Waiters,
+    attempt: &Arc<Attempt>,
+    result: io::Result<()>,
+) {
+    {
+        let mut active = shared.failover.active.lock().unwrap();
+        if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, attempt)) {
+            if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
+                let _ = shared.follower.configure(None);
+            }
+            active.take();
+            shared.follower.coordinating(false);
+        }
+    }
+    shared.clients.failover_resume(db, attempt.generation);
+    if let Err(error) = result {
+        eprintln!("failover: {error}");
     }
 }
 
@@ -230,7 +319,9 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     shared.primary.getack();
                     shared.primary.flush_getack(&shared.clients);
                     let target = loop {
-                        if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                        if attempt.phase.load(Ordering::Acquire) == CANCELLED
+                            || shared.failover.closed.load(Ordering::Acquire)
+                        {
                             return Ok(());
                         }
                         if attempt.deadline.is_some_and(|at| Instant::now() >= at) {
@@ -262,7 +353,9 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                         return Ok(());
                     }
                     loop {
-                        if attempt.phase.load(Ordering::Acquire) == CANCELLED {
+                        if attempt.phase.load(Ordering::Acquire) == CANCELLED
+                            || shared.failover.closed.load(Ordering::Acquire)
+                        {
                             return Ok(());
                         }
                         if shared.follower.connected() {
@@ -274,20 +367,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                         std::thread::park_timeout(Duration::from_millis(10));
                     }
                 })();
-                {
-                    let mut active = shared.failover.active.lock().unwrap();
-                    if active.as_ref().is_some_and(|a| Arc::ptr_eq(a, &attempt)) {
-                        if result.is_err() && attempt.phase.load(Ordering::Acquire) == SWITCHING {
-                            let _ = shared.follower.configure(None);
-                        }
-                        active.take();
-                        shared.follower.coordinating(false);
-                    }
-                }
-                shared.clients.failover_resume(db, attempt.generation);
-                if let Err(error) = result {
-                    eprintln!("failover: {error}");
-                }
+                finish_attempt(db, &shared, &attempt, result);
             });
         }))
         .map_err(|_| io::Error::other("failover already bound"))?;
