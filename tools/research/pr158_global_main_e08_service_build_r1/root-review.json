@@ -1,0 +1,35 @@
+{
+  "schema": "pr158-global-main-e08-normal-builder-root-review-r1",
+  "status": "source-reviewed; actual build and artifact audit remain pending",
+  "source_index": {
+    "blob": "f1db162ebd1a9e3353bdbd9fbcbb185582b7f5a7",
+    "sha256": "895a0eedbea5ed3454ec97ec88a3936b868eb7033415ca09e89c086cd8ec35fa"
+  },
+  "source_receipt": {
+    "blob": "7b19dcba94196e3b2ca77e0bafe904920012f7cd",
+    "sha256": "10c27a76dcb2a2dfaa5d8feda9246c12cf54b249c6e0eb711b486f091800d5d5"
+  },
+  "independent_root_checks": {
+    "all_21_sources_bytes_and_sha256": true,
+    "all_16_declared_pins": true,
+    "five_original_harness_hashes": true,
+    "full_changed_build_common_ci_source_read": true,
+    "workflow_and_role_contracts_read": true,
+    "current_remote_main_and_PR_exact": true,
+    "product_code_modified": false,
+    "main_commands_not_substituted": true,
+    "main_e08_expected_feature_closures_intentionally_different": true,
+    "full_e08_features_retained": true,
+    "normal_CGU1_ThinLTO_debug1_no_CPU_specialization": true,
+    "full_library_body_identity_unchanged_each_link": true,
+    "repository_local_producer_preclean_and_freshness": true,
+    "same_source_directory_spelling": true,
+    "stage_cleanup_and_failure_retention_preserved": true
+  },
+  "limits": [
+    "No local executor exists in this session; source review is not AST/compiler evidence.",
+    "The new two-arm workflow builds only; it runs no product or benchmark.",
+    "Artifact IDs, ELF bodies, source-specific normal closures and current global performance remain future actual evidence.",
+    "No candidate is accepted and no PR ref is updated."
+  ]
+}

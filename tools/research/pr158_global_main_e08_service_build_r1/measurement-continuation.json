@@ -1,0 +1,52 @@
+{
+  "schema": "pr158-global-main-e08-measurement-continuation-source-r1",
+  "status": "No measurement runner or plan is added/executed by this build packet.",
+  "source_commit": "6ae8cb892183c7caa97c1909ab978b647961c16c",
+  "source_directory": "tools/research/pr158_worker_ci_measure_r1",
+  "sources": {
+    "ordinary/driver.rs": {
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "ordinary/run.py": {
+      "bytes": 23191,
+      "sha256": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd"
+    },
+    "ordinary/service_launch.py": {
+      "bytes": 5743,
+      "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+    },
+    "ordinary/summary.py": {
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "owned_runner.py": {
+      "bytes": 3433,
+      "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+    },
+    "verify_ordinary.py": {
+      "bytes": 12319,
+      "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+    }
+  },
+  "ordinary_identity_keys_required": [
+    "driver.rs",
+    "run.py",
+    "service_launch.py",
+    "summary.py"
+  ],
+  "common_surfaces": [
+    "native",
+    "tcp",
+    "tcp4"
+  ],
+  "main_unavailable": [
+    "commands",
+    "request",
+    "lua"
+  ],
+  "commands_policy": "Main has no actual Commands API. Do not alias Native to Commands. E08 extra ordinary Commands/Request and Lua driver outputs are retained only for separate future head-local diagnoses.",
+  "compatibility": "ordinary run.py consumes controls-manifest.json and checks matching release/compiler/driver environment; both controls manifests provide server/native-driver/wire-driver. Source feature and dependency multisets deliberately differ; a future importer must validate each role's exact contract, not use the old equal-full-feature-pair predicate.",
+  "preservation": "Use the unchanged ordinary driver, run_cell, server ownership, phase/reply/final-state/reopen protocol, histograms and verification scopes. CPU resource scope remains service for TCP and driver-inclusive for Native. No new timing/threshold/case order is frozen here.",
+  "future_work": "After actual artifacts and read-only body/closure audit, bind exact artifact IDs/hashes and source-specific normal manifests. Freeze a prospective main/e08 panel and its order/budgets separately; do not copy the Worker/Zero1377 count because main lacks two API surfaces. A p1 alias must be byte-identical to p0, and no cross-job absolute pooling."
+}

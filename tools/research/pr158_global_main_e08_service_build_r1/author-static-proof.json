@@ -1,0 +1,304 @@
+{
+  "schema": "pr158-global-main-e08-normal-builder-author-static-proof-r1",
+  "status": "source-only; author checks, not independent review or Python/type/compile/product execution",
+  "source_origins": {
+    "normal_builder": {
+      "commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "directory": "tools/research/pr158_zero_generation_r4_service_build_r1",
+      "build_sha256": "71be50d8169396b905f06f16c82c3769575420d7c6d5f2e4d9b6570ab2eae7e3",
+      "common_sha256": "93e09410c72ea900b0feee77c60e96ceeb975db810617502fa4dea1936e6bb2c",
+      "ci_sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6"
+    },
+    "ordinary": {
+      "commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+      "directory": "tools/redis_compat/pr158_performance",
+      "files": {
+        "driver.rs": {
+          "bytes": 19037,
+          "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+          "exact_public_body_checked": true
+        },
+        "build.py": {
+          "bytes": 9426,
+          "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+          "exact_public_body_checked": true
+        },
+        "run.py": {
+          "bytes": 19703,
+          "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+          "exact_public_body_checked": true
+        },
+        "summary.py": {
+          "bytes": 3669,
+          "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+          "exact_public_body_checked": true
+        },
+        "bounded_rustc.sh": {
+          "bytes": 305,
+          "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+          "exact_public_body_checked": true
+        }
+      }
+    }
+  },
+  "source_identities": {
+    "main": {
+      "head": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+      "features": {
+        "nazo_state": [
+          "default",
+          "fixed-clock",
+          "persistence"
+        ],
+        "nazo_state_server": []
+      },
+      "commands": false,
+      "server_build_script": false,
+      "elf_roster": [
+        "server",
+        "control-native-driver",
+        "control-wire-driver"
+      ]
+    },
+    "e08": {
+      "head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+      "tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+      "features": {
+        "nazo_state": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "nazo_state_server": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      "commands": true,
+      "server_build_script": true,
+      "elf_roster": [
+        "server",
+        "control-native-driver",
+        "control-wire-driver",
+        "control-commands-driver",
+        "wire-driver",
+        "commands-driver"
+      ]
+    }
+  },
+  "product_manifests": {
+    "main": {
+      "cargo_toml": {
+        "bytes": 1427,
+        "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
+      },
+      "service_cargo_toml": {
+        "bytes": 1125,
+        "sha256": "01562d1d6b38e60e6cbbd17e8c9d750b865a46e8e6a14304ad492918b4a1bbcd"
+      }
+    },
+    "e08": {
+      "cargo_toml": {
+        "bytes": 3586,
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "service_cargo_toml": {
+        "bytes": 2008,
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      }
+    }
+  },
+  "role_derivation": {
+    "main": {
+      "core": "default marker from dependency default-features=true; default=[]; fixed-clock expands persistence",
+      "service": "no default feature exists; no feature CLI is passed",
+      "embedded_api_directory_entry": false,
+      "server_build_script_directory_entry": false
+    },
+    "e08": {
+      "core": "server dependency default-features=false fixed-clock+key-watch; default capability forwarding selects full9 union",
+      "service": "default plus nine capabilities; cluster->replication; search->core search->json, no normalization"
+    }
+  },
+  "strict_patch_application": [
+    {
+      "name": "common.py",
+      "bytes": 11332,
+      "sha256": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6",
+      "strict_unified_patch_application_exact": true
+    },
+    {
+      "name": "build.py",
+      "bytes": 27021,
+      "sha256": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432",
+      "strict_unified_patch_application_exact": true
+    },
+    {
+      "name": "ci-build.py",
+      "bytes": 14046,
+      "sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a",
+      "strict_unified_patch_application_exact": true
+    },
+    {
+      "name": "pr158-global-main-e08-service-artifacts-r1.yml",
+      "bytes": 2979,
+      "sha256": "4fa5503117cba3e2f1ed3c8d603a06f2a16f618cb7007f2441eadbb59eca0a74",
+      "strict_unified_patch_application_exact": true
+    }
+  ],
+  "unchanged_build_sections": {
+    "stage_supervision": {
+      "equal": true,
+      "sha256": "581aa0ffccdf6b3f5360af7cfd62979fda4399d633fc30f9f72e10e90561e487"
+    },
+    "normal_build_and_preclean": {
+      "equal": true,
+      "sha256": "a0c60042e4012def6e9253b4e886ae3713e759bbdb7a83017b42487962580fcc"
+    },
+    "environment_setup": {
+      "equal": true,
+      "sha256": "cba1c06620bda91f58a1a838535c718ae00886c9a9b0b5b19e0fa2261afda03d"
+    },
+    "normal_closure_hashes": {
+      "equal": true,
+      "sha256": "5a244fabad7e98f50a37e4a6175b27615497eed9ede0ce9657e556eea520c676"
+    },
+    "link_execution_kernel": {
+      "equal": true,
+      "sha256": "d749c50fbf47056296072954b05abfd3d74846bb760d3955c28dcf24f214bd9f"
+    },
+    "final_error_retention": {
+      "equal": true,
+      "sha256": "ddf323f08f9b47347be7afb1dc60797b8dd261c863d2d31d831b355233a24cb6"
+    }
+  },
+  "ci_identity_only_full_inverse": {
+    "old_sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6",
+    "restored_sha256": "fb19840142e997cdc6aaa242a788688560adf58ad6f83a73eac01038ae0647f6",
+    "equal": true
+  },
+  "workflow_identity_only_structural_inverse": true,
+  "shared_normal_sources": {
+    "frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "same_as_published_zero_builder": true
+    },
+    "run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "same_as_published_zero_builder": true
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "same_as_published_zero_builder": true
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "same_as_published_zero_builder": true
+    },
+    "read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "same_as_published_zero_builder": true
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "same_as_published_zero_builder": true
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "same_as_published_zero_builder": true
+    },
+    "compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "same_as_published_zero_builder": true
+    },
+    "library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "same_as_published_zero_builder": true
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "same_as_published_zero_builder": true
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "same_as_published_zero_builder": true
+    }
+  },
+  "modified_mechanisms": [
+    "One shared source->role/tree/corefeatures/serverfeatures/Commands/build-script contract, used by builder and complete manifest validator.",
+    "Role-specific feature checks on selected normal Cargo lib/bin rows, plus exact feature cfgs in all three actual raw rustc invocations.",
+    "Main's absent service custom-build and Commands/Lua links omitted explicitly; no product API is substituted.",
+    "Original two ordinary links in both roles; original full e08 five-link order/flags/kernel unchanged.",
+    "Before final manifest publication, existing complete normal-artifact/multiplicity validator is applied with role-specific expected targets.",
+    "Main ordinary controls exposes native/tcp/tcp4; preserved Lua checker refuses main; e08 old surfaces unchanged."
+  ],
+  "unchanged_mechanisms": [
+    "Cargo invocation selects one normal server lib+bin with checked-in profile, no feature CLI or CPU specialization.",
+    "Every local producer preclean/freshness check, dependency body hash before/after every link, source/helper identity after linking.",
+    "Owned stage/signal/reap/group-absence/unknown cleanup/archive failure handling.",
+    "Original ordinary3be driver and four identities include summary.py; existing Lua driver/workloads/runner unchanged.",
+    "No new timing, performance threshold, measurement/order RNG or case budget."
+  ],
+  "expected_future_observations": {
+    "main": {
+      "normal_cargo_invocations": 1,
+      "raw_primary_rustc": 3,
+      "stage_count": 7,
+      "elf_count": 3
+    },
+    "e08": {
+      "normal_cargo_invocations": 1,
+      "raw_primary_rustc": 3,
+      "stage_count": 10,
+      "elf_count": 6
+    },
+    "cross_role_dependency_closure_equality_required": false
+  },
+  "limits": {
+    "python_ast_or_import_executed": false,
+    "python_fixture_executed": false,
+    "cargo_executed": false,
+    "product_executed": false,
+    "binary_body_audit_executed": false,
+    "independent_peer": "pending root review",
+    "runtime_claims": "none"
+  },
+  "author_orchestration_attempts": [
+    {
+      "operation": "author JavaScript identity listing",
+      "failure": "TextEncoder is not available in the V8 tool isolate",
+      "effect": "No Python or product execution; previously stored draft strings retained; subsequent UTF-8 length uses encodeURIComponent bytes."
+    },
+    {
+      "operation": "author JavaScript API-read/proof batch",
+      "failure": "one extra closing parenthesis in tool orchestration source",
+      "effect": "JavaScript rejected before dispatch; no tool calls, source or product execution; corrected orchestration rerun."
+    }
+  ]
+}

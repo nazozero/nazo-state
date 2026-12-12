@@ -1,0 +1,137 @@
+{
+  "schema": "pr158-global-main-e08-normal-builder-source-index-r1",
+  "status": "source-only-frozen; no remote commit/ref/CI",
+  "repository": "nazozero/nazo-state",
+  "package": "tools/research/pr158_global_main_e08_service_build_r1",
+  "source_receipt": {
+    "git_blob": "7b19dcba94196e3b2ca77e0bafe904920012f7cd",
+    "bytes": 11717,
+    "sha256": "10c27a76dcb2a2dfaa5d8feda9246c12cf54b249c6e0eb711b486f091800d5d5"
+  },
+  "full_file_mapping": "source_receipt.files contains all21 package source/evidence files by exact Git blob, byte length and SHA256; source_receipt.original_harness contains5 exact public prerequisite files.",
+  "focused_sources": {
+    "build.py": {
+      "git_blob": "679e5ded96882963ecfa3127b300d88dd4fa9ee2",
+      "bytes": 27021,
+      "sha256": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432",
+      "new_source_blob": true
+    },
+    "common.py": {
+      "git_blob": "2b05fa9272568fda0dd15b60e51884a6560e278e",
+      "bytes": 11332,
+      "sha256": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6",
+      "new_source_blob": true
+    },
+    "ci-build.py": {
+      "git_blob": "62858725b3893967072f9fbccd2f19f9aeca301f",
+      "bytes": 14046,
+      "sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a",
+      "new_source_blob": true
+    },
+    "PLAN.md": {
+      "git_blob": "ed9687706d81a5b32d40b7f63ab77c1fbaf8212e",
+      "bytes": 7621,
+      "sha256": "6a1e49b83033168031a6b332bf382febd452d72ea0aed97333bbae091b3bd37d",
+      "new_source_blob": true
+    },
+    "source-pins.json": {
+      "git_blob": "164ae0b041f1d5a4f92cadad8aa3f02103f4b77a",
+      "bytes": 2013,
+      "sha256": "33c372e66def0df9160b1d42fd3eeef34b431162a97293e52f7bd53996f73551",
+      "new_source_blob": true
+    },
+    "from-zero-normal-builder.patch": {
+      "git_blob": "123f6c541cdbdc1a189373339248ce2b732a40fb",
+      "bytes": 27202,
+      "sha256": "7daa6a3b4b90dbee41d793c4d913d193e80dbca40d5bcb3303e5b6787bd1d7b8",
+      "new_source_blob": true
+    },
+    "author-static-proof.json": {
+      "git_blob": "9c76fdc6a321c92f9b7bbb8c3793b2ee52407822",
+      "bytes": 11117,
+      "sha256": "e28949a6ce768458f92bf0f337ca24ea30dd514f04b255bc1b185e1b30c0e8f1",
+      "new_source_blob": true
+    },
+    "reuse-survey.json": {
+      "git_blob": "9989403cac1503eb4ea9a46f8e41e1beff76d1c1",
+      "bytes": 6636,
+      "sha256": "cd941908bb34f3aa8e74140b62f9a8b935b7ea38a077f330e33bfdf1cb0353e6",
+      "new_source_blob": true
+    },
+    "measurement-continuation.json": {
+      "git_blob": "4dbcee885f049269e6493df9e62dd6b96798e1f7",
+      "bytes": 2629,
+      "sha256": "e90c32b4933b23a1c9706f4c24876316ea4078859fac21642a43ce413eebf739",
+      "new_source_blob": true
+    },
+    "pr158-global-main-e08-service-artifacts-r1.yml": {
+      "git_blob": "efaf3e465f8fba459bb128fdf4a383450ec7293d",
+      "bytes": 2979,
+      "sha256": "4fa5503117cba3e2f1ed3c8d603a06f2a16f618cb7007f2441eadbb59eca0a74",
+      "new_source_blob": true
+    }
+  },
+  "product_sources": {
+    "main": {
+      "head": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+      "features": {
+        "nazo_state": [
+          "default",
+          "fixed-clock",
+          "persistence"
+        ],
+        "nazo_state_server": []
+      },
+      "commands": false,
+      "server_build_script": false,
+      "elf_roster": [
+        "server",
+        "control-native-driver",
+        "control-wire-driver"
+      ]
+    },
+    "e08": {
+      "head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+      "tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+      "features": {
+        "nazo_state": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "nazo_state_server": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      "commands": true,
+      "server_build_script": true,
+      "elf_roster": [
+        "server",
+        "control-native-driver",
+        "control-wire-driver",
+        "control-commands-driver",
+        "wire-driver",
+        "commands-driver"
+      ]
+    }
+  },
+  "guard_scope": "normal Cargo source/tree/features/freshness/profile, raw3 rustc features/flags, full dependency identity multiset, same source path, original ordinary3be; no product execution",
+  "future_execution": "Root review then one new normal main/e08 two-job workflow. Later artifact body audit and prospective ordinary Native/TCP/TCP4 measurement require real produced artifact pins.",
+  "authority": "Only unattached create_blob calls were made. Root owns commits, refs, workflows, CI and PR decisions."
+}

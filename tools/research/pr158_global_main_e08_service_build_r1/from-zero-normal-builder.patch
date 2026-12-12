@@ -1,0 +1,433 @@
+--- a/common.py
++++ b/common.py
+@@ -1,4 +1,4 @@
+-"""Shared source/manifest checks for the explicitly versioned Lua experiment."""
++"""Exact per-source normal-build contracts; historical main has no Commands API."""
+ import hashlib
+ import importlib.util
+ import json
+@@ -11,11 +11,9 @@
+            'summary.py', 'driver.rs', 'read.lua', 'write_read.lua', 'set_value.lua', 'compute.lua', 'library.lua',
+            'panel.json', 'smoke.json')
+ 
+-CURRENT_BUILDER = 'single-normal-cargo-zero-generation-r4-e08-default-r1'
+-CURRENT_SOURCES = {'5c45bdab9931321fef099f0af18342bec340ef7e': 'ea1fa3cfc60d50844a956451141a7289bff35eb6', '54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b': '80978c44f9529f06a90d868f7e4f6b61e504dde6'}
+-COMPATIBILITY_POLICY = 'exact-zero-generation-r4-e08-default-pair-no-feature-normalization-r1'
+-SERVER_FEATURES = ['cluster', 'default', 'json', 'lua', 'probabilistic', 'replication', 'search', 'sentinel', 'timeseries', 'vector']
+-NATIVE_FEATURES = ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector']
++CURRENT_BUILDER = 'single-normal-cargo-global-main-e08-default-r1'
++SOURCE_CONTRACTS = {"6b95449d493b72690265a5ec23ec0c7dcad1bf8e":{"tree":"6892a9461443f7a5b9253d6e0a927e259284e4df","role":"main","core_features":["default","fixed-clock","persistence"],"server_features":[],"commands":False,"server_build_script":False},"e08ec3a4984c6d04eddd08bce13f3b87a95b2f20":{"tree":"882c9214b327023a414b7ddd898910a3977a2c79","role":"e08","core_features":["fixed-clock","json","key-watch","persistence","probabilistic","replication","search","timeseries","vector"],"server_features":["cluster","default","json","lua","probabilistic","replication","search","sentinel","timeseries","vector"],"commands":True,"server_build_script":True}}
++COMPATIBILITY_POLICY = 'exact-main-e08-role-contracts-intentionally-different-full-default-closures-r1'
+ NORMAL_PROFILE = dict(opt_level='3', debuginfo=1, debug_assertions=False,
+                       overflow_checks=False, test=False)
+ 
+@@ -60,25 +58,27 @@
+ def source_contract(manifest):
+     kind = manifest.get('builder_kind')
+     if kind != CURRENT_BUILDER:
+-        raise ValueError('only this exact e08-common/zero-generation-r4 normal builder is accepted')
++        raise ValueError('only this exact main/e08 normal builder is accepted')
+     if manifest['source_hashes'] != hashes():
+         raise ValueError('unrecognized or changed exact helper source set')
+     base = manifest['base']
+     source = base['source']
+-    if (source['head'] not in CURRENT_SOURCES or source['head_tree'] != CURRENT_SOURCES[source['head']]
++    expected = SOURCE_CONTRACTS.get(source['head'])
++    if (expected is None or source['head_tree'] != expected['tree']
+             or base.get('builder_kind') != kind or base.get('complete') is not True
+             or source['dirty'] is not False or source['untracked']
++            or base['source_role'] != expected['role']
+             or base['profile'] != 'release' or base['native_only'] is not False
+             or base['checked_in_release_profile'] != {'debug': 1, 'lto': 'thin', 'codegen-units': 1}
+             or base['service_codegen_units'] != 1
+             or base['service_codegen_override_applied'] is not False):
+-        raise ValueError('e08-common/zero-generation-r4 normal full build identity/profile contract differs')
+-    return kind, SERVER_FEATURES
+-
++        raise ValueError('exact main/e08 normal build identity/profile contract differs')
++    return kind, expected
+ 
+ def comparison_contract(manifest):
+     """Preserve every feature and artifact/profile for this exact current source."""
+-    kind, server_features = source_contract(manifest)
++    kind, expected = source_contract(manifest)
++    server_features = expected['server_features']
+     base = manifest['base']
+     if (set(base['artifacts']) != {'normal'}
+             or manifest['feature_contract'] != feature_contract(base)):
+@@ -88,8 +88,8 @@
+         raise ValueError('normal repository identity is not an absolute canonical path')
+     rows = base['artifacts']['normal']
+     selected = {}
+-    for name, relative, expected in (
+-            ('nazo_state', 'src/lib.rs', NATIVE_FEATURES),
++    for name, relative, expected_features in (
++            ('nazo_state', 'src/lib.rs', expected['core_features']),
+             ('nazo_state_server', 'crates/nazo-state-server/src/lib.rs', server_features)):
+         matches = [row for row in rows
+                    if row['target']['name'] == name and row['target']['kind'] == ['lib']]
+@@ -97,7 +97,7 @@
+             raise ValueError('normal first-party library roster differs: ' + name)
+         row = matches[0]
+         if (row['target']['src_path'] != str(repo / relative)
+-                or sorted(row['features']) != expected
++                or sorted(row['features']) != expected_features
+                 or row['profile'] != NORMAL_PROFILE or row['fresh'] is not False):
+             raise ValueError('normal first-party source/features/profile differ: ' + name)
+         selected[name] = row['package_id']
+@@ -142,15 +142,19 @@
+     if local_rows != base['local_producer_artifacts']:
+         raise ValueError('captured first-party producer list differs from the normal stream')
+     expected_targets = [
+-        (('custom-build',), 'build-script-build', 'crates/nazo-state-server/build.rs'),
+         (('lib',), 'nazo_state_server', 'crates/nazo-state-server/src/lib.rs'),
+         (('bin',), 'nazo-state-server', 'crates/nazo-state-server/src/main.rs'),
+     ]
++    if expected['server_build_script']:
++        expected_targets.append((('custom-build',), 'build-script-build',
++                                 'crates/nazo-state-server/build.rs'))
+     if sorted(server_targets) != sorted(expected_targets):
+         raise ValueError('full service build-script/lib/bin roster differs')
+     # Keep multiplicity: equally named/profiled Cargo dependency variants must
+     # not be collapsed into one presumed producer. Output/cache paths differ.
+-    return dict(policy=COMPATIBILITY_POLICY, feature_union={'normal': sorted(features)},
++    return dict(policy=COMPATIBILITY_POLICY, source_role=expected['role'],
++                expected_core_features=expected['core_features'],
++                expected_server_features=server_features, feature_union={'normal': sorted(features)},
+                 normal_artifacts=sorted(records))
+ 
+ 
+@@ -169,7 +173,9 @@
+     manifest = json.loads(path.read_text())
+     if manifest.get('complete') is not True or manifest.get('version') != VERSION:
+         raise ValueError('incomplete or incompatible Lua build manifest')
+-    source_contract(manifest)
++    _, expected = source_contract(manifest)
++    if not expected['commands']:
++        raise ValueError('main has no Lua/Commands surface; use its ordinary controls-manifest')
+     if set(manifest['binaries']) != {'server', 'wire-driver', 'commands-driver'}:
+         raise ValueError('unexpected Lua binary roster')
+     for name, binary in manifest['binaries'].items():
+--- a/build.py
++++ b/build.py
+@@ -1,7 +1,7 @@
+-"""Build one full normal service closure, then link matched Lua/control drivers.
++"""Build exact main/e08 default service closures and the original ordinary driver.
+ 
+-This is a new builder, not a resumed or completed original performance builder.
+-Only the root agent may execute it after source review.
++Each source retains its own complete default features. Main has no Commands API.
++This helper performs builds only; the root agent owns execution after review.
+ """
+ import argparse
+ import fcntl
+@@ -15,11 +15,10 @@
+ import time
+ import tomllib
+ 
+-from common import (HERE, VERSION, check_script_digests, digest, feature_contract,
++from common import (HERE, VERSION, CURRENT_BUILDER, SOURCE_CONTRACTS,
++                    check_script_digests, comparison_contract, digest, feature_contract,
+                     frozen, hashes, write_json)
+ 
+-EXPECTED_FEATURES = {'nazo_state_server': ['cluster', 'default', 'json', 'lua', 'probabilistic', 'replication', 'search', 'sentinel', 'timeseries', 'vector'], 'nazo_state': ['fixed-clock', 'json', 'key-watch', 'persistence', 'probabilistic', 'replication', 'search', 'timeseries', 'vector']}
+-EXPECTED_SOURCES = {'5c45bdab9931321fef099f0af18342bec340ef7e': 'ea1fa3cfc60d50844a956451141a7289bff35eb6', '54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b': '80978c44f9529f06a90d868f7e4f6b61e504dde6'}
+ DRIVER_FLAGS = ['-C', 'opt-level=3', '-C', 'codegen-units=1', '-C', 'lto=thin',
+                 '-C', 'debuginfo=1', '--edition=2024']
+ 
+@@ -37,7 +36,7 @@
+                    if filename.endswith(('.rlib', '.so'))})
+ 
+ 
+-def library(rows, name, repo):
++def library(rows, name, repo, expected_features):
+     expected_source = (repo / ('src/lib.rs' if name == 'nazo_state' else
+                                'crates/nazo-state-server/src/lib.rs')).resolve()
+     selected = [row for row in rows
+@@ -47,7 +46,7 @@
+         raise ValueError(f'expected one normal {name} artifact, got {len(selected)}')
+     row = selected[0]
+     if (Path(row['target']['src_path']).resolve() != expected_source
+-            or sorted(row['features']) != EXPECTED_FEATURES[name]
++            or sorted(row['features']) != expected_features[name]
+             or row['fresh'] is not False
+             or str(row['profile']['opt_level']) != '3'
+             or row['profile']['debug_assertions'] is not False
+@@ -61,7 +60,7 @@
+     return outputs[0]
+ 
+ 
+-def normal_rustc_contract(path):
++def normal_rustc_contract(path, expected_features):
+     """Retain actual Cargo -vv first-party rustc argv; never execute parsed text."""
+     commands = []
+     for line in Path(path).read_text().splitlines():
+@@ -113,8 +112,14 @@
+                          (by_name.get('linker-plugin-lto') == [True] and 'lto' not in by_name))
+         if not valid_lto:
+             raise ValueError('normal rustc ThinLTO/rlib bitcode contract differs')
++        actual_features = sorted(argv[index + 1][len('feature='):].strip('"')
++                                 for index, word in enumerate(argv[:-1])
++                                 if word == '--cfg' and argv[index + 1].startswith('feature='))
++        if actual_features != expected_features[name]:
++            raise ValueError('actual rustc feature cfg differs for ' + name + '/' + kind)
+         commands.append(dict(crate_name=name, crate_type=kind, argv=argv,
+-                             codegen_options=options, checked_in_release_cgu1=True))
++                             features=actual_features, codegen_options=options,
++                             checked_in_release_cgu1=True))
+     if sorted((item['crate_name'], item['crate_type']) for item in commands) != [
+             ('nazo_state', 'lib'), ('nazo_state_server', 'bin'), ('nazo_state_server', 'lib')]:
+         raise ValueError('Cargo verbose log lacks the exact three fresh normal first-party rustc commands')
+@@ -185,8 +190,12 @@
+         if not pins or not set(pins) <= os.sched_getaffinity(0):
+             parser.error('compile CPUs must be nonempty and within current affinity')
+     before = original.identity(repo)
+-    if before['head'] not in EXPECTED_SOURCES or before['head_tree'] != EXPECTED_SOURCES[before['head']]:
+-        parser.error('expected exact e08-common or zero-generation-r4 product head/tree')
++    source_contract = SOURCE_CONTRACTS.get(before['head'])
++    if source_contract is None or before['head_tree'] != source_contract['tree']:
++        parser.error('expected exact bare main6b or e08 product head/tree')
++    expected_features = {'nazo_state': source_contract['core_features'],
++                         'nazo_state_server': source_contract['server_features']}
++    commands_available = source_contract['commands']
+     if before['dirty']:
+         parser.error('commit the measured source first; dirty source is not accepted')
+     release = tomllib.loads((repo / 'Cargo.toml').read_text())['profile']['release']
+@@ -203,8 +212,9 @@
+             environment.pop(name)
+     cargo, rustc = environment.get('CARGO', 'cargo'), environment.get('RUSTC', 'rustc')
+     source_hashes = hashes()
+-    receipt = dict(version=VERSION, builder_kind='single-normal-cargo-zero-generation-r4-e08-default-r1',
+-                   complete=False, source=before, source_hashes=source_hashes,
++    receipt = dict(version=VERSION, builder_kind=CURRENT_BUILDER,
++                   complete=False, source=before, source_role=source_contract['role'],
++                   source_hashes=source_hashes,
+                    repository=str(repo), target_dir=str(target),
+                    compile_affinity=pins, affinity_is_scheduling_only=True,
+                    original_builder_executed=False, inherited_failed_build=False,
+@@ -314,8 +324,8 @@
+             rows = cargo_stream(normal_path)
+             receipt['normal_build_finished_success'] = True
+             save()
+-            native = library(rows, 'nazo_state', repo)
+-            service = library(rows, 'nazo_state_server', repo)
++            native = library(rows, 'nazo_state', repo, expected_features)
++            service = library(rows, 'nazo_state_server', repo, expected_features)
+             local_ids = {package['id'] for package in local}
+             local_rows = [row for row in rows if row['package_id'] in local_ids]
+             if not local_rows or any(row['fresh'] is not False for row in local_rows):
+@@ -336,7 +346,7 @@
+                     or server_row['profile']['debuginfo'] != 1
+                     or server_row['profile']['overflow_checks'] is not False
+                     or str(server_row['profile']['opt_level']) != '3'
+-                    or sorted(server_row['features']) != EXPECTED_FEATURES['nazo_state_server']
++                    or sorted(server_row['features']) != expected_features['nazo_state_server']
+                     or Path(server_row['target']['src_path']).resolve() !=
+                     (repo / 'crates/nazo-state-server/src/main.rs').resolve()):
+                 raise ValueError('server executable source/features/freshness/profile mismatch')
+@@ -347,7 +357,7 @@
+             shutil.copy2(server_source, output / 'server')
+             if identify(output / 'server') != server_identity or identify(server_source) != server_identity:
+                 raise ValueError('server identity changed while freezing its copy')
+-            actual_rustc_commands = normal_rustc_contract(output / 'normal.stderr')
++            actual_rustc_commands = normal_rustc_contract(output / 'normal.stderr', expected_features)
+             write_json(output / 'normal-rustc-contract.json', dict(complete=True,
+                 source=before, checked_in_release_profile=release, service_codegen_override_applied=False,
+                 commands=actual_rustc_commands, stderr_sha256=digest(output / 'normal.stderr')))
+@@ -357,8 +367,9 @@
+                                 'RUSTC', 'RUSTC_WRAPPER', 'RUSTC_WORKSPACE_WRAPPER',
+                                 'CARGO_BUILD_TARGET', 'CARGO_TARGET_DIR', 'CARGO_BUILD_JOBS',
+                                 'CARGO_INCREMENTAL')}
+-            base = dict(complete=True, builder_kind='single-normal-cargo-zero-generation-r4-e08-default-r1',
+-                        original_builder_executed=False, source=before, repository=str(repo),
++            base = dict(complete=True, builder_kind=CURRENT_BUILDER,
++                        original_builder_executed=False, source=before,
++                        source_role=source_contract['role'], repository=str(repo),
+                         profile='release', checked_in_release_profile=release,
+                         service_codegen_units=1, service_codegen_override_applied=False, native_only=False,
+                         rustc=rustc_version, cargo=cargo_version, environment=compiler_env,
+@@ -381,12 +392,14 @@
+             link_commands = []
+             source = str(HERE / 'driver.rs')
+             original_source = str(args.frozen_harness.resolve() / 'driver.rs')
+-            for label, source_path, cfg, destination in [
+-                    ('control-native-driver', original_source, None, controls),
+-                    ('control-wire-driver', original_source, 'wire_only', controls),
++            links = [('control-native-driver', original_source, None, controls),
++                     ('control-wire-driver', original_source, 'wire_only', controls)]
++            if commands_available:
++                links += [
+                     ('control-commands-driver', original_source, 'embedded_commands', controls),
+                     ('wire-driver', source, 'wire_only', lua_binaries),
+-                    ('commands-driver', source, 'embedded_commands', lua_binaries)]:
++                    ('commands-driver', source, 'embedded_commands', lua_binaries)]
++            for label, source_path, cfg, destination in links:
+                 if {path: identify(path) for path in paths} != normal_libraries:
+                     raise ValueError('normal library closure changed before ' + label)
+                 command = [rustc, *DRIVER_FLAGS, '--check-cfg', 'cfg(wire_only)',
+@@ -410,14 +423,17 @@
+                     or digest(output / 'normal-build.json') != receipt['normal_build_manifest_sha256']):
+                 raise ValueError('source or captured normal build changed while linking')
+             frozen(args.frozen_harness, 'build')
++            ordinary_surfaces = ['native', 'tcp', 'tcp4']
++            if commands_available:
++                ordinary_surfaces += ['commands', 'request']
+             base_controls = dict(base, binaries=controls,
+-                                 available_surfaces=['native', 'tcp', 'tcp4', 'commands', 'request'],
+-                                 native_surface_contract='full service feature union, not the independent Native-default baseline',
++                                 available_surfaces=ordinary_surfaces,
++                                 native_surface_contract='exact role default service feature union; no independent Native-only build',
+                                  commands=[command for command in link_commands
+                                            if Path(command[-1]).name.startswith('control-')])
+             write_json(output / 'controls-manifest.json', base_controls)
+             manifest = dict(version=VERSION, complete=True,
+-                            builder_kind='single-normal-cargo-zero-generation-r4-e08-default-r1',
++                            builder_kind=CURRENT_BUILDER,
+                             base=base, base_manifest_path=str(output / 'normal-build.json'),
+                             base_manifest_sha256=digest(output / 'normal-build.json'),
+                             preclean_receipt_path=str(output / 'preclean.json'),
+@@ -430,10 +446,13 @@
+                             commands=link_commands,
+                             controls_manifest_path=str(output / 'controls-manifest.json'),
+                             controls_manifest_sha256=digest(output / 'controls-manifest.json'),
+-                            available_surfaces=['tcp', 'tcp4', 'commands', 'request'],
++                            available_surfaces=(['tcp', 'tcp4', 'commands', 'request']
++                                                if commands_available else []),
++                            ordinary_available_surfaces=ordinary_surfaces,
+                             provenance='One successful normal Cargo service lib+bin build; all repository-local producers freshly compiled after recorded preclean; exact-path dependency identities captured before and after each direct link. No failed-build inheritance.')
+             if manifest['linked_artifact_identities_after'] != normal_libraries:
+                 raise ValueError('normal library closure changed at final publication')
++            manifest['normal_comparison_contract'] = comparison_contract(manifest)
+             write_json(output / 'manifest.json', manifest)
+             receipt['complete'] = True
+             receipt['manifest_sha256'] = digest(output / 'manifest.json')
+--- a/ci-build.py
++++ b/ci-build.py
+@@ -50,14 +50,14 @@
+     parser = argparse.ArgumentParser()
+     for name in ['repo', 'harness', 'target', 'output']:
+         parser.add_argument('--' + name, required=True, type=Path)
+-    parser.add_argument('--role', required=True, choices=['parent', 'zero'])
++    parser.add_argument('--role', required=True, choices=['main', 'e08'])
+     parser.add_argument('--expected-head', required=True)
+     args = parser.parse_args()
+     repo, harness, target, out = (getattr(args, name).resolve()
+                                  for name in ['repo', 'harness', 'target', 'output'])
+     out.mkdir(parents=True, exist_ok=False)
+     artifact = out / 'build'
+-    record = dict(schema='pr158-ci-zero-generation-r4-default-service-build-r1', role=args.role,
++    record = dict(schema='pr158-ci-global-main-e08-default-service-build-r1', role=args.role,
+                   expected_head=args.expected_head, actual_head=None, compiler=None,
+                   platform=platform.uname()._asdict(), complete=False,
+                   product_benchmarks_executed=False, started_unix=time.time(),
+@@ -91,19 +91,19 @@
+                                        text=True, timeout=60).strip()
+         record['actual_head'] = head
+         expected_products = {
+-            'parent': ('5c45bdab9931321fef099f0af18342bec340ef7e', 'ea1fa3cfc60d50844a956451141a7289bff35eb6'),
+-            'zero': ('54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b', '80978c44f9529f06a90d868f7e4f6b61e504dde6'),
++            'main': ('6b95449d493b72690265a5ec23ec0c7dcad1bf8e', '6892a9461443f7a5b9253d6e0a927e259284e4df'),
++            'e08': ('e08ec3a4984c6d04eddd08bce13f3b87a95b2f20', '882c9214b327023a414b7ddd898910a3977a2c79'),
+         }
+         record['actual_tree'] = subprocess.check_output(
+             ['git', '-C', str(repo), 'rev-parse', 'HEAD^{tree}'], text=True, timeout=60).strip()
+         assert (head, record['actual_tree']) == expected_products[args.role]
+         assert head == args.expected_head
+-        source_root = harness / 'tools/research/pr158_zero_generation_r4_service_build_r1'
++        source_root = harness / 'tools/research/pr158_global_main_e08_service_build_r1'
+         pins_path = source_root / 'source-pins.json'
+         source_pins = json.loads(pins_path.read_text())
+         assert source_pins and all(sha(source_root / name) == row['sha256']
+             and (source_root / name).stat().st_size == row['bytes'] for name, row in source_pins.items())
+-        workflow_name = 'pr158-zero-generation-r4-service-artifacts-r1.yml'
++        workflow_name = 'pr158-global-main-e08-service-artifacts-r1.yml'
+         assert sha(source_root / workflow_name) == sha(harness / '.github/workflows' / workflow_name)
+         record['source_pins_sha256'] = sha(pins_path)
+         record['actual_source_pins'] = source_pins
+@@ -120,7 +120,7 @@
+         assert 'VERSION_ID="24.04"' in runtime['os_release']
+         assert '2.39' in runtime['glibc'].splitlines()[0]
+         original = harness / 'tools/redis_compat/pr158_performance'
+-        helper = harness / 'tools/research/pr158_zero_generation_r4_service_build_r1'
++        helper = harness / 'tools/research/pr158_global_main_e08_service_build_r1'
+         command = [sys.executable, str(helper / 'build.py'), '--repo', str(repo),
+                    '--output', str(artifact), '--target-dir', str(target),
+                    '--frozen-harness', str(original), '--jobs', '1',
+@@ -181,7 +181,7 @@
+                     # read/hash any ELF or live log before this proof succeeds.
+                     path = artifact / 'execution.json'
+                     execution = json.loads(path.read_text())
+-                    assert execution['builder_kind'] == 'single-normal-cargo-zero-generation-r4-e08-default-r1'
++                    assert execution['builder_kind'] == 'single-normal-cargo-global-main-e08-default-r1'
+                     assert execution['source']['head'] == record['actual_head']
+                     assert execution['repository'] == str(repo) and execution['target_dir'] == str(target)
+                     stages = execution['stages']
+--- a/pr158-global-main-e08-service-artifacts-r1.yml
++++ b/pr158-global-main-e08-service-artifacts-r1.yml
+@@ -1,7 +1,7 @@
+ {
+   "concurrency": {
+     "cancel-in-progress": false,
+-    "group": "pr158-zero-generation-r4-service-artifacts-r1"
++    "group": "pr158-global-main-e08-service-artifacts-r1"
+   },
+   "jobs": {
+     "build": {
+@@ -39,7 +39,7 @@
+           "uses": "Swatinem/rust-cache@v2",
+           "with": {
+             "cache-on-failure": true,
+-            "key": "pr158-service-ubuntu2404-zero-generation-r4-e08-default-cgu1-r1",
++            "key": "pr158-service-ubuntu2404-global-main-e08-default-cgu1-r1",
+             "workspaces": "source -> ../build-target"
+           }
+         },
+@@ -50,7 +50,7 @@
+         {
+           "if": "always() && !cancelled()",
+           "name": "Build exact checked-in default CGU1 normal service closure",
+-          "run": "python3 harness/tools/research/pr158_zero_generation_r4_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
++          "run": "python3 harness/tools/research/pr158_global_main_e08_service_build_r1/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'"
+         },
+         {
+           "if": "always()",
+@@ -59,7 +59,7 @@
+           "with": {
+             "compression-level": 0,
+             "if-no-files-found": "error",
+-            "name": "pr158-o3-zero-generation-r4-e08-default-${{ matrix.role }}-${{ github.run_id }}",
++            "name": "pr158-o3-global-main-e08-default-${{ matrix.role }}-${{ github.run_id }}",
+             "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+             "retention-days": 30
+           }
+@@ -70,12 +70,12 @@
+         "matrix": {
+           "include": [
+             {
+-              "role": "parent",
+-              "sha": "5c45bdab9931321fef099f0af18342bec340ef7e"
++              "role": "main",
++              "sha": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+             },
+             {
+-              "role": "zero",
+-              "sha": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b"
++              "role": "e08",
++              "sha": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+             }
+           ]
+         }
+@@ -83,11 +83,11 @@
+       "timeout-minutes": 90
+     }
+   },
+-  "name": "PR158 Zero R4 singleton native boundary: independent normal default CGU1 artifacts r1",
++  "name": "PR158 exact main and e08: normal default full service CGU1 artifacts r1",
+   "on": {
+     "push": {
+       "branches": [
+-        "research/pr158-zero-generation-r4-service-artifacts-r1"
++        "research/pr158-global-main-e08-service-artifacts-r1"
+       ]
+     },
+     "workflow_dispatch": {}

@@ -1,0 +1,287 @@
+{
+  "schema": "pr158-global-main-e08-service-build-source-r1",
+  "status": "source-frozen-only",
+  "package": "tools/research/pr158_global_main_e08_service_build_r1",
+  "products": {
+    "main": {
+      "head": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+      "features": {
+        "nazo_state": [
+          "default",
+          "fixed-clock",
+          "persistence"
+        ],
+        "nazo_state_server": []
+      },
+      "commands": false,
+      "server_build_script": false,
+      "elf_roster": [
+        "server",
+        "control-native-driver",
+        "control-wire-driver"
+      ]
+    },
+    "e08": {
+      "head": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+      "tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+      "features": {
+        "nazo_state": [
+          "fixed-clock",
+          "json",
+          "key-watch",
+          "persistence",
+          "probabilistic",
+          "replication",
+          "search",
+          "timeseries",
+          "vector"
+        ],
+        "nazo_state_server": [
+          "cluster",
+          "default",
+          "json",
+          "lua",
+          "probabilistic",
+          "replication",
+          "search",
+          "sentinel",
+          "timeseries",
+          "vector"
+        ]
+      },
+      "commands": true,
+      "server_build_script": true,
+      "elf_roster": [
+        "server",
+        "control-native-driver",
+        "control-wire-driver",
+        "control-commands-driver",
+        "wire-driver",
+        "commands-driver"
+      ]
+    }
+  },
+  "basis": {
+    "normal_builder_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+    "normal_builder_directory": "tools/research/pr158_zero_generation_r4_service_build_r1"
+  },
+  "files": {
+    "frozen-originals.json": {
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/frozen-originals.json",
+      "byte_for_byte_reused": true
+    },
+    "run.py": {
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/run.py",
+      "byte_for_byte_reused": true
+    },
+    "summary.py": {
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/summary.py",
+      "byte_for_byte_reused": true
+    },
+    "driver.rs": {
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/driver.rs",
+      "byte_for_byte_reused": true
+    },
+    "read.lua": {
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/read.lua",
+      "byte_for_byte_reused": true
+    },
+    "write_read.lua": {
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/write_read.lua",
+      "byte_for_byte_reused": true
+    },
+    "set_value.lua": {
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/set_value.lua",
+      "byte_for_byte_reused": true
+    },
+    "compute.lua": {
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/compute.lua",
+      "byte_for_byte_reused": true
+    },
+    "library.lua": {
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/library.lua",
+      "byte_for_byte_reused": true
+    },
+    "panel.json": {
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/panel.json",
+      "byte_for_byte_reused": true
+    },
+    "smoke.json": {
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "origin_commit": "5b4afb358b394deaa8f6109aa6690a7026f46c91",
+      "origin_path": "tools/research/pr158_zero_generation_r4_service_build_r1/smoke.json",
+      "byte_for_byte_reused": true
+    },
+    "common.py": {
+      "git_blob": "2b05fa9272568fda0dd15b60e51884a6560e278e",
+      "bytes": 11332,
+      "sha256": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6",
+      "new_source_blob": true
+    },
+    "build.py": {
+      "git_blob": "679e5ded96882963ecfa3127b300d88dd4fa9ee2",
+      "bytes": 27021,
+      "sha256": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432",
+      "new_source_blob": true
+    },
+    "ci-build.py": {
+      "git_blob": "62858725b3893967072f9fbccd2f19f9aeca301f",
+      "bytes": 14046,
+      "sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a",
+      "new_source_blob": true
+    },
+    "PLAN.md": {
+      "git_blob": "ed9687706d81a5b32d40b7f63ab77c1fbaf8212e",
+      "bytes": 7621,
+      "sha256": "6a1e49b83033168031a6b332bf382febd452d72ea0aed97333bbae091b3bd37d",
+      "new_source_blob": true
+    },
+    "pr158-global-main-e08-service-artifacts-r1.yml": {
+      "git_blob": "efaf3e465f8fba459bb128fdf4a383450ec7293d",
+      "bytes": 2979,
+      "sha256": "4fa5503117cba3e2f1ed3c8d603a06f2a16f618cb7007f2441eadbb59eca0a74",
+      "new_source_blob": true
+    },
+    "source-pins.json": {
+      "git_blob": "164ae0b041f1d5a4f92cadad8aa3f02103f4b77a",
+      "bytes": 2013,
+      "sha256": "33c372e66def0df9160b1d42fd3eeef34b431162a97293e52f7bd53996f73551",
+      "new_source_blob": true
+    },
+    "from-zero-normal-builder.patch": {
+      "git_blob": "123f6c541cdbdc1a189373339248ce2b732a40fb",
+      "bytes": 27202,
+      "sha256": "7daa6a3b4b90dbee41d793c4d913d193e80dbca40d5bcb3303e5b6787bd1d7b8",
+      "new_source_blob": true
+    },
+    "reuse-survey.json": {
+      "git_blob": "9989403cac1503eb4ea9a46f8e41e1beff76d1c1",
+      "bytes": 6636,
+      "sha256": "cd941908bb34f3aa8e74140b62f9a8b935b7ea38a077f330e33bfdf1cb0353e6",
+      "new_source_blob": true
+    },
+    "measurement-continuation.json": {
+      "git_blob": "4dbcee885f049269e6493df9e62dd6b96798e1f7",
+      "bytes": 2629,
+      "sha256": "e90c32b4933b23a1c9706f4c24876316ea4078859fac21642a43ce413eebf739",
+      "new_source_blob": true
+    },
+    "author-static-proof.json": {
+      "git_blob": "9c76fdc6a321c92f9b7bbb8c3793b2ee52407822",
+      "bytes": 11117,
+      "sha256": "e28949a6ce768458f92bf0f337ca24ea30dd514f04b255bc1b185e1b30c0e8f1",
+      "new_source_blob": true
+    }
+  },
+  "original_harness": {
+    "driver.rs": {
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "bytes": 19037,
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "origin_commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+    },
+    "build.py": {
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "bytes": 9426,
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "origin_commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+    },
+    "run.py": {
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "bytes": 19703,
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "origin_commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+    },
+    "summary.py": {
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "bytes": 3669,
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "origin_commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+    },
+    "bounded_rustc.sh": {
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "bytes": 305,
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "origin_commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+    }
+  },
+  "deployment": {
+    "status": "planned, no commit/ref/workflow created by this agent",
+    "helper_base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "branch": "research/pr158-global-main-e08-service-artifacts-r1",
+    "helper_directory": "tools/research/pr158_global_main_e08_service_build_r1",
+    "workflow_name": "pr158-global-main-e08-service-artifacts-r1.yml",
+    "workflow_duplicate_path": ".github/workflows/pr158-global-main-e08-service-artifacts-r1.yml",
+    "workflow_blob": "efaf3e465f8fba459bb128fdf4a383450ec7293d",
+    "checkout_product_path_both_roles": "source",
+    "checkout_harness_path_both_roles": "harness",
+    "target_path_both_roles": "build-target",
+    "product_edits": "none",
+    "engine_ci": "If the repository Engine CI requires a research-branch exclusion, the root owns that helper-only workflow exclusion and must record it separately; no product tree change."
+  },
+  "validation": {
+    "exact_source_text_and_hash_checks": true,
+    "unified_patch_application_in_javascript": true,
+    "ci_whole_file_inverse": true,
+    "workflow_json_inverse": true,
+    "unchanged_normal_sources": 11,
+    "source_pin_count": 16,
+    "original_harness_pins": 5,
+    "python_ast_or_helpers_executed": false,
+    "cargo_or_products_executed": false,
+    "remote_commit_or_ref_created": false
+  },
+  "explicit_limits": [
+    "No fresh build, correctness, performance or binary reuse result is asserted by this source packet.",
+    "Main and e08 dependency and feature closures intentionally differ and must be validated separately.",
+    "Historical A main artifact/driver are not mixed into this new original3be contract."
+  ]
+}
