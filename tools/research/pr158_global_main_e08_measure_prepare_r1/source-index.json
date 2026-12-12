@@ -1,0 +1,126 @@
+{
+  "schema": "pr158-global-main-e08-ordinary612-preparation-source-index-r1",
+  "repository": "nazozero/nazo-state",
+  "source_only": true,
+  "package": "tools/research/pr158_global_main_e08_measure_prepare_r1",
+  "planned_branch": "research/pr158-global-main-e08-measure-prepare-r1",
+  "root_review_required_before_execution": true,
+  "files": {
+    "README.md": {
+      "git_blob": "1eb69690425c2eb02581ca5095d7c59ac4bac71a",
+      "bytes": 4335,
+      "sha256": "92c2a87bff5909eef2ce378691bdd6d8a69f20278e6c4ac2ed21aa524708ee07",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/README.md"
+      ]
+    },
+    "download.py": {
+      "git_blob": "4749da9a05b3ed47d650b9c0f13693b5806d03f1",
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/download.py"
+      ]
+    },
+    "export_sources.py": {
+      "git_blob": "c97b2f117bda8271b415b15dc028c8582059bcad",
+      "bytes": 2403,
+      "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/export_sources.py"
+      ]
+    },
+    "pr158-main-e08-measure-prepare-r1.yml": {
+      "git_blob": "71cd083818d5ae12af99df35cadfae535e407090",
+      "bytes": 2922,
+      "sha256": "e5bf8747db019e97236263dd3a9c8e7fb4ed80254825acbca46011729c4c3aa3",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/pr158-main-e08-measure-prepare-r1.yml",
+        ".github/workflows/pr158-main-e08-measure-prepare-r1.yml"
+      ]
+    },
+    "prepare.py": {
+      "git_blob": "cedb9cb871e730e074dca492cb40e156e5f9acac",
+      "bytes": 24839,
+      "sha256": "5e1ce8fdf9f0aefdb62f9d94ec023125ae412522ef9a7f9ab8d2b3d3b4a00b39",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/prepare.py"
+      ]
+    },
+    "show_status.py": {
+      "git_blob": "450a0569ea6f5c3430169cf65d438b89f045b66d",
+      "bytes": 513,
+      "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/show_status.py"
+      ]
+    },
+    "source-lock.json": {
+      "git_blob": "0af6954fce8f362c9ce15ba277b9f5132ae37a15",
+      "bytes": 17603,
+      "sha256": "180d18ebe2d7b11248912c525dec811ab9ba5504ed618b0b087a441591fc327b",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/source-lock.json"
+      ]
+    },
+    "source-receipt.json": {
+      "git_blob": "2c3c588de7e6a41a0b1131e9738fb5b0e399d6d2",
+      "bytes": 4959,
+      "sha256": "a6b6557eb9012974151d2deb2c24575d80f45dde6e0952ddcb090728ea680989",
+      "destinations": [
+        "tools/research/pr158_global_main_e08_measure_prepare_r1/source-receipt.json"
+      ]
+    }
+  },
+  "source_files": 8,
+  "source_bytes": 65518,
+  "output": {
+    "package": "tools/research/pr158_global_main_e08_ci_measure_r1",
+    "branch": "research/pr158-global-main-e08-default-measure-r1",
+    "workflow": "pr158-global-main-e08-measure-r1.yml",
+    "cells": 612
+  },
+  "preparation_only": "One read-only audit artifact download, fixed source/evidence copy, AST/RNG generation and unchanged source export; no new build, audit repeat, product or timing process.",
+  "runtime_overlays": {
+    "artifact_import.py": {
+      "git_blob": "876db5979da803454bc225a7b96906196742e0e9",
+      "bytes": 19669,
+      "sha256": "43ed915cdbd2a393fa603decc787f2e85e9308b318cfdeee74e6a28701a225e7"
+    },
+    "ci-measure.py": {
+      "git_blob": "47e73ce551a2ab0a4c83869b0642273b0fac92d0",
+      "bytes": 18244,
+      "sha256": "c4c2a80b5d17c13264bf61a77146932aadd23ced4e7ccd52679ca166898cf43b"
+    },
+    "plan.json": {
+      "git_blob": "d4e860297afdee58bf0011049ebb193e71e5966c",
+      "bytes": 9773,
+      "sha256": "918eb179d0253be8fa1bea0f716dfc60fad1a47f63246f7ff4257af9dcc32bd9"
+    },
+    "case-budgets.json": {
+      "git_blob": "85dda339453daddb7e63f01ae0168d249d80919a",
+      "bytes": 10981,
+      "sha256": "28fbbc4681009ba97b95fb32938eec416346465f8a18b632bd4354b27259f701"
+    },
+    "products.json": {
+      "git_blob": "3393cf0e2916e8ce8b0be949413e2cd773221c02",
+      "bytes": 1477,
+      "sha256": "d8f144763c47c831eee2bcdd350e0db34f45f0bdd31ace3971b56bdef2c95547"
+    },
+    "measurement-sources.json": {
+      "git_blob": "118e6a01216d62700b0170665abe7c46db58ed80",
+      "bytes": 369,
+      "sha256": "a017e5b4b1f94c27e669ec6cdbd75dc7a918742ca5610538aa97ca30c0ec6f7b"
+    },
+    "builder-sources.json": {
+      "git_blob": "bd8721158f856258f28b9b64580e84fcdda3bd2c",
+      "bytes": 1186,
+      "sha256": "3fda9d9aca47e656cead897619a8f9d38d5a05970b37599cffb01920692a6b77"
+    },
+    "pr158-global-main-e08-measure-r1.yml": {
+      "git_blob": "193e1340efffb97054cd90b0d23339056c8f57c4",
+      "bytes": 2993,
+      "sha256": "1f558a1a1ebb75484aba0e575acbf57fc8ed2bd6de6d67297681347b7df6944f"
+    }
+  }
+}

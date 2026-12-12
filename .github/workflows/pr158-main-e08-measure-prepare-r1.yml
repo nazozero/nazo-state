@@ -1,0 +1,72 @@
+{
+  "name": "PR158 exact main/e08 ordinary612 read-only source preparation r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-global-main-e08-measure-prepare-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-global-main-e08-measure-prepare-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "prepare": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Parse only source preparation helpers",
+          "run": "python3 -B -c 'import ast,pathlib; p=pathlib.Path(\"tools/research/pr158_global_main_e08_measure_prepare_r1\"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob(\"*.py\")]'"
+        },
+        {
+          "name": "Read the completed main/e08 normal audit artifact",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_global_main_e08_measure_prepare_r1/download.py --id 16586499313 --run 48907954255 --head ea498fe0f9a5f5573873a1e4fc55fe48007d04be --bytes 546014 --sha256 9deb658fda5456821ade5b759902625f0d5fbe9493624ba67bef4d55523712bc --output \"${RUNNER_TEMP}/normal-audit-input\""
+        },
+        {
+          "name": "Bind exact source and raw evidence and freeze the prospective612 schedule",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_global_main_e08_measure_prepare_r1/prepare.py --audit-root \"${RUNNER_TEMP}/normal-audit-input/archive\" --acquisition \"${RUNNER_TEMP}/normal-audit-input/acquisition.json\" --output \"${RUNNER_TEMP}/prepared-main-e08\""
+        },
+        {
+          "name": "Expose bounded preparation status",
+          "if": "always()",
+          "run": "python3 -B tools/research/pr158_global_main_e08_measure_prepare_r1/show_status.py \"${RUNNER_TEMP}/prepared-main-e08/main_e08\""
+        },
+        {
+          "name": "Export exact prepared source bytes",
+          "if": "success()",
+          "run": "python3 -B tools/research/pr158_global_main_e08_measure_prepare_r1/export_sources.py \"${RUNNER_TEMP}/prepared-main-e08/main_e08\""
+        },
+        {
+          "name": "Retain exact sources, actual small records and partial status",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-main-e08-measure-source-prepare-r1-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/prepared-main-e08/\n${{ runner.temp }}/normal-audit-input/acquisition.json",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

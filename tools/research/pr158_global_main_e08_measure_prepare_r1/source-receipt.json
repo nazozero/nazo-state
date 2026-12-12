@@ -1,0 +1,131 @@
+{
+  "schema": "pr158-global-main-e08-ordinary612-preparation-source-receipt-r1",
+  "source_frozen": true,
+  "source_only": true,
+  "files": {
+    "prepare.py": {
+      "git_blob": "cedb9cb871e730e074dca492cb40e156e5f9acac",
+      "bytes": 24839,
+      "sha256": "5e1ce8fdf9f0aefdb62f9d94ec023125ae412522ef9a7f9ab8d2b3d3b4a00b39"
+    },
+    "source-lock.json": {
+      "git_blob": "0af6954fce8f362c9ce15ba277b9f5132ae37a15",
+      "bytes": 17603,
+      "sha256": "180d18ebe2d7b11248912c525dec811ab9ba5504ed618b0b087a441591fc327b"
+    },
+    "README.md": {
+      "git_blob": "1eb69690425c2eb02581ca5095d7c59ac4bac71a",
+      "bytes": 4335,
+      "sha256": "92c2a87bff5909eef2ce378691bdd6d8a69f20278e6c4ac2ed21aa524708ee07"
+    },
+    "pr158-main-e08-measure-prepare-r1.yml": {
+      "git_blob": "71cd083818d5ae12af99df35cadfae535e407090",
+      "bytes": 2922,
+      "sha256": "e5bf8747db019e97236263dd3a9c8e7fb4ed80254825acbca46011729c4c3aa3"
+    },
+    "download.py": {
+      "git_blob": "4749da9a05b3ed47d650b9c0f13693b5806d03f1",
+      "bytes": 7944,
+      "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
+    },
+    "export_sources.py": {
+      "git_blob": "c97b2f117bda8271b415b15dc028c8582059bcad",
+      "bytes": 2403,
+      "sha256": "91373ef9e78393153459dafc8e9d8517dd17b18e7409beb17c75b24a25793f52"
+    },
+    "show_status.py": {
+      "git_blob": "450a0569ea6f5c3430169cf65d438b89f045b66d",
+      "bytes": 513,
+      "sha256": "d5ba1e06aff1302bad3d19387903471effb8b5d47976fe8528a0bb73df3f0290"
+    }
+  },
+  "normal_audit": {
+    "helper": "ea498fe0f9a5f5573873a1e4fc55fe48007d04be",
+    "run_id": 48907954255,
+    "artifact_id": 16586499313,
+    "review": {
+      "bytes": 208188,
+      "sha256": "ab6cf47f32983c4466a985b8abff944f4145cc63423faf88829dc77f43909573"
+    },
+    "own_review_body_retrieved_and_hash_checked": true,
+    "new_product_body_audit_by_author": false
+  },
+  "original_measurement": {
+    "commit": "6a4bed84e2002d12250b7210bcf80237d24f929b",
+    "directory": "tools/research/pr158_zero_r4_ci_measure_r2",
+    "six_core_files_unchanged": {
+      "ordinary/driver.rs": {
+        "bytes": 19037,
+        "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+      },
+      "ordinary/run.py": {
+        "bytes": 23191,
+        "sha256": "14839c73c94808c2f09e996af147cce40e72ee17f8c3f8445f2459c0572033dd"
+      },
+      "ordinary/service_launch.py": {
+        "bytes": 5743,
+        "sha256": "07d304a0ace2ddd105cc2278e218c694606b058859732f7c213c22f73674bcc5"
+      },
+      "ordinary/summary.py": {
+        "bytes": 3669,
+        "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+      },
+      "owned_runner.py": {
+        "bytes": 3433,
+        "sha256": "171b9486a3b39e21072bd629692ecfbac3723a84cf70561a3690e218d174b927"
+      },
+      "verify_ordinary.py": {
+        "bytes": 12319,
+        "sha256": "33aa68bc02c3b03f6057854d71366ede13988cdd33f8617810f47b23536398c5"
+      }
+    }
+  },
+  "prospective_scope": {
+    "cells": {
+      "ordinary-memory": 216,
+      "ordinary-write": 198,
+      "ordinary-sync": 198
+    },
+    "total": 612,
+    "surfaces": [
+      "native",
+      "tcp",
+      "tcp4"
+    ],
+    "blocks": 3,
+    "roles": {
+      "p0": "main",
+      "c0": "e08",
+      "p1": "main"
+    },
+    "parameters_unchanged_from_original": true,
+    "WAL_budget_values_reused_exactly": true,
+    "native_budget_mapping": "Same one-client TCP formula with identical shape parameters; original runtime formula and verifier remain unchanged.",
+    "full_closures_intentionally_different": true,
+    "only_actual_ordinary_manifests_localized": true,
+    "normal_builds": 0,
+    "product_executions": 0,
+    "benchmark_executions": 0,
+    "python_preparation_executed": false,
+    "performance_accepted": false
+  },
+  "author_checks": [
+    "Exact fixed source SHA and JSON values; no Python or measured module imported.",
+    "capture_host, preserve_original_records and planned_order function bytes unchanged.",
+    "Complete original CI finally/owned-runner retention tail unchanged.",
+    "Original archive inventory/body extraction loop and eight pure import predicates unchanged.",
+    "Complete four ordinary source identities retained; actual future AST/RNG checks required."
+  ],
+  "limitations": [
+    "No new product behavior. Runtime import differences only accommodate exact main/e08 normal roles and ordinary-only path localization.",
+    "This is a 32-byte/64-key ordinary panel; large objects/values, INCR/MSET and active capability cases remain outside this panel.",
+    "No raw result or future helper execution is claimed by this source receipt."
+  ],
+  "superseded_unexecuted_drafts": [
+    {
+      "name": "source-lock.json",
+      "git_blob": "5b7aebff505da2a70f0b1574c0f80eedb2a64e44",
+      "reason": "Removed duplicate full feature-contract payload; fixed full review hash and exact role record/body maps remain."
+    }
+  ]
+}
