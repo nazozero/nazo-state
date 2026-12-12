@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - research/pr158-a-typed-lifecycle-link-resume-20261212
+      - research/pr158-a-typed-resume-readout-20261212
   pull_request:
   workflow_dispatch:
 

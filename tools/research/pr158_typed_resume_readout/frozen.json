@@ -1,0 +1,49 @@
+{
+  "schema": "pr158-typed-resume-readout-v1",
+  "repository": "nazozero/nazo-state",
+  "producer_head": "14271866608cc73d005b53294612c73168ba595d",
+  "run_id": 48990330050,
+  "run_attempt": 1,
+  "job_id": 150683138287,
+  "producer_workflow": ".github/workflows/pr158-typed-lifecycle-link-resume.yml",
+  "artifact": {
+    "id": 16625766046,
+    "name": "typed-lifecycle-link-resume-48990330050",
+    "size_in_bytes": 631185664,
+    "digest": "sha256:f827be81a69008e4fc0d85c33bcbef0e323a1f652a48ff55a2fd88922416856c"
+  },
+  "prefix": "typed-resume-new/",
+  "limits": {
+    "api_bytes": 524288,
+    "central_directory_bytes": 2097152,
+    "directory_members": 8192,
+    "selected_members": 256,
+    "member_compressed_bytes": 4194304,
+    "member_uncompressed_bytes": 4194304,
+    "total_uncompressed_bytes": 33554432,
+    "total_range_bytes": 16777216,
+    "total_network_bytes": 18874368,
+    "range_requests": 800,
+    "seconds": 600
+  },
+  "required": [
+    "status.json",
+    "machine-qualification.json",
+    "build/receipt.json",
+    "build/plan.json",
+    "build/status.json",
+    "build/builds/baseline/manifest.json",
+    "build/builds/candidate/manifest.json",
+    "measurements/result.json",
+    "measurements/plan.json",
+    "measurements/status.json",
+    "measurements/aa-eligibility.json",
+    "measurements/owned-execution.json",
+    "measurements/measurements/aa/summary.json",
+    "measurements/measurements/ab/summary.json"
+  ],
+  "performance_accepted": false,
+  "execute_product": false,
+  "recompute_benchmark": false,
+  "whole_archive_body_sha256_verified": false
+}
