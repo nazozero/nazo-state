@@ -1,0 +1,98 @@
+{
+  "controller_tree": "604139b9cc37891033f0e9597be27053874c60a0",
+  "generated_diff_sha256": "deea0d05e7d078cc1814bedd4055e01d59e5f277adbf20f6c5c2477cee732731",
+  "generated_sha256": {
+    "boundary_wire.rs": "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839",
+    "build_resources.py": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f",
+    "driver_build.py": "d510525257f11d8f800fe53d02a4dcf5fb6497b69eacb4556064ab0627d248ba",
+    "effects_oracle.py": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b",
+    "plan.json": "f7a30fc8a501a3cd2d94563891e923356abdc95375a0dadfee337dd84a3635c7",
+    "study.py": "de1cb1e2ce182e0bf0e89480a91d7c2a90452a4056470299f3226aac69300ba2"
+  },
+  "identity": {
+    "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+    "controller_source": "5dd982370e2db6e355174a01cb333d81c6d55aa6",
+    "intermediate": "593384296395e922392b1c5e895fc769dee1e842",
+    "intermediate_tree": "dbfc0b8d4d255983c5ce4052f62194ef68f5db9b",
+    "product": "9954b5e87efd7d4c49c9ae9db3739bdd2839c909",
+    "product_tree": "5a3da5775aaeada65f4269d592df13e668067276"
+  },
+  "inputs": {
+    "boundary_wire.rs": {
+      "blob": "a8fc8b5ce175a77c2ba7342873fe0250e588de65",
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/boundary_wire.rs",
+      "sha256": "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839"
+    },
+    "build_resources.py": {
+      "blob": "279f5d2a10a23bdca4ce98330d3a5854e0b05cf3",
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/build_resources.py",
+      "sha256": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f"
+    },
+    "driver_build.py": {
+      "blob": "9cfc26b4bbe43a1a7292864d97e423cc8f19d053",
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/driver_build.py",
+      "sha256": "d510525257f11d8f800fe53d02a4dcf5fb6497b69eacb4556064ab0627d248ba"
+    },
+    "effects_oracle.py": {
+      "blob": "ff821368f7c6958057908b16d8f0e135de5be984",
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/effects_oracle.py",
+      "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
+    },
+    "plan.json": {
+      "blob": "bdab41ebd1069eadf48c594a052466e967a9082f",
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/plan.json",
+      "sha256": "06ac2aa1714229b84f3bac5e851a3823eba3a439cccc4d0551185d0fb3e86f28"
+    },
+    "study.py": {
+      "blob": "0837b5358d88c062a305d470d508b2d08166b351",
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/study.py",
+      "sha256": "1d21335db096ad1136d61729f4cd2529d7b7c82cce82191d88443d2ce21eed95"
+    }
+  },
+  "observation_delta": {
+    "change": "sample() retains every numeric kB field from the already-read smaps_rollup lines",
+    "classification_fields": [
+      "Pss_Anon",
+      "Pss_File",
+      "Pss_Shmem"
+    ],
+    "cost": "Additional Python parsing inside the existing snapshot loop; symmetric in both arms",
+    "cpu_and_wall_sampling_order_changed": false,
+    "extra_proc_reads": 0,
+    "missing_fields": "unavailable_missing_fields; descriptive only, never a gate or causal attribution",
+    "original_rss_pss_logic_changed": false,
+    "qualification_changed": false
+  },
+  "product_blobs": {
+    "crates/nazo-state-server/build.rs": "f090432aa168f57a87fb09749a8681acfe8aa65b",
+    "crates/nazo-state-server/src/commands.rs": "69fc1f78222319d56b8600d99309b25cfd65c8d2",
+    "crates/nazo-state-server/src/commands/dispatch_id.rs": "081add7a081d98793beb6b51a424a74d23c76591",
+    "crates/nazo-state-server/src/commands/metadata.rs": "22630fc746cfe7791a82fca06f41fcf7f10183b1",
+    "crates/nazo-state-server/src/diagnostics.rs": "af960c268446994af77159eb4ff9245bdb98d262",
+    "crates/nazo-state-server/src/embedded.rs": "dbe9cfc9411740eccbcaff769438413d1f8196fe",
+    "crates/nazo-state-server/src/engine.rs": "07737bcc927a64168023eb033ce5575ca386131f",
+    "crates/nazo-state-server/src/lib.rs": "bdcbd62e5eaacc6d88c64f97021db58a93e50326"
+  },
+  "proof": {
+    "changed_functions": [
+      "Study.__init__",
+      "Study.prepare",
+      "sample",
+      "validate_plan"
+    ],
+    "helpers_byte_identical": [
+      "effects_oracle.py",
+      "build_resources.py",
+      "boundary_wire.rs",
+      "driver_build.py"
+    ],
+    "unchanged_function_sha256": "fdf31533d741b1ec1ef3f6921ce4623a3963369deb198edb535a55e0cac9567f",
+    "unchanged_functions": 57
+  },
+  "schema": "pr158-session-c-deferred-name-v1",
+  "tracked_files": [
+    "research/pr158-session-c-deferred-name-study-20261212/run.py",
+    "research/pr158-session-c-deferred-name-study-20261212/pins.json",
+    ".github/workflows/pr158-c-deferred-name-default.yml"
+  ]
+}
