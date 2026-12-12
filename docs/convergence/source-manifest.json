@@ -1186,8 +1186,8 @@
       "sha256": "54190de8a06f6ae70742658f656a9eb6c4f77b5b82376f630a001b2d3238819d"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 16430,
-      "sha256": "66fd71d6e51c005a63d323a6431755d09e3341c4d2c0b352b15d48d609313a8c"
+      "bytes": 16828,
+      "sha256": "681a5b81e449f5c16bd42cbbc213358597a86fce39bf51d3f0826bd8a04e0cbd"
     },
     "crates/nazo-state-server/src/reaper.rs": {
       "bytes": 12955,
@@ -1350,20 +1350,20 @@
       "sha256": "4d8ea8c94d345b8b97573796a881d49cbe4810c4ed63640dd40fcf9fc3a1acab"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 12053,
-      "sha256": "a636a14ff6a89174e9aaa56b3899f913a48da5c788c902127d6b716937b9d9de"
+      "bytes": 14811,
+      "sha256": "620c407e2458249bb52f90902c684620ac357041f3271ac0e7b5c74b478bff19"
     },
     "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
-      "bytes": 13619,
-      "sha256": "d72d3f38d052d86b57bd3ba392a206d4636b67544f2cfe2c51f97e192e2ff078"
+      "bytes": 20691,
+      "sha256": "cdcf7692704295a7c952d13e17cecc82da8911e9f71bbf3ac8f43e568e5926e8"
     },
     "crates/nazo-state-server/src/script/work_ownership_tests.rs": {
       "bytes": 12856,
       "sha256": "7bf47a2a9a54686eb006a23bfe1b73d4b71c886380b01af2cbdbc76baf29ff18"
     },
     "crates/nazo-state-server/src/script/work_tests.rs": {
-      "bytes": 12440,
-      "sha256": "d5081b5ae5cd490dc2a2abc740975541d0ef93657f7a983dd2ba511beb477324"
+      "bytes": 12456,
+      "sha256": "c5929b470086c32f1a6a1479528cff3cc0bb3c31df338aac1442eaff36ba05f2"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 34383,
@@ -7662,8 +7662,8 @@
       "sha256": "b430db6ebab793e85fadd0764decdb8acb48ea9cdfc44fb1fb80fc096d0dd1fd"
     },
     "research/pr158-session-a/lua-task-ownership-20261212/CHECKPOINT.md": {
-      "bytes": 4291,
-      "sha256": "a13ec11f9dc67262eb6ea758be7e250af0a608459db988c774f04510cba7809b"
+      "bytes": 7057,
+      "sha256": "34f808a35cdadfacaa69c12ba39a9f617ec997003a52ae058b72d78ce56c30e1"
     },
     "research/pr158-session-a/lua-worker-integration-20261211/README.md": {
       "bytes": 4030,

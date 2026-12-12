@@ -87,7 +87,16 @@ pub(super) fn run<E: Engine>(
         }
         let now = Instant::now();
         #[cfg(feature = "lua")]
-        for finished in script_completions.take() {
+        for completion in script_completions.take() {
+            let finished = match completion {
+                script::work::Completion::Finished(finished) => finished,
+                script::work::Completion::Cancelled { slot } => {
+                    debug_assert!(peers[slot].is_none());
+                    free.push(slot);
+                    waiters.clients.wake_waiting();
+                    continue;
+                }
+            };
             let index = finished.slot;
             let peer = finished.connection;
             debug_assert!(peers[index].is_none());

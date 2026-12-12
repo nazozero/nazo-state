@@ -69,21 +69,80 @@ pub(crate) struct Finished {
     pub(crate) result: io::Result<bool>,
 }
 
+pub(crate) enum Completion {
+    Finished(Finished),
+    Cancelled { slot: usize },
+}
+
+#[cfg(test)]
+impl Completion {
+    fn into_finished(self) -> Finished {
+        match self {
+            Self::Finished(finished) => finished,
+            Self::Cancelled { slot } => panic!("unexpected cancelled Lua slot {slot}"),
+        }
+    }
+}
+
 #[derive(Default)]
-pub(crate) struct Completions(Mutex<Vec<Finished>>);
+pub(crate) struct Completions(Mutex<Vec<Completion>>);
 
 impl Completions {
-    pub(crate) fn take(&self) -> Vec<Finished> {
+    pub(crate) fn take(&self) -> Vec<Completion> {
         std::mem::take(&mut *self.0.lock().unwrap())
     }
 }
 
-struct Task {
-    connection: Connection,
-    permit: Option<Permit>,
+struct Claim {
+    busy: Arc<AtomicBool>,
+    armed: bool,
+}
+
+impl Claim {
+    fn release(&mut self) {
+        // Disarm before publishing availability: another reactor may already
+        // claim the next generation before this Task's fields are destroyed.
+        if std::mem::replace(&mut self.armed, false) {
+            self.busy.store(false, Ordering::Release);
+        }
+    }
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+struct CompletionGuard {
     slot: usize,
     completed: Arc<Completions>,
     wake: Arc<Wake>,
+    armed: bool,
+}
+
+impl Drop for CompletionGuard {
+    fn drop(&mut self) {
+        if std::mem::replace(&mut self.armed, false) {
+            // Cleanup must survive poison without relaxing normal take/push.
+            // This guard runs after the socket, Permit and unique claim drop.
+            self.completed
+                .0
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .push(Completion::Cancelled { slot: self.slot });
+            self.wake.ready_terminal(self.slot);
+        }
+    }
+}
+
+struct Task {
+    // Field declaration order is the cancellation protocol. Do not replace it
+    // with a Task::drop body or destructure an abandoned Task into locals.
+    connection: Connection,
+    permit: Option<Permit>,
+    claim: Claim,
+    completion: CompletionGuard,
 }
 
 enum Message {
@@ -216,16 +275,24 @@ impl Executor {
         completed: Arc<Completions>,
         wake: Arc<Wake>,
     ) -> io::Result<()> {
-        let task = Task {
+        let mut task = Task {
             connection,
             permit,
-            slot,
-            completed,
-            wake,
+            claim: Claim {
+                busy: self.busy.clone(),
+                armed: true,
+            },
+            completion: CompletionGuard {
+                slot,
+                completed,
+                wake,
+                armed: true,
+            },
         };
         let Some(sender) = self.sender.get() else {
+            task.completion.armed = false;
             drop(task);
-            self.release(clients);
+            clients.wake_waiting();
             return Err(io::ErrorKind::NotConnected.into());
         };
         match sender.try_send(Message::Run(task)) {
@@ -234,12 +301,20 @@ impl Executor {
                 ownership_tests::accepted(slot);
                 Ok(())
             }
-            Err(rejected) => {
+            Err(mut rejected) => {
+                match &mut rejected {
+                    mpsc::TrySendError::Full(Message::Run(task))
+                    | mpsc::TrySendError::Disconnected(Message::Run(task)) => {
+                        // The dispatch caller still owns slot reclamation.
+                        task.completion.armed = false;
+                    }
+                    _ => unreachable!("only Lua tasks are dispatched"),
+                }
                 let error = io::Error::other(rejected.to_string());
                 // The rejected task owns its socket and admission permit.
                 // Return them before reopening admission and waking waiters.
                 drop(rejected);
-                self.release(clients);
+                clients.wake_waiting();
                 Err(error)
             }
         }
@@ -284,7 +359,7 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
                     let Some(waiters) = shared.upgrade() else {
                         break;
                     };
-                    let mut delivery = Delivery::remote(&waiters, task.wake.clone());
+                    let mut delivery = Delivery::remote(&waiters, task.completion.wake.clone());
                     task.connection.script_worker = true;
                     task.connection.script_offload = false;
                     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -292,8 +367,13 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
                         if worker_panic.is_some() {
                             panic!("test-only Lua worker panic");
                         }
-                        task.connection
-                            .step_with_session(db, 0, false, &mut delivery, task.slot)
+                        task.connection.step_with_session(
+                            db,
+                            0,
+                            false,
+                            &mut delivery,
+                            task.completion.slot,
+                        )
                     }));
                     task.connection.script_worker = false;
                     let (result, panic) = match result {
@@ -303,27 +383,33 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
                             Some(panic),
                         ),
                     };
-                    task.completed.0.lock().unwrap().push(Finished {
-                        slot: task.slot,
-                        connection: task.connection,
-                        permit: task.permit,
-                        result,
-                    });
+                    {
+                        let mut completed = task.completion.completed.0.lock().unwrap();
+                        completed.push(Completion::Finished(Finished {
+                            slot: task.completion.slot,
+                            connection: task.connection,
+                            permit: task.permit,
+                            result,
+                        }));
+                        task.completion.armed = false;
+                    }
                     if let Some(panic) = panic {
                         // Close admission while still owning the claim. Otherwise
                         // another reactor can enqueue a task after release, only
                         // for this receiver to discard it during unwinding.
                         drop(receiver);
-                        waiters.scripts.executor.release(&waiters.clients);
-                        task.wake.ready(task.slot);
+                        task.claim.release();
+                        waiters.clients.wake_waiting();
+                        task.completion.wake.ready(task.completion.slot);
                         #[cfg(test)]
                         if let Some(worker_panic) = &worker_panic {
                             worker_panic.before_unwind();
                         }
                         std::panic::resume_unwind(panic);
                     }
-                    waiters.scripts.executor.release(&waiters.clients);
-                    task.wake.ready(task.slot);
+                    task.claim.release();
+                    waiters.clients.wake_waiting();
+                    task.completion.wake.ready(task.completion.slot);
                 }
             });
         })?;

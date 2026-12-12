@@ -85,7 +85,7 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
     assert!(!executor.busy.load(Ordering::Acquire));
     let mut finished = completed.take();
     assert_eq!(finished.len(), 1);
-    let failed = finished.pop().unwrap();
+    let failed = finished.pop().unwrap().into_finished();
     assert_eq!(failed.slot, 2);
     assert!(failed.result.is_err());
     assert!(!failed.connection.script_worker);

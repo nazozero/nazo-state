@@ -246,7 +246,7 @@ fn stop_behind_a_queued_task_preserves_its_real_completion_and_permit() {
     executor.join().unwrap();
     let mut finished = completed.take();
     assert_eq!(finished.len(), 1);
-    let finished = finished.pop().unwrap();
+    let finished = finished.pop().unwrap().into_finished();
     assert_eq!(finished.slot, 7);
     assert!(matches!(finished.result, Ok(true)));
     assert!(!finished.connection.script_worker);
@@ -359,7 +359,7 @@ fn kill_then_stop_joins_a_busy_lua_owner_with_its_original_completion() {
     executor.join().unwrap();
     let mut finished = completed.take();
     assert_eq!(finished.len(), 1);
-    let finished = finished.pop().unwrap();
+    let finished = finished.pop().unwrap().into_finished();
     assert_eq!(finished.slot, 9);
     assert!(finished.result.is_ok());
     assert!(!executor.busy.load(Ordering::Acquire));
@@ -473,7 +473,7 @@ fn await_script_completion(waiters: &Waiters, completed: &Completions) -> Finish
         let mut finished = completed.take();
         if !finished.is_empty() {
             assert_eq!(finished.len(), 1);
-            return finished.pop().unwrap();
+            return finished.pop().unwrap().into_finished();
         }
         if Instant::now() >= deadline {
             // A regression must fail rather than strand an infinite VM in the
