@@ -61,14 +61,29 @@
 - 12 ordinary TCP cases, shared four-pair AA and independent four-pair AB,
   3-second windows. Actual reactor CPU/affinity, client capacity, CPU/op,
   whole-batch P99, RSS/PSS and post-window command histograms retained.
-- Static script/plan/import checks passed; no service correctness or
-  performance result yet. Run/artifact receipt will be added after CI starts.
+- Frozen study SHA: `a0568125dea0ca2e9d80064b4a9425f9f01d5f31`; default
+  [run 48907372951](https://github.com/nazozero/nazo-state/actions/runs/48907372951)
+  is building. No service performance result yet.
+- Ordinary CI [48907372776](https://github.com/nazozero/nazo-state/actions/runs/48907372776):
+  job 150413676743 succeeded (source identity, fmt, all-target/all-feature
+  clippy, workspace all-feature tests, reduced/persistence tests and acceptance
+  controls); minimal capability and replication API-union checks also passed.
+  Remaining jobs and the new default-ELF oracle are still pending.
+- Independent MGET callback candidate: `5b8d62b06a495fdf238ff95356f24bc67c4725d8`,
+  parent e08, `research/pr158-session-c-mget-callback-20261212`; uncompiled and
+  unmeasured, not part of the current three-arm run. Do not integrate yet.
+- Read-only exclusions: eight ordinary receive/send/buffer functions match
+  frozen main byte-for-byte. Normal successful GET/SET/MGET resolve compact
+  metadata once, full catalog zero times; no duplicate catalog-cache project.
+- D f7ca6758 -> c75287c8 already covers skipping Lua completion polling before
+  first Lua use. Inherit its HOLD, no repeat. Outstanding-task counting would
+  only extend the previously-used-but-idle case and is not being implemented.
 
 ## Next
 
 1. Run the frozen branch workflow; baseline oracle first, then each candidate.
 2. Inspect exceptions and retain all AA failures/negative AB. Do not adopt from
    standalone layout, single metric or client-limited throughput.
-3. Keep MGET's erased read callback and idle Lua completion polling as separate,
-   unimplemented hypotheses; coordinate overlapping leaves before experiments.
+3. Hold MGET callback until its default code-generation cost is measured;
+   do not turn read-only exclusions or old D coverage into new experiments.
 4. Send exact adopted/HOLD SHAs and evidence to A; do not merge #158.
