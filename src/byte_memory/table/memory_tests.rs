@@ -372,3 +372,30 @@ fn deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata() {
     );
     check(&store);
 }
+
+#[test]
+fn borrowed_updates_publish_access_on_the_actual_destination() {
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lrm)).unwrap();
+    for key in [b"short".as_slice(), b"long:physical:access:destination"] {
+        let (hash, shard) = store.write_route(key);
+        store.set(key, b"first");
+        for size in [4, 4096, 77, 1] {
+            let value = vec![size as u8; size];
+            stamp(&store, key, old_word());
+            let mut table = store.shards[shard].table.write();
+            let before = table.find(hash, key);
+            table.put(&store.hash, hash, before, key, &value, None);
+            let after = table.find(hash, key).unwrap();
+            assert_eq!(table.access_word(after) & 255, 42);
+            assert_eq!(table.read(hash, key), Some(value.as_slice()));
+            drop(table);
+            check(&store);
+        }
+        store.put(key, b"expired", Some(Instant::now())).unwrap();
+        stamp(&store, key, old_word());
+        store.set(key, b"fresh");
+        assert_ne!(store.key_memory(key).unwrap().frequency, 42);
+        check(&store);
+    }
+}

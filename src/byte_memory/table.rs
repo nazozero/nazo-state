@@ -527,6 +527,13 @@ impl<L: LongStorage> Table<L> {
             }
         }
     }
+    // An untracked overwrite needs no lookup before the actual mutation.
+    #[inline]
+    fn observe_access(&self, h: u64, key: &[u8]) -> Option<u32> {
+        self.heap.access.as_ref()?;
+        let _ = self.locate(h, key, Instant::now);
+        self.capture_access(self.find(h, key))
+    }
     fn capture_access(&self, bucket: Option<Bucket>) -> Option<u32> {
         self.heap.access.as_ref()?;
         Some(bucket.map_or(0, |bucket| {
@@ -1053,10 +1060,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
     ) -> (Option<Vec<u8>>, bool) {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, k, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, k));
+        let word = self.observe_access(h, k);
         let result = self.exchange_heap_inner(hash, h, k, v);
         self.finish_access(h, k, word, true);
         result
@@ -1102,10 +1106,7 @@ impl Table {
         key: &[u8],
         value: Packed,
     ) -> (Option<Vec<u8>>, bool) {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, key, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, key));
+        let word = self.observe_access(h, key);
         let result = self.exchange_packed_inner(hash, h, key, value);
         self.finish_access(h, key, word, true);
         result
@@ -1290,10 +1291,7 @@ impl Table {
         k: &[u8],
         v: &[u8],
     ) -> (Option<Vec<u8>>, bool) {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, k, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, k));
+        let word = self.observe_access(h, k);
         let result = self.exchange_inner(hash, h, k, v);
         self.finish_access(h, k, word, true);
         result
@@ -1577,10 +1575,7 @@ impl<L: LongStorage> Table<L> {
         v: &[u8],
         at: Option<Instant>,
     ) -> Option<Vec<u8>> {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, k, Instant::now);
-        }
-        let word = self.capture_access(self.find(h, k));
+        let word = self.observe_access(h, k);
         let result = self.upsert_inner(hasher, h, k, v, at);
         self.finish_access(h, k, word, true);
         result
