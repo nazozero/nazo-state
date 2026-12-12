@@ -919,6 +919,64 @@ mod effect_tests {
     }
 
     #[test]
+    fn native_singleton_writes_are_captured_after_replication_is_enabled_late() {
+        use crate::{database::Database, session::Waiters};
+        use nazo_state::native::{Native, encode_string};
+
+        for route in ["service", "native", "singleton"] {
+            let store = crate::engine::Memory::new(1);
+            let waiters = Waiters::default();
+            let database = Database::new(&store, 0).with_waiters(&waiters);
+            let primary = &waiters.primary;
+            let args = Args::from_spans(b"SETlatepublished", &[(0, 3), (3, 7), (7, 16)]);
+            // This is the real c776 admission result, before any history guard
+            // or effect capture exists for the command.
+            assert!(crate::replication::effects::Command::capture(&database, 0, args).is_none());
+            assert!(
+                primary
+                    .lock_if_active_unless(|| panic!("inactive history classified a command"))
+                    .is_none()
+            );
+            primary.enable(&store).unwrap();
+            let value = encode_string(b"published").into_owned();
+            match route {
+                "service" => Engine::put(&store, b"late", &value, None).unwrap(),
+                "native" => Native::new(&store).set(b"late", b"published").unwrap(),
+                _ => store.replace_many_slice(&[(b"late", &value)]).unwrap(),
+            }
+            assert_eq!(store.get_owned(b"late"), Some(value.clone()));
+            assert_eq!(primary.dirty.lock().unwrap().len(), 1);
+            assert!(
+                primary
+                    .dirty
+                    .lock()
+                    .unwrap()
+                    .contains_key(b"late".as_slice())
+            );
+
+            // With no accepted command capture, the real observer must retain
+            // the post-image and metadata in the ordered fallback history.
+            let object = crate::rdb::object_at(&value, b"late", true).unwrap();
+            let dump = crate::rdb::dump(&object);
+            let mut expected = Vec::new();
+            wire(&mut expected, &[b"MULTI"]);
+            wire(&mut expected, &[b"SELECT", b"0"]);
+            wire(
+                &mut expected,
+                &[b"RESTORE", b"late", b"0", &dump, b"REPLACE", b"ABSTTL"],
+            );
+            wire(&mut expected, &[b"BLESS", b"CLEAR", b"late", b"NO-EVICT"]);
+            wire(&mut expected, &[b"EXEC"]);
+            let mut history = primary.lock_if_active_unless(|| false).unwrap();
+            let offset = primary.capture(&mut history, &store);
+            assert_eq!(offset, expected.len() as i64, "{route}");
+            assert_eq!(history.backlog.len(), 1, "{route}");
+            assert_eq!(history.backlog[0].1.as_ref(), expected, "{route}");
+            assert!(primary.dirty.lock().unwrap().is_empty(), "{route}");
+        }
+    }
+
+    #[test]
     fn excluded_commands_remain_reachable_while_history_is_owned() {
         let primary = Arc::new(Primary::default());
         primary.active.store(true, Ordering::Release);

@@ -224,15 +224,20 @@ impl Engine for Memory {
         Ok(Memory::read_entry_no_expire_at(self, key, at, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
-        crate::indexing::borrowed_update(self, key, |_| {
-            (
-                Change::Put {
-                    value: val,
-                    expires_at: at,
-                },
-                (),
-            )
-        })?;
+        match at {
+            // Service admission remains separate from core feature unification.
+            #[cfg(feature = "search")]
+            None => self.native_put(key, val)?,
+            _ => crate::indexing::borrowed_update(self, key, |_| {
+                (
+                    Change::Put {
+                        value: val,
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?,
+        }
         if nazo_state::native::has_subexpiry(val) {
             self.native_note_subexpiry(key);
         }
