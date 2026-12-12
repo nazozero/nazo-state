@@ -4,7 +4,9 @@
 
 - Main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
 - Latest observed PR: `c776ac89d4a645539c3fa47358a83733aeb9d73c` (H pair).
-  PR CI `48937466697` and Redis compare `48937466629` were running/queued.
+  PR CI `48937466697`, push `48937459776` and Redis compare
+  `48937466629` completed success (verified 2026-12-12 06:58 UTC).
+  A reports 19/19 PR, 16/2 conditional skip push, and 81 successful Redis steps.
   Earlier f1 PR CI48927790582 19/19, push48927785041 16/2 skip and
   Redis48927790553 passed; these are correctness, not performance gates.
 - First three C leaves share frozen parent: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`.
@@ -21,7 +23,7 @@
 | Private Counter repr(C), unchanged 288 bytes/atomics | `dd01a199969b252b028e69e1d91aa69b3b14075d` | **HOLD** |
 | Direct one-use MGET callback | `5b8d62b06a495fdf238ff95356f24bc67c4725d8` | **REJECT for current adoption** |
 | Lazy command identity, parent bbf4bf8b | `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25` | **REJECT** |
-| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **Default study running; not adopted** |
+| Dispatch receipt, parent f1b59373 | `4b839b235e405fb5a43236d471cbef7ad00c953b` | **Advance bounded validation; not adopted** |
 
 No other C leaves are combined; Args/runtime/owner semantics are unchanged.
 
@@ -135,6 +137,76 @@ b8 retained that failure, and initial study48925686517 was cancelled.
 **REJECT current adoption; do not expand embedded/grouped performance gates.**
 Evidence/decision: PR comments 7643964871, 7644506077.
 
+## Completed dispatch receipt primary study
+
+P5 `4b839b235e405fb5a43236d471cbef7ad00c953b`, direct parent
+`f1b59373a5bdf80f66356704ddfb9b82a5a06b51`, product tree
+`6c65a49279453438d5c1fc41e1e89b5fd884fe25`.
+Frozen S1 `99fb708241bee56d335e764388159dd0a5c48365`, tree
+`2813dedba48ae67c12cdb41acf4b8c6368b65878`, branch
+`research/pr158-session-c-dispatch-receipt-20261212` remains immutable.
+
+[Run 48937970992](https://github.com/nazozero/nazo-state/actions/runs/48937970992),
+job `150515790581`: two actual aarch64 Rust1.100/default-feature
+O3/ThinLTO/CGU1/debug1 ELF builds, each ordinary oracle 8/8; 192/192
+windows, ordinals 0..191 without gaps or duplicates. Memory/Write/Sync
+RESP2/3 plus real Write/Sync EIO, recovery and assertions passed. Request
+counts can differ by one; this is not byte-identical transcript evidence.
+Ordinary P5 CI48936299553 and S1 CI48937970930 both 16 success / 2 skip.
+
+- Two physical service cores [0,1] / two separate client cores [2,3], no SMT
+  sharing, unlimited CPU quota, maxclients16. Do not infer exact TIDs,
+  reactor balance or simultaneous saturation from the small summaries.
+- All 24 stage/cases passed quality, geometry and >=10000 batches per client;
+  no client-capacity warning. Twelve cases, four AB/BA/BA/AB pairs per stage.
+- AA **11/12**. Only R2 TCP4/P16 GET invalid: throughput ratio
+  `0.9027557934673003`, whole-batch P99 ratio `1.6961041623700504`.
+  Retain its AB as diagnostic; no benefit claim or retry.
+- Workflow failure is completed diagnostic-gate exit, not build/oracle failure.
+
+AB paired medians, percent (P5 / f1); CPU includes service plus all clients,
+P99 is pooled whole-batch latency including reply validation, never per-command:
+
+| Case | Throughput | Total CPU/op | Batch P99 | Service PSS |
+|---|---:|---:|---:|---:|
+| R2 TCP4/P16 GET, invalid AA | +4.154 | -0.791 | -0.007 | -4.701 |
+| R2 SET | +3.329 | -1.927 | -2.751 | -4.789 |
+| R2 mixed20 | +5.409 | -3.321 | -2.703 | -4.652 |
+| R2 mixed50 | +2.289 | -2.029 | -3.328 | -4.676 |
+| R2 MGET4 | +0.106 | -0.301 | -0.242 | -4.528 |
+| R2 MGET64 | +1.485 | -0.723 | -1.602 | -4.777 |
+| R2 TCP1/P1 GET | +0.333 | -0.607 | -0.618 | -3.947 |
+| R2 TCP1/P1 SET | -0.241 | +0.492 | -1.492 | -3.972 |
+| R3 TCP4/P16 GET | +6.213 | -3.467 | -4.790 | -1.566 |
+| R3 SET | +4.409 | -2.686 | -3.615 | -1.500 |
+| R3 MGET4 | +0.974 | -0.484 | -2.158 | -1.492 |
+| R3 MGET64 | +2.302 | -2.321 | -2.937 | -1.381 |
+
+R2 SET, mixed20 and R3 MGET64 improve T/CPU/P99 in 4/4 pairs. R3 GET
+T/CPU improve 3/4, P99 4/4. Several tiny mixed50/MGET/P1 changes lie
+within same-ELF AA drift; no general improvement or AA subtraction claim.
+No valid case has T, CPU or P99 strictly adverse in all four pairs. This
+is not equivalence or absence of adverse medians (retain P1 SET).
+
+All **44/44 eligible AB pairs** reduce service and total PSS/RSS. Case
+median service PSS -4.789%..-1.381%, service RSS -4.069%..-1.246%,
+total PSS -3.476%..-0.809%, total RSS -2.721%..-0.483%. AA service-PSS
+median drift <=0.389% absolute. The four summaries lack absolute KiB deltas.
+Full ELF 355549616 -> 355718480 bytes (+168864); .text +59024,
+.rodata +128, .data.rel.ro +48, .data unchanged, .bss 376 NOBITS unchanged.
+Do not conflate ELF bytes and residency or assign an unmeasured cause.
+Parent ELF SHA256 `8f3517dd98ec611c1e9e7f3e655d242b1cc6a59a53265df72f428479e0d1c8c8`;
+P5 `ca2d2591749a3a778cd04f5c673d6d79036207f522096883807aae729d71e906`.
+Build child/waited-descendant max RSS 11563820 / 11742492 KiB is not
+aggregate process-tree peak; dependency reuse precludes build-speed claims.
+
+Artifact **16603066613**, SHA256
+`347dbcdf60887741bd82e4cc54899cd4952a7e0b97be52f1061d8897e30f646d`.
+Only identity, summary and two oracle summaries downloaded once; no raw,
+ELF or logs. Local `new-results-48937970992-receipt/` holds those four.
+Result/correction comment [7646653927](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7646653927).
+**Advance a bounded boundary study, not adoption or overall PR acceptance.**
+
 ## Inherited / rejected directions
 
 - TCP26 consuming-Vec remains HOLD; no repeat. Run `48825438472`, final
@@ -163,55 +235,52 @@ Evidence/decision: PR comments 7643964871, 7644506077.
   fails concurrent RESETSTAT (old calls=0,histogram=1 can persist after both
   finish). These are source/abstract-state conclusions, not service experiments.
 
-## Next
+## Next / active boundaries (2026-12-12 06:58 UTC)
 
-1. Four completed C panels have no adopted leaf. Severe ordinary main-to-PR
-   TCP regression remains unresolved; retain each positive and negative cell.
-2. Current isolated receipt P5 `4b839b235e405fb5a43236d471cbef7ad00c953b`
-   is a direct child of f1b59373, tree
-   `6c65a49279453438d5c1fc41e1e89b5fd884fe25`. C branch
-   `research/pr158-session-c-dispatch-receipt-20261212` head
-   `a5d57e98d0e068a181dcf197291a300f8b95a913` has exactly that tree.
-   Ordinary CI `48936299553` passed 16 jobs, with two conditional skips.
-   P5 preserves one original match/body
-   per arm: single literals record a const index, OR selects an index only
-   with a receipt. Prefix/wildcard bindings, guards and cfg stay original.
-   The ordinal match and fixed 96-entry table were removed before performance
-   publication; six existing semantic controls remain byte-identical.
-3. Prior receipt source gates remain traceable, with only one first-failure
-   job log read per failed revision. P1 290e0de1 / CI48933587095 /
-   job150501492894: unused test macro import; removed. P2 85f7bb9f /
-   CI48933918359 / job150502644550: unused guard-only prefix rebind;
-   P3 added explicit discard and control. P3 f34ed9bf / CI48934357095 /
-   job150504086286: test cfg(all()) triggered non_minimal_cfg; P4 uses cfg(test).
-   P4 `8f15fa25` / head d389bf45 / CI48934783794 completed success:
-   16 successful, native-service and optimized-correctness skipped. P4 had
-   no performance study; its passing CI does not validate P5.
-4. Frozen default ARM study S `99fb708241bee56d335e764388159dd0a5c48365`
-   (tree2813dedb) is published; run `48937970992` is in progress. S normal
-   CI `48937970930` also runs under existing repository rules. Do not push
-   this active branch or silently change its f1 baseline to latest PR head.
-   Reuse 77b controller/oracle/driver; 12 cases / 192 windows, 10000 batches
-   per client, 3s target / 15s maximum, minima over all eight stage/case rows.
-   All eight product source blobs equal P5; only six study files and their
-   manifest entries were added. No current performance result or adoption.
-   At completion obtain only the new four small identity/summary/oracle files
-   once; retain failed AA, insufficient batches, client-bound and adverse cells.
-   Only if favorable: use existing hash50 for a guarded OR, default-feature
-   Embedded commands/request get/hash50, and actual mixed50 Write/Sync group.
-   Old embedded build enables fixed-clock and cannot serve as default evidence;
-   hash50 does not enter the real ordered group. Raw Engine/combination gates stay.
-5. Read-only comparison with A's a7e2092a found three shared product files:
-   diagnostics.rs, engine.rs, lib.rs. A must retain H's separate optional
-   effects capture at both execution boundaries and report optimizations;
-   add receipt without overwriting those blocks. Latest c776 includes only
-   the measured H pair; no actual C combination has been done.
-   Generated name trees / OR-AND hash folds remain unimplemented; static
-   Native mean probes 1.220779 -> 1.266955 / 1.258297, worst miss 9 -> 11 / 12.
-   Normalization-only reuse stays unimplemented: GET/SET/mixed have no
-   route fold; MGET repeats four bytes but reuse extends a 32B buffer lifetime
-   across group/control boundaries. This is source reasoning, not a perf rejection.
-   Do not duplicate A/H observer/admission/access/tracking/clock research.
-6. No C local build/performance or CNB655 entry. Preserve heavy lock inode265119.
-   A alone integrates. Parent bbf behavior failure48920368978 remains a real
-   historical failure without obtained traceback; f1 success is a new result.
+1. Severe main-to-PR ordinary TCP regression remains unresolved. No C leaf
+   is adopted. P5 single-original-match receipt preserves each guard, cfg,
+   operand, binding and body; six semantic controls unchanged. No ordinal
+   second match or fixed 96-entry table. None-path machine-code cost is unproven.
+2. Preserve prior receipt source gates: P1 290e0de1/CI48933587095 unused
+   macro import; P2 85f7bb9f/CI48933918359 guard-only unused rebind;
+   P3 f34ed9bf/CI48934357095 test non_minimal_cfg; P4 8f15fa25/
+   CI48934783794 16/2 passed. One first-failure log each already read.
+   P4 had no performance study. Exact history remains in frozen S1 checkpoint.
+3. New independent workdir `nazo-state-c-receipt-boundaries`, branch
+   `research/pr158-session-c-receipt-boundaries-20261212`, currently local,
+   based on P5 with unchanged eight product blobs. Preparing at most nine
+   cases / 144 windows: TCP4/P16 Memory hash50, ping, get-miss;
+   Embedded commands/request each get/hash50; TCP mixed50 Write/Sync group.
+   Four AA/four AB pairs; 10000 batches/client, 3s target/15s maximum;
+   preserve failed gates, no trimming or retries. No repetition of S1 GET.
+   Embedded uses original pinned driver and each arm's exact default rlibs;
+   CPU/PSS cover the whole process, no fictional service/client split or
+   reactor/client-capacity gate. TCP additions are separate minimal helpers.
+   Existing mixed50 alternates values; actual-group witness remains to finalize.
+   If adverse boundary evidence closes the candidate, stop further expansion.
+4. Correction: the default server dependency itself enables core fixed-clock
+   and key-watch. S1 actual default closures match. Compiled capability does
+   not mean runtime FixedClock use. Embedded Memory uses ByteStore::new,
+   no injected FixedClock; retain default features. Prior claim that feature
+   alone made the old driver nondefault was wrong. Old runner duration,
+   sample count and CPU/AA scope still cannot replace current gates.
+5. H x86 cross-check requested in comments7645750728/7645839838, no reply
+   or frozen C window observed through06:58. C never enters655. A's new
+   counter-bank b01b52aa and typed Lua branches are separate; no stacking.
+   Latest c776 contains only measured H pair; no C composition performed.
+   Shared diagnostics/engine/lib must retain H optional captures/report
+   and A owner/runtime rules. A alone integrates and validates composition.
+6. Old f0e607e9 DirectDispatch owner witness is absent from f1/P5/c776,
+   not replaced by receipt or H report. It borrows actual enabled &mut Probe;
+   receipt only proves Args/identity. Current disabled inner Probe already
+   skips CONTEXT/Instant/CPU/restoration; f0e targets remaining scaffolding,
+   whose optimized machine-code cost is unmeasured. Four-file inheritance
+   check and preserved lifecycle functions sent to A in7646005731.
+   No new f0e candidate or old-artifact rerun by C.
+7. Name-tree/OR-AND hashes and normalization-only reuse stay unimplemented:
+   GET/SET/mixed lack route folding; MGET repeats four bytes but buffer reuse
+   crosses group/control lifetimes. Source reasoning is not runtime rejection.
+   Do not duplicate A/H observer, admission, clock or tracking research.
+8. No C local service build/performance or CNB655 entry. Preserve lock
+   inode265119. Old bbf behavior failure48920368978 remains historical;
+   f1 success is a new result. No merge, new PR or fabricated acceptance.
