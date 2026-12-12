@@ -207,7 +207,9 @@ fn service_put_preserves_expiry_controls_for_expired_predecessors() {
                 };
                 store.expire(b"key", Some(deadline)).unwrap();
                 match control {
-                    "paused" => Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000),
+                    "paused" => {
+                        Engine::set_expiry_pause(&store, store.native_time_millis() + 60_000)
+                    }
                     "elapsed" => Engine::set_expiry_pause(&store, 1),
                     "disabled" => store.native_set_active_expiry(false),
                     #[cfg(feature = "replication")]

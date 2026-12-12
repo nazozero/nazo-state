@@ -25,3 +25,5 @@ The new risk is the H3 storage leaf combined with 3737's service/lifecycle chang
 No local product build or measurement was attempted. Local `cargo fmt` could not start because `cargo` is absent from this execution path; formatting and compilation remain pending the source CI. CI success alone will not qualify performance. H owns ongoing ordinary shared-cost work on 655; this branch does not start a performance job or replace that frozen study.
 
 CI receipt-only delta from latest PR `e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6` is inherited exactly: retain stderr for the existing reply/PubSub comparisons. Test scripts, cases, timeouts and failure propagation are unchanged. Prior PR comparison failure is not declared fixed.
+
+First source CI `49002318409` / correctness job `150721717553` rejected the added test formatting at memory/tests.rs:207. This successor applies precisely the emitted rustfmt block layout; no assertion or product change. The original failure remains recorded; its other capability jobs do not override it. The successor requires its own source CI.

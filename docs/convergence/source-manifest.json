@@ -1058,8 +1058,8 @@
       "sha256": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a"
     },
     "crates/nazo-state-server/src/memory/tests.rs": {
-      "bytes": 14261,
-      "sha256": "9b6c4f9a198fcdff42b33c47b21fc270774bb08c2849a5f647cbcca224ab6645"
+      "bytes": 14308,
+      "sha256": "6503848b70eaa084a6e7c2feb0a61c0e301caae7816dbdc9323de0e58540e615"
     },
     "crates/nazo-state-server/src/memory_controls.rs": {
       "bytes": 21889,
@@ -7738,8 +7738,8 @@
       "sha256": "1f48f87035d946905c8d77db0293659ea5e799e79410d44d86d2a9cf3d6f0fcc"
     },
     "research/pr158-session-a/composition-h3-20261212/README.md": {
-      "bytes": 3801,
-      "sha256": "e184f18dd88992e391c46f3e9f15041c0021dd897c7787b434cb06a7b517b787"
+      "bytes": 4150,
+      "sha256": "e2fff808dbdb4007b4d80147154f6b1ed3b4778e24636065f0955f04b5f06bb4"
     },
     "research/pr158-session-a/f-acceptance-20261211/COMPOSITION.md": {
       "bytes": 4508,
