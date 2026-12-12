@@ -1453,6 +1453,10 @@
       "bytes": 34445,
       "sha256": "996599426d5582fa158408f429d7ee07188f9de9a3189d96cc8ddadff8e51008"
     },
+    "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs": {
+      "bytes": 4338,
+      "sha256": "330f83a97135feba5d419b712ce34ca76a77922e26c1f3e8adddbfd176c10920"
+    },
     "crates/nazo-state-server/src/timeseries_cluster/query.lua": {
       "bytes": 2470,
       "sha256": "e808a592578d9a037cc8ac12a79e416b4a8392bf98fb9ff9575c6b61f90d55ee"
