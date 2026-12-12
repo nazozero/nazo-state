@@ -686,8 +686,8 @@
       "sha256": "e15edb66138e7e9d3451dd08d020cbcf12b8e20e65bbb569e9a5b3bdaacc9e7d"
     },
     "crates/nazo-state-server/src/cluster.rs": {
-      "bytes": 54127,
-      "sha256": "6f97ed5b697178529b4736ccf92e4a1f68ac6c87f828155b8783fe504baef5ef"
+      "bytes": 54240,
+      "sha256": "76f39f1d24a11a836b5c309eb31f5e45a45145ba49b18f1e754998fc396b5277"
     },
     "crates/nazo-state-server/src/cluster/bus.rs": {
       "bytes": 31179,
@@ -726,8 +726,8 @@
       "sha256": "a7d5b99d1ce251b11612905641e41e76da1f67385acfea5493e3897b86deda28"
     },
     "crates/nazo-state-server/src/cluster/pending_tests.rs": {
-      "bytes": 49497,
-      "sha256": "0419ddeec14b879d3d67c1b0d4bb4f24f6bf5546da953d397a0c4270cbdc072c"
+      "bytes": 50412,
+      "sha256": "e39ad9a90a3eec7b8f43c33473b04b14101d914a59891d8cff3966ef9605552b"
     },
     "crates/nazo-state-server/src/cluster/promotion_tests.rs": {
       "bytes": 28655,
@@ -898,8 +898,8 @@
       "sha256": "2694fe33743ae40a9a2284067c30148f199d051c2f8b7aac79438959802b35a8"
     },
     "crates/nazo-state-server/src/commands/timeseries/query.rs": {
-      "bytes": 22843,
-      "sha256": "c5d4cbfe16cd46de7d6d3552f1a5485e3743155fa59dfaebeabf57e6b2ce8ce0"
+      "bytes": 22844,
+      "sha256": "277b501184021257c5187e16c39f6e11f5e428a5cc1b46093ad5ef0f7f064227"
     },
     "crates/nazo-state-server/src/commands/timeseries/read.rs": {
       "bytes": 8482,
@@ -1450,8 +1450,12 @@
       "sha256": "fa28723e9e042e35bb835060ac438f2e46427e9076dc90aacec07f5fb70cd2bd"
     },
     "crates/nazo-state-server/src/timeseries_cluster.rs": {
-      "bytes": 34445,
-      "sha256": "996599426d5582fa158408f429d7ee07188f9de9a3189d96cc8ddadff8e51008"
+      "bytes": 35221,
+      "sha256": "79f7bfe4991d424a7d18626fd765f3f661750f9d450377e527526709d2ee88ca"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs": {
+      "bytes": 4338,
+      "sha256": "330f83a97135feba5d419b712ce34ca76a77922e26c1f3e8adddbfd176c10920"
     },
     "crates/nazo-state-server/src/timeseries_cluster/query.lua": {
       "bytes": 2470,
