@@ -1,0 +1,322 @@
+{
+  "schema": "pr158-main-e08-normal-audit-author-source-proof-r1",
+  "source_only": true,
+  "executed_python": false,
+  "product_or_compiler_runs": 0,
+  "base": {
+    "commit": "f899cb4b416ed22b11c705ed5e8e4eb3ad5e218a",
+    "directory": "tools/research/pr158_normal_artifact_readonly_audit_r1",
+    "original_sources": [
+      {
+        "name": "README.md",
+        "git_blob": "c95fbf2b0fc20b524078fc8b9c17a86beffd606d",
+        "bytes": 8611
+      },
+      {
+        "name": "audit.py",
+        "git_blob": "ec54f1e02ac151354f05ddc1f3ee2e9f4b73f990",
+        "bytes": 30818
+      },
+      {
+        "name": "contracts.py",
+        "git_blob": "829c5b0019c2a8c622d5d877f2156046ab192dfa",
+        "bytes": 14993
+      },
+      {
+        "name": "download.py",
+        "git_blob": "4749da9a05b3ed47d650b9c0f13693b5806d03f1",
+        "bytes": 7944
+      },
+      {
+        "name": "fixtures.py",
+        "git_blob": "af8838f66f73c6c5b24e2f26363eb23a6897e051",
+        "bytes": 7498
+      },
+      {
+        "name": "pins.json",
+        "git_blob": "5b74c393ebf1d8cd4d9413c2dc434dc881b6bfdc",
+        "bytes": 16673
+      },
+      {
+        "name": "root-source-review.json",
+        "git_blob": "65f4b8360ef137d6405c929adc9c6286a69f21b0",
+        "bytes": 2744
+      },
+      {
+        "name": "show_review.py",
+        "git_blob": "e2e6254d57d1387abbae7c9afc790aba745ed0fa",
+        "bytes": 1335
+      },
+      {
+        "name": "source-proof.json",
+        "git_blob": "489d714c79b56eb2ed47956acfed7b7130c69373",
+        "bytes": 26925
+      },
+      {
+        "name": "source-receipt.json",
+        "git_blob": "af0cca362f8bcc12c9f466e17211c587bf8e9dae",
+        "bytes": 19451
+      },
+      {
+        "name": "stream_archive.py",
+        "git_blob": "61fa16419e012b17778011a48ba8d43c84d5cc16",
+        "bytes": 7991
+      }
+    ]
+  },
+  "new_actual_builder": {
+    "commit": "eace671f511089cf43b0ee74cd68e26f827804ea",
+    "run_id": 48904456906,
+    "independently_retrieved_published_source16": [
+      {
+        "name": "PLAN.md",
+        "bytes": 7621,
+        "sha256": "6a1e49b83033168031a6b332bf382febd452d72ea0aed97333bbae091b3bd37d"
+      },
+      {
+        "name": "build.py",
+        "bytes": 27021,
+        "sha256": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432"
+      },
+      {
+        "name": "ci-build.py",
+        "bytes": 14046,
+        "sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a"
+      },
+      {
+        "name": "common.py",
+        "bytes": 11332,
+        "sha256": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6"
+      },
+      {
+        "name": "compute.lua",
+        "bytes": 69,
+        "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+      },
+      {
+        "name": "driver.rs",
+        "bytes": 22218,
+        "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+      },
+      {
+        "name": "frozen-originals.json",
+        "bytes": 422,
+        "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+      },
+      {
+        "name": "library.lua",
+        "bytes": 713,
+        "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+      },
+      {
+        "name": "panel.json",
+        "bytes": 10458,
+        "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+      },
+      {
+        "name": "pr158-global-main-e08-service-artifacts-r1.yml",
+        "bytes": 2979,
+        "sha256": "4fa5503117cba3e2f1ed3c8d603a06f2a16f618cb7007f2441eadbb59eca0a74"
+      },
+      {
+        "name": "read.lua",
+        "bytes": 40,
+        "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+      },
+      {
+        "name": "run.py",
+        "bytes": 25071,
+        "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+      },
+      {
+        "name": "set_value.lua",
+        "bytes": 51,
+        "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+      },
+      {
+        "name": "smoke.json",
+        "bytes": 37186,
+        "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+      },
+      {
+        "name": "summary.py",
+        "bytes": 5784,
+        "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+      },
+      {
+        "name": "write_read.lua",
+        "bytes": 165,
+        "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+      }
+    ]
+  },
+  "unchanged_functions": {
+    "strict_json": {
+      "sha256": "0d8f1e6505203f45fd3d716ec17f51f82f3e229380aa8dbdb062d25ad03b1097",
+      "unchanged": true
+    },
+    "read": {
+      "sha256": "c06e4542c341e8143dc7596ce980d2708b48d680373c497c928710e15f59e77b",
+      "unchanged": true
+    },
+    "identity": {
+      "sha256": "bf6d01705d033f1f0ed7013bcd0e4c41610bd7e77e9cc1146dc2558e37853073",
+      "unchanged": true
+    },
+    "digest_shape": {
+      "sha256": "709e3f0ddac6ab58fcf7c701e721eb0004880ba659f7f6a4e4e2664a78886d65",
+      "unchanged": true
+    },
+    "absolute": {
+      "sha256": "48e02ece5669e8a903f65f0e42b78ac765da67423806214ca59a075636bb4a85",
+      "unchanged": true
+    },
+    "acquire": {
+      "sha256": "4041ef0adb5010658230fe7959956f4925293674366ab911121265332644ab83",
+      "unchanged": true
+    }
+  },
+  "unchanged_contract_functions": {
+    "require": {
+      "sha256": "fba5518dbbe127c5d736b6a2ef99ebbb28b24be84759bc3ce649d93a6815e637",
+      "unchanged": true
+    },
+    "sha": {
+      "sha256": "e9293c392e87c2ab411bacc40070aee1d9da5b6360605d6a5e71684b541018ed",
+      "unchanged": true
+    },
+    "read": {
+      "sha256": "57c008ff4bfd843af6966be9c8f759d607e4e71c0efff98d7835454798353429",
+      "unchanged": true
+    },
+    "save": {
+      "sha256": "d9f8bbd25325fca8cdc668c8157f2ee89d653d6698705f44d07bfba99a6d0e57",
+      "unchanged": true
+    },
+    "cargo_rows": {
+      "sha256": "522a5b7679e5445826ade99d4153d4e6e0b274897e0a5779354cc724680a6e94",
+      "unchanged": true
+    },
+    "selected": {
+      "sha256": "afd0c829058f3feb6b0fe507a9f4a89cf1dd2b561e8fcf076dffadcc280adf7f",
+      "unchanged": true
+    },
+    "link_profiles": {
+      "sha256": "3c28767eadce77c5c4f13da29344fd386ab79232cc82358dbfd3f281ba1e7481",
+      "unchanged": true
+    },
+    "feature_contract": {
+      "sha256": "0b667c481da38319ae2461cf3f168a910c8028d82aa55e24ca237594ed8b8778",
+      "unchanged": true
+    }
+  },
+  "original_CI_quiescence_tail_unchanged": {
+    "sha256": "d4806f607df9700c36885334ca2402bfdfedbb0afa064b336cbb8b7178e972d9",
+    "complete": true
+  },
+  "original_streaming_CRC_reader_unchanged": {
+    "sha256": "af8048da0993a53794c58f6f34dfbb7be5b6b696bf2d4a61a3c53ab8282a9428",
+    "complete": true
+  },
+  "raw_rustc_function_exact_new_builder": true,
+  "complete_feature_comparison_inverse_to_new_builder_common": true,
+  "normal_source_contracts": {
+    "6b95449d493b72690265a5ec23ec0c7dcad1bf8e": {
+      "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+      "role": "main",
+      "core_features": [
+        "default",
+        "fixed-clock",
+        "persistence"
+      ],
+      "server_features": [],
+      "commands": false,
+      "server_build_script": false
+    },
+    "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20": {
+      "tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+      "role": "e08",
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "commands": true,
+      "server_build_script": true
+    }
+  },
+  "integrity_changes": [
+    "Only known main3 or existingfull6 ELF roster parameters; no extraction/safety/size/CRC/hash logic removed.",
+    "Main has exactly two direct original-driver links and seven stages; e08 retains five and ten.",
+    "Each actual normal closure independently checked; source-directory spelling still must match. Cross-role feature equality is not required.",
+    "Source role, surface roster and captured role-specific normal_comparison_contract added to exact checks."
+  ],
+  "new_fixture_methods": [
+    "test_main_three_bodies_and_full_roster_mismatch",
+    "test_main_and_e08_exact_raw_feature_cfg_and_wrong_role_rejected"
+  ],
+  "fixture_status": "source reviewed only; root workflow executes inert fixtures before any artifact audit",
+  "limits": [
+    "API metadata/run/source reads completed; ZIP/tar/ELF bodies are not downloaded by the source author.",
+    "Unarchived dependency bodies cannot be rehashed by this reader; their captured producer identities and link closure are checked.",
+    "No build, new link, performance sample or acceptance claim."
+  ],
+  "author_readonly_API_observation": {
+    "run": {
+      "id": 48904456906,
+      "head_sha": "eace671f511089cf43b0ee74cd68e26f827804ea",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1
+    },
+    "artifacts": [
+      {
+        "id": 16586033590,
+        "name": "pr158-o3-global-main-e08-default-e08-48904456906",
+        "size_in_bytes": 200721460,
+        "digest": "sha256:314360318bc0075328f595a4e60d45265b0e8ea337eeaebd02b1632581eea926",
+        "expired": false,
+        "workflow_run": {
+          "id": 48904456906,
+          "repository_id": 1475592348,
+          "head_repository_id": 1475592348,
+          "head_branch": "research/pr158-global-main-e08-service-artifacts-r1",
+          "head_sha": "eace671f511089cf43b0ee74cd68e26f827804ea"
+        }
+      },
+      {
+        "id": 16585576311,
+        "name": "pr158-o3-global-main-e08-default-main-48904456906",
+        "size_in_bytes": 9541820,
+        "digest": "sha256:f5135a5da575822c3451050704749b10cefa0e1f2ec6cae3f33624d84070af9c",
+        "expired": false,
+        "workflow_run": {
+          "id": 48904456906,
+          "repository_id": 1475592348,
+          "head_repository_id": 1475592348,
+          "head_branch": "research/pr158-global-main-e08-service-artifacts-r1",
+          "head_sha": "eace671f511089cf43b0ee74cd68e26f827804ea"
+        }
+      }
+    ],
+    "product_bodies_read": false
+  }
+}

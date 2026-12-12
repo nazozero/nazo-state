@@ -1,0 +1,64 @@
+{
+  "name": "PR158 exact main/e08 normal artifact read-only audit r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-global-main-e08-normal-audit-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-global-main-e08-normal-audit-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "audit": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Parse read-only sources without executing products",
+          "run": "python3 -B -c 'import ast,pathlib; p=pathlib.Path(\"tools/research/pr158_global_main_e08_normal_audit_r1\"); [ast.parse(f.read_text(), filename=str(f)) for f in p.glob(\"*.py\")]'"
+        },
+        {
+          "name": "Run inert archive/compiler-record fixtures only",
+          "run": "python3 -B tools/research/pr158_global_main_e08_normal_audit_r1/fixtures.py"
+        },
+        {
+          "name": "Verify fixed completed main/e08 normal artifacts",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_global_main_e08_normal_audit_r1/audit.py --output \"${RUNNER_TEMP}/main-e08-normal-audit\""
+        },
+        {
+          "name": "Expose exact read-only audit identity and per-role status",
+          "if": "always()",
+          "run": "python3 -B tools/research/pr158_global_main_e08_normal_audit_r1/show_review.py \"${RUNNER_TEMP}/main-e08-normal-audit\""
+        },
+        {
+          "name": "Retain all small raw records and complete per-member verification",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "pr158-main-e08-normal-readonly-audit-r1-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/main-e08-normal-audit/\n!${{ runner.temp }}/main-e08-normal-audit/**/*.zip",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "schema": "pr158-fixed-main-e08-normal-artifact-inputs-r1",
+  "groups": {
+    "main_e08": {
+      "contract": {
+        "builder_kind": "single-normal-cargo-global-main-e08-default-r1",
+        "ci_schema": "pr158-ci-global-main-e08-default-service-build-r1",
+        "ci_wrapper_sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a",
+        "source_pins_sha256": "33c372e66def0df9160b1d42fd3eeef34b431162a97293e52f7bd53996f73551",
+        "helper_prefix": "tools/research/pr158_global_main_e08_service_build_r1",
+        "actual_source_pins": {
+          "PLAN.md": {
+            "bytes": 7621,
+            "sha256": "6a1e49b83033168031a6b332bf382febd452d72ea0aed97333bbae091b3bd37d"
+          },
+          "build.py": {
+            "bytes": 27021,
+            "sha256": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432"
+          },
+          "ci-build.py": {
+            "bytes": 14046,
+            "sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a"
+          },
+          "common.py": {
+            "bytes": 11332,
+            "sha256": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6"
+          },
+          "compute.lua": {
+            "bytes": 69,
+            "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+          },
+          "driver.rs": {
+            "bytes": 22218,
+            "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+          },
+          "frozen-originals.json": {
+            "bytes": 422,
+            "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+          },
+          "library.lua": {
+            "bytes": 713,
+            "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+          },
+          "panel.json": {
+            "bytes": 10458,
+            "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+          },
+          "pr158-global-main-e08-service-artifacts-r1.yml": {
+            "bytes": 2979,
+            "sha256": "4fa5503117cba3e2f1ed3c8d603a06f2a16f618cb7007f2441eadbb59eca0a74"
+          },
+          "read.lua": {
+            "bytes": 40,
+            "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+          },
+          "run.py": {
+            "bytes": 25071,
+            "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+          },
+          "set_value.lua": {
+            "bytes": 51,
+            "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+          },
+          "smoke.json": {
+            "bytes": 37186,
+            "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+          },
+          "summary.py": {
+            "bytes": 5784,
+            "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+          },
+          "write_read.lua": {
+            "bytes": 165,
+            "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+          }
+        },
+        "builder_sources": {
+          "PLAN.md": "6a1e49b83033168031a6b332bf382febd452d72ea0aed97333bbae091b3bd37d",
+          "build.py": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432",
+          "common.py": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6",
+          "compute.lua": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+          "driver.rs": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+          "frozen-originals.json": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+          "library.lua": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+          "panel.json": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+          "read.lua": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+          "run.py": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+          "set_value.lua": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+          "smoke.json": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+          "summary.py": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+          "write_read.lua": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+        }
+      },
+      "roles": {
+        "main": {
+          "source": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+          "artifact_id": 16585576311,
+          "zip_bytes": 9541820,
+          "zip_sha256": "f5135a5da575822c3451050704749b10cefa0e1f2ec6cae3f33624d84070af9c",
+          "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+          "harness": "eace671f511089cf43b0ee74cd68e26f827804ea",
+          "run_id": 48904456906,
+          "name": "pr158-o3-global-main-e08-default-main-48904456906"
+        },
+        "e08": {
+          "source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+          "artifact_id": 16586033590,
+          "zip_bytes": 200721460,
+          "zip_sha256": "314360318bc0075328f595a4e60d45265b0e8ea337eeaebd02b1632581eea926",
+          "tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+          "harness": "eace671f511089cf43b0ee74cd68e26f827804ea",
+          "run_id": 48904456906,
+          "name": "pr158-o3-global-main-e08-default-e08-48904456906"
+        }
+      }
+    }
+  },
+  "scope": "Exact bare main and bare e08 full default normal builds. Their complete feature/dependency closures are independently checked and intentionally differ. No product execution, recompilation, relinking or performance acceptance."
+}
