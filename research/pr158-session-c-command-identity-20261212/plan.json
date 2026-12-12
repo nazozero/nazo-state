@@ -170,7 +170,7 @@
   ],
   "policy": {
     "build": "Original Cargo defaults, native Rust 1.100.0 aarch64 Linux, O3/ThinLTO/debug1/CGU1, complete default features; identical absolute source/target path within one isolated ubuntu-24.04-arm job; sequential builds, no build overlap with performance.",
-    "arms": "Exactly one frozen bbf4bf8b parent ELF and one independent command-identity ELF from GITHUB_SHA. All eight production file blobs must equal the frozen 52a61497 product, whose direct parent, complete tree and changed paths are checked. Only those production files, this study, its workflow and source-manifest may differ from parent. No combined product changes.",
+    "arms": "Exactly one frozen bbf4bf8b parent ELF and one independent command-identity ELF from GITHUB_SHA. All eight production file blobs must equal the frozen b8bdd512 product, whose direct parent, complete tree and changed paths are checked. Only those production files, this study, its workflow and source-manifest may differ from parent. No combined product changes.",
     "ordering": "Parent build, ELF section receipt and common oracle first; fail immediately before building identity if any fail. Then identity build, section receipt and the same common oracle. Shared parent/parent AA first, followed by identity/parent AB; four balanced pairs per each unchanged case, 192 windows total. Run every planned pair even when AA or recordable reactor presence/affinity/activity quality fails. Unmatched or reused reactor identities, invalid timing boundaries and execution exceptions stop with partial evidence because a valid CPU delta cannot be inferred. Retain every negative; no retries.",
     "resources": "Require four distinct, positively identified physical cores and a CPU quota of at least four cores when limited. Fix two physical server CPUs and two different physical client CPUs for every arm/case, with no cross-group SMT sharing. Server maxclients remains 16 even for TCP1: available_parallelism().min(16) must create at least two reactors. Require at least two actual stable reactors in every window; TCP4 additionally requires at least two with positive timed CPU deltas, while TCP1 may have one active owner. Recordable presence/affinity/activity quality failures make the cell ineligible without removing it or retrying. A reactor with no matching start identity cannot provide a CPU delta: retain partial evidence and stop under the inherited identity check. Record all identities, affinities, CPU deltas and last-CPU observations; these are not a full scheduling trace.",
     "correctness": "The byte-identical frozen eight-case effects oracle after each default build and section receipt, before all performance. Driver byte-checks every reply and verifies final state; SET/mixed values change. These common checks do not substitute for identity-specific correctness acceptance.",
@@ -186,8 +186,8 @@
   "architecture": "aarch64",
   "expected_windows": 192,
   "identity": "GITHUB_SHA",
-  "identity_product": "52a61497e3289aeb0942f1f1e42feaea0a868a24",
-  "product_tree": "cafbaf33626e13fe620c903b28eec669b91b8893",
+  "identity_product": "b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25",
+  "product_tree": "122447ce3eddbd244fb653bd83e1158c59416bb9",
   "production_paths": [
     "crates/nazo-state-server/build.rs",
     "crates/nazo-state-server/src/commands/metadata.rs",

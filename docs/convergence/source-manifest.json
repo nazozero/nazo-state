@@ -38,8 +38,8 @@
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".github/workflows/session-c-command-identity-study.yml": {
-      "bytes": 2684,
-      "sha256": "d88bcbc93368d2ac8d1843b7538225600433e8d7d75b9c9eea633a4d9d5347a7"
+      "bytes": 2683,
+      "sha256": "93832e98c1e00ea8619dc2f9d562e89c57cb7beb4a5342e808b220d372dc6654"
     },
     ".gitignore": {
       "bytes": 122,
@@ -966,8 +966,8 @@
       "sha256": "7950bb18d7baaf36f0aa4c84d55e1b61b4ccea205bb785c52d849508f7d54b9c"
     },
     "crates/nazo-state-server/src/engine.rs": {
-      "bytes": 63786,
-      "sha256": "a9e5fd849e707937d03a234cbd780ed47765bc7a0cd77407714a5ae2da451fe1"
+      "bytes": 63810,
+      "sha256": "56e76f7696db83d87833abcb3e751df925e197d153c6b6996723b45bab9117b2"
     },
     "crates/nazo-state-server/src/engine/conditional.rs": {
       "bytes": 2845,
@@ -7642,8 +7642,8 @@
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
     },
     "research/pr158-session-c-command-identity-20261212/CHECKPOINT.md": {
-      "bytes": 3548,
-      "sha256": "d08869e57896bcbd38c0ba76422ac50242ed6d30bc77a79bcba6d38340b49a1e"
+      "bytes": 4154,
+      "sha256": "2a8c1aeba90278fcc34ba440866d3b516f3f1b8a39e6e5da05ba0ecded5c605e"
     },
     "research/pr158-session-c-command-identity-20261212/build_resources.py": {
       "bytes": 1553,
@@ -7655,11 +7655,11 @@
     },
     "research/pr158-session-c-command-identity-20261212/plan.json": {
       "bytes": 9008,
-      "sha256": "7b4ca0039c226b8af4f9dfa620ff0e913a5eee0b7c2029f1fc07d2b4e83db240"
+      "sha256": "4f13c89f8bba48148155f29cc89cbd54a80b17245d59d0dabe8d73bd2769ad02"
     },
     "research/pr158-session-c-command-identity-20261212/study.py": {
       "bytes": 60630,
-      "sha256": "ded53d863b48b5be7d4e93ad0c8639ab2ccaf779d095247d6817f0e14545ba35"
+      "sha256": "8c080b5ce2bdc787aee2894f9bacc49ce92c2f60564807c2efc8ac220ed9bdff"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,

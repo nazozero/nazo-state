@@ -1423,7 +1423,9 @@ pub(crate) fn execute_command_version(
 ) -> io::Result<bool> {
     let _command_clock = crate::command_clock::ensure();
     execute_command(db, command, out, version, |out, reply| match reply {
-        ReadReply::Value { bytes: value, .. } => bulk(out, value),
+        ReadReply::Value { bytes: value, .. } => {
+            bulk(out, value);
+        }
         ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
     })
 }

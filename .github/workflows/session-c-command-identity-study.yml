@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: pr158-session-c-command-identity-20261212
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   default-release-identity-arm:

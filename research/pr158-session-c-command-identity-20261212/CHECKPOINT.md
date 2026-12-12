@@ -2,11 +2,11 @@
 
 - Main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`.
 - Frozen parent: `bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68`.
-- Product: `52a61497e3289aeb0942f1f1e42feaea0a868a24`, tree
-  `cafbaf33626e13fe620c903b28eec669b91b8893` (local aaa0548c is same tree).
+- Product: `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25`, tree
+  `122447ce3eddbd244fb653bd83e1158c59416bb9`.
 - Branch: `research/pr158-session-c-command-identity-20261212`.
-- Status: independent static review passed; compiler, runtime and performance
-  gates pending. No adoption. A integrates; C does not merge or open another PR.
+- Status: initial compiler gate failed and the emission wrapper is corrected;
+  runtime and performance gates remain pending. No adoption. A integrates; C does not merge or open another PR.
 
 ## Mechanism and limits
 
@@ -27,6 +27,15 @@ Child lookup keeps its own original catalog observation. Raw Engine entry
 points carry no bound command and add no mandatory catalog lookup.
 
 ## Evidence / inherited decisions
+
+- Initial product `52a61497`, study `f3b10e49`, CI `48925686425` failed:
+  16 failed / 2 skipped jobs. Minimal job `150475483254` reports E0308 at
+  engine.rs:1427: Value emission returned bulk's bool, Array returned unit.
+  The corrected product explicitly discards bulk's result, as the original
+  execute_version does. No candidate performance result exists for that source.
+  Original study `48925686517` is superseded; the new head uses the same
+  concurrency group with cancellation to stop that known-unbuildable study.
+  Retain the original CI/run identities; cancellation is not a product pass.
 
 - Static source/route review and formatting passed; newly added tests are not
   yet execution evidence. Product changes eight source files plus manifest.

@@ -250,11 +250,11 @@ def validate_plan(plan):
     require(plan["base"] == "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68", "baseline changed")
     require(plan["schema"] == "pr158-session-c-command-identity-v1", "study schema changed")
     require(plan["identity"] == "GITHUB_SHA", "identity candidate must be the frozen workflow SHA")
-    require(plan["identity_product"] == "52a61497e3289aeb0942f1f1e42feaea0a868a24", "identity product changed")
+    require(plan["identity_product"] == "b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25", "identity product changed")
     require(plan["runner_source"] == "f12aa59d96177a8290d3fff0401c5c27316beba2", "runner source changed")
     require(all(name not in plan for name in ("effects", "layout", "mget")), "unrelated product arm")
     require(plan["production_paths"] == list(PRODUCT_PATHS), "production path set changed")
-    require(plan["product_tree"] == "cafbaf33626e13fe620c903b28eec669b91b8893", "product tree changed")
+    require(plan["product_tree"] == "122447ce3eddbd244fb653bd83e1158c59416bb9", "product tree changed")
     require(plan["physical_allocation"] == {"server_cores": 2, "client_cores": 2,
             "minimum_actual_reactors": 2, "minimum_tcp4_active_reactors": 2}, "physical allocation changed")
     require(plan["runner"] == "ubuntu-24.04-arm" and plan["architecture"] == "aarch64", "study is native ARM only")
