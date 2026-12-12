@@ -130,14 +130,18 @@ No C build or performance job remains in flight.
 1. Three completed C leaf decisions were sent to A; no leaf is approved.
    Severe main-to-PR ordinary TCP regression remains unresolved. Do not rerun
    the completed panels (A comment 7642513070) or infer general recovery.
-2. New independent identity product `52a61497e3289aeb0942f1f1e42feaea0a868a24`
-   is based on bbf4bf8b. Frozen study `f3b10e494cada6a5f93b2efaadcc10b9e3eb8526`
+2. New independent identity product `b8bdd512edd46dd6fd6342f85dfc10fbbec6bd25`
+   is based on bbf4bf8b. Frozen study `77b9fa90cd2e30846e99749d95cfd9b4f29641b0`
    on `research/pr158-session-c-command-identity-20261212` is running in
-   isolated ARM default run `48925686517`; ordinary CI `48925686425` is pending.
+   isolated ARM default run `48926675380`; ordinary CI `48926675437` is pending.
+   Initial 52a61497/f3b10e49 CI 48925686425 failed E0308 (16 fail/2 skip):
+   the new emit wrapper omitted the bool-discarding semicolon. Corrected in
+   b8bdd512; original study 48925686517 was cancelled. Keep this failure.
    See that branch's small CHECKPOINT and plan, not a duplicate archive here.
    Route/engine/stats reuse a lazy root identity without changing Args or
    dynamic ACL/pause/owner semantics. Added state/static bytes are measured.
-   A positive TCP screen still needs embedded performance and A's composed tree.
+   A positive TCP screen still needs embedded and grouped Write/Sync
+   performance controls plus A's composed tree.
 3. Pause retained-turn is exactly prior R3; do not repeat. Direct unchecked
    Args slicing lacks a closed payload/span invariant and is not implemented.
    H owns observer/access/admission follow-ups; A owns shared lifecycle/CPU.
