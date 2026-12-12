@@ -1415,6 +1415,21 @@ pub fn execute_version(
     })
 }
 
+pub(crate) fn execute_with_receipt_version(
+    db: &impl Engine,
+    receipt: &crate::commands::metadata::Receipt<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+) -> io::Result<bool> {
+    let _command_clock = crate::command_clock::ensure();
+    execute_with_receipt(db, receipt, out, version, |out, reply| match reply {
+        ReadReply::Value { bytes: value, .. } => {
+            bulk(out, value);
+        }
+        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
+    })
+}
+
 pub enum ReadReply<'a> {
     Value {
         bytes: Option<&'a [u8]>,
@@ -1430,13 +1445,34 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
+    execute_with_reply_inner(db, args, out, version, emit, None)
+}
+
+pub(crate) fn execute_with_receipt<E: Engine>(
+    db: &E,
+    receipt: &crate::commands::metadata::Receipt<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<bool> {
+    execute_with_reply_inner(db, receipt.args(), out, version, emit, Some(receipt))
+}
+
+fn execute_with_reply_inner<E: Engine>(
+    db: &E,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+    receipt: Option<&crate::commands::metadata::Receipt<'_>>,
+) -> io::Result<bool> {
     let observation = crate::diagnostics::Probe::start(args)
         .location(db.replication_database(), db.script_mode());
     #[cfg(feature = "replication")]
     let effects = crate::replication::effects::Command::begin(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
-    let result = execute_inner(db, args, out, version, emit);
+    let result = execute_inner(db, args, out, version, emit, receipt);
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     read.finish(result.is_ok());
@@ -1453,7 +1489,12 @@ pub fn execute_with_reply<E: Engine>(
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
-    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
+    match receipt {
+        Some(receipt) => {
+            observation.finish_receipt(receipt, out.get(start..).unwrap_or_default(), 0)
+        }
+        None => observation.finish(args, out.get(start..).unwrap_or_default(), 0),
+    }
     result
 }
 
@@ -1463,6 +1504,7 @@ fn execute_inner<E: Engine>(
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
+    receipt: Option<&crate::commands::metadata::Receipt<'_>>,
 ) -> io::Result<bool> {
     let verb = args.at(0);
     // All engine and native command words fit this existing native-dispatch
@@ -1479,7 +1521,7 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
-    match name {
+    crate::commands::dispatch_receipt::with_receipt!(receipt, name, {
         b"LOLWUT" => {
             crate::lolwut::run(args, version, out);
             return Ok(false);
@@ -1866,12 +1908,12 @@ fn execute_inner<E: Engine>(
             return Ok(false);
         }
         _ => {
-            if !crate::commands::execute(db, name, args, out, version)? {
+            if !crate::commands::execute(db, name, args, out, version, receipt)? {
                 crate::resp::unknown_command(out, args);
             }
             return Ok(false);
         }
-    }
+    });
     crate::resp::wrong_arity(out, verb);
     Ok(false)
 }
