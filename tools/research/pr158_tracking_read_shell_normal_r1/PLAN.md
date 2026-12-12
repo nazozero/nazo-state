@@ -1,0 +1,11 @@
+# Ordinary tracking read entry artifact pair
+
+This is an identity-only adaptation of the independently audited metadata normal helper 5b8c9e323131a68fc2cffdb48bc939799f6acd09, tree 96240350a0a57d8479cda9ab01207cbe81706bb0. The seven executable/CI source changes invert byte-for-byte after restoring fixed source identities and experiment labels. Sixteen original drivers, Lua fixtures, panel/smoke/measurement sources and the bounded rustc owner stay unchanged; bounded_rustc.sh remains 100755.
+
+Common is e3e84e971bd2f70620bd2c742f6dd0ada2d04a4f (tree e51d4910b5135d6879c14fc3041d495ce1a626b7); candidate is 923121d7962897662a1bc5ec5eed69cb828d9261 (tree 0f10234146c3254becb3236ccdd8e9f56961d764). Both have sole parent 3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a. Shared active read oracles, original completion tests and the existing integration tests are byte-identical. The sole incremental production change keeps the existing tracking eligibility check in an inline entry and moves its unchanged active body into a non-inline function. No cold attribute, state change or synchronization change is introduced.
+
+The complete normal Rust1.100 release contract stays O3, debug1, ThinLTO, CGU1, jobs1 and full default service features, with exactly five original drivers and six ELF bodies per arm. The inherited role name native labels the tracking candidate only. There is no native-only or reduced-feature substitute for TCP/embedded validation, and no codegen override.
+
+Before timing, inspect actual ordinary machine code for the unused tracking entry and retain a failure to avoid the heavy prologue or any active-body code/stack growth. Instruction count, code size and source structure alone establish no speedup. Active tracking semantics remain subject to the separate full/no-Lua gates and their original 30 selections.
+
+The separate semantic helper 3c4e6850c7b48694cf5d1a0b3e87902eaebbea25 has five API-success jobs in run48965993421; its raw evidence has not yet been independently audited. No semantic pass, normal build, performance result, current-head composition result, adoption, PR mutation or merge is claimed by this source preparation. Old metadata and Bridge results keep their original identities and are not reused as tracking results.

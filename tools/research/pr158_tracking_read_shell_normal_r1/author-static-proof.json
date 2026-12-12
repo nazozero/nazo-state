@@ -1,0 +1,128 @@
+{
+  "bounded_rustc_mode": "100755",
+  "ci_inverse_equals_actual_base": true,
+  "compile_or_performance_executed": false,
+  "identity_mapping": {
+    "-metadata-shell-default": "-tracking-read-shell-default",
+    "2205a94c8bf1692cd995c6487f5436ecc7d4077e": "e3e84e971bd2f70620bd2c742f6dd0ada2d04a4f",
+    "903cd1a40c16d25365c5836a9661446e0649f083": "0f10234146c3254becb3236ccdd8e9f56961d764",
+    "PR158 metadata admission shell: ordinary full service artifact pair r2": "PR158 tracking read entry: ordinary full service artifact pair r1",
+    "f51e0ba404584bb961b29bb01c85b43ecf1a88dc": "923121d7962897662a1bc5ec5eed69cb828d9261",
+    "fe42060e9165d8290960c683f9aa3f530f52b7fd": "e51d4910b5135d6879c14fc3041d495ce1a626b7",
+    "native-only-3213-common": "3cc-common",
+    "native-search-metadata-shell-r2": "tracking-read-shell-r1",
+    "pr158-native-search-metadata-shell-artifacts-r2.yml": "pr158-tracking-read-shell-artifacts-r1.yml",
+    "pr158_native_search_metadata_shell_normal_r2": "pr158_tracking_read_shell_normal_r1",
+    "research/pr158-native-search-metadata-shell-artifacts-r2": "research/pr158-tracking-read-shell-artifacts-r1",
+    "tools/research/pr158_native_search_metadata_shell_normal_r2": "tools/research/pr158_tracking_read_shell_normal_r1"
+  },
+  "inverse_byte_proofs": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15284,
+        "sha256": "47be60a8b1201bb7afc55732d0a3563afc7d1601c0ccee7d5cbe6ec5aeb75b3e"
+      },
+      "before": {
+        "bytes": 15293,
+        "sha256": "2e7eb4f454b0cee29a4eeb8c170397e6138cf9261f1be0f1e7bf947b8c96e996"
+      },
+      "inverse_exact": true,
+      "template": ".github/workflows/ci.yml"
+    },
+    ".github/workflows/pr158-tracking-read-shell-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3032,
+        "sha256": "b966479e4fe29cdf7aea7f2aa6edffd37f30535bf35ab119ebff815d57c903ea"
+      },
+      "before": {
+        "bytes": 3072,
+        "sha256": "1c4300e3f6735a5902567c32ae3434c7c1d01aa57943a39785e036b52aead085"
+      },
+      "inverse_exact": true,
+      "template": ".github/workflows/pr158-native-search-metadata-shell-artifacts-r2.yml"
+    },
+    "tools/research/pr158_tracking_read_shell_normal_r1/build.py": {
+      "after": {
+        "bytes": 26272,
+        "sha256": "f2ffedce9fbd1f518f9bbc9864290789f40b7ce5f57295959256caed87cd4618"
+      },
+      "before": {
+        "bytes": 26306,
+        "sha256": "59142ed42f5f8bcad31683ea81aa2d50a152eccaa4169aa9b7e00f893bc6f938"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_native_search_metadata_shell_normal_r2/build.py"
+    },
+    "tools/research/pr158_tracking_read_shell_normal_r1/ci-build.py": {
+      "after": {
+        "bytes": 14080,
+        "sha256": "af910ad5b03b3392ce6b4a0a68fbd2c0194874eb6073acc6d4f78eb9530b629d"
+      },
+      "before": {
+        "bytes": 14120,
+        "sha256": "5b2b2f810d16b3265f1329677de90ab25b544dfbd227e66bcfbd7d44b16f63de"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_native_search_metadata_shell_normal_r2/ci-build.py"
+    },
+    "tools/research/pr158_tracking_read_shell_normal_r1/common.py": {
+      "after": {
+        "bytes": 10698,
+        "sha256": "6bb2fedf55f63cfe7deae4880c07c454bb745b6fa9678c59d5a46ffc81f18f90"
+      },
+      "before": {
+        "bytes": 10750,
+        "sha256": "15a641ae63ac2f1776db46a0fd57a0f0858bc866513860e6c04ed0e2161e7979"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_native_search_metadata_shell_normal_r2/common.py"
+    },
+    "tools/research/pr158_tracking_read_shell_normal_r1/engine-ci.yml": {
+      "after": {
+        "bytes": 15284,
+        "sha256": "47be60a8b1201bb7afc55732d0a3563afc7d1601c0ccee7d5cbe6ec5aeb75b3e"
+      },
+      "before": {
+        "bytes": 15293,
+        "sha256": "2e7eb4f454b0cee29a4eeb8c170397e6138cf9261f1be0f1e7bf947b8c96e996"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_native_search_metadata_shell_normal_r2/engine-ci.yml"
+    },
+    "tools/research/pr158_tracking_read_shell_normal_r1/pr158-tracking-read-shell-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3032,
+        "sha256": "b966479e4fe29cdf7aea7f2aa6edffd37f30535bf35ab119ebff815d57c903ea"
+      },
+      "before": {
+        "bytes": 3072,
+        "sha256": "1c4300e3f6735a5902567c32ae3434c7c1d01aa57943a39785e036b52aead085"
+      },
+      "inverse_exact": true,
+      "template": "tools/research/pr158_native_search_metadata_shell_normal_r2/pr158-native-search-metadata-shell-artifacts-r2.yml"
+    }
+  },
+  "normal_contract": "Same Rust1.100 O3/debug1/ThinLTO/CGU1/jobs1/full service closure/five drivers/six ELF; inherited owner behavior unchanged.",
+  "research_branch_only_ci_exclusion": "research/pr158-tracking-read-shell-artifacts-r1",
+  "schema": "pr158-tracking-read-shell-normal-identity-proof/v1",
+  "template_helper": "5b8c9e323131a68fc2cffdb48bc939799f6acd09",
+  "template_tree": "96240350a0a57d8479cda9ab01207cbe81706bb0",
+  "unchanged_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_tracking_read_shell_normal_r1/compute.lua",
+    "tools/research/pr158_tracking_read_shell_normal_r1/driver.rs",
+    "tools/research/pr158_tracking_read_shell_normal_r1/frozen-originals.json",
+    "tools/research/pr158_tracking_read_shell_normal_r1/library.lua",
+    "tools/research/pr158_tracking_read_shell_normal_r1/panel.json",
+    "tools/research/pr158_tracking_read_shell_normal_r1/read.lua",
+    "tools/research/pr158_tracking_read_shell_normal_r1/run.py",
+    "tools/research/pr158_tracking_read_shell_normal_r1/set_value.lua",
+    "tools/research/pr158_tracking_read_shell_normal_r1/smoke.json",
+    "tools/research/pr158_tracking_read_shell_normal_r1/summary.py",
+    "tools/research/pr158_tracking_read_shell_normal_r1/write_read.lua"
+  ]
+}

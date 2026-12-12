@@ -1,0 +1,31 @@
+{
+  "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "base_tree": "240513d39ad668c7f80ec7def70b89b473224e58",
+  "branch": "research/pr158-tracking-read-shell-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_tracking_read_shell_normal_r1",
+  "integration_source_pins": {
+    "bytes": 6606,
+    "sha256": "3744df0689a5f811013fe43fadab5b9f597987ec4da32509500669ef1d1ccdab"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-tracking-read-shell-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "parent": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+      "sha": "923121d7962897662a1bc5ec5eed69cb828d9261",
+      "tree": "0f10234146c3254becb3236ccdd8e9f56961d764"
+    },
+    "common": {
+      "parent": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+      "sha": "e3e84e971bd2f70620bd2c742f6dd0ada2d04a4f",
+      "tree": "e51d4910b5135d6879c14fc3041d495ce1a626b7"
+    }
+  },
+  "source_pins": {
+    "bytes": 2150,
+    "sha256": "e3ea8c1d067f0133668c6d517f5c65f7c7db80a21bf96a1943c89fcb996d7aaf"
+  },
+  "template_helper": "5b8c9e323131a68fc2cffdb48bc939799f6acd09",
+  "template_tree": "96240350a0a57d8479cda9ab01207cbe81706bb0"
+}
