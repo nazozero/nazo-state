@@ -1,0 +1,69 @@
+relay-lib.log
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.02s
+1 groups, 264 passed, 0 failed, 2 ignored
+test byte_memory::table::memory_tests::stable_bucket_preserves_watch_word_and_post_callback_access ... ok
+relay-no.log
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.92s
+1 groups, 102 passed, 0 failed, 0 ignored
+test byte_memory::table::memory_tests::stable_bucket_preserves_watch_word_and_post_callback_access ... ok
+relay-default.log
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.05s
+1 groups, 109 passed, 0 failed, 0 ignored
+test byte_memory::table::memory_tests::stable_bucket_preserves_watch_word_and_post_callback_access ... ok
+relay-work-clippy.log
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.00s
+relay-tests.log
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 27s
+84 groups, 865 passed, 0 failed, 11 ignored
+test byte_memory::table::memory_tests::stable_bucket_preserves_watch_word_and_post_callback_access ... ok
+guard-relay.log
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.40s
+1 groups, 12 passed, 0 failed, 0 ignored
+test byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage ... ok
+test byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners ... ok
+test byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent ... ok
+test byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs ... ok
+test byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind ... ok
+test byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family ... ok
+test byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract ... ok
+test native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections ... ok
+test byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement ... ok
+test native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership ... ok
+test native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route ... ok
+test native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions ... ok
+guard-head.log
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 55.18s
+1 groups, 12 passed, 0 failed, 0 ignored
+test byte_memory::singleton_routing_tests::singleton_replacement_retains_access_watch_observer_and_index_epochs ... ok
+test byte_memory::singleton_routing_tests::singleton_replacement_preserves_physical_metadata_and_global_usage ... ok
+test byte_memory::singleton_routing_tests::singleton_replacement_keeps_each_publication_capability_independent ... ok
+test byte_memory::singleton_routing_tests::singleton_timed_input_and_plain_replacement_keep_real_alarm_retirement ... ok
+test native::search::order::tests::singleton_schema_activation_and_indexed_replacement_keep_atomic_projections ... ok
+test byte_memory::singleton_routing_tests::singleton_expiry_controls_preserve_public_replacement_contract ... ok
+test native::search::order::tests::singleton_catalog_publication_and_invalid_catalog_rejection_keep_original_route ... ok
+test byte_memory::singleton_routing_tests::singleton_publication_unwind_precedes_value_change_for_active_listeners ... ok
+test native::search::order::tests::singleton_metadata_before_catalog_retains_moved_document_ownership ... ok
+test byte_memory::singleton_routing_tests::singleton_observed_subexpiry_note_precedes_publication_unwind ... ok
+test byte_memory::singleton_routing_tests::singleton_encoded_replacements_schedule_each_native_expiry_family ... ok
+test native::search::order::tests::singleton_source_guard_rechecks_catalog_transitions ... ok
+release base
+   text	   data	    bss	    dec	    hex	filename
+2667626	  33848	   4272	2705746	 294952	base/target-builtin/release/nazo-state-server
+release head
+   text	   data	    bss	    dec	    hex	filename
+37239361	 676680	   1612	37917653	24293d5	head/target-builtin/release/nazo-state-server
+00000000021ee280 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::engine::PersistedView<false>> as nazo_state_server::engine::Engine>::put
+00000000021f0350 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::engine::PersistedView<true>> as nazo_state_server::engine::Engine>::put
+00000000021f1e30 00000000000000f9 t <nazo_state_server::database::Database<nazo_state_server::pipeline::Staged<nazo_state_server::transaction::scope::ScopeRows>> as nazo_state_server::engine::Engine>::put
+00000000021f4420 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::published::Published<false>> as nazo_state_server::engine::Engine>::put
+00000000021f6590 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::published::Published<true>> as nazo_state_server::engine::Engine>::put
+00000000021fc100 00000000000000fa t <nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore> as nazo_state_server::engine::Engine>::put
+release relay
+   text	   data	    bss	    dec	    hex	filename
+36930565	 676920	   2908	37610393	23de399	relay/target-builtin/release/nazo-state-server
+00000000021a2a30 00000000000001c9 t <nazo_state_server::database::Database<nazo_state_server::engine::PersistedView<false>> as nazo_state_server::engine::Engine>::put
+00000000021a4be0 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::engine::PersistedView<true>> as nazo_state_server::engine::Engine>::put
+00000000021a66c0 00000000000000f9 t <nazo_state_server::database::Database<nazo_state_server::pipeline::Staged<nazo_state_server::transaction::scope::ScopeRows>> as nazo_state_server::engine::Engine>::put
+00000000021a8cb0 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::published::Published<false>> as nazo_state_server::engine::Engine>::put
+00000000021aae20 00000000000000e3 t <nazo_state_server::database::Database<nazo_state_server::published::Published<true>> as nazo_state_server::engine::Engine>::put
+00000000021b0960 0000000000000217 t <nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore> as nazo_state_server::engine::Engine>::put

@@ -1,0 +1,23 @@
+58fa47193ae7ec6908688bb7630ad2aa91f7c1ca0070095bcef52350abf27233  bin/ledger-check
+58fa47193ae7ec6908688bb7630ad2aa91f7c1ca0070095bcef52350abf27233  bin/ledger-check
+ledger
+memory: 1024 rounds, 4 concurrent consumers, one winner each; 5 reject + panic + release controls passed
+write ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+sync ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.96s
+     Running unittests src/lib.rs (/root/h158/emb/tests-H5/debug/build/nazo-state/48006a1c1d5c53ac/out/nazo_state-48006a1c1d5c53ac)
+
+running 2 tests
+ACCOUNTING_LAYOUT {"table_lock":448,"previous_table_lock":448,"table_lock_align":64,"shard":512,"previous_shard":512,"shard_align":64,"store":240,"store_align":8,"one_shard_owned":1332,"many_shards_owned":525108}
+test byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout ... ok
+test byte_memory::table::memory_tests::live_reports_cannot_skip_a_completed_move_between_tables ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 267 filtered out; finished in 0.07s
+
+count-ledger.log:   Compiling nazo-state v0.1.0 (/root/h158/emb/count-ledger)
+count-ledger.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.00s
+guard-ledger.log:   Compiling nazo-state v0.1.0 (/root/h158/emb/guard-ledger)
+guard-ledger.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.02s
+done

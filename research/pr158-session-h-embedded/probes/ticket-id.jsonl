@@ -1,0 +1,17 @@
+{"linux": "5.4.241-1-tlinux4-0025.17", "arch": "x86_64", "cpu": "AMD EPYC 9K65 192-Core Processor", "allowed": "24-54", "quota": "6400000", "period": "100000", "memory_limit": "137438953472", "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5", "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)", "python": "3.11.2", "libc": "glibc 2.36"}
+{"arm": "ticket", "tree": "033ebec9555970bd4f623b4ee46bd702b654f155", "src": "43fc2c050d08cb56048b55f08137d12c691b8a04", "crates": "7d6d775c47e1b23e3ac53a9d7608cb8f85f65d75", "lock": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f", "manifest_sha": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"}
+{"fp": "ticket/target-union/release/build/nazo-state/03f9e72b7b5183a3/fingerprint/lib-nazo_state.json", "features": ["fixed-clock", "json", "key-watch", "persistence", "probabilistic", "replication", "search", "timeseries", "vector"], "rustflags": [], "profile": 362712897849288015}
+{"path": "ticket/target-union/release/build/nazo-state/03f9e72b7b5183a3/out/libnazo_state-03f9e72b7b5183a3.rlib", "sha256": "d72d4e3de789d27d83d9ad4453020d66069b5b3b9945e62a3af3d7ee2e698d0e", "bytes": 73871928}
+{"path": "bin/ticket-union", "sha256": "d53a23cc1df170f39cf76a53cee5edbfc9ddfcec178a7ee054886fd9b2526ea3", "bytes": 22983104, "build_id": "864fb29e73e58d0efed256e2f8ff99199055b461"}
+{"path": "bin/native-ticket-union", "sha256": "b6d859783df1ced9402e6e0a3a623ef41fd5ee130f91ef244d9af4c4cce3a58c", "bytes": 49023552, "build_id": "a232e413b8b0ed50c30538efd246775733ee5b5e"}
+{"path": "bin/usage-ticket", "sha256": "3132c48f7a52b1898e79d037fea79bb7b6d7cfd57f62b623150a6c41f0fc1057", "bytes": 6245720, "build_id": "2e4eb3d1e668220be553fb86085c0b169490e713"}
+{"path": "tcp/client", "sha256": "1559a4ee4d7bf5cbbe5cbb0f4d4f8ab014caaa53370b6a77ac34f722ab0fe403", "bytes": 4600584, "build_id": "ccbb898edb93c46502a5832aafbb3e9d7746a7d1"}
+{"path": "libsample.so", "sha256": "77c4ec85e75b31b5b75eede1a01216f1ba03d81c7b63375cea6a98d271657226", "bytes": 4462176, "build_id": "0fd02824fe56092848ce573b604661e7809026b9"}
+{"path": "libevents.so", "sha256": "fbafae624dac35edc45105d57c7d208c700d39611926629f71ef20fd4e46dcf7", "bytes": 4461984, "build_id": "9e18b1099703f17a520d614fe737e80f168d8670"}
+{"path": "tcp/panel2.py", "sha256": "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291", "bytes": 551}
+{"path": "tcp/run.py", "sha256": "5b9af7a74d3f69e05e2132a3e011d2c175fc5fe5fbe8548f5a8c142e101bde25", "bytes": 3375}
+{"path": "driver.rs", "sha256": "4760295f0d2122b7a6a3c4fdad7b9155691e9fc11b4d1477749381bcea920e35", "bytes": 5582}
+{"path": "adriver.rs", "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185", "bytes": 20682}
+{"path": "../client.rs", "sha256": "6f01fb8a4487d7bf7ec5d0314c51066c5e1e7ce2e60f8057f7a3cf10beb80f4f", "bytes": 5285}
+{"path": "../sample.rs", "sha256": "689b01b8f0488a7bb456bbb4f09862781d7a630834d0b0f118a63d428d36207d", "bytes": 1421}
+{"path": "../events.rs", "sha256": "89f7da038240c3197331cd4f79c34f5f955d1de377a3d2a68e5a17c3f60b5ac3", "bytes": 2754}

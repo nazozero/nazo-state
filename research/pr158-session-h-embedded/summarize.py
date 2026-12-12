@@ -55,21 +55,28 @@ def groups(rows):
         out[key][a,r] = data
     return out
 
-def report(rows):
+def report(rows, combined=False, first="ship", second="carry"):
     arms,pairs = [],[]
     for key,cs in sorted(groups(rows).items()):
         identity = dict(zip(IDS,key))
-        want = ['head','aa','ship'] if key[0]=='finalAPI' else ['base','head','aa','ship']
+        want = ['head','aa',first] if key[0]=='finalAPI' else ['base','head','aa',first]
+        if combined:
+            want.append(second)
         assert set(cs)=={(a,r) for a in want for r in range(6)}, key
         assert len({v['work'] for v in cs.values()}) == 1
         for a in want:
             med = {m:round(stats.median(cs[a,r][m] for r in range(6)),6)
                    for m in cs[a,0]}
             arms.append({**identity,'arm':a,**med})
-        for b in [a for a in want if a in ('base','head')]:
+        contrasts = [(first,b) for b in want if b in ('base','head')]
+        if combined:
+            contrasts.extend((second,b) for b in want if b in ('base','head',first))
+        for candidate,b in contrasts:
             record = {**identity,'reference':b}
+            if combined:
+                record['candidate'] = candidate
             for m in DELTA:
-                effects = [(cs['ship',r][m]/cs[b,r][m]-1)*100 for r in range(6)]
+                effects = [(cs[candidate,r][m]/cs[b,r][m]-1)*100 for r in range(6)]
                 noise = [abs(cs['aa',r][m]/cs['head',r][m]-1)*100 for r in range(6)]
                 pair = stats.median(effects)
                 bad = sum(d<0 if m=='qps' else d>0 for d in effects)
@@ -81,7 +88,7 @@ def report(rows):
                 record[m+'_aa_abs_pct'] = round(aa,4)
                 if m in ('qps','cpu'):
                     record[m+'_flag'] = int(bad>=5 and abs(pair)>=5 and abs(pair)>2*aa)
-            record['p99_us_diff'] = round(stats.median(cs['ship',r]['p99']-cs[b,r]['p99'] for r in range(6)),5)
+            record['p99_us_diff'] = round(stats.median(cs[candidate,r]['p99']-cs[b,r]['p99'] for r in range(6)),5)
             pairs.append(record)
     return arms,pairs
 
@@ -89,7 +96,12 @@ if __name__=='__main__':
     # pack results/ at the end of collection; otherwise regenerate summaries from raw files
     dest = Path(sys.argv[2]) if len(sys.argv)>2 else Path('results')
     dest.mkdir(exist_ok=True)
-    if sys.argv[1]=='pack':
+    fourth = sys.argv[1] in ('pack4','view4')
+    first,second = ('carry','ledger') if fourth else ('ship','carry')
+    combined = fourth or sys.argv[1] in ('pack3','view3')
+    if combined:
+        EXPECTED = {"final":2160,"finalA":270,"finalAPI":432,"finalTCP":180,"finalTCP4":90,"finalTCP1":60,"finalEvents":36}
+    if sys.argv[1] in ('pack','pack3','pack4'):
         final = [Path(k+'.jsonl') for k in EXPECTED]
         for f in final: assert len(f.read_text().splitlines()) == EXPECTED[f.stem], f
         write(dest/'raw.csv',list(ingest(final)))
@@ -100,12 +112,12 @@ if __name__=='__main__':
         if all(f.exists() for f in diag):
             write(dest/'screen.csv',list(ingest(diag)))
     with (dest/'raw.csv').open(newline='', encoding='utf8') as f:
-        arms,pairs = report(csv.DictReader(f))
+        arms,pairs = report(csv.DictReader(f), combined, first, second)
     write(dest/'medians.csv',arms)
     write(dest/'pairs.csv',pairs)
-    for ref in ('head','base'):
+    for ref in (('head','base',first) if combined else ('head','base')):
         for metric in ('qps','cpu'):
             flagged = [r for r in pairs if r['reference']==ref and r[metric+'_flag']]
             print(ref,metric,'flags:',len(flagged))
             for r in flagged:
-                print(*(r[k] for k in IDS[1:]),r[metric+'_pct'],r[metric+'_aa_abs_pct'])
+                print(r.get('candidate',first), *(r[k] for k in IDS[1:]),r[metric+'_pct'],r[metric+'_aa_abs_pct'])

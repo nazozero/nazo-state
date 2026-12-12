@@ -1,0 +1,3 @@
+naive nodes 60172 valid report end states 24690 invalid 684
+skip_wait nodes 171410 valid report end states 33936 invalid 108
+ledger nodes 197426 valid report end states 41376 invalid 0

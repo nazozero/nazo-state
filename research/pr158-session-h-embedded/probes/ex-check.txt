@@ -1,0 +1,16 @@
+owned-check-all
+   Compiling nazo-state v0.1.0 (/root/h158/emb/owned)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 265 filtered out; finished in 0.00s
+owned-check-none
+   Compiling nazo-state v0.1.0 (/root/h158/emb/owned)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.00s
+exact-check-all
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 265 filtered out; finished in 0.00s
+exact-check-none
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.00s
+exact-isolated-all
+   Compiling nazo-state v0.1.0 (/root/h158/emb/exact)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 265 filtered out; finished in 0.00s
+exact-isolated-none
+   Compiling nazo-state v0.1.0 (/root/h158/emb/exact)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.00s

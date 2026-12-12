@@ -1,0 +1,21 @@
+85d6bb288d85c397e0e75ac80cbd1045e307a2cf4d40ac4d99e47d17b692b5c7  bin/head-check
+6b0a327434ba8afd19c6efde25a6ae463cf09b97ff003f32a78c9cf988bf16c7  bin/relay-check
+84a9a69f6cf126e3689cf320f03a218ce1ce857cbae5b809d7fb044bc3f26f32  bin/carry-check
+head
+memory: 1024 rounds, 4 concurrent consumers, one winner each; 5 reject + panic + release controls passed
+write ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+sync ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+relay
+memory: 1024 rounds, 4 concurrent consumers, one winner each; 5 reject + panic + release controls passed
+write ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+sync ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+carry
+memory: 1024 rounds, 4 concurrent consumers, one winner each; 5 reject + panic + release controls passed
+write ACK -> SIGKILL
+reopen: deleted, witness and hash checked
+sync ACK -> SIGKILL
+reopen: deleted, witness and hash checked

@@ -1,0 +1,19 @@
+before relinking with builtin
+df1652b1bbcb813f322d059ba963d1770f4456a8242c6ffe7ee5e5d4f550d317  bin/usage-carry
+6496ac55c8ded4f8eac05eb7e1e1db84bac81d08552f92334cdd8b09cf6ad784  bin/usage-group
+d1e26b01456eedab38b5c01aa9655cb7cc4eb01f9e3ef78454e7f26e365c850d  bin/usage-spread
+c51900c7dd618908a447148b892d203ff8521edaf5f93c1cab2dc3849335efa3  bin/usage-scan
+3132c48f7a52b1898e79d037fea79bb7b6d7cfd57f62b623150a6c41f0fc1057  bin/usage-ticket
+d58fde1824bd1b243ad865ca5e977f52473d6fe7df40aa2e78ba2963fcf85a0d  bin/live-carry
+7ce5bad51305220bc5ab2af765575a7182c3da01f3dbbdb6196911dffe26adfa  bin/live-group
+73866a381114d19c847be822237ce1382541f07be35b07b8c24dfedb0dfdcba8  bin/live-spread
+044d534882f90b94d908a0aace1d2b8b559fa00922683f6514b3aa03f814d4e9  bin/live-scan
+f6a9b70c1de1330ba223a22939c28be45f0a011815cfa6475f6625b16988bef1  bin/live-ticket
+group-meter-check.log
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 258 filtered out; finished in 0.02s
+spread-meter-check.log
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 258 filtered out; finished in 0.03s
+scan-meter-check.log
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 258 filtered out; finished in 0.02s
+ticket-meter-check.log
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 258 filtered out; finished in 0.03s
