@@ -1,0 +1,360 @@
+{
+  "schema": "pr158-lua-source-task-retirement-evidence-r1",
+  "integration_parent": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "actual_tested_pair": {
+    "parent": {
+      "commit": "ef1e8fa68bf3e56fdecfd1a198fc386c1cfa3c1a",
+      "tree": "19c0ef0357f528489a2b67de0aba2327c23bbdfd",
+      "manifest_files": 2726,
+      "fresh_cargo_artifacts": 162,
+      "actual_local_producers": 13,
+      "actual_rustc": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "test": false,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=52d2bdb5745760f4",
+            "extra-filename=-32da6a91765ae201",
+            "strip=debuginfo"
+          ]
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "test": true,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=f6fab518aa1b7908",
+            "extra-filename=-5043fe728d7959aa",
+            "strip=debuginfo"
+          ]
+        }
+      ],
+      "elf": {
+        "bytes": 201867824,
+        "sha256": "720aa814fdaeca6ea699f489f8838efd66143cb9ee3c48e163d5870955683e6d"
+      },
+      "summary": {
+        "bytes": 410024,
+        "sha256": "84ab769f9701f8ed08b2973e72b62b9d236e98d67db9d9dd0249e8f5254438d9"
+      }
+    },
+    "fixed": {
+      "commit": "541d2d692ca72e9919c1f795415cedc58f668ec0",
+      "tree": "110a7a4008dfc1f003943e93dcd6aae46d59e4af",
+      "manifest_files": 2726,
+      "fresh_cargo_artifacts": 162,
+      "actual_local_producers": 13,
+      "actual_rustc": [
+        {
+          "crate": "nazo_state",
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "test": false,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=52d2bdb5745760f4",
+            "extra-filename=-32da6a91765ae201",
+            "strip=debuginfo"
+          ]
+        },
+        {
+          "crate": "nazo_state_server",
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "test": true,
+          "codegen": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=f6fab518aa1b7908",
+            "extra-filename=-5043fe728d7959aa",
+            "strip=debuginfo"
+          ]
+        }
+      ],
+      "elf": {
+        "bytes": 201883024,
+        "sha256": "4feaa0454e8b08e6c41950622005d6e98401e7a5a8fc5db0b3eae5ef2669d971"
+      },
+      "summary": {
+        "bytes": 409397,
+        "sha256": "a197f1c49268956372a08fda7e2778601892121b694853faf21a7d7f979546d6"
+      }
+    }
+  },
+  "run_id": 48955395430,
+  "helper": "0e42906bad75aca1360a2542842ed8a5ec7e8c88",
+  "product_files_byte_identical_to_fixed_leaf": {
+    "crates/nazo-state-server/src/script/work.rs": {
+      "bytes": 7623,
+      "sha256": "cf36c971f991b0ad4d4cdb4aff7cb0c818392ee3fc0583b1d2a7b3b9f316b634"
+    },
+    "crates/nazo-state-server/src/script/work_tests.rs": {
+      "bytes": 15973,
+      "sha256": "e84f4ea2d7a6ca21efe8660487cc38eb71f7e2fd04fdcfa0b65885c1a2354578"
+    }
+  },
+  "actual_passed_tests": 7,
+  "actual_target_refutations": 1,
+  "actual_tests": [
+    {
+      "role": "parent",
+      "name": "script::work::tests::accepted_task_is_retired_when_source_panics_before_entering_its_view",
+      "passed": false,
+      "exact_target_refutation": true,
+      "elapsed_s": 0.02,
+      "terminal": [
+        "0",
+        "true",
+        "0",
+        "[]",
+        "true",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "role": "parent",
+      "name": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.02,
+      "terminal": null
+    },
+    {
+      "role": "parent",
+      "name": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.0,
+      "terminal": null
+    },
+    {
+      "role": "parent",
+      "name": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.0,
+      "terminal": null
+    },
+    {
+      "role": "fixed",
+      "name": "script::work::tests::accepted_task_is_retired_when_source_panics_before_entering_its_view",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.02,
+      "terminal": [
+        "1",
+        "false",
+        "1",
+        "[2, 19]",
+        "true",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "role": "fixed",
+      "name": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.02,
+      "terminal": null
+    },
+    {
+      "role": "fixed",
+      "name": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.0,
+      "terminal": null
+    },
+    {
+      "role": "fixed",
+      "name": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "passed": true,
+      "exact_target_refutation": false,
+      "elapsed_s": 0.0,
+      "terminal": null
+    }
+  ],
+  "actual_stage_exits": {
+    "zero": 21,
+    "expected_101": 1
+  },
+  "independent_reader": {
+    "bytes": 14808,
+    "sha256": "4630dc26c6073ec33d7aabdbd178efcbd7e8b689cc4394d57ec42058d0554329"
+  },
+  "independent_audit": {
+    "bytes": 9928,
+    "sha256": "8c38343221a42876a2eacf7bb54fba2f70fd2a3dabde5c4c85e5f2ccfedb4e1a"
+  },
+  "ingest_receipt": {
+    "bytes": 17625,
+    "sha256": "b75e196827a4ea3e50c2e7e1686c7572cb38da0b41d3efbb16309df43ce81b0d"
+  },
+  "artifacts": [
+    {
+      "id": 16609121816,
+      "name": "pr158-lua-worker-source-failure-r1-summary-fixed-48955395430-1",
+      "size_in_bytes": 32593,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609121816",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609121816/zip",
+      "expired": false,
+      "created_at": "2026-12-12T09:07:14Z",
+      "expires_at": "2027-01-11T09:07:13Z",
+      "updated_at": "2026-12-12T09:07:14Z",
+      "digest": "sha256:a8d29cee093925b4602580b93beef17d76f2a6629d9f9584318680f376be1bc2",
+      "workflow_run": {
+        "id": 48955395430,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-lua-worker-source-failure-r1-gates",
+        "head_sha": "0e42906bad75aca1360a2542842ed8a5ec7e8c88"
+      }
+    },
+    {
+      "id": 16609066964,
+      "name": "pr158-lua-worker-source-failure-r1-raw-fixed-48955395430-1",
+      "size_in_bytes": 30779609,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609066964",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16609066964/zip",
+      "expired": false,
+      "created_at": "2026-12-12T09:07:13Z",
+      "expires_at": "2027-01-11T09:07:12Z",
+      "updated_at": "2026-12-12T09:07:13Z",
+      "digest": "sha256:10323a5fcbed7a6aa4f636b1a3e2630b39b3356b4aed906ab1dff8a6513911a5",
+      "workflow_run": {
+        "id": 48955395430,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-lua-worker-source-failure-r1-gates",
+        "head_sha": "0e42906bad75aca1360a2542842ed8a5ec7e8c88"
+      }
+    },
+    {
+      "id": 16608668806,
+      "name": "pr158-lua-worker-source-failure-r1-raw-parent-48955395430-1",
+      "size_in_bytes": 30768887,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608668806",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608668806/zip",
+      "expired": false,
+      "created_at": "2026-12-12T09:04:18Z",
+      "expires_at": "2027-01-11T09:04:16Z",
+      "updated_at": "2026-12-12T09:04:18Z",
+      "digest": "sha256:e843a484fd6381f43e1d7455c592861887500a3935fce87bac05ec0b98f63a0b",
+      "workflow_run": {
+        "id": 48955395430,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-lua-worker-source-failure-r1-gates",
+        "head_sha": "0e42906bad75aca1360a2542842ed8a5ec7e8c88"
+      }
+    },
+    {
+      "id": 16608638931,
+      "name": "pr158-lua-worker-source-failure-r1-summary-parent-48955395430-1",
+      "size_in_bytes": 32860,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608638931",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608638931/zip",
+      "expired": false,
+      "created_at": "2026-12-12T09:04:20Z",
+      "expires_at": "2027-01-11T09:04:19Z",
+      "updated_at": "2026-12-12T09:04:20Z",
+      "digest": "sha256:6341f46f22c626416b6b8de3060af1a72ecf51445de24336ec0b3d1320014b39",
+      "workflow_run": {
+        "id": 48955395430,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-lua-worker-source-failure-r1-gates",
+        "head_sha": "0e42906bad75aca1360a2542842ed8a5ec7e8c88"
+      }
+    },
+    {
+      "id": 16608124362,
+      "name": "pr158-lua-worker-source-failure-r1-pair-48955395430-1",
+      "size_in_bytes": 68084,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608124362",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/16608124362/zip",
+      "expired": false,
+      "created_at": "2026-12-12T09:07:30Z",
+      "expires_at": "2027-01-11T09:07:29Z",
+      "updated_at": "2026-12-12T09:07:30Z",
+      "digest": "sha256:2c8e0d0f71c27fca4eab1668d936158eff391f52386077f6ec1da4f4d2dd13c1",
+      "workflow_run": {
+        "id": 48955395430,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/pr158-lua-worker-source-failure-r1-gates",
+        "head_sha": "0e42906bad75aca1360a2542842ed8a5ec7e8c88"
+      }
+    }
+  ],
+  "full_body_elf_bytes": 403750848,
+  "performance_claim": null,
+  "new_composed_commit_already_executed": false,
+  "known_current_head_ci_watchdog": {
+    "run_id": 48952873139,
+    "job_id": 150563977623,
+    "head": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+    "source": "Actual GitHub job log",
+    "failure_excerpt": [
+      "2026-12-12T08:41:38.5067193Z running 248 tests",
+      "2026-12-12T08:42:30.9681980Z test embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_scripts_and_exec ... FAILED",
+      "2026-12-12T08:42:47.5078292Z thread 'embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_scripts_and_exec' (5147) panicked at crates/nazo-state-server/src/embedded/memory_tests.rs:170:17:",
+      "2026-12-12T08:42:47.5079386Z script/EXEC access or deferred MEMORY PURGE made no progress for 5s at sync/Resp2 open",
+      "2026-12-12T08:42:47.5081659Z test result: FAILED. 247 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.00s"
+    ],
+    "conclusion": "Unresolved; the sync/Resp2 open progress watchdog fired at 5 seconds. No replay or cause attribution yet."
+  }
+}

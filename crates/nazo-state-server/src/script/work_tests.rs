@@ -269,3 +269,172 @@ fn failed_dispatch_keeps_reactor_connections_alive() {
     assert_eq!(Arc::strong_count(&db), 1);
     assert_eq!(Arc::strong_count(&waiters), 1);
 }
+
+struct SourcePreludePanic {
+    memory: crate::Memory,
+    entered: mpsc::Sender<()>,
+    release: Mutex<mpsc::Receiver<()>>,
+    callback_dropped: mpsc::Sender<()>,
+}
+
+struct ObservedSourceCallback<F> {
+    callback: Option<F>,
+    dropped: mpsc::Sender<()>,
+}
+impl<F> Drop for ObservedSourceCallback<F> {
+    fn drop(&mut self) {
+        // Both arms capture the Receiver by value in this callback. Its
+        // destruction, including any queued Task, precedes this observation.
+        drop(self.callback.take());
+        let _ = self.dropped.send(());
+    }
+}
+
+impl EngineSource for SourcePreludePanic {
+    type View<'a> = crate::Memory;
+
+    fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
+        if std::thread::current().name() == Some("nazo-lua") {
+            let _callback = ObservedSourceCallback {
+                callback: Some(run),
+                dropped: self.callback_dropped.clone(),
+            };
+            self.entered.send(()).unwrap();
+            let _ = self.release.lock().unwrap().recv();
+            panic!("test-only source view prelude panic");
+        }
+        run(&self.memory)
+    }
+}
+
+struct ReleaseSourcePrelude(Option<mpsc::Sender<()>>);
+impl ReleaseSourcePrelude {
+    fn release(&mut self) {
+        if let Some(sender) = self.0.take() {
+            let _ = sender.send(());
+        }
+    }
+}
+impl Drop for ReleaseSourcePrelude {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+#[test]
+fn accepted_task_is_retired_when_source_panics_before_entering_its_view() {
+    let waiters = Arc::new(Waiters::default());
+    let executor = &waiters.scripts.executor;
+    let (entered, observe_entry) = mpsc::channel();
+    let (release, continue_entry) = mpsc::channel();
+    let (callback_dropped, observe_callback_drop) = mpsc::channel();
+    let mut release = ReleaseSourcePrelude(Some(release));
+    let db = Arc::new(SourcePreludePanic {
+        memory: crate::Memory::default(),
+        entered,
+        release: Mutex::new(continue_entry),
+        callback_dropped,
+    });
+    let mut delivery = Delivery::new(&waiters.channels, &waiters);
+    let wake = delivery.notifier().unwrap();
+    let waiting = crate::client::Record::new(91);
+    waiters.clients.register(&waiting);
+    waiting.wait(&wake, 19);
+    let completed = Arc::<Completions>::default();
+    install(db.clone(), &waiters).unwrap();
+
+    let (mut peer, mut reader) = connection();
+    peer.script_offload = true;
+    assert!(executor.claim());
+    let mut pause = waiters.clients.wait_for_worker(executor.busy.clone());
+    assert!(!pause.poll());
+    executor
+        .dispatch(
+            &waiters.clients,
+            peer,
+            Some(Permit::acquire(&waiters).unwrap()),
+            2,
+            completed.clone(),
+            wake.clone(),
+        )
+        .unwrap();
+    // The sender has actually accepted the Task. The Source then fails before
+    // invoking its view callback, outside the original per-command catch.
+    observe_entry.recv_timeout(Duration::from_secs(3)).unwrap();
+    assert!(executor.busy.load(Ordering::Acquire));
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
+    release.release();
+
+    // The deadline only bounds infrastructure retirement; it is not the
+    // lost-Task oracle. Once the worker's Source Arc has gone, no producer
+    // remains that could later publish a Finished or release this claim.
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while Arc::strong_count(&db) != 1 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "infrastructure watchdog: Source worker did not retire",
+        );
+        std::thread::yield_now();
+    }
+    std::sync::atomic::fence(Ordering::Acquire);
+    assert_eq!(Arc::strong_count(&waiters), 1);
+    assert_eq!(observe_callback_drop.try_recv().unwrap(), ());
+    assert!(matches!(
+        observe_callback_drop.try_recv(),
+        Err(mpsc::TryRecvError::Empty)
+    ));
+    let mut finished = completed.take();
+    let mut ready: Vec<_> = delivery.take_ready().unwrap().into_iter().collect();
+    ready.sort_unstable();
+    let busy = executor.busy.load(Ordering::Acquire);
+    let active = waiters.clients.active.load(Ordering::Relaxed);
+    println!(
+        "SOURCE_PRELUDE_TERMINAL finished={} busy={busy} active={active} ready={ready:?} callback_dropped=true source_owners=1 waiters_owners=1",
+        finished.len(),
+    );
+    assert_eq!(
+        (finished.len(), busy, active),
+        (1, false, 1),
+        "accepted Task retirement after Source producer exited",
+    );
+    assert!(ready.contains(&2));
+    assert!(ready.contains(&19));
+    let failed = finished.pop().unwrap();
+    assert_eq!(failed.slot, 2);
+    assert!(failed.result.is_err());
+    assert!(!failed.connection.script_worker);
+    assert!(!failed.connection.script_offload);
+    assert!(pause.poll());
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 1);
+    drop(failed);
+    assert_eq!(reader.read(&mut [0]).unwrap(), 0);
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+
+    // It remains an installed but disconnected owner. Releasing the claim
+    // cannot make a second Task enter a receiver that is about to disappear.
+    let (next, mut next_reader) = connection();
+    assert!(executor.claim());
+    assert!(
+        executor
+            .dispatch(
+                &waiters.clients,
+                next,
+                Some(Permit::acquire(&waiters).unwrap()),
+                3,
+                completed.clone(),
+                wake,
+            )
+            .is_err()
+    );
+    assert!(!executor.busy.load(Ordering::Acquire));
+    assert!(completed.take().is_empty());
+    assert_eq!(next_reader.read(&mut [0]).unwrap(), 0);
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+    assert!(executor.configured());
+    assert_eq!(Arc::strong_count(&db), 1);
+    assert_eq!(Arc::strong_count(&waiters), 1);
+    assert!(matches!(
+        observe_entry.try_recv(),
+        Err(mpsc::TryRecvError::Empty)
+    ));
+}

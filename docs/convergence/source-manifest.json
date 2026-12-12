@@ -1270,12 +1270,12 @@
       "sha256": "4d8ea8c94d345b8b97573796a881d49cbe4810c4ed63640dd40fcf9fc3a1acab"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 5676,
-      "sha256": "97d9c78e8e61e866a8e20af4a0c377a5f6f525978dcc38d312284b6c1307569f"
+      "bytes": 7623,
+      "sha256": "cf36c971f991b0ad4d4cdb4aff7cb0c818392ee3fc0583b1d2a7b3b9f316b634"
     },
     "crates/nazo-state-server/src/script/work_tests.rs": {
-      "bytes": 9902,
-      "sha256": "be36c712074cfd38197477b2d709c06d1b7d83e4529abf3cd54d5cae42245bc1"
+      "bytes": 15973,
+      "sha256": "e84f4ea2d7a6ca21efe8660487cc38eb71f7e2fd04fdcfa0b65885c1a2354578"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 34383,
@@ -7264,6 +7264,14 @@
     "research/pr158-performance/isolation-20261211/files.json": {
       "bytes": 213725,
       "sha256": "3c2c34e3be8ca14339ad0f42722304345483144f35176569c00c98bfedde96b0"
+    },
+    "research/pr158-performance/lua-source-task-retirement-r1/REPORT.zh-CN.md": {
+      "bytes": 4717,
+      "sha256": "5c52a9097a2e64e40abe763ed9537ce8f88c8f533b04219d3bb2f1d37fd72999"
+    },
+    "research/pr158-performance/lua-source-task-retirement-r1/source-pins.json": {
+      "bytes": 12386,
+      "sha256": "fd6cd724f70f88edffb23ba8377e487c454f7414416cbdffd114c931fb4bb302"
     },
     "research/pr158-performance/native-causal-20261211/README.md": {
       "bytes": 3214,
