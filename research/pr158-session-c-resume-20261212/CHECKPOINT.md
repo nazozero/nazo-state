@@ -1,6 +1,6 @@
 # Session C continuation — PR #158
 
-Updated 2026-12-12 19:16:35 Asia/Shanghai (11:16:35 UTC).
+Updated 2026-12-12 19:21:14 Asia/Shanghai (11:21:14 UTC).
 
 ## Identities
 
@@ -8,7 +8,8 @@ Updated 2026-12-12 19:16:35 Asia/Shanghai (11:16:35 UTC).
 - D1 source `593384296395e922392b1c5e895fc769dee1e842`, parent `3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a`.
 - Frozen D1 study `5dd982370e2db6e355174a01cb333d81c6d55aa6`; never restarted or modified.
 - D2 source `9954b5e87efd7d4c49c9ae9db3739bdd2839c909`, tree `5a3da5775aaeada65f4269d592df13e668067276`, sole parent D1. Branch `research/pr158-session-c-deferred-name-20261212`; only engine, private dispatch macro and manifest differ from D1.
-- Frozen D2 study `c2ac0c04057af7a958122456b24ffac3927e5865`, tree `890d560004dfe877891ad642c10b83e0af1145d6`, sole parent D2; branch `research/pr158-session-c-deferred-name-study-20261212`. Actual native tree/parent/clean checkout verified. Never push updates to this active study branch.
+- First D2 study `c2ac0c04057af7a958122456b24ffac3927e5865`, tree `890d560004dfe877891ad642c10b83e0af1145d6`, sole parent D2; branch `research/pr158-session-c-deferred-name-study-20261212`. Actual native tree/parent/clean checkout verified. Preserve this failed study unchanged.
+- R2 frozen study `7ad6e03f3aea835f778d4544a76569c52b068cdb`, tree `3a83ccf72a2b38dac0618e52a534754c03dd3daa`, sole parent9954. Branch `research/pr158-session-c-deferred-name-study-r2-20261212`; native tree/parent/clean verified. No updates to this active study branch.
 - Continuation branch `research/pr158-session-c-resume-20261212`. A owns integration; no PR/main push or new PR.
 
 ## Decisions and evidence
@@ -26,7 +27,8 @@ Updated 2026-12-12 19:16:35 Asia/Shanghai (11:16:35 UTC).
 
 1. D2 study `c2ac0c04`, [run48965844358](https://github.com/nazozero/nazo-state/actions/runs/48965844358), job `150605325776`, attempt1: **controller layout failure, 0 windows**, ended11:11:05Z. Parent release/Embedded builds succeeded; oracle import failed before cases/candidate build. Unchanged effects_oracle uses `__file__.parents[2]`; moving it under flat `/tmp` made ROOT `/`, losing both tools imports and fixture paths. This is C wrapper error, not a product/semantic/performance counterexample. Old branch/run remain immutable; no partial result may be joined to a later panel.
 - Failure artifact `16612809529`,130801B,SHA256 `64c8a65276c63a20beee7e006ab12a1b710604bcfe7bffc812e8b30a7772d92e`, downloaded once and cached at `/workspace/scratch/e34dc25a3a1b/d2-results-48965844358/`. [Failure and coordination](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7650586984).
-2. Prepare/review wrapper revision on `research/pr158-session-c-deferred-name-study-r2-20261212`, sole product parent9954: unique temporary directory under repo/research restores helper ROOT; actual import and module-origin preflight before any expensive build. No four-helper/generated-controller/plan/product change. New run only after this concrete gate passes; not yet launched.
-3. Exact source chain is `3cc -> 593 -> 9954 -> c2ac`; comparison remains 3cc against combined D1+D2. Original 21-case/336-max/304+conditional32, gates/oracles/timing remain; 57 functions and four helpers unchanged. Wrapper SHA256 `f075836851fd3a6c6e64f7a5d0321ea9471042c4bca32bf2255899e83fdf05b3`; generated controller `de1cb1e2ce182e0bf0e89480a91d7c2a90452a4056470299f3226aac69300ba2`, plan `f7a30fc8a501a3cd2d94563891e923356abdc95375a0dadfee337dd84a3635c7`. Reuse diff/identity receipts retained by workflow.
+2. R2 [run48968079945](https://github.com/nazozero/nazo-state/actions/runs/48968079945), job `150612350709`, attempt1, uniquely started; at11:21Z fixed build/panel step in progress. Actual oracle import preflight under repo/research is now before builds, verifies six module origins/fixture/two resources; author and independent check-plan each passed with wrong-ancestor rejects. Four helpers/generated controller/plan/product/gates unchanged. Separate ordinaryCI48968079960 is not performance acceptance. [Launch](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7650650409).
+
+3. Exact source chain is `3cc -> 593 -> 9954 -> 7ad6`; comparison remains 3cc against combined D1+D2. Original 21-case/336-max/304+conditional32, gates/oracles/timing remain; 57 functions and four helpers unchanged. R2 wrapper SHA256 `7bad336c5705d5c1ad60e2cf5da4da72dc96aeb625cc2b7192f823cded9d19b0`; generated controller `de1cb1e2ce182e0bf0e89480a91d7c2a90452a4056470299f3226aac69300ba2`, plan `f7a30fc8a501a3cd2d94563891e923356abdc95375a0dadfee337dd84a3635c7`. Reuse diff/identity receipts retained by workflow.
 4. Same-read smaps classification is observation only, not a new gate; missing fields remain unavailable. Keep Embedded absolute memory, hash fallback, R3 GET and Sync counterexamples in acceptance. Do not add D1/D2 percentages or reuse AA as a drift correction.
 5. A must preserve later Lua fixes, refresh manifest and test the actual integrated tree versus main. Global regression acceptance remains unfinished. No PR merge/main push/new PR; H retains 655 ownership and local heavy lock is preserved.
