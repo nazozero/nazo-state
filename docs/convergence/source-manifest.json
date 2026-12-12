@@ -10865,6 +10865,10 @@
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
     },
+    "tools/research/pr158_lua_callback_cell_r1/callback_contract.rs": {
+      "bytes": 10221,
+      "sha256": "69d91c37cf88b671f7c4c1f7bb5cdcb6bc27bf185223685101a685f2f0db8ba2"
+    },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
       "sha256": "4030df4a2705a391b6fcf1b3ecbf381836ba62c3b96a13db4b27f306577072f3"
