@@ -1,0 +1,35 @@
+{
+  "base": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "common_oracle_same_bytes": true,
+  "compiled": false,
+  "files": {
+    "common": [
+      {
+        "bytes": 15973,
+        "git_blob": "05592d527047403400a74e67f6c76fe971896a4d",
+        "path": "crates/nazo-state-server/src/script/work_tests.rs",
+        "sha256": "e84f4ea2d7a6ca21efe8660487cc38eb71f7e2fd04fdcfa0b65885c1a2354578"
+      }
+    ],
+    "fixed": [
+      {
+        "bytes": 7623,
+        "git_blob": "7712287e6435d1e60b6e45f37db24b068eae602c",
+        "path": "crates/nazo-state-server/src/script/work.rs",
+        "sha256": "cf36c971f991b0ad4d4cdb4aff7cb0c818392ee3fc0583b1d2a7b3b9f316b634"
+      },
+      {
+        "bytes": 15973,
+        "git_blob": "05592d527047403400a74e67f6c76fe971896a4d",
+        "path": "crates/nazo-state-server/src/script/work_tests.rs",
+        "sha256": "e84f4ea2d7a6ca21efe8660487cc38eb71f7e2fd04fdcfa0b65885c1a2354578"
+      }
+    ]
+  },
+  "oracle_revision": "producer-retired-direct-assertion-r2",
+  "original_three_test_source_unchanged": true,
+  "published": false,
+  "rustfmt_exit": 0,
+  "scope": "Independent accepted-first-Task Source prelude failure correction before lazy worker candidate.",
+  "tested": false
+}

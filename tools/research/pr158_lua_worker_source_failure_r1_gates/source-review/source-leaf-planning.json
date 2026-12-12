@@ -1,0 +1,65 @@
+{
+  "arms": {
+    "common": {
+      "actual_changed_paths": [
+        "crates/nazo-state-server/src/script/work_tests.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "commit_created": false,
+      "manifest_entries": 2726,
+      "manifest_refreshed": true,
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "planned_tree": "19c0ef0357f528489a2b67de0aba2327c23bbdfd",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 15973,
+          "git_blob": "05592d527047403400a74e67f6c76fe971896a4d",
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "sha256": "e84f4ea2d7a6ca21efe8660487cc38eb71f7e2fd04fdcfa0b65885c1a2354578"
+        },
+        {
+          "bytes": 475256,
+          "git_blob": "525295622ecad25813e9d134915dacd5382655e8",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "2dd33937279048d7a3681aaa33e1c00ff6ab4c5819543ef27946f0a37c31a729"
+        }
+      ]
+    },
+    "fixed": {
+      "actual_changed_paths": [
+        "crates/nazo-state-server/src/script/work.rs",
+        "crates/nazo-state-server/src/script/work_tests.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "commit_created": false,
+      "manifest_entries": 2726,
+      "manifest_refreshed": true,
+      "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+      "planned_tree": "110a7a4008dfc1f003943e93dcd6aae46d59e4af",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 7623,
+          "git_blob": "7712287e6435d1e60b6e45f37db24b068eae602c",
+          "path": "crates/nazo-state-server/src/script/work.rs",
+          "sha256": "cf36c971f991b0ad4d4cdb4aff7cb0c818392ee3fc0583b1d2a7b3b9f316b634"
+        },
+        {
+          "bytes": 15973,
+          "git_blob": "05592d527047403400a74e67f6c76fe971896a4d",
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "sha256": "e84f4ea2d7a6ca21efe8660487cc38eb71f7e2fd04fdcfa0b65885c1a2354578"
+        },
+        {
+          "bytes": 475256,
+          "git_blob": "31454673e42374a8902bf53c21a0331c3e4b2582",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "054ae1dc1b1e3c11bbc391de542349b5e3ce6547f2d8efeace4b55650b336a13"
+        }
+      ]
+    }
+  },
+  "base": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "source_only": true
+}

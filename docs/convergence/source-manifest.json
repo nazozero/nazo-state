@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15286,
+      "sha256": "d67a2ed22f125479d131fdc6cbcd303ab77968b649214e782d832adf41730490"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-worker-source-failure-r1-gates.yml": {
+      "bytes": 6275,
+      "sha256": "bfcc0d17eb6fec5e549052b61a3416c9f34bd1eb411c30883de85f95e5789ef9"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10864,6 +10868,70 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/README.md": {
+      "bytes": 8543,
+      "sha256": "f7904efc0dc3389815c8b19431db934921a3145cbfa8862ca3c6ff5781a1d17a"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/compare.py": {
+      "bytes": 4268,
+      "sha256": "8af9d3944329d60f626cf446f4a754e72bba815843ca9697608d108b01505df2"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/contract.py": {
+      "bytes": 6378,
+      "sha256": "4e079517a403446244cb01da8ef615e95b96da9f3b1cfab510e2d1c5d5aaeff8"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/correctness.py": {
+      "bytes": 18843,
+      "sha256": "6353e9b82277430ea1bd77e2276d9acb4f45f9fe94ee6af1c8616b9885ac5aed"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/engine-ci.yml": {
+      "bytes": 15286,
+      "sha256": "d67a2ed22f125479d131fdc6cbcd303ab77968b649214e782d832adf41730490"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/evidence.py": {
+      "bytes": 6338,
+      "sha256": "53fb89eea8efc917faf06a2f98c2b464abde234c0f4d5826200231a472cebe83"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/helper-pins.json": {
+      "bytes": 2001,
+      "sha256": "8d26fd717b165698da3c482cf9bba506e8ee354aefba9d6c9d31bc98a13b95ef"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/patches/common-oracle.patch": {
+      "bytes": 6470,
+      "sha256": "1e5ae8700226ce975357c4964c66b280fbfd31332dcbd41250da2d885b37ef99"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/patches/production-fix.patch": {
+      "bytes": 6652,
+      "sha256": "748567ef749dd7635cd2bed362957d5f2a5ea9f479057862b08b8972a0eb3624"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/pr158-lua-worker-source-failure-r1-gates.yml": {
+      "bytes": 6275,
+      "sha256": "bfcc0d17eb6fec5e549052b61a3416c9f34bd1eb411c30883de85f95e5789ef9"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/product-pins.json": {
+      "bytes": 5153,
+      "sha256": "20ab25bfb37d01070b88198b755c53ea363cc7c979a270961670822cc00cc8a2"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/source-review/REVIEW.md": {
+      "bytes": 5678,
+      "sha256": "feb9f7e97828f6e4a69499e502c54644d832d9c71f8cdea16433ba24de3a8433"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/source-review/source-leaf-planning.json": {
+      "bytes": 2382,
+      "sha256": "7c9020910bc6fc5a9d32828f3c23321f6380c4e4a6e0ea524dede44f1b6da99f"
+    },
+    "tools/research/pr158_lua_worker_source_failure_r1_gates/source-review/source-pins.json": {
+      "bytes": 1225,
+      "sha256": "168923d6b5f68a87f3df0c6be5cbf92e7757a19c17b744c8ab2315187fa2eb46"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
