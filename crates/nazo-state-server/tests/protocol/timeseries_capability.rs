@@ -165,3 +165,30 @@ fn timeseries_capability_absence_rejects_every_execution_entry() {
         b":0\r\n+PONG\r\n",
     );
 }
+
+#[cfg(not(feature = "timeseries"))]
+#[test]
+fn timeseries_disabled_private_peer_marker_is_terminal_directly_and_in_multi() {
+    let server = Server::start(None);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut socket = server.connect();
+        hello(&mut socket, version);
+        let command = [
+            b"TS._LOCAL".as_slice(),
+            b"1",
+            b"5000",
+            b"TS.MGET",
+            b"FILTER",
+            b"site=remote",
+        ];
+        let disabled = b"-NAZOTS_DISABLED Time-series capability is unavailable in this build\r\n";
+        assert_eq!(request(&mut socket, version, &command), disabled);
+        assert_eq!(request(&mut socket, version, &[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(request(&mut socket, version, &command), disabled);
+        assert_eq!(
+            request(&mut socket, version, &[b"EXEC"]),
+            b"-EXECABORT Transaction discarded because of previous errors.\r\n",
+        );
+        assert_eq!(request(&mut socket, version, &[b"PING"]), b"+PONG\r\n");
+    }
+}

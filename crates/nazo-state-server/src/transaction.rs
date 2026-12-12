@@ -9,6 +9,8 @@ use crate::{
 use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
 use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 
+#[cfg(all(test, feature = "timeseries"))]
+mod native_shard_tests;
 mod scope;
 #[cfg(all(test, feature = "replication"))]
 pub(crate) mod test_support;
@@ -108,6 +110,10 @@ struct Command {
 
 enum Keys {
     Scope,
+    /// Keep the arrival deadline only for a private native shard RPC, without
+    /// growing the key plan for other queued commands.
+    #[cfg(feature = "timeseries")]
+    TimeseriesLocal(Box<Instant>),
     HashImport,
     #[cfg(feature = "replication")]
     Replica,
@@ -137,6 +143,15 @@ enum Keys {
 }
 
 impl Keys {
+    fn is_scope(&self) -> bool {
+        match self {
+            Self::HashImport | Self::Scope => true,
+            #[cfg(feature = "timeseries")]
+            Self::TimeseriesLocal(_) => true,
+            _ => false,
+        }
+    }
+
     #[inline]
     fn is_script(&self) -> bool {
         #[cfg(feature = "lua")]
@@ -490,6 +505,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "timeseries")]
         b"TS.READ" => (one, n >= 3),
         #[cfg(feature = "timeseries")]
+        b"TS._LOCAL" => (
+            Keys::TimeseriesLocal(Box::new(crate::timeseries_cluster::native::deadline(
+                crate::timeseries_cluster::native::operation_args(a)
+                    .map_or(0, |(milliseconds, _)| milliseconds),
+            ))),
+            n >= 2,
+        ),
+        #[cfg(feature = "timeseries")]
         b"TS.QUERYINDEX" | b"TS.QUERYLABELS" => (Keys::Scope, n >= 2),
         #[cfg(feature = "timeseries")]
         b"TS.MGET" => (Keys::Scope, n >= 3),
@@ -714,6 +737,12 @@ impl Transaction {
         }
         let Ok(keys) = plan(args).inspect_err(|reason| {
             self.poisoned = true;
+            #[cfg(not(feature = "timeseries"))]
+            if *reason == "command not supported in MULTI"
+                && resp::unavailable_capability(out, args)
+            {
+                return;
+            }
             if *reason == "wrong number of arguments" {
                 if crate::search::is_command(args.at(0)) {
                     crate::search::wrong_arity(args, out);
@@ -730,6 +759,13 @@ impl Transaction {
         let len = args.tail(0).map(<[u8]>::len).sum::<usize>();
         // Account for all copied bytes and argument metadata, including empties.
         let footprint = len + args.len() * size_of::<(usize, usize)>() + size_of::<Command>();
+        #[cfg(feature = "timeseries")]
+        let footprint = footprint
+            + if matches!(keys, Keys::TimeseriesLocal(_)) {
+                size_of::<Instant>()
+            } else {
+                0
+            };
         if self.bytes.saturating_add(footprint) > QUEUE_BYTES {
             self.poisoned = true;
             error(out, "-ERR transaction queue limit exceeded");
@@ -812,7 +848,7 @@ impl Transaction {
         if replication_scope
             || self.commands.iter().any(|command| {
                 command.keys.is_script()
-                    || matches!(command.keys, Keys::HashImport | Keys::Scope)
+                    || command.keys.is_scope()
                     || crate::persistence::deferred(command.args())
             })
         {
@@ -876,6 +912,8 @@ impl Transaction {
                         }
                     }
                     Keys::None | Keys::HashImport | Keys::Scope => {}
+                    #[cfg(feature = "timeseries")]
+                    Keys::TimeseriesLocal(_) => unreachable!("native shard RPC uses a scope"),
                     #[cfg(feature = "replication")]
                     Keys::Replica => {}
                     Keys::SketchMerge => {

@@ -95,7 +95,9 @@ pub(crate) fn child(name: &Metadata, sub: &[u8]) -> Option<(usize, &'static Meta
 
 #[inline]
 pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
-    let entry = named(args.at(0))?;
+    let Some(entry) = named(args.at(0)) else {
+        return unregistered(args);
+    };
     if entry.1.family
         && let Some(sub) = args.get(1)
     {
@@ -103,6 +105,18 @@ pub(crate) fn resolve(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
     } else {
         Some(entry)
     }
+}
+
+/// A transport envelope has the permissions and read-only admission of its
+/// underlying operation. Registered command lookups never enter this path.
+#[cold]
+fn unregistered(args: Args<'_>) -> Option<(usize, &'static Metadata)> {
+    #[cfg(feature = "timeseries")]
+    if let Some((_, operation)) = crate::timeseries_cluster::native::operation_args(args) {
+        return resolve(operation);
+    }
+    let _ = args;
+    None
 }
 
 #[cfg(test)]

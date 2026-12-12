@@ -390,7 +390,10 @@ impl Selection {
         let floor = lo.max(view.cutoff());
         let mut rows = Vec::new();
         let latest = self.latest.then_some(view.meta.latest).flatten();
-        for row in view.samples().chain(latest.map(Ok)) {
+        for (i, row) in view.samples().chain(latest.map(Ok)).enumerate() {
+            if i.is_multiple_of(1024) {
+                crate::timeseries_cluster::check_deadline()?;
+            }
             let (ts, val) = row?;
             if ts < view.cutoff()
                 || self.range.is_some_and(|(lo, hi)| !(lo <= val && val <= hi))
@@ -459,7 +462,12 @@ impl Selection {
             .rev()
             .find(|s| !s.1.is_nan())
             .map_or(f64::NAN, |s| s.1);
+        let mut visited = 0usize;
         while slot <= end {
+            if visited.is_multiple_of(1024) {
+                crate::timeseries_cluster::check_deadline()?;
+            }
+            visited += 1;
             if !self.empty {
                 if i == limit {
                     break;
@@ -551,6 +559,20 @@ pub(crate) fn multi_query<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<()> {
+    query_command(engine, a, out, v, false)
+}
+
+pub(crate) fn local_query<E: Engine>(engine: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::Result<()> {
+    query_command(engine, a, out, RespVersion::Resp2, true)
+}
+
+fn query_command<E: Engine>(
+    engine: &E,
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    local: bool,
+) -> io::Result<()> {
     let mut name = [0; 16];
     let Some(verb) = name.get_mut(..a.at(0).len()) else {
         return Err(syntax());
@@ -568,11 +590,17 @@ pub(crate) fn multi_query<E: Engine>(
         resp::wrong_arity(out, a.at(0));
         return Ok(());
     }
+    // An asynchronous query may have waited while its caller's command grant
+    // changed. Recheck the original operation as well as the per-key grants;
+    // the native envelope and ordered EXEC children use this same entry.
+    if !crate::acl::current_multi(a, out) {
+        return Ok(());
+    }
     let start = out.len();
     let result = if verb == b"TS.QUERYLABELS" {
-        query::label_values(engine, a, out, v)
+        query::label_values(engine, a, out, v, local)
     } else {
-        query::execute(engine, verb, a, out, v)
+        query::execute(engine, verb, a, out, v, local)
     };
     if out.len() - start > resp::MAX_FRAME {
         out.truncate(start);
@@ -595,6 +623,10 @@ pub(super) fn execute<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<bool> {
+    if verb == crate::timeseries_cluster::native::LOCAL {
+        crate::timeseries_cluster::native::execute(engine, a, out)?;
+        return Ok(true);
+    }
     if crate::timeseries_cluster::query(verb) {
         multi_query(engine, a, out, v)?;
         return Ok(true);

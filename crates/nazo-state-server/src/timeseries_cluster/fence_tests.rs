@@ -53,6 +53,20 @@ pub(crate) fn assert_routes(store: &impl Engine, waiters: &mut Waiters, fenced: 
                 vec![b"TS.QUERYINDEX".as_slice(), b"site=fixture"],
                 vec![b"TS.MGET".as_slice(), b"LATEST", b"FILTER", b"site=fixture"],
                 vec![
+                    b"TS.QUERYLABELS".as_slice(),
+                    b"LABELS",
+                    b"FILTER",
+                    b"site=fixture",
+                ],
+                vec![
+                    b"TS.MREVRANGE".as_slice(),
+                    b"-",
+                    b"+",
+                    b"LATEST",
+                    b"FILTER",
+                    b"site=fixture",
+                ],
+                vec![
                     b"TS.MRANGE".as_slice(),
                     b"-",
                     b"+",
@@ -85,6 +99,55 @@ pub(crate) fn assert_routes(store: &impl Engine, waiters: &mut Waiters, fenced: 
                     .unwrap();
                     assert_eq!(out, expected);
                 });
+                let mut local = vec![native::LOCAL, b"1".as_slice(), b"5000"];
+                local.extend_from_slice(&operation);
+                let expected_local = if fenced {
+                    expected.clone()
+                } else {
+                    let mut reply = Vec::new();
+                    native::begin(&mut reply, 0).unwrap();
+                    reply
+                };
+                with_args(&local, |args| {
+                    let mut out = Vec::new();
+                    native::execute(&database, args, &mut out).unwrap();
+                    assert_eq!(out, expected_local, "native entry: {operation:?}");
+                });
+                // EXEC must recheck the same bound Cluster through the staged
+                // database, rather than treating the private read as keyless.
+                let mut session = crate::transaction::test_support::session(waiters);
+                let mut out = Vec::new();
+                crate::transaction::test_support::command(
+                    store,
+                    &mut session,
+                    waiters,
+                    &[b"MULTI"],
+                    &mut out,
+                )
+                .unwrap();
+                assert_eq!(out, resp::OK);
+                out.clear();
+                crate::transaction::test_support::command(
+                    store,
+                    &mut session,
+                    waiters,
+                    &local,
+                    &mut out,
+                )
+                .unwrap();
+                assert_eq!(out, b"+QUEUED\r\n");
+                out.clear();
+                crate::transaction::test_support::command(
+                    store,
+                    &mut session,
+                    waiters,
+                    &[b"EXEC"],
+                    &mut out,
+                )
+                .unwrap();
+                let mut expected_exec = b"*1\r\n".to_vec();
+                expected_exec.extend_from_slice(&expected_local);
+                assert_eq!(out, expected_exec, "native EXEC entry: {operation:?}");
             }
         }
         *coordinator.source.lock().unwrap() = previous;

@@ -219,7 +219,7 @@ impl<'a> Args<'a> {
     pub fn len(self) -> usize {
         self.spans.len()
     }
-    #[cfg(all(feature = "search", feature = "cluster"))]
+    #[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
     #[inline]
     pub(crate) fn skip(self, count: usize) -> Self {
         Self {
@@ -379,7 +379,28 @@ pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
     out.extend_from_slice(b"' command\r\n");
 }
 
+/// Reserved shard envelopes can report an absent compiled capability without
+/// loading that capability or adding a command to the public catalog. Call
+/// this only after ordinary command/transaction lookup has failed.
+#[cfg(not(feature = "timeseries"))]
+#[cold]
+pub(crate) fn unavailable_capability(out: &mut Vec<u8>, args: Args<'_>) -> bool {
+    if args.at(0).eq_ignore_ascii_case(b"TS._LOCAL") {
+        error(
+            out,
+            "-NAZOTS_DISABLED Time-series capability is unavailable in this build",
+        );
+        true
+    } else {
+        false
+    }
+}
+
 pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
+    #[cfg(not(feature = "timeseries"))]
+    if unavailable_capability(out, args) {
+        return;
+    }
     fn literal(out: &mut Vec<u8>, bytes: &[u8], max: usize) {
         out.extend(
             bytes
