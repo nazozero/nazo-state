@@ -1,0 +1,396 @@
+{
+  "schema": "pr158-session-c-dispatch-id-v1",
+  "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "oracle_sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b",
+  "milliseconds": 3000,
+  "minimum_batches": 10000,
+  "aa_first": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "ab_first": [
+    "A",
+    "B",
+    "B",
+    "A"
+  ],
+  "deadline_seconds": 5100,
+  "build_timeout_seconds": 2400,
+  "oracle_timeout_seconds": 300,
+  "client_capacity_warning_fraction": 0.9,
+  "core_features": [
+    "fixed-clock",
+    "json",
+    "key-watch",
+    "persistence",
+    "probabilistic",
+    "replication",
+    "search",
+    "timeseries",
+    "vector"
+  ],
+  "server_features": [
+    "cluster",
+    "default",
+    "json",
+    "lua",
+    "probabilistic",
+    "replication",
+    "search",
+    "sentinel",
+    "timeseries",
+    "vector"
+  ],
+  "aa_bounds": {
+    "commands_per_second": [
+      0.95,
+      1.05
+    ],
+    "server_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "client_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "total_cpu_ns_per_command": [
+      0.95,
+      1.05
+    ],
+    "batch_p99_us": [
+      0.85,
+      1.15
+    ]
+  },
+  "cases": [
+    {
+      "label": "r2-tcp4-p16-get",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp4-p16-set",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "set",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp4-p16-mixed20",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed20",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp4-p16-mixed50",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed50",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp4-p16-mget4",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 4,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp4-p16-mget64",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 64,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp1-p1-get",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 1,
+      "workload": "get",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp1-p1-set",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 1,
+      "workload": "set",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r3-tcp4-p16-get",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r3-tcp4-p16-set",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "set",
+      "mget_keys": 1,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r3-tcp4-p16-mget4",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 4,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r3-tcp4-p16-mget64",
+      "protocol": 3,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mget",
+      "mget_keys": 64,
+      "surface": "tcp",
+      "mode": "memory"
+    },
+    {
+      "label": "r2-tcp4-p16-hash50",
+      "surface": "tcp",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "hash50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-ping",
+      "surface": "tcp",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "ping",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-get-miss",
+      "surface": "tcp",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "get-miss",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-commands-p16-get",
+      "surface": "commands",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-commands-p16-hash50",
+      "surface": "commands",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "hash50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-request-p16-get",
+      "surface": "request",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "get",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-request-p16-hash50",
+      "surface": "request",
+      "mode": "memory",
+      "protocol": 2,
+      "clients": 1,
+      "pipeline": 16,
+      "workload": "hash50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-write-group-mixed50",
+      "surface": "tcp",
+      "mode": "write-group",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed50",
+      "mget_keys": 1
+    },
+    {
+      "label": "r2-tcp4-p16-sync-group-mixed50",
+      "surface": "tcp",
+      "mode": "sync-group",
+      "protocol": 2,
+      "clients": 4,
+      "pipeline": 16,
+      "workload": "mixed50",
+      "mget_keys": 1
+    }
+  ],
+  "policy": {
+    "build": "Original Cargo defaults, native Rust 1.100.0 aarch64 Linux, O3/ThinLTO/debug1/CGU1, complete default features; identical absolute source/target path within one isolated ubuntu-24.04-arm job; sequential builds, no build overlap with performance.",
+    "arms": "One frozen 3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a parent and one independent dispatch_id product 593384296395e922392b1c5e895fc769dee1e842, tree dbfc0b8d4d255983c5ce4052f62194ef68f5db9b. Exactly eight production blobs must match this direct-child product, with only the normal source-manifest exception. The workflow candidate is GITHUB_SHA. P5 conclusions and S3 Write disqualification remain unchanged; this is a new product study.",
+    "ordering": "Build each default server, immediately link its Embedded driver against its exact Cargo core/service rlibs, record ELF sections, and pass the unchanged eight-case oracle before the next arm. Memory TCP15 plus Embedded4 forms the first segment: all 19 parent/parent AA cases precede dispatch_id/parent AB, four balanced pairs each, 304 windows. Apply the unchanged adverse-stop rule before either group preflight; only then measure Write/Sync group AA and AB, 32 windows. Maximum336, no retries, trimming, pooling or AA subtraction.",
+    "resources": "All TCP cases use two physical server CPUs plus two separate physical client CPUs, maxclients16, unchanged total-process CPU and live memory boundaries. Write/write-group serves directly on the main task: read /proc/PID/task/PID/stat, comm and affinity; require one stable main-task identity, positive task CPU delta in timed windows, and nonempty allowed affinity. Process CPU cannot substitute for main-task CPU. Memory/Sync require at least two stable named nazo-io workers; TCP4 also requires two active named workers and two observed active physical endpoints. TCP1 requires at least one active named owner. This TCP1 activity gate is also newly explicit; S3 allowed zero observed active workers for TCP1. The physical-endpoint gate is newly explicit: S3 recorded endpoints but did not gate them. Endpoints plus tick deltas are not a complete scheduling trace. Tiny group preflights require presence/stability/affinity but do not gate task activity. Embedded is one combined process on the server mask; independent-client and reactor gates are not applicable. S3 Write results are not requalified.",
+    "correctness": "The common eight-case effects oracle remains byte-identical to S1 and runs for both default server ELFs. Every measured driver checks every reply and final state. Persistent cells reopen and verify each client's final phase. The legacy Embedded source is byte-identical to S1; only the shared TCP boundary source adds ping/get-miss cases. These controls do not replace full API or protocol acceptance.",
+    "denominators": "TCP throughput uses coordinator wall time and CPU includes every server thread plus all independent clients. Embedded throughput also uses coordinator wall time and CPU/RSS/PSS cover its entire driver+service process, never a fabricated server/client split. All P99 values remain pooled nearest-rank whole-batch latencies including reply checks, not per-command latency.",
+    "gates": "Original AA bounds are unchanged. TCP retains all five AA bounds and the mode-specific preregistered geometry and original client-capacity gates. Embedded uses only throughput, total-process CPU and batch-P99 bounds; reactors/independent client capacity are null and not-applicable. Each client or Embedded caller requires at least10000 measured batches, target3000ms, maximum15000ms. Shortfall is retained as ineligible, with no retries, trimming, AA subtraction, workload pooling or automatic adoption. TCP client CPU capacity at least90% blocks throughput conclusions, including absence of benefit. Group witness count/geometry shortfalls retain all mode/arm windows as diagnostic with no positive claim; execution/phase/recovery errors stop with partial evidence.",
+    "memory": "TCP retains live server/client/total RSS and PSS; Embedded reports total in-process RSS/PSS only. Memory is not an AA gate. No cross-surface memory or CPU comparison is treated as the same accounting boundary.",
+    "artifacts": "Only new small JSON/raw histograms/identity/necessary logs. No existing artifact download/reprocessing and no ELF, source bundle, or archive in uploaded evidence.",
+    "build_resources": "Each default Cargo build runs in a fresh Python resource wrapper with unchanged Cargo argv. After its only child exits, RUSAGE_CHILDREN records wall/user/system seconds, Linux max_rss_kib and raw returncode in logs/build-ROLE.resources.json; successful and nonzero-exit receipts are retained. This is the child/its waited-for descendants maximum RSS, not the concurrent process-tree RSS sum or peak. Parent compiles dependencies; Dispatch_id reuses dependency artifacts after first-party clean, so whole-build time/CPU/RSS are resource observations and cannot establish an isolated monomorphization or build-time benefit. Timeout or group kill may leave the receipt missing/invalid; the controller records that state without inventing values.",
+    "elf_sections": "After each successful build, one readelf --wide --sections call records sh_size bytes for .text/.rodata/.data.rel.ro/.data/.bss when present. The .bss NOBITS size is virtual section extent, not file bytes. Complete debug1 ELF bytes remain separate. No ELF, assembly or symbol-table archive. A readelf/section parser failure is a controller_elf_section_reader failure, not a product correctness failure.",
+    "embedded_build": "Immediately link the original S1 driver to the matching exact default Cargo core/service rlibs with Rust1.100.0 O3/ThinLTO/CGU1/debug1. Preserve the actual default feature closure, including fixed-clock/key-watch; Memory uses ByteStore::new and injects no FixedClock. No feature/profile override. Select the unique already-validated final service binary rustc invocation, verify its two first-party --extern paths equal the Cargo artifact rlibs, and preserve every original -L dependency/native value and its order via repeatable --search-path. Do not assume release/deps, scan/glob directories, deduplicate paths or require an explicitly linked service rlib parent in -L. A minimal real-layout parser fixture runs before any new Cargo build.",
+    "group_witness": "Only the existing ordered_pipeline_probe.c is preloaded in a separate untimed same-input-prefix preflight, per product and group mode. Four OWNER-isolated mixed50 clients finish setup and warmup, all report ready, then arm the probe. Release exactly one P16 batch per client, wait for all measured barriers, and disarm before final checks:64 commands including32 genuine x/y-changing SETs. Record w=write, v=writev and s=fdatasync for the exact WAL inode, not frame/appends counts. Require v>=1 and1<=w+v<32; Write requires s=0, Sync1<=s<32. Do not require an ideal event order/count. CUT/POST_EIO are absent and gate never exists. Verify every reply/final phase, SIGKILL, reopen the same ELF with no preload, and verify each client phase. Scope=preflight_only: this does not prove grouping in any uninstrumented timed window. Timed server/driver launch receipts explicitly record absent preload/fault env. A failed witness is retained without retry or input changes.",
+    "adverse_stop": "After the first304 windows only, stop expansion if an AA-eligible case with no applicable AA or AB client-capacity limitation has all four AB pairs strictly adverse and paired median T<0.95, totalCPU>1.05, or batchP99>1.15. Preserve304 completed windows, record status=preregistered_adverse_stop with complete=false and32 unrun windows, and do not run group preflights/windows. This is an expansion-stopping rule, not a benefit/adoption gate. Smaller or otherwise stable adverse results remain visible and may independently block adoption.",
+    "cleanup": "After each persistent performance window and preflight completes reply/final-state and SIGKILL/reopen verification, retain the ELF/source identity, WAL byte count and recovery receipts and delete its private data directory. On controller failure preserve partial JSON/logs then remove transient stores. No WAL or ELF is uploaded. No cleanup occurs inside timed boundaries.",
+    "workflow_deadline": "Single isolated native ARM job, 90-minute CI timeout and 5100-second controller deadline, leaving retention margin. Build arms sequentially; never overlap build and measurement."
+  },
+  "runner_source": "be30233ce3c15eaba5f781ef75b221a08d4a3e48",
+  "runner": "ubuntu-24.04-arm",
+  "architecture": "aarch64",
+  "expected_windows": 336,
+  "product_tree": "dbfc0b8d4d255983c5ce4052f62194ef68f5db9b",
+  "production_paths": [
+    "crates/nazo-state-server/build.rs",
+    "crates/nazo-state-server/src/commands.rs",
+    "crates/nazo-state-server/src/commands/metadata.rs",
+    "crates/nazo-state-server/src/commands/dispatch_id.rs",
+    "crates/nazo-state-server/src/diagnostics.rs",
+    "crates/nazo-state-server/src/embedded.rs",
+    "crates/nazo-state-server/src/engine.rs",
+    "crates/nazo-state-server/src/lib.rs"
+  ],
+  "physical_allocation": {
+    "server_cores": 2,
+    "client_cores": 2,
+    "minimum_named_reactors": 2,
+    "minimum_tcp4_active_named_reactors": 2,
+    "minimum_tcp4_active_physical_endpoints": 2,
+    "minimum_write_main_reactors": 1,
+    "minimum_tcp1_active_named_reactors": 1
+  },
+  "embedded_driver_source": {
+    "commit": "a5f2d4a4d112bab4f4f2f9bc4e7e3f97eb2e1a19",
+    "path": "research/pr158-session-c-ci-20261211/runtime/driver.rs",
+    "sha256": "e2d42b83856e6f37f72d14ef033d10d10e4a98c1cece45b1d966e5ae7eadcb75"
+  },
+  "driver_build_timeout_seconds": 600,
+  "driver_inputs": {
+    "boundary_wire.rs": {
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/boundary_wire.rs",
+      "sha256": "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839"
+    },
+    "driver_build.py": {
+      "path": "research/pr158-session-c-dispatch-id-study-20261212/driver_build.py",
+      "sha256": "d510525257f11d8f800fe53d02a4dcf5fb6497b69eacb4556064ab0627d248ba"
+    }
+  },
+  "segments": [
+    {
+      "name": "memory_embedded",
+      "start": 0,
+      "stop": 19,
+      "windows": 304
+    },
+    {
+      "name": "ordered_group",
+      "start": 19,
+      "stop": 21,
+      "windows": 32
+    }
+  ],
+  "adverse_stop": {
+    "after_segment": "memory_embedded",
+    "require_aa_eligible": true,
+    "require_capacity_unlimited": true,
+    "strict_adverse_pairs": 4,
+    "commands_per_second_below": 0.95,
+    "total_cpu_ns_per_command_above": 1.05,
+    "batch_p99_us_above": 1.15
+  },
+  "group_preflight": {
+    "probe_path": "crates/nazo-state-server/tests/linux/ordered_pipeline_probe.c",
+    "scope": "preflight_only",
+    "clients": 4,
+    "batches_per_client": 1,
+    "commands": 64,
+    "changing_sets": 32,
+    "minimum_writev": 1,
+    "minimum_wal_write_syscalls": 1,
+    "maximum_wal_write_syscalls_exclusive": 32,
+    "write_syncs": 0,
+    "minimum_sync_syncs": 1,
+    "maximum_sync_syncs_exclusive": 32,
+    "pipeline": 16,
+    "keys_per_client": 64,
+    "value_bytes": 32,
+    "owners": [
+      "c0:",
+      "c1:",
+      "c2:",
+      "c3:"
+    ]
+  },
+  "dispatch_id": "GITHUB_SHA",
+  "dispatch_id_product": "593384296395e922392b1c5e895fc769dee1e842",
+  "product_blobs": {
+    "crates/nazo-state-server/build.rs": "f090432aa168f57a87fb09749a8681acfe8aa65b",
+    "crates/nazo-state-server/src/commands.rs": "69fc1f78222319d56b8600d99309b25cfd65c8d2",
+    "crates/nazo-state-server/src/commands/dispatch_id.rs": "02337ef5afa8ec53e5d323e2466d8bc6e2c233a2",
+    "crates/nazo-state-server/src/commands/metadata.rs": "22630fc746cfe7791a82fca06f41fcf7f10183b1",
+    "crates/nazo-state-server/src/diagnostics.rs": "af960c268446994af77159eb4ff9245bdb98d262",
+    "crates/nazo-state-server/src/embedded.rs": "dbe9cfc9411740eccbcaff769438413d1f8196fe",
+    "crates/nazo-state-server/src/engine.rs": "1e7ec6b53860b3a5271cce9dbef7bde16239693c",
+    "crates/nazo-state-server/src/lib.rs": "bdcbd62e5eaacc6d88c64f97021db58a93e50326"
+  }
+}

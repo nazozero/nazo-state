@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-c-dispatch-id-default.yml": {
+      "bytes": 2654,
+      "sha256": "56bc586c8c728a55eb7669e336f80911a3a55f4b3f6c0c7bb50cf75434452ad8"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -7668,6 +7672,34 @@
     "research/pr158-session-a/unpause-contract-20261212/CHECKPOINT.md": {
       "bytes": 2886,
       "sha256": "73cc771bc531a25d8fa8e38e29b8d957e078d1ada8e0bb01620f08eedbb30d7d"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/CHECKPOINT.md": {
+      "bytes": 4489,
+      "sha256": "845fc50934c5600a28a83e5ee976b83a9f91eca0fe0021b18413b7f8b683eff3"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/boundary_wire.rs": {
+      "bytes": 36722,
+      "sha256": "b24d10dcf29fca5624a34f7e23aeee1d399f9f5da3cc0498e24bae7fd93c7839"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/build_resources.py": {
+      "bytes": 1553,
+      "sha256": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/driver_build.py": {
+      "bytes": 9633,
+      "sha256": "d510525257f11d8f800fe53d02a4dcf5fb6497b69eacb4556064ab0627d248ba"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/effects_oracle.py": {
+      "bytes": 27686,
+      "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/plan.json": {
+      "bytes": 17734,
+      "sha256": "06ac2aa1714229b84f3bac5e851a3823eba3a439cccc4d0551185d0fb3e86f28"
+    },
+    "research/pr158-session-c-dispatch-id-study-20261212/study.py": {
+      "bytes": 110850,
+      "sha256": "1d21335db096ad1136d61729f4cd2529d7b7c82cce82191d88443d2ce21eed95"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
