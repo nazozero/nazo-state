@@ -229,7 +229,11 @@ impl Executor {
             return Err(io::ErrorKind::NotConnected.into());
         };
         match sender.try_send(Message::Run(task)) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                #[cfg(test)]
+                ownership_tests::accepted(slot);
+                Ok(())
+            }
             Err(rejected) => {
                 let error = io::Error::other(rejected.to_string());
                 // The rejected task owns its socket and admission permit.
@@ -346,3 +350,7 @@ mod tests;
 #[cfg(test)]
 #[path = "work_lifecycle_tests.rs"]
 mod lifecycle_tests;
+
+#[cfg(test)]
+#[path = "work_ownership_tests.rs"]
+mod ownership_tests;

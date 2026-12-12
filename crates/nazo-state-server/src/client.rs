@@ -451,6 +451,15 @@ impl Record {
     }
 }
 impl Registry {
+    #[cfg(all(test, feature = "lua"))]
+    pub(crate) fn notification_slot_for_test(&self, id: i64) -> Option<usize> {
+        let record = {
+            let records = self.clients.lock().unwrap();
+            records.get(&id)?.upgrade()?
+        };
+        let notification = record.notification.lock().unwrap();
+        notification.as_ref().map(|(_, slot)| *slot)
+    }
     pub(crate) fn register(&self, record: &Arc<Record>) {
         let origin = *self.origin.get_or_init(Instant::now);
         let _ = record.origin.set(origin);

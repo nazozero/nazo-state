@@ -182,7 +182,77 @@ fn failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions
     }
 }
 
-fn admit_to_reactor(
+#[test]
+fn old_worker_unwind_does_not_release_a_later_claim() {
+    struct Cleanup<'a> {
+        executor: &'a Executor,
+        resume: Option<mpsc::Sender<()>>,
+    }
+    impl Drop for Cleanup<'_> {
+        fn drop(&mut self) {
+            drop(self.resume.take());
+            let _ = self.executor.request_stop();
+            let _ = self.executor.join();
+        }
+    }
+
+    let db = Arc::new(crate::Memory::default());
+    let waiters = Arc::new(Waiters::default());
+    let executor = &waiters.scripts.executor;
+    let (released, ready) = mpsc::channel();
+    let (resume, resume_worker) = mpsc::channel();
+    let (exited, worker_exited) = mpsc::channel();
+    let mut cleanup = Cleanup {
+        executor,
+        resume: Some(resume),
+    };
+    PANIC_NEXT_WORKER.with(|hook| {
+        assert!(
+            hook.replace(Some(WorkerPanic {
+                released,
+                resume: resume_worker,
+                exited,
+            }))
+            .is_none()
+        );
+    });
+    install(db, &waiters).unwrap();
+    let mut delivery = Delivery::new(&waiters.channels, &waiters);
+    let completed = Arc::<Completions>::default();
+    let (connection, mut peer) = connection();
+    assert!(executor.claim());
+    executor
+        .dispatch(
+            &waiters.clients,
+            connection,
+            Some(Permit::acquire(&waiters).unwrap()),
+            2,
+            completed.clone(),
+            delivery.notifier().unwrap(),
+        )
+        .unwrap();
+    ready.recv_timeout(Duration::from_secs(3)).unwrap();
+    let finished = completed.take();
+    assert_eq!(finished.len(), 1);
+    // The first worker is paused after release but before its Task locals
+    // unwind. A second generation can already own this same busy flag.
+    assert!(executor.claim());
+    cleanup.resume.take().unwrap().send(()).unwrap();
+    worker_exited.recv_timeout(Duration::from_secs(3)).unwrap();
+    executor.request_stop().unwrap();
+    assert!(executor.join().is_err());
+    assert!(
+        executor.busy.load(Ordering::Acquire),
+        "LUA_TASK_OWNER_BAD_GENERATION old-unwind-cleared-new-claim"
+    );
+    executor.release(&waiters.clients);
+    assert!(completed.take().is_empty());
+    drop(finished);
+    assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+    assert_eq!(waiters.clients.active.load(Ordering::Relaxed), 0);
+}
+
+pub(super) fn admit_to_reactor(
     listener: &TcpListener,
     sender: &mpsc::Sender<(TcpStream, Permit)>,
     wake: &mut crate::admission::WakeStream,
@@ -203,7 +273,7 @@ fn admit_to_reactor(
     reader
 }
 
-fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
+pub(super) fn request(reader: &mut TcpStream, wire: &[u8], expected: &[u8]) {
     reader.write_all(wire).unwrap();
     let mut reply = vec![0; expected.len()];
     reader.read_exact(&mut reply).unwrap();

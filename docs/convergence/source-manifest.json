@@ -666,8 +666,8 @@
       "sha256": "493ff4d52dd7000ad03ce727e0992de747cb7e8b48fc8d71ed09a9bb9931cddd"
     },
     "crates/nazo-state-server/src/client.rs": {
-      "bytes": 30498,
-      "sha256": "beee16cdae406c977fd3a1fc90382953b191081339d4f7a37c2a435dbc18d6ab"
+      "bytes": 30871,
+      "sha256": "008262fb89106507b34ebb181643e854c0b1adc7009b40dea0602697b63cd33b"
     },
     "crates/nazo-state-server/src/client/monitor.rs": {
       "bytes": 17432,
@@ -1350,16 +1350,20 @@
       "sha256": "4d8ea8c94d345b8b97573796a881d49cbe4810c4ed63640dd40fcf9fc3a1acab"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 11873,
-      "sha256": "a30e200533ffd435f65f8a304dc2d355dd22aa6b59c6123745518628d2e7d8cb"
+      "bytes": 12053,
+      "sha256": "a636a14ff6a89174e9aaa56b3899f913a48da5c788c902127d6b716937b9d9de"
     },
     "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
       "bytes": 13619,
       "sha256": "d72d3f38d052d86b57bd3ba392a206d4636b67544f2cfe2c51f97e192e2ff078"
     },
+    "crates/nazo-state-server/src/script/work_ownership_tests.rs": {
+      "bytes": 12856,
+      "sha256": "7bf47a2a9a54686eb006a23bfe1b73d4b71c886380b01af2cbdbc76baf29ff18"
+    },
     "crates/nazo-state-server/src/script/work_tests.rs": {
-      "bytes": 10071,
-      "sha256": "b21a4bbc345e65c65191d12a3b177e80efa9a67d42799d84898d9c6cc05c0542"
+      "bytes": 12440,
+      "sha256": "d5081b5ae5cd490dc2a2abc740975541d0ef93657f7a983dd2ba511beb477324"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 34383,
@@ -7656,6 +7660,10 @@
     "research/pr158-session-a/lua-lifecycle-20261212/CHECKPOINT.md": {
       "bytes": 2808,
       "sha256": "b430db6ebab793e85fadd0764decdb8acb48ea9cdfc44fb1fb80fc096d0dd1fd"
+    },
+    "research/pr158-session-a/lua-task-ownership-20261212/CHECKPOINT.md": {
+      "bytes": 4291,
+      "sha256": "a13ec11f9dc67262eb6ea758be7e250af0a608459db988c774f04510cba7809b"
     },
     "research/pr158-session-a/lua-worker-integration-20261211/README.md": {
       "bytes": 4030,
