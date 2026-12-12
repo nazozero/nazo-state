@@ -1,0 +1,232 @@
+name: D independent exact native Lua demand reuse evidence audit
+
+on:
+  push:
+    branches:
+      - research/pr158-session-d-demand-reuse-audit-20261211
+    paths:
+      - .github/workflows/d-independent-demand-reuse-audit.yml
+      - tools/redis_compat/independent_evidence_audit/demand_reuse_harness/**
+      - tools/redis_compat/independent_evidence_audit/demand_reuse_source.py
+      - tools/redis_compat/independent_evidence_audit/test_demand_reuse_source.py
+      - tools/redis_compat/independent_evidence_audit/demand_source.py
+      - tools/redis_compat/independent_evidence_audit/demand_compiled_gate.py
+      - tools/redis_compat/independent_evidence_audit/demand_reuse_metrics/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: d-independent-demand-reuse-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  independently-audit-one-original-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      AUDIT_TOOLS: tools/redis_compat/independent_evidence_audit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore frozen audit readers with native Git after local push authentication was unavailable
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AUDIT_ROOT="$RUNNER_TEMP/independent-demand-reuse-audit"
+          export DOWNLOAD_ROOT="$RUNNER_TEMP/demand-reuse-original"
+          printf 'AUDIT_ROOT=%s\nDOWNLOAD_ROOT=%s\n' "$AUDIT_ROOT" "$DOWNLOAD_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$AUDIT_ROOT/preflight"
+          git fetch --no-tags --depth=1 origin 9fc6f4505ca083e727b0b2887658c6879f545935 > "$AUDIT_ROOT/preflight/restore-git.stdout" 2> "$AUDIT_ROOT/preflight/restore-git.stderr"
+          python3 - <<'PY' > "$AUDIT_ROOT/preflight/restore.stdout" 2> "$AUDIT_ROOT/preflight/restore.stderr"
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          frozen = '9fc6f4505ca083e727b0b2887658c6879f545935'
+          prefix = 'research/pr158-session-d/resume-20261211-2305/on-demand-study/prospective-reuse-audit'
+          def blob(path):
+              return subprocess.check_output(['git', 'show', frozen + ':' + prefix + '/' + path])
+          receipt = json.loads(blob('COPY-RECEIPT.json'))
+          expected = {(v['kind'], v['path']): v for v in receipt['files']}
+          root = Path('tools/redis_compat/independent_evidence_audit')
+          groups = [
+              ('source', root, ['demand_reuse_source.py', 'test_demand_reuse_source.py', 'demand_source.py', 'demand_compiled_gate.py']),
+              ('metrics', root / 'demand_reuse_metrics', ['audit_demand_metrics.py', 'metrics.py', 'panel.py', 'protocol.json', 'frozen-inputs.json', 'test_metrics.py', 'fixtures/first-driver.json', 'fixtures/first-partial-row.jsonl']),
+              ('harness', root / 'demand_reuse_harness', ['fetch_demand_reuse_artifact.py', 'finish_demand_reuse_audit.py', 'test_fetch_demand_reuse_artifact.py', 'test_finish_demand_reuse_audit.py', 'README.md', 'source-case.json']),
+          ]
+          copies = []
+          for kind, dest, names in groups:
+              for name in names:
+                  raw = blob(kind + '/' + name)
+                  sha = hashlib.sha256(raw).hexdigest()
+                  e = expected[(kind, name)]
+                  assert (sha, len(raw)) == (e['sha256'], e['bytes']), (kind, name)
+                  path = dest / name
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(raw)
+                  copies.append({'path': str(path), 'bytes': len(raw), 'frozen_sha256': sha})
+          original_workflow = blob('harness/d-independent-demand-reuse-audit.yml')
+          assert hashlib.sha256(original_workflow).hexdigest() == 'e83195b58e7ba5b770b414c427effca8138eb6029e4e53378e24c4112b32d215'
+          path = root / 'demand_reuse_harness/source-case.json'
+          case = json.loads(path.read_text())
+          assert case['frozen'] is False
+          actual = dict(artifact_id=16573902583, archive_bytes=889040013,
+                        archive_sha256='6c97d779a50e299b799c5ba909aa61df9c7ae5db9df7adb7a7ac57d5e1e7ed28',
+                        source_conclusion='success', run_attempt=1, frozen=True)
+          case.update(actual)
+          path.write_text(json.dumps(case, indent=2) + '\n')
+          out = Path(os.environ['RUNNER_TEMP']) / 'independent-demand-reuse-audit/preflight'
+          out.mkdir(parents=True, exist_ok=True)
+          proof = {'schema': 'pr158.native-reader-restoration.v1', 'frozen_results_sha': frozen,
+                   'wrapper_head': os.environ['GITHUB_SHA'], 'reader_bytes_unchanged': True,
+                   'case_changed_fields': sorted(actual), 'source_case_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                   'frozen_workflow_sha256': hashlib.sha256(original_workflow).hexdigest(), 'copies': copies}
+          (out / 'native-restoration.json').write_text(json.dumps(proof, indent=2, sort_keys=True) + '\n')
+          print(json.dumps({'restored_frozen_files': len(copies), 'source_run': case['run_id'], 'source_artifact': case['artifact_id']}))
+          PY
+      - name: Require the actual original source case to be frozen before artifact access
+        id: case
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AUDIT_ROOT="$RUNNER_TEMP/independent-demand-reuse-audit"
+          export DOWNLOAD_ROOT="$RUNNER_TEMP/demand-reuse-original"
+          printf 'AUDIT_ROOT=%s\nDOWNLOAD_ROOT=%s\n' "$AUDIT_ROOT" "$DOWNLOAD_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$AUDIT_ROOT/preflight"
+          cp "$AUDIT_TOOLS/demand_reuse_harness/source-case.json" "$AUDIT_ROOT/preflight/source-case.json"
+          python3 "$AUDIT_TOOLS/demand_reuse_harness/fetch_demand_reuse_artifact.py" \
+            --source-case "$AUDIT_TOOLS/demand_reuse_harness/source-case.json" --check-case \
+            > "$AUDIT_ROOT/preflight/source-case.stdout" 2> "$AUDIT_ROOT/preflight/source-case.stderr"
+      - name: Execute all independent light controls and reject empty suites
+        id: controls
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          mkdir -p "$AUDIT_ROOT/preflight"
+          python3 -m unittest discover -s "$AUDIT_TOOLS/demand_reuse_harness" -p 'test_*.py' -v \
+            > "$AUDIT_ROOT/preflight/harness-controls.stdout" 2> "$AUDIT_ROOT/preflight/harness-controls.stderr"
+          printf '%s\n' "$?" > "$AUDIT_ROOT/preflight/harness-controls.exit"
+          python3 -m unittest discover -s "$AUDIT_TOOLS" -p test_demand_reuse_source.py -v \
+            > "$AUDIT_ROOT/preflight/source-controls.stdout" 2> "$AUDIT_ROOT/preflight/source-controls.stderr"
+          printf '%s\n' "$?" > "$AUDIT_ROOT/preflight/source-controls.exit"
+          python3 -m unittest discover -s "$AUDIT_TOOLS/demand_reuse_metrics" -p 'test_*.py' -v \
+            > "$AUDIT_ROOT/preflight/metrics-controls.stdout" 2> "$AUDIT_ROOT/preflight/metrics-controls.stderr"
+          printf '%s\n' "$?" > "$AUDIT_ROOT/preflight/metrics-controls.exit"
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path(os.environ['AUDIT_TOOLS']) / 'demand_reuse_harness'))
+          from finish_demand_reuse_audit import controls_proof
+          root = Path(os.environ['AUDIT_ROOT']) / 'preflight'
+          receipt = {'status': 'failed', 'exit_codes': {}, 'findings': []}
+          try:
+              receipt['exit_codes'] = {name: int((root / (name + '-controls.exit')).read_text()) for name in ('harness', 'source', 'metrics')}
+              if any(receipt['exit_codes'].values()):
+                  raise ValueError('one or more independent control suites failed')
+              receipt['suites'] = controls_proof(root)
+              receipt['status'] = 'passed'
+          except Exception as error:
+              receipt['findings'].append({'type': type(error).__name__, 'message': str(error)})
+          (root / 'controls.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(receipt))
+          raise SystemExit(0 if receipt['status'] == 'passed' else 1)
+          PY
+      - name: Fetch only the exact native source objects used by the independent reader
+        id: git
+        if: ${{ !cancelled() && steps.case.outcome == 'success' && steps.controls.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin \
+            2738c1de0b52c206a9b7ccc928464f9f62fbaa47 \
+            7e98d1d499cf23cafb4a4dce5ac444403b744f27 \
+            f7ca67585c30881278bb97f2153fb146707bac0a \
+            c75287c813c0bd89055128c993192cf76de910c5 \
+            > "$AUDIT_ROOT/git-fetch.stdout" 2> "$AUDIT_ROOT/git-fetch.stderr"
+      - name: Download one original ZIP and retain every safe member with its exact byte hash
+        id: download
+        if: ${{ !cancelled() && steps.case.outcome == 'success' && steps.controls.outcome == 'success' && steps.git.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 "$AUDIT_TOOLS/demand_reuse_harness/fetch_demand_reuse_artifact.py" \
+            --source-case "$AUDIT_TOOLS/demand_reuse_harness/source-case.json" --output "$DOWNLOAD_ROOT" \
+            > "$AUDIT_ROOT/download.stdout" 2> "$AUDIT_ROOT/download.stderr"
+          demand_download_exit=$?
+          printf '%s\n' "$demand_download_exit" > "$AUDIT_ROOT/download.exit"
+          exit "$demand_download_exit"
+      - name: Independently bind native source, reused ELF bodies and actual command evidence
+        id: source
+        if: ${{ !cancelled() && steps.download.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python3 "$AUDIT_TOOLS/demand_reuse_source.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --evidence "$DOWNLOAD_ROOT/unpacked/demand-reuse-evidence" \
+            --provenance "$DOWNLOAD_ROOT/provenance.json" --output "$AUDIT_ROOT/source" \
+            > "$AUDIT_ROOT/source.stdout" 2> "$AUDIT_ROOT/source.stderr"
+          demand_source_exit=$?
+          printf '%s\n' "$demand_source_exit" > "$AUDIT_ROOT/source.exit"
+          exit "$demand_source_exit"
+      - name: Independently reconstruct all accepted pairs, AA order strata and raw numeric ledgers
+        id: metrics
+        if: ${{ !cancelled() && steps.download.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python3 "$AUDIT_TOOLS/demand_reuse_metrics/audit_demand_metrics.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --evidence "$DOWNLOAD_ROOT/unpacked/demand-reuse-evidence" \
+            --provenance "$DOWNLOAD_ROOT/provenance.json" --output "$AUDIT_ROOT/metrics" \
+            > "$AUDIT_ROOT/metrics.stdout" 2> "$AUDIT_ROOT/metrics.stderr"
+          demand_metrics_exit=$?
+          printf '%s\n' "$demand_metrics_exit" > "$AUDIT_ROOT/metrics.exit"
+          exit "$demand_metrics_exit"
+      - name: Require both actual readers to verify the same complete or AA-inconclusive input
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          python3 "$AUDIT_TOOLS/demand_reuse_harness/finish_demand_reuse_audit.py" \
+            --source-case "$AUDIT_TOOLS/demand_reuse_harness/source-case.json" \
+            --provenance "$DOWNLOAD_ROOT/provenance.json" \
+            --evidence "$DOWNLOAD_ROOT/unpacked/demand-reuse-evidence" \
+            --source-receipt "$AUDIT_ROOT/source/receipt.json" --metrics-receipt "$AUDIT_ROOT/metrics/receipt.json" \
+            --controls "$AUDIT_ROOT/preflight" --output "$AUDIT_ROOT/joint-receipt.json" \
+            --case-outcome '${{ steps.case.outcome }}' --controls-outcome '${{ steps.controls.outcome }}' \
+            --git-outcome '${{ steps.git.outcome }}' --download-outcome '${{ steps.download.outcome }}' \
+            --source-outcome '${{ steps.source.outcome }}' --metrics-outcome '${{ steps.metrics.outcome }}' \
+            > "$AUDIT_ROOT/joint.stdout" 2> "$AUDIT_ROOT/joint.stderr"
+          demand_joint_exit=$?
+          printf '%s\n' "$demand_joint_exit" > "$AUDIT_ROOT/joint.exit"
+          exit "$demand_joint_exit"
+      - name: Preserve compact audit evidence and failures without duplicating the original large archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-demand-reuse-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/independent-demand-reuse-audit/**
+            ${{ runner.temp }}/demand-reuse-original/provenance.json
+            ${{ runner.temp }}/demand-reuse-original/source-case.json
+            ${{ runner.temp }}/demand-reuse-original/source-run.json
+            ${{ runner.temp }}/demand-reuse-original/source-artifact.json
+            ${{ runner.temp }}/demand-reuse-original/archive-members.jsonl
