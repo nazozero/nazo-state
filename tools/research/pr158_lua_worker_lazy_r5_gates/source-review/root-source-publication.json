@@ -2,23 +2,18 @@
   "source_leaves": [
     {
       "role": "common",
-      "bytes": 593565,
-      "tree": "13bd3d38919b2d79c054f7206408d6f0e18f0355",
-      "files": 6,
-      "commit": "1895234192c9c365ee24592ab5c4abb695d670c7"
+      "commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+      "tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7",
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3"
     },
     {
       "role": "candidate",
-      "bytes": 742299,
-      "tree": "b06c8ee3aeb907359870dbe7a1135fba984066a1",
-      "files": 14,
-      "commit": "bdb9d5dae3fd848b44f8b6737f7ff5317f593916"
+      "commit": "2293ae00d21419a96eda023257a7f0f38e964f8b",
+      "tree": "d72e3d13adf09e588db351d8eac7640ca9147208",
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3"
     }
   ],
-  "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
-  "production_patch_unchanged": true,
-  "oracle_only_change": "Explicit precise capture use<> in cfg(test) bind helper, with rustfmt line wrapping.",
-  "previous_actual_failure_preserved": true,
-  "pr_ref_changed": false,
-  "actual_rust_tests_on_new_leaves": 0
+  "refs_changed": false,
+  "production_patch_changed": false,
+  "normal_artifact_sources_remain_r2": true
 }

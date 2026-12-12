@@ -1,4 +1,4 @@
-> r2 身份附记：以下生产设计与门合同继承 R5；实际首轮共同 oracle 编译失败已另存。当前源身份与目标行号已更新，唯一 fixture 改动和新实际结果范围以 ORACLE_R2.md / product-pins.json 为准。原冻结版本仍保存在 helper 3b58ccf 及首轮工作包。
+> r3 身份附记：以下生产设计与门合同继承R5；r1编译失败和r2额外oracle断言失败均完整保留。r3只移动既有GET作为同一reactor释放边界，cold667:5不变；实际两源commit/tree以root-source-publication.json和product-pins.json为准。新的共同oracle改动详见ORACLE_R3.md；运行/解析核心逐字继承c95。
 
 # Lua execution owner 延迟启动：c721 独立源码候选 R5
 
@@ -80,8 +80,8 @@ Linux 在旧 install 的准确位置做一次 sched_getaffinity，避免首次 o
 
 ## 本地冻结身份（尚无研究 commit）
 
-- common planned tree：`13bd3d38919b2d79c054f7206408d6f0e18f0355`。5 个源码覆盖文件加完整 manifest，共 6 个路径。
-- candidate planned tree：`b06c8ee3aeb907359870dbe7a1135fba984066a1`。13 个源码覆盖文件加完整 manifest，共 14 个路径。
+- common planned tree：`c505a99d95e717c3ced44ff7f7ba480222be7eb7`。5 个源码覆盖文件加完整 manifest，共 6 个路径。
+- candidate planned tree：`d72e3d13adf09e588db351d8eac7640ca9147208`。13 个源码覆盖文件加完整 manifest，共 14 个路径。
 - 两臂唯一计划 parent 均为 c721；manifest 各 2732 条，已有 2730 条按基线逐条保留，仅更新改变文件并加入两个 oracle 文件。
 - 冷资源精确目标断言位于冻结 `script/work_lifecycle_tests.rs:667:5`；共同源码两臂逐字相同。
 - rustfmt 29 个隔离文件实际 exit0；两个 planned tree 的 `git diff-tree --check` 实际 exit0。无 Cargo、rustc、产品、实际单测、性能执行或 ref 更新。

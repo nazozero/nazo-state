@@ -1,0 +1,40 @@
+{
+  "scope": "source-level R2 normal input / R3 cfg(test) oracle link; no R3 normal build claimed",
+  "normal_pair_frozen_at_r2": true,
+  "production_changed": false,
+  "cargo_changed": false,
+  "runtime_recipe_changed": false,
+  "arms": {
+    "candidate": {
+      "r2_actual_commit": "bdb9d5dae3fd848b44f8b6737f7ff5317f593916",
+      "r2_tree": "b06c8ee3aeb907359870dbe7a1135fba984066a1",
+      "r3_planned_tree": "d72e3d13adf09e588db351d8eac7640ca9147208",
+      "changed_paths": [
+        "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "raw_git_diff": [
+        ":100644 100644 d8bd09827 fcad8ee96 M\tcrates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+        ":100644 100644 a25a2abf2 b92e0db44 M\tdocs/convergence/source-manifest.json"
+      ],
+      "oracle_module_cfg_test": true,
+      "cargo_and_server_build_script_git_diff_exit": 0
+    },
+    "common": {
+      "r2_actual_commit": "1895234192c9c365ee24592ab5c4abb695d670c7",
+      "r2_tree": "13bd3d38919b2d79c054f7206408d6f0e18f0355",
+      "r3_planned_tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7",
+      "changed_paths": [
+        "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "raw_git_diff": [
+        ":100644 100644 d8bd09827 fcad8ee96 M\tcrates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+        ":100644 100644 238237bb3 cdb6eef14 M\tdocs/convergence/source-manifest.json"
+      ],
+      "oracle_module_cfg_test": true,
+      "cargo_and_server_build_script_git_diff_exit": 0
+    }
+  },
+  "compiler_or_product_executions": 0
+}

@@ -660,9 +660,9 @@
 +            .busy
 +            .load(Ordering::Acquire)
 +    );
++    request(&mut ordinary, &[b"GET", b"alive"], b"$3\r\nyes\r\n");
 +    assert_eq!(runtime.waiters().clients.active.load(Ordering::Acquire), 1);
 +    assert_eq!(probe.views_exited.load(Ordering::Acquire), 1);
-+    request(&mut ordinary, &[b"GET", b"alive"], b"$3\r\nyes\r\n");
 +    let mut rejected = reactor.admit(&listener, runtime.waiters());
 +    rejected
 +        .write_all(&wire(&[b"EVAL", b"return 2", b"0"]))

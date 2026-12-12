@@ -6,8 +6,8 @@
 
 | 角色 | commit | tree |
 | --- | --- | --- |
-| parent/common | `1895234192c9c365ee24592ab5c4abb695d670c7` | `13bd3d38919b2d79c054f7206408d6f0e18f0355` |
-| candidate | `bdb9d5dae3fd848b44f8b6737f7ff5317f593916` | `b06c8ee3aeb907359870dbe7a1135fba984066a1` |
+| parent/common | `175751ac1d7b483034d0e85680ad055016c2aa9e` | `c505a99d95e717c3ced44ff7f7ba480222be7eb7` |
+| candidate | `2293ae00d21419a96eda023257a7f0f38e964f8b` | `d72e3d13adf09e588db351d8eac7640ca9147208` |
 
 两叶唯一 parent 为 `c7218b734c300c207c6f69959338aad2eb4e9fb3`。每份完整 manifest 2732 条。`source-review` 保留作者源码冻结、根实际 publication 和门合同；`patches` 分离基线共同 oracle、纯生产及共同源之上的候选差异。
 
@@ -39,6 +39,12 @@ no-Lua 是明确的单个构建合同：`--no-default-features --features cluste
 
 `check_parsers.py` 的 54 个目标输出输入和 12 个编译日志输入、`check_pair.py` 的 12 个摘要输入均是明确标记的合成字符串/JSON，未启动产品、Cargo、rustc 或 profiler。它们检查 parser 拒绝错误 file/line/tuple、额外 panic、超时/信号/未回收、错误 feature/profile、遗漏目标、误报冷资源和错配闭包。实际产品门仍待发布后执行；合成输入绝不计入 31+1。
 
-## 共同 fixture r2 与原始失败
+## 历史共同 fixture r2 与原始失败
 
-原 run `48972266146` 的 parent full-default 编译报 E0597/E0505，实际 0 tests、0 libtest ELF；candidate 未执行。首轮完整 raw 与 SHA 保留。r2 只给同一 cfg(test) fixture 的拥有型 `impl Runtime<Source>` 返回值加 `use<>`，明确不捕获参数借用。生产差异及全部断言不变；rustfmt 使目标从 664:5 移至 667:5。本 helper 只更新源身份/pins/checkout 与这一精确行号，正确性运行/解析代码逐字继承。详见 `source-review/ORACLE_R2.md`。本次尚无实际产品测试结果。
+原 run `48972266146` 的 parent full-default 编译报 E0597/E0505，实际 0 tests、0 libtest ELF；candidate 未执行。首轮完整 raw 与 SHA 保留。r2 只给同一 cfg(test) fixture 的拥有型 `impl Runtime<Source>` 返回值加 `use<>`，明确不捕获参数借用。生产差异及全部断言不变；rustfmt 使目标从 664:5 移至 667:5。本 helper 只更新源身份/pins/checkout 与这一精确行号，正确性运行/解析代码逐字继承。详见 `source-review/ORACLE_R2.md`。r2 的后续实际结果为 run 48974671600：14 正例通过、1 个预期冷资源断言、1 个额外观察时点断言失败；候选跳过，配对失败。原始失败未被覆盖。
+
+## 共同 fixture r3 与严格观察边界
+
+r3 仅把原有 GET alive→yes 往返移至 active==1 断言之前，保证同一 reactor 已完成 Finished/Permit 的释放；不增加命令、重试、睡眠，不放宽计数。整个文件字节数与行数不变，冷资源断言仍为667:5。7 个执行/解析核心文件与实际 helper c95 逐字相同，仅两checkout源、pins、共同patch和说明更新。r2原日志实际left2/right1、24owned阶段、两真实ELF及全量审计保存于 `source-review/r2-failure.json`；完整说明见 `source-review/ORACLE_R3.md`。当前r3尚未实际运行。
+
+正常O3 helper继续绑定真实r2 pair189523/bdb9，不改变运行中构建，不将其标为r3同tree。`normal-r2-source-link.json`只记录cfg(test)单行移动与manifest差异及生产/Cargo不变的源码联系。性能与正确性结论分别保留其真实源身份。

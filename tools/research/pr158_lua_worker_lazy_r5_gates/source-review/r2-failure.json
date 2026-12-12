@@ -1,0 +1,330 @@
+{
+  "actual_no_lua_builds": 1,
+  "actual_owned_stages": 24,
+  "actual_tests": 16,
+  "all_owned_groups_quiescent": true,
+  "all_panic_headers": 5,
+  "all_waited": true,
+  "audit_complete": true,
+  "builds": {
+    "full-default": {
+      "actual_artifacts": 162,
+      "elf": {
+        "bytes": 202646808,
+        "sha256": "3bc3a19c3ae83a4b7842218b531bba06e90d7d392e9a5156740c8920ebb9a1b6"
+      },
+      "fresh_local_producers": 13,
+      "rustc": [
+        {
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib",
+          "name": "nazo_state",
+          "options": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=52d2bdb5745760f4",
+            "extra-filename=-32da6a91765ae201",
+            "strip=debuginfo"
+          ],
+          "test": false
+        },
+        {
+          "features": [
+            "cluster",
+            "default",
+            "json",
+            "lua",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "test",
+          "name": "nazo_state_server",
+          "options": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=f6fab518aa1b7908",
+            "extra-filename=-5043fe728d7959aa",
+            "strip=debuginfo"
+          ],
+          "test": true
+        }
+      ]
+    },
+    "without-lua": {
+      "actual_artifacts": 154,
+      "elf": {
+        "bytes": 180705840,
+        "sha256": "1732acbc5d76bea864e58b1885535459c301130ea80571ef31e1e2ce2e66bd39"
+      },
+      "fresh_local_producers": 6,
+      "rustc": [
+        {
+          "features": [
+            "fixed-clock",
+            "json",
+            "key-watch",
+            "persistence",
+            "probabilistic",
+            "replication",
+            "search",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib",
+          "name": "nazo_state",
+          "options": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=52d2bdb5745760f4",
+            "extra-filename=-32da6a91765ae201",
+            "strip=debuginfo"
+          ],
+          "test": false
+        },
+        {
+          "features": [
+            "cluster",
+            "json",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "lib",
+          "name": "nazo_state_server",
+          "options": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=62c07144bcc8198b",
+            "extra-filename=-d20d05077e738043",
+            "strip=debuginfo"
+          ],
+          "test": false
+        },
+        {
+          "features": [
+            "cluster",
+            "json",
+            "probabilistic",
+            "replication",
+            "search",
+            "sentinel",
+            "timeseries",
+            "vector"
+          ],
+          "kind": "bin",
+          "name": "nazo_state_server",
+          "options": [
+            "lto=off",
+            "embed-bitcode=no",
+            "codegen-units=256",
+            "metadata=1e5f6048a5e144ad",
+            "strip=debuginfo"
+          ],
+          "test": false
+        }
+      ]
+    }
+  },
+  "candidate_executed": false,
+  "ended_unix": 1797079902.0767238,
+  "exit_101_stages": 2,
+  "expected_cold_refutations": 1,
+  "helper_actual_git_verified": true,
+  "helper_commit": "c95eb403f567b41a22dbb08bda4cd14c370508ee",
+  "helper_payload_bodies_verified": 23,
+  "helper_tree": "7442745b3159793a676ffe4a57693aefd0818adc",
+  "local_compiler_executed": false,
+  "local_products_executed": false,
+  "pair_succeeded": false,
+  "positive_tests": 14,
+  "product_gate_complete": false,
+  "raw_body_reading": "53 archive members and both full ELF bodies streamed by the retained ingest reader; no ELF materialized",
+  "registry_packages": 153,
+  "run": 48974671600,
+  "schema": "pr158-lua-worker-lazy-r5/independent-r2-failed-parent-audit",
+  "signals": 0,
+  "source_before_after_failure_equal": true,
+  "source_commit": "1895234192c9c365ee24592ab5c4abb695d670c7",
+  "source_manifest_inventory": 2732,
+  "source_tree": "13bd3d38919b2d79c054f7206408d6f0e18f0355",
+  "started_unix": 1797079901.5380967,
+  "tests": [
+    {
+      "elapsed_s": 0.04,
+      "exit_code": 101,
+      "expected_cold_refutation": true,
+      "name": "script::work::lifecycle_tests::unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease",
+      "panic_headers": [
+        "thread 'script::work::lifecycle_tests::unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease' (9042) panicked at crates/nazo-state-server/src/script/work_lifecycle_tests.rs:667:5:"
+      ],
+      "passed": false,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.04,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::real_bind_defers_only_network_owner_resources_and_preserves_first_and_warm_script_routes",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.04,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::two_reactors_share_one_first_owner_while_source_prelude_reenters_shutdown_and_blocks",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.02,
+      "exit_code": 101,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::real_first_handoff_source_panic_retires_the_socket_and_keeps_terminal_sender_disconnected",
+      "panic_headers": [
+        "thread 'nazo-lua' (9056) panicked at crates/nazo-state-server/src/script/work_lifecycle_tests.rs:227:21:",
+        "thread 'script::work::lifecycle_tests::real_first_handoff_source_panic_retires_the_socket_and_keeps_terminal_sender_disconnected' (9055) panicked at crates/nazo-state-server/src/script/work_lifecycle_tests.rs:563:5:"
+      ],
+      "passed": false,
+      "unexpected_fixture_failure": true
+    },
+    {
+      "elapsed_s": 0.01,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::linux_first_worker_keeps_bind_affinity_when_its_real_reactor_is_narrowed",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.0,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::terminal_shutdown_keeps_the_unused_network_owner_absent",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.0,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::real_spawn_refusal_exposes_its_activation_boundary_and_releases_every_owner",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.01,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::linux_capture_refusal_keeps_original_bind_time_inheritance_available",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.01,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::linux_equal_inherited_mask_never_attempts_an_affinity_set",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.02,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::lifecycle_tests::linux_startup_refusal_reaps_the_thread_outside_shutdown_lock_before_retry",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.03,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "embedded::worker_lifecycle_tests::embedded_command_and_request_lua_keep_the_network_executor_unconfigured",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.02,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim",
+      "panic_headers": [
+        "thread 'nazo-lua' (9085) panicked at crates/nazo-state-server/src/script/work.rs:145:41:"
+      ],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.0,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::tests::failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.0,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::tests::failed_dispatch_keeps_reactor_connections_alive",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.02,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::tests::accepted_task_is_retired_when_source_panics_before_entering_its_view",
+      "panic_headers": [
+        "thread 'nazo-lua' (9093) panicked at crates/nazo-state-server/src/script/work_tests.rs:310:13:"
+      ],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    },
+    {
+      "elapsed_s": 0.01,
+      "exit_code": 0,
+      "expected_cold_refutation": false,
+      "name": "script::work::tests::healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive",
+      "panic_headers": [],
+      "passed": true,
+      "unexpected_fixture_failure": false
+    }
+  ],
+  "timeouts": 0,
+  "unexpected_fixture_failures": 1,
+  "zero_exit_stages": 22
+}
