@@ -106,6 +106,8 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
     let shared = Arc::downgrade(waiters);
     #[cfg(test)]
     let worker_panic = tests::take_worker_panic();
+    #[cfg(test)]
+    let worker_idle = tests::take_worker_idle();
     std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
@@ -168,6 +170,13 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
                         }
                         waiters.scripts.executor.release(&waiters.clients);
                         task.wake.ready(task.slot);
+                        #[cfg(test)]
+                        if worker_idle
+                            .as_ref()
+                            .is_some_and(|idle| idle.before_receive(&shared))
+                        {
+                            break;
+                        }
                         let Ok(next) = receiver.recv() else {
                             break;
                         };
