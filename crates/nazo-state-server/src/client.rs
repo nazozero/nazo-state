@@ -250,6 +250,25 @@ impl Record {
     }
     pub(crate) fn note_command(&self, args: Args<'_>) {
         let verb = args.at(0);
+        // Repeated short, registered verbs already have their canonical bytes
+        // in the client record. Never infer a family or an unknown verb from
+        // its prefix, trailing zero padding, or the long-command marker.
+        if verb.len() <= 8 {
+            let last = self.last_command.load(Ordering::Relaxed);
+            let bytes = last.to_le_bytes();
+            if last != 0
+                && last >> 63 == 0
+                && bytes.get(verb.len()).is_none_or(|b| *b == 0)
+                && bytes[..verb.len()].eq_ignore_ascii_case(verb)
+            {
+                return;
+            }
+        }
+        self.record_command(args);
+    }
+
+    fn record_command(&self, args: Args<'_>) {
+        let verb = args.at(0);
         if verb.len() <= 8 {
             let mut packed = [0u8; 8];
             packed[..verb.len()].copy_from_slice(verb);
@@ -756,5 +775,34 @@ fn has_type(client: &Record, kind: &[u8]) -> bool {
         subscribed
     } else {
         kind.eq_ignore_ascii_case(b"normal") && !subscribed
+    }
+}
+
+#[test]
+fn client_verb_reuse_tracks_only_the_same_registered_command() {
+    let record = Record::new(42);
+    for (raw, expected) in [
+        ("GET", "get"),
+        ("gEt", "get"),
+        ("GETDEL", "getdel"),
+        ("GET", "get"),
+        ("GET\0", "get"),
+        ("EXPIREAT", "expireat"),
+        ("expireat", "expireat"),
+        ("CONFIG GET", "config|get"),
+        ("CONFIG SET", "config|set"),
+        ("MGET", "mget"),
+    ] {
+        let split = raw.find(' ').unwrap_or(raw.len());
+        let spans = [(0, split), (split + 1, raw.len())];
+        let args = Args::from_spans(
+            raw.as_bytes(),
+            &spans[..if split == raw.len() { 1 } else { 2 }],
+        );
+        record.note_command(args);
+        assert!(
+            record.description().contains(&format!(" cmd={expected} ")),
+            "{raw:?}"
+        );
     }
 }
