@@ -915,3 +915,6 @@ mod barrier_tests {
         assert!(!classify(&[b"SCRIPT", b"LOAD"]));
     }
 }
+
+#[cfg(test)]
+mod digest_tests;
