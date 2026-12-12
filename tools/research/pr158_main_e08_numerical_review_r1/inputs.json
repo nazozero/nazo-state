@@ -1,0 +1,30 @@
+{
+  "label": "Exact main6b95449 / bare e08 full-default",
+  "helper": "0c57b7372aa976001a55989b95275db10466bd6f",
+  "run": 48911081191,
+  "source_pins": "e29382276add4c49286a954194774730546021d8ed00da7c4f4d4309830b77b6",
+  "artifact_pins": "e49ee9b31a2c4557f41a99257564338ee194ed525454a9d1d86e42197e1b874d",
+  "baseline_role": "main",
+  "candidate_role": "e08",
+  "products": {
+    "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "e08": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20"
+  },
+  "artifacts": {
+    "ordinary-memory": {
+      "id": 16589010293,
+      "bytes": 2521793,
+      "sha256": "ae2044872513c89a35878610dbfaa0f31c714dbd655abbef97f630c87fd48a83"
+    },
+    "ordinary-write": {
+      "id": 16588872243,
+      "bytes": 2690269,
+      "sha256": "a607ba55858447c7b9117d606e4a3b191dca31320a466f13eaa8afcb15f6e162"
+    },
+    "ordinary-sync": {
+      "id": 16588229476,
+      "bytes": 2544179,
+      "sha256": "5217379e3aabd11bb492cb788470275665c04c9b86392e74e7a439388d470d9a"
+    }
+  }
+}

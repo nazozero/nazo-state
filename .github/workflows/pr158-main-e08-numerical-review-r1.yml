@@ -1,0 +1,95 @@
+{
+  "name": "PR158 exact main/e08 common ordinary numerical review",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-main-e08-numerical-review-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-main-e08-numerical-review-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 3,
+        "matrix": {
+          "include": [
+            {
+              "job": "ordinary-memory",
+              "id": 16589010293,
+              "bytes": 2521793,
+              "sha256": "ae2044872513c89a35878610dbfaa0f31c714dbd655abbef97f630c87fd48a83"
+            },
+            {
+              "job": "ordinary-write",
+              "id": 16588872243,
+              "bytes": 2690269,
+              "sha256": "a607ba55858447c7b9117d606e4a3b191dca31320a466f13eaa8afcb15f6e162"
+            },
+            {
+              "job": "ordinary-sync",
+              "id": 16588229476,
+              "bytes": 2544179,
+              "sha256": "5217379e3aabd11bb492cb788470275665c04c9b86392e74e7a439388d470d9a"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read exact original pair source kit",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "0c57b7372aa976001a55989b95275db10466bd6f",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_global_main_e08_ci_measure_r1"
+          }
+        },
+        {
+          "name": "Parse unchanged reviewed analysis modules",
+          "run": "python3 -B -c 'import ast,pathlib; [ast.parse(f.read_text(), filename=str(f)) for f in pathlib.Path(\"tools/research/pr158_main_e08_numerical_review_r1\").glob(\"*.py\")]'"
+        },
+        {
+          "name": "Read fixed original archive and every ZIP member body",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_main_e08_numerical_review_r1/download.py --id '${{ matrix.id }}' --run '48911081191' --head '0c57b7372aa976001a55989b95275db10466bd6f' --bytes '${{ matrix.bytes }}' --sha256 '${{ matrix.sha256 }}' --output \"$RUNNER_TEMP/original-evidence\""
+        },
+        {
+          "name": "Repeat original validators and independent numeric kernels",
+          "run": "python3 -B tools/research/pr158_main_e08_numerical_review_r1/review.py --job '${{ matrix.job }}' --kit original-source/tools/research/pr158_global_main_e08_ci_measure_r1 --archive \"$RUNNER_TEMP/original-evidence/archive\" --zip \"$RUNNER_TEMP/original-evidence/original.zip\" --output \"$RUNNER_TEMP/review\""
+        },
+        {
+          "name": "Retain exact input and separate analysis including failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-main-e08-${{ matrix.job }}-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original-evidence/original.zip\n${{ runner.temp }}/original-evidence/acquisition.json\n${{ runner.temp }}/review/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
