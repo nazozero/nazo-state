@@ -1,0 +1,77 @@
+diff --git a/crates/nazo-state-server/src/client/tracking.rs b/crates/nazo-state-server/src/client/tracking.rs
+index be4cb4a2bc9871dcb04b38c36a5f9db7fd5af80c..d83d2f17e9e3a3734d2ee311389a57a1cfffd4fd 100644
+--- a/crates/nazo-state-server/src/client/tracking.rs
++++ b/crates/nazo-state-server/src/client/tracking.rs
+@@ -57,7 +57,6 @@ enum Event {
+ pub(crate) struct Scope {
+     previous: Option<Changes>,
+     origin: Origin,
+-    active: bool,
+ }
+ pub(crate) struct Atomic(bool);
+ pub(crate) struct Ignore;
+@@ -88,11 +87,9 @@ impl Drop for OriginScope {
+ }
+ impl Drop for Scope {
+     fn drop(&mut self) {
+-        if self.active {
+-            let changes = CURRENT.replace(self.previous.take()).unwrap();
+-            ORIGIN.set(self.origin);
+-            changes.hub.broadcast(changes.broadcast);
+-        }
++        let changes = CURRENT.replace(self.previous.take()).unwrap();
++        ORIGIN.set(self.origin);
++        changes.hub.broadcast(changes.broadcast);
+     }
+ }
+ /// An atomic command's logical history is published by the storage hook. Drop
+@@ -511,16 +508,21 @@ impl Hub {
+         let _ = self.observer.set(observer);
+         Ok(())
+     }
+-    pub(crate) fn enter(self: &Arc<Self>, record: &Arc<Record>, transaction: bool) -> Scope {
++    #[inline]
++    pub(crate) fn enter(
++        self: &Arc<Self>,
++        record: &Arc<Record>,
++        transaction: bool,
++    ) -> Option<Scope> {
+         let active =
+             self.enabled.load(Ordering::Acquire) || transaction && self.observer.get().is_some();
+         if !active {
+-            return Scope {
+-                previous: None,
+-                origin: Origin::default(),
+-                active,
+-            };
++            return None;
+         }
++        Some(self.begin(record))
++    }
++
++    fn begin(self: &Arc<Self>, record: &Arc<Record>) -> Scope {
+         let previous = CURRENT.replace(Some(Changes {
+             hub: self.clone(),
+             record: record.clone(),
+@@ -531,11 +533,7 @@ impl Hub {
+             first: record.id,
+             last: record.id,
+         });
+-        Scope {
+-            previous,
+-            origin,
+-            active,
+-        }
++        Scope { previous, origin }
+     }
+     fn observed(self: &Arc<Self>, physical: &[u8]) {
+         if IGNORE.get() != 0 {
+@@ -1264,7 +1262,7 @@ impl Record {
+         self.tracker
+             .get()
+             .and_then(Weak::upgrade)
+-            .map(|hub| hub.enter(self, false))
++            .and_then(|hub| hub.enter(self, false))
+     }
+     pub(crate) fn forget_tracking(&self) {
+         self.tracking.store(false, Ordering::Release);

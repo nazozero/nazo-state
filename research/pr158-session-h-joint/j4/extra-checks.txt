@@ -1,0 +1,40 @@
+hguard4 fixed old control, staged fe6fde7c147fa67094a3e5a873f6c637cc3e531b
+test embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics ... FAILED
+thread 'embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics' (779215) panicked at crates/nazo-state-server/src/embedded/argv_tests.rs:344:52:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidInput, error: Invalid("expected bulk command argument") }
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.62s
+guards4 fixed old control, staged fb5b1e575c98b57236a8273d003d02bf5a5b0d4d
+test embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics ... FAILED
+thread 'embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics' (778250) panicked at crates/nazo-state-server/src/embedded/argv_tests.rs:344:52:
+called `Result::unwrap()` on an `Err` value: Custom { kind: InvalidInput, error: Invalid("expected bulk command argument") }
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 430 filtered out; finished in 1.62s
+4cdd516335971a297733afa012cf5bff8359267e control, after (test module only)
+2cd947f77b09c073b130d1a31203dc91b98fba6a
+Sat Dec 12 17:51:52 UTC 2026
+test embedded::argv_tests::argument_count_and_closed_connection_error_order_are_preserved ... ok
+test embedded::argv_tests::command_and_request_preserve_binary_empty_and_session_state ... ok
+test embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics ... ok
+test embedded::argv_tests::lua_nested_calls_and_queued_scripts_preserve_owned_state ... ok
+test embedded::argv_tests::payload_and_wire_limits_keep_their_distinct_exact_boundaries ... ok
+test embedded::argv_tests::transaction_owns_arguments_after_the_caller_reuses_and_frees_buffers ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 428 filtered out; finished in 1.81s
+test diagnostics::counter_tests::joined_writers_reuse_stripes_across_resets_and_instances ... ok
+test diagnostics::counter_tests::stats_histogram_covers_all_boundaries_and_clamped_durations ... ok
+test diagnostics::counter_tests::stats_many_real_threads_sum_exactly_after_join_and_reset ... ok
+test diagnostics::counter_tests::stats_tracking_rejections_failures_and_reset_keep_distinct_contracts ... ok
+test embedded::argv_tests::argument_count_and_closed_connection_error_order_are_preserved ... ok
+test embedded::argv_tests::command_and_request_preserve_binary_empty_and_session_state ... ok
+test embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics ... ok
+test embedded::argv_tests::lua_nested_calls_and_queued_scripts_preserve_owned_state ... ok
+test embedded::argv_tests::payload_and_wire_limits_keep_their_distinct_exact_boundaries ... ok
+test embedded::argv_tests::transaction_owns_arguments_after_the_caller_reuses_and_frees_buffers ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 430 filtered out; finished in 1.77s
+Sat Dec 12 17:53:24 UTC 2026
+ready
+flow, clippy --locked -j5 -p nazo-state-server --all-targets --all-features -- -D warnings and cargo check --locked -j5 -p nazo-state-server --no-default-features --all-targets
+Sat Dec 12 17:48:01 UTC 2026
+Sat Dec 12 17:48:58 UTC 2026
+    Finished `dev` profile [unoptimized] target(s) in 27.22s
+    Finished `dev` profile [unoptimized] target(s) in 9.36s
+Sat Dec 12 17:49:35 UTC 2026
+ready

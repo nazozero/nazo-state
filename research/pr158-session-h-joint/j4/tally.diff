@@ -1,0 +1,124 @@
+diff --git a/crates/nazo-state-server/src/diagnostics.rs b/crates/nazo-state-server/src/diagnostics.rs
+index af960c268446994af77159eb4ff9245bdb98d262..dec9f42abb2cdc0ac64566a6cc7f08832af5415c 100644
+--- a/crates/nazo-state-server/src/diagnostics.rs
++++ b/crates/nazo-state-server/src/diagnostics.rs
+@@ -345,7 +345,7 @@ fn command_index_with_call(
+     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
+ }
+ struct Counter {
+-    calls: AtomicU64,
++    untracked: AtomicU64,
+     nanos: AtomicU64,
+     failures: AtomicU64,
+     rejected: AtomicU64,
+@@ -354,7 +354,7 @@ struct Counter {
+ impl Default for Counter {
+     fn default() -> Self {
+         Self {
+-            calls: AtomicU64::new(0),
++            untracked: AtomicU64::new(0),
+             nanos: AtomicU64::new(0),
+             failures: AtomicU64::new(0),
+             rejected: AtomicU64::new(0),
+@@ -612,16 +612,20 @@ impl Stats {
+         };
+         STRIPE.with(|stripe| {
+             let c = &stripes[*stripe];
+-            c.calls.fetch_add(1, Relaxed);
++            // A latency sample is already a call. Only calls without a
++            // histogram entry need another home, even across CONFIG changes.
++            let count = if self.tracking.load(Relaxed) {
++                let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;
++                &c.histogram[bucket.min(BUCKETS - 1)]
++            } else {
++                &c.untracked
++            };
++            count.fetch_add(1, Relaxed);
+             c.nanos.fetch_add(nanos, Relaxed);
+             let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
+             if failures != 0 {
+                 c.failures.fetch_add(failures, Relaxed);
+             }
+-            if self.tracking.load(Relaxed) {
+-                let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;
+-                c.histogram[bucket.min(BUCKETS - 1)].fetch_add(1, Relaxed);
+-            }
+         });
+         let threshold = self.slow_us.load(Relaxed);
+         if !names()[index].skip_slowlog
+@@ -785,13 +789,16 @@ impl Stats {
+             let Some(stripes) = slot.get() else { continue };
+             let mut t = Totals::default();
+             for c in stripes.iter() {
+-                t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
++                let mut calls = c.untracked.load(Relaxed);
+                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
+                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
+                 t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
+                 for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
+-                    *to = to.saturating_add(from.load(Relaxed));
++                    let samples = from.load(Relaxed);
++                    calls = calls.wrapping_add(samples);
++                    *to = to.saturating_add(samples);
+                 }
++                t.calls = t.calls.saturating_add(calls);
+             }
+             if t.calls != 0 || t.rejected != 0 {
+                 totals.push((names()[index].display, t));
+@@ -804,7 +811,7 @@ impl Stats {
+             for slot in all {
+                 if let Some(stripes) = slot.get() {
+                     for c in stripes.iter() {
+-                        c.calls.store(0, Relaxed);
++                        c.untracked.store(0, Relaxed);
+                         c.nanos.store(0, Relaxed);
+                         c.failures.store(0, Relaxed);
+                         c.rejected.store(0, Relaxed);
+diff --git a/crates/nazo-state-server/tests/protocol/diagnostics.rs b/crates/nazo-state-server/tests/protocol/diagnostics.rs
+index 55acde7e3826abfd71ba844201a28d0f839c7f6b..febd19f9fb498033e09aab0607cf1f646680f2a7 100644
+--- a/crates/nazo-state-server/tests/protocol/diagnostics.rs
++++ b/crates/nazo-state-server/tests/protocol/diagnostics.rs
+@@ -165,7 +165,42 @@ fn slowlog_dynamic_threshold_and_zero_capacity_take_effect_over_tcp() {
+     }
+ }
+
+-#[cfg(feature = "lua")]
++#[test]
++fn calls_include_untracked_intervals_but_histograms_do_not() {
++    let server = Server::start(None);
++    let mut socket = server.connect();
++    let mut ask = |args: &[&[u8]]| request(&mut socket, RespVersion::Resp2, args);
++    for _ in 0..2 {
++        assert_eq!(ask(&[b"CONFIG", b"RESETSTAT"]), b"+OK\r\n");
++        for (mode, calls, samples) in [(b"yes".as_slice(), 1, 1), (b"no", 2, 1), (b"yes", 3, 2)] {
++            assert_eq!(
++                ask(&[b"CONFIG", b"SET", b"latency-tracking", mode]),
++                b"+OK\r\n"
++            );
++            assert_eq!(ask(&[b"GET", b"absent"]), b"$-1\r\n");
++            assert_eq!(
++                metric(&ask(&[b"INFO", b"COMMANDSTATS"]), "cmdstat_get:", "calls="),
++                calls
++            );
++            let reply = ask(&[b"LATENCY", b"HISTOGRAM", b"GET"]);
++            let (Frame::Array(entries), _) = decode(&reply, RespVersion::Resp2, Limits::default())
++                .unwrap()
++                .unwrap()
++            else {
++                panic!("GET histogram expected");
++            };
++            let Frame::Array(fields) = &entries[1] else {
++                panic!("histogram fields expected");
++            };
++            assert!(
++                fields
++                    .windows(2)
++                    .any(|v| v == [Frame::Bulk(b"calls"), Frame::Integer(samples)])
++            );
++        }
++    }
++}
++
+ fn metric(reply: &[u8], row: &str, field: &str) -> u64 {
+     let text = std::str::from_utf8(reply).unwrap();
+     let fields = text

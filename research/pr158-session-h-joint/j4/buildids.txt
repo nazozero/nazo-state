@@ -1,0 +1,32 @@
+bin/sessions-head-builtin
+    Build ID: c624cb095873589920f2546cdc2608836289d2f9
+bin/sessions-hbase-builtin
+    Build ID: e9e702bb5304fa26fe7e450a4145f9d26b5d16e2
+bin/sessions-tally-builtin
+    Build ID: 7247f29203fd87f60e6160221d40ce5790afa5fb
+bin/sessions-inline8-builtin
+    Build ID: 7ae009f130d4cd8f5830176c0a1f7dffc9d9d450
+bin/sessions-pack-builtin
+    Build ID: 0241f20d863ba1cf548542a0bba5d2574deeb9ff
+bin/sessions-flow-builtin
+    Build ID: f03a001da6a4f7f03400ef448e6bcc42814b4fa7
+bin/commands-head-builtin
+    Build ID: f2569a1ec696dee4ead3b7bb3d68575ad1451eaa
+bin/commands-hbase-builtin
+    Build ID: c57b4b66700b45caaa550d5c8cdd414d5e8fb3f8
+bin/commands-tally-builtin
+    Build ID: 791a24061a78f391f54293350beb2d808a80da76
+bin/commands-inline8-builtin
+    Build ID: 68a75bf6fd3cc074009c9865eebf4fe735c0dfed
+bin/commands-pack-builtin
+    Build ID: d30f650ed780be627b920725373a374a4617e443
+bin/commands-flow-builtin
+    Build ID: ae02c46d016eff8029a2876211ee056e9f69c797
+bin/base-builtin
+    Build ID: 4286b357bcfb12806dbcaee7ef7d9839c5e7a1be
+bin/head-builtin
+    Build ID: 215c43b0a3ed4b036f6abe44656cc89ff5dfb7cc
+bin/hbase-builtin
+    Build ID: 0933141fa4fe0880b9cc53ef14e7ff3f7dcafcf0
+bin/flow-builtin
+    Build ID: 096fe235710bdb20146b60c9a6b2e3d2b044599b
