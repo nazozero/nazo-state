@@ -651,13 +651,14 @@ impl<B: Body> Bank<B> {
         h: u64,
         k: &[u8],
         time: &Deadlines,
+        observe: impl FnOnce(&Access, usize),
         now: impl FnOnce() -> Instant,
     ) -> Option<&[u8]> {
-        if self.access.is_some() {
-            return self
-                .find(h, k)
-                .and_then(|i| self.entry(i, time, now))
-                .map(|row| row.value);
+        if let Some(access) = &self.access {
+            let index = self.find(h, k)?;
+            let row = self.rows.get_bucket(index).unwrap().entry(time, now)?;
+            observe(access, index);
+            return Some(row.value);
         }
         let row = self.rows.find(h, |r| r.body.matches(k))?;
 
@@ -936,8 +937,14 @@ impl Compact {
             if let Some(at) = at { b.remember_deadline(i, at, &self.time); }
         });
     }
-    pub(super) fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
-        visit!(&self.width,b=>b.lookup(h,k,&self.time,now))
+    pub(super) fn lookup(
+        &self,
+        h: u64,
+        k: &[u8],
+        observe: impl FnOnce(&Access, usize),
+        now: impl FnOnce() -> Instant,
+    ) -> Option<&[u8]> {
+        visit!(&self.width,b=>b.lookup(h,k,&self.time,observe,now))
     }
     pub(super) fn entry(
         &self,

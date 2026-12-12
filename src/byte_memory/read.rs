@@ -62,9 +62,15 @@ impl ByteStore {
         hash: u64,
         key: &[u8],
         now: &mut impl FnMut() -> Instant,
+        second: &mut Option<u32>,
         expired: &mut bool,
     ) -> Option<&'a [u8]> {
-        let value = table.read_at(hash, key, &mut *now);
+        let value = table.read_observed(
+            hash,
+            key,
+            |access, i| access.observe_snapshot(i, second),
+            &mut *now,
+        );
         if value.is_none()
             && self.shards[self.shard_id(hash)]
                 .deadline_hint(key)
@@ -122,10 +128,11 @@ impl ByteStore {
             let mut at = None;
             let mut now = clock::cached(&mut at);
             let snapshot = |l: &Table, r: &Table| {
+                let mut second = None;
                 let mut expired = false;
                 let values = [
-                    self.snapshot_value(l, left_hash, left, &mut now, &mut expired),
-                    self.snapshot_value(r, right_hash, right, &mut now, &mut expired),
+                    self.snapshot_value(l, left_hash, left, &mut now, &mut second, &mut expired),
+                    self.snapshot_value(r, right_hash, right, &mut now, &mut second, &mut expired),
                 ];
                 read(&values, expired)
             };
@@ -167,6 +174,7 @@ impl ByteStore {
         }
         let mut at = None;
         let mut now = clock::cached(&mut at);
+        let mut second = None;
         let mut expired = false;
         let mut views = vec![None; keys.len()];
         for (_, index, hash) in routes {
@@ -175,6 +183,7 @@ impl ByteStore {
                 hash,
                 keys[index],
                 &mut now,
+                &mut second,
                 &mut expired,
             );
         }
@@ -192,12 +201,20 @@ impl ByteStore {
         }
         let mut instant = None;
         let mut now = clock::cached(&mut instant);
+        let mut second = None;
         let mut expired = false;
         let mut views = [None; N];
         if self.shards.len() == 1 && !keys.is_empty() {
             let table = self.shards[0].table.read();
             for (i, key) in keys.iter().enumerate() {
-                views[i] = self.snapshot_value(&table, hashes[i], key, &mut now, &mut expired);
+                views[i] = self.snapshot_value(
+                    &table,
+                    hashes[i],
+                    key,
+                    &mut now,
+                    &mut second,
+                    &mut expired,
+                );
             }
             return read(&views[..keys.len()], expired);
         }
@@ -206,7 +223,8 @@ impl ByteStore {
         self.lock_snapshot_shards(&hashes[..keys.len()], &mut tables, &mut slots);
         for (i, key) in keys.iter().enumerate() {
             let table = tables[usize::from(slots[i])].as_ref().unwrap();
-            views[i] = self.snapshot_value(table, hashes[i], key, &mut now, &mut expired);
+            views[i] =
+                self.snapshot_value(table, hashes[i], key, &mut now, &mut second, &mut expired);
         }
         read(&views[..keys.len()], expired)
     }

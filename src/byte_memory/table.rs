@@ -341,12 +341,18 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
         row.expires_at = D::store(at);
         true
     }
-    fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
-        if self.access.is_some() {
-            return self
-                .find(h, k)
-                .and_then(|i| self.entry(i, now))
-                .map(|row| row.value);
+    fn lookup(
+        &self,
+        h: u64,
+        k: &[u8],
+        observe: impl FnOnce(&Access, usize),
+        now: impl FnOnce() -> Instant,
+    ) -> Option<&[u8]> {
+        if let Some(access) = &self.access {
+            let index = self.find(h, k)?;
+            let row = self.rows.get_bucket(index).unwrap().entry(now)?;
+            observe(access, index);
+            return Some(row.value);
         }
         self.rows
             .find(h, |r| r.body.matches_key(k))
@@ -972,13 +978,19 @@ impl Table {
     #[inline]
     pub(super) fn contains(&self, h: u64, k: &[u8], permanent: bool) -> bool {
         if k.len() > SHORT_KEY {
-            return self.long.lookup(h, k, Instant::now).is_some();
+            return self
+                .long
+                .lookup(h, k, Access::observe, Instant::now)
+                .is_some();
         }
         if self.heap.rows.is_empty() {
             return self.short.contains(h, k, permanent);
         }
         (!self.short.is_empty() && self.short.contains(h, k, permanent))
-            || self.heap.lookup(h, k, Instant::now).is_some()
+            || self
+                .heap
+                .lookup(h, k, Access::observe, Instant::now)
+                .is_some()
     }
     pub(super) fn replace_if_present(
         &mut self,
@@ -1550,24 +1562,28 @@ impl<L: LongStorage> Table<L> {
         self.read_at(h, k, Instant::now)
     }
 
-    pub(crate) fn read_at(
+    pub(crate) fn read_at(&self, h: u64, k: &[u8], now: impl FnMut() -> Instant) -> Option<&[u8]> {
+        self.read_observed(h, k, Access::observe, now)
+    }
+    pub(super) fn read_observed(
         &self,
         h: u64,
         k: &[u8],
+        mut observe: impl FnMut(&Access, usize),
         mut now: impl FnMut() -> Instant,
     ) -> Option<&[u8]> {
         if k.len() > SHORT_KEY {
-            return self.long.lookup(h, k, now);
+            return self.long.lookup(h, k, observe, now);
         }
         if self.heap.rows.is_empty() {
-            return self.short.lookup(h, k, now);
+            return self.short.lookup(h, k, observe, now);
         }
         if self.short.is_empty() {
-            return self.heap.lookup(h, k, now);
+            return self.heap.lookup(h, k, observe, now);
         }
         self.short
-            .lookup(h, k, &mut now)
-            .or_else(|| self.heap.lookup(h, k, now))
+            .lookup(h, k, &mut observe, &mut now)
+            .or_else(|| self.heap.lookup(h, k, observe, now))
     }
     pub(super) fn upsert(
         &mut self,
