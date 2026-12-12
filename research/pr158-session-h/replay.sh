@@ -37,6 +37,13 @@ bash native.sh main pr stack
 python3 wirecheck.py latest honly joined slim stack
 python3 paired.py main,latest,honly,joined,slim,stack final >confirm.jsonl
 PIN=1 python3 native.py main,pr,stack 6 >native-confirm.jsonl
+python3 active.py >active.jsonl
+rustc --edition 2024 -O --crate-type cdylib events.rs --extern libc="$(find latest/target/release -name 'liblibc-*.rlib' -print -quit)"
+python3 clocks.py --events >events.jsonl
+ln bin/latest bin/same
+python3 paired.py latest,same leaves >latest-aa.jsonl
+python3 isolate.py >isolate.jsonl
+python3 pages.py >pages.jsonl
 python3 summary.py confirm.jsonl native-confirm.jsonl
 python3 compare.py confirm.jsonl latest joined qps cpu p99 pss
 if [ "${H_CONTROLS:-0}" = 1 ]; then
@@ -70,4 +77,18 @@ if [ "${H_CONTROLS:-0}" = 1 ]; then
   python3 run.py profile combo 1 012 4 >prof-combo.jsonl
   python3 symbols.py *.pc >symbols.txt
   PIN=1 python3 native.py pr,lazy,chain 6 >pinned.jsonl
+fi
+
+if [ "${H_TESTS:-0}" = 1 ]; then
+  export CARGO_PROFILE_TEST_DEBUG=0
+  (cd stack
+   cargo fmt --all -- --check
+   cargo test --locked -p nazo-state-server --lib --test diagnostics_families --test client_tracking --test client_replies --test embedded_commands --test command_routes
+   cargo test --locked -p nazo-state --all-features --lib byte_memory::
+   cargo test --locked -p nazo-state --all-features --test byte_memory
+   cargo clippy --locked -p nazo-state-server -p nazo-state --all-features --lib --tests -- -D warnings
+   cargo test --locked -p nazo-state-server --no-default-features --lib client_verb_reuse)
+  (cd slim
+   cargo test --locked -p nazo-state-server --lib --test client_tracking
+   cargo clippy --locked -p nazo-state-server --lib --tests -- -D warnings)
 fi

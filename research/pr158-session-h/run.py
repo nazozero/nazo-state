@@ -7,7 +7,7 @@ def memory(pid):
     return {s.split(':')[0]:int(s.split()[1]) for s in P(f'/proc/{pid}/smaps_rollup').read_text().splitlines() if s.startswith(('Rss:', 'Pss:', 'Pss_Anon:', 'Pss_File:'))}
 def sched():
     return [int(s.split()[8]) for s in open('/proc/stat') if s.split()[0] in ('cpu32','cpu34','cpu36','cpu38')]
-def run(arm,cell,r,profile=False,scale=1):
+def run(arm,cell,r,profile=False,scale=1,setup=None):
     op,p,n,size,blocks=cell
     count=blocks*(2560//p)*scale
     work=n*p*count
@@ -23,6 +23,7 @@ def run(arm,cell,r,profile=False,scale=1):
         try:
             addr=s.stdout.readline().strip()
             assert addr.startswith('127.0.0.1:'),addr
+            if setup:setup(addr,ctx)
             if profile:P(tag+'.maps').write_text(P(f'/proc/{s.pid}/maps').read_text())
             c=sp.Popen(['./client',addr,op,str(p),str(n),str(count),str(size)],stdin=sp.PIPE,stdout=sp.PIPE,text=True,preexec_fn=lambda:os.sched_setaffinity(0,set(range(40,56))))
             try:

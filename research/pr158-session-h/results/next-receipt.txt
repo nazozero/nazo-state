@@ -1,0 +1,98 @@
+Sat Dec 12 02:28:36 UTC 2026
+latest
+a007954cf25ef9175c3459b871c52992fe0e5932
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  latest/Cargo.lock
+92a387ae954bc396def7dcebfa7ef57a4af58b37a363c7ff6f07f65145dcb728  bin/latest
+    Build ID: 8658458c0bd56695e686ea82418da03281e2c452
+.rela.dyn               663456       8320
+.rodata                3010520     671872
+.gcc_except_table      1058968    3682392
+.eh_frame              1706808    4878912
+.text                 30642565    6589824
+.data.rel.ro            648408   37237184
+.data                     5000   37912336
+honly
+40fd00a0697aa24918ef323472c012b01c096338
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  honly/Cargo.lock
+438a7d702a504e2450f79618ca2eb5b201b7e6d5e1e8fafba4352717bf72269e  bin/honly
+    Build ID: a0285bb7904e10a2237b4d25171ed811cd81829a
+.rela.dyn               663456       8320
+.rodata                3010520     671872
+.gcc_except_table      1058972    3682392
+.eh_frame              1704192    4878920
+.text                 30646597    6587216
+.data.rel.ro            648408   37238592
+.data                     5000   37913744
+joined
+ab0349a0b4a8ac6ce4b6be8b23e392c2f1453d62
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joined/Cargo.lock
+a59fe7baa99130d0fdd93d233601d2a51b1b3cdf0772155928ba8932386a170f  bin/joined
+    Build ID: 85d21c188741ea44862b683290c729197a1539cb
+.rela.dyn               663456       8320
+.rodata                3010520     671872
+.gcc_except_table      1058972    3682392
+.eh_frame              1704192    4878920
+.text                 30646597    6587216
+.data.rel.ro            648408   37238592
+.data                     5000   37913744
+slim
+cd6a51d2b08f6f9fdc3e78893a6d6f0d810e471c
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  slim/Cargo.lock
+fdceeb41b82802e3ba673191b34236075f286eab9e1e0f6c9cff39ef7bcf59b3  bin/slim
+    Build ID: 0ccaadb79d69faaaf6953d80b0f2d9516d58621b
+.rela.dyn               663456       8320
+.rodata                3010520     671872
+.gcc_except_table      1059004    3682392
+.eh_frame              1704136    4878944
+.text                 30646597    6587184
+.data.rel.ro            648408   37238592
+.data                     5000   37913744
+stack
+5cdc51023e5b1c1c6603021e9f6f8189ed43ae6c
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  stack/Cargo.lock
+b5b7b516f0b6c2e2e65c9591181d0a50d27e6e34a7b7213677765b1774531ff5  bin/stack
+    Build ID: 222e697f70d4ad404a35d585b78bbc9f9208ccc2
+.rela.dyn               663456       8320
+.rodata                3010520     671872
+.gcc_except_table      1058972    3682392
+.eh_frame              1704184    4878920
+.text                 30646933    6587200
+.data.rel.ro            648408   37238912
+.data                     5000   37914064
+e35570595e904c0d1a79d5cf3b1dc95c44425f523f2eb589b3b3b969f04db6f5  bin/native-stack
+37cbaf352e6e627acdc885b90945b8b21e86e3334f55196932618635ced82dba  libclock.so
+fbafae624dac35edc45105d57c7d208c700d39611926629f71ef20fd4e46dcf7  libevents.so
+latest ok
+honly ok
+joined ok
+slim ok
+stack ok
+nr_periods 38115
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+verify.log:test result: ok. 225 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.46s
+verify.log:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+verify.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+verify.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+verify.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+verify.log:test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+verify.log:test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.06s
+verify.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+verify.log:error: failed to download `io-uring v0.7.17`
+follow.log:    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.40s
+follow.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+follow.log:test result: ok. 225 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+follow.log:test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+follow.log:    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.58s
+Sat Dec 12 10:19:08 CST 2026
+Sat Dec 12 10:19:17 CST 2026
+Sat Dec 12 10:27:28 CST 2026
+Sat Dec 12 10:27:49 CST 2026
+Sat Dec 12 10:27:53 CST 2026
+Sat Dec 12 10:28:21 CST 2026
+Sat Dec 12 10:28:23 CST 2026
+Sat Dec 12 10:28:33 CST 2026
