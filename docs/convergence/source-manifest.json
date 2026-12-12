@@ -37,6 +37,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-c-command-identity-study.yml": {
+      "bytes": 2684,
+      "sha256": "d88bcbc93368d2ac8d1843b7538225600433e8d7d75b9c9eea633a4d9d5347a7"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -7636,6 +7640,26 @@
     "research/pr158-session-a/sorted-pop-integration-20261211/verification.json.gz": {
       "bytes": 54241,
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
+    },
+    "research/pr158-session-c-command-identity-20261212/CHECKPOINT.md": {
+      "bytes": 3548,
+      "sha256": "d08869e57896bcbd38c0ba76422ac50242ed6d30bc77a79bcba6d38340b49a1e"
+    },
+    "research/pr158-session-c-command-identity-20261212/build_resources.py": {
+      "bytes": 1553,
+      "sha256": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f"
+    },
+    "research/pr158-session-c-command-identity-20261212/effects_oracle.py": {
+      "bytes": 27686,
+      "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
+    },
+    "research/pr158-session-c-command-identity-20261212/plan.json": {
+      "bytes": 9008,
+      "sha256": "7b4ca0039c226b8af4f9dfa620ff0e913a5eee0b7c2029f1fc07d2b4e83db240"
+    },
+    "research/pr158-session-c-command-identity-20261212/study.py": {
+      "bytes": 60630,
+      "sha256": "ded53d863b48b5be7d4e93ad0c8639ab2ccaf779d095247d6817f0e14545ba35"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
