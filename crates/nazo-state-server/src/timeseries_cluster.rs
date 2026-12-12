@@ -18,7 +18,6 @@ use std::{
     sync::{
         Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicUsize, Ordering},
-        mpsc::{self, SyncSender},
     },
     time::{Duration, Instant},
 };
@@ -81,7 +80,7 @@ pub struct Coordinator {
     cluster: OnceLock<Weak<crate::cluster::Cluster>>,
     settings: OnceLock<Weak<Waiters>>,
     execute: OnceLock<Arc<Execute>>,
-    queue: Mutex<Option<SyncSender<Task>>>,
+    queue: crate::worker_queue::Queue<Task>,
     bytes: Arc<AtomicUsize>,
 }
 struct Budget {
@@ -211,6 +210,12 @@ pub(crate) fn denied_context() -> io::Error {
     error(CONTEXT)
 }
 impl Coordinator {
+    pub(crate) fn request_stop(&self) {
+        self.queue.request_stop();
+    }
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.queue.join()
+    }
     pub(crate) fn check_available(&self) -> io::Result<()> {
         #[cfg(feature = "cluster")]
         if self
@@ -373,12 +378,8 @@ impl Coordinator {
             deadline,
             _budget: budget,
         };
-        let mut queue = self.queue.lock().unwrap();
-        if queue.is_none() {
-            let (send, receive) = mpsc::sync_channel::<Task>(64);
-            let receive = Arc::new(Mutex::new(receive));
-            for index in 0..4 {
-                let receive = receive.clone();
+        self.queue
+            .send(task, |index, receive| {
                 let execute = execute.clone();
                 std::thread::Builder::new()
                     .name(format!("nazo-ts-query-{index}"))
@@ -402,14 +403,8 @@ impl Coordinator {
                                 }
                             }
                         }
-                    })?;
-            }
-            *queue = Some(send);
-        }
-        queue
-            .as_ref()
-            .unwrap()
-            .try_send(task)
+                    })
+            })?
             .map_err(|_| error("ERR Time-series query queue is full"))?;
         Ok(Some(Pending { reply, deadline }))
     }

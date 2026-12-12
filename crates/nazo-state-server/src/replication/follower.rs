@@ -27,6 +27,14 @@ pub(crate) const STALE_ERROR: &str =
 #[path = "follower_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "follower_shutdown_tests.rs"]
+mod shutdown_tests;
+
+#[cfg(test)]
+#[path = "follower_terminal_wake_tests.rs"]
+mod terminal_wake_tests;
+
 #[cfg(all(test, feature = "cluster"))]
 pub(crate) fn with_rejected_transport<R>(run: impl FnOnce() -> R) -> R {
     tests::with_rejected_transport(run)
@@ -237,6 +245,40 @@ impl Follower {
     pub(crate) fn configure(&self, target: Option<SocketAddr>) -> io::Result<()> {
         self.configure_inner(target, None, None)
     }
+
+    /// Cancel the current receiver generation without changing replication role
+    /// or its resume metadata. The service owner must first fence new role and
+    /// background transitions; this leaf does not prohibit later configure calls.
+    /// Call without shutdown/owner locks that can be needed by an incoming commit.
+    pub(crate) fn revoke_receiver(&self) {
+        let (client, socket) = {
+            // Terminal cancellation must not panic again while unwinding an
+            // owner. Recover the guards only to revoke; leave both poison bits
+            // set so normal business paths cannot resume from partial state.
+            let _apply = self
+                .apply
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            let mut state = self
+                .state
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            state.epoch = state.epoch.wrapping_add(1);
+            state.connected = false;
+            (state.client.take(), state.socket.take())
+        };
+        // Do not hold either replication lock while waking or closing transport.
+        // Epoch revocation also covers connect/handshake and retry-sleep phases.
+        if let Some(client) = client.as_ref() {
+            client.closed.store(true, Ordering::Release);
+        }
+        if let Some(socket) = socket {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+        if let Some(client) = client {
+            client.wake_terminal();
+        }
+    }
     pub(crate) fn configure_failover(
         &self,
         target: SocketAddr,
@@ -389,6 +431,75 @@ impl Follower {
         }
     }
 }
+
+#[cfg(test)]
+mod receiver_revoke_tests {
+    #[test]
+    fn revoke_receiver_preserves_role_while_releasing_worker() {
+        super::shutdown_tests::check_receiver_revocation(super::Follower::revoke_receiver);
+    }
+
+    #[test]
+    fn revoke_receiver_cancels_poisoned_locks_without_unpoisoning() {
+        use std::{
+            io::Read,
+            net::{TcpListener, TcpStream},
+            sync::{Arc, atomic::Ordering},
+            thread,
+            time::Duration,
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let socket = TcpStream::connect(address).unwrap();
+        let (mut peer, _) = listener.accept().unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(30)))
+            .unwrap();
+        let follower = Arc::new(super::Follower::default());
+        // Keep Session alive: its Drop disconnects the record, which would
+        // otherwise make the cancellation assertion below vacuously true.
+        let session = crate::session::Session::default();
+        let client = session.record.clone();
+        assert!(!client.closed.load(Ordering::Acquire));
+        {
+            let mut state = follower.state.lock().unwrap();
+            state.epoch = 17;
+            state.upstream = Some(address);
+            state.replid = "a".repeat(40);
+            state.offset = 123;
+            state.db = 2;
+            state.connected = true;
+            state.socket = Some(socket);
+            state.client = Some(client.clone());
+        }
+        follower.active.store(true, Ordering::Release);
+        let poisoned = follower.clone();
+        let panic = thread::spawn(move || {
+            let _apply = poisoned.apply.lock().unwrap();
+            let _state = poisoned.state.lock().unwrap();
+            panic!("test-only poison before terminal receiver cancellation");
+        })
+        .join();
+        assert!(panic.is_err());
+        assert!(!client.closed.load(Ordering::Acquire));
+        follower.revoke_receiver();
+        assert!(follower.apply.is_poisoned());
+        assert!(follower.state.is_poisoned());
+        let state = follower
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        assert_eq!(state.epoch, 18);
+        assert_eq!(state.upstream, Some(address));
+        assert_eq!(state.replid, "a".repeat(40));
+        assert_eq!(state.offset, 123);
+        assert_eq!(state.db, 2);
+        assert!(!state.connected && state.client.is_none() && state.socket.is_none());
+        drop(state);
+        assert!(client.closed.load(Ordering::Acquire));
+        assert!(follower.active());
+        assert_eq!(peer.read(&mut [0; 1]).unwrap(), 0);
+    }
+}
 pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
     db: &Arc<E>,
     waiters: &Arc<Waiters>,
@@ -421,6 +532,8 @@ pub(crate) fn initialize<E: EngineSource + Send + Sync + 'static>(
                         backend.with_engine(|backend| {
                             while shared.follower.state.lock().unwrap().epoch == epoch {
                                 let result = receive(backend, &shared, addr, port, epoch);
+                                #[cfg(test)]
+                                shutdown_tests::record_receive_result(&result);
                                 let mut state = shared.follower.state.lock().unwrap();
                                 if state.epoch != epoch {
                                     break;

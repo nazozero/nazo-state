@@ -11,16 +11,55 @@ use crate::{
 use std::{
     io,
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Condvar, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
+    thread::{self, JoinHandle, ThreadId},
 };
 
 #[derive(Default)]
 pub(crate) struct Executor {
     pub(crate) busy: Arc<AtomicBool>,
-    sender: OnceLock<mpsc::SyncSender<Task>>,
+    sender: OnceLock<mpsc::SyncSender<Message>>,
+    lifecycle: Mutex<Lifecycle>,
+    changed: Condvar,
+}
+
+#[derive(Default, PartialEq, Eq)]
+enum Stop {
+    #[default]
+    Open,
+    Sending,
+    Sent,
+}
+
+#[derive(Default)]
+enum Worker {
+    #[default]
+    Absent,
+    Running(JoinHandle<()>),
+    Joining(ThreadId),
+    Joined {
+        failed: bool,
+    },
+}
+
+impl Worker {
+    fn is_current(&self) -> bool {
+        let current = thread::current().id();
+        match self {
+            Self::Running(worker) => worker.thread().id() == current,
+            Self::Joining(worker) => *worker == current,
+            _ => false,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Lifecycle {
+    stop: Stop,
+    worker: Worker,
 }
 
 pub(crate) struct Finished {
@@ -47,7 +86,112 @@ struct Task {
     wake: Arc<Wake>,
 }
 
+enum Message {
+    Run(Task),
+    Stop,
+}
+
 impl Executor {
+    /// The terminal owner must kill Lua and stop/drain every dispatcher first.
+    /// Closing command admission alone does not fence an earlier Lua offload.
+    /// Neither this call nor join may hold guards needed by the worker.
+    /// A failed SAVE must not call this irreversible boundary. An accepted
+    /// task retains its normal completion; Stop follows it in the same queue.
+    /// Disconnection already stops reception, but only join proves worker exit.
+    #[cold]
+    pub(crate) fn request_stop(&self) -> io::Result<()> {
+        let mut state = self.lifecycle.lock().unwrap_or_else(|p| p.into_inner());
+        loop {
+            if state.worker.is_current() {
+                return Err(io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "Lua worker cannot stop its own receive loop",
+                ));
+            }
+            match state.stop {
+                Stop::Sent => return Ok(()),
+                Stop::Sending => {
+                    state = self.changed.wait(state).unwrap_or_else(|p| p.into_inner());
+                }
+                Stop::Open => break,
+            }
+        }
+        state.stop = Stop::Sending;
+        let sender = self.sender.get().cloned();
+        self.changed.notify_all();
+        drop(state);
+        // A queued task can occupy the single slot. Never wait for channel
+        // capacity while holding the cold owner lock, or discard that task.
+        if let Some(sender) = sender {
+            let _ = sender.send(Message::Stop);
+        }
+        let mut state = self.lifecycle.lock().unwrap_or_else(|p| p.into_inner());
+        state.stop = Stop::Sent;
+        self.changed.notify_all();
+        Ok(())
+    }
+
+    /// Join only from the terminal service owner, after request_stop. Other
+    /// joiners wait for the same result; taking a handle is not completion.
+    #[cold]
+    pub(crate) fn join(&self) -> io::Result<()> {
+        let mut state = self.lifecycle.lock().unwrap_or_else(|p| p.into_inner());
+        let worker = loop {
+            if state.worker.is_current() {
+                return Err(io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "Lua worker cannot join itself",
+                ));
+            }
+            match state.stop {
+                Stop::Open => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "Lua worker stop was not requested",
+                    ));
+                }
+                Stop::Sending => {
+                    state = self.changed.wait(state).unwrap_or_else(|p| p.into_inner());
+                    continue;
+                }
+                Stop::Sent => {}
+            }
+            match &state.worker {
+                Worker::Absent => {
+                    state.worker = Worker::Joined { failed: false };
+                    return Ok(());
+                }
+                Worker::Joined { failed } => return joined_result(*failed),
+                Worker::Joining(_) => {
+                    #[cfg(test)]
+                    lifecycle_tests::before_join_wait();
+                    state = self.changed.wait(state).unwrap_or_else(|p| p.into_inner());
+                }
+                Worker::Running(worker) => {
+                    let id = worker.thread().id();
+                    let Worker::Running(worker) =
+                        std::mem::replace(&mut state.worker, Worker::Joining(id))
+                    else {
+                        unreachable!();
+                    };
+                    self.changed.notify_all();
+                    break worker;
+                }
+            }
+        };
+        drop(state);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| worker.join()));
+        let failed = !matches!(&result, Ok(Ok(())));
+        let mut state = self.lifecycle.lock().unwrap_or_else(|p| p.into_inner());
+        state.worker = Worker::Joined { failed };
+        self.changed.notify_all();
+        drop(state);
+        // Publish before dropping a possible panic payload: no concurrent
+        // joiner may remain stuck in Joining during error reporting.
+        drop(result);
+        joined_result(failed)
+    }
+
     pub(crate) fn configured(&self) -> bool {
         self.sender.get().is_some()
     }
@@ -84,7 +228,7 @@ impl Executor {
             self.release(clients);
             return Err(io::ErrorKind::NotConnected.into());
         };
-        match sender.try_send(task) {
+        match sender.try_send(Message::Run(task)) {
             Ok(()) => Ok(()),
             Err(rejected) => {
                 let error = io::Error::other(rejected.to_string());
@@ -98,19 +242,41 @@ impl Executor {
     }
 }
 
+fn joined_result(failed: bool) -> io::Result<()> {
+    if failed {
+        Err(io::Error::other("Lua execution worker panicked"))
+    } else {
+        Ok(())
+    }
+}
+
 pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
     db: Arc<E>,
     waiters: &Arc<Waiters>,
 ) -> io::Result<()> {
-    let (sender, receiver) = mpsc::sync_channel::<Task>(1);
+    let executor = &waiters.scripts.executor;
+    let mut state = executor
+        .lifecycle
+        .lock()
+        .map_err(|_| io::Error::other("Lua owner state is poisoned"))?;
+    if state.stop != Stop::Open {
+        return Err(io::ErrorKind::NotConnected.into());
+    }
+    if !matches!(state.worker, Worker::Absent) || executor.sender.get().is_some() {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "script execution worker already installed",
+        ));
+    }
+    let (sender, receiver) = mpsc::sync_channel::<Message>(1);
     let shared = Arc::downgrade(waiters);
     #[cfg(test)]
     let worker_panic = tests::take_worker_panic();
-    std::thread::Builder::new()
+    let worker = std::thread::Builder::new()
         .name("nazo-lua".into())
         .spawn(move || {
             db.with_engine(|db| {
-                while let Ok(mut task) = receiver.recv() {
+                while let Ok(Message::Run(mut task)) = receiver.recv() {
                     let Some(waiters) = shared.upgrade() else {
                         break;
                     };
@@ -157,14 +323,26 @@ pub(crate) fn install<E: EngineSource + Send + Sync + 'static>(
                 }
             });
         })?;
-    waiters
-        .scripts
-        .executor
-        .sender
-        .set(sender)
-        .map_err(|_| io::Error::other("script execution worker already installed"))
+    state.worker = Worker::Running(worker);
+    if let Err(sender) = executor.sender.set(sender) {
+        // No task can use this unpublished channel. Stop its registered worker
+        // and release the cold lock before joining even on publication failure.
+        let _ = sender.try_send(Message::Stop);
+        state.stop = Stop::Sent;
+        executor.changed.notify_all();
+        drop(state);
+        executor.join()?;
+        return Err(io::Error::other(
+            "script execution worker already installed",
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 #[path = "work_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "work_lifecycle_tests.rs"]
+mod lifecycle_tests;

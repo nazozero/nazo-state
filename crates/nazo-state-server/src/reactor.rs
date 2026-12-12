@@ -25,7 +25,8 @@ pub(super) fn serve(
     let address = listener.local_addr()?;
     let broker = nazo_state::pubsub::PubSub::default();
     let (db, waiters) = crate::runtime::bind(db, address, broker.clone())?;
-    db.with_engine(|db| {
+    let owner = crate::runtime::Owner::new(waiters.clone());
+    let result = db.with_engine(|db| {
         run(
             admission::Source::Listener(listener),
             db,
@@ -38,7 +39,8 @@ pub(super) fn serve(
                 io::stdout().flush()
             },
         )
-    })
+    });
+    owner.finish(result)
 }
 
 pub(super) fn run<E: Engine>(

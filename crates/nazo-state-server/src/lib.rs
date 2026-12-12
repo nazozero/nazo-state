@@ -32,6 +32,8 @@ mod published;
 mod pubsub;
 mod rdb;
 mod reactor;
+#[cfg(any(feature = "replication", feature = "cluster"))]
+mod reaper;
 mod replay;
 #[cfg(feature = "replication")]
 mod replication;
@@ -55,6 +57,8 @@ mod session;
 mod shutdown;
 #[cfg(feature = "search")]
 mod sync_group;
+#[cfg(any(feature = "replication", feature = "cluster"))]
+mod thread_exit;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
 #[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
@@ -63,6 +67,7 @@ mod transaction;
 mod transfer;
 #[cfg(test)]
 mod turn_admission_tests;
+mod worker_queue;
 
 use engine::{Engine, EngineSource, Memory, Persisted, ReadReply, execute_with_reply};
 use resp::{Decoder, MAX_FRAME, error};

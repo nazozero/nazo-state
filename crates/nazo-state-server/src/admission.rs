@@ -217,7 +217,11 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
     };
     let broker = nazo_state::pubsub::PubSub::default();
     let (db, waiters) = crate::runtime::bind(db, listener.local_addr()?, broker.clone())?;
-    thread::scope(|scope| {
+    let owner = crate::runtime::Owner::new(waiters.clone());
+    let result = thread::scope(|scope| {
+        // On every early return, workers drops its assignment senders first,
+        // then this guard stops background producers, then scope joins I/O.
+        let stopping = owner.stopping_scope();
         let mut workers = Vec::with_capacity(count);
         let mut joins = Vec::with_capacity(count);
         for id in 0..count {
@@ -255,15 +259,22 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                     })?,
             );
             // If startup failed, report the underlying OS error from this worker.
-            let startup_error = |_| match joins.pop().expect("new worker").join() {
-                Ok(Err(e)) => e,
-                Ok(Ok(())) => io::Error::other("I/O worker exited during startup"),
-                Err(_) => io::Error::other("I/O worker panicked during startup"),
+            let placement = match ready.recv() {
+                Ok(placement) => placement,
+                Err(_) => {
+                    drop(workers);
+                    drop(stopping);
+                    return Err(match joins.pop().expect("new worker").join() {
+                        Ok(Err(e)) => e,
+                        Ok(Ok(())) => io::Error::other("I/O worker exited during startup"),
+                        Err(_) => io::Error::other("I/O worker panicked during startup"),
+                    });
+                }
             };
             #[cfg(target_os = "linux")]
-            let (bound, tid) = ready.recv().map_err(startup_error)?;
+            let (bound, tid) = placement;
             #[cfg(not(target_os = "linux"))]
-            ready.recv().map_err(startup_error)?;
+            let () = placement;
             workers.push(Worker {
                 #[cfg(target_os = "linux")]
                 tid,
@@ -290,14 +301,21 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                 result => break result.map(|(s, _)| s),
             }
         };
-        let result = dispatch::<E::View<'static>>(next_socket, &mut workers, &waiters);
+        let mut result = dispatch::<E::View<'static>>(next_socket, &mut workers, &waiters);
         drop(workers); // EOF wakes every surviving worker.
+        drop(stopping);
         for join in joins {
-            join.join()
-                .map_err(|_| io::Error::other("I/O worker panicked"))??;
+            let joined = join
+                .join()
+                .map_err(|_| io::Error::other("I/O worker panicked"))
+                .and_then(|result| result);
+            if result.is_ok() {
+                result = joined;
+            }
         }
         result
-    })
+    });
+    owner.finish(result)
 }
 
 // A running service can lose its original CPU set. Several nonblocking

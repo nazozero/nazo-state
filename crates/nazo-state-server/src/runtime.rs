@@ -1,9 +1,14 @@
 //! Shared standalone service initialization and optional capability binding.
+mod owner;
 use crate::{
     engine::{Engine, EngineSource},
     session::Waiters,
 };
+pub(crate) use owner::Owner;
 use std::{io, net::SocketAddr, sync::Arc};
+
+#[cfg(test)]
+mod tests;
 
 pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     db: E,
@@ -38,6 +43,9 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
         follower,
         ..Default::default()
     });
+    // Sentinel open and every subsequent capability initialization can own a
+    // worker. Roll all of them back if a later step fails or unwinds.
+    let owner = Owner::new(waiters.clone());
     #[cfg(feature = "cluster")]
     waiters.follower.bind_service(&waiters)?;
     let _ = waiters.server_info.set((crate::identity::new(), port));
@@ -69,14 +77,10 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
         waiters.follower.configure(Some(addr))?;
     }
     #[cfg(feature = "cluster")]
-    if let Some(cluster) = waiters.cluster.as_ref()
-        && let Err(error) = cluster.start()
-    {
-        // Resume/INITIAL can already have spawned a receiver which owns this
-        // runtime. Revoke its epoch and socket before returning a failed bind.
-        let _ = waiters.follower.configure(None);
-        return Err(error);
+    if let Some(cluster) = waiters.cluster.as_ref() {
+        cluster.start()?;
     }
+    owner.disarm();
     Ok((db, waiters))
 }
 

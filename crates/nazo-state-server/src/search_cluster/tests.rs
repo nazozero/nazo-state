@@ -1,5 +1,6 @@
 #[cfg(feature = "cluster")]
 use super::*;
+use std::sync::mpsc;
 #[cfg(feature = "cluster")]
 use crate::engine::PersistedView;
 use crate::{EmbeddedCommands, EmbeddedConnection, resp, resp_codec::RespVersion};

@@ -34,7 +34,7 @@ pub(super) fn take_worker_panic() -> Option<WorkerPanic> {
     PANIC_NEXT_WORKER.with(|hook| hook.borrow_mut().take())
 }
 
-fn connection() -> (Connection, TcpStream) {
+pub(super) fn connection() -> (Connection, TcpStream) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
     reader
@@ -120,13 +120,16 @@ fn panicking_worker_disconnects_before_releasing_its_claim() {
         Err(mpsc::TryRecvError::Empty)
     ));
 
+    // A disconnected receive loop still needs its actual owner joined. Stop
+    // must not wait for this paused unwind or manufacture a successful join.
+    executor.request_stop().unwrap();
     resume.send(()).unwrap();
     worker_exited.recv_timeout(Duration::from_secs(3)).unwrap();
-    let deadline = std::time::Instant::now() + Duration::from_secs(3);
-    while Arc::strong_count(&db) != 1 || Arc::strong_count(&waiters) != 1 {
-        assert!(std::time::Instant::now() < deadline);
-        std::thread::yield_now();
-    }
+    assert!(executor.join().is_err());
+    executor.request_stop().unwrap();
+    assert!(executor.join().is_err());
+    assert_eq!(Arc::strong_count(&db), 1);
+    assert_eq!(Arc::strong_count(&waiters), 1);
 }
 
 #[test]

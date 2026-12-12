@@ -383,6 +383,7 @@ impl Harness {
             address: "127.0.0.1:26379".parse().unwrap(),
             channels: Default::default(),
             scripts: Default::default(),
+            lifecycle: Default::default(),
             unsynced: AtomicBool::new(false),
             _file_lock: File::create(file.with_extension("lock")).unwrap(),
         };
@@ -491,7 +492,13 @@ impl Harness {
         let state = self.snapshot();
         let master = state.masters[name].clone();
         let group = self.worker.group(name, &master);
-        let observed = observe_quorum(&state, &master, &mut group.peers, &mut BTreeSet::new());
+        let observed = observe_quorum(
+            &self.sentinel.lifecycle,
+            &state,
+            &master,
+            &mut group.peers,
+            &mut BTreeSet::new(),
+        );
         (state, master, observed)
     }
     fn hello(&self, name: &str, id: &str, epoch: u64, config: u64) -> String {
@@ -511,6 +518,7 @@ impl Harness {
         let state = self.snapshot();
         let master = state.masters[owner].clone();
         self.node.broadcast(raw.as_bytes());
+        let lifecycle = &self.sentinel.lifecycle;
         let peer = self
             .worker
             .group(owner, &master)
@@ -522,7 +530,7 @@ impl Harness {
                     .subscription
                     .as_mut()
                     .expect("production poll made this subscription")
-                    .messages()
+                    .messages(lifecycle)
                     .unwrap()
                 {
                     if value == raw.as_bytes() {

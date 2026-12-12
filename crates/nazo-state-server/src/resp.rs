@@ -448,7 +448,11 @@ pub fn error(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(b"\r\n");
 }
 
-#[cfg(any(feature = "replication", feature = "timeseries"))]
+#[cfg(any(
+    feature = "replication",
+    feature = "timeseries",
+    all(test, feature = "lua")
+))]
 pub(crate) fn command(out: &mut Vec<u8>, args: &[&[u8]]) {
     out.extend_from_slice(numeric_line(&mut [0; 24], b'*', args.len() as i64));
     for s in args {

@@ -18,7 +18,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
-    sync::{Arc, Condvar, Mutex, OnceLock},
+    sync::{Arc, Condvar, Mutex, OnceLock, mpsc},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -162,6 +162,7 @@ pub(crate) fn arguments(args: &mut Vec<OsString>) -> Result<Options, String> {
 
 type Execute = dyn Fn(u64) -> io::Result<()> + Send + Sync;
 struct State {
+    closed: bool,
     saving: bool,
     job_started: bool,
     background_epoch: u64,
@@ -171,6 +172,7 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
+            closed: false,
             saving: false,
             job_started: false,
             background_epoch: 0,
@@ -185,6 +187,7 @@ pub(crate) struct Persistence {
     execute: OnceLock<Arc<Execute>>,
     background: Mutex<usize>,
     background_done: Condvar,
+    worker: crate::worker_queue::Queue<SnapshotTask, 1, 1>,
 }
 impl Default for Persistence {
     fn default() -> Self {
@@ -194,6 +197,7 @@ impl Default for Persistence {
             execute: OnceLock::new(),
             background: Mutex::new(0),
             background_done: Condvar::new(),
+            worker: Default::default(),
         }
     }
 }
@@ -240,8 +244,9 @@ pub(crate) fn deferred(a: Args<'_>) -> bool {
 }
 
 // A BGSAVE queued by EXEC starts only after its native scope has released.
-thread_local! { static DEFERRED: std::cell::RefCell<Option<Vec<Arc<Persistence>>>> = const { std::cell::RefCell::new(None) }; }
-pub(crate) struct Batch(Option<Vec<Arc<Persistence>>>);
+type Scheduled = Vec<(Arc<Persistence>, u64)>;
+thread_local! { static DEFERRED: std::cell::RefCell<Option<Scheduled>> = const { std::cell::RefCell::new(None) }; }
+pub(crate) struct Batch(Option<Scheduled>);
 impl Batch {
     pub(crate) fn enter() -> Self {
         Self(DEFERRED.replace(Some(Vec::new())))
@@ -250,8 +255,8 @@ impl Batch {
 impl Drop for Batch {
     fn drop(&mut self) {
         if let Some(jobs) = DEFERRED.replace(self.0.take()) {
-            for owner in jobs {
-                if let Err(error) = owner.spawn() {
+            for (owner, epoch) in jobs {
+                if let Err(error) = owner.spawn(epoch) {
                     eprintln!("snapshot schedule: {error}");
                 }
             }
@@ -285,10 +290,10 @@ impl Persistence {
     pub(crate) fn configure(&self, next: Options) {
         *self.options.lock().unwrap() = next;
     }
-    fn spawn(self: &Arc<Self>) -> io::Result<()> {
+    fn spawn(self: &Arc<Self>, epoch: u64) -> io::Result<()> {
         if DEFERRED.with_borrow_mut(|pending| {
             if let Some(pending) = pending {
-                pending.push(self.clone());
+                pending.push((self.clone(), epoch));
                 true
             } else {
                 false
@@ -296,47 +301,57 @@ impl Persistence {
         }) {
             return Ok(());
         }
+        let mut state = self.state.lock().unwrap();
+        if state.closed {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
+        // A deferred EXEC ticket cannot turn a temporary shutdown's cancelled
+        // generation into a new snapshot after its drain has already completed.
+        if state.background_epoch != epoch || !state.saving || state.job_started {
+            return Ok(());
+        }
         let execute = match self.execute.get() {
             Some(execute) => execute.clone(),
             None => {
-                self.state.lock().unwrap().saving = false;
+                state.saving = false;
                 return Err(io::Error::other("background snapshots unavailable"));
             }
         };
-        let owner = self.clone();
-        let epoch = {
-            let mut state = self.state.lock().unwrap();
-            state.job_started = true;
-            state.background_epoch
-        };
+        state.job_started = true;
+        // Registration, publication and permanent closure share state. In
+        // particular there is no state-unlocked window before background++.
         *self.background.lock().unwrap() += 1;
-        let running = Background(self.clone());
-        std::thread::Builder::new()
-            .name("nazo-snapshot".into())
-            .spawn(move || {
-                let _running = running;
-                let result = execute(epoch);
-                let mut state = owner.state.lock().unwrap();
-                if state.background_epoch == epoch {
-                    state.saving = false;
-                    state.job_started = false;
-                    state.last_save_ok = result.is_ok();
-                    if result.is_ok() {
-                        state.last_save = now();
+        let task = SnapshotTask {
+            epoch,
+            execute,
+            running: Background(self.clone()),
+        };
+        // With exactly one worker, a creation error leaves no partially started
+        // handles for Queue::send to join while this state guard is held.
+        let submitted = self.worker.send(task, |_, receive| {
+            std::thread::Builder::new()
+                .name("nazo-snapshot".into())
+                .spawn(move || {
+                    loop {
+                        let task = match receive.lock().unwrap().recv() {
+                            Ok(task) => task,
+                            Err(_) => return,
+                        };
+                        task.run();
                     }
-                }
-                if let Err(error) = result {
-                    eprintln!("snapshot: {error}");
-                }
-            })
-            .inspect_err(|_| {
-                let mut state = self.state.lock().unwrap();
-                if state.background_epoch == epoch {
-                    state.saving = false;
-                    state.job_started = false;
-                }
-            })?;
-        Ok(())
+                })
+        });
+        let error = match submitted {
+            Ok(Ok(())) => return Ok(()),
+            Ok(Err(mpsc::TrySendError::Full(_))) => {
+                io::Error::new(io::ErrorKind::WouldBlock, "background snapshot queue full")
+            }
+            Ok(Err(mpsc::TrySendError::Disconnected(_))) => io::ErrorKind::NotConnected.into(),
+            Err(error) => error,
+        };
+        state.saving = false;
+        state.job_started = false;
+        Err(error)
     }
 
     pub(crate) fn command(
@@ -363,10 +378,15 @@ impl Persistence {
         } else if name.eq_ignore_ascii_case(b"LASTSAVE") {
             resp::int(out, self.state.lock().unwrap().last_save as i64);
         } else if name.eq_ignore_ascii_case(b"SAVE") {
-            if self.state.lock().unwrap().saving {
+            let state = self.state.lock().unwrap();
+            if state.closed {
+                return Err(io::ErrorKind::NotConnected.into());
+            }
+            if state.saving {
                 resp::error(out, "-ERR Background save already in progress");
                 return Ok(true);
             }
+            drop(state);
             let options = self.options();
             let result = snapshot(db)
                 .and_then(|bytes| atomic_write(&options.directory.join(options.filename), &bytes));
@@ -384,6 +404,9 @@ impl Persistence {
                 return Ok(true);
             }
             let mut state = self.state.lock().unwrap();
+            if state.closed {
+                return Err(io::ErrorKind::NotConnected.into());
+            }
             let in_exec = DEFERRED.with_borrow(Option::is_some);
             if state.saving && !state.job_started && in_exec {
                 out.extend_from_slice(b"+Background saving scheduled\r\n");
@@ -392,8 +415,9 @@ impl Persistence {
             } else {
                 state.saving = true;
                 state.job_started = false;
+                let epoch = state.background_epoch;
                 drop(state);
-                self.spawn()?;
+                self.spawn(epoch)?;
                 out.extend_from_slice(if in_exec {
                     b"+Background saving scheduled\r\n"
                 } else {
@@ -402,6 +426,25 @@ impl Persistence {
             }
         }
         Ok(true)
+    }
+
+    /// Permanent service teardown; ordinary SHUTDOWN's SAVE failure must not
+    /// close this owner, so its temporary epoch/drain path remains separate.
+    pub(crate) fn request_stop(&self) {
+        {
+            let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+            state.closed = true;
+            state.background_epoch = state.background_epoch.wrapping_add(1);
+            state.saving = false;
+            state.job_started = false;
+        }
+        self.worker.request_stop();
+    }
+    /// Call outside persistence/admission/history/storage locks. The background
+    /// count is only a temporary drain; the queue joins actual worker lifetime.
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.request_stop();
+        self.worker.join()
     }
 
     pub(crate) fn info(&self) -> String {
@@ -465,11 +508,47 @@ impl Persistence {
     }
 }
 
+struct SnapshotTask {
+    epoch: u64,
+    execute: Arc<Execute>,
+    running: Background,
+}
+impl SnapshotTask {
+    fn run(self) {
+        let owner = &self.running.0;
+        {
+            let state = owner.state.lock().unwrap();
+            if state.closed || state.background_epoch != self.epoch {
+                return;
+            }
+        }
+        // The task owns the accounting token; the idle receiver owns no strong
+        // Persistence, Waiters or EngineSource. Execute upgrades only per task.
+        let result = (self.execute)(self.epoch);
+        let mut state = owner.state.lock().unwrap();
+        if state.background_epoch == self.epoch {
+            state.saving = false;
+            state.job_started = false;
+            state.last_save_ok = result.is_ok();
+            if result.is_ok() {
+                state.last_save = now();
+            }
+        }
+        drop(state);
+        if let Err(error) = result {
+            eprintln!("snapshot: {error}");
+        }
+    }
+}
 struct Background(Arc<Persistence>);
 impl Drop for Background {
     fn drop(&mut self) {
-        let mut active = self.0.background.lock().unwrap();
-        *active -= 1;
+        let mut active = self
+            .0
+            .background
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        *active = active.saturating_sub(1);
         self.0.background_done.notify_all();
     }
 }
