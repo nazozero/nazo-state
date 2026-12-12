@@ -1,0 +1,5004 @@
+{
+  "schema": "pr158-complete-route-body-review-r1",
+  "adopted": false,
+  "global_task_complete": false,
+  "fixed_measurement": {
+    "label": "Memory put route",
+    "helper": "6aa2d61c10e0ea3f995dcae9a173c46697b50d0b",
+    "run": 48907307821,
+    "source_pins": "265adab454ecc5e26a917780f482e5ccba9b2397c6465f3089fc9ba8da614822",
+    "artifact_pins": "e5c205d0408ac66f13c4df3964334d90f3036a291cc645cc7627cd631455f942",
+    "candidate_role": "route",
+    "products": {
+      "parent": "2292ed18925212a7366de46b8b710fc7aa29a756",
+      "route": "d4eaa0bf466bdff6500e6a7d21874fbb2faa2ed0"
+    },
+    "artifacts": {
+      "ordinary-memory": {
+        "id": 16586849504,
+        "bytes": 3196318,
+        "sha256": "cbc5535ce0bf86135606cf26d1d1182dcaaf97da4d84eef7c491a4d0d8dfbf5d"
+      },
+      "ordinary-write": {
+        "id": 16586598999,
+        "bytes": 4178698,
+        "sha256": "86fec83b74cc5014d57c88b56d4336ce4066dd28442f2eaa636d47a10c7f758a"
+      },
+      "ordinary-sync": {
+        "id": 16587756562,
+        "bytes": 3468198,
+        "sha256": "c5e133b03dfc7ab59d0a4158783f7f1cb1b2ab985f9da31a8445c63f5acb9a3a"
+      },
+      "lua-write": {
+        "id": 16587716108,
+        "bytes": 3793441,
+        "sha256": "1b29d7dc21bf438d71906a541c9c78082a28385d6b1ced086c33b2bfad7228c9"
+      },
+      "lua-memory": {
+        "id": 16587802284,
+        "bytes": 3384421,
+        "sha256": "06f83899d9bf7089b137c5cd8a398e2e746de553689499cae13b5b2a5b30f475"
+      },
+      "lua-sync": {
+        "id": 16587858674,
+        "bytes": 3730117,
+        "sha256": "994376c4c291074f240294f54a54bdc5d0afc812a52ec681e78af1c6a9377015"
+      }
+    }
+  },
+  "review_runs": [
+    48908504741,
+    48909933720,
+    48911707213
+  ],
+  "total_cells": 1377,
+  "all_six_panels_complete": true,
+  "outcomes": [
+    {
+      "review_job": 150417533713,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "request/memory/nx_fail",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              0.903010033444816,
+              0.36593479707252163,
+              19.70231100665883
+            ],
+            "median_pct": 0.903010033444816
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.8568534773801486,
+              0.13275804845668768,
+              2.757229320780094
+            ],
+            "median_pct": 1.8568534773801486
+          }
+        },
+        {
+          "case": "request/memory/push",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_pct": [
+              5.892860431283723,
+              0.9970857237119448,
+              0.17709889866622391
+            ],
+            "median_pct": 0.9970857237119448
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              5.33421259914638,
+              0.8196871283505626,
+              0.59277920826927
+            ],
+            "median_pct": 0.8196871283505626
+          }
+        },
+        {
+          "case": "tcp/memory/get",
+          "metric": "throughput",
+          "c0_p0": {
+            "blocks_pct": [
+              -1.2389779453079204,
+              -1.1454745514983267,
+              -0.784518533800741
+            ],
+            "median_pct": -1.1454745514983267
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              -0.9235746265071401,
+              -1.4158790687502478,
+              -1.4516960326825825
+            ],
+            "median_pct": -1.4158790687502478
+          }
+        },
+        {
+          "case": "tcp/memory/get",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              1.3232382592675935,
+              1.0796283557688247,
+              1.2148173791413508
+            ],
+            "median_pct": 1.2148173791413508
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.8708321813990062,
+              1.240538546680019,
+              1.980126326874249
+            ],
+            "median_pct": 1.240538546680019
+          }
+        },
+        {
+          "case": "tcp/memory/get",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.436265709156194,
+              3.325198291641245,
+              1.655933762649494
+            ],
+            "median_pct": 1.655933762649494
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.4059228238109482,
+              3.8638454461821525,
+              0.1813236627379873
+            ],
+            "median_pct": 1.4059228238109482
+          }
+        },
+        {
+          "case": "tcp/memory/get",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.8085106382978724,
+              3.7221970040853383,
+              1.8133770730818297
+            ],
+            "median_pct": 1.8133770730818297
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.6643059490084986,
+              4.2617265924438765,
+              0.36830758174631695
+            ],
+            "median_pct": 1.6643059490084986
+          }
+        },
+        {
+          "case": "tcp/memory/hash50",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              1.082976680637847,
+              1.220522243830361,
+              0.6562073587877744
+            ],
+            "median_pct": 1.082976680637847
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.6369754990110983,
+              1.0829979495827446,
+              0.26706345249325203
+            ],
+            "median_pct": 0.6369754990110983
+          }
+        },
+        {
+          "case": "tcp/memory/mixed20",
+          "metric": "throughput",
+          "c0_p0": {
+            "blocks_pct": [
+              -2.7427949192634853,
+              -0.3016630027440032,
+              -0.22459877006838916
+            ],
+            "median_pct": -0.3016630027440032
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              -2.6461717475461994,
+              -0.882146116894522,
+              -1.1516594401781597
+            ],
+            "median_pct": -1.1516594401781597
+          }
+        },
+        {
+          "case": "tcp/memory/mixed20",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              3.2037045024191246,
+              0.8720916200405054,
+              0.34132866071584705
+            ],
+            "median_pct": 0.8720916200405054
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              3.1561537477229056,
+              1.1583966789451356,
+              1.2275287391727365
+            ],
+            "median_pct": 1.2275287391727365
+          }
+        },
+        {
+          "case": "tcp/memory/mixed20",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_pct": [
+              1.8750732450486347,
+              0.7500292980194538,
+              0.8089922601221267
+            ],
+            "median_pct": 0.8089922601221267
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.3052091830788952,
+              0.6242440794350591,
+              1.631180645414265
+            ],
+            "median_pct": 1.3052091830788952
+          }
+        },
+        {
+          "case": "tcp/memory/mixed50",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_pct": [
+              0.678201225386305,
+              0.5586808923375364,
+              0.6824085921445465
+            ],
+            "median_pct": 0.678201225386305
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.9895249507170191,
+              0.2475343260491201,
+              0.12338538654328128
+            ],
+            "median_pct": 0.2475343260491201
+          }
+        },
+        {
+          "case": "tcp/memory/nx_fail",
+          "metric": "throughput",
+          "c0_p0": {
+            "blocks_pct": [
+              -5.054218746739857,
+              -1.4568796767614978,
+              -1.7340715766953694
+            ],
+            "median_pct": -1.7340715766953694
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              -4.5714907154750675,
+              -1.0759302978694025,
+              -2.102929998840336
+            ],
+            "median_pct": -2.102929998840336
+          }
+        },
+        {
+          "case": "tcp/memory/nx_fail",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              1.7529677366387795,
+              1.7861049348094609,
+              3.5428685636547677
+            ],
+            "median_pct": 1.7861049348094609
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.0838640421261565,
+              1.2436297298316636,
+              3.742417161771356
+            ],
+            "median_pct": 1.2436297298316636
+          }
+        },
+        {
+          "case": "tcp/memory/nx_fail",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.056125528062764,
+              1.9259259259259258,
+              0.5097451274362819
+            ],
+            "median_pct": 1.056125528062764
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.8431195423065342,
+              4.053236539624924,
+              17.696629213483146
+            ],
+            "median_pct": 4.053236539624924
+          }
+        },
+        {
+          "case": "tcp/memory/nx_fail",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.1468506406236,
+              1.7847769028871392,
+              0.8649901908328874
+            ],
+            "median_pct": 1.1468506406236
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.9659243359270191,
+              4.303388918773535,
+              21.440841743611767
+            ],
+            "median_pct": 4.303388918773535
+          }
+        },
+        {
+          "case": "tcp/memory/queue8",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              0.47371684496866506,
+              0.03642914756795788,
+              3.0767355077833987
+            ],
+            "median_pct": 0.47371684496866506
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.42111198297278235,
+              0.23006052171048066,
+              3.1273838662467917
+            ],
+            "median_pct": 0.42111198297278235
+          }
+        },
+        {
+          "case": "tcp/memory/set",
+          "metric": "throughput",
+          "c0_p0": {
+            "blocks_pct": [
+              -1.5802887596208945,
+              -0.6887836139484579,
+              -0.6110342995751206
+            ],
+            "median_pct": -0.6887836139484579
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              -0.2481471567940474,
+              -0.07000641436093763,
+              -1.6907461621264874
+            ],
+            "median_pct": -0.2481471567940474
+          }
+        },
+        {
+          "case": "tcp4/memory/get",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              0.9865470852017937,
+              0.6784660766961652,
+              2.153754113072091
+            ],
+            "median_pct": 0.9865470852017937
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              16.603382809803243,
+              1.2158956109134045,
+              0.35263003232441964
+            ],
+            "median_pct": 1.2158956109134045
+          }
+        },
+        {
+          "case": "tcp4/memory/get",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.411451398135819,
+              0.8026522421915896,
+              2.514832196936155
+            ],
+            "median_pct": 1.411451398135819
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              20.44280442804428,
+              1.734613014000176,
+              0.2424452333535371
+            ],
+            "median_pct": 1.734613014000176
+          }
+        },
+        {
+          "case": "tcp4/memory/hash50",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.623285754268122,
+              2.622767857142857,
+              0.903861955628595
+            ],
+            "median_pct": 1.623285754268122
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.8611111111111112,
+              0.7947382844614963,
+              1.1254460609387866
+            ],
+            "median_pct": 0.8611111111111112
+          }
+        },
+        {
+          "case": "tcp4/memory/hash50",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.9377617209951556,
+              3.0151985618565127,
+              1.0234268809466698
+            ],
+            "median_pct": 1.9377617209951556
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.8857467901836502,
+              0.9933509573019306,
+              1.5593601800498351
+            ],
+            "median_pct": 0.9933509573019306
+          }
+        },
+        {
+          "case": "tcp4/memory/mixed20",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_pct": [
+              14.109274682206122,
+              0.163938625477087,
+              0.6488404511468762
+            ],
+            "median_pct": 0.6488404511468762
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              4.693525111778761,
+              0.8251037825851533,
+              0.8943316649305114
+            ],
+            "median_pct": 0.8943316649305114
+          }
+        }
+      ],
+      "below_10000_clients": 22,
+      "cap_hits": [],
+      "complete": true,
+      "job": "ordinary-memory",
+      "label": "Memory put route",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 297,
+      "verdict": {
+        "all_driver_reply_and_final_state_checks": true,
+        "all_raw_histograms_verified": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 459,
+          "client_summaries": 459,
+          "reopened_cells": 0,
+          "rows": 297,
+          "tcp_launches": 135
+        },
+        "cpu_rss_pss_recomputed_from_numeric_proc": true,
+        "durable_reopen_kind_preserved": true,
+        "exact_order": true,
+        "feature_markers_removed": false,
+        "minimum_1000_per_client": true,
+        "p99_scope": "Pooled nearest-rank whole-batch latency; push denominator remains 32 LPUSH with the reset DEL still timed.",
+        "performance_accepted": false,
+        "tcp4_elapsed_scope": "Original recorded coordinator wall interval; no independent raw monotonic endpoints were added.",
+        "time_target_500ms_each_client": true
+      }
+    },
+    {
+      "review_job": 150417534188,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands/write/push",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.1829436038514443,
+              1.4305364511691885,
+              1.206801974766868
+            ],
+            "median_pct": 1.206801974766868
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.027196083763937992,
+              0.7101884730947828,
+              1.4293567894447499
+            ],
+            "median_pct": 0.7101884730947828
+          }
+        },
+        {
+          "case": "commands/write/push",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              1.1720618721097114,
+              1.597316508266113,
+              1.6444479923365531
+            ],
+            "median_pct": 1.597316508266113
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.06308650737323555,
+              1.0645904504647652,
+              1.5066964285714286
+            ],
+            "median_pct": 1.0645904504647652
+          }
+        },
+        {
+          "case": "request/write/mixed50",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_pct": [
+              5.405659049317254,
+              0.5158675325871678,
+              0.21995142739311735
+            ],
+            "median_pct": 0.5158675325871678
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              2.7819720887668726,
+              1.111986285502479,
+              1.3343835426029746
+            ],
+            "median_pct": 1.3343835426029746
+          }
+        },
+        {
+          "case": "tcp/write/push",
+          "metric": "throughput",
+          "c0_p0": {
+            "blocks_pct": [
+              -0.7439867882340726,
+              -1.2894626213907863,
+              -0.3682964350351608
+            ],
+            "median_pct": -0.7439867882340726
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              -0.02514598676585476,
+              -0.5932549139922068,
+              -0.4102758726901144
+            ],
+            "median_pct": -0.4102758726901144
+          }
+        }
+      ],
+      "below_10000_clients": 263,
+      "cap_hits": [],
+      "complete": true,
+      "job": "ordinary-write",
+      "label": "Memory put route",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 270,
+      "verdict": {
+        "all_driver_reply_and_final_state_checks": true,
+        "all_raw_histograms_verified": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 432,
+          "client_summaries": 432,
+          "reopened_cells": 270,
+          "rows": 270,
+          "tcp_launches": 252
+        },
+        "cpu_rss_pss_recomputed_from_numeric_proc": true,
+        "durable_reopen_kind_preserved": true,
+        "exact_order": true,
+        "feature_markers_removed": false,
+        "minimum_1000_per_client": true,
+        "p99_scope": "Pooled nearest-rank whole-batch latency; push denominator remains 32 LPUSH with the reset DEL still timed.",
+        "performance_accepted": false,
+        "tcp4_elapsed_scope": "Original recorded coordinator wall interval; no independent raw monotonic endpoints were added.",
+        "time_target_500ms_each_client": true
+      }
+    },
+    {
+      "review_job": 150422401349,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands/sync/nx_fail",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              2.150537634408602,
+              0.4403900597672224,
+              0.43478260869565216
+            ],
+            "median_pct": 0.4403900597672224
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.3174404015056462,
+              0.03132832080200501,
+              19.733432062199185
+            ],
+            "median_pct": 1.3174404015056462
+          }
+        },
+        {
+          "case": "commands/sync/nx_fail",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              2.211764705882353,
+              0.5330590105676611,
+              0.4419482552251174
+            ],
+            "median_pct": 0.5330590105676611
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              1.2587412587412588,
+              0.1490590646543693,
+              24.347429613587142
+            ],
+            "median_pct": 1.2587412587412588
+          }
+        },
+        {
+          "case": "commands/sync/set",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              8.039406527477034,
+              4.852163626813599,
+              7.043113200108499
+            ],
+            "median_pct": 7.043113200108499
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              4.972340424627279,
+              14.801647348368293,
+              1.8346317890181991
+            ],
+            "median_pct": 4.972340424627279
+          }
+        },
+        {
+          "case": "tcp/sync/get",
+          "metric": "throughput",
+          "c0_p0": {
+            "blocks_pct": [
+              -0.7203496760983593,
+              -0.05098540279432573,
+              -0.47345542220435893
+            ],
+            "median_pct": -0.47345542220435893
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              -0.19512037003601582,
+              -0.1474221879672813,
+              -0.12263690276821926
+            ],
+            "median_pct": -0.1474221879672813
+          }
+        },
+        {
+          "case": "tcp/sync/get",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "blocks_pct": [
+              0.7490985504325012,
+              0.31776495571341995,
+              0.8379580921359632
+            ],
+            "median_pct": 0.7490985504325012
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              0.42933730727870056,
+              0.3946303287891577,
+              0.38991022907830053
+            ],
+            "median_pct": 0.3946303287891577
+          }
+        },
+        {
+          "case": "tcp/sync/queue8",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_pct": [
+              6.279621761321553,
+              0.4969630708607812,
+              10.063256156900314
+            ],
+            "median_pct": 6.279621761321553
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              2.8669728784085726,
+              0.33076079424043386,
+              9.12200811120454
+            ],
+            "median_pct": 2.8669728784085726
+          }
+        },
+        {
+          "case": "tcp/sync/set",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              2.159468438538206,
+              1.2387387387387387,
+              0.16778523489932887
+            ],
+            "median_pct": 1.2387387387387387
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              3.1014249790444257,
+              19.508142239946825,
+              0.2518891687657431
+            ],
+            "median_pct": 3.1014249790444257
+          }
+        },
+        {
+          "case": "tcp/sync/set",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "blocks_pct": [
+              2.9294814574373125,
+              1.1803549319026,
+              0.09811937857726902
+            ],
+            "median_pct": 1.1803549319026
+          },
+          "c0_p1": {
+            "blocks_pct": [
+              3.754601226993865,
+              23.010536879076767,
+              0.3195935425714988
+            ],
+            "median_pct": 3.754601226993865
+          }
+        }
+      ],
+      "below_10000_clients": 306,
+      "cap_hits": [],
+      "complete": true,
+      "job": "ordinary-sync",
+      "label": "Memory put route",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 270,
+      "verdict": {
+        "all_driver_reply_and_final_state_checks": true,
+        "all_raw_histograms_verified": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 432,
+          "client_summaries": 432,
+          "reopened_cells": 270,
+          "rows": 270,
+          "tcp_launches": 252
+        },
+        "cpu_rss_pss_recomputed_from_numeric_proc": true,
+        "durable_reopen_kind_preserved": true,
+        "exact_order": true,
+        "feature_markers_removed": false,
+        "minimum_1000_per_client": true,
+        "p99_scope": "Pooled nearest-rank whole-batch latency; push denominator remains 32 LPUSH with the reset DEL still timed.",
+        "performance_accepted": false,
+        "tcp4_elapsed_scope": "Original recorded coordinator wall interval; no independent raw monotonic endpoints were added.",
+        "time_target_500ms_each_client": true
+      }
+    },
+    {
+      "review_job": 150428468718,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -0.34567205395085937,
+              -40.44923210697326,
+              -23.139912290561977
+            ],
+            "blocks_pct": [
+              -0.014927344409689468,
+              -1.7498092740219682,
+              -0.9865135706956076
+            ],
+            "median_delta": -23.139912290561977,
+            "median_pct": -0.9865135706956076
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -11.615912654780564,
+              -70.56935938401786,
+              -25.102873831673403
+            ],
+            "blocks_pct": [
+              -0.499186790325652,
+              -3.013522186293875,
+              -1.069304776392379
+            ],
+            "median_delta": -25.102873831673403,
+            "median_pct": -1.069304776392379
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              73.4180625,
+              7706.467875,
+              4250.9079375
+            ],
+            "blocks_pct": [
+              0.017003010449619615,
+              1.7815937133254474,
+              0.9971535610526128
+            ],
+            "median_delta": 4250.9079375,
+            "median_pct": 0.9971535610526128
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              2149.1308125,
+              13256.216875,
+              4606.7033125
+            ],
+            "blocks_pct": [
+              0.5001249466137225,
+              3.10442341832871,
+              1.0815166344401093
+            ],
+            "median_delta": 4606.7033125,
+            "median_pct": 1.0815166344401093
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              15079,
+              7434,
+              13846
+            ],
+            "blocks_pct": [
+              0.4070466938894946,
+              0.19984150316079688,
+              0.3754044219419899
+            ],
+            "median_delta": 13846,
+            "median_pct": 0.3754044219419899
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              82244,
+              157755,
+              99195
+            ],
+            "blocks_pct": [
+              2.2611128400989298,
+              4.419369306653048,
+              2.7531682459324887
+            ],
+            "median_delta": 99195,
+            "median_pct": 2.7531682459324887
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "cold_lifecycle_command_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              16341,
+              9136,
+              782
+            ],
+            "blocks_pct": [
+              0.4438190437235497,
+              0.24681999079828273,
+              0.021245589230931405
+            ],
+            "median_delta": 9136,
+            "median_pct": 0.24681999079828273
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              78960,
+              158465,
+              95999
+            ],
+            "blocks_pct": [
+              2.181645169338602,
+              4.461095999779289,
+              2.677387857417571
+            ],
+            "median_delta": 95999,
+            "median_pct": 2.677387857417571
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              16341,
+              9136,
+              782
+            ],
+            "blocks_pct": [
+              0.4438190437235497,
+              0.24681999079828273,
+              0.021245589230931405
+            ],
+            "median_delta": 9136,
+            "median_pct": 0.24681999079828273
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              78960,
+              158465,
+              95999
+            ],
+            "blocks_pct": [
+              2.181645169338602,
+              4.461095999779289,
+              2.677387857417571
+            ],
+            "median_delta": 95999,
+            "median_pct": 2.677387857417571
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              426988,
+              378137,
+              288039
+            ],
+            "blocks_pct": [
+              1.55137106361683,
+              1.372831331153767,
+              1.0537669206840086
+            ],
+            "median_delta": 378137,
+            "median_pct": 1.372831331153767
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              21390,
+              298589,
+              260898
+            ],
+            "blocks_pct": [
+              0.07658743024465907,
+              1.0809096077217872,
+              0.9535270244568217
+            ],
+            "median_delta": 260898,
+            "median_pct": 0.9535270244568217
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "warm_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              1174689,
+              123303486,
+              68014527
+            ],
+            "blocks_pct": [
+              0.017003010449619615,
+              1.7815937133254474,
+              0.9971535610526128
+            ],
+            "median_delta": 68014527,
+            "median_pct": 0.9971535610526128
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              34386093,
+              212099470,
+              73707253
+            ],
+            "blocks_pct": [
+              0.5001249466137225,
+              3.10442341832871,
+              1.0815166344401093
+            ],
+            "median_delta": 73707253,
+            "median_pct": 1.0815166344401093
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              32601,
+              5861,
+              2124
+            ],
+            "blocks_pct": [
+              0.8645294704017791,
+              0.15517425796469408,
+              0.05657991966930049
+            ],
+            "median_delta": 5861,
+            "median_pct": 0.15517425796469408
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              111512,
+              158506,
+              98444
+            ],
+            "blocks_pct": [
+              3.020334004867767,
+              4.373304374049325,
+              2.691446065820188
+            ],
+            "median_delta": 111512,
+            "median_pct": 3.020334004867767
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "warm_phase_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              1054337,
+              123256509,
+              67945428
+            ],
+            "blocks_pct": [
+              0.015258981919589359,
+              1.7807227160549977,
+              0.9960585585876963
+            ],
+            "median_delta": 67945428,
+            "median_pct": 0.9960585585876963
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              34560013,
+              212286167,
+              73662150
+            ],
+            "blocks_pct": [
+              0.5026099527370618,
+              3.106922538605876,
+              1.0807696439429295
+            ],
+            "median_delta": 73662150,
+            "median_pct": 1.0807696439429295
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              455733,
+              103927,
+              349824
+            ],
+            "blocks_pct": [
+              1.311898855518061,
+              0.2987700140434297,
+              1.020538369697656
+            ],
+            "median_delta": 349824,
+            "median_pct": 1.020538369697656
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              304527,
+              474357,
+              435974
+            ],
+            "blocks_pct": [
+              0.8728295234764736,
+              1.3783629700486888,
+              1.2750675387400903
+            ],
+            "median_delta": 435974,
+            "median_pct": 1.2750675387400903
+          }
+        },
+        {
+          "case": "commands_memory_eval_read_k1_v32_p16",
+          "metric": "measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              1630422,
+              123407413,
+              68364351
+            ],
+            "blocks_pct": [
+              0.023481438368152106,
+              1.774178273580602,
+              0.997270494124433
+            ],
+            "median_delta": 68364351,
+            "median_pct": 0.997270494124433
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              34690620,
+              212573827,
+              74143227
+            ],
+            "blocks_pct": [
+              0.5020066819411637,
+              3.095772604237129,
+              1.08248284581066
+            ],
+            "median_delta": 74143227,
+            "median_pct": 1.08248284581066
+          }
+        },
+        {
+          "case": "request_memory_evalsha_set_value_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -25.10297310637603,
+              -25.71389972530773,
+              -8.453600058811114
+            ],
+            "blocks_pct": [
+              -0.9929872649986214,
+              -1.0103944454907074,
+              -0.3325339993432962
+            ],
+            "median_delta": -25.10297310637603,
+            "median_pct": -0.9929872649986214
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -3.8445336189134034,
+              -38.35748180502064,
+              -23.199574839392152
+            ],
+            "blocks_pct": [
+              -0.1533661980799315,
+              -1.4997566677909884,
+              -0.9073242596622737
+            ],
+            "median_delta": -23.199574839392152,
+            "median_pct": -0.9073242596622737
+          }
+        },
+        {
+          "case": "request_memory_evalsha_set_value_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              3955.2358125,
+              4012.1059375,
+              1318.0965
+            ],
+            "blocks_pct": [
+              0.9999601024221515,
+              1.0211365397092638,
+              0.3351079967192208
+            ],
+            "median_delta": 3955.2358125,
+            "median_pct": 0.9999601024221515
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              613.907,
+              5951.592125,
+              3585.9560625
+            ],
+            "blocks_pct": [
+              0.15390742486645353,
+              1.5222769982105122,
+              0.9169672330654527
+            ],
+            "median_delta": 3585.9560625,
+            "median_pct": 0.9169672330654527
+          }
+        },
+        {
+          "case": "request_memory_evalsha_set_value_k1_v32_p16",
+          "metric": "warm_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              63283773,
+              64193695,
+              21089544
+            ],
+            "blocks_pct": [
+              0.9999601024221515,
+              1.0211365397092638,
+              0.3351079967192208
+            ],
+            "median_delta": 63283773,
+            "median_pct": 0.9999601024221515
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              9822512,
+              95225474,
+              57375297
+            ],
+            "blocks_pct": [
+              0.15390742486645353,
+              1.5222769982105122,
+              0.9169672330654527
+            ],
+            "median_delta": 57375297,
+            "median_pct": 0.9169672330654527
+          }
+        },
+        {
+          "case": "request_memory_evalsha_set_value_k1_v32_p16",
+          "metric": "warm_phase_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              63463828,
+              64181306,
+              21013288
+            ],
+            "blocks_pct": [
+              1.0027003208034488,
+              1.020821285727471,
+              0.33386091473962276
+            ],
+            "median_delta": 63463828,
+            "median_pct": 1.0027003208034488
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              9790541,
+              95277466,
+              57347344
+            ],
+            "blocks_pct": [
+              0.1533854728570421,
+              1.522946631303692,
+              0.9164298534877063
+            ],
+            "median_delta": 57347344,
+            "median_pct": 0.9164298534877063
+          }
+        },
+        {
+          "case": "request_memory_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              62693990,
+              64596468,
+              21250707
+            ],
+            "blocks_pct": [
+              0.9853970228477947,
+              1.0223284414558054,
+              0.33592704147935926
+            ],
+            "median_delta": 62693990,
+            "median_pct": 0.9853970228477947
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              9549773,
+              94983981,
+              57891213
+            ],
+            "blocks_pct": [
+              0.14885581286063274,
+              1.5105173064488933,
+              0.9204644161694102
+            ],
+            "median_delta": 57891213,
+            "median_pct": 0.9204644161694102
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "cold_lifecycle_command_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              4067,
+              1284,
+              1212
+            ],
+            "blocks_pct": [
+              75.17560073937153,
+              27.100042211903755,
+              25.575015826123654
+            ],
+            "median_delta": 1284,
+            "median_pct": 27.100042211903755
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              4197,
+              1264,
+              891
+            ],
+            "blocks_pct": [
+              79.48863636363636,
+              26.56578394283312,
+              17.608695652173914
+            ],
+            "median_delta": 1264,
+            "median_pct": 26.56578394283312
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              4067,
+              1284,
+              1212
+            ],
+            "blocks_pct": [
+              75.17560073937153,
+              27.100042211903755,
+              25.575015826123654
+            ],
+            "median_delta": 1284,
+            "median_pct": 27.100042211903755
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              4197,
+              1264,
+              891
+            ],
+            "blocks_pct": [
+              79.48863636363636,
+              26.56578394283312,
+              17.608695652173914
+            ],
+            "median_delta": 1264,
+            "median_pct": 26.56578394283312
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "process_cpu_before_lua_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              167936,
+              50156,
+              24239
+            ],
+            "blocks_pct": [
+              5.138221889334371,
+              1.5322322946764124,
+              0.7223600213259966
+            ],
+            "median_delta": 50156,
+            "median_pct": 1.5322322946764124
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              10470,
+              28683,
+              94628
+            ],
+            "blocks_pct": [
+              0.3056190113122819,
+              0.8705358972000994,
+              2.8804860675648527
+            ],
+            "median_delta": 28683,
+            "median_pct": 0.8705358972000994
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "process_cpu_through_first_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              168206,
+              49715,
+              18378
+            ],
+            "blocks_pct": [
+              5.095809618618612,
+              1.5040385014494315,
+              0.5420305174565797
+            ],
+            "median_delta": 49715,
+            "median_pct": 1.5040385014494315
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              10911,
+              32370,
+              94286
+            ],
+            "blocks_pct": [
+              0.31551424397454836,
+              0.9741845605741459,
+              2.844501242353702
+            ],
+            "median_delta": 32370,
+            "median_pct": 0.9741845605741459
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "prepare_ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              167936,
+              50156,
+              24239
+            ],
+            "blocks_pct": [
+              5.138221889334371,
+              1.5322322946764124,
+              0.7223600213259966
+            ],
+            "median_delta": 50156,
+            "median_pct": 1.5322322946764124
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              10470,
+              28683,
+              94628
+            ],
+            "blocks_pct": [
+              0.3056190113122819,
+              0.8705358972000994,
+              2.8804860675648527
+            ],
+            "median_delta": 28683,
+            "median_pct": 0.8705358972000994
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "prepared_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              167936,
+              49544,
+              23318
+            ],
+            "blocks_pct": [
+              5.125071946200417,
+              1.5097329384088443,
+              0.6930423811554768
+            ],
+            "median_delta": 49544,
+            "median_pct": 1.5097329384088443
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              10020,
+              28703,
+              94818
+            ],
+            "blocks_pct": [
+              0.29173108333551695,
+              0.8691344477076477,
+              2.8793061825006037
+            ],
+            "median_delta": 28703,
+            "median_pct": 0.8691344477076477
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "first_measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              168206,
+              49715,
+              18378
+            ],
+            "blocks_pct": [
+              5.095809618618612,
+              1.5040385014494315,
+              0.5420305174565797
+            ],
+            "median_delta": 49715,
+            "median_pct": 1.5040385014494315
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              10911,
+              32370,
+              94286
+            ],
+            "blocks_pct": [
+              0.31551424397454836,
+              0.9741845605741459,
+              2.844501242353702
+            ],
+            "median_delta": 32370,
+            "median_pct": 0.9741845605741459
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              180489,
+              95250,
+              13469
+            ],
+            "blocks_pct": [
+              5.2088651341184145,
+              2.745106289650935,
+              0.378419337174748
+            ],
+            "median_delta": 95250,
+            "median_pct": 2.745106289650935
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              18605,
+              77274,
+              93054
+            ],
+            "blocks_pct": [
+              0.5129698236988475,
+              2.215559608427923,
+              2.674200662472045
+            ],
+            "median_delta": 77274,
+            "median_pct": 2.215559608427923
+          }
+        },
+        {
+          "case": "tcp4_memory_eval_read_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              294992,
+              34202,
+              78538
+            ],
+            "blocks_pct": [
+              3.833842230124628,
+              0.44376588851721704,
+              1.0308911633943725
+            ],
+            "median_delta": 78538,
+            "median_pct": 1.0308911633943725
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              520955,
+              199465,
+              30507
+            ],
+            "blocks_pct": [
+              6.9754014850988675,
+              2.6447390159102007,
+              0.3979266647257519
+            ],
+            "median_delta": 199465,
+            "median_pct": 2.6447390159102007
+          }
+        },
+        {
+          "case": "tcp4_memory_eval_read_k1_v32_p16",
+          "metric": "cold_lifecycle_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              294992,
+              34202,
+              78538
+            ],
+            "blocks_pct": [
+              3.833842230124628,
+              0.44376588851721704,
+              1.0308911633943725
+            ],
+            "median_delta": 78538,
+            "median_pct": 1.0308911633943725
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              520955,
+              199465,
+              30507
+            ],
+            "blocks_pct": [
+              6.9754014850988675,
+              2.6447390159102007,
+              0.3979266647257519
+            ],
+            "median_delta": 199465,
+            "median_pct": 2.6447390159102007
+          }
+        },
+        {
+          "case": "tcp4_memory_fcall_read_k1_v32_p16",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_delta": [
+              475.136,
+              163.84,
+              2162.688
+            ],
+            "blocks_pct": [
+              2.046577364088334,
+              0.7158196447316849,
+              10.344828081033071
+            ],
+            "median_delta": 475.136,
+            "median_pct": 2.046577364088334
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              999.424,
+              1474.56,
+              1212.416
+            ],
+            "blocks_pct": [
+              4.40433232405712,
+              6.83371330075684,
+              5.547226640611578
+            ],
+            "median_delta": 1212.416,
+            "median_pct": 5.547226640611578
+          }
+        },
+        {
+          "case": "tcp4_memory_fcall_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              21697,
+              133559,
+              8435
+            ],
+            "blocks_pct": [
+              0.42249371575404815,
+              2.7564422723689153,
+              0.17197540924948382
+            ],
+            "median_delta": 21697,
+            "median_pct": 0.42249371575404815
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              210165,
+              63490,
+              53913
+            ],
+            "blocks_pct": [
+              4.2483383340142185,
+              1.2916524342124938,
+              1.1094823876642137
+            ],
+            "median_delta": 63490,
+            "median_pct": 1.2916524342124938
+          }
+        },
+        {
+          "case": "tcp4_memory_kv_write_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -12924.984845369858,
+              -22612.53417611651,
+              -16284.511204426071
+            ],
+            "blocks_pct": [
+              -2.099112033165674,
+              -3.6489886396108666,
+              -2.625683058713249
+            ],
+            "median_delta": -16284.511204426071,
+            "median_pct": -2.625683058713249
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -8475.453937622116,
+              -19623.702738615786,
+              -13934.800001820444
+            ],
+            "blocks_pct": [
+              -1.3864950001856935,
+              -3.182027563591485,
+              -2.2553649141847663
+            ],
+            "median_delta": -13934.800001820444,
+            "median_pct": -2.2553649141847663
+          }
+        },
+        {
+          "case": "tcp4_memory_kv_write_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              75.55051928972372,
+              86.83818152715871,
+              60.09704559888742
+            ],
+            "blocks_pct": [
+              2.332639447667742,
+              2.693366582753417,
+              1.8680983061966507
+            ],
+            "median_delta": 75.55051928972372,
+            "median_pct": 2.332639447667742
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              74.49863902420033,
+              70.9081463972963,
+              72.19959968031431
+            ],
+            "blocks_pct": [
+              2.2994156233073593,
+              2.1884689054994744,
+              2.2527775468525695
+            ],
+            "median_delta": 72.19959968031431,
+            "median_pct": 2.2527775468525695
+          }
+        },
+        {
+          "case": "tcp4_memory_kv_write_read_k1_v32_p16",
+          "metric": "measured_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              2060,
+              1900,
+              76
+            ],
+            "blocks_pct": [
+              18.438954529180094,
+              16.90391459074733,
+              0.5771567436208992
+            ],
+            "median_delta": 1900,
+            "median_pct": 16.90391459074733
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              16,
+              120,
+              40
+            ],
+            "blocks_pct": [
+              0.12106537530266344,
+              0.9216589861751152,
+              0.3029385034837928
+            ],
+            "median_delta": 40,
+            "median_pct": 0.3029385034837928
+          }
+        },
+        {
+          "case": "tcp4_memory_kv_write_read_k1_v32_p16",
+          "metric": "measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              2040,
+              1908,
+              61
+            ],
+            "blocks_pct": [
+              22.128213472177027,
+              20.56477689157146,
+              0.5443512404069248
+            ],
+            "median_delta": 1908,
+            "median_pct": 20.56477689157146
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              9,
+              139,
+              67
+            ],
+            "blocks_pct": [
+              0.08,
+              1.2582601611297184,
+              0.5982142857142857
+            ],
+            "median_delta": 67,
+            "median_pct": 0.5982142857142857
+          }
+        },
+        {
+          "case": "tcp4_memory_kv_write_read_k1_v32_p16",
+          "metric": "measured_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              2060,
+              1900,
+              76
+            ],
+            "blocks_pct": [
+              18.438954529180094,
+              16.90391459074733,
+              0.5771567436208992
+            ],
+            "median_delta": 1900,
+            "median_pct": 16.90391459074733
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              16,
+              120,
+              40
+            ],
+            "blocks_pct": [
+              0.12106537530266344,
+              0.9216589861751152,
+              0.3029385034837928
+            ],
+            "median_delta": 40,
+            "median_pct": 0.3029385034837928
+          }
+        },
+        {
+          "case": "tcp_memory_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              147259,
+              1613604,
+              114380
+            ],
+            "blocks_pct": [
+              0.35367041704116015,
+              3.9298524058644864,
+              0.27687268071019705
+            ],
+            "median_delta": 147259,
+            "median_pct": 0.35367041704116015
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              57625,
+              804415,
+              620380
+            ],
+            "blocks_pct": [
+              0.13810007417981077,
+              1.9212499489781991,
+              1.520337733673383
+            ],
+            "median_delta": 620380,
+            "median_pct": 1.520337733673383
+          }
+        },
+        {
+          "case": "tcp_memory_fcall_read_k1_v32_p16",
+          "metric": "prepare_ready_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              228,
+              128,
+              76
+            ],
+            "blocks_pct": [
+              1.7657992565055762,
+              0.9965742759265026,
+              0.5762814680012133
+            ],
+            "median_delta": 128,
+            "median_pct": 0.9965742759265026
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              104,
+              132,
+              320
+            ],
+            "blocks_pct": [
+              0.7977907333537895,
+              1.02803738317757,
+              2.4721878862793574
+            ],
+            "median_delta": 132,
+            "median_pct": 1.02803738317757
+          }
+        },
+        {
+          "case": "tcp_memory_fcall_read_k1_v32_p16",
+          "metric": "prepare_ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              182,
+              128,
+              99
+            ],
+            "blocks_pct": [
+              1.6613418530351438,
+              1.1770114942528735,
+              0.8824315892682058
+            ],
+            "median_delta": 128,
+            "median_pct": 1.1770114942528735
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              47,
+              132,
+              343
+            ],
+            "blocks_pct": [
+              0.4238052299368801,
+              1.2142397203569129,
+              3.1252847380410023
+            ],
+            "median_delta": 132,
+            "median_pct": 1.2142397203569129
+          }
+        },
+        {
+          "case": "tcp_memory_fcall_read_k1_v32_p16",
+          "metric": "prepare_ready_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              228,
+              128,
+              76
+            ],
+            "blocks_pct": [
+              1.7657992565055762,
+              0.9965742759265026,
+              0.5762814680012133
+            ],
+            "median_delta": 128,
+            "median_pct": 0.9965742759265026
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              104,
+              132,
+              320
+            ],
+            "blocks_pct": [
+              0.7977907333537895,
+              1.02803738317757,
+              2.4721878862793574
+            ],
+            "median_delta": 132,
+            "median_pct": 1.02803738317757
+          }
+        },
+        {
+          "case": "tcp_memory_kv_read_k1_v32_p16",
+          "metric": "process_cpu_before_lua_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              52322,
+              10998,
+              137183
+            ],
+            "blocks_pct": [
+              1.2569937424188662,
+              0.26782452842134996,
+              3.503964159097643
+            ],
+            "median_delta": 52322,
+            "median_pct": 1.2569937424188662
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              319723,
+              98701,
+              116063
+            ],
+            "blocks_pct": [
+              8.208401902918304,
+              2.456032609412407,
+              2.9486052537980796
+            ],
+            "median_delta": 116063,
+            "median_pct": 2.9486052537980796
+          }
+        },
+        {
+          "case": "tcp_memory_kv_read_k1_v32_p16",
+          "metric": "process_cpu_through_first_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              30101,
+              9136,
+              138846
+            ],
+            "blocks_pct": [
+              0.7080845514256962,
+              0.21914149114079265,
+              3.500089615967221
+            ],
+            "median_delta": 30101,
+            "median_pct": 0.7080845514256962
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              322799,
+              98832,
+              118588
+            ],
+            "blocks_pct": [
+              8.154891889242684,
+              2.422768612261908,
+              2.9742286851500497
+            ],
+            "median_delta": 118588,
+            "median_pct": 2.9742286851500497
+          }
+        },
+        {
+          "case": "tcp_memory_kv_read_k1_v32_p16",
+          "metric": "prepare_ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              52322,
+              10998,
+              137183
+            ],
+            "blocks_pct": [
+              1.2569937424188662,
+              0.26782452842134996,
+              3.503964159097643
+            ],
+            "median_delta": 52322,
+            "median_pct": 1.2569937424188662
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              319723,
+              98701,
+              116063
+            ],
+            "blocks_pct": [
+              8.208401902918304,
+              2.456032609412407,
+              2.9486052537980796
+            ],
+            "median_delta": 116063,
+            "median_pct": 2.9486052537980796
+          }
+        },
+        {
+          "case": "tcp_memory_kv_read_k1_v32_p16",
+          "metric": "prepared_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              52322,
+              10998,
+              137183
+            ],
+            "blocks_pct": [
+              1.2569937424188662,
+              0.26782452842134996,
+              3.503964159097643
+            ],
+            "median_delta": 52322,
+            "median_pct": 1.2569937424188662
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              319723,
+              98701,
+              116063
+            ],
+            "blocks_pct": [
+              8.208401902918304,
+              2.456032609412407,
+              2.9486052537980796
+            ],
+            "median_delta": 116063,
+            "median_pct": 2.9486052537980796
+          }
+        },
+        {
+          "case": "tcp_memory_kv_read_k1_v32_p16",
+          "metric": "first_measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              30101,
+              9136,
+              138846
+            ],
+            "blocks_pct": [
+              0.7080845514256962,
+              0.21914149114079265,
+              3.500089615967221
+            ],
+            "median_delta": 30101,
+            "median_pct": 0.7080845514256962
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              322799,
+              98832,
+              118588
+            ],
+            "blocks_pct": [
+              8.154891889242684,
+              2.422768612261908,
+              2.9742286851500497
+            ],
+            "median_delta": 118588,
+            "median_pct": 2.9742286851500497
+          }
+        },
+        {
+          "case": "tcp_memory_kv_read_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              33668,
+              5320,
+              162770
+            ],
+            "blocks_pct": [
+              0.7589718757953391,
+              0.12303126844312717,
+              3.966407982234625
+            ],
+            "median_delta": 33668,
+            "median_pct": 0.7589718757953391
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              351854,
+              98661,
+              138807
+            ],
+            "blocks_pct": [
+              8.54467721352222,
+              2.331990707113587,
+              3.3628366179903657
+            ],
+            "median_delta": 138807,
+            "median_pct": 3.3628366179903657
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -4814.551739726622,
+              -2205.0002006865193,
+              -2647.4086306241743
+            ],
+            "blocks_pct": [
+              -1.7311023005197768,
+              -0.7817208625863653,
+              -0.9472967436078827
+            ],
+            "median_delta": -2647.4086306241743,
+            "median_pct": -0.9472967436078827
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -4177.93571295799,
+              -55.86018726697432,
+              -2065.270782783791
+            ],
+            "blocks_pct": [
+              -1.505649432691357,
+              -0.019955705728241093,
+              -0.7405385092796184
+            ],
+            "median_delta": -2065.270782783791,
+            "median_pct": -0.7405385092796184
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              71.75125284182552,
+              26.34879618901061,
+              54.98085774600156
+            ],
+            "blocks_pct": [
+              2.830346903115056,
+              1.054619718547529,
+              2.178454734990526
+            ],
+            "median_delta": 54.98085774600156,
+            "median_pct": 2.178454734990526
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              55.82333723122778,
+              7.133212584097495,
+              51.41422850785779
+            ],
+            "blocks_pct": [
+              2.1882947925747467,
+              0.28333018911067254,
+              2.0342627814090988
+            ],
+            "median_delta": 51.41422850785779,
+            "median_pct": 2.0342627814090988
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "process_cpu_before_lua_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              70030,
+              65423,
+              260609
+            ],
+            "blocks_pct": [
+              1.6171324129633842,
+              1.67399185763892,
+              6.652726885635762
+            ],
+            "median_delta": 70030,
+            "median_pct": 1.67399185763892
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              456488,
+              62875,
+              43078
+            ],
+            "blocks_pct": [
+              11.574101424247733,
+              1.607747463338883,
+              1.0418256302454958
+            ],
+            "median_delta": 62875,
+            "median_pct": 1.607747463338883
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "process_cpu_through_first_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              69770,
+              88276,
+              256883
+            ],
+            "blocks_pct": [
+              1.5862038234400775,
+              2.218181114603595,
+              6.436665311093922
+            ],
+            "median_delta": 88276,
+            "median_pct": 2.218181114603595
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              456257,
+              91390,
+              47577
+            ],
+            "blocks_pct": [
+              11.372123831493258,
+              2.2982273799126527,
+              1.1327212570522773
+            ],
+            "median_delta": 91390,
+            "median_pct": 2.2982273799126527
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "warm_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              3680512,
+              928893,
+              4258562
+            ],
+            "blocks_pct": [
+              1.043947641452565,
+              0.26360794763660667,
+              1.2074435438977607
+            ],
+            "median_delta": 3680512,
+            "median_pct": 1.043947641452565
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              2281704,
+              917629,
+              4488042
+            ],
+            "blocks_pct": [
+              0.6446293615522268,
+              0.2604030445772682,
+              1.273337232901573
+            ],
+            "median_delta": 2281704,
+            "median_pct": 0.6446293615522268
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "prepare_ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              70030,
+              65423,
+              260609
+            ],
+            "blocks_pct": [
+              1.6171324129633842,
+              1.67399185763892,
+              6.652726885635762
+            ],
+            "median_delta": 70030,
+            "median_pct": 1.67399185763892
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              456488,
+              62875,
+              43078
+            ],
+            "blocks_pct": [
+              11.574101424247733,
+              1.607747463338883,
+              1.0418256302454958
+            ],
+            "median_delta": 62875,
+            "median_pct": 1.607747463338883
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "prepared_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              70030,
+              65423,
+              260609
+            ],
+            "blocks_pct": [
+              1.6171324129633842,
+              1.67399185763892,
+              6.652726885635762
+            ],
+            "median_delta": 70030,
+            "median_pct": 1.67399185763892
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              456488,
+              62875,
+              43078
+            ],
+            "blocks_pct": [
+              11.574101424247733,
+              1.607747463338883,
+              1.0418256302454958
+            ],
+            "median_delta": 62875,
+            "median_pct": 1.607747463338883
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "first_measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              69770,
+              88276,
+              256883
+            ],
+            "blocks_pct": [
+              1.5862038234400775,
+              2.218181114603595,
+              6.436665311093922
+            ],
+            "median_delta": 88276,
+            "median_pct": 2.218181114603595
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              456257,
+              91390,
+              47577
+            ],
+            "blocks_pct": [
+              11.372123831493258,
+              2.2982273799126527,
+              1.1327212570522773
+            ],
+            "median_delta": 91390,
+            "median_pct": 2.2982273799126527
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              70591,
+              113082,
+              256260
+            ],
+            "blocks_pct": [
+              1.533248697061152,
+              2.702776989707497,
+              6.106185580766731
+            ],
+            "median_delta": 113082,
+            "median_pct": 2.702776989707497
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              456498,
+              119233,
+              50311
+            ],
+            "blocks_pct": [
+              10.822340253023393,
+              2.8539880625252527,
+              1.1427365668660225
+            ],
+            "median_delta": 119233,
+            "median_pct": 2.8539880625252527
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              3751103,
+              1041975,
+              4514822
+            ],
+            "blocks_pct": [
+              1.0502550165309128,
+              0.29222940781032514,
+              1.26504878993803
+            ],
+            "median_delta": 3751103,
+            "median_pct": 1.0502550165309128
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              2738202,
+              1036862,
+              4538353
+            ],
+            "blocks_pct": [
+              0.7644891962179249,
+              0.2907912601821302,
+              1.2717260030665491
+            ],
+            "median_delta": 2738202,
+            "median_pct": 0.7644891962179249
+          }
+        }
+      ],
+      "below_10000_clients": 270,
+      "cap_hits": [],
+      "complete": true,
+      "job": "lua-memory",
+      "label": "Memory put route",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 180,
+      "verdict": {
+        "WAL_and_request_caps_preserved": true,
+        "all_raw_histograms_verified": true,
+        "cold_first_and_warm_phases_preserved": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 315,
+          "client_summaries": 315,
+          "reopened_cells": 0,
+          "rows": 180,
+          "tcp_launches": 90
+        },
+        "cpu_scope": "TCP service process; Commands/request embedded driver process. Cold single observations are not P99.",
+        "exact_order": true,
+        "min_1000_per_client": true,
+        "performance_accepted": false,
+        "reopen_scope": "Original check_output waits for exit0 and records its exact JSON/stderr; TCP service SIGKILL versus embedded normal exit remains distinct. No physical power-loss claim.",
+        "reply_and_terminal_state_verified": true,
+        "target_500ms_per_client": true
+      }
+    },
+    {
+      "review_job": 150422401233,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "preparation_command_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              244891,
+              27721,
+              19269
+            ],
+            "blocks_pct": [
+              30.584269690986364,
+              3.5730673650996607,
+              2.583779405927849
+            ],
+            "median_delta": 27721,
+            "median_pct": 3.5730673650996607
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              261155,
+              18587,
+              46028
+            ],
+            "blocks_pct": [
+              33.29169030333548,
+              2.367873258204814,
+              6.401588853547035
+            ],
+            "median_delta": 46028,
+            "median_pct": 6.401588853547035
+          }
+        },
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "preparation_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              245393,
+              26259,
+              15854
+            ],
+            "blocks_pct": [
+              29.827508456838217,
+              3.3069914173629957,
+              2.065977312561491
+            ],
+            "median_delta": 26259,
+            "median_pct": 3.3069914173629957
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              265362,
+              6310,
+              45938
+            ],
+            "blocks_pct": [
+              33.057112034063415,
+              0.7751899891153989,
+              6.2305625517936365
+            ],
+            "median_delta": 45938,
+            "median_pct": 6.2305625517936365
+          }
+        },
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              10068644,
+              1608388,
+              140959
+            ],
+            "blocks_pct": [
+              52.43105884332964,
+              8.366563935689337,
+              0.7346089576233522
+            ],
+            "median_delta": 1608388,
+            "median_pct": 8.366563935689337
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              9873276,
+              1862694,
+              139156
+            ],
+            "blocks_pct": [
+              50.89591681613778,
+              9.819316508634747,
+              0.7251444715759011
+            ],
+            "median_delta": 1862694,
+            "median_pct": 9.819316508634747
+          }
+        },
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "preparation_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              244820,
+              29764,
+              14671
+            ],
+            "blocks_pct": [
+              27.580783802570167,
+              3.4919312735741146,
+              1.7962810822988382
+            ],
+            "median_delta": 29764,
+            "median_pct": 3.4919312735741146
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              274244,
+              12659,
+              44525
+            ],
+            "blocks_pct": [
+              31.954864877776522,
+              1.4559444259146377,
+              5.658358421581697
+            ],
+            "median_delta": 44525,
+            "median_pct": 5.658358421581697
+          }
+        },
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              12003632,
+              1404488,
+              110483
+            ],
+            "blocks_pct": [
+              45.31060496192758,
+              5.373770861370985,
+              0.42805056004602116
+            ],
+            "median_delta": 1404488,
+            "median_pct": 5.373770861370985
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              12243762,
+              1625840,
+              514546
+            ],
+            "blocks_pct": [
+              46.63978998430276,
+              6.273829682487508,
+              2.0252395896149014
+            ],
+            "median_delta": 1625840,
+            "median_pct": 6.273829682487508
+          }
+        },
+        {
+          "case": "request_write_eval_read_k1_v32_p16",
+          "metric": "process_cpu_through_first_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              495555,
+              315505,
+              84874
+            ],
+            "blocks_pct": [
+              7.99993478072764,
+              4.743185030594938,
+              1.3379057803727894
+            ],
+            "median_delta": 315505,
+            "median_pct": 4.743185030594938
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              160709,
+              416611,
+              125877
+            ],
+            "blocks_pct": [
+              2.4613383233266974,
+              6.359844094813216,
+              1.9971625273370912
+            ],
+            "median_delta": 160709,
+            "median_pct": 2.4613383233266974
+          }
+        },
+        {
+          "case": "request_write_eval_read_k1_v32_p16",
+          "metric": "first_measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              495555,
+              315505,
+              84874
+            ],
+            "blocks_pct": [
+              7.99993478072764,
+              4.743185030594938,
+              1.3379057803727894
+            ],
+            "median_delta": 315505,
+            "median_pct": 4.743185030594938
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              160709,
+              416611,
+              125877
+            ],
+            "blocks_pct": [
+              2.4613383233266974,
+              6.359844094813216,
+              1.9971625273370912
+            ],
+            "median_delta": 160709,
+            "median_pct": 2.4613383233266974
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepare_ready_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              352,
+              344,
+              104
+            ],
+            "blocks_pct": [
+              2.832314129385259,
+              2.788586251621271,
+              0.8290816326530612
+            ],
+            "median_delta": 344,
+            "median_pct": 2.788586251621271
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              220,
+              40,
+              196
+            ],
+            "blocks_pct": [
+              1.7515923566878981,
+              0.31645569620253167,
+              1.5740443302280758
+            ],
+            "median_delta": 196,
+            "median_pct": 1.5740443302280758
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepare_ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              367,
+              400,
+              119
+            ],
+            "blocks_pct": [
+              3.528506874339006,
+              3.8925652004671076,
+              1.1315013787201673
+            ],
+            "median_delta": 367,
+            "median_pct": 3.528506874339006
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              231,
+              48,
+              196
+            ],
+            "blocks_pct": [
+              2.192274841036348,
+              0.45163718479488146,
+              1.8773946360153257
+            ],
+            "median_delta": 196,
+            "median_pct": 1.8773946360153257
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepare_ready_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              352,
+              344,
+              104
+            ],
+            "blocks_pct": [
+              2.832314129385259,
+              2.788586251621271,
+              0.8290816326530612
+            ],
+            "median_delta": 344,
+            "median_pct": 2.788586251621271
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              220,
+              40,
+              196
+            ],
+            "blocks_pct": [
+              1.7515923566878981,
+              0.31645569620253167,
+              1.5740443302280758
+            ],
+            "median_delta": 196,
+            "median_pct": 1.5740443302280758
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepared_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              284,
+              224,
+              116
+            ],
+            "blocks_pct": [
+              1.9194376858610436,
+              1.5242242787152966,
+              0.785269428648795
+            ],
+            "median_delta": 224,
+            "median_pct": 1.5242242787152966
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              216,
+              112,
+              260
+            ],
+            "blocks_pct": [
+              1.4531754574811626,
+              0.7563479200432199,
+              1.7774131802023516
+            ],
+            "median_delta": 216,
+            "median_pct": 1.4531754574811626
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepared_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              299,
+              280,
+              131
+            ],
+            "blocks_pct": [
+              2.3416085832876496,
+              2.2158911047799936,
+              1.0278540604158493
+            ],
+            "median_delta": 280,
+            "median_pct": 2.2158911047799936
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              227,
+              120,
+              260
+            ],
+            "blocks_pct": [
+              1.7677750953975546,
+              0.9377930603313536,
+              2.060875079264426
+            ],
+            "median_delta": 227,
+            "median_pct": 1.7677750953975546
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepared_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              284,
+              224,
+              116
+            ],
+            "blocks_pct": [
+              1.9194376858610436,
+              1.5242242787152966,
+              0.785269428648795
+            ],
+            "median_delta": 224,
+            "median_pct": 1.5242242787152966
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              216,
+              112,
+              260
+            ],
+            "blocks_pct": [
+              1.4531754574811626,
+              0.7563479200432199,
+              1.7774131802023516
+            ],
+            "median_delta": 216,
+            "median_pct": 1.4531754574811626
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              288,
+              308,
+              172
+            ],
+            "blocks_pct": [
+              1.5355086372360844,
+              1.648469278527082,
+              0.9158679446219382
+            ],
+            "median_delta": 288,
+            "median_pct": 1.5355086372360844
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              148,
+              52,
+              160
+            ],
+            "blocks_pct": [
+              0.7832345469940728,
+              0.27455121436114044,
+              0.8514261387824607
+            ],
+            "median_delta": 148,
+            "median_pct": 0.7832345469940728
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              303,
+              364,
+              187
+            ],
+            "blocks_pct": [
+              1.8112260147050032,
+              2.1896053897978827,
+              1.1162179908076166
+            ],
+            "median_delta": 303,
+            "median_pct": 1.8112260147050032
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              159,
+              60,
+              160
+            ],
+            "blocks_pct": [
+              0.9423339062407396,
+              0.3544423440453686,
+              0.9535160905840286
+            ],
+            "median_delta": 159,
+            "median_pct": 0.9423339062407396
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              288,
+              308,
+              172
+            ],
+            "blocks_pct": [
+              1.5355086372360844,
+              1.648469278527082,
+              0.9158679446219382
+            ],
+            "median_delta": 288,
+            "median_pct": 1.5355086372360844
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              148,
+              52,
+              160
+            ],
+            "blocks_pct": [
+              0.7832345469940728,
+              0.27455121436114044,
+              0.8514261387824607
+            ],
+            "median_delta": 148,
+            "median_pct": 0.7832345469940728
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              304,
+              288,
+              184
+            ],
+            "blocks_pct": [
+              1.6115351993214588,
+              1.5322409023196424,
+              0.9743698368989621
+            ],
+            "median_delta": 288,
+            "median_pct": 1.5322409023196424
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              152,
+              28,
+              168
+            ],
+            "blocks_pct": [
+              0.7993268826251577,
+              0.14693534844668346,
+              0.8888888888888888
+            ],
+            "median_delta": 152,
+            "median_pct": 0.7993268826251577
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              319,
+              344,
+              199
+            ],
+            "blocks_pct": [
+              1.894636811783572,
+              2.0554493307839388,
+              1.1805184789701608
+            ],
+            "median_delta": 319,
+            "median_pct": 1.894636811783572
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              163,
+              36,
+              168
+            ],
+            "blocks_pct": [
+              0.959218501736009,
+              0.2112180239380427,
+              0.994789199431549
+            ],
+            "median_delta": 163,
+            "median_pct": 0.959218501736009
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              304,
+              288,
+              184
+            ],
+            "blocks_pct": [
+              1.6115351993214588,
+              1.5322409023196424,
+              0.9743698368989621
+            ],
+            "median_delta": 288,
+            "median_pct": 1.5322409023196424
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              152,
+              28,
+              168
+            ],
+            "blocks_pct": [
+              0.7993268826251577,
+              0.14693534844668346,
+              0.8888888888888888
+            ],
+            "median_delta": 152,
+            "median_pct": 0.7993268826251577
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              300,
+              300,
+              176
+            ],
+            "blocks_pct": [
+              1.5786150284150706,
+              1.583949313621964,
+              0.9245639840302584
+            ],
+            "median_delta": 300,
+            "median_pct": 1.5786150284150706
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              156,
+              36,
+              156
+            ],
+            "blocks_pct": [
+              0.814706496762064,
+              0.18746094563632576,
+              0.818639798488665
+            ],
+            "median_delta": 156,
+            "median_pct": 0.814706496762064
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              315,
+              356,
+              191
+            ],
+            "blocks_pct": [
+              1.855451493196678,
+              2.109004739336493,
+              1.1229349168087484
+            ],
+            "median_delta": 315,
+            "median_pct": 1.855451493196678
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              167,
+              44,
+              156
+            ],
+            "blocks_pct": [
+              0.9751824817518249,
+              0.2559329920893439,
+              0.9152781037315184
+            ],
+            "median_delta": 156,
+            "median_pct": 0.9152781037315184
+          }
+        },
+        {
+          "case": "request_write_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              300,
+              300,
+              176
+            ],
+            "blocks_pct": [
+              1.5786150284150706,
+              1.583949313621964,
+              0.9245639840302584
+            ],
+            "median_delta": 300,
+            "median_pct": 1.5786150284150706
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              156,
+              36,
+              156
+            ],
+            "blocks_pct": [
+              0.814706496762064,
+              0.18746094563632576,
+              0.818639798488665
+            ],
+            "median_delta": 156,
+            "median_pct": 0.814706496762064
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "driver_setup_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              91351,
+              1155800,
+              164301
+            ],
+            "blocks_pct": [
+              1.0044821294304214,
+              12.469232831474942,
+              1.8573248580449486
+            ],
+            "median_delta": 164301,
+            "median_pct": 1.8573248580449486
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              354469,
+              1614049,
+              356542
+            ],
+            "blocks_pct": [
+              4.013816890531546,
+              18.318638387663736,
+              4.120030012009657
+            ],
+            "median_delta": 356542,
+            "median_pct": 4.120030012009657
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepare_ready_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              144,
+              2204,
+              4
+            ],
+            "blocks_pct": [
+              1.0440835266821347,
+              18.564690026954178,
+              0.028735632183908046
+            ],
+            "median_delta": 144,
+            "median_pct": 1.0440835266821347
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              156,
+              340,
+              48
+            ],
+            "blocks_pct": [
+              1.1320754716981132,
+              2.4752475247524752,
+              0.3459210147016431
+            ],
+            "median_delta": 156,
+            "median_pct": 1.1320754716981132
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepare_ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              187,
+              2233,
+              3
+            ],
+            "blocks_pct": [
+              1.603911141607342,
+              22.92372446360743,
+              0.025382858109823166
+            ],
+            "median_delta": 187,
+            "median_pct": 1.603911141607342
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              145,
+              328,
+              48
+            ],
+            "blocks_pct": [
+              1.2392103239039398,
+              2.8164176541301735,
+              0.4076779344317989
+            ],
+            "median_delta": 145,
+            "median_pct": 1.2392103239039398
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "prepare_ready_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              144,
+              2204,
+              4
+            ],
+            "blocks_pct": [
+              1.0440835266821347,
+              18.564690026954178,
+              0.028735632183908046
+            ],
+            "median_delta": 144,
+            "median_pct": 1.0440835266821347
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              156,
+              340,
+              48
+            ],
+            "blocks_pct": [
+              1.1320754716981132,
+              2.4752475247524752,
+              0.3459210147016431
+            ],
+            "median_delta": 156,
+            "median_pct": 1.1320754716981132
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              8,
+              2396,
+              28
+            ],
+            "blocks_pct": [
+              0.0385951370127364,
+              12.937365010799136,
+              0.1349527665317139
+            ],
+            "median_delta": 28,
+            "median_pct": 0.1349527665317139
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              124,
+              212,
+              68
+            ],
+            "blocks_pct": [
+              0.6015913060353192,
+              1.0239567233384854,
+              0.3283755070504153
+            ],
+            "median_delta": 124,
+            "median_pct": 0.6015913060353192
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              51,
+              2426,
+              28
+            ],
+            "blocks_pct": [
+              0.2742672761495026,
+              14.803514766902612,
+              0.15016625549715756
+            ],
+            "median_delta": 51,
+            "median_pct": 0.2742672761495026
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              113,
+              200,
+              68
+            ],
+            "blocks_pct": [
+              0.609723196460368,
+              1.0744600838078866,
+              0.3654735031710201
+            ],
+            "median_delta": 113,
+            "median_pct": 0.609723196460368
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              8,
+              2396,
+              28
+            ],
+            "blocks_pct": [
+              0.0385951370127364,
+              12.937365010799136,
+              0.1349527665317139
+            ],
+            "median_delta": 28,
+            "median_pct": 0.1349527665317139
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              124,
+              212,
+              68
+            ],
+            "blocks_pct": [
+              0.6015913060353192,
+              1.0239567233384854,
+              0.3283755070504153
+            ],
+            "median_delta": 124,
+            "median_pct": 0.6015913060353192
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              16,
+              2380,
+              36
+            ],
+            "blocks_pct": [
+              0.07659900421294523,
+              12.740899357601712,
+              0.17228177641653905
+            ],
+            "median_delta": 36,
+            "median_pct": 0.17228177641653905
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              136,
+              196,
+              84
+            ],
+            "blocks_pct": [
+              0.6548536209553159,
+              0.9394171779141104,
+              0.4029163468917882
+            ],
+            "median_delta": 136,
+            "median_pct": 0.6548536209553159
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              59,
+              2410,
+              36
+            ],
+            "blocks_pct": [
+              0.3145827779258864,
+              14.56369349770365,
+              0.19155049483877834
+            ],
+            "median_delta": 59,
+            "median_pct": 0.3145827779258864
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              125,
+              184,
+              84
+            ],
+            "blocks_pct": [
+              0.6688426347049067,
+              0.9800788324278257,
+              0.4480955937266617
+            ],
+            "median_delta": 125,
+            "median_pct": 0.6688426347049067
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              16,
+              2380,
+              36
+            ],
+            "blocks_pct": [
+              0.07659900421294523,
+              12.740899357601712,
+              0.17228177641653905
+            ],
+            "median_delta": 36,
+            "median_pct": 0.17228177641653905
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              136,
+              196,
+              84
+            ],
+            "blocks_pct": [
+              0.6548536209553159,
+              0.9394171779141104,
+              0.4029163468917882
+            ],
+            "median_delta": 136,
+            "median_pct": 0.6548536209553159
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -27.183824408498396,
+              -5.30362346576725,
+              -22.40356766655708
+            ],
+            "blocks_pct": [
+              -1.129021381664869,
+              -0.2219174712031189,
+              -0.9307290480803148
+            ],
+            "median_delta": -22.40356766655708,
+            "median_pct": -0.9307290480803148
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -16.53106451650041,
+              -17.690315753037144,
+              -13.773392417467292
+            ],
+            "blocks_pct": [
+              -0.6896332371890032,
+              -0.7363923994796098,
+              -0.5742577712016765
+            ],
+            "median_delta": -16.53106451650041,
+            "median_pct": -0.6896332371890032
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              4071.3545,
+              1233.8528125,
+              4262.28075
+            ],
+            "blocks_pct": [
+              0.9813963987882931,
+              0.29556557691826774,
+              1.0279954049431341
+            ],
+            "median_delta": 4071.3545,
+            "median_pct": 0.9813963987882931
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              2476.726875,
+              3045.9608125,
+              2642.7619375
+            ],
+            "blocks_pct": [
+              0.5947267890313722,
+              0.7328314830072215,
+              0.6349128296446057
+            ],
+            "median_delta": 2642.7619375,
+            "median_pct": 0.6349128296446057
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              196129,
+              12481316,
+              306284
+            ],
+            "blocks_pct": [
+              0.7377865478177124,
+              46.544002341274464,
+              1.161176230227743
+            ],
+            "median_delta": 306284,
+            "median_pct": 1.161176230227743
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              55624,
+              12303509,
+              225382
+            ],
+            "blocks_pct": [
+              0.20814296874424087,
+              45.578729413319735,
+              0.8518498542725288
+            ],
+            "median_delta": 225382,
+            "median_pct": 0.8518498542725288
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "warm_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              65141672,
+              19741645,
+              68196492
+            ],
+            "blocks_pct": [
+              0.9813963987882931,
+              0.29556557691826774,
+              1.0279954049431341
+            ],
+            "median_delta": 65141672,
+            "median_pct": 0.9813963987882931
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              39627630,
+              48735373,
+              42284191
+            ],
+            "blocks_pct": [
+              0.5947267890313722,
+              0.7328314830072215,
+              0.6349128296446057
+            ],
+            "median_delta": 42284191,
+            "median_pct": 0.6349128296446057
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "warm_phase_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              75864461,
+              14876283,
+              62446265
+            ],
+            "blocks_pct": [
+              1.1415985349818871,
+              0.22219944739469158,
+              0.9394388806467423
+            ],
+            "median_delta": 62446265,
+            "median_pct": 0.9394388806467423
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              46363449,
+              49398414,
+              38539709
+            ],
+            "blocks_pct": [
+              0.6945876811565366,
+              0.7416632086622857,
+              0.5777119609751502
+            ],
+            "median_delta": 46363449,
+            "median_pct": 0.6945876811565366
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              65108079,
+              39858291,
+              68140871
+            ],
+            "blocks_pct": [
+              0.9758190355032842,
+              0.5936519244430977,
+              1.0219001007124415
+            ],
+            "median_delta": 65108079,
+            "median_pct": 0.9758190355032842
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              39770553,
+              69149250,
+              42515742
+            ],
+            "blocks_pct": [
+              0.5938133005023158,
+              1.0344261351494313,
+              0.6351623444250978
+            ],
+            "median_delta": 42515742,
+            "median_pct": 0.6351623444250978
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              333735,
+              1556331,
+              322680
+            ],
+            "blocks_pct": [
+              1.3307661318733472,
+              6.150003431967866,
+              1.2838703973656067
+            ],
+            "median_delta": 333735,
+            "median_pct": 1.3307661318733472
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              230909,
+              1664291,
+              442601
+            ],
+            "blocks_pct": [
+              0.9169883115750033,
+              6.604795632199591,
+              1.7694515396252506
+            ],
+            "median_delta": 442601,
+            "median_pct": 1.7694515396252506
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              16,
+              96,
+              120
+            ],
+            "blocks_pct": [
+              0.07818608287724785,
+              0.46629104332620946,
+              0.5804953560371517
+            ],
+            "median_delta": 96,
+            "median_pct": 0.46629104332620946
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              100,
+              2384,
+              296
+            ],
+            "blocks_pct": [
+              0.49067713444553485,
+              13.027322404371585,
+              1.444184231069477
+            ],
+            "median_delta": 296,
+            "median_pct": 1.444184231069477
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              46,
+              99,
+              102
+            ],
+            "blocks_pct": [
+              0.2500815483309775,
+              0.5351640629223201,
+              0.5484755605742861
+            ],
+            "median_delta": 99,
+            "median_pct": 0.5351640629223201
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              126,
+              2372,
+              330
+            ],
+            "blocks_pct": [
+              0.6879982527028503,
+              14.618513496856897,
+              1.796504981218357
+            ],
+            "median_delta": 330,
+            "median_pct": 1.796504981218357
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "first_measured_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              16,
+              96,
+              120
+            ],
+            "blocks_pct": [
+              0.07818608287724785,
+              0.46629104332620946,
+              0.5804953560371517
+            ],
+            "median_delta": 96,
+            "median_pct": 0.46629104332620946
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              100,
+              2384,
+              296
+            ],
+            "blocks_pct": [
+              0.49067713444553485,
+              13.027322404371585,
+              1.444184231069477
+            ],
+            "median_delta": 296,
+            "median_pct": 1.444184231069477
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              613501,
+              1370241,
+              416526
+            ],
+            "blocks_pct": [
+              1.8443325167077165,
+              4.045350619432052,
+              1.255294699934129
+            ],
+            "median_delta": 613501,
+            "median_pct": 1.8443325167077165
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              512159,
+              1477072,
+              715076
+            ],
+            "blocks_pct": [
+              1.5349974313259194,
+              4.374544001191761,
+              2.174608196258119
+            ],
+            "median_delta": 715076,
+            "median_pct": 2.174608196258119
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              28,
+              120,
+              124
+            ],
+            "blocks_pct": [
+              0.13610733035193467,
+              0.5802707930367504,
+              0.5967276227141483
+            ],
+            "median_delta": 120,
+            "median_pct": 0.5802707930367504
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              96,
+              2380,
+              300
+            ],
+            "blocks_pct": [
+              0.4682013265704253,
+              12.920738327904452,
+              1.4560279557367501
+            ],
+            "median_delta": 300,
+            "median_pct": 1.4560279557367501
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              58,
+              123,
+              106
+            ],
+            "blocks_pct": [
+              0.31347962382445144,
+              0.6616104566725836,
+              0.5666933974873029
+            ],
+            "median_delta": 106,
+            "median_pct": 0.5666933974873029
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              122,
+              2368,
+              334
+            ],
+            "blocks_pct": [
+              0.66167697147196,
+              14.486724580937233,
+              1.8076527574822752
+            ],
+            "median_delta": 334,
+            "median_pct": 1.8076527574822752
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              28,
+              120,
+              124
+            ],
+            "blocks_pct": [
+              0.13610733035193467,
+              0.5802707930367504,
+              0.5967276227141483
+            ],
+            "median_delta": 120,
+            "median_pct": 0.5802707930367504
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              96,
+              2380,
+              300
+            ],
+            "blocks_pct": [
+              0.4682013265704253,
+              12.920738327904452,
+              1.4560279557367501
+            ],
+            "median_delta": 300,
+            "median_pct": 1.4560279557367501
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              16,
+              100,
+              120
+            ],
+            "blocks_pct": [
+              0.07328691828508611,
+              0.4555393586005831,
+              0.5445634416409512
+            ],
+            "median_delta": 100,
+            "median_pct": 0.4555393586005831
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              104,
+              2328,
+              296
+            ],
+            "blocks_pct": [
+              0.4782928623988227,
+              11.802879740417765,
+              1.3540713632204942
+            ],
+            "median_delta": 296,
+            "median_pct": 1.3540713632204942
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              46,
+              103,
+              102
+            ],
+            "blocks_pct": [
+              0.23276996255439733,
+              0.5185520817600564,
+              0.5109964430639747
+            ],
+            "median_delta": 102,
+            "median_pct": 0.5109964430639747
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              130,
+              2316,
+              330
+            ],
+            "blocks_pct": [
+              0.660636243520683,
+              13.121813031161473,
+              1.6723255460396291
+            ],
+            "median_delta": 330,
+            "median_pct": 1.6723255460396291
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "measured_peak_rss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              16,
+              100,
+              120
+            ],
+            "blocks_pct": [
+              0.07328691828508611,
+              0.4555393586005831,
+              0.5445634416409512
+            ],
+            "median_delta": 100,
+            "median_pct": 0.4555393586005831
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              104,
+              2328,
+              296
+            ],
+            "blocks_pct": [
+              0.4782928623988227,
+              11.802879740417765,
+              1.3540713632204942
+            ],
+            "median_delta": 296,
+            "median_pct": 1.3540713632204942
+          }
+        },
+        {
+          "case": "tcp_write_fcall_read_k1_v32_p16",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_delta": [
+              344.064,
+              380.928,
+              217.088
+            ],
+            "blocks_pct": [
+              11.275171480171023,
+              12.236846036199,
+              8.520903666075155
+            ],
+            "median_delta": 344.064,
+            "median_pct": 11.275171480171023
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              360.448,
+              284.672,
+              247.808
+            ],
+            "blocks_pct": [
+              11.875847367580025,
+              8.870455859143124,
+              9.845406678053278
+            ],
+            "median_delta": 284.672,
+            "median_pct": 9.845406678053278
+          }
+        },
+        {
+          "case": "tcp_write_fcall_read_k1_v32_p16",
+          "metric": "preparation_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              1303,
+              23634,
+              62332
+            ],
+            "blocks_pct": [
+              0.13116041230471895,
+              2.3775679272786534,
+              6.620618747231761
+            ],
+            "median_delta": 23634,
+            "median_pct": 2.3775679272786534
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              19601,
+              35872,
+              26187
+            ],
+            "blocks_pct": [
+              2.0100662262521767,
+              3.653686126442881,
+              2.678626225926426
+            ],
+            "median_delta": 26187,
+            "median_pct": 2.678626225926426
+          }
+        },
+        {
+          "case": "tcp_write_fcall_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              3434,
+              109237,
+              37173
+            ],
+            "blocks_pct": [
+              0.06322689525564452,
+              2.0443901621034066,
+              0.6946096326751486
+            ],
+            "median_delta": 37173,
+            "median_pct": 0.6946096326751486
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              56765,
+              120247,
+              164100
+            ],
+            "blocks_pct": [
+              1.0555231389489805,
+              2.255091006678987,
+              3.1408429785220697
+            ],
+            "median_delta": 120247,
+            "median_pct": 2.255091006678987
+          }
+        },
+        {
+          "case": "tcp_write_fcall_read_k1_v32_p16",
+          "metric": "preparation_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              11566,
+              9453,
+              68101
+            ],
+            "blocks_pct": [
+              1.052767633812355,
+              0.8527717110373179,
+              6.545957522069453
+            ],
+            "median_delta": 11566,
+            "median_pct": 1.052767633812355
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              34930,
+              38687,
+              29174
+            ],
+            "blocks_pct": [
+              3.248504553300399,
+              3.584555842889956,
+              2.7031008664117433
+            ],
+            "median_delta": 34930,
+            "median_pct": 3.248504553300399
+          }
+        },
+        {
+          "case": "tcp_write_kv_write_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -4080.5674914180922,
+              -1349.7640733551525,
+              -5299.964629273247
+            ],
+            "blocks_pct": [
+              -1.7275942001796531,
+              -0.5725064024161246,
+              -2.2222022447690177
+            ],
+            "median_delta": -4080.5674914180922,
+            "median_pct": -1.7275942001796531
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -2743.2334744571494,
+              -3988.8706386249214,
+              -4947.7093880303555
+            ],
+            "blocks_pct": [
+              -1.168018863402892,
+              -1.673162093358418,
+              -2.0775749593882793
+            ],
+            "median_delta": -3988.8706386249214,
+            "median_pct": -1.673162093358418
+          }
+        },
+        {
+          "case": "tcp_write_kv_write_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              34.31360959997257,
+              44.455727374268704,
+              82.36246262109029
+            ],
+            "blocks_pct": [
+              0.988399628260093,
+              1.271444522369505,
+              2.375794242066623
+            ],
+            "median_delta": 44.455727374268704,
+            "median_pct": 1.271444522369505
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              31.47083450247125,
+              88.37635460149636,
+              99.13670391038487
+            ],
+            "blocks_pct": [
+              0.9057721155013293,
+              2.559738970150856,
+              2.873561312298559
+            ],
+            "median_delta": 88.37635460149636,
+            "median_pct": 2.559738970150856
+          }
+        },
+        {
+          "case": "tcp_write_kv_write_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              12859,
+              23716,
+              15593
+            ],
+            "blocks_pct": [
+              7.894284486463257,
+              15.429456234629749,
+              10.930949877322117
+            ],
+            "median_delta": 15593,
+            "median_pct": 10.930949877322117
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              23585,
+              30907,
+              7642
+            ],
+            "blocks_pct": [
+              15.4997239820194,
+              21.09476845374194,
+              5.0743354957802405
+            ],
+            "median_delta": 23585,
+            "median_pct": 15.4997239820194
+          }
+        }
+      ],
+      "below_10000_clients": 285,
+      "cap_hits": [],
+      "complete": true,
+      "job": "lua-write",
+      "label": "Memory put route",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 180,
+      "verdict": {
+        "WAL_and_request_caps_preserved": true,
+        "all_raw_histograms_verified": true,
+        "cold_first_and_warm_phases_preserved": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 315,
+          "client_summaries": 315,
+          "reopened_cells": 180,
+          "rows": 180,
+          "tcp_launches": 180
+        },
+        "cpu_scope": "TCP service process; Commands/request embedded driver process. Cold single observations are not P99.",
+        "exact_order": true,
+        "min_1000_per_client": true,
+        "performance_accepted": false,
+        "reopen_scope": "Original check_output waits for exit0 and records its exact JSON/stderr; TCP service SIGKILL versus embedded normal exit remains distinct. No physical power-loss claim.",
+        "reply_and_terminal_state_verified": true,
+        "target_500ms_per_client": true
+      }
+    },
+    {
+      "review_job": 150428468594,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands_sync_kv_write_read_k1_v32_p16",
+          "metric": "cold_lifecycle_command_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              103553,
+              8336,
+              16191
+            ],
+            "blocks_pct": [
+              46.743825976265384,
+              3.409616131869031,
+              6.979119969654126
+            ],
+            "median_delta": 16191,
+            "median_pct": 6.979119969654126
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              18239,
+              31799,
+              1132
+            ],
+            "blocks_pct": [
+              5.944004666820923,
+              14.387255567319091,
+              0.45820498601503334
+            ],
+            "median_delta": 18239,
+            "median_pct": 5.944004666820923
+          }
+        },
+        {
+          "case": "commands_sync_kv_write_read_k1_v32_p16",
+          "metric": "startup_through_first_observed_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              1332684,
+              362436,
+              20287
+            ],
+            "blocks_pct": [
+              24.939577827968183,
+              6.093867511563158,
+              0.3892575880957443
+            ],
+            "median_delta": 362436,
+            "median_pct": 6.093867511563158
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              938174,
+              667743,
+              187780
+            ],
+            "blocks_pct": [
+              16.349732954512778,
+              11.834701996332667,
+              3.7226744337036646
+            ],
+            "median_delta": 667743,
+            "median_pct": 11.834701996332667
+          }
+        },
+        {
+          "case": "commands_sync_kv_write_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              103553,
+              8336,
+              16191
+            ],
+            "blocks_pct": [
+              46.743825976265384,
+              3.409616131869031,
+              6.979119969654126
+            ],
+            "median_delta": 16191,
+            "median_pct": 6.979119969654126
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              18239,
+              31799,
+              1132
+            ],
+            "blocks_pct": [
+              5.944004666820923,
+              14.387255567319091,
+              0.45820498601503334
+            ],
+            "median_delta": 18239,
+            "median_pct": 5.944004666820923
+          }
+        },
+        {
+          "case": "commands_sync_kv_write_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              100568,
+              47829,
+              36799
+            ],
+            "blocks_pct": [
+              34.395745335773036,
+              14.805814723782047,
+              12.123039012209023
+            ],
+            "median_delta": 47829,
+            "median_pct": 14.805814723782047
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              16077,
+              81341,
+              13386
+            ],
+            "blocks_pct": [
+              4.265859327736444,
+              28.094152592132076,
+              4.0940913080845
+            ],
+            "median_delta": 16077,
+            "median_pct": 4.265859327736444
+          }
+        },
+        {
+          "case": "request_sync_kv_write_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -34.26527291507092,
+              -6.081662227997089,
+              -25.799071705054196
+            ],
+            "blocks_pct": [
+              -0.7005127543444949,
+              -0.1257762767573796,
+              -0.5272597795068299
+            ],
+            "median_delta": -25.799071705054196,
+            "median_pct": -0.5272597795068299
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -33.29833744671876,
+              -20.240579703042428,
+              -38.2225015943979
+            ],
+            "blocks_pct": [
+              -0.6808795038439207,
+              -0.41737797314991726,
+              -0.7791810771697865
+            ],
+            "median_delta": -33.29833744671876,
+            "median_pct": -0.6808795038439207
+          }
+        },
+        {
+          "case": "request_sync_kv_write_read_k1_v32_p16",
+          "metric": "warm_phase_wall_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              23068384,
+              4175882,
+              17339698
+            ],
+            "blocks_pct": [
+              0.7051974582055801,
+              0.12619127842337305,
+              0.5302485791907761
+            ],
+            "median_delta": 17339698,
+            "median_pct": 0.5302485791907761
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              22439828,
+              13799956,
+              25640366
+            ],
+            "blocks_pct": [
+              0.6858507987690976,
+              0.4182382273251048,
+              0.7860786412560489
+            ],
+            "median_delta": 22439828,
+            "median_pct": 0.6858507987690976
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "p99_us",
+          "c0_p0": {
+            "blocks_delta": [
+              1441.792,
+              540.672,
+              1376.256
+            ],
+            "blocks_pct": [
+              6.456346584052914,
+              2.4034961010180336,
+              6.2874254369416125
+            ],
+            "median_delta": 1376.256,
+            "median_pct": 6.2874254369416125
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              360.448,
+              1327.104,
+              1327.104
+            ],
+            "blocks_pct": [
+              1.539538204314874,
+              6.1132078287702605,
+              6.049290791052583
+            ],
+            "median_delta": 1327.104,
+            "median_pct": 6.049290791052583
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              246.19078125,
+              2667.410421875,
+              10217.809234375
+            ],
+            "blocks_pct": [
+              0.09976035332179448,
+              1.1116304109734432,
+              4.327714573466678
+            ],
+            "median_delta": 2667.410421875,
+            "median_pct": 1.1116304109734432
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              477.612953125,
+              4193.0419375,
+              11643.461671875
+            ],
+            "blocks_pct": [
+              0.19371789590896968,
+              1.7586112195268013,
+              4.961503319052536
+            ],
+            "median_delta": 4193.0419375,
+            "median_pct": 1.7586112195268013
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "warm_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              15756210,
+              170714267,
+              653939791
+            ],
+            "blocks_pct": [
+              0.09976035332179448,
+              1.1116304109734432,
+              4.327714573466678
+            ],
+            "median_delta": 170714267,
+            "median_pct": 1.1116304109734432
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              30567229,
+              268354684,
+              745181547
+            ],
+            "blocks_pct": [
+              0.19371789590896968,
+              1.7586112195268013,
+              4.961503319052536
+            ],
+            "median_delta": 268354684,
+            "median_pct": 1.7586112195268013
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "measured_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              13467334,
+              174123419,
+              649473564
+            ],
+            "blocks_pct": [
+              0.08483754881247436,
+              1.128092837717804,
+              4.275626400892774
+            ],
+            "median_delta": 174123419,
+            "median_pct": 1.128092837717804
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              28285017,
+              275427490,
+              739083865
+            ],
+            "blocks_pct": [
+              0.17834810639886084,
+              1.796199988792909,
+              4.894423986112362
+            ],
+            "median_delta": 275427490,
+            "median_pct": 1.796199988792909
+          }
+        },
+        {
+          "case": "tcp4_sync_kv_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "blocks_delta": [
+              -23817.680399109042,
+              -9211.382837748068,
+              -19335.736173253033
+            ],
+            "blocks_pct": [
+              -2.414601222328365,
+              -0.9518538723918533,
+              -1.9845993082118998
+            ],
+            "median_delta": -19335.736173253033,
+            "median_pct": -1.9845993082118998
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              -9029.752983076745,
+              -18536.903112071926,
+              -18017.581684804358
+            ],
+            "blocks_pct": [
+              -0.9293557044125448,
+              -1.8972195602686446,
+              -1.8518107276734068
+            ],
+            "median_delta": -18017.581684804358,
+            "median_pct": -1.8518107276734068
+          }
+        },
+        {
+          "case": "tcp4_sync_kv_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "blocks_delta": [
+              48.6453412883015,
+              3.0678445953796487,
+              10.196611447135062
+            ],
+            "blocks_pct": [
+              2.4143504771781052,
+              0.14957423308207102,
+              0.49770923131545974
+            ],
+            "median_delta": 10.196611447135062,
+            "median_pct": 0.49770923131545974
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              12.0592636805455,
+              21.779091325327354,
+              36.65981019877398
+            ],
+            "blocks_pct": [
+              0.5878473298836893,
+              1.0716262187923191,
+              1.8128270462273257
+            ],
+            "median_delta": 21.779091325327354,
+            "median_pct": 1.0716262187923191
+          }
+        },
+        {
+          "case": "tcp_sync_eval_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "blocks_delta": [
+              47489,
+              117568,
+              726701
+            ],
+            "blocks_pct": [
+              0.138622352039124,
+              0.33961927099022615,
+              2.1696796420317153
+            ],
+            "median_delta": 117568,
+            "median_pct": 0.33961927099022615
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              47782,
+              421420,
+              165215
+            ],
+            "blocks_pct": [
+              0.13947882407167125,
+              1.2281379095531888,
+              0.4851423093895643
+            ],
+            "median_delta": 165215,
+            "median_pct": 0.4851423093895643
+          }
+        },
+        {
+          "case": "tcp_sync_kv_write_read_k1_v32_p16",
+          "metric": "prepare_ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              27,
+              136,
+              104
+            ],
+            "blocks_pct": [
+              0.22310361923648983,
+              1.1277883738286756,
+              0.8528085280852808
+            ],
+            "median_delta": 104,
+            "median_pct": 0.8528085280852808
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              42,
+              88,
+              10
+            ],
+            "blocks_pct": [
+              0.34748076445768183,
+              0.7268522342446518,
+              0.08137358613394093
+            ],
+            "median_delta": 42,
+            "median_pct": 0.34748076445768183
+          }
+        },
+        {
+          "case": "tcp_sync_kv_write_read_k1_v32_p16",
+          "metric": "prepared_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              27,
+              136,
+              104
+            ],
+            "blocks_pct": [
+              0.22310361923648983,
+              1.1277883738286756,
+              0.8528085280852808
+            ],
+            "median_delta": 104,
+            "median_pct": 0.8528085280852808
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              42,
+              88,
+              10
+            ],
+            "blocks_pct": [
+              0.34748076445768183,
+              0.7268522342446518,
+              0.08137358613394093
+            ],
+            "median_delta": 42,
+            "median_pct": 0.34748076445768183
+          }
+        },
+        {
+          "case": "tcp_sync_kv_write_read_k1_v32_p16",
+          "metric": "first_measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              47,
+              136,
+              104
+            ],
+            "blocks_pct": [
+              0.3883655594116675,
+              1.1277883738286756,
+              0.8528085280852808
+            ],
+            "median_delta": 104,
+            "median_pct": 0.8528085280852808
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              62,
+              88,
+              10
+            ],
+            "blocks_pct": [
+              0.512947795151816,
+              0.7268522342446518,
+              0.08137358613394093
+            ],
+            "median_delta": 62,
+            "median_pct": 0.512947795151816
+          }
+        },
+        {
+          "case": "tcp_sync_kv_write_read_k1_v32_p16",
+          "metric": "ready_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              47,
+              136,
+              104
+            ],
+            "blocks_pct": [
+              0.3883655594116675,
+              1.1277883738286756,
+              0.8528085280852808
+            ],
+            "median_delta": 104,
+            "median_pct": 0.8528085280852808
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              62,
+              88,
+              10
+            ],
+            "blocks_pct": [
+              0.512947795151816,
+              0.7268522342446518,
+              0.08137358613394093
+            ],
+            "median_delta": 62,
+            "median_pct": 0.512947795151816
+          }
+        },
+        {
+          "case": "tcp_sync_kv_write_read_k1_v32_p16",
+          "metric": "measured_pss_kib",
+          "c0_p0": {
+            "blocks_delta": [
+              223,
+              108,
+              60
+            ],
+            "blocks_pct": [
+              1.810946889719019,
+              0.866286997673859,
+              0.4768338234125407
+            ],
+            "median_delta": 108,
+            "median_pct": 0.866286997673859
+          },
+          "c0_p1": {
+            "blocks_delta": [
+              22,
+              256,
+              10
+            ],
+            "blocks_pct": [
+              0.17578905313623652,
+              2.0780907541196525,
+              0.07915776141850708
+            ],
+            "median_delta": 22,
+            "median_pct": 0.17578905313623652
+          }
+        }
+      ],
+      "below_10000_clients": 288,
+      "cap_hits": [],
+      "complete": true,
+      "job": "lua-sync",
+      "label": "Memory put route",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 180,
+      "verdict": {
+        "WAL_and_request_caps_preserved": true,
+        "all_raw_histograms_verified": true,
+        "cold_first_and_warm_phases_preserved": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 315,
+          "client_summaries": 315,
+          "reopened_cells": 180,
+          "rows": 180,
+          "tcp_launches": 180
+        },
+        "cpu_scope": "TCP service process; Commands/request embedded driver process. Cold single observations are not P99.",
+        "exact_order": true,
+        "min_1000_per_client": true,
+        "performance_accepted": false,
+        "reopen_scope": "Original check_output waits for exit0 and records its exact JSON/stderr; TCP service SIGKILL versus embedded normal exit remains distinct. No physical power-loss claim.",
+        "reply_and_terminal_state_verified": true,
+        "target_500ms_per_client": true
+      }
+    }
+  ],
+  "summary_scope": "Every all-three-both-parent adverse metric is retained. Repeated baseline/candidate raw arrays are omitted here; fixed original/review artifacts retain every raw value and all other contrasts. No performance measurements were repeated."
+}

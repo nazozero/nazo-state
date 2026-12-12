@@ -9,3 +9,11 @@ Lua LRU has an unused-module counterexample to investigate: TCP4/Sync/GET throug
 The original floor is 1,000 batches per client. Values below 10,000 remain diagnostics; pooled batch P99 is not individual-command P99. Memory/Write/Sync jobs are not pooled, and resource observations precede process teardown. A passed validator or a small number of repeated ratios is not global statistical or architectural acceptance.
 
 The adjacent TimeSeries execution JSON is the exact original 2,785-byte record, recovered through the SHA-pinned read-only artifact inspection. Its normal Cargo stage exited zero and quiescent; the helper then failed JSON decoding before any probe. Revision 2 at a22953e735b788a522636535973ab6ade12b0777 replays that exact raw failure before attempting a fresh diagnosis. No successful two-peer result is claimed here.
+
+## Additional complete, unadopted measurements
+
+- [Exact main/e08 612-cell baseline](main-e08-612.md): severe ordinary-path throughput, CPU and memory regressions remain, with each full-default build retained.
+- [Memory route 1,377 cells](memory-route-1377.md): embedded benefits and control regressions; not adopted.
+- [Lua compiled-body R2 1,377 cells](lua-body-1377.md): active-script benefits and unused-path costs; not adopted.
+
+Adjacent summaries pin original archives and independent review runs. Global performance/correctness acceptance remains open.

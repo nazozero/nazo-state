@@ -1898,8 +1898,8 @@
       "sha256": "9b7e94afafcb9b8bb59070514026f5dec2bcc4e4e0a81f9570735e9d791c2910"
     },
     "docs/convergence/pr158-readonly-panel-results-r1/README.md": {
-      "bytes": 2075,
-      "sha256": "113db5be24d325183ece474121265fbeda2b8e614915931081d3640533529342"
+      "bytes": 2636,
+      "sha256": "204c622700baafef0659ed41e0feb23e7617a39c02d0b6aef45c9dc42e50ff71"
     },
     "docs/convergence/pr158-readonly-panel-results-r1/actual-validator-and-adverse-results.json": {
       "bytes": 76716,
@@ -1917,6 +1917,14 @@
       "bytes": 7241,
       "sha256": "8adea14919482837dcdcac934adc265ef3e6320c9459f53141c8271a59646f00"
     },
+    "docs/convergence/pr158-readonly-panel-results-r1/lua-body-1377-summary.json": {
+      "bytes": 123667,
+      "sha256": "a931dbb9d6317410e051b153d6af486b1ade3ec7b6f291cb4e20e6942a82342f"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/lua-body-1377.md": {
+      "bytes": 30201,
+      "sha256": "817270e1a770ed1b9ff4a415bf8f5832621fc9113d9b9a2d708bb03e29d5dd77"
+    },
     "docs/convergence/pr158-readonly-panel-results-r1/lua-key-memory.md": {
       "bytes": 8283,
       "sha256": "5e39014545be26b6efa08fde7bc36cad3fe5ace14a5d7960017b4b4f69c13fbc"
@@ -1928,6 +1936,22 @@
     "docs/convergence/pr158-readonly-panel-results-r1/lua-key-write.md": {
       "bytes": 6407,
       "sha256": "8220242e8f8f5c56c0f43ac591fd56371d63eb877fa6f6ae74acfbf4475ddc4b"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/main-e08-612-summary.json": {
+      "bytes": 203861,
+      "sha256": "9dbf1b21fe4bb10ca8858e96397cfa5a968cfb410393e84cf253523f30157f14"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/main-e08-612.md": {
+      "bytes": 15883,
+      "sha256": "ade0a48fb64c0a268e33e46c9dade4824355a5622f071dc82ab5fff27340e9e1"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/memory-route-1377-summary.json": {
+      "bytes": 136716,
+      "sha256": "5feb5bd8b82c220d57bb63f0298de051571aff65b71880634b344cf52cd3c1ec"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/memory-route-1377.md": {
+      "bytes": 30073,
+      "sha256": "33002774a6d7aef89008bc6e0ad3d903e16ff34b2f314ae0ba23d9cce138f729"
     },
     "docs/convergence/pr158-readonly-panel-results-r1/timeseries-r1-original-execution.json": {
       "bytes": 2785,
