@@ -920,8 +920,14 @@ impl Session {
         if crate::commands::script_barrier(args) {
             return Barrier::Script;
         }
-        if crate::client::pause::control(args)
-            || crate::hash_slot::changes_slots(args)
+        if crate::client::pause::control(args) {
+            return if args.len() == 2 && args.at(1).eq_ignore_ascii_case(b"UNPAUSE") {
+                Barrier::Resume
+            } else {
+                Barrier::Pause
+            };
+        }
+        if crate::hash_slot::changes_slots(args)
             || crate::client::pause::changes_replication_role(args.at(0))
             || args.len() == 1 && args.at(0).eq_ignore_ascii_case(b"MONITOR")
         {

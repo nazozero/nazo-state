@@ -1,0 +1,13 @@
+# CLIENT UNPAUSE admission repair
+
+Base: `320c490e56b1dcd6e3acc495cada24bfa1208755`; main: `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`. This independently verified correctness fix retains the late FULLRESYNC admission repair and the existing TimeSeries topology fences. It does not contain the Activity continuation performance candidate.
+
+`CLIENT UNPAUSE` was blocked by the `PAUSE ALL` state it must clear. When it first waited for another controller, the generic wait also inherited the subsequently published ALL state. A dedicated Resume barrier and waiter skip only client pause state. They retain the existing control mutex and transition admission, Lua PENDING/RUNNING waits and BUSY errors, and FINISHING shutdown exclusion until the real failure-resume transition. No new fields, owners, threads, allocation, or ordinary unpaused-path atomic operation were added.
+
+The original six common TCP oracles produced four passes and two designated failures on a097; the exact raw output is retained. Its ELF hash was not captured at the time and is not reconstructed. The independent fix passed all six plus the three existing pause tests.
+
+The submitted four source files were then validated over the exact 320c source content: full features passed seven admission, two late FULLRESYNC, and three prior pause cases; replication-only without Lua passed six admission and two FULLRESYNC cases. Both real compiler artifacts were fresh, their ELF hashes differ, and each test selector was checked for its expected nonzero test count. A shutdown oracle specifically confirms that UNPAUSE cannot open FINISHING admission. The two full receipts retain actual source hashes, rustc commands, feature sets, ELF hashes, flags, stage exits, and log hashes. This is O0 correctness evidence, not a default-profile benchmark.
+
+The hooks and boundary oracles are test-only. They synchronize on actual command completion and transition publication through channels; watchdog timeouts are not used as readiness evidence. P1, large partial frames, pipeline transitions, EXEC, MONITOR, script phases, and lifecycle boundaries remain covered.
+
+Reproduce the source checks with `python3 tools/source_manifest.py check`. Run `cargo +1.100.0 test --locked -p nazo-state-server --lib turn_admission_tests:: -- --test-threads=1`, then `fullsync_admission_tests::` and `client::pause::tests::`; repeat the first two selectors with `--no-default-features --features replication`. The recorded O0 profile and exact commands are in the gate receipts. Normal feature-matrix CI and final integrated performance review remain separate gates.

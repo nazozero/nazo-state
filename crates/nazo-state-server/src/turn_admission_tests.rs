@@ -1,0 +1,427 @@
+//! Common TCP admission boundary oracles. Hooks never alter product state.
+use super::*;
+use std::cell::RefCell;
+use std::io::{BufRead, BufReader};
+use std::sync::mpsc;
+
+type Hook = Box<dyn FnOnce()>;
+thread_local! {
+    static NEXT_COMMAND: RefCell<Option<Hook>> = const { RefCell::new(None) };
+    static TRANSITION: RefCell<Option<Hook>> = const { RefCell::new(None) };
+}
+
+enum HookKind {
+    NextCommand,
+    Transition,
+}
+struct ResetHook(HookKind);
+impl Drop for ResetHook {
+    fn drop(&mut self) {
+        match self.0 {
+            HookKind::NextCommand => NEXT_COMMAND.with_borrow_mut(|slot| {
+                slot.take();
+            }),
+            HookKind::Transition => TRANSITION.with_borrow_mut(|slot| {
+                slot.take();
+            }),
+        }
+    }
+}
+fn on_next_command(run: impl FnOnce() + 'static) -> ResetHook {
+    NEXT_COMMAND.with_borrow_mut(|slot| {
+        assert!(slot.is_none());
+        *slot = Some(Box::new(run));
+    });
+    ResetHook(HookKind::NextCommand)
+}
+fn on_transition(run: impl FnOnce() + 'static) -> ResetHook {
+    TRANSITION.with_borrow_mut(|slot| {
+        assert!(slot.is_none());
+        *slot = Some(Box::new(run));
+    });
+    ResetHook(HookKind::Transition)
+}
+pub(super) fn before_next_command() {
+    let run = NEXT_COMMAND.with_borrow_mut(Option::take);
+    if let Some(run) = run {
+        run();
+    }
+}
+pub(super) fn transition_published() {
+    let run = TRANSITION.with_borrow_mut(Option::take);
+    if let Some(run) = run {
+        run();
+    }
+}
+
+const WATCHDOG: Duration = Duration::from_secs(10);
+
+fn request(parts: &[&[u8]]) -> Vec<u8> {
+    let mut out = format!("*{}\r\n", parts.len()).into_bytes();
+    for part in parts {
+        resp::bulk(&mut out, Some(part));
+    }
+    out
+}
+
+struct Peer<'a> {
+    connection: Connection,
+    reader: TcpStream,
+    delivery: session::Delivery<'a>,
+}
+impl<'a> Peer<'a> {
+    fn new(waiters: &'a session::Waiters) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        reader.set_read_timeout(Some(WATCHDOG)).unwrap();
+        let connection = Connection::new(listener.accept().unwrap().0).unwrap();
+        waiters.clients.register(&connection.session.record);
+        Self {
+            connection,
+            reader,
+            delivery: session::Delivery::new(&waiters.channels, waiters),
+        }
+    }
+    fn queue(&mut self, bytes: &[u8]) {
+        self.connection.rx.extend_from_slice(bytes);
+        self.connection.buffered = true;
+    }
+    fn step(&mut self, db: &Memory) {
+        assert!(
+            self.connection
+                .step_with_session(db, 0, false, &mut self.delivery, 0)
+                .unwrap()
+        );
+    }
+    #[track_caller]
+    fn expect(&mut self, expected: &[u8]) {
+        let caller = std::panic::Location::caller();
+        let mut reply = vec![0; expected.len()];
+        self.reader.read_exact(&mut reply).unwrap_or_else(|error| {
+            panic!("reply read failed at {caller}: {error}; expected {expected:?}, received {reply:?}, consumed {}, buffered {}, waiting {}", self.connection.decoder.start, self.connection.buffered, self.connection.session.wait.is_some())
+        });
+        assert_eq!(reply, expected);
+    }
+}
+
+// The first hook is after the first real command has finished its effects and
+// reply, but before the next command. The second is after the controller's
+// real transition=true store and before await_activities. Channels establish
+// the ordering; their timeouts are deadlock watchdogs, not readiness evidence.
+fn transition_between_commands(db: &Memory, writer: &mut Peer<'_>, controller: &mut Peer<'_>) {
+    let (first_done, first_seen) = mpsc::channel();
+    let (transition_done, transition_seen) = mpsc::channel();
+    let _hook = on_next_command(move || {
+        first_done.send(()).unwrap();
+        transition_seen.recv_timeout(WATCHDOG).unwrap();
+    });
+    std::thread::scope(|scope| {
+        let controller = scope.spawn(move || {
+            first_seen.recv_timeout(WATCHDOG).unwrap();
+            let _hook = on_transition(move || transition_done.send(()).unwrap());
+            controller.step(db);
+        });
+        writer.step(db);
+        controller.join().unwrap();
+    });
+}
+
+#[test]
+fn turn_transition_rechecks_pause_all_and_write_for_each_command() {
+    for mode in [b"ALL".as_slice(), b"WRITE".as_slice()] {
+        let waiters = session::Waiters::default();
+        let db = Memory::new(8);
+        let mut writer = Peer::new(&waiters);
+        let mut controller = Peer::new(&waiters);
+        let first = request(&[b"SET", b"item", b"before"]);
+        let read = request(&[b"GET", b"item"]);
+        let second = request(&[b"SET", b"item", b"after"]);
+        writer.queue(&first);
+        writer.queue(&read);
+        writer.queue(&second);
+        controller.queue(&request(&[b"CLIENT", b"PAUSE", b"600000", mode]));
+
+        transition_between_commands(&db, &mut writer, &mut controller);
+        controller.expect(resp::OK);
+        assert_eq!(
+            db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+            Some(b"before".to_vec())
+        );
+
+        // The first attempt may stop on transition=true before WRITE pause
+        // is published. After controller completion, READ is allowed by WRITE
+        // but SET must still wait; ALL keeps both commands postponed.
+        writer.step(&db);
+        assert!(writer.connection.session.wait.is_some());
+        assert_eq!(
+            writer.connection.decoder.start,
+            first.len() + if mode == b"WRITE" { read.len() } else { 0 }
+        );
+        let mut prefix = resp::OK.to_vec();
+        if mode == b"WRITE" {
+            resp::bulk(&mut prefix, Some(b"before"));
+        }
+        writer.expect(&prefix);
+        assert_eq!(
+            db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+            Some(b"before".to_vec())
+        );
+
+        controller.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
+        controller.step(&db);
+        controller.expect(resp::OK);
+        writer.step(&db);
+        let mut resumed = Vec::new();
+        if mode == b"ALL" {
+            resp::bulk(&mut resumed, Some(b"before"));
+        }
+        resumed.extend_from_slice(resp::OK);
+        writer.expect(&resumed);
+        assert!(writer.connection.session.wait.is_none());
+        assert_eq!(
+            db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+            Some(b"after".to_vec())
+        );
+    }
+}
+
+#[test]
+fn turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order() {
+    let waiters = session::Waiters::default();
+    let db = Memory::new(8);
+    let mut peer = Peer::new(&waiters);
+    for args in [
+        vec![b"SET".as_slice(), b"item", b"one"],
+        vec![b"CLIENT".as_slice(), b"PAUSE", b"0", b"ALL"],
+        vec![b"SET".as_slice(), b"item", b"two"],
+        vec![b"MULTI".as_slice()],
+        vec![b"CLIENT".as_slice(), b"PAUSE", b"0", b"WRITE"],
+        vec![b"SET".as_slice(), b"item", b"three"],
+        vec![b"EXEC".as_slice()],
+        vec![b"GET".as_slice(), b"item"],
+    ] {
+        peer.queue(&request(&args));
+    }
+    peer.step(&db);
+    peer.expect(
+        b"+OK\r\n+OK\r\n+OK\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n+OK\r\n+OK\r\n$5\r\nthree\r\n",
+    );
+    assert!(peer.connection.session.wait.is_none());
+    assert_eq!(
+        db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+        Some(b"three".to_vec())
+    );
+}
+
+#[test]
+fn turn_monitor_activation_between_commands_observes_only_the_later_commands() {
+    let waiters = session::Waiters::default();
+    let db = Memory::new(8);
+    let mut writer = Peer::new(&waiters);
+    let mut monitor = Peer::new(&waiters);
+    writer.queue(&request(&[b"SET", b"item", b"before"]));
+    writer.queue(&request(&[b"SET", b"item", b"after"]));
+    writer.queue(&request(&[b"GET", b"item"]));
+    monitor.queue(&request(&[b"MONITOR"]));
+
+    transition_between_commands(&db, &mut writer, &mut monitor);
+    monitor.expect(resp::OK);
+    writer.step(&db);
+    writer.expect(b"+OK\r\n+OK\r\n$5\r\nafter\r\n");
+    assert!(writer.connection.session.wait.is_none());
+
+    // The PONG follows every already-enqueued event in the same TCP output.
+    // It detects an extra or duplicated old event without a silence timeout.
+    monitor.queue(&request(&[b"PING"]));
+    monitor.step(&db);
+    let mut output = BufReader::new(&mut monitor.reader);
+    let mut line = String::new();
+    output.read_line(&mut line).unwrap();
+    assert!(
+        line.ends_with(" \"SET\" \"item\" \"after\"\r\n"),
+        "{line:?}"
+    );
+    line.clear();
+    output.read_line(&mut line).unwrap();
+    assert!(line.ends_with(" \"GET\" \"item\"\r\n"), "{line:?}");
+    line.clear();
+    output.read_line(&mut line).unwrap();
+    assert_eq!(line, "+PONG\r\n");
+}
+
+#[test]
+fn turn_single_and_large_partial_requests_release_before_the_next_owner() {
+    for width in [32, 512 * 1024] {
+        let waiters = session::Waiters::default();
+        let db = Memory::new(8);
+        let mut writer = Peer::new(&waiters);
+        let mut controller = Peer::new(&waiters);
+        let value = vec![b'x'; width];
+        writer.queue(&request(&[b"SET", b"item", &value]));
+        writer.step(&db);
+        writer.expect(resp::OK);
+
+        // A one-command turn must release even though no next command exists.
+        controller.queue(&request(&[b"CLIENT", b"PAUSE", b"0", b"ALL"]));
+        controller.step(&db);
+        controller.expect(resp::OK);
+
+        writer.queue(&request(&[b"SET", b"item", &value]));
+        writer.queue(b"\r\n*3\r\n$3\r\nSET\r\n$4\r\nitem\r\n$1\r\n");
+        writer.step(&db);
+        writer.expect(resp::OK);
+        assert!(writer.connection.partial.is_some());
+        assert!(!writer.connection.ready_work());
+        assert_eq!(
+            db.get(b"item", |current| current.map(|bytes| bytes.len()))
+                .unwrap(),
+            Some(width)
+        );
+
+        controller.queue(&request(&[b"CLIENT", b"PAUSE", b"0", b"ALL"]));
+        controller.step(&db);
+        controller.expect(resp::OK);
+        writer.queue(b"z\r\n");
+        writer.step(&db);
+        writer.expect(resp::OK);
+        assert_eq!(
+            db.get(b"item", |current| current.map(<[u8]>::to_vec))
+                .unwrap(),
+            Some(b"z".to_vec())
+        );
+    }
+}
+
+#[test]
+fn turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause() {
+    let waiters = session::Waiters::default();
+    let db = Memory::new(8);
+    let mut controller = Peer::new(&waiters);
+    let mut resumer = Peer::new(&waiters);
+    let mut writer = Peer::new(&waiters);
+    controller.queue(&request(&[b"CLIENT", b"PAUSE", b"600000", b"ALL"]));
+    resumer.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
+    let (published, seen) = mpsc::channel();
+    let (release, released) = mpsc::channel();
+    std::thread::scope(|scope| {
+        let task = scope.spawn(|| {
+            let _hook = on_transition(move || {
+                published.send(()).unwrap();
+                released.recv_timeout(WATCHDOG).unwrap();
+            });
+            controller.step(&db);
+        });
+        seen.recv_timeout(WATCHDOG).unwrap();
+        resumer.step(&db);
+        assert!(resumer.connection.session.wait.is_some());
+        assert_eq!(resumer.connection.decoder.start, 0);
+        release.send(()).unwrap();
+        task.join().unwrap();
+    });
+    controller.expect(resp::OK);
+    resumer.step(&db);
+    resumer.expect(resp::OK);
+    assert!(resumer.connection.session.wait.is_none());
+    writer.queue(&request(&[b"SET", b"item", b"resumed"]));
+    writer.step(&db);
+    writer.expect(resp::OK);
+    assert_eq!(
+        db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+        Some(b"resumed".to_vec())
+    );
+}
+
+#[cfg(feature = "lua")]
+#[test]
+fn turn_unpause_preserves_pending_running_and_busy_script_admission() {
+    let waiters = session::Waiters::default();
+    let db = Memory::new(8);
+    let owner = Peer::new(&waiters);
+    let mut resumer = Peer::new(&waiters);
+    let exclusive = waiters.clients.admit_command(
+        &owner.connection.session.record,
+        client::pause::Barrier::Script,
+        false,
+        || {
+            Some(client::pause::Classification {
+                writes: false,
+                allow_busy: false,
+            })
+        },
+    );
+    assert!(matches!(
+        exclusive,
+        client::pause::Admission::Exclusive { .. }
+    ));
+    resumer.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
+    resumer.step(&db);
+    assert!(resumer.connection.session.wait.is_some());
+    assert_eq!(resumer.connection.decoder.start, 0);
+
+    let (handle, running) = waiters.clients.begin_script(false, 1);
+    resumer.step(&db);
+    assert!(resumer.connection.session.wait.is_some());
+    assert_eq!(resumer.connection.decoder.start, 0);
+    let until = Instant::now() + WATCHDOG;
+    while waiters.clients.script_busy_message().is_none() {
+        handle.poll();
+        assert!(
+            Instant::now() < until,
+            "script BUSY threshold was not published"
+        );
+        std::thread::yield_now();
+    }
+    resumer.step(&db);
+    resumer.expect(format!("{}\r\n", client::pause::EVAL_BUSY_ERROR).as_bytes());
+    assert!(resumer.connection.session.wait.is_none());
+    assert!(
+        waiters.clients.script_active(),
+        "UNPAUSE released the script owner"
+    );
+    drop(running);
+    drop(exclusive);
+
+    resumer.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
+    resumer.step(&db);
+    resumer.expect(resp::OK);
+    assert!(resumer.connection.session.wait.is_none());
+}
+
+#[test]
+fn turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume() {
+    let waiters = session::Waiters::default();
+    let db = Memory::new(8);
+    let mut controller = Peer::new(&waiters);
+    let mut resumer = Peer::new(&waiters);
+    let mut writer = Peer::new(&waiters);
+    controller.queue(&request(&[b"CLIENT", b"PAUSE", b"600000", b"ALL"]));
+    controller.step(&db);
+    controller.expect(resp::OK);
+    let generation = 41;
+    waiters.clients.shutdown_request(generation);
+    waiters.clients.shutdown_quiesce(&db, generation, true);
+
+    resumer.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
+    resumer.step(&db);
+    assert!(resumer.connection.session.wait.is_some());
+    assert_eq!(resumer.connection.decoder.start, 0);
+    writer.queue(&request(&[b"SET", b"item", b"after-resume"]));
+    writer.step(&db);
+    assert!(writer.connection.session.wait.is_some());
+    assert_eq!(
+        db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+        None
+    );
+
+    waiters.clients.shutdown_resume(&db, generation, true);
+    resumer.step(&db);
+    resumer.expect(resp::OK);
+    assert!(resumer.connection.session.wait.is_none());
+    writer.step(&db);
+    writer.expect(resp::OK);
+    assert!(writer.connection.session.wait.is_none());
+    assert_eq!(
+        db.get(b"item", |value| value.map(<[u8]>::to_vec)).unwrap(),
+        Some(b"after-resume".to_vec())
+    );
+}

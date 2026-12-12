@@ -1,0 +1,37 @@
+
+running 6 tests
+test turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands ... ok
+test turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order ... ok
+test turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner ... ok
+test turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command ... FAILED
+test turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission ... ok
+test turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause ... FAILED
+
+successes:
+
+successes:
+    turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands
+    turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order
+    turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner
+    turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission
+
+failures:
+
+---- turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command stdout ----
+
+thread 'turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command' (295) panicked at crates/nazo-state-server/src/turn_admission_tests.rs:101:13:
+reply read failed at crates/nazo-state-server/src/turn_admission_tests.rs:172:20: Resource temporarily unavailable (os error 11); expected [43, 79, 75, 13, 10], received [0, 0, 0, 0, 0], consumed 0, buffered false, waiting true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause stdout ----
+
+thread 'turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause' (298) panicked at crates/nazo-state-server/src/turn_admission_tests.rs:101:13:
+reply read failed at crates/nazo-state-server/src/turn_admission_tests.rs:323:13: Resource temporarily unavailable (os error 11); expected [43, 79, 75, 13, 10], received [0, 0, 0, 0, 0], consumed 0, buffered false, waiting true
+
+
+failures:
+    turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command
+    turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 222 filtered out; finished in 20.32s
+

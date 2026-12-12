@@ -1,0 +1,27 @@
+{
+  "base": "320c490e56b1dcd6e3acc495cada24bfa1208755",
+  "files": {
+    "crates/nazo-state-server/src/client/pause.rs": {
+      "bytes": 41678,
+      "sha256": "e3bab0f801f6256bc2531ef89d3ccfa178c738cad15c3bd884cbd86ccf94c44d"
+    },
+    "crates/nazo-state-server/src/lib.rs": {
+      "bytes": 72614,
+      "sha256": "0baf7b6f05220da52d5b0cd280492d62de7e7d98eb57c34baa65af1d7ed9f0e2"
+    },
+    "crates/nazo-state-server/src/session.rs": {
+      "bytes": 65640,
+      "sha256": "a8c1c0a0a2938bda2633627419f8ecbc39d0ae585fef206a3d12d28bfd14cc5c"
+    },
+    "crates/nazo-state-server/src/turn_admission_tests.rs": {
+      "bytes": 15078,
+      "sha256": "332d101ccff8108b652238b8808adaba098623cbc602092a42a735f4fc24b97f"
+    }
+  },
+  "production_patch_independent_of_activity": true,
+  "publication_patch": {
+    "bytes": 23006,
+    "sha256": "4401a628bf80e3a84ab8828fbac31bfbe3edf203901fcec74a95e8b72f3b6a91"
+  },
+  "source_manifest": "root regenerates after integration"
+}
