@@ -566,17 +566,20 @@ impl<L: LongStorage> Table<L> {
         if let Some(word) = word
             && let Some(bucket) = self.find(hash, key)
         {
-            self.set_access_word(
-                bucket,
-                if word == 0 {
-                    crate::AccessConfig::modified_word(0)
-                } else {
-                    word
-                },
-            );
-            if logical {
-                self.modified(bucket);
-            }
+            self.finish_access_at(bucket, word, logical);
+        }
+    }
+    pub(super) fn finish_access_at(&self, bucket: Bucket, word: u32, logical: bool) {
+        self.set_access_word(
+            bucket,
+            if word == 0 {
+                crate::AccessConfig::modified_word(0)
+            } else {
+                word
+            },
+        );
+        if logical {
+            self.modified(bucket);
         }
     }
 }

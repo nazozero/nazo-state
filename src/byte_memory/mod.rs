@@ -846,13 +846,16 @@ impl ByteStore {
                 // An inline or fixed-size compact predecessor keeps its owner.
                 // A heap replacement must still transfer an owned buffer.
                 if let Some(table::Bucket::Short(i)) = index
-                    && prev.is_some_and(|row| {
-                        row.expires_at == expires_at && row.value.len() == value.as_ref().len()
-                    })
-                    && !guard.needs_write_observation()
+                    && let Some(row) = prev
+                    && row.expires_at == expires_at
+                    && row.value.len() == value.as_ref().len()
+                    && (expires_at.is_none() || row.access.is_none())
                     && !Self::search_metadata_key(key)
                 {
-                    guard.replace_compact(i, value.as_ref());
+                    // Observe the word after the callback. A tracked finite
+                    // predecessor can expire during it and needs recapture.
+                    let word = row.access.map(|access| access.word());
+                    guard.replace_compact(i, key, value.as_ref(), word);
                     return Ok(out);
                 }
                 let mut t = guard.track();
