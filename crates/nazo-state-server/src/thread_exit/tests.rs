@@ -125,3 +125,16 @@ fn a_dead_witness_cannot_be_reused_for_another_finished_rust_thread() {
     assert!(!witness.exited(held.handle.as_ref().unwrap()));
     dead.join().unwrap();
 }
+
+#[test]
+fn probe_separates_wrong_owner_from_real_running_and_exited_tls() {
+    let other = ExitWitness::capture().unwrap();
+    let mut worker = Worker::blocked_in_tls(false);
+    let handle = worker.handle.as_ref().unwrap();
+    assert!(matches!(other.probe(handle), ExitProbe::WrongOwner));
+    assert!(matches!(worker.witness.probe(handle), ExitProbe::Running));
+    worker.gate.open();
+    until(|| matches!(worker.witness.probe(handle), ExitProbe::Exited));
+    assert!(matches!(other.probe(handle), ExitProbe::WrongOwner));
+    worker.handle.take().unwrap().join().unwrap();
+}

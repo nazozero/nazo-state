@@ -1449,6 +1449,14 @@
       "bytes": 6814,
       "sha256": "fa28723e9e042e35bb835060ac438f2e46427e9076dc90aacec07f5fb70cd2bd"
     },
+    "crates/nazo-state-server/src/thread_exit.rs": {
+      "bytes": 16607,
+      "sha256": "af83c7f4eb71e42cab49af85968003091be4d1ff4357257bb89b5c2ae8208362"
+    },
+    "crates/nazo-state-server/src/thread_exit/tests.rs": {
+      "bytes": 4488,
+      "sha256": "a0237ccc50ca7d0234386d53614905c86f2a0bd49ed2c677dc8748da7126d774"
+    },
     "crates/nazo-state-server/src/timeseries_cluster.rs": {
       "bytes": 34445,
       "sha256": "996599426d5582fa158408f429d7ee07188f9de9a3189d96cc8ddadff8e51008"
@@ -7460,6 +7468,10 @@
     "research/pr158-session-a/lua-worker-integration-20261211/original-controls.zip": {
       "bytes": 127718,
       "sha256": "be5a91291cc0426c5670273565769c0366b4d5f47bd669eb74dbe2b792755ad6"
+    },
+    "research/pr158-session-a/native-exit-probe-20261212/CHECKPOINT.md": {
+      "bytes": 3615,
+      "sha256": "e138549a48b5ddffeb9ac7da8d492beab96c5b314a3d88e2b3e7faf19ea88ce9"
     },
     "research/pr158-session-a/recovered-handoffs-20261211/README.addition.md": {
       "bytes": 1375,
