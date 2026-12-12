@@ -1314,3 +1314,6 @@ impl Record {
         !queue.frames.is_empty()
     }
 }
+
+#[cfg(test)]
+mod completion_tests;
