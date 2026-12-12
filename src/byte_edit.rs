@@ -42,22 +42,7 @@ impl BytePatch {
         if bytes.is_empty() {
             return Ok(());
         }
-        let end = offset
-            .checked_add(bytes.len())
-            .filter(|&end| end <= self.value_len)
-            .ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "byte patch exceeds value")
-            })?;
-        if self
-            .spans
-            .iter()
-            .any(|&(other, first, last)| offset < other + last - first && other < end)
-        {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "overlapping byte patches",
-            ));
-        }
+        self.check_span(offset, bytes.len())?;
         self.bytes
             .try_reserve(bytes.len())
             .map_err(|_| io::ErrorKind::OutOfMemory)?;
@@ -67,6 +52,50 @@ impl BytePatch {
         Ok(())
     }
 
+    fn check_span(&self, offset: usize, len: usize) -> io::Result<()> {
+        let end = offset
+            .checked_add(len)
+            .filter(|&end| end <= self.value_len)
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidInput, "byte patch exceeds value")
+            })?;
+        if self
+            .spans
+            .iter()
+            .any(|&(other, first, last)| offset < other + (last - first) && other < end)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "overlapping byte patches",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Split one already-prepared buffer into destination spans. Each pair
+    /// gives the destination offset and byte count, in source order.
+    pub(crate) fn from_buffer(
+        value_len: usize,
+        bytes: Vec<u8>,
+        spans: &[(usize, usize)],
+    ) -> io::Result<Self> {
+        let mut patch = Self::new(value_len);
+        let mut at = 0usize;
+        for &(offset, len) in spans {
+            if len == 0 {
+                continue;
+            }
+            patch.check_span(offset, len)?;
+            let end = at.checked_add(len).ok_or(io::ErrorKind::InvalidInput)?;
+            patch.spans.push((offset, at, end));
+            at = end;
+        }
+        if at != bytes.len() {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        patch.bytes = bytes;
+        Ok(patch)
+    }
     pub fn validate(&self, value: &[u8]) -> io::Result<()> {
         if value.len() != self.value_len {
             return Err(io::Error::new(
@@ -184,6 +213,24 @@ impl ByteEdit {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn prepared_spans_must_cover_the_buffer_and_not_overlap() {
+        let bytes = vec![1, 2, 3];
+        for spans in [
+            [(1, 2), (2, 1)],
+            [(0, 1), (3, 2)],
+            [(usize::MAX, 1), (0, 2)],
+            [(0, 1), (2, 1)],
+            [(0, 2), (2, 2)],
+        ] {
+            assert!(BytePatch::from_buffer(4, bytes.clone(), &spans).is_err());
+        }
+        let patch = BytePatch::from_buffer(4, bytes, &[(3, 1), (1, 0), (0, 2)]).unwrap();
+        let mut value = [0u8; 4];
+        patch.apply(&mut value).unwrap();
+        assert_eq!(value, [2, 3, 0, 1]);
+    }
+
     #[test]
     fn composed_patches_preserve_order_and_reject_extent_or_budget_changes() {
         let mut first = BytePatch::new(12);

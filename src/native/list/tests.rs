@@ -223,3 +223,47 @@ fn ordered_ring_edits_reuse_one_private_value_and_keep_individual_redos() -> io:
     drop(store);
     std::fs::remove_dir_all(dir)
 }
+
+#[test]
+fn wrapped_list_push_and_bounded_pops_keep_the_same_deadline() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let at = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let original = ring::encode(&[&b"123"[..], b"456"])?;
+    for head in [0, 1, 4, 28, 60, 63] {
+        let mut bytes = original.clone();
+        let mut h = ring::Head::open(Some(&bytes))?;
+        bytes[ring::HEADER..].rotate_right(head);
+        h.head = head;
+        bytes[..ring::HEADER].copy_from_slice(&h.bytes());
+        for left in [true, false] {
+            store.put(b"queue", &bytes, Some(at))?;
+            let before = store.memory_usage();
+            let values = [&b"\x00\xff"[..], b"0123456"];
+            if left {
+                db.lpush(b"queue", &values)?;
+            } else {
+                db.rpush(b"queue", &values)?;
+            }
+            let ready = store.get_owned(b"queue");
+            let pop = |n| {
+                if left {
+                    db.lpop_bounded(b"queue", n)
+                } else {
+                    db.rpop_bounded(b"queue", n)
+                }
+            };
+            assert!(pop(6).is_err());
+            assert!(db.lmpop_bounded(b"queue", left, 2, 7, 72).is_err());
+            assert_eq!(store.get_owned(b"queue"), ready);
+            assert_eq!(pop(7)?, Some(values[1].to_vec()));
+            assert_eq!(pop(2)?, Some(values[0].to_vec()));
+            assert_eq!(db.lrange(b"queue", 0, -1)?, [b"123", b"456"]);
+            assert_eq!(store.memory_usage(), before);
+            store.read_entry(b"queue", |row| {
+                assert_eq!(row.unwrap().expires_at, Some(at))
+            });
+        }
+    }
+    Ok(())
+}
