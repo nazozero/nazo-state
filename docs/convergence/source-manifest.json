@@ -10406,8 +10406,8 @@
       "sha256": "982268b62d498a6a3d7a4faff280f04888dd1e25a75270a7ead2974ecbbe39ee"
     },
     "src/byte_memory/access.rs": {
-      "bytes": 15170,
-      "sha256": "ae38effdc97b2df8e731877d1d6112f9259496ed2b2e09d5d6b8c7058b65de1a"
+      "bytes": 15492,
+      "sha256": "780ac2bd20c3f95fde1d5b6bcac4423db1ec26e8814b601affb2262a7df293da"
     },
     "src/byte_memory/clock.rs": {
       "bytes": 2786,
