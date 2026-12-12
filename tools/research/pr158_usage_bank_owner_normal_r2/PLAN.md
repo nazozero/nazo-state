@@ -1,0 +1,11 @@
+# R1 to R2 Bank-owner ordinary normal artifact pair
+
+Identity-only runtime adaptation of actual reviewed helper 9b7122dd6410d376319ba1498cca958c5a418edd, tree d6c3bc0454faa4df883a85886f6c6a2e96b73fdd. Seven executable/configuration bodies invert byte-for-byte after restoring fixed source identities and experiment labels. All five original driver variants, measurement scripts, Lua fixtures, panel/smoke inputs, locked dependency fetch, process ownership, cleanup, archive policy and bounded_rustc.sh mode100755 remain unchanged. No Growth driver is added to this six-ELF closure.
+
+Common: 5c5fc64819cfcbcec74200dd003ffad7c47ffb64, tree 38702aa0be65922c199dbd90cde61d9212fe6d4c, soleparent9208. Candidate: 2885836d1f424d83d5b5a7922aa1bdfbfb35ba53, tree c7cc620ab40e973023e3eaa8f85b0d22f17adb37, soleparent5c5f. Both have2730-entry source manifests. The incremental production difference is only compact.rs: unique Footprint ownership returns from Compact to each active Bank while existing R1 capacity/Deadlines maintenance remains. This adds no copied ledger, lock or atomic. The unchanged usage.rs/guard/Totals publication contract is inherited. No other research candidate is stacked.
+
+Normal Rust1.100 O3,CGU1,ThinLTO,debug1,jobs1,complete default server features and original core feature union are unchanged. Each arm must produce one full service ELF plus the five original driver ELFs from one successful fresh normal Cargo closure. This source preparation runs no compiler, product or benchmark and does not update refs.
+
+Ordinary gate run48982632053 is API success only at this preparation; actual raw48 acceptance remains pending. Root must accept four actual layouts and44 exact ordinary tests plus source/compiler/ELF/owned evidence before publishing this helper. R2 prospective layout policy expects private Width56->72,Banks48->64; all12 outer/guard constraints remain. No actual R2 layout is claimed here. The48 subset is not full correctness or persistence acceptance, and stopped abnormal probes stay stopped.
+
+Retain original7357 reference and every R1 ordinary378/resident54 adverse result. R1-to-R2 ratios do not compound across panels. Actual normal artifacts, four surfaces, growth/churn, active capabilities and required correctness/persistence coverage remain necessary. No performance gain, adoption, PR update or merge is claimed.

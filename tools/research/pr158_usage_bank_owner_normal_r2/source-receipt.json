@@ -1,0 +1,34 @@
+{
+  "actual_commit_headers_verified": true,
+  "base": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+  "base_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+  "branch": "research/pr158-usage-bank-owner-artifacts-r2",
+  "helper_prefix": "tools/research/pr158_usage_bank_owner_normal_r2",
+  "integration_source_pins": {
+    "bytes": 10545,
+    "sha256": "f78ec70caab186cb267bc5aa485f0df3fafb0f12f6ed7ec48c8e9ce0414f8725"
+  },
+  "no_compile_or_product_execution": true,
+  "prior_results_relabelled": false,
+  "schema": "pr158-bank-owner-r2-normal-source/v1",
+  "source_pair": {
+    "candidate": {
+      "branch": null,
+      "parent": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+      "sha": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+      "tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37"
+    },
+    "common": {
+      "branch": "research/pr158-usage-components-r1-candidate",
+      "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+      "sha": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+      "tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c"
+    }
+  },
+  "source_pins": {
+    "bytes": 2148,
+    "sha256": "41e7bcf6e655367e995a3a49b550e43873aaba699187218ebaa856a20d1cc386"
+  },
+  "template_helper": "9b7122dd6410d376319ba1498cca958c5a418edd",
+  "template_tree": "d6c3bc0454faa4df883a85886f6c6a2e96b73fdd"
+}

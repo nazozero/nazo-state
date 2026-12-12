@@ -1,0 +1,242 @@
+{
+  "actual_ordinary_result_claimed": false,
+  "base": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+  "base_tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c",
+  "common_candidate_changed_paths": [
+    "docs/convergence/source-manifest.json",
+    "src/byte_memory/table/compact.rs"
+  ],
+  "correctness_scope": {
+    "branch": "research/pr158-usage-bank-owner-r2-ordinary-r1",
+    "commit": "22436436df31c5df81404b09c56be398451fe263",
+    "pass_claim_in_this_preparation": false,
+    "planned_executions": 48,
+    "run_id": 48982632053,
+    "scope": "API success is not actual48 acceptance. Publish only after root accepts four actual layouts,44 other exact ordinary tests,source/compiler/fresh/ELF/owned evidence. This is not complete correctness acceptance.",
+    "tree": "369d09bc3a4f248f2d1b98a7d4106c883e6bae38"
+  },
+  "fixed_head_scope": "R2 returns the one existing Footprint to Bank, retaining R1 owned-capacity/Deadlines updates; no duplicate ledger or new hot state. Existing ordinary common operation bodies remain; representation-specific physical assertions reside under cfg(test). Normal producers are test=false.",
+  "native": {
+    "actual_header_verified": true,
+    "branch": null,
+    "files": {
+      ".github/workflows/ci.yml": {
+        "bytes": 15207,
+        "git_blob": "e787b1cbaeb65864ff886336955fabae34e5b716",
+        "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      },
+      "Cargo.lock": {
+        "bytes": 37011,
+        "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      },
+      "docs/convergence/source-manifest.json": {
+        "bytes": 476027,
+        "git_blob": "02671bc34421616b8008275e3fc732c6df0874b0",
+        "sha256": "9321b4556d00233bb22b1a7114e726a986ccf8e2670a7cc1a2dcbe6ab494cbbf"
+      },
+      "src/byte_memory/access.rs": {
+        "bytes": 17793,
+        "git_blob": "f6cebba426b015c1639d9c433cabbc0fc9700cb3",
+        "sha256": "46b6ee440803b59105fe805b7161c774f876fa4e2ff1270c85f14886eb42ce9d"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 53092,
+        "git_blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59804,
+        "git_blob": "dce4c6e216cd6cf6acf1caea55ab0bfb2b19bbaa",
+        "sha256": "c8819d19e2f44cad4a467cb1d77f67f2c25b2496bb0c2247a596e0ec3cba9b00"
+      },
+      "src/byte_memory/table/compact.rs": {
+        "bytes": 61350,
+        "git_blob": "8ce574764e2c6d4aedbd273c3aa67f88dd4458da",
+        "sha256": "485537521eefdbc415a1b75cb7cd4451d79acdea26399d8347f269bdaf35dc6a"
+      },
+      "src/byte_memory/table/memory_tests.rs": {
+        "bytes": 22948,
+        "git_blob": "9a376d0068b4467ec68fcdfeec54043996eb3cce",
+        "sha256": "05053b33accbc66bb0991f43b8ef38bc108e29dde4e42546934d09aa575b7ce6"
+      },
+      "src/byte_memory/table/slot_index.rs": {
+        "bytes": 2165,
+        "git_blob": "4f2d4a5f36942061ec52f08b85af4b7f17c888e6",
+        "sha256": "282d55d7efdc54ab49b3073f8237e8255e3ba432455b21904b4b03453255d7e2"
+      },
+      "src/byte_memory/transaction.rs": {
+        "bytes": 38128,
+        "git_blob": "a66815896c8e94d47fbc657bd8a7b8c24becb35d",
+        "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4825,
+        "git_blob": "b25bf60cdc6aecc66da3d5e6c9ae1685f69fb668",
+        "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+      }
+    },
+    "manifest_files": 2730,
+    "parent": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+    "sha": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37"
+  },
+  "normal_build_or_performance_claim": false,
+  "normal_parent_scope": "Incremental common is R1 candidate5c5f(soleparent9208); R2 candidate2885836 has soleparent5c5f. This is not the original7357 reference or latest PR.",
+  "not_stacked": [
+    "Native singleton replacement",
+    "metadata admission shell",
+    "service Memory put bridge",
+    "plain publication ledger",
+    "entry projection",
+    "alignment",
+    "other research candidates"
+  ],
+  "only_production_diff": [
+    "src/byte_memory/table/compact.rs"
+  ],
+  "parent": {
+    "actual_header_verified": true,
+    "branch": "research/pr158-usage-components-r1-candidate",
+    "files": {
+      ".github/workflows/ci.yml": {
+        "bytes": 15207,
+        "git_blob": "e787b1cbaeb65864ff886336955fabae34e5b716",
+        "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      },
+      "Cargo.lock": {
+        "bytes": 37011,
+        "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+        "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      },
+      "Cargo.toml": {
+        "bytes": 3586,
+        "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+        "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      },
+      "crates/nazo-state-server/Cargo.toml": {
+        "bytes": 2008,
+        "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+        "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+      },
+      "docs/convergence/source-manifest.json": {
+        "bytes": 476027,
+        "git_blob": "db8ce15e41ddfb43849fe1aaa141245ae6cd7652",
+        "sha256": "5ea14a9b0325e3cd6ad8fccbe04f7292a160c236fe93bf847b835fdc89667ff8"
+      },
+      "src/byte_memory/access.rs": {
+        "bytes": 17793,
+        "git_blob": "f6cebba426b015c1639d9c433cabbc0fc9700cb3",
+        "sha256": "46b6ee440803b59105fe805b7161c774f876fa4e2ff1270c85f14886eb42ce9d"
+      },
+      "src/byte_memory/mod.rs": {
+        "bytes": 53092,
+        "git_blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "src/byte_memory/table.rs": {
+        "bytes": 59804,
+        "git_blob": "dce4c6e216cd6cf6acf1caea55ab0bfb2b19bbaa",
+        "sha256": "c8819d19e2f44cad4a467cb1d77f67f2c25b2496bb0c2247a596e0ec3cba9b00"
+      },
+      "src/byte_memory/table/compact.rs": {
+        "bytes": 62219,
+        "git_blob": "cf9a1c570574315df7565f1f404dad4f74938d92",
+        "sha256": "459f33c2a90b8153d81b3e496d7a8ab718bd19562051ead98c1f2458b60b8ea6"
+      },
+      "src/byte_memory/table/memory_tests.rs": {
+        "bytes": 22948,
+        "git_blob": "9a376d0068b4467ec68fcdfeec54043996eb3cce",
+        "sha256": "05053b33accbc66bb0991f43b8ef38bc108e29dde4e42546934d09aa575b7ce6"
+      },
+      "src/byte_memory/table/slot_index.rs": {
+        "bytes": 2165,
+        "git_blob": "4f2d4a5f36942061ec52f08b85af4b7f17c888e6",
+        "sha256": "282d55d7efdc54ab49b3073f8237e8255e3ba432455b21904b4b03453255d7e2"
+      },
+      "src/byte_memory/transaction.rs": {
+        "bytes": 38128,
+        "git_blob": "a66815896c8e94d47fbc657bd8a7b8c24becb35d",
+        "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+      },
+      "src/byte_memory/usage.rs": {
+        "bytes": 4825,
+        "git_blob": "b25bf60cdc6aecc66da3d5e6c9ae1685f69fb668",
+        "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+      }
+    },
+    "manifest_files": 2730,
+    "parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+    "sha": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+    "tree": "38702aa0be65922c199dbd90cde61d9212fe6d4c"
+  },
+  "prior_results_preserved": "All R1 ordinary378/resident54 adverse cells and unresolved growth/churn remain. No prior result is relabelled as R2.",
+  "schema": "pr158-bank-owner-r2-normal-source-pair/v1",
+  "unchanged_contract_paths": {
+    ".github/workflows/ci.yml": {
+      "bytes": 15207,
+      "git_blob": "e787b1cbaeb65864ff886336955fabae34e5b716",
+      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+    },
+    "Cargo.lock": {
+      "bytes": 37011,
+      "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "src/byte_memory/access.rs": {
+      "bytes": 17793,
+      "git_blob": "f6cebba426b015c1639d9c433cabbc0fc9700cb3",
+      "sha256": "46b6ee440803b59105fe805b7161c774f876fa4e2ff1270c85f14886eb42ce9d"
+    },
+    "src/byte_memory/mod.rs": {
+      "bytes": 53092,
+      "git_blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+      "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+    },
+    "src/byte_memory/table.rs": {
+      "bytes": 59804,
+      "git_blob": "dce4c6e216cd6cf6acf1caea55ab0bfb2b19bbaa",
+      "sha256": "c8819d19e2f44cad4a467cb1d77f67f2c25b2496bb0c2247a596e0ec3cba9b00"
+    },
+    "src/byte_memory/table/memory_tests.rs": {
+      "bytes": 22948,
+      "git_blob": "9a376d0068b4467ec68fcdfeec54043996eb3cce",
+      "sha256": "05053b33accbc66bb0991f43b8ef38bc108e29dde4e42546934d09aa575b7ce6"
+    },
+    "src/byte_memory/table/slot_index.rs": {
+      "bytes": 2165,
+      "git_blob": "4f2d4a5f36942061ec52f08b85af4b7f17c888e6",
+      "sha256": "282d55d7efdc54ab49b3073f8237e8255e3ba432455b21904b4b03453255d7e2"
+    },
+    "src/byte_memory/transaction.rs": {
+      "bytes": 38128,
+      "git_blob": "a66815896c8e94d47fbc657bd8a7b8c24becb35d",
+      "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+    },
+    "src/byte_memory/usage.rs": {
+      "bytes": 4825,
+      "git_blob": "b25bf60cdc6aecc66da3d5e6c9ae1685f69fb668",
+      "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+    }
+  }
+}
