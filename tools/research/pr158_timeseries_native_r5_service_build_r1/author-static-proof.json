@@ -1,0 +1,146 @@
+{
+  "cargo_rustc_product_driver_execution": false,
+  "checked_in_manifests_lockfile_and_ci_unchanged_from_bbf": true,
+  "current_normal_artifacts_pending": true,
+  "engine_ci_body_equals_f1_except_one_research_branch_exclusion": true,
+  "fifteen_bodies_equal_historical_gated_source": true,
+  "files": {
+    "build.py": {
+      "after": {
+        "bytes": 26212,
+        "git_blob": "2a3068e53f8c848657b5774f9c1f17bf9ac8d1a4",
+        "sha256": "0d4c8adf52032bb9f17d011a8b58560e655eaa3e6e7fd26e2c959d0efeb4e7ed"
+      },
+      "before": {
+        "bytes": 26216,
+        "git_blob": "48e9c5352c6c028e3da8276a45a4d316741f4dd5",
+        "sha256": "782c7bc15dfcecce3ea6851e052f93db089faf30a5b87be320cd98e7823a69d0"
+      },
+      "inverse_byte_equal": true
+    },
+    "ci-build.py": {
+      "after": {
+        "bytes": 14084,
+        "git_blob": "b61183800c8437a6b1f78dec449f3acede98c3f1",
+        "sha256": "f8ceee9ee39c91ca31174b181b537664770ed9ffb658da145dad0cbf3964b93e"
+      },
+      "before": {
+        "bytes": 14085,
+        "git_blob": "937523099676d51a2bbde60ccc04a259366e9533",
+        "sha256": "794bafac8f5a40a72a75852b538868ff8385c5645c6d49b8b1535052b5e431a3"
+      },
+      "inverse_byte_equal": true
+    },
+    "common.py": {
+      "after": {
+        "bytes": 10654,
+        "git_blob": "ae2b0b0ee2bdb4e7ae04987df67d19146d38bacf",
+        "sha256": "346e4c41cd151e59a572720f4b19ca6c3effe2ced79cd155c6a14617f518eca0"
+      },
+      "before": {
+        "bytes": 10658,
+        "git_blob": "a0979d2d5e9ca193c54839bf9f6edb7954f26a9b",
+        "sha256": "e8fa77a3c5b30e786645dcf2b2d42fef7f29c93e7f69647ccfc8e7bdbf8c444f"
+      },
+      "inverse_byte_equal": true
+    },
+    "engine-ci.yml": {
+      "after": {
+        "bytes": 15293,
+        "git_blob": "967d57c159ffb5036e9df4441e391508634547b2",
+        "sha256": "192072d9303600355cb8f0634aea9bc7bdd788d4c54912a259d91eafd40ef04e"
+      },
+      "before": {
+        "bytes": 15293,
+        "git_blob": "28fcfa851cfe972ba6f376f19573c5c2f1427a80",
+        "sha256": "e7851a520a63f921476a8600562cd72b6541000816e2f1c18fc561bb6bbbd57b"
+      },
+      "inverse_byte_equal": true
+    },
+    "pr158-timeseries-native-r5-service-artifacts-r1.yml": {
+      "after": {
+        "bytes": 3016,
+        "git_blob": "09c75897b0695cd9133ebbf1b6556697df6fd943",
+        "sha256": "afa0481c8c4eee7fadf834892d8e8ec4dab17d2cd0481917df2dad881a8187fa"
+      },
+      "before": {
+        "bytes": 3018,
+        "git_blob": "d6ae9abd787f300a79f0993eee461e9990a4f0d0",
+        "sha256": "92569d92a833bc941e9c6ff12a573e9dcd61442a6b0e8817645000e2a9914a2b"
+      },
+      "inverse_byte_equal": true
+    }
+  },
+  "git_ref_commit_ci_mutation": false,
+  "latest_combination_gates_pending": true,
+  "product_commit_diff_only16_plus_manifest": true,
+  "protocol_module_retains_f1_diagnostics": true,
+  "python_ast_parse": true,
+  "replacements": [
+    [
+      "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "f1b59373a5bdf80f66356704ddfb9b82a5a06b51"
+    ],
+    [
+      "de4ab6a5031ed2db29cc435f156e392ee252e0f1",
+      "b026b898a9700db7d98581e16accf351604a2741"
+    ],
+    [
+      "7f9174f0844d6a698fc6c58b8bd3f87925faab09",
+      "9c1e50f2120936f48e332957222ed827c9daa4a6"
+    ],
+    [
+      "a9b70382c110856c0ccf11795b333fa95caf377a",
+      "f5cecd37d457a888b1d302a7f04124f5e0aab5bd"
+    ],
+    [
+      "timeseries-native-r4",
+      "timeseries-native-r5"
+    ],
+    [
+      "timeseries_native_r4",
+      "timeseries_native_r5"
+    ],
+    [
+      "bbf-common",
+      "f1-common"
+    ],
+    [
+      "bbf-default",
+      "f1-default"
+    ],
+    [
+      "Native TimeSeries R4",
+      "Native TimeSeries R5"
+    ],
+    [
+      "native TimeSeries R4",
+      "native TimeSeries R5"
+    ]
+  ],
+  "shared_latest_fix_files_equal_f1": true,
+  "source_only": true,
+  "template_actual_run": 48925330222,
+  "template_files_read_from_actual_git": true,
+  "template_helper_commit": "8cc53bba9d8404ae6cabd90aa3b5642a93293b08",
+  "template_tree": "7d943cc6665e45a955e3bf8546e904d14a4ff80d",
+  "unchanged_files": [
+    "compute.lua",
+    "driver.rs",
+    "frozen-originals.json",
+    "library.lua",
+    "panel.json",
+    "read.lua",
+    "run.py",
+    "set_value.lua",
+    "smoke.json",
+    "summary.py",
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "write_read.lua"
+  ],
+  "workflow_inverse_byte_equal": true
+}

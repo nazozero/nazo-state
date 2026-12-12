@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15293,
+      "sha256": "192072d9303600355cb8f0634aea9bc7bdd788d4c54912a259d91eafd40ef04e"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-timeseries-native-r5-service-artifacts-r1.yml": {
+      "bytes": 3016,
+      "sha256": "afa0481c8c4eee7fadf834892d8e8ec4dab17d2cd0481917df2dad881a8187fa"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10896,6 +10900,90 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/PLAN.md": {
+      "bytes": 2753,
+      "sha256": "4b2173c206338ade76a41f8423f8b2253cdb9685259f1a8fd1d67fb31502d44e"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/author-static-proof.json": {
+      "bytes": 4559,
+      "sha256": "f5c885584266384357d3e8c4aaf8550ca8c287dd3d32296c2af71afbca815e17"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/build.py": {
+      "bytes": 26212,
+      "sha256": "0d4c8adf52032bb9f17d011a8b58560e655eaa3e6e7fd26e2c959d0efeb4e7ed"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/ci-build.py": {
+      "bytes": 14084,
+      "sha256": "f8ceee9ee39c91ca31174b181b537664770ed9ffb658da145dad0cbf3964b93e"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/common.py": {
+      "bytes": 10654,
+      "sha256": "346e4c41cd151e59a572720f4b19ca6c3effe2ced79cd155c6a14617f518eca0"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/engine-ci.yml": {
+      "bytes": 15293,
+      "sha256": "192072d9303600355cb8f0634aea9bc7bdd788d4c54912a259d91eafd40ef04e"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/integration-source-pins.json": {
+      "bytes": 15788,
+      "sha256": "01788aa94006063ce4dec352f40ff104d2db79a399a647db890df1ed4937c98c"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/pr158-timeseries-native-r5-service-artifacts-r1.yml": {
+      "bytes": 3016,
+      "sha256": "afa0481c8c4eee7fadf834892d8e8ec4dab17d2cd0481917df2dad881a8187fa"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/source-pins.json": {
+      "bytes": 2160,
+      "sha256": "9c5f61fbc1ba7e05350eb9a5455f63c7add1691c61a2bf894df426817d3b50bd"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/source-receipt.json": {
+      "bytes": 13475,
+      "sha256": "5acc9cb570eee1ab847f65503f1314977eca997b7b342370263e9dd2d58f472b"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/research/pr158_timeseries_native_r5_service_build_r1/write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,
