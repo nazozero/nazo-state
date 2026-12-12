@@ -1,0 +1,2 @@
+A integration gate 48934461629 passed. Identical workload, no retries. Compare af7 to hclean, prf1, main. Flag paired median losses on throughput, CPU or P99 over 3% with 5/6 adverse beyond absolute null7 vs hclean AA change for same metric; include PSS and all results. Tests run only after successful release build and protocol differential.
+Sat Dec 12 05:09:56 UTC 2026

@@ -1,0 +1,2 @@
+A clock representation only versus f1b59373, 6 rounds of the four main 64B cells and GET 4KiB P64. No repeat. Require joint QPS and CPU improvement beyond absolute null8/prf1 A/A in >=3 of 4 primary, no reproducible >3% throughput CPU or P99 loss (>=5/6 adverse beyond AA in any cell), report all changes and PSS. No stacking.
+Sat Dec 12 05:20:52 UTC 2026

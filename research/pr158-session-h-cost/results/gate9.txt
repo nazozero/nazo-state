@@ -1,0 +1,3 @@
+https://github.com/nazozero/nazo-state/pull/158#issuecomment-7645471846
+MGET4 16x16 64B. 4x work, 6 mirrored rounds, 24 processes, one attempt. Within round use geometric means of each two same-ELF repetitions. A/A for each ELF separately on throughput, CPU, P99, PSS. Require |median signed change| <=3% and median absolute change <=5% (P99 <=5% and <=8%). Both CPU and throughput A/A must qualify for overall interpretation. Flag adverse median exceeding 3% and both AA median absolute changes with >=5/6 adverse. Invalid or conflicting: unresolved, stop.
+Sat Dec 12 05:32:54 UTC 2026

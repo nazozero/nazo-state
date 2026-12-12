@@ -38,6 +38,11 @@ def table(file, baseline, variants):
 print('# H 同机六轮明细')
 print('\n每组取六个进程的绝对中位数。变化逐轮除以同轮对照后取中位数，括号为有利轮数。TCP 场景为连接数 × Pipeline 深度。TCP CPU 和 PSS 只列服务进程，客户端 CPU 另见原始 cli 字段。P99 是同步请求批次延迟。嵌入式为各线程 64 次操作的批 P99 取最慢线程。mget 每次读四键，mix 为 80% GET 和 20% SET。所有组使用同一容器，观测窗口之间未重新取舍样本。')
 for desc in [
+    ('matrix8','prf1','null8 ac8'),
+    ('matrix7','hclean','null7 af7'),
+    ('matrix7','null7','af7'),
+    ('matrix7','prf1','af7'),
+    ('matrix7','main','af7'),
     ('matrix6','prf1','lone hclean hread'),
     ('matrix6','hclean','null6 hread'),
     ('matrix6','main','prf1 hclean hread'),

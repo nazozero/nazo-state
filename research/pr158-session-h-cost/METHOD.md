@@ -73,3 +73,15 @@ post5 目录下使用默认发布 ELF 和旧 sample.rs 单独采样，ledger6.py
 
 - lone 直接基于 prf1 加 read6，树 c855e79a33c3afb43e2c5033d9f9828fd2cfdb3b。hread 基于 hclean 加 read6，树 24528f10f2ba4fadff14110bff55402c18d86f5d。该控制只内联资格检查和空状态结束判断，Pending 仍按 ticket 取消，Staged 仍正常释放。通过替换为 None 先解除登记再回调。独立测试目录的 read_cancel.rs 验证同客户端两个票据交叠、出错、异常退出和成功结束，未编进发行程序。
 - 真实 tracking6.py 复用 PR 的 client_tracking.py，逐行对照同轮 prf1 返回值。结果仅保存行数、摘要及不一致索引。matrix6 使用六臂镜像顺序。null6 为 hclean 完全相同文件。先固定 gate6.txt，再测一次，不追加。通过 results/proof6.txt 核查实际执行身份。完整命令见 replay.sh 末段。
+
+## 第七组，A 的整合树
+
+[协调说明](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7645059071) 和 [生命周期测试](https://github.com/nazozero/nazo-state/actions/runs/48934461629)。没有把 O0 测试 ELF 用于计时。产品为 A 的 research/pr158-a-lifecycle-integration-20261212 分支 a7e2092a81bf037e620a57199e7b5548bf0eb1a3（af7），在 655 用 Git 差异恢复到索引，git write-tree 必须等于 7699717eef8f64fdcf05433f547844e15a84476a，未暂存差异必须为空。重现可直接从上述提交独立检出。稽核默认发行构建中 ExitWitness::exited 未被使用的警告已交 A，见 [评论](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7645102899)。原样构建，未抑制任何警告。脚本沿用前面已经构建的 main、prf1、hclean、驱动和运行方式，只新增末段。null7 和 hclean 同一 ELF。gate7.txt 在该树测量前固定。各自与 af7 的比较在本组内配对，不相加历史结果。
+
+## 第八组，A 的单独命令时钟表示
+
+ac8 对应 research/pr158-a-command-clock-20261212 分支 82c87a2a51c78733aeb5a6c7b14debfdd67259d0（树 017e912ee0368fdd91a52c9cea992774e418883e，父提交 f1b59373）。仅私有 State 改为三种可达状态。与 H 曾撤回的 LRU 跨键共享时刻没有关系。引用 [A 的同源时钟控制和两个八项收据](https://github.com/nazozero/nazo-state/tree/82c87a2a51c78733aeb5a6c7b14debfdd67259d0/research/pr158-session-a/command-clock-20261212)，未将其认作 H 自测。H 在正式发行二进制上另用 check8.py 检查 RESP2/3 活键的 MULTI/EXEC、二进制键、PTTL 合法范围、取消和已过期绝对期限。仅对照 prf1、同 ELF null8 和 ac8，五格六轮，未与其他变体叠加。gate8.txt 为计时前判据。两组均无插桩，均在上组结束后才启动下一组。复现需要获取以上两个 A 分支。CPU/op 和 PSS 均限服务进程。
+
+## 第九组，单次 MGET4 复核
+
+[已固定的判据](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7645471846) 见 results/gate9.txt。原先第七组的告警保留。与第八组无代码依赖。仅对第七组的两个实际程序延长单次窗口，大于 700 万条命令的每轮每臂两次，对照别名为 sameh9 和 samea9。每个进程都重新启动。每轮工作量相等，几何平均只用于消除指定别名作为唯一基准的影响。重算用 python3 screen9.py，原始每个进程的数据见 results/matrix9.jsonl。不把未触发阈值视作统计等价证明。无追加窗口。

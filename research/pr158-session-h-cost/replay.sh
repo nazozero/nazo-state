@@ -225,3 +225,35 @@ done
 python3 "$here/tracking6.py" >tracking6.jsonl
 ln -s hclean bin/null6
 python3 panel2.py prf1,lone,hclean,null6,hread,main 1 0123467 >matrix6.jsonl
+
+# A frozen integration tree, separate short gate after 48934461629.
+build af7 a7e2092a81bf037e620a57199e7b5548bf0eb1a3
+test "$(git -C af7 write-tree)" = 7699717eef8f64fdcf05433f547844e15a84476a
+python3 wirecheck.py af7
+sed 's/("prf1","lone","hclean","hread")/("prf1","af7")/' "$here/tracking6.py" >tracking7.py
+python3 tracking7.py >tracking7.jsonl
+test "$(wc -l <tracking7.jsonl)" = 12
+ln -s hclean bin/null7
+python3 panel2.py main,prf1,hclean,null7,af7 1 0123467 >matrix7.jsonl
+
+if [[ ${H_PROFILE:-0} == 1 ]];then
+    sed -e "s/^arms=.*/arms=('hclean','af7')/" -e "s/^    for op in .*/    for op in ('mget',):/" clocks.py >count7.py
+    python3 count7.py
+    python3 count7.py --events
+    for a in hclean af7;do
+        nm -SC "bin/$a" |grep -E ' [tT] (<nazo_state::byte_memory::ByteStore>::read_many_borrowed|<nazo_state_server::session::Session>::pause_barrier|nazo_state_server::resp::bulk_array_version$|nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore)'|awk '!s[$1]++'|cut -c1-130|sed -n '1,5p'
+    done
+fi
+# A clock only. Do not combine with af7.
+build ac8 82c87a2a51c78733aeb5a6c7b14debfdd67259d0
+test "$(git -C ac8 write-tree)" = 017e912ee0368fdd91a52c9cea992774e418883e
+python3 wirecheck.py ac8
+python3 "$here/check8.py" prf1 ac8
+ln -s prf1 bin/null8
+python3 panel2.py prf1,null8,ac8 1 01234 >matrix8.jsonl
+
+# One narrow MGET4 confirmation. The order and noise rules are in results/gate9.txt.
+ln -s hclean bin/sameh9
+ln -s af7 bin/samea9
+python3 panel2.py hclean,af7,sameh9,samea9 4 2 >matrix9.jsonl
+# screen9.py reads the committed results/matrix9.jsonl next to the script.
