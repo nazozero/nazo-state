@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - research/pr158-lua-evalsha-name-r1-gates
   pull_request:
   workflow_dispatch:
 

@@ -1,0 +1,196 @@
+{
+  "compilation_product_test_performance_executions": 0,
+  "identity_only_files": {
+    "build.py": {
+      "after": {
+        "bytes": 26278,
+        "git_blob": "7e1148288d18320248b9f671cf03cc1c5ad2d9c8",
+        "sha256": "b03158e2b8a71a262f2abc3b1552cf364ad9c946dec21c53444474ff3ddf0286"
+      },
+      "before": {
+        "bytes": 26286,
+        "git_blob": "1d13772cf921fa0dcadcc8b1915732768d07b722",
+        "sha256": "3d30ad60dbdb11ae05e8529f63dfd688158862097e5b555ce24a4ac7ebddf5b5"
+      },
+      "inverse_byte_equal": true
+    },
+    "ci-build.py": {
+      "after": {
+        "bytes": 14065,
+        "git_blob": "22c1c52c83246d0b2fb93f18436e9471dbd9072d",
+        "sha256": "9e1b281dfa2212a98af5f3aeb0d5fc4aeaddae1caad282fe0c28d6251137c85e"
+      },
+      "before": {
+        "bytes": 14071,
+        "git_blob": "83ffb65f1b4d6dcafad1dfd3c30e64be32c7b1c2",
+        "sha256": "09124f4e803fdadcfdfaa0f16c93d4e85fef4a54d2da7ba7b38d994d820bb245"
+      },
+      "inverse_byte_equal": true
+    },
+    "common.py": {
+      "after": {
+        "bytes": 10654,
+        "git_blob": "3f35410883b93b510b4284f3e74bd0b10fb8677b",
+        "sha256": "a35834a37410033f6cefdca232c7756b01a177533d46befc1137d87a3f636a81"
+      },
+      "before": {
+        "bytes": 10662,
+        "git_blob": "d69fd195f1f213b4768b59fd450661144c4f762b",
+        "sha256": "6681e6db2131ef46b4926dbb3cb79e4136876ad06ed78e2732a9f9a365d43548"
+      },
+      "inverse_byte_equal": true
+    }
+  },
+  "inherited_normal_template": "lua-callback-cell-gate-kit",
+  "normal_flags_drivers_features_preclean_freshness_ownership_unchanged": true,
+  "normal_job_identity_and_prerequisite_inverse_equal": true,
+  "normal_job_scope": "Existing normal matrix, same two roles and all original steps; source/labels substituted, prerequisite renamed to the new four-test semantic candidate job.",
+  "normal_setup": "The already approved owned fetch-locked stage is retained exactly before original offline metadata.",
+  "ordinary_ci_only_own_research_branch_ignored": true,
+  "ref_mutations": 0,
+  "replacements": [
+    [
+      "9c8b6bf43b88364c5d1d341b44398752594feb82",
+      "d3569758448c6b810fcdeac5147ad67e0c178495"
+    ],
+    [
+      "0b0b2b34b85bf331e964c5e1dc48ee95a6873b48",
+      "9f5da20fff2b67b2f0309918d043f485c3b34bc7"
+    ],
+    [
+      "74d5fa945504ef6147507d8ed314f8564dda221c",
+      "eadf6025576493823f10c505c6548a36f7f5607b"
+    ],
+    [
+      "d3c1121647b14bd1533541199ed5dc414ec3b5c5",
+      "e48e37378af568622b23d760451e6af9577b0275"
+    ],
+    [
+      "tools/research/pr158_lua_callback_cell_r1_service_build_r1",
+      "tools/research/pr158_lua_evalsha_name_r1_service_build_r1"
+    ],
+    [
+      "tools/research/pr158_lua_callback_cell_r1_gates",
+      "tools/research/pr158_lua_evalsha_name_r1_gates"
+    ],
+    [
+      "pr158-lua-callback-cell-r1-gates.yml",
+      "pr158-lua-evalsha-name-r1-gates.yml"
+    ],
+    [
+      "research/pr158-lua-callback-cell-r1-gates",
+      "research/pr158-lua-evalsha-name-r1-gates"
+    ],
+    [
+      "lua-callback-cell-r1",
+      "lua-evalsha-name-r1"
+    ],
+    [
+      "Lua callback cell R1",
+      "Lua EVALSHA canonical name R1"
+    ],
+    [
+      "c776-default",
+      "3cc-default"
+    ],
+    [
+      "c776-common",
+      "3cc-common"
+    ]
+  ],
+  "reviewed_template_publication": {
+    "branch": "research/pr158-lua-callback-cell-r1-gates",
+    "commit": "b077bf55f66b726ab083c27021d22a6c3dc21814",
+    "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+    "source_gates_passed": false,
+    "tree": "10501743dcea3920d5f68ee34759fa7ae6edb98e"
+  },
+  "reviewed_template_source_index": {
+    "bytes": 24804,
+    "sha256": "b1fe9c5feffd82bbc102e0def609d808f4b24086c59c0feba45925e27149a820"
+  },
+  "source_only": true,
+  "template_git_commit_available_locally": false,
+  "unchanged_files": {
+    "compute.lua": {
+      "bytes": 69,
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "driver.rs": {
+      "bytes": 22218,
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "frozen-originals.json": {
+      "bytes": 422,
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "library.lua": {
+      "bytes": 713,
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "panel.json": {
+      "bytes": 10458,
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "read.lua": {
+      "bytes": 40,
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "run.py": {
+      "bytes": 25071,
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "set_value.lua": {
+      "bytes": 51,
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "smoke.json": {
+      "bytes": 37186,
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "summary.py": {
+      "bytes": 5784,
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh": {
+      "bytes": 305,
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130"
+    },
+    "tools/redis_compat/pr158_performance/build.py": {
+      "bytes": 9426,
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b"
+    },
+    "tools/redis_compat/pr158_performance/driver.rs": {
+      "bytes": 19037,
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+    },
+    "tools/redis_compat/pr158_performance/run.py": {
+      "bytes": 19703,
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820"
+    },
+    "tools/redis_compat/pr158_performance/summary.py": {
+      "bytes": 3669,
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece"
+    },
+    "write_read.lua": {
+      "bytes": 165,
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+    }
+  }
+}

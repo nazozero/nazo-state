@@ -1,0 +1,13 @@
+# EVALSHA canonical name R1: original normal full-feature artifact pair
+
+Parent: `d3569758448c6b810fcdeac5147ad67e0c178495`, tree `9f5da20fff2b67b2f0309918d043f485c3b34bc7`.
+Candidate (inherited recipe role native): `eadf6025576493823f10c505c6548a36f7f5607b`, tree `e48e37378af568622b23d760451e6af9577b0275`.
+Both are sole-parent leaves of `3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a`, with complete 2,729-entry source manifests and byte-identical four-test `script/digest_tests.rs`. Only the candidate canonical EVALSHA-name propagation differs in production; `integration-source-pins.json` binds the actual files and commits.
+
+This is the complete reviewed Callback/Completion/8cc normal recipe. The candidate does not include callback-cell, Arc, completion-event, Source-prelude failure or lazy-worker changes. In `build.py`, `ci-build.py` and `common.py`, reversing the explicit source/prefix/label substitutions restores the reviewed bytes exactly. All five original driver links and sources, scripts, smoke/panel data, compiler/link flags, actual producer checks, preclean, owned-process supervision and complete archives remain unchanged. The approved existing-execute locked-fetch stage remains before the unchanged full-workspace offline locked metadata step; no new setup behavior is introduced.
+
+The parent four-test O0 job must pass first, then the independent candidate must pass the exact same four tests. Only then can either normal arm start. The ordinary performance products are not linked from O0 correctness artifacts. Original normal role labels remain parent/native, and both source checkouts use the same relative path.
+
+Use checked-in Rust 1.100.0 O3/ThinLTO/debug1/CGU1/jobs1, incremental0, no ambient injected Rust flags or CPU specialization. Both roles use the original full default service/core feature union. Require the original fresh repository-local producer closure, actual core/server lib/bin rustc commands and five driver links, retaining six unique complete normal ELF bodies per arm. Existing dependency identity capture is unchanged; it does not imply complete unarchived rlib bodies were rehashed later.
+
+The normal job builds only. No product or benchmark execution is authorized by this kit. Root must review exact returned manifests/ELF bodies before an equivalent TCP/embedded panel. Preserve cold constructor and through-first CPU, ordinary KV controls, warm Lua, A/A variation, all failures and negative cells. The former Lua144 TCP4 EVAL/EVALSHA 18 cells remain unqualified under their unchanged 1,000-batch minimum; this kit neither lowers that threshold nor supplies a new panel budget. Performance and final integration correctness remain unproved.

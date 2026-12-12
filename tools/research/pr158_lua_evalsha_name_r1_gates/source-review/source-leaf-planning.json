@@ -1,0 +1,74 @@
+{
+  "arms": {
+    "candidate": {
+      "actual_changed_paths": [
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/digest_tests.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "commit_created": false,
+      "compiled": false,
+      "manifest_entries": 2729,
+      "parent": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+      "planned_tree": "e48e37378af568622b23d760451e6af9577b0275",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 8274,
+          "git_blob": "e2f5a01f6302046c3c07f4992295bec52c681b0d",
+          "path": "crates/nazo-state-server/src/script/digest_tests.rs",
+          "sha256": "4bd7d90b8e1e9cdf03d72fb298fe70167a548482bb4997d353ad012bd715dc3a"
+        },
+        {
+          "bytes": 31168,
+          "git_blob": "4af08204d1596a74c6de7983d4f21379020c7096",
+          "path": "crates/nazo-state-server/src/script.rs",
+          "sha256": "11bc76a86b44bee73ba2699d40e66eb26056b4e5f7c8fdf9b918fa3123086bc9"
+        },
+        {
+          "bytes": 475810,
+          "git_blob": "d0a53c86290882c5035052416b2a325f61367dad",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "46e896b0c3a76eefeac459b437b856c2a1352bedf3f5707d09603568d2c75598"
+        }
+      ],
+      "tested": false
+    },
+    "common": {
+      "actual_changed_paths": [
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/digest_tests.rs",
+        "docs/convergence/source-manifest.json"
+      ],
+      "commit_created": false,
+      "compiled": false,
+      "manifest_entries": 2729,
+      "parent": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+      "planned_tree": "9f5da20fff2b67b2f0309918d043f485c3b34bc7",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 8274,
+          "git_blob": "e2f5a01f6302046c3c07f4992295bec52c681b0d",
+          "path": "crates/nazo-state-server/src/script/digest_tests.rs",
+          "sha256": "4bd7d90b8e1e9cdf03d72fb298fe70167a548482bb4997d353ad012bd715dc3a"
+        },
+        {
+          "bytes": 30673,
+          "git_blob": "77cb766888dc7f734772853ab3ee622e5d5652db",
+          "path": "crates/nazo-state-server/src/script.rs",
+          "sha256": "72e50cacb323d51a4579529857cc5a711d437ec139509247e750da8c034e86c5"
+        },
+        {
+          "bytes": 475810,
+          "git_blob": "192114c2340cafb6efcf3402f78dc23c3ca77945",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "05e4d98ca06dc2fe75043e6d9379ea57d23f0bc5df4e9c611fa5c6708e586b95"
+        }
+      ],
+      "tested": false
+    }
+  },
+  "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "source_only": true
+}

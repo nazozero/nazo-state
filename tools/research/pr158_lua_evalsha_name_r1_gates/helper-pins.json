@@ -1,0 +1,66 @@
+{
+  "README.md": {
+    "bytes": 9988,
+    "sha256": "a96ec3ffb6b86cdfdc5aa1c57cb6f9bd05ee5b8dbe2521ee02379c4d29212420"
+  },
+  "cargo_messages.py": {
+    "bytes": 1101,
+    "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+  },
+  "compare.py": {
+    "bytes": 4688,
+    "sha256": "c1ed1ce5ce16ee1a4d6899073b388c3e5934b48fc773d9296be208c3f985522f"
+  },
+  "contract.py": {
+    "bytes": 6774,
+    "sha256": "0e90653d24498ed45ccc4331e7b9d86a185606f30ed414d3cba6e1430ba2e54b"
+  },
+  "correctness.py": {
+    "bytes": 14413,
+    "sha256": "87f01324825673af368e8f4d06799e890d79433a001c4650951e382236d1e843"
+  },
+  "engine-ci.yml": {
+    "bytes": 15277,
+    "sha256": "8a1b9ca2c35b0409f0fa00f6b5ffb0a732c903fd52568fb1d47caff3fbbcacd9"
+  },
+  "evidence.py": {
+    "bytes": 6320,
+    "sha256": "56f72524291d54d752546983377f89935437dd9901f52b19c4e59af9a204ef6d"
+  },
+  "normal-helper-pins.json": {
+    "bytes": 4496,
+    "sha256": "9b2f336b125da95f8452a7438517717cbed1d0e286ae3fc5b72d0f62ceb66d71"
+  },
+  "owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "patches/common-oracles.patch": {
+    "bytes": 8812,
+    "sha256": "9b091645675401540761e3f3b9ebfc0675dff373e6ac798152f75199abad2795"
+  },
+  "patches/production.patch": {
+    "bytes": 2358,
+    "sha256": "d5e4f81846aef2917826a5ed5638e122d7b13d908dd0d3a264503c34c7434177"
+  },
+  "pr158-lua-evalsha-name-r1-gates.yml": {
+    "bytes": 8941,
+    "sha256": "f3cfccdb8b82581fe85acb3d36b63c27567b0c6bbcbf9de449e4d21efbb188b1"
+  },
+  "product-pins.json": {
+    "bytes": 4953,
+    "sha256": "870d784b69d997e361ca4e89f47dc9ddfc7617d558761a1f535d12718f94d081"
+  },
+  "source-review/AUDIT.md": {
+    "bytes": 8183,
+    "sha256": "761dfc28f3f2141d13e6eb18663e1f4942f29f552a05cef88b92feba9c70b935"
+  },
+  "source-review/source-leaf-planning.json": {
+    "bytes": 2721,
+    "sha256": "b608192b2bdaf0d8da43f470d1f526e6b531ac1fc47ae7228dcd77df5a4388d6"
+  },
+  "source-review/source-pins.json": {
+    "bytes": 1277,
+    "sha256": "b07e829a78a50ead4eb7eb801e3b27ac1741fa345a7333e24bf1dde2e1050b4f"
+  }
+}
