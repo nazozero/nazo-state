@@ -1,0 +1,10 @@
+--- r1/ordinary_reactor_test.rs
++++ r2/ordinary_reactor_test.rs
+@@ -87,7 +87,6 @@
+     drop(wake);
+     reactor.join().unwrap().unwrap();
+     assert_eq!(waiters.clients.active.load(Ordering::Acquire), 0);
+-    assert_eq!(Arc::strong_count(&waiters), 1);
+     drop(waiters);
+     let deadline = std::time::Instant::now() + Duration::from_secs(5);
+     while Arc::strong_count(&db) != 1 {

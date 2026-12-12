@@ -1,0 +1,97 @@
+--- a/crates/nazo-state-server/src/reactor.rs
++++ b/crates/nazo-state-server/src/reactor.rs
+@@ -77,7 +77,9 @@
+     let mut previous_turn = Instant::now();
+     let mut input = Vec::new();
+     #[cfg(feature = "lua")]
+-    let script_completions = std::sync::Arc::<script::work::Completions>::default();
++    // This reactor alone submits and retires tasks from its completion queue.
++    // Create it on first use and poll only while tasks remain outstanding.
++    let mut script_completions = None::<(std::sync::Arc<script::work::Completions>, usize)>;
+     ready_to_accept()?;
+     loop {
+         if waiters.shutdown.stopped() {
+@@ -85,28 +87,34 @@
+         }
+         let now = Instant::now();
+         #[cfg(feature = "lua")]
+-        for finished in script_completions.take() {
+-            let index = finished.slot;
+-            let peer = finished.connection;
+-            debug_assert!(peers[index].is_none());
+-            if !matches!(finished.result, Ok(true)) {
+-                free.push(index);
+-                continue;
+-            }
+-            if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
+-                free.push(index);
+-                if !resource_pressure(&error) {
+-                    return Err(error);
+-                }
+-                continue;
+-            }
+-            if let Some(at) = peer.session.wait_deadline() {
+-                pubsub.deadlines.insert((at, index));
+-            }
+-            if peer.ready_work() {
+-                schedule(index, 0, &mut pending, &mut queued, &mut ready);
+-            }
+-            peers[index] = Some((peer, finished.permit));
++        if let Some((completed, outstanding)) = &mut script_completions
++            && *outstanding != 0
++        {
++            let finished = completed.take();
++            *outstanding -= finished.len();
++            for finished in finished {
++                let index = finished.slot;
++                let peer = finished.connection;
++                debug_assert!(peers[index].is_none());
++                if !matches!(finished.result, Ok(true)) {
++                    free.push(index);
++                    continue;
++                }
++                if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
++                    free.push(index);
++                    if !resource_pressure(&error) {
++                        return Err(error);
++                    }
++                    continue;
++                }
++                if let Some(at) = peer.session.wait_deadline() {
++                    pubsub.deadlines.insert((at, index));
++                }
++                if peer.ready_work() {
++                    schedule(index, 0, &mut pending, &mut queued, &mut ready);
++                }
++                peers[index] = Some((peer, finished.permit));
++            }
+         }
+         waiters.clients.tick(now);
+         #[cfg(feature = "replication")]
+@@ -272,6 +280,8 @@
+                 }
+                 let wake = pubsub.notifier()?;
+                 let (peer, permit) = peers[index].take().unwrap();
++                let (completed, outstanding) =
++                    script_completions.get_or_insert_with(|| (Default::default(), 0));
+                 if waiters
+                     .scripts
+                     .executor
+@@ -280,7 +290,7 @@
+                         peer,
+                         permit,
+                         index,
+-                        script_completions.clone(),
++                        completed.clone(),
+                         wake,
+                     )
+                     .is_err()
+@@ -288,6 +298,8 @@
+                     // Dispatch returns the rejected socket, permit and claim.
+                     // Keep unrelated peers alive and reuse the vacated slot.
+                     free.push(index);
++                } else {
++                    *outstanding += 1;
+                 }
+                 continue;
+             }

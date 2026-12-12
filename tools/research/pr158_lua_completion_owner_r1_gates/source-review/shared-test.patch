@@ -1,0 +1,112 @@
+--- a/crates/nazo-state-server/src/script/work_tests.rs
++++ b/crates/nazo-state-server/src/script/work_tests.rs
+@@ -600,3 +600,109 @@
+         "healthy task owners must retire before the next receive"
+     );
+ }
++
++#[test]
++fn real_reactor_retires_script_completions_and_reuses_idle_connections() {
++    const PING: &[u8] = b"*1\r\n$4\r\nPING\r\n";
++    const EVAL: &[u8] = b"*3\r\n$4\r\nEVAL\r\n$9\r\nreturn 13\r\n$1\r\n0\r\n";
++    const SET: &[u8] = b"*3\r\n$3\r\nSET\r\n$5\r\nalive\r\n$3\r\nyes\r\n";
++    const GET: &[u8] = b"*2\r\n$3\r\nGET\r\n$5\r\nalive\r\n";
++    const QUIT: &[u8] = b"*1\r\n$4\r\nQUIT\r\n";
++    let script_error = "return redis.error_reply('ERR ordinary')";
++    let error_wire = format!(
++        "*3\r\n$4\r\nEVAL\r\n${}\r\n{}\r\n$1\r\n0\r\n",
++        script_error.len(),
++        script_error
++    );
++    let db = Arc::new(crate::Memory::default());
++    let waiters = Arc::new(Waiters::default());
++    let weak_waiters = Arc::downgrade(&waiters);
++    install(db.clone(), &waiters).unwrap();
++    let (sender, receiver) = mpsc::channel();
++    let (mut wake, source) = crate::admission::wake_pair().unwrap();
++    source.set_nonblocking(true).unwrap();
++    let (initialized, ready) = mpsc::channel();
++    let backend = db.clone();
++    let shared = waiters.clone();
++    let reactor = std::thread::spawn(move || {
++        crate::reactor::run(
++            crate::admission::Source::Assigned(source, receiver),
++            &*backend,
++            &shared.channels,
++            &shared,
++            3,
++            false,
++            || initialized.send(()).map_err(io::Error::other),
++        )
++    });
++    ready
++        .recv_timeout(Duration::from_secs(5))
++        .expect("infrastructure watchdog: ordinary reactor did not become ready");
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let mut ordinary = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
++    request(&mut ordinary, PING, b"+PONG\r\n");
++    let mut clients = (0..2)
++        .map(|_| admit_to_reactor(&listener, &sender, &mut wake, &waiters))
++        .collect::<Vec<_>>();
++    for _ in 0..2 {
++        clients = std::thread::scope(|scope| {
++            let workers = clients
++                .into_iter()
++                .map(|mut client| {
++                    let error_wire = &error_wire;
++                    scope.spawn(move || {
++                        for _ in 0..4 {
++                            request(&mut client, EVAL, b":13\r\n");
++                            request(&mut client, PING, b"+PONG\r\n");
++                        }
++                        // A normal RESP error must retain this client's next turn.
++                        request(&mut client, error_wire.as_bytes(), b"-ERR ordinary\r\n");
++                        request(&mut client, PING, b"+PONG\r\n");
++                        client
++                    })
++                })
++                .collect::<Vec<_>>();
++            workers
++                .into_iter()
++                .map(|worker| worker.join().unwrap())
++                .collect()
++        });
++        request(&mut ordinary, SET, b"+OK\r\n");
++        request(&mut ordinary, GET, b"$3\r\nyes\r\n");
++    }
++    for mut client in clients {
++        request(&mut client, QUIT, b"+OK\r\n");
++        assert_eq!(client.read(&mut [0]).unwrap(), 0);
++    }
++    request(&mut ordinary, PING, b"+PONG\r\n");
++    assert_eq!(waiters.clients.active.load(Ordering::Acquire), 1);
++    assert!(!waiters.scripts.executor.busy.load(Ordering::Acquire));
++
++    // Both prior script clients have retired. Reuse a peer slot and reactivate
++    // the same reactor while its ordinary client remains connected.
++    let mut replacement = admit_to_reactor(&listener, &sender, &mut wake, &waiters);
++    request(&mut replacement, EVAL, b":13\r\n");
++    request(&mut replacement, PING, b"+PONG\r\n");
++    request(&mut replacement, QUIT, b"+OK\r\n");
++    assert_eq!(replacement.read(&mut [0]).unwrap(), 0);
++    request(&mut ordinary, GET, b"$3\r\nyes\r\n");
++    assert_eq!(waiters.clients.active.load(Ordering::Acquire), 1);
++
++    drop(sender);
++    drop(wake);
++    reactor.join().unwrap().unwrap();
++    assert_eq!(waiters.clients.active.load(Ordering::Acquire), 0);
++    drop(waiters);
++    let deadline = std::time::Instant::now() + Duration::from_secs(5);
++    while Arc::strong_count(&db) != 1 {
++        assert!(
++            std::time::Instant::now() < deadline,
++            "infrastructure watchdog: ordinary reactor Source lease did not retire"
++        );
++        std::thread::yield_now();
++    }
++    assert!(weak_waiters.upgrade().is_none());
++    println!(
++        "REACTOR_COMPLETIONS rounds=2 concurrent_clients=2 eval_replies=21 ordinary_interleaved=true idle_reactivation=true permits_retired=true source_owners=1"
++    );
++}

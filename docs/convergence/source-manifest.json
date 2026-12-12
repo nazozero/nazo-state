@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15281,
+      "sha256": "8ff4777debec1ebbd5347aac59352ab58f44e5caadbb5f7feb7efd4287756f64"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-completion-owner-r1-gates.yml": {
+      "bytes": 6275,
+      "sha256": "5a77138ea71de5a44afa3a39e42145c835e2c6c9bd97cfb7bcede7305d487137"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -11180,6 +11184,74 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/README.zh-CN.md": {
+      "bytes": 1795,
+      "sha256": "b7c0f8f7a99f44e748862d8c680904b913e2eaea29c42a980f0c1d40750d091e"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/compare.py": {
+      "bytes": 6951,
+      "sha256": "036249b6b22179d684432eb36cd3eb08b6d66fbd62735853aea39712c2a7e63d"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/contract.py": {
+      "bytes": 6777,
+      "sha256": "001d596526457044a321c9f01972c13ad34aa8a64e48fbcda4420447fcedbad2"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/correctness.py": {
+      "bytes": 21465,
+      "sha256": "285e4535cf2a8756c1f87639245ceffdd6faf609871a7109d093067e3827251a"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/engine-ci.yml": {
+      "bytes": 15281,
+      "sha256": "8ff4777debec1ebbd5347aac59352ab58f44e5caadbb5f7feb7efd4287756f64"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/evidence.py": {
+      "bytes": 6328,
+      "sha256": "02ebbf0e816d818ca1cfb4bc09a392113de57bac89b8f1669258b55b18371e89"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/helper-pins.json": {
+      "bytes": 2178,
+      "sha256": "b8267364c0a6e508b307bae8b5370aad0fc4c4d487a90b720c46aad10055d678"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/pr158-lua-completion-owner-r1-gates.yml": {
+      "bytes": 6275,
+      "sha256": "5a77138ea71de5a44afa3a39e42145c835e2c6c9bd97cfb7bcede7305d487137"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/product-pins.json": {
+      "bytes": 7119,
+      "sha256": "a56c760bcf60d363d7001057c25a342eade7e386d021552100feb342f5674639"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/source-review/PRODUCTION_REVIEW.zh-CN.md": {
+      "bytes": 4632,
+      "sha256": "a10300ffe615bcd3d81d6ca7310bb9440705620217f82358f98a3a5577de7fe3"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/source-review/REACTOR_REVIEW.zh-CN.md": {
+      "bytes": 2760,
+      "sha256": "65237b56db0d51ea8b6909dc2d399e0126651bfb06af0c1b818b8e2bead92943"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/source-review/prepublication-race-fix.diff": {
+      "bytes": 388,
+      "sha256": "0c0a31fea6564e2d3d37512310e713bd66ff7d34649068a8fca6a771f11612af"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/source-review/production.patch": {
+      "bytes": 3981,
+      "sha256": "17e646529f9adc6a40aa4e699202a289e36f39fa613fbe3e75891c1f6ca8d8f0"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/source-review/publication.json": {
+      "bytes": 11479,
+      "sha256": "f6bc353661469eda76db4ee9ee14fa3cb2f555e936860bc425f47a47cfe76292"
+    },
+    "tools/research/pr158_lua_completion_owner_r1_gates/source-review/shared-test.patch": {
+      "bytes": 4835,
+      "sha256": "e810a228cdc7358108dcf00ca73c4b67ea37c7d938858279df5a4f50c208c506"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

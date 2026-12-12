@@ -1,0 +1,179 @@
+{
+  "compiler_executions": 0,
+  "product_executions": 0,
+  "reference_updates": [],
+  "roles": {
+    "candidate": {
+      "canonical": {
+        "author": {
+          "date": "2026-12-12T17:49:29Z",
+          "email": "s3moye@gmail.com",
+          "name": "nazozero"
+        },
+        "committer": {
+          "date": "2026-12-12T17:49:29Z",
+          "email": "s3moye@gmail.com",
+          "name": "nazozero"
+        },
+        "html_url": "https://github.com/nazozero/nazo-state/commit/89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+        "message": "perf(research): initialize and poll Lua completions only for accepted tasks",
+        "node_id": "C_kwDOV_PAnNoAKDg5YjA1ZGFiYTU0N2U4ZWQ3YTY0NWE3YTc2ODA1MWZhZmI4ZTRlYTE",
+        "parents": [
+          {
+            "html_url": "https://github.com/nazozero/nazo-state/commit/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6",
+            "sha": "e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6",
+            "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6"
+          }
+        ],
+        "sha": "89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+        "tree": {
+          "sha": "d8749b503d5e85b8f1439a7671dd3a55275a1b7d",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/trees/d8749b503d5e85b8f1439a7671dd3a55275a1b7d"
+        },
+        "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+        "verification": {
+          "payload": null,
+          "reason": "unsigned",
+          "signature": null,
+          "verified": false,
+          "verified_at": null
+        }
+      },
+      "canonical_commit_response": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "content": "{\"sha\":\"89b05daba547e8ed7a645a7a768051fafb8e4ea1\",\"node_id\":\"C_kwDOV_PAnNoAKDg5YjA1ZGFiYTU0N2U4ZWQ3YTY0NWE3YTc2ODA1MWZhZmI4ZTRlYTE\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/89b05daba547e8ed7a645a7a768051fafb8e4ea1\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/89b05daba547e8ed7a645a7a768051fafb8e4ea1\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:29Z\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:29Z\"},\"tree\":{\"sha\":\"d8749b503d5e85b8f1439a7671dd3a55275a1b7d\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees/d8749b503d5e85b8f1439a7671dd3a55275a1b7d\"},\"message\":\"perf(research): initialize and poll Lua completions only for accepted tasks\",\"parents\":[{\"sha\":\"e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\"}],\"verification\":{\"verified\":false,\"reason\":\"unsigned\",\"signature\":null,\"payload\":null,\"verified_at\":null}}",
+          "display_title": "89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+          "display_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+          "modified_date": null,
+          "structuredContent": {
+            "content": "{\"sha\":\"89b05daba547e8ed7a645a7a768051fafb8e4ea1\",\"node_id\":\"C_kwDOV_PAnNoAKDg5YjA1ZGFiYTU0N2U4ZWQ3YTY0NWE3YTc2ODA1MWZhZmI4ZTRlYTE\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/89b05daba547e8ed7a645a7a768051fafb8e4ea1\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/89b05daba547e8ed7a645a7a768051fafb8e4ea1\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:29Z\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:29Z\"},\"tree\":{\"sha\":\"d8749b503d5e85b8f1439a7671dd3a55275a1b7d\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees/d8749b503d5e85b8f1439a7671dd3a55275a1b7d\"},\"message\":\"perf(research): initialize and poll Lua completions only for accepted tasks\",\"parents\":[{\"sha\":\"e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\"}],\"verification\":{\"verified\":false,\"reason\":\"unsigned\",\"signature\":null,\"payload\":null,\"verified_at\":null}}",
+            "display_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+            "title": "89b05daba547e8ed7a645a7a768051fafb8e4ea1"
+          },
+          "title": "89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/89b05daba547e8ed7a645a7a768051fafb8e4ea1"
+        }
+      },
+      "commit_response": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "sha": "89b05daba547e8ed7a645a7a768051fafb8e4ea1"
+        }
+      },
+      "tree_response": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "sha": "d8749b503d5e85b8f1439a7671dd3a55275a1b7d"
+        }
+      }
+    },
+    "parent": {
+      "canonical": {
+        "author": {
+          "date": "2026-12-12T17:49:22Z",
+          "email": "s3moye@gmail.com",
+          "name": "nazozero"
+        },
+        "committer": {
+          "date": "2026-12-12T17:49:22Z",
+          "email": "s3moye@gmail.com",
+          "name": "nazozero"
+        },
+        "html_url": "https://github.com/nazozero/nazo-state/commit/24c74a384d6d83e59a1b9e4bac52a61421512346",
+        "message": "test(research): exercise successful Lua completions through the real reactor",
+        "node_id": "C_kwDOV_PAnNoAKDI0Yzc0YTM4NGQ2ZDgzZTU5YTFiOWU0YmFjNTJhNjE0MjE1MTIzNDY",
+        "parents": [
+          {
+            "html_url": "https://github.com/nazozero/nazo-state/commit/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6",
+            "sha": "e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6",
+            "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6"
+          }
+        ],
+        "sha": "24c74a384d6d83e59a1b9e4bac52a61421512346",
+        "tree": {
+          "sha": "9606f97aff93145c40bae923c99c5fccb07a116e",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/trees/9606f97aff93145c40bae923c99c5fccb07a116e"
+        },
+        "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/24c74a384d6d83e59a1b9e4bac52a61421512346",
+        "verification": {
+          "payload": null,
+          "reason": "unsigned",
+          "signature": null,
+          "verified": false,
+          "verified_at": null
+        }
+      },
+      "canonical_commit_response": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "content": "{\"sha\":\"24c74a384d6d83e59a1b9e4bac52a61421512346\",\"node_id\":\"C_kwDOV_PAnNoAKDI0Yzc0YTM4NGQ2ZDgzZTU5YTFiOWU0YmFjNTJhNjE0MjE1MTIzNDY\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/24c74a384d6d83e59a1b9e4bac52a61421512346\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/24c74a384d6d83e59a1b9e4bac52a61421512346\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:22Z\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:22Z\"},\"tree\":{\"sha\":\"9606f97aff93145c40bae923c99c5fccb07a116e\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees/9606f97aff93145c40bae923c99c5fccb07a116e\"},\"message\":\"test(research): exercise successful Lua completions through the real reactor\",\"parents\":[{\"sha\":\"e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\"}],\"verification\":{\"verified\":false,\"reason\":\"unsigned\",\"signature\":null,\"payload\":null,\"verified_at\":null}}",
+          "display_title": "24c74a384d6d83e59a1b9e4bac52a61421512346",
+          "display_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/24c74a384d6d83e59a1b9e4bac52a61421512346",
+          "modified_date": null,
+          "structuredContent": {
+            "content": "{\"sha\":\"24c74a384d6d83e59a1b9e4bac52a61421512346\",\"node_id\":\"C_kwDOV_PAnNoAKDI0Yzc0YTM4NGQ2ZDgzZTU5YTFiOWU0YmFjNTJhNjE0MjE1MTIzNDY\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/24c74a384d6d83e59a1b9e4bac52a61421512346\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/24c74a384d6d83e59a1b9e4bac52a61421512346\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:22Z\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T17:49:22Z\"},\"tree\":{\"sha\":\"9606f97aff93145c40bae923c99c5fccb07a116e\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees/9606f97aff93145c40bae923c99c5fccb07a116e\"},\"message\":\"test(research): exercise successful Lua completions through the real reactor\",\"parents\":[{\"sha\":\"e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6\"}],\"verification\":{\"verified\":false,\"reason\":\"unsigned\",\"signature\":null,\"payload\":null,\"verified_at\":null}}",
+            "display_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/24c74a384d6d83e59a1b9e4bac52a61421512346",
+            "title": "24c74a384d6d83e59a1b9e4bac52a61421512346"
+          },
+          "title": "24c74a384d6d83e59a1b9e4bac52a61421512346",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/24c74a384d6d83e59a1b9e4bac52a61421512346"
+        }
+      },
+      "commit_response": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "sha": "24c74a384d6d83e59a1b9e4bac52a61421512346"
+        }
+      },
+      "tree_response": {
+        "content": [
+          {
+            "text": "Action completed.",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "sha": "9606f97aff93145c40bae923c99c5fccb07a116e"
+        }
+      }
+    }
+  },
+  "schema": "pr158-lua-completion-owner-source-publication-v1",
+  "source_index": {
+    "bytes": 2199,
+    "path": "lua-completion-owner-r1-gate-source-r2/source-index.json",
+    "sha256": "9a973448cb574959856ddd831cb94b61bb405035bccd478dc2fbc589cbf43115"
+  }
+}
