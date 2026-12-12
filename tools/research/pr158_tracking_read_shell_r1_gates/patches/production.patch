@@ -1,0 +1,24 @@
+--- a/crates/nazo-state-server/src/client/tracking.rs
++++ b/crates/nazo-state-server/src/client/tracking.rs
+@@ -269,6 +269,7 @@
+         keys: Vec<Key>,
+     },
+ }
++#[inline]
+ pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
+     let eligible = CURRENT.with_borrow(|current| {
+         current.as_ref().is_some_and(|c| {
+@@ -282,6 +283,13 @@
+     if !eligible {
+         return Read(Reading::None);
+     }
++    read_active(args, staged)
++}
++
++// Keep the existing active read protocol out of the inactive admission path.
++// Do not mark this body cold: tracking-enabled workloads still use it normally.
++#[inline(never)]
++fn read_active(args: Args<'_>, staged: bool) -> Read {
+     let Some((keys, _budget)) = command_keys(args) else {
+         return Read(Reading::None);
+     };

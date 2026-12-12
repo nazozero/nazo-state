@@ -1,0 +1,151 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-tracking-read-shell-r1-gates"
+  },
+  "jobs": {
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": "gate",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-tracking-read-shell-r1-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require four actual cells and thirty positive tests",
+          "run": "python3 harness/tools/research/pr158_tracking_read_shell_r1_gates/compare.py --summaries summaries --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact pair outcome or refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-tracking-read-shell-r1-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    },
+    "gate": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout reviewed helper",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.source }}"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Fresh exact profile, two test ELFs and frozen positive roster",
+          "run": "python3 harness/tools/research/pr158_tracking_read_shell_r1_gates/correctness.py --repo source --harness harness --target test-target --output evidence --role ${{ matrix.role }} --profile ${{ matrix.profile }}"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw failures, producers, owners and full test ELF bodies",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-tracking-read-shell-r1-raw-${{ matrix.role }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence.tar.gz\nevidence.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact small summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-tracking-read-shell-r1-summary-${{ matrix.role }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "profile": "full",
+              "role": "parent",
+              "source": "e3e84e971bd2f70620bd2c742f6dd0ada2d04a4f"
+            },
+            {
+              "profile": "no_lua",
+              "role": "parent",
+              "source": "e3e84e971bd2f70620bd2c742f6dd0ada2d04a4f"
+            },
+            {
+              "profile": "full",
+              "role": "candidate",
+              "source": "923121d7962897662a1bc5ec5eed69cb828d9261"
+            },
+            {
+              "profile": "no_lua",
+              "role": "candidate",
+              "source": "923121d7962897662a1bc5ec5eed69cb828d9261"
+            }
+          ]
+        },
+        "max-parallel": 2
+      },
+      "timeout-minutes": 75
+    }
+  },
+  "name": "Tracking read shell: full/no-Lua exact semantics",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-tracking-read-shell-r1-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

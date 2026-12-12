@@ -1,0 +1,140 @@
+{
+  "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "ci_modified": false,
+  "existing_tests_modified": false,
+  "failure_injection": false,
+  "inventory_scope": "List all existing tracking-module tests (full16/no-Lua15) and both integration tests from actual ELFs; execute only frozen selected6/5 lib plus2 integration names per arm. Inventory does not expand the planned30 positive executions.",
+  "limits": [
+    "3cc source only, not later Sourcefail 9208 or combined current head.",
+    "No claim that the two direct tracking unit cases are TCP or durable publication tests.",
+    "Do not weaken Activity/PAUSE admission or replication capture/diagnostics; production change is only one tracking function split.",
+    "No changes to finish, Drop, metadata/key extraction, atomic ordering, record ownership or feature graph."
+  ],
+  "negative_controls": [],
+  "normal_followup": {
+    "active_tracking": "Before any adoption, freeze equal active tracking work plus exact push draining/registrations and measure CPU/latency/memory. No cost transfer to tracking-enabled callers may be omitted; this source packet does not provide or claim those measurements.",
+    "disassembly_acceptance": [
+      "Inspect actual candidate caller and read_active, with compiler/source/ELF identity; do not infer inlining from #[inline].",
+      "Inactive path must bypass the active callee stack/calls; measure caller text/frame growth and actual full read_active text/frame/call topology.",
+      "Do not hide active-body growth, extra active calls or unchanged inactive stack behind smaller wrapper text.",
+      "No independent Native performance delta if the actual normal Native driver ELF bodies are identical."
+    ],
+    "ordinary_panels": "Original TCP135/Commands81/Request81 with original work/count/profile and p0/c0/p1; root schedules. No extra ordinary workload or profile change.",
+    "recipe": "Original full Rust1.100 O3/debug1/ThinLTO/CGU1 producer and all five original drivers/six ELF; only frozen source identities and labels may change.",
+    "source_commits_bound": false
+  },
+  "planned_positive_tests": 30,
+  "product_mutants": false,
+  "profiles": {
+    "full": {
+      "core_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "feature_args": [],
+      "integration_exact": [
+        "embedded_tracking_replays_atomic_order_and_observes_native_host_writes",
+        "journaled_tracking_obeys_publication_and_is_not_recovered_as_client_state"
+      ],
+      "integration_target": "client_tracking",
+      "lib_exact": [
+        "client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop",
+        "client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published",
+        "client::tracking::completion_tests::completion_ordinary_commands_and_errors_consume_one_shot_choice",
+        "client::tracking::completion_tests::completion_consecutive_reads_have_exactly_one_choice_override",
+        "client::tracking::completion_tests::completion_exec_publishes_staged_on_off_and_mode_changes_before_finishing",
+        "client::tracking::completion_tests::completion_script_consumes_choice_after_nested_reads_before_next_command"
+      ],
+      "lib_inventory_exact": [
+        "client::tracking::completion_tests::completion_client_and_multi_contexts_preserve_the_choice_without_locking",
+        "client::tracking::completion_tests::completion_client_commands_and_client_errors_preserve_one_shot_choice",
+        "client::tracking::completion_tests::completion_closed_flag_does_not_replace_registration_eligibility",
+        "client::tracking::completion_tests::completion_consecutive_reads_have_exactly_one_choice_override",
+        "client::tracking::completion_tests::completion_eligible_record_uses_the_hub_lock_and_consumes_the_choice",
+        "client::tracking::completion_tests::completion_exec_applies_choice_to_all_children_and_consumes_it_once",
+        "client::tracking::completion_tests::completion_exec_publishes_staged_on_off_and_mode_changes_before_finishing",
+        "client::tracking::completion_tests::completion_inactive_hub_missing_and_expired_trackers_are_noops",
+        "client::tracking::completion_tests::completion_inactive_record_skips_another_clients_locked_hub",
+        "client::tracking::completion_tests::completion_observes_only_published_atomic_configuration",
+        "client::tracking::completion_tests::completion_ordinary_commands_and_errors_consume_one_shot_choice",
+        "client::tracking::completion_tests::completion_reset_and_connection_close_remove_tracking_state",
+        "client::tracking::completion_tests::completion_script_consumes_choice_after_nested_reads_before_next_command",
+        "client::tracking::completion_tests::completion_watch_abort_poisoned_exec_and_discard_consume_prior_choice",
+        "client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop",
+        "client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published"
+      ],
+      "planned_passes_per_arm": 8,
+      "server_features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ]
+    },
+    "no_lua": {
+      "core_features": [
+        "fixed-clock",
+        "key-watch",
+        "persistence"
+      ],
+      "feature_args": [
+        "--no-default-features"
+      ],
+      "integration_exact": [
+        "embedded_tracking_replays_atomic_order_and_observes_native_host_writes",
+        "journaled_tracking_obeys_publication_and_is_not_recovered_as_client_state"
+      ],
+      "integration_target": "client_tracking",
+      "lib_exact": [
+        "client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop",
+        "client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published",
+        "client::tracking::completion_tests::completion_ordinary_commands_and_errors_consume_one_shot_choice",
+        "client::tracking::completion_tests::completion_consecutive_reads_have_exactly_one_choice_override",
+        "client::tracking::completion_tests::completion_exec_publishes_staged_on_off_and_mode_changes_before_finishing"
+      ],
+      "lib_inventory_exact": [
+        "client::tracking::completion_tests::completion_client_and_multi_contexts_preserve_the_choice_without_locking",
+        "client::tracking::completion_tests::completion_client_commands_and_client_errors_preserve_one_shot_choice",
+        "client::tracking::completion_tests::completion_closed_flag_does_not_replace_registration_eligibility",
+        "client::tracking::completion_tests::completion_consecutive_reads_have_exactly_one_choice_override",
+        "client::tracking::completion_tests::completion_eligible_record_uses_the_hub_lock_and_consumes_the_choice",
+        "client::tracking::completion_tests::completion_exec_applies_choice_to_all_children_and_consumes_it_once",
+        "client::tracking::completion_tests::completion_exec_publishes_staged_on_off_and_mode_changes_before_finishing",
+        "client::tracking::completion_tests::completion_inactive_hub_missing_and_expired_trackers_are_noops",
+        "client::tracking::completion_tests::completion_inactive_record_skips_another_clients_locked_hub",
+        "client::tracking::completion_tests::completion_observes_only_published_atomic_configuration",
+        "client::tracking::completion_tests::completion_ordinary_commands_and_errors_consume_one_shot_choice",
+        "client::tracking::completion_tests::completion_reset_and_connection_close_remove_tracking_state",
+        "client::tracking::completion_tests::completion_watch_abort_poisoned_exec_and_discard_consume_prior_choice",
+        "client::tracking::read_tests::pending_reads_keep_ticket_and_publication_order_through_finish_and_drop",
+        "client::tracking::read_tests::staged_reads_use_atomic_context_before_configuration_is_published"
+      ],
+      "planned_passes_per_arm": 7,
+      "server_features": []
+    }
+  },
+  "schema": "pr158-tracking-read-shell-gate-plan-r1",
+  "semantic_protocol": "Fresh owned target per source/profile. Build actual server libtest plus client_tracking integration ELF from one locked Cargo producer invocation; parse actual Cargo/rustc features, O0 checked profile, source, freshness and actual ELF body. List and execute exact frozen names with zero-test rejection; archive raw failures; compare exact per-arm closures. No product execution authorized in this source stage.",
+  "status": "source-only-not-built-or-run",
+  "wire_followup": {
+    "existing_source": "tools/redis_compat/client_tracking.py",
+    "scope": "Unchanged full Lua-enabled suite, RESP2/3 and Memory/write-group/sync-group. Original reference/Nazo entry requires an owned launcher and source-bound normal ELF; not executed or claimed by the 30 planned Rust cases.",
+    "source_pin": {
+      "bytes": 13514,
+      "sha256": "5e8a922a1ac975425d16931f5bb2dfba0318cd6d8912baea0ab15507e93d9b16"
+    }
+  }
+}

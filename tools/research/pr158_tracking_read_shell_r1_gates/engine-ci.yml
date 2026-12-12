@@ -1,0 +1,325 @@
+name: Engine and inline service correctness
+
+on:
+  push:
+    branches-ignore:
+      - research/pr158-tracking-read-shell-r1-gates
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Bound compiler memory for the service on the standard runner.
+  SERVICE_CGU: 'profile.release.package.nazo-state-server.codegen-units=128'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  correctness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: |
+            .
+            acceptance
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Audit pure Rust product dependencies
+        run: python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json
+      - run: cargo +1.100.0 fmt --all -- --check
+      - run: cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - run: cargo +1.100.0 test -p nazo-state --no-default-features --locked
+      - name: Check reduced native document admission with both WAL modes
+        run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
+      - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
+      - run: cargo +1.100.0 test --workspace --all-features --locked
+      - name: Check acceptance tools
+        run: |
+          cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
+          cargo +1.100.0 test --manifest-path acceptance/Cargo.toml --locked
+          cargo +1.100.0 clippy --manifest-path acceptance/Cargo.toml --all-targets --locked -- -D warnings
+          python3 -m unittest discover -s acceptance -p 'test_*.py'
+      - name: Retain dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/rust-dependencies.json
+          if-no-files-found: warn
+
+  capability-correctness:
+    # Independent runners retain reduced-build evidence even if the full suite
+    # fails. Every single-capability cell keeps the other default capabilities.
+    name: Capability ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - case: minimal
+            features: ''
+          - case: without-search
+            features: lua,json,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: without-lua
+            features: json,search,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: default
+            use_default: true
+            features: ''
+          - case: without-json
+            features: lua,search,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: without-replication
+            # Cluster requires replication; disabling its dependency also
+            # removes Cluster, while the other seven capabilities stay on.
+            features: lua,json,search,sentinel,vector,timeseries,probabilistic
+          - case: without-cluster
+            features: lua,json,search,replication,sentinel,vector,timeseries,probabilistic
+          - case: without-sentinel
+            features: lua,json,search,replication,cluster,vector,timeseries,probabilistic
+          - case: without-vector
+            features: lua,json,search,replication,cluster,sentinel,timeseries,probabilistic
+          - case: without-timeseries
+            features: lua,json,search,replication,cluster,sentinel,vector,probabilistic
+          - case: without-probabilistic
+            features: lua,json,search,replication,cluster,sentinel,vector,timeseries
+          - case: without-json-and-search
+            features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: core-search-union
+            features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic,nazo-state/search
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      RUSTFLAGS: '-Dwarnings'
+      CAPABILITY_CASE: ${{ matrix.case }}
+      CAPABILITY_DEFAULT: ${{ matrix.use_default || false }}
+      CAPABILITY_FEATURES: ${{ matrix.features }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: capability-${{ matrix.case }}
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Run the complete service suite for the selected capability set
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p target/capability
+          options=(--no-default-features)
+          if [[ "$CAPABILITY_DEFAULT" == true ]]; then
+            options=()
+          elif [[ -n "$CAPABILITY_FEATURES" ]]; then
+            options+=(--features "$CAPABILITY_FEATURES")
+          fi
+          cargo +1.100.0 test -p nazo-state-server "${options[@]}" --locked --message-format=json -- --test-threads=1 2>&1 | tee target/capability/service.log
+      - name: Verify actual core and service features and Lua dependency absence
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          import os
+          from pathlib import Path
+          import tomllib
+
+          defaults = {"lua", "json", "search", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic"}
+          manifest = tomllib.loads(Path("crates/nazo-state-server/Cargo.toml").read_text())
+          assert set(manifest["features"]["default"]) == defaults, manifest["features"]["default"]
+          use_default = os.environ["CAPABILITY_DEFAULT"] == "true"
+          requested = set(filter(None, os.environ["CAPABILITY_FEATURES"].split(",")))
+          expected_service = defaults | {"default"} if use_default else {name for name in requested if "/" not in name}
+          assert "cluster" not in expected_service or "replication" in expected_service, expected_service
+          expected_core = {"fixed-clock", "key-watch", "persistence"}
+          expected_core |= expected_service & {"json", "search", "replication", "vector", "timeseries", "probabilistic"}
+          expected_core |= {name.removeprefix("nazo-state/") for name in requested if name.startswith("nazo-state/")}
+          if "search" in expected_core:
+              expected_core.add("json")
+          observed = {}
+          compiled = set()
+          for line in Path("target/capability/service.log").read_text().splitlines():
+              try:
+                  item = json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              target = item.get("target", {})
+              if item.get("reason") != "compiler-artifact":
+                  continue
+              name = target.get("name")
+              compiled.add(name)
+              if name in ("nazo_state", "nazo_state_server") and "lib" in target.get("kind", []):
+                  features = sorted(item["features"])
+                  assert name not in observed or observed[name] == features, (observed, item)
+                  observed[name] = features
+          expected = {"nazo_state": sorted(expected_core), "nazo_state_server": sorted(expected_service)}
+          receipt = {"case": os.environ["CAPABILITY_CASE"], "requested": sorted(requested), "expected": expected, "observed": observed, "compiled_targets": sorted(compiled)}
+          Path("target/capability/features.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          print(json.dumps(receipt, sort_keys=True))
+          assert observed == expected, receipt
+          if "lua" not in expected_service:
+              denied = {"omnilua", "nazo_lua_libraries", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
+              assert compiled.isdisjoint(denied), sorted(compiled & denied)
+          PYCODE
+      - name: Retain capability test and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capability-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/capability/
+          if-no-files-found: warn
+
+  replication-feature-union:
+    name: Replication feature union and strict API absence
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: replication-union
+          workspaces: |
+            . -> ${{ runner.temp }}/replication-union-target
+            tests/fixtures/replication_feature_union -> ${{ runner.temp }}/replication-union-target
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Run positive fixture before the exact missing-API negative control
+        run: |
+          python3 tools/research/pr158_session_f_capabilities/run_capability_ci.py \
+            --repo "$GITHUB_WORKSPACE" \
+            --expected-sha "$GITHUB_SHA" \
+            --matrix tools/research/pr158_session_a_capabilities/replication-union.json \
+            --output "$RUNNER_TEMP/replication-union-evidence" \
+            --target "$RUNNER_TEMP/replication-union-target" \
+            --require-e-features --jobs 2 --deadline-seconds 1500 --execute
+      - name: Retain feature-union test and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replication-union-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/replication-union-evidence/
+          if-no-files-found: warn
+
+  optimized-correctness:
+    # Feature branches run this once in the PR, alongside the fast push checks.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Test optimized workspace without per-test LTO or debug symbols
+        run: >-
+          python3 tools/release_observe.py cargo +1.100.0 test --workspace --all-features
+          --release --locked --jobs 2 --config "$SERVICE_CGU"
+          --config 'profile.release.lto="off"' --config profile.release.debug=0
+
+  release-correctness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Check frozen source identity
+        run: python3 tools/source_manifest.py check
+      - name: Build ThinLTO correctness profile with service CGU128
+        run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
+      - name: Verify Linux admission under injected syscall failures
+        run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
+      - name: Verify grouped WAL failure prefixes and publication timing
+        run: python3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server "$RUNNER_TEMP"
+      - name: Verify Write prefix faults and service contracts
+        run: |
+          test_bin=$(cargo +1.100.0 test --locked --features persistence --test write_contract --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "write_contract"))')
+          python3 tools/acceptance/check_write_contract.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/write-faults.json
+          python3 crates/nazo-state-server/tests/linux/write_contract.py target/release/nazo-state-server --output target/write-service.json
+      - name: Verify directory-sync failure and retry
+        run: python3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json
+      - name: Verify bounded durable batches under WAL faults
+        run: |
+          test_bin=$(cargo +1.100.0 test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "owned_many_durable"))')
+          python3 tools/acceptance/check_owned_many_faults.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/bounded-write-faults.json
+      - name: Retain correctness receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: directory-sync-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/directory-sync.json
+            target/bounded-write-faults.json
+            target/write-faults.json
+            target/write-service.json
+          if-no-files-found: warn
+
+  native-service:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.0'
+      # Retain source backtraces without enormous local-variable/type records
+      # in the monomorphized service archive. Debug assertions remain enabled.
+      CARGO_PROFILE_DEV_DEBUG: '1'
+      CARGO_PROFILE_TEST_DEBUG: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - run: cargo test -p nazo-state-server --locked
+      - run: cargo test -p nazo-state --features fixed-clock --lib --tests --locked
+      - name: Diagnose rejected Windows archives
+        if: ${{ failure() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: Get-ChildItem target -Recurse -Filter '*.rlib' | Sort-Object Length -Descending | Select-Object -First 8 FullName, Length | ConvertTo-Json -Depth 2

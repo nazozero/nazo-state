@@ -1,0 +1,56 @@
+{
+  "active_body_byte_equal": true,
+  "base": "3cc013eaa71d4b2ddee829ff5b260ccd50d9ac9a",
+  "base_tree": "240513d39ad668c7f80ec7def70b89b473224e58",
+  "common_oracle_paths": [
+    "crates/nazo-state-server/src/client/tracking.rs",
+    "crates/nazo-state-server/src/client/tracking/read_tests.rs"
+  ],
+  "eligible_body_byte_equal": true,
+  "no_cold_attribute_added": true,
+  "production_inverse_byte_equal": true,
+  "production_paths": [
+    "crates/nazo-state-server/src/client/tracking.rs"
+  ],
+  "roles": {
+    "candidate": {
+      "crates/nazo-state-server/src/client/tracking.rs": {
+        "bytes": 45034,
+        "git_blob": "821c1aad78e664a82c703d0f8224f42e389ca435",
+        "sha256": "b20dcd71326a56c3852e36a810dec4b9b533ab0a63f957a2579dbfee44f2f3a3"
+      },
+      "crates/nazo-state-server/src/client/tracking/completion_tests.rs": {
+        "bytes": 19506,
+        "git_blob": "1d4fb9b59b798d788ecdd7b7de08219289d28d99",
+        "sha256": "b56e26ce6ca03ae5c0c31275fba9577f95376972eb28aff01f79d4a04a5c3f35"
+      },
+      "crates/nazo-state-server/src/client/tracking/read_tests.rs": {
+        "bytes": 7296,
+        "git_blob": "71f612678530ad954786e8ca1440fe47ef5883a5",
+        "sha256": "0f4c4b88ff808423efbdacb1dcb5a6d680ff64d3320e1b907a394c6e9bf16432"
+      }
+    },
+    "common": {
+      "crates/nazo-state-server/src/client/tracking.rs": {
+        "bytes": 44760,
+        "git_blob": "a4553494f285ead0220540c7b0cce1c6652e14dc",
+        "sha256": "846c36fe332bcb1fc80bbd176ac48c6b1bb07356c8efe07b3ca512ea1fc487f5"
+      },
+      "crates/nazo-state-server/src/client/tracking/completion_tests.rs": {
+        "bytes": 19506,
+        "git_blob": "1d4fb9b59b798d788ecdd7b7de08219289d28d99",
+        "sha256": "b56e26ce6ca03ae5c0c31275fba9577f95376972eb28aff01f79d4a04a5c3f35"
+      },
+      "crates/nazo-state-server/src/client/tracking/read_tests.rs": {
+        "bytes": 7296,
+        "git_blob": "71f612678530ad954786e8ca1440fe47ef5883a5",
+        "sha256": "0f4c4b88ff808423efbdacb1dcb5a6d680ff64d3320e1b907a394c6e9bf16432"
+      }
+    }
+  },
+  "schema": "pr158-tracking-read-shell-source-r1",
+  "status": "source-only-not-compiled-or-executed",
+  "unchanged_existing_oracle_paths": [
+    "crates/nazo-state-server/src/client/tracking/completion_tests.rs"
+  ]
+}
