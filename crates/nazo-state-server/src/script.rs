@@ -316,14 +316,19 @@ impl Scripts {
             }
         }
     }
-    fn lookup(&self, raw: &[u8]) -> Option<Arc<[u8]>> {
+    // Keys come from the complete source digest at SCRIPT LOAD or EVAL.
+    // Return that owned name with the immutable source snapshot.
+    fn lookup(&self, raw: &[u8]) -> Option<(Arc<[u8]>, String)> {
         let hash = std::str::from_utf8(raw).ok()?.to_ascii_lowercase();
         let mut c = self.cache.lock().unwrap();
         if let Some(i) = c.lru.iter().position(|v| v == &hash) {
             let h = c.lru.remove(i)?;
             c.lru.push_back(h);
         }
-        c.source.get(&hash).cloned()
+        let source = c.source.get(&hash).cloned();
+        // Keep a miss's temporary String destruction outside the cache lock.
+        drop(c);
+        source.map(|source| (source, hash))
     }
 }
 pub(super) fn invoked(verb: &[u8]) -> bool {
@@ -544,15 +549,15 @@ impl Prepared {
         }
         let from_cache = verb.starts_with(b"EVALSHA");
         let stored;
-        let code = if from_cache {
-            let Some(s) = cache.lookup(a.at(1)) else {
+        let (code, cached_name) = if from_cache {
+            let Some((s, name)) = cache.lookup(a.at(1)) else {
                 error(out, "-NOSCRIPT No matching script. Please use EVAL.");
                 return None;
             };
             stored = s;
-            &stored[..]
+            (&stored[..], Some(name))
         } else {
-            a.at(1)
+            (a.at(1), None)
         };
         let (body, flags) = match Flags::header(code) {
             Ok(value) => value,
@@ -572,10 +577,14 @@ impl Prepared {
         });
         match result {
             Ok((vm, func)) => {
-                let name = digest(code);
-                if !from_cache {
-                    cache.remember(&name, code, false);
-                }
+                let name = match cached_name {
+                    Some(name) => name,
+                    None => {
+                        let name = digest(code);
+                        cache.remember(&name, code, false);
+                        name
+                    }
+                };
                 Some(Self {
                     program: Program::Eval(vm, func),
                     read_only: ro || flags.readonly(),
@@ -915,3 +924,6 @@ mod barrier_tests {
         assert!(!classify(&[b"SCRIPT", b"LOAD"]));
     }
 }
+
+#[cfg(test)]
+mod digest_tests;
