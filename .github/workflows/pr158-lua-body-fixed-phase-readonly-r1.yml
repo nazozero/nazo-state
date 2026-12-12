@@ -1,0 +1,69 @@
+{
+  "name": "PR158 read-only Lua body fixed phases 108 numerical review",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-body-fixed-phase-readonly-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "pr158-lua-body-fixed-phase-readonly-r1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "review": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "uses": "actions/checkout@v4",
+          "with": {
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Read original fixed measurement source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "ref": "72e9658ac69d25a025407d50da779775ba702f8a",
+            "path": "original-source",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/research/pr158_compiled_body_fixed_phase_tcp_r1"
+          }
+        },
+        {
+          "name": "Parse read-only review",
+          "run": "python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text(), filename=str(p)) for p in pathlib.Path(\"tools/research/pr158_lua_body_fixed_phase_readonly_r1\").glob(\"*.py\")]'"
+        },
+        {
+          "name": "Read exact archive and validate every ZIP body",
+          "env": {
+            "ARTIFACT_READ_TOKEN": "${{ github.token }}"
+          },
+          "run": "python3 -B tools/research/pr158_lua_body_fixed_phase_readonly_r1/download.py --id 16588281370 --run 48909523050 --head 72e9658ac69d25a025407d50da779775ba702f8a --bytes 7503846 --sha256 c7cf9fe53a6cde62cabdd201c860c6094f22d4cd1b9d8dee0a0313517e81b950 --output \"$RUNNER_TEMP/original-evidence\""
+        },
+        {
+          "name": "Repeat complete verifier and independent phase arithmetic",
+          "run": "python3 -B tools/research/pr158_lua_body_fixed_phase_readonly_r1/review.py --kit original-source/tools/research/pr158_compiled_body_fixed_phase_tcp_r1 --archive \"$RUNNER_TEMP/original-evidence/archive\" --output \"$RUNNER_TEMP/review\""
+        },
+        {
+          "name": "Retain exact original and all signed phase costs",
+          "if": "always()",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "name": "readonly-lua-body-fixed108-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/original-evidence/original.zip\n${{ runner.temp }}/original-evidence/acquisition.json\n${{ runner.temp }}/review/",
+            "if-no-files-found": "error",
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
