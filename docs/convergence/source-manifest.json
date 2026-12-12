@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15277,
+      "sha256": "0de53e59c56fa59f8a0223a52ad9669814331b7d3ca976eb06fd7d9aad58eb1b"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-registry-lib-gates-r1.yml": {
+      "bytes": 2541,
+      "sha256": "e5804e965d323eb42be78686e64686b0bef0dc5d4315ef9dfc09f209fab6ce5f"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10780,6 +10784,30 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_registry_lib_gates_r1/author-static-proof.json": {
+      "bytes": 3683,
+      "sha256": "b3e308aa748adee7eedfc29b267cc8baaf594d1f8e42a96776498eb87130a55a"
+    },
+    "tools/research/pr158_lua_registry_lib_gates_r1/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_registry_lib_gates_r1/contract.json": {
+      "bytes": 11165,
+      "sha256": "ee8451c047c251829d043d1c6e1623560e16c545b4e1e6afbc72e2b6983b5200"
+    },
+    "tools/research/pr158_lua_registry_lib_gates_r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_registry_lib_gates_r1/run.py": {
+      "bytes": 13597,
+      "sha256": "1f60e5baf2cac5c52a27253b197c1312a35d24b1eaa69a92a39bf0220065a75d"
+    },
+    "tools/research/pr158_lua_registry_lib_gates_r1/source-packet.json": {
+      "bytes": 7315,
+      "sha256": "18219d5292954965adf7d0bf761716ca2875955de0887446d86d99bb999a88a8"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

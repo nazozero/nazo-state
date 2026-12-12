@@ -1,0 +1,298 @@
+{
+  "schema": "pr158-lua-c-function-registry-gate-contract-r1",
+  "status": "source-only; no Cargo resolution, build, formatter, libtest, product, or performance execution",
+  "source_packet": {
+    "blob": "79af1df650846996271d60ab51e442ae0099c5c7",
+    "sha256": "18219d5292954965adf7d0bf761716ca2875955de0887446d86d99bb999a88a8"
+  },
+  "source_binding": "Root must bind its full common and candidate commit/tree identities; abbreviated dd4cf155 / 7f3a1e4d are information only, not accepted execution identities.",
+  "baseline": {
+    "commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "tree": "882c9214b327023a414b7ddd898910a3977a2c79"
+  },
+  "root_lock": {
+    "path": "Cargo.lock",
+    "blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "bytes": 37011,
+    "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f",
+    "production_mutation": false
+  },
+  "source_facts": {
+    "excluded_packages": [
+      "lua-vm",
+      "omnilua"
+    ],
+    "standalone_lockfiles_present": false,
+    "edition": "2021",
+    "root_workspace_resolver": "3; not silently inherited by standalone excluded package",
+    "standalone_resolver": "edition-2021 default resolver 2 unless an explicit recorded override exists",
+    "manifest_targets": "--lib required; normalized manifests also name upstream tests/examples not present in this repository",
+    "normal_root_patch_inheritance": "Do not assume; explicit absolute patch config required."
+  },
+  "config_templates": {
+    "vm": {
+      "path": "${evidence}/config/${arm_name}-vm.toml",
+      "tables": {
+        "patch.crates-io": {
+          "lua-gc": {
+            "path": "${arm}/crates/nazo-lua-gc"
+          },
+          "lua-types": {
+            "path": "${arm}/crates/nazo-lua-types"
+          }
+        }
+      }
+    },
+    "runtime": {
+      "path": "${evidence}/config/${arm_name}-runtime.toml",
+      "tables": {
+        "patch.crates-io": {
+          "lua-gc": {
+            "path": "${arm}/crates/nazo-lua-gc"
+          },
+          "lua-types": {
+            "path": "${arm}/crates/nazo-lua-types"
+          },
+          "lua-vm": {
+            "path": "${arm}/crates/nazo-lua-vm"
+          },
+          "lua-lex": {
+            "path": "${arm}/crates/nazo-lua-lexer"
+          },
+          "lua-parse": {
+            "path": "${arm}/crates/nazo-lua-parser"
+          },
+          "lua-stdlib": {
+            "path": "${arm}/crates/nazo-lua-stdlib"
+          }
+        }
+      }
+    }
+  },
+  "resolution": {
+    "before_any_cargo": "Read both standalone manifests and root Cargo.lock by source pin. Assert per-crate Cargo.lock absent or exactly equals an explicitly supplied gate lock; never overwrite an unrelated lock.",
+    "seed": "Copy the exact root Cargo.lock bytes to common/crates/nazo-lua-vm/Cargo.lock and common/crates/nazo-lua-runtime/Cargo.lock as diagnostic generated inputs. Do not edit the root lock or manifest.",
+    "commands_common": [
+      [
+        "cargo",
+        "metadata",
+        "--manifest-path",
+        "${common}/crates/nazo-lua-vm/Cargo.toml",
+        "--config",
+        "${evidence}/config/common-vm.toml",
+        "--format-version",
+        "1",
+        "--no-default-features"
+      ],
+      [
+        "cargo",
+        "metadata",
+        "--manifest-path",
+        "${common}/crates/nazo-lua-runtime/Cargo.toml",
+        "--config",
+        "${evidence}/config/common-runtime.toml",
+        "--format-version",
+        "1",
+        "--no-default-features",
+        "--features",
+        "coroutine,debug"
+      ],
+      [
+        "cargo",
+        "metadata",
+        "--manifest-path",
+        "${common}/crates/nazo-lua-runtime/Cargo.toml",
+        "--config",
+        "${evidence}/config/common-runtime.toml",
+        "--format-version",
+        "1",
+        "--locked"
+      ]
+    ],
+    "interpretation": "The first two commands intentionally permit only gate-lock resolution. They are not a product build. Save stdout/stderr/status and before/after lock bytes. Do not call this an initial --locked run or a normal-service closure.",
+    "gates_before_copy": [
+      "metadata.workspace_root is the selected excluded crate, resolve.root is its package id, and the requested lib target exists",
+      "Every expected local Lua package is 0.7.6, source=null, and manifest_path/target.src_path point into this exact common arm",
+      "Every registry dependency shared with the root lock retains the exact root name/version/source/checksum; explicitly list additional dev/optional resolution entries",
+      "If any path patch is bypassed by a newer registry version, or a shared registry pin changes, stop and freeze that failure; do not silently accept it",
+      "The runtime public-default metadata command above succeeds with --locked after server-feature resolution",
+      "Archive and hash the two final gate locks, then copy each byte-exact to the corresponding candidate package; configs change only arm paths"
+    ],
+    "candidate_preflight": "Repeat all three metadata argv with candidate paths/configs and --locked on every invocation. Assert the same package/version/checksum/feature contracts after normalizing only arm paths. All subsequent tests on both arms use --locked. Locks must remain byte-exact after tests.",
+    "not_used": [
+      "unseeded cargo generate-lockfile (would reselect newest permitted versions)",
+      "--offline without proven dependency availability",
+      "--frozen as substitute for first resolution",
+      "--all-features as substitute for the public default feature set"
+    ]
+  },
+  "executions": [
+    {
+      "name": "vm-aliases",
+      "expected_tests": 1,
+      "manifest": "crates/nazo-lua-vm/Cargo.toml",
+      "features": [],
+      "argv": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "${arm}/crates/nazo-lua-vm/Cargo.toml",
+        "--config",
+        "${evidence}/config/${arm_name}-vm.toml",
+        "--locked",
+        "--lib",
+        "--no-default-features",
+        "--message-format=json-render-diagnostics",
+        "state::c_function_registry_tests::light_registration_preserves_aliases_and_distinct_closure_captures",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    {
+      "name": "vm-raw-and-nondedup",
+      "expected_tests": 1,
+      "manifest": "crates/nazo-lua-vm/Cargo.toml",
+      "features": [],
+      "argv": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "${arm}/crates/nazo-lua-vm/Cargo.toml",
+        "--config",
+        "${evidence}/config/${arm_name}-vm.toml",
+        "--locked",
+        "--lib",
+        "--no-default-features",
+        "--message-format=json-render-diagnostics",
+        "state::c_function_registry_tests::light_registration_finds_first_unindexed_bare_slot_without_replacing_rust_slots",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    {
+      "name": "runtime-server-features",
+      "expected_tests": 1,
+      "manifest": "crates/nazo-lua-runtime/Cargo.toml",
+      "features": [
+        "coroutine",
+        "debug"
+      ],
+      "argv": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "${arm}/crates/nazo-lua-runtime/Cargo.toml",
+        "--config",
+        "${evidence}/config/${arm_name}-runtime.toml",
+        "--locked",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "coroutine,debug",
+        "--message-format=json-render-diagnostics",
+        "c_function_registry_tests::callbacks_preserve_identity_tracebacks_recovery_and_owner_release_across_versions",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    {
+      "name": "runtime-public-default",
+      "expected_tests": 1,
+      "manifest": "crates/nazo-lua-runtime/Cargo.toml",
+      "features": [
+        "bit32",
+        "coroutine",
+        "debug",
+        "default",
+        "full",
+        "io",
+        "os",
+        "package",
+        "utf8"
+      ],
+      "argv": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "${arm}/crates/nazo-lua-runtime/Cargo.toml",
+        "--config",
+        "${evidence}/config/${arm_name}-runtime.toml",
+        "--locked",
+        "--lib",
+        "--message-format=json-render-diagnostics",
+        "c_function_registry_tests::callbacks_preserve_identity_tracebacks_recovery_and_owner_release_across_versions",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    }
+  ],
+  "expected_total": {
+    "unique_common_oracles": 3,
+    "libtest_executions_per_arm": 4,
+    "arms": 2,
+    "libtest_executions_total": 8,
+    "runtime_versions_per_execution": [
+      "V51",
+      "V52",
+      "V53",
+      "V54",
+      "V55"
+    ]
+  },
+  "actual_evidence": [
+    "Exact argv/cwd/config bytes, Rust/Cargo version, target path, inherited Cargo/Rust flags and profile variables",
+    "Actual compiler-artifact package_id, target.kind/name/src_path, features, profile.test, fresh and ELF identity; selected unit test must belong to the patched arm",
+    "Each libtest process exits 0 and reports exactly the named test ok and 1 passed / 0 failed / 0 ignored; a 0-test filtered result is failure",
+    "Preserve complete logs on resolution, compilation, lint or assertion failure; later success never overwrites a failed attempt",
+    "No claim that module source pins or cargo metadata alone prove compiled normal service dependencies"
+  ],
+  "normal_service_gate": {
+    "independent": true,
+    "command": [
+      "cargo",
+      "build",
+      "--manifest-path",
+      "${arm}/Cargo.toml",
+      "--locked",
+      "--release",
+      "-p",
+      "nazo-state-server",
+      "--lib",
+      "--bin",
+      "nazo-state-server",
+      "--message-format=json-render-diagnostics"
+    ],
+    "contract": "Use the ordinary full default service build and actual normal Cargo/rustc/artifact closure at the root manifest. No registry test config override. Existing release O3/ThinLTO/debug1/default CGU1 remains required; record actual values rather than infer from this argv. Unit test/dev dependency graphs and debug timings are not replacements.",
+    "source_marker": "No new service feature flag in this candidate."
+  },
+  "documentation": [
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/workspaces.html",
+      "supports": "workspace membership and root-scoped manifests/lock/profiles"
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/config.html#patch",
+      "supports": "explicit config patch tables and CLI override"
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/reference/resolver.html#lock-file",
+      "supports": "seeded lock preference; resolution updates may still occur and need actual validation"
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-test.html",
+      "supports": "--manifest-path, --lib, --locked and libtest argument forwarding"
+    },
+    {
+      "url": "https://doc.rust-lang.org/cargo/commands/cargo-metadata.html",
+      "supports": "workspace_root, package source and target path evidence"
+    }
+  ]
+}

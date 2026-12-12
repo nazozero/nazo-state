@@ -1,0 +1,36 @@
+{
+  "schema": "lua-c-function-registry-author-static-r1",
+  "base": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+  "full_base_tree": "882c9214b327023a414b7ddd898910a3977a2c79",
+  "production_file_count": 1,
+  "production_function": "LuaState::register_c_function",
+  "production_outside_function_byte_identical": true,
+  "old_function": "    pub fn register_c_function(&mut self, f: LuaCFunction, dedup: bool) -> LuaCFnPtr {\n        let mut g = self.global_mut();\n        let addr = f as usize;\n        if dedup {\n            if let Some(&i) = g.c_function_index.get(&addr) {\n                return i;\n            }\n            if let Some(i) = g.c_functions.iter().position(|existing| {\n                existing\n                    .as_bare()\n                    .is_some_and(|existing| std::ptr::fn_addr_eq(existing, f))\n            }) {\n                g.c_function_index.insert(addr, i);\n                return i;\n            }\n        }\n        let i = g.c_functions.len();\n        g.c_functions.push(LuaCallable::bare(f));\n        if dedup {\n            g.c_function_index.insert(addr, i);\n        }\n        i\n    }\n",
+  "new_function": "    pub fn register_c_function(&mut self, f: LuaCFunction, dedup: bool) -> LuaCFnPtr {\n        let mut g = self.global_mut();\n        let addr = f as usize;\n        if dedup {\n            if let Some(&i) = g.c_function_index.get(&addr) {\n                return i;\n            }\n            // Indexed addresses name distinct matching slots. Equal counts\n            // therefore leave no unindexed slot that this miss could find.\n            // Raw appends and non-deduplicated slots still require the scan.\n            let existing = if g.c_function_index.len() != g.c_functions.len() {\n                g.c_functions.iter().position(|existing| {\n                    existing\n                        .as_bare()\n                        .is_some_and(|existing| std::ptr::fn_addr_eq(existing, f))\n                })\n            } else {\n                None\n            };\n            if let Some(i) = existing {\n                g.c_function_index.insert(addr, i);\n                return i;\n            }\n        }\n        let i = g.c_functions.len();\n        g.c_functions.push(LuaCallable::bare(f));\n        if dedup {\n            g.c_function_index.insert(addr, i);\n        }\n        i\n    }\n",
+  "common_functions": [
+    {
+      "path": "crates/nazo-lua-vm/src/state/c_function_registry_tests.rs",
+      "tests": [
+        "light_registration_preserves_aliases_and_distinct_closure_captures",
+        "light_registration_finds_first_unindexed_bare_slot_without_replacing_rust_slots"
+      ]
+    },
+    {
+      "path": "crates/nazo-lua-runtime/src/c_function_registry_tests.rs",
+      "tests": [
+        "callbacks_preserve_identity_tracebacks_recovery_and_owner_release_across_versions"
+      ]
+    }
+  ],
+  "compiled": false,
+  "executed": false,
+  "formatter": false,
+  "schema_checked_as_pure_v8_text": true,
+  "notes": [
+    "No runtime host trampoline change included.",
+    "All existing type fields, initialization, allocation operations and post-miss index insertion are byte-identical.",
+    "Maintained map invariant: each indexed address names its matching unique bare registry slot; manual append is still covered, arbitrary direct corruption of indexed slots is not newly supported.",
+    "Runtime and VM crates are excluded workspace members. A workspace green result alone does not execute these new unit modules.",
+    "Root must materialize exact blobs, update both full source manifests, and freeze any formatter change as a new identity before actual gates."
+  ]
+}

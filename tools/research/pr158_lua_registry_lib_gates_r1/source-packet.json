@@ -1,0 +1,168 @@
+{
+  "schema": "pr158-lua-c-function-registry-source-r1",
+  "suggested_directory": "research/pr158-lua-c-function-registry-source-r1",
+  "base": {
+    "commit": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "tree": "882c9214b327023a414b7ddd898910a3977a2c79"
+  },
+  "status": {
+    "source_only": true,
+    "unattached_utf8_blobs_only": true,
+    "compiled": false,
+    "ran_product": false,
+    "ran_formatter": false,
+    "ran_ci": false,
+    "created_commit": false,
+    "updated_ref": false,
+    "performance_accepted": false
+  },
+  "common": {
+    "replacements": {
+      "crates/nazo-lua-vm/src/state.rs": {
+        "blob": "22e0cdb6983219f2e84923c8ed940dad0b8de0db",
+        "bytes": 327977,
+        "sha256": "93ce21cb17cf8deaae72a5c5365e2a40d3f6f2f9192e1a5a4fffee97b136cca9",
+        "base_blob": "dd6b14d7ccc199e55bfaaf979e1851ce9ac71663"
+      },
+      "crates/nazo-lua-runtime/src/lib.rs": {
+        "blob": "8280a634477df76e2ecfd9330d4f3c6b35f2cfb3",
+        "bytes": 279361,
+        "sha256": "f75e5878189f9f7d5304ef7c7fb3135c135b1c1c0841244ad4e47fcf6ee64132",
+        "base_blob": "f49f3277a9390ddf763f6402bb37f3b4cb20084a"
+      },
+      "crates/nazo-lua-vm/src/state/c_function_registry_tests.rs": {
+        "blob": "7f57b3fbd8f1888840147f3849b98ed966ff4c67",
+        "bytes": 3827,
+        "sha256": "865c3fb3a341f3fa0ca2c09d22cf492af8ae9baa7f03506e1740c8d9e875fed8",
+        "base_blob": null
+      },
+      "crates/nazo-lua-runtime/src/c_function_registry_tests.rs": {
+        "blob": "4071a60a0e1c40764008758489f02a300c036a4d",
+        "bytes": 3445,
+        "sha256": "53c2052fd425f95f77cce37185f7eb4bf246624cecbc2bee2659194b4e2d68ff",
+        "base_blob": null
+      }
+    },
+    "expected_semantics": "All three new oracles pass; not executed.",
+    "normal_product_semantics": "Only cfg(test) module additions, no Cargo/profile change."
+  },
+  "candidate": {
+    "parent": "root to freeze the common arm first",
+    "replacements": {
+      "crates/nazo-lua-vm/src/state.rs": {
+        "blob": "cd1e300d0b1db0cf082df4181faeb5b22d3cea56",
+        "bytes": 328385,
+        "sha256": "458b5b223acca467caf9a7c8a7e15b66026f62d5eee4c63a8725ea63276037c3",
+        "common_blob": "22e0cdb6983219f2e84923c8ed940dad0b8de0db"
+      },
+      "crates/nazo-lua-runtime/src/lib.rs": {
+        "blob": "8280a634477df76e2ecfd9330d4f3c6b35f2cfb3",
+        "bytes": 279361,
+        "sha256": "f75e5878189f9f7d5304ef7c7fb3135c135b1c1c0841244ad4e47fcf6ee64132",
+        "base_blob": "f49f3277a9390ddf763f6402bb37f3b4cb20084a"
+      },
+      "crates/nazo-lua-vm/src/state/c_function_registry_tests.rs": {
+        "blob": "7f57b3fbd8f1888840147f3849b98ed966ff4c67",
+        "bytes": 3827,
+        "sha256": "865c3fb3a341f3fa0ca2c09d22cf492af8ae9baa7f03506e1740c8d9e875fed8",
+        "base_blob": null
+      },
+      "crates/nazo-lua-runtime/src/c_function_registry_tests.rs": {
+        "blob": "4071a60a0e1c40764008758489f02a300c036a4d",
+        "bytes": 3445,
+        "sha256": "53c2052fd425f95f77cce37185f7eb4bf246624cecbc2bee2659194b4e2d68ff",
+        "base_blob": null
+      }
+    },
+    "production_changes": [
+      "crates/nazo-lua-vm/src/state.rs: LuaState::register_c_function only"
+    ],
+    "production_patch": {
+      "blob": "ac953e7c7faad53931562b9d82c2069233e2e711",
+      "bytes": 1253,
+      "sha256": "f971b95f250581b76568687c2b499835bc4eae22ffd8247d37df988db2983e80"
+    },
+    "common_tests_byte_identical": true
+  },
+  "invariants": {
+    "complete_index_condition": "c_function_index.len() == c_functions.len()",
+    "existing_index_contract": "indexed addresses map to distinct matching bare slots",
+    "incomplete_fallback_preserved": true,
+    "dedup_false_fresh_slots_preserved": true,
+    "existing_allocations_and_field_definitions_unchanged": true,
+    "extra_per_vm_owner": false,
+    "extra_map_entries": false,
+    "host_callback_trampoline_unchanged": true,
+    "debug_stdlib_selection_not_included": true,
+    "fresh_vm_and_heap_ownership_unchanged": true
+  },
+  "common_test_roster": [
+    {
+      "package": "lua-vm",
+      "target": "lib",
+      "name": "state::c_function_registry_tests::light_registration_preserves_aliases_and_distinct_closure_captures"
+    },
+    {
+      "package": "lua-vm",
+      "target": "lib",
+      "name": "state::c_function_registry_tests::light_registration_finds_first_unindexed_bare_slot_without_replacing_rust_slots"
+    },
+    {
+      "package": "omnilua",
+      "target": "lib",
+      "name": "c_function_registry_tests::callbacks_preserve_identity_tracebacks_recovery_and_owner_release_across_versions"
+    }
+  ],
+  "root_materialization_requirements": [
+    "Read base by immutable commit; apply common replacements first, then candidate single production replacement.",
+    "Update each complete source-manifest against the complete tree, not a sparse partial file set.",
+    "Run/retain actual formatting results and freeze any changed source as a new identity.",
+    "Vendored Lua crates are excluded workspace members; explicit patched-source --lib unit gates are required and must not accidentally use registry copies.",
+    "Run full service Lua/default/durability correctness and matching normal O3 performance with ordinary and FCALL controls; this source packet is not acceptance."
+  ],
+  "auxiliary": {
+    "common-oracles.patch": {
+      "blob": "502d3bc9286dd9d83a3df2b02385144fa4cc5629",
+      "bytes": 8541,
+      "sha256": "1c723acfbf0685f2a87acb130b859dba89ce0a3d387b503d9a4d07b705c5af7c"
+    },
+    "production.patch": {
+      "blob": "ac953e7c7faad53931562b9d82c2069233e2e711",
+      "bytes": 1253,
+      "sha256": "f971b95f250581b76568687c2b499835bc4eae22ffd8247d37df988db2983e80"
+    },
+    "README.md": {
+      "blob": "18baaddb207ab9cddaeebb6482e4ca4fd272396a",
+      "bytes": 5656,
+      "sha256": "b90c8dc7f8abca77e8c02c442bc659b54db2a92968003683a58c101240e3320b"
+    },
+    "author-static-proof.json": {
+      "blob": "10ae1935d5bc7408020de042bf043e5a7957b7bd",
+      "bytes": 3683,
+      "sha256": "b3e308aa748adee7eedfc29b267cc8baaf594d1f8e42a96776498eb87130a55a"
+    },
+    "registry-reference-scan.json": {
+      "blob": "e71eab44486526fd6a878697ecfaf1b4f3100706",
+      "bytes": 20151,
+      "sha256": "0d86028dbcc95bec7f63ded97be987f9ef9a53e322b2c770a80279c6298c1535"
+    }
+  },
+  "audit_references": {
+    "source_audit": "a37e12ff90e2f8137c98c721edb9382b95eaffd6",
+    "source_review_sha256": "1800f185bd5268936b2b08d66487839023e8319dfbdfd4da7a09a989a4000eb0",
+    "readme": {
+      "path": "recovery/lua-stdlib-and-unused-body-source-audit-r1/REVIEW.md",
+      "blob": "f3313bae50ccd521dacf7d5a73ced9324afa1490",
+      "bytes": 11992,
+      "sha256": "cea2d94950a4438cd2beb7f9e0fe64137c764dea0e2ecac6d1d683012fd35945",
+      "source_only": true
+    }
+  },
+  "authorship": "This agent authored the candidate and common tests; these are author source checks, not an independent review.",
+  "limitations": [
+    "No actual compiler/formatter/test/allocator evidence.",
+    "No throughput or P99 inference from source scan counts.",
+    "Public raw corruption of existing indexed slots is not made safe; the existing maintained index invariant remains required.",
+    "Host trampoline canonical delegation and per-instance stdlib selection remain separate hypotheses, not included production changes."
+  ]
+}
