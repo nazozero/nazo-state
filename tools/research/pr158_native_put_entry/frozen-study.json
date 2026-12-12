@@ -1,0 +1,137 @@
+{
+  "build_budget_seconds": 18000,
+  "build_jobs": 2,
+  "cases": [
+    [
+      "native",
+      "memory",
+      "get"
+    ],
+    [
+      "native",
+      "memory",
+      "set"
+    ],
+    [
+      "native",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "tcp",
+      "memory",
+      "get"
+    ],
+    [
+      "tcp",
+      "memory",
+      "set"
+    ],
+    [
+      "tcp",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "get"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "set"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "commands",
+      "memory",
+      "get"
+    ],
+    [
+      "commands",
+      "memory",
+      "set"
+    ],
+    [
+      "commands",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "request",
+      "memory",
+      "get"
+    ],
+    [
+      "request",
+      "memory",
+      "set"
+    ],
+    [
+      "request",
+      "memory",
+      "mixed20"
+    ],
+    [
+      "request",
+      "memory",
+      "queue8192"
+    ],
+    [
+      "tcp4",
+      "memory",
+      "mixed50"
+    ],
+    [
+      "request",
+      "memory",
+      "mixed50"
+    ]
+  ],
+  "cell_parameters": {
+    "key_bytes": 8,
+    "keys": 64,
+    "max_batches": 100000000,
+    "max_ms": 20000,
+    "max_wal_mib": 4096,
+    "min_batches": 1000,
+    "ms": 5000,
+    "pipeline": 16,
+    "tail_min_batches": 10000,
+    "value_bytes": 32
+  },
+  "client_capacity_policy": {
+    "maximum_observed_busy_fraction_per_client_pin": 0.8,
+    "meaning": "A TCP window exceeding this preregistered headroom bound is HOLD for service-improvement interpretation. This extra diagnostic never relaxes original AA gates and is not a standalone bottleneck proof."
+  },
+  "machine_gate": {
+    "architecture": "x86_64-linux-ELF64-LE-PIE",
+    "caller_entry_frame_must_not_grow": true,
+    "maximum_entry_pushes": 6,
+    "maximum_entry_rsp_reservation": 128,
+    "requires_root_review": true,
+    "unknown_or_missing_evidence": "HOLD; zero timing windows"
+  },
+  "maximum_windows": 288,
+  "measurement_budget_seconds": 3600,
+  "pairs_per_phase": 4,
+  "performance_accepted": false,
+  "reused_controller": "d8df4941aa7664b40768b5d2bd1c87f6d8d58676",
+  "schema": "pr158-native-put-entry-study-v1",
+  "sources": {
+    "baseline": {
+      "sha": "891f29c29b688577e89af75128fa0ad25aaea83b",
+      "tree": "ef5ff7c1ec864ba78bc338cf73f31d805bc33613"
+    },
+    "candidate": {
+      "sha": "b0ed86cabe24c761bcf6df81d4eba8b1385c0b78",
+      "tree": "88e5d31bcbc8956659e7b829a8024bd5a1175a61"
+    }
+  },
+  "topology_policy": "unchanged global topology() physical-group halves; require known disjoint physical groups and >=4 logical CPUs before measurement; record actual host, masks and TCP client pin sharing"
+}

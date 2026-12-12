@@ -1,0 +1,68 @@
+name: PR158 Native put entry reviewed frozen ELF measurement
+on:
+  push:
+    branches: [research/pr158-a-native-put-entry-study-20261212]
+    paths:
+      - research/pr158-session-a/native-put-entry-study-20261212/REVIEW.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-native-put-entry-reviewed-measurement
+  cancel-in-progress: false
+jobs:
+  measure-frozen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      REVIEW_PATH: research/pr158-session-a/native-put-entry-study-20261212/REVIEW.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Read the committed root review and fixed artifact locator
+        id: reviewed
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          review = json.loads(Path(os.environ['REVIEW_PATH']).read_text())
+          if review['schema'] != 'native-put-entry-root-review-v1' or review['decision'] != 'PASS_FOR_MEASUREMENT':
+              raise SystemExit('HOLD: root machine-code and semantic review is incomplete')
+          run_id = str(review['artifact']['run_id'])
+          name = review['artifact']['name']
+          if not re.fullmatch('[0-9]+', run_id) or name != 'native-put-entry-elf-'+run_id:
+              raise SystemExit('HOLD: exact producing run and frozen artifact name required')
+          if not re.fullmatch('[0-9a-f]{64}', review['binding_sha256']):
+              raise SystemExit('HOLD: exact receipt binding required')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              print('run_id='+run_id, file=out)
+              print('artifact_name='+name, file=out)
+          print(json.dumps({'producing_run_id':run_id, 'artifact_name':name, 'binding_sha256':review['binding_sha256'], 'compile_allowed':False}))
+          PY
+      - name: Consume the first frozen ELF artifact without rebuilding
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.reviewed.outputs.artifact_name }}
+          run-id: ${{ steps.reviewed.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/pr158-native-put-payload
+      - name: Verify identities and run only the preregistered AA then eligible AB cells
+        run: |
+          python3 -B tools/research/pr158_native_put_entry/study.py measure \
+            --payload "$RUNNER_TEMP/pr158-native-put-payload" \
+            --review "$REVIEW_PATH" \
+            --output "$RUNNER_TEMP/pr158-native-put-measure" \
+            --work "$RUNNER_TEMP/pr158-native-put-measure-work"
+      - name: Retain all new measurement evidence and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-put-entry-measure-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr158-native-put-measure
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 90

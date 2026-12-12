@@ -1,0 +1,13 @@
+test_arm_elf_cannot_inherit_the_old_x86_frame_gate (test_study.Controls.test_arm_elf_cannot_inherit_the_old_x86_frame_gate) ... ok
+test_cached_candidate_or_aliased_target_cannot_enter_measurement (test_study.Controls.test_cached_candidate_or_aliased_target_cannot_enter_measurement) ... ok
+test_failure_storage_is_preserved_without_hashing_writers (test_study.Controls.test_failure_storage_is_preserved_without_hashing_writers) ... ok
+test_incomplete_code_review_and_failed_necessary_conditions_remain_hold (test_study.Controls.test_incomplete_code_review_and_failed_necessary_conditions_remain_hold) ... ok
+test_old_frame_or_caller_spill_growth_cannot_pass_necessary_gate (test_study.Controls.test_old_frame_or_caller_spill_growth_cannot_pass_necessary_gate) ... ok
+test_original_aa_ineligible_cell_has_zero_ab_invocations (test_study.Controls.test_original_aa_ineligible_cell_has_zero_ab_invocations) ... ok
+test_post_review_elf_mutation_is_rejected_before_execution (test_study.Controls.test_post_review_elf_mutation_is_rejected_before_execution) ... ok
+test_shared_client_pin_saturation_is_not_service_headroom (test_study.Controls.test_shared_client_pin_saturation_is_not_service_headroom) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.019s
+
+OK

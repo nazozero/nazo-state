@@ -1,0 +1,117 @@
+name: PR158 Native put entry stock build and code audit
+on:
+  push:
+    branches: [research/pr158-a-native-put-entry-study-20261212]
+    paths:
+      - tools/research/pr158_native_put_entry/**
+      - .github/workflows/pr158-native-put-entry-build.yml
+permissions:
+  contents: read
+concurrency:
+  group: pr158-native-put-entry-stock-build
+  cancel-in-progress: false
+jobs:
+  build-code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+      - name: Resolve only the frozen public P and N sources
+        run: |
+          python3 -B - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          plan = json.loads(Path('tools/research/pr158_native_put_entry/frozen-study.json').read_text())
+          subprocess.run(['git', 'fetch', '--quiet', '--filter=blob:none', '--no-tags', 'origin',
+                          plan['sources']['baseline']['sha'], plan['sources']['candidate']['sha']], check=True)
+          PY
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Check the lightweight controller negative controls
+        run: python3 -B -m unittest discover -s tools/research/pr158_native_put_entry -p test_study.py -v
+      - name: Build each exact source once and collect actual stock code
+        run: |
+          python3 -B tools/research/pr158_native_put_entry/study.py build-code \
+            --output "$RUNNER_TEMP/pr158-native-put-build" \
+            --work "$RUNNER_TEMP/pr158-native-put-build-work"
+      - name: Print bounded actual frame and caller evidence
+        if: always()
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])/'pr158-native-put-build'
+          path = root/'audit/machine/dossier.json'
+          if not path.is_file():
+              status = root/'status.json'
+              print(status.read_text()[:3000] if status.is_file() else 'HOLD: no completed build/code evidence')
+              raise SystemExit(0)
+          data = json.loads(path.read_text())
+          gate = data['gate']
+          print(json.dumps({'status':'HOLD_PENDING_ROOT_REVIEW', 'necessary_conditions_passed':gate['necessary_conditions_passed'], 'failures':gate['failures'][:30], 'timing_windows':0}))
+          for role, binaries in data['roles'].items():
+              for binary, functions in binaries.items():
+                  for key in ('memory_put', 'deadline_helper'):
+                      record = functions[key]
+                      print(json.dumps({'role':role, 'binary':binary, 'function':key, 'name':record['name'],
+                          'unresolved':record.get('unresolved'), 'address':record.get('address'), 'size':record.get('size'),
+                          'frame':{k:record.get('frame',{}).get(k) for k in ('max_rsp_reservation','prefix_reservation','prefix_pushes','prefix_stack_writes','prefix_instruction_count')},
+                          'unknown_stack_adjustments':len(record.get('frame',{}).get('unknown_stack_adjustments',[])),
+                          'calls':[dict(r,target=r['target'][:500]) for r in record.get('calls',[])[:12]]}, separators=(',',':')))
+                      if role != 'candidate' or record.get('unresolved'):
+                          continue
+                      lines = (root/'audit/machine'/role/binary/(key+'.asm')).read_text().splitlines()
+                      instructions = [(int(m[1],16)-record['address'],line) for line in lines if (m:=re.match(r'^\s*([0-9a-f]+):\s+(.+)$',line))]
+                      targets = {r['offset'] for r in record.get('calls',[]) if 'put_with_deadline' in r['target'] or 'replace_one' in r['target']}
+                      selected = set(range(min(24 if key=='memory_put' else 12,len(instructions))))
+                      for i,(offset,_) in enumerate(instructions):
+                          if offset in targets:
+                              selected.update(range(max(0,i-5),min(len(instructions),i+6)))
+                      for i in sorted(selected)[:80]:
+                          print(instructions[i][1])
+          for name, comparison in gate['caller_comparisons'].items():
+              print(json.dumps({'caller':name, **comparison}, separators=(',',':')))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write('## Native put entry\n\nBuild/code execution only; performance remains HOLD. Read the small audit artifact and review the real None branch, Some helper and callers before committing REVIEW.json.\n')
+          PY
+      - name: Retain the small audit and failures
+        if: always()
+        id: audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-put-entry-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/pr158-native-put-build/audit
+            ${{ runner.temp }}/pr158-native-put-build/status.json
+            ${{ runner.temp }}/pr158-native-put-build/commands
+            ${{ runner.temp }}/pr158-native-put-build/target-release-*.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+      - name: Retain the first frozen ELF payload for one later consumption
+        id: payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-put-entry-elf-${{ github.run_id }}
+          path: ${{ runner.temp }}/pr158-native-put-build/payload
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+      - name: Report immutable artifact references
+        if: always()
+        env:
+          AUDIT_ID: ${{ steps.audit.outputs.artifact-id }}
+          PAYLOAD_ID: ${{ steps.payload.outputs.artifact-id }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os
+          print(json.dumps({'build_run_id':os.environ['GITHUB_RUN_ID'], 'audit_artifact_id':os.environ['AUDIT_ID'],
+                            'payload_artifact_id':os.environ['PAYLOAD_ID'], 'performance_accepted':False}))
+          PY

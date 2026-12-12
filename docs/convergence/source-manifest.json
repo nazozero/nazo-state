@@ -29,6 +29,14 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-native-put-entry-build.yml": {
+      "bytes": 6226,
+      "sha256": "52298e95ef2dd7285b2d37a7386c1b01c7f572f2614071054f47148cd76041ee"
+    },
+    ".github/workflows/pr158-native-put-entry-measure.yml": {
+      "bytes": 3076,
+      "sha256": "db7d5c7444b305d197abe2bf0df162f3e8a7ba007e3710bb474012707dcd787b"
+    },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
@@ -10880,6 +10888,62 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_native_put_entry/CHECKPOINT.md": {
+      "bytes": 3794,
+      "sha256": "27e81c5a645a0dbb975d6717fcb61901a8e658a152074b13ec4586af72adeb57"
+    },
+    "tools/research/pr158_native_put_entry/README.md": {
+      "bytes": 12523,
+      "sha256": "c23ede0c735719499a0822f2dd125e2e300c01dc96850013fc4219fe42bc5091"
+    },
+    "tools/research/pr158_native_put_entry/contracts.py": {
+      "bytes": 8567,
+      "sha256": "afdb59803f7f2209670cb9a97f0f8723094aae389ac70fc21cc735add76991fb"
+    },
+    "tools/research/pr158_native_put_entry/controller-validation.log": {
+      "bytes": 1300,
+      "sha256": "2c2bbbbe372dd40f0b463cea209bf43907b60eb0ee3981116c797b933ab36950"
+    },
+    "tools/research/pr158_native_put_entry/driver.rs": {
+      "bytes": 20682,
+      "sha256": "6a05532aa542c83ee93558849e6ef6da8796f946fc56fa36d52541a5f56a2185"
+    },
+    "tools/research/pr158_native_put_entry/framework.py": {
+      "bytes": 50148,
+      "sha256": "55ef6bc60c13be84f074f30e040fc24748c20820c6f3e38b4de16c1b61ea9bfd"
+    },
+    "tools/research/pr158_native_put_entry/frozen-study.json": {
+      "bytes": 2722,
+      "sha256": "cc6574a514a4be7580b30b2fb279b66e08672f538ed8c7f7a37449c5bdf8695b"
+    },
+    "tools/research/pr158_native_put_entry/machine.py": {
+      "bytes": 13859,
+      "sha256": "76e69db13f923b704423380705ca35f1c1afc26735ffb061d7af30674d6ce729"
+    },
+    "tools/research/pr158_native_put_entry/measurement.py": {
+      "bytes": 25510,
+      "sha256": "c5ff00c9127565569caeb2dc043c384a0783d76eaaf1f015fb91fd4a1e9062b7"
+    },
+    "tools/research/pr158_native_put_entry/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_native_put_entry/process_metrics.py": {
+      "bytes": 4480,
+      "sha256": "2748dcebc1188027f7e7927452b059e5d3c71c789fffb2e21c734a55114e7505"
+    },
+    "tools/research/pr158_native_put_entry/provenance.json": {
+      "bytes": 2238,
+      "sha256": "32e5cb23067caf155fdba674002864e377b584ca293a5c846551af876d7bf2d7"
+    },
+    "tools/research/pr158_native_put_entry/study.py": {
+      "bytes": 33098,
+      "sha256": "5a2f5989ddc099e508023e9ca8a9a90002f5eb14ab85ae192e0197f837811998"
+    },
+    "tools/research/pr158_native_put_entry/test_study.py": {
+      "bytes": 8331,
+      "sha256": "0bfcbd2d6c7da133e7ad8c0acaeda608c882b3835189ebca41c86d4d2f6caf85"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,
