@@ -1,0 +1,122 @@
+--- a/src/byte_memory/table/memory_tests.rs
++++ b/src/byte_memory/table/memory_tests.rs
+@@ -153,8 +153,14 @@
+ 
+     // The reviewed publication owner before the candidate. This common oracle
+     // is present in both arms; a larger owner is a measured cost, not free padding.
++    // Freeze the original data alignment independently of the current Table.
++    // Moving alignment to the owner must not shrink this historical reference.
++    #[repr(align(64))]
++    struct PreviousAlignedTable {
++        _table: Table,
++    }
+     struct PreviousTableLock {
+-        _inner: parking_lot::RwLock<Table>,
++        _inner: parking_lot::RwLock<PreviousAlignedTable>,
+         _totals: Arc<Totals>,
+     }
+     struct PreviousShard {
+@@ -372,3 +378,103 @@
+     );
+     check(&store);
+ }
++
++#[test]
++fn shard_owners_keep_cacheline_separation_and_exact_base_usage() {
++    use super::super::{Shard, TableLock};
++    use std::mem::{align_of, offset_of, size_of};
++
++    let one = ByteStore::new(1);
++    let store = ByteStore::new(4);
++    let one_usage = one.memory_usage();
++    let usage = store.memory_usage();
++    assert_eq!(
++        usage.allocated_bytes - one_usage.allocated_bytes,
++        3 * size_of::<Shard>()
++    );
++    assert_eq!(usage.peak_bytes, usage.allocated_bytes);
++    assert_eq!(one_usage.peak_bytes, one_usage.allocated_bytes);
++    assert_eq!(usage.payload_bytes, 0);
++    assert_eq!(usage.keys, 0);
++    assert_eq!(align_of::<Shard>(), 64);
++    assert_eq!(size_of::<Shard>() % 64, 0);
++    let first = &store.shards[0] as *const Shard as usize;
++    for (index, shard) in store.shards.iter().enumerate() {
++        let address = shard as *const Shard as usize;
++        assert_eq!(address % 64, 0);
++        assert_eq!(address - first, index * size_of::<Shard>());
++        if index != 0 {
++            let previous_end = first + index * size_of::<Shard>() - 1;
++            assert!(previous_end / 64 < address / 64);
++        }
++    }
++    let (rwlock_offset_in_lock, table_offset_in_rwlock, table_offset_in_lock) = {
++        let lock = &store.shards[0].table;
++        let table = lock.read();
++        let rwlock = parking_lot::RwLockReadGuard::rwlock(&table);
++        let lock_address = lock as *const TableLock as usize;
++        let rwlock_address = rwlock as *const parking_lot::RwLock<Table> as usize;
++        let table_address = &*table as *const Table as usize;
++        (
++            rwlock_address - lock_address,
++            table_address - rwlock_address,
++            table_address - lock_address,
++        )
++    };
++    #[cfg(feature = "sharded-bytes")]
++    let snapshot_layout = {
++        use crate::sharded_bytes::MemoryShard;
++        use std::sync::Arc;
++        let owners = [MemoryShard::default(), MemoryShard::default()];
++        assert_eq!(align_of::<MemoryShard>(), 64);
++        assert_eq!(size_of::<MemoryShard>() % 64, 0);
++        for owner in &owners {
++            assert_eq!((owner as *const MemoryShard as usize) % 64, 0);
++        }
++        assert_eq!(
++            (&owners[1] as *const MemoryShard as usize)
++                - (&owners[0] as *const MemoryShard as usize),
++            size_of::<MemoryShard>()
++        );
++        let heap_owner = Arc::new(MemoryShard::default());
++        assert_eq!((Arc::as_ptr(&heap_owner) as usize) % 64, 0);
++        (size_of::<MemoryShard>(), align_of::<MemoryShard>())
++    };
++    #[cfg(not(feature = "sharded-bytes"))]
++    let snapshot_layout = (0, 0);
++    #[cfg(feature = "key-watch")]
++    let watches_offset = offset_of!(Table, watches);
++    #[cfg(not(feature = "key-watch"))]
++    let watches_offset = 0;
++    println!(
++        "SHARD_LAYOUT {{\"table\":{},\"table_align\":{},\"rwlock\":{},\"rwlock_align\":{},\"table_lock\":{},\"table_lock_align\":{},\"shard\":{},\"shard_align\":{},\"store\":{},\"store_align\":{},\"snapshot\":{},\"snapshot_align\":{},\"snapshot_compiled\":{},\"watch_compiled\":{},\"one_shard_owned\":{},\"four_shards_owned\":{},\"rwlock_offset_in_lock\":{},\"table_offset_in_rwlock\":{},\"table_offset_in_lock\":{},\"lock_offset_in_shard\":{},\"short_hint_offset\":{},\"long_hint_offset\":{},\"compact_offset\":{},\"heap_offset\":{},\"heap_deadline_offset\":{},\"long_offset\":{},\"signals_offset\":{},\"watches_offset\":{}}}",
++        size_of::<Table>(),
++        align_of::<Table>(),
++        size_of::<parking_lot::RwLock<Table>>(),
++        align_of::<parking_lot::RwLock<Table>>(),
++        size_of::<TableLock>(),
++        align_of::<TableLock>(),
++        size_of::<Shard>(),
++        align_of::<Shard>(),
++        size_of::<ByteStore>(),
++        align_of::<ByteStore>(),
++        snapshot_layout.0,
++        snapshot_layout.1,
++        cfg!(feature = "sharded-bytes"),
++        cfg!(feature = "key-watch"),
++        one_usage.allocated_bytes,
++        usage.allocated_bytes,
++        rwlock_offset_in_lock,
++        table_offset_in_rwlock,
++        table_offset_in_lock,
++        offset_of!(Shard, table),
++        offset_of!(Shard, short_deadline),
++        offset_of!(Shard, long_deadline),
++        offset_of!(Table, short),
++        offset_of!(Table, heap),
++        offset_of!(Table, heap_deadline),
++        offset_of!(Table, long),
++        offset_of!(Table, signals),
++        watches_offset,
++    );
++}

@@ -33,6 +33,10 @@
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
+    ".github/workflows/pr158-shard-alignment-ordinary-r1.yml": {
+      "bytes": 4054,
+      "sha256": "5c12ee857d82cf7d6b745d167e06758124527f94b54a6d7bcd7d9e9205847acb"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -10924,6 +10928,62 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/README.md": {
+      "bytes": 4030,
+      "sha256": "d728234e24cfdd0a19e926451b97952cff27fe4126d76e303bc4e2c887e57931"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/frozen.json": {
+      "bytes": 13668,
+      "sha256": "9ca9a4d4942b97792df62d3dfa803210e19d87b08275f23963b37d0a245b020d"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/candidate-pins.json": {
+      "bytes": 1857,
+      "sha256": "787e323056b519911097375ef48e486ede17a861664ee40e29ece32d74e104f7"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/common-fixture.patch": {
+      "bytes": 5266,
+      "sha256": "8902d08ac878709bd716f019e53081ef46928e157f91304575eb0c0fb3a7ba13"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/common-pins.json": {
+      "bytes": 1760,
+      "sha256": "910dce8d5c56001ee2cd8dd65cf4b4313dedf9d677603437d0414deda3626a59"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/gate-plan.json": {
+      "bytes": 4961,
+      "sha256": "fabdb0ad59f328acc72d19842b77b805b3851780ce8a85cffa7dfa83001ddfe9"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/production.patch": {
+      "bytes": 1242,
+      "sha256": "6de1aa6523c8b31f2e28dee0bb7c3f731b0e03f6b4a8f481d98587490ae1139d"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/source-pins.json": {
+      "bytes": 4254,
+      "sha256": "be915b812508b063c5a3d31ee72d4e94fcd1318201b0fd33aee3275398905e4e"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/source-review-evidence.json": {
+      "bytes": 3446,
+      "sha256": "4555fd1d493f49bfc44ed6e35860dceb9ed2e9a4d51aaddcf6a02616a986dbf2"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/packet/source-review.zh-CN.md": {
+      "bytes": 6991,
+      "sha256": "55d0736a3ff00c002fc66bd630334e4cfffc4d5c7318f62e1ef1f36c27a0ea9b"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/run.py": {
+      "bytes": 29152,
+      "sha256": "91f4338707f69c511ab79000a151380613a3fb8829e3f98e14ce3db9f4b987cb"
+    },
+    "tools/research/pr158_shard_alignment_ordinary_r1/verify.py": {
+      "bytes": 24512,
+      "sha256": "12ddd7ec732fd28606435482a018306aeee26d96d6ad7867f9a94c92bcdf4f4b"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

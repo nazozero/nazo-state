@@ -1,0 +1,152 @@
+{
+  "absolute_pair_no_growth_fields": [
+    "table",
+    "rwlock",
+    "table_lock",
+    "shard",
+    "store",
+    "snapshot",
+    "one_shard_owned",
+    "four_shards_owned"
+  ],
+  "actual_executions": 0,
+  "base": "493ae079bae68d83fcee81c67a25ab261b977554",
+  "base_tree": "246ce0d512032b5a8d441bae137096ff1417afa0",
+  "configs": {
+    "full_core": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ]
+    },
+    "minus_search_watch": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,postcard-codec,probabilistic,replication,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ]
+    }
+  },
+  "existing_layout_prefix": "ACCOUNTING_LAYOUT",
+  "fixed_owner_alignment": {
+    "shard_align": 64,
+    "snapshot_align": 64
+  },
+  "full_ci_unchanged": true,
+  "full_correctness_accepted": false,
+  "gate_provenance": [
+    "fixed Rust1.100 verbose rustc/cargo and host identity",
+    "fresh isolated target for every arm/config; actual Cargo producer fresh=false",
+    "raw root rustc argv/features/profile checked O0",
+    "source whole-manifest before/layout-after/final-after; actual patch diff and exact tree",
+    "all exact test lines and summaries; no timeout/nonzero treated as success",
+    "four actual ELF bodies streamed and compared to true fresh producer",
+    "owned wait/quiescence and safe output handoff; target cleanup only after quiescence"
+  ],
+  "legacy_reference_equal_fields": [
+    "previous_table_lock",
+    "previous_shard"
+  ],
+  "legacy_reference_source": "Same independent repr(align(64)) wrapper in both arms; original <= assertions unchanged.",
+  "new_fault_scenarios_or_mutants": false,
+  "new_layout_prefix": "SHARD_LAYOUT",
+  "normal_test_body_rewrites": false,
+  "phases": {
+    "after_both_layouts_verified": [
+      "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+      "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+      "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+      "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+      "byte_memory::snapshot::tests::cut_survives_dense_swaps_tail_reuse_and_repeated_overwrites",
+      "byte_memory::snapshot::tests::random_edits_match_an_independent_cut_oracle",
+      "byte_memory::snapshot::tests::worker_holds_output_rows_while_writer_updates_and_deletes"
+    ],
+    "first_per_arm": [
+      "byte_memory::table::memory_tests::shard_owners_keep_cacheline_separation_and_exact_base_usage",
+      "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout"
+    ]
+  },
+  "planned_exact_executions": 36,
+  "planned_existing_normal_executions": 28,
+  "planned_layout_executions": 8,
+  "record_but_do_not_require_source_predictions": {
+    "full_core": {
+      "shard": 320,
+      "table": 264,
+      "table_lock": 280
+    },
+    "minus_search_watch": {
+      "shard": 320,
+      "table": 256,
+      "table_lock": 272
+    }
+  },
+  "reported_offsets_not_minimized": [
+    "rwlock_offset_in_lock",
+    "table_offset_in_rwlock",
+    "table_offset_in_lock",
+    "lock_offset_in_shard",
+    "short_hint_offset",
+    "long_hint_offset",
+    "compact_offset",
+    "heap_offset",
+    "heap_deadline_offset",
+    "long_offset",
+    "signals_offset",
+    "watches_offset"
+  ],
+  "same_fixture_each_arm": true,
+  "schema": "pr158-shard-owner-alignment-ordinary-plan/v1",
+  "scope": "36 ordinary source/layout/snapshot executions only; preserve all existing tests and complete CI. No performance or complete-correctness claim.",
+  "source_trees": {
+    "candidate": "c5c577c7f5d06ae31b596c58d8fb65a63ec61d9d",
+    "common": "59b75d7f4615ea08f410262c0ec3a4c90eb6fcc6"
+  }
+}

@@ -1,0 +1,33 @@
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -60,7 +60,8 @@
+ mod tests;
+ pub(crate) use table::Table;
+ 
+-// The protected table provides cache-line alignment for each shard.
++// Keep the lock, table and deadline hints inside one aligned shard owner.
++#[repr(align(64))]
+ struct Shard {
+     table: TableLock,
+     // Short and long keys occupy disjoint physical tables. A wakeup in one
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -439,7 +439,6 @@
+ }
+ /// All deployments use these physical banks. Long keys can share the WAL's
+ /// existing owner when the snapshot contract requires one.
+-#[repr(align(64))]
+ pub(crate) struct Table<L: LongStorage = Packed> {
+     short: Compact,
+     heap: Rows<Heap>,
+--- a/src/byte_memory/snapshot.rs
++++ b/src/byte_memory/snapshot.rs
+@@ -36,6 +36,8 @@
+ /// slot, plus a chunk owned by the background writer. Prior payloads remain
+ /// alive while any of those references exist. Hash table and vector capacities
+ /// may retain their high-water marks. Scans visit dense logical rows only.
++// Preserve this state's alignment when nested inside a journal shard owner.
++#[repr(align(64))]
+ #[derive(Default)]
+ pub struct MemoryShard {
+     positions: Table<SharedSlot>,

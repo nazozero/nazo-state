@@ -1,0 +1,129 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-shard-alignment-ordinary-r1-${{ github.ref }}"
+  },
+  "jobs": {
+    "gate": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout harness",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout source-common",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source-common",
+            "persist-credentials": false,
+            "ref": "493ae079bae68d83fcee81c67a25ab261b977554"
+          }
+        },
+        {
+          "name": "Checkout source-candidate",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source-candidate",
+            "persist-credentials": false,
+            "ref": "493ae079bae68d83fcee81c67a25ab261b977554"
+          }
+        },
+        {
+          "name": "Install fixed Rust toolchain",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "ordinary",
+          "name": "Build both fresh arms, compare layouts, then run ordinary gates",
+          "run": "python3 harness/tools/research/pr158_shard_alignment_ordinary_r1/run.py --common-repo source-common --candidate-repo source-candidate --target '${{ runner.temp }}/shard-alignment-${{ matrix.config }}' --output 'artifact-${{ matrix.config }}' --config '${{ matrix.config }}' --deadline-seconds 4800"
+        },
+        {
+          "if": "always() && steps.ordinary.outputs.safe_evidence == 'true'",
+          "name": "Retain only the supervisor-prepared safe evidence",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-shard-alignment-ordinary-${{ matrix.config }}-${{ github.run_id }}",
+            "path": "${{ steps.ordinary.outputs.safe_evidence_path }}",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "config": [
+            "full_core",
+            "minus_search_watch"
+          ]
+        },
+        "max-parallel": 2
+      },
+      "timeout-minutes": 95
+    },
+    "verify": {
+      "if": "always() && !cancelled()",
+      "needs": [
+        "gate"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout harness",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download both exact configuration artifacts",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "evidence",
+            "pattern": "pr158-shard-alignment-ordinary-*-${{ github.run_id }}"
+          }
+        },
+        {
+          "name": "Reparse 36 exact results, source/compiler contracts, layouts and four ELF bodies",
+          "run": "python3 harness/tools/research/pr158_shard_alignment_ordinary_r1/verify.py --root evidence --output ordinary-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain independent verification including failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-shard-alignment-verification-${{ github.run_id }}",
+            "path": "ordinary-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 20
+    }
+  },
+  "name": "PR158 shard alignment: 36 ordinary core gates r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-shard-alignment-ordinary-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

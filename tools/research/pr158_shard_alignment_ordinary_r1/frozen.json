@@ -1,0 +1,432 @@
+{
+  "accounting_fields": [
+    "table_lock",
+    "previous_table_lock",
+    "table_lock_align",
+    "shard",
+    "previous_shard",
+    "shard_align",
+    "store",
+    "store_align",
+    "one_shard_owned",
+    "many_shards_owned"
+  ],
+  "base": "493ae079bae68d83fcee81c67a25ab261b977554",
+  "base_parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "base_tree": "246ce0d512032b5a8d441bae137096ff1417afa0",
+  "command_stages": [
+    "build",
+    "cargo-version",
+    "fetch",
+    "initial-head",
+    "initial-manifest",
+    "initial-parent",
+    "initial-status",
+    "initial-tree",
+    "layout-source-changed",
+    "layout-source-head",
+    "layout-source-manifest",
+    "layout-source-tree",
+    "layout-source-unstaged",
+    "layout-source-untracked",
+    "list",
+    "manifest-stage",
+    "metadata",
+    "rust-version",
+    "source-after-changed",
+    "source-after-head",
+    "source-after-manifest",
+    "source-after-tree",
+    "source-after-unstaged",
+    "source-after-untracked",
+    "source-before-changed",
+    "source-before-head",
+    "source-before-manifest",
+    "source-before-tree",
+    "source-before-unstaged",
+    "source-before-untracked",
+    "source-diff",
+    "test-layout",
+    "test-ordinary"
+  ],
+  "configs": {
+    "full_core": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "layout_flags": {
+        "snapshot_compiled": true,
+        "watch_compiled": true
+      },
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "byte_memory::snapshot::tests::cut_survives_dense_swaps_tail_reuse_and_repeated_overwrites",
+        "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+        "byte_memory::snapshot::tests::random_edits_match_an_independent_cut_oracle",
+        "byte_memory::snapshot::tests::worker_holds_output_rows_while_writer_updates_and_deletes",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shard_owners_keep_cacheline_separation_and_exact_base_usage"
+      ]
+    },
+    "minus_search_watch": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,postcard-codec,probabilistic,replication,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "layout_flags": {
+        "snapshot_compiled": true,
+        "watch_compiled": false
+      },
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "byte_memory::snapshot::tests::cut_survives_dense_swaps_tail_reuse_and_repeated_overwrites",
+        "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+        "byte_memory::snapshot::tests::random_edits_match_an_independent_cut_oracle",
+        "byte_memory::snapshot::tests::worker_holds_output_rows_while_writer_updates_and_deletes",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shard_owners_keep_cacheline_separation_and_exact_base_usage"
+      ]
+    }
+  },
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+    "CARGO_TERM_COLOR": "never",
+    "RUSTC_WORKSPACE_WRAPPER": "",
+    "RUSTC_WRAPPER": "",
+    "RUST_BACKTRACE": "1"
+  },
+  "fixed_owner_alignment": {
+    "shard_align": 64,
+    "snapshot_align": 64
+  },
+  "frozen_files": {
+    "README.md": {
+      "bytes": 4030,
+      "sha256": "d728234e24cfdd0a19e926451b97952cff27fe4126d76e303bc4e2c887e57931"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "packet/candidate-pins.json": {
+      "bytes": 1857,
+      "sha256": "787e323056b519911097375ef48e486ede17a861664ee40e29ece32d74e104f7"
+    },
+    "packet/common-fixture.patch": {
+      "bytes": 5266,
+      "sha256": "8902d08ac878709bd716f019e53081ef46928e157f91304575eb0c0fb3a7ba13"
+    },
+    "packet/common-pins.json": {
+      "bytes": 1760,
+      "sha256": "910dce8d5c56001ee2cd8dd65cf4b4313dedf9d677603437d0414deda3626a59"
+    },
+    "packet/gate-plan.json": {
+      "bytes": 4961,
+      "sha256": "fabdb0ad59f328acc72d19842b77b805b3851780ce8a85cffa7dfa83001ddfe9"
+    },
+    "packet/production.patch": {
+      "bytes": 1242,
+      "sha256": "6de1aa6523c8b31f2e28dee0bb7c3f731b0e03f6b4a8f481d98587490ae1139d"
+    },
+    "packet/source-pins.json": {
+      "bytes": 4254,
+      "sha256": "be915b812508b063c5a3d31ee72d4e94fcd1318201b0fd33aee3275398905e4e"
+    },
+    "packet/source-review-evidence.json": {
+      "bytes": 3446,
+      "sha256": "4555fd1d493f49bfc44ed6e35860dceb9ed2e9a4d51aaddcf6a02616a986dbf2"
+    },
+    "packet/source-review.zh-CN.md": {
+      "bytes": 6991,
+      "sha256": "55d0736a3ff00c002fc66bd630334e4cfffc4d5c7318f62e1ef1f36c27a0ea9b"
+    },
+    "run.py": {
+      "bytes": 29152,
+      "sha256": "91f4338707f69c511ab79000a151380613a3fb8829e3f98e14ce3db9f4b987cb"
+    },
+    "verify.py": {
+      "bytes": 24512,
+      "sha256": "12ddd7ec732fd28606435482a018306aeee26d96d6ad7867f9a94c92bcdf4f4b"
+    }
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_fields": [
+    "compact_offset",
+    "four_shards_owned",
+    "heap_deadline_offset",
+    "heap_offset",
+    "lock_offset_in_shard",
+    "long_hint_offset",
+    "long_offset",
+    "one_shard_owned",
+    "rwlock",
+    "rwlock_align",
+    "rwlock_offset_in_lock",
+    "shard",
+    "shard_align",
+    "short_hint_offset",
+    "signals_offset",
+    "snapshot",
+    "snapshot_align",
+    "snapshot_compiled",
+    "store",
+    "store_align",
+    "table",
+    "table_align",
+    "table_lock",
+    "table_lock_align",
+    "table_offset_in_lock",
+    "table_offset_in_rwlock",
+    "watch_compiled",
+    "watches_offset"
+  ],
+  "layout_no_growth_fields": [
+    "table",
+    "rwlock",
+    "table_lock",
+    "shard",
+    "store",
+    "snapshot",
+    "one_shard_owned",
+    "four_shards_owned"
+  ],
+  "layout_offset_fields": [
+    "rwlock_offset_in_lock",
+    "table_offset_in_rwlock",
+    "table_offset_in_lock",
+    "lock_offset_in_shard",
+    "short_hint_offset",
+    "long_hint_offset",
+    "compact_offset",
+    "heap_offset",
+    "heap_deadline_offset",
+    "long_offset",
+    "signals_offset",
+    "watches_offset"
+  ],
+  "layout_size_fields": [
+    "table",
+    "table_align",
+    "rwlock",
+    "rwlock_align",
+    "table_lock",
+    "table_lock_align",
+    "shard",
+    "shard_align",
+    "store",
+    "store_align",
+    "snapshot",
+    "snapshot_align",
+    "one_shard_owned",
+    "four_shards_owned"
+  ],
+  "layout_tests": [
+    "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+    "byte_memory::table::memory_tests::shard_owners_keep_cacheline_separation_and_exact_base_usage"
+  ],
+  "legacy_reference_equal_fields": [
+    "previous_table_lock",
+    "previous_shard"
+  ],
+  "manifest_path": "docs/convergence/source-manifest.json",
+  "planned_executions": 36,
+  "roles": {
+    "candidate": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476416,
+          "git_blob": "4277cdc3f0075cc50dfcbaac2c12d9c3da9aa1a3",
+          "sha256": "ee26be6fe33aba01a3b5bf011eeb7b86706ffa178e1003a11d0b62d38c562b4c"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 53117,
+          "git_blob": "ed76a8ee3ee117eb64e64c897d7128fecb4041ec",
+          "mode": "100644",
+          "sha256": "af5651de056a71da7ed2b1145fd6ed5166c59e932d92b4bde7d479554a8234c6"
+        },
+        "src/byte_memory/snapshot.rs": {
+          "bytes": 11355,
+          "git_blob": "c773edd61b908bd8ba3c58a575d32db1ed86afe4",
+          "mode": "100644",
+          "sha256": "940ac8d05d9e31e0955200aaf3a04276ab988b0370ea8bc24d2d848232b1fb3a"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 58810,
+          "git_blob": "d2c4f0e32f2992ddd6c438cce495008c70fef60e",
+          "mode": "100644",
+          "sha256": "2cd535bd1a6e23bacc3abcf6f95501ebb57ada26171611ac65ff6ac5649933bf"
+        },
+        "src/byte_memory/table/memory_tests.rs": {
+          "bytes": 17531,
+          "git_blob": "fca262319e3b47965a9e643922cc126f7990b56a",
+          "mode": "100644",
+          "sha256": "0f79c5f7f286437112ae0649e029cb6101c05a5be00503d77970408324ca6825"
+        }
+      },
+      "checkout_head": "493ae079bae68d83fcee81c67a25ab261b977554",
+      "checkout_manifest": {
+        "bytes": 476416,
+        "sha256": "882f4ae79cf8ae5bf1e461bc53594f6191c7bd130af3fa6decbf174218509d69"
+      },
+      "checkout_tree": "246ce0d512032b5a8d441bae137096ff1417afa0",
+      "index_tree": "c5c577c7f5d06ae31b596c58d8fb65a63ec61d9d",
+      "manifest_files": 2732,
+      "patches": [
+        "packet/common-fixture.patch",
+        "packet/production.patch"
+      ],
+      "source_diff": {
+        "bytes": 9243,
+        "sha256": "cdb8ee56683c8176e708c642dd43c6491563c8d5a9aea30dec3dc0306fa4ffcd"
+      }
+    },
+    "common": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476416,
+          "git_blob": "feb6a4dea0beaa6f85ff3270c4398231f70194b9",
+          "sha256": "78facbb1d25b19345e21e2f32ac977045468da85a65c4066b42d97b02556e267"
+        },
+        "src/byte_memory/table/memory_tests.rs": {
+          "bytes": 17531,
+          "git_blob": "fca262319e3b47965a9e643922cc126f7990b56a",
+          "mode": "100644",
+          "sha256": "0f79c5f7f286437112ae0649e029cb6101c05a5be00503d77970408324ca6825"
+        }
+      },
+      "checkout_head": "493ae079bae68d83fcee81c67a25ab261b977554",
+      "checkout_manifest": {
+        "bytes": 476416,
+        "sha256": "882f4ae79cf8ae5bf1e461bc53594f6191c7bd130af3fa6decbf174218509d69"
+      },
+      "checkout_tree": "246ce0d512032b5a8d441bae137096ff1417afa0",
+      "index_tree": "59b75d7f4615ea08f410262c0ec3a4c90eb6fcc6",
+      "manifest_files": 2732,
+      "patches": [
+        "packet/common-fixture.patch"
+      ],
+      "source_diff": {
+        "bytes": 6322,
+        "sha256": "89c7aae40e184f70f20d0ce87bacc1a5c56601d41f9f248f41b738af36a28dcf"
+      }
+    }
+  },
+  "root_lock": {
+    "bytes": 37011,
+    "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+  },
+  "root_manifest": {
+    "bytes": 3586,
+    "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+  },
+  "schema": "pr158-shard-alignment-ordinary-frozen/v1",
+  "scope": "36 ordinary source/layout/snapshot executions only; preserve all existing tests and complete CI. No performance or complete-correctness claim.",
+  "shared_layout_fields": [
+    "one_shard_owned",
+    "shard",
+    "shard_align",
+    "store",
+    "store_align",
+    "table_lock",
+    "table_lock_align"
+  ],
+  "toolchain": "1.100.0",
+  "unchanged_helpers": {
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    }
+  }
+}

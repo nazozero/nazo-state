@@ -1,0 +1,107 @@
+{
+  "base": "493ae079bae68d83fcee81c67a25ab261b977554",
+  "base_tree": "246ce0d512032b5a8d441bae137096ff1417afa0",
+  "candidate_tree": "c5c577c7f5d06ae31b596c58d8fb65a63ec61d9d",
+  "common_oracle_identical": true,
+  "common_oracle_path": "src/byte_memory/table/memory_tests.rs",
+  "common_tree": "59b75d7f4615ea08f410262c0ec3a4c90eb6fcc6",
+  "compiled_or_executed_products": false,
+  "generated_machine_code_unchanged_claim": false,
+  "legacy_assertions_preserved": [
+    "assert!(size_of::<TableLock>() <= size_of::<PreviousTableLock>());",
+    "assert!(size_of::<Shard>() <= size_of::<PreviousShard>());"
+  ],
+  "manifests": {
+    "candidate": "ee26be6fe33aba01a3b5bf011eeb7b86706ffa178e1003a11d0b62d38c562b4c",
+    "common": "78facbb1d25b19345e21e2f32ac977045468da85a65c4066b42d97b02556e267"
+  },
+  "new_test": "shard_owners_keep_cacheline_separation_and_exact_base_usage",
+  "new_unsafe_or_manual_padding_fields": false,
+  "paths": {
+    "src/byte_memory/mod.rs": {
+      "base": {
+        "bytes": 53092,
+        "git_blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      },
+      "candidate": {
+        "bytes": 53117,
+        "git_blob": "ed76a8ee3ee117eb64e64c897d7128fecb4041ec",
+        "sha256": "af5651de056a71da7ed2b1145fd6ed5166c59e932d92b4bde7d479554a8234c6"
+      },
+      "common": {
+        "bytes": 53092,
+        "git_blob": "7a1612f63a25780734d159a6ebf82dfde4043980",
+        "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+      }
+    },
+    "src/byte_memory/snapshot.rs": {
+      "base": {
+        "bytes": 11259,
+        "git_blob": "a40dba67f4f985749e00ecd94e9f16ec041b634a",
+        "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
+      },
+      "candidate": {
+        "bytes": 11355,
+        "git_blob": "c773edd61b908bd8ba3c58a575d32db1ed86afe4",
+        "sha256": "940ac8d05d9e31e0955200aaf3a04276ab988b0370ea8bc24d2d848232b1fb3a"
+      },
+      "common": {
+        "bytes": 11259,
+        "git_blob": "a40dba67f4f985749e00ecd94e9f16ec041b634a",
+        "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
+      }
+    },
+    "src/byte_memory/table.rs": {
+      "base": {
+        "bytes": 58829,
+        "git_blob": "c0479924ba19700a4aefc4747d683856b57c152b",
+        "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+      },
+      "candidate": {
+        "bytes": 58810,
+        "git_blob": "d2c4f0e32f2992ddd6c438cce495008c70fef60e",
+        "sha256": "2cd535bd1a6e23bacc3abcf6f95501ebb57ada26171611ac65ff6ac5649933bf"
+      },
+      "common": {
+        "bytes": 58829,
+        "git_blob": "c0479924ba19700a4aefc4747d683856b57c152b",
+        "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+      }
+    },
+    "src/byte_memory/table/memory_tests.rs": {
+      "base": {
+        "bytes": 12889,
+        "git_blob": "d8d47ee7ca2cb19b95b231547195278215c68b41",
+        "sha256": "80c5c9e029e78ede911e0120defb2ce3c3ff6d54a267d7847bc7e5e772a5e076"
+      },
+      "candidate": {
+        "bytes": 17531,
+        "git_blob": "fca262319e3b47965a9e643922cc126f7990b56a",
+        "sha256": "0f79c5f7f286437112ae0649e029cb6101c05a5be00503d77970408324ca6825"
+      },
+      "common": {
+        "bytes": 17531,
+        "git_blob": "fca262319e3b47965a9e643922cc126f7990b56a",
+        "sha256": "0f79c5f7f286437112ae0649e029cb6101c05a5be00503d77970408324ca6825"
+      }
+    }
+  },
+  "prior_tests_preserved": [
+    "publication_accounting_matches_physical_tables_after_guard_exits",
+    "publication_accounting_covers_exclusive_restore_and_rejection",
+    "publication_accounting_records_and_bounds_owner_layout",
+    "owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+    "access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+    "deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata"
+  ],
+  "production_function_bodies_changed": false,
+  "production_identity_inverse_exact": true,
+  "production_paths": [
+    "src/byte_memory/mod.rs",
+    "src/byte_memory/snapshot.rs",
+    "src/byte_memory/table.rs"
+  ],
+  "refs_changed": false,
+  "source_only": true
+}

@@ -1,0 +1,99 @@
+{
+  "actual_layout_or_machine_code_read": false,
+  "all_other_production_owners_reviewed": [
+    "byte_memory::Shard",
+    "snapshot::MemoryShard through journal Local/Shared/Arc"
+  ],
+  "base": "493ae079bae68d83fcee81c67a25ab261b977554",
+  "no_compile_or_products": true,
+  "pinned_lock_dependencies": [
+    {
+      "actual_cached_crate": {
+        "bytes": 44935,
+        "sha256": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+      },
+      "cargo_lock_checksum": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "checked_files": {
+        "src/mutex.rs": {
+          "bytes": 39974,
+          "sha256": "40e4315d736c0ec9959899c20ec6af1ec29b7acb32421b941166d44c10dd203f"
+        },
+        "src/rwlock.rs": {
+          "bytes": 133126,
+          "sha256": "d797b7cdb2a8074790b7a979eb6c07f294b9d97feea3b55d7a1abb00f7ed3693"
+        }
+      },
+      "name": "lock_api",
+      "selected_archive_members_match_extracted_source": true,
+      "version": "0.5.0"
+    },
+    {
+      "actual_cached_crate": {
+        "bytes": 49448,
+        "sha256": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+      },
+      "cargo_lock_checksum": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "checked_files": {
+        "src/raw_mutex.rs": {
+          "bytes": 12073,
+          "sha256": "cc0e10037f14cc2d5f535a7d9ae57ff16258dd7b6eb8ed36cb59d2c6f4666fdd"
+        },
+        "src/raw_rwlock.rs": {
+          "bytes": 38995,
+          "sha256": "a4f071d3dd00512a07bc7301ea14b50aa28a2f12bfa04566b1d44f2d4d55e794"
+        }
+      },
+      "name": "parking_lot",
+      "selected_archive_members_match_extracted_source": true,
+      "version": "0.13.0"
+    }
+  ],
+  "source_files": {
+    "Cargo.toml": {
+      "byte_identical_to_9208": true,
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-shard-journal/src/lib.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 22942,
+      "sha256": "b833e6db046f8eabb1a9660361a2654b0e1889659839dbae4a8d47caecd56974"
+    },
+    "src/byte_memory/mod.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 53092,
+      "sha256": "b80d047089b18f002260c43e69a538e09cc2954c03591e0f73f3ac3bc8ec4fd0"
+    },
+    "src/byte_memory/read.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 9222,
+      "sha256": "9010bfdea633029585684b5a5e67372ee881505718a664f5a11738a12e4203ec"
+    },
+    "src/byte_memory/snapshot.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 11259,
+      "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
+    },
+    "src/byte_memory/table.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 58829,
+      "sha256": "b62c093b03828b54e2febf60cfc6953445c6ec97749980fd097636cbe315e050"
+    },
+    "src/byte_memory/transaction.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 38128,
+      "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+    },
+    "src/byte_memory/usage.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 4825,
+      "sha256": "73b398d0aa2af761ed60b4baa444666f10846bb7741c67a19ad0b4dd3a458458"
+    },
+    "src/sharded_bytes.rs": {
+      "byte_identical_to_9208": true,
+      "bytes": 596,
+      "sha256": "7cac25abba788f42da13ca13f5b88692b63895b9b7a9be1bf1aae3dd04a3a58b"
+    }
+  },
+  "source_prediction_only": true
+}
