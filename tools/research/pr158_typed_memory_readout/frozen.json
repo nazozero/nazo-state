@@ -1,0 +1,2317 @@
+{
+  "artifact": {
+    "digest": "sha256:f827be81a69008e4fc0d85c33bcbef0e323a1f652a48ff55a2fd88922416856c",
+    "id": 16625766046,
+    "name": "typed-lifecycle-link-resume-48990330050",
+    "size_in_bytes": 631185664
+  },
+  "blocks": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "cases": [
+    {
+      "id": "01-native-memory-get-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "get"
+    },
+    {
+      "id": "02-native-memory-set-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "set"
+    },
+    {
+      "id": "03-native-memory-mixed20-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "native",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "mixed20"
+    },
+    {
+      "id": "04-tcp-memory-get-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "tcp",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "get"
+    },
+    {
+      "id": "05-tcp-memory-set-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "tcp",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "set"
+    },
+    {
+      "id": "06-tcp-memory-mixed20-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "tcp",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "mixed20"
+    },
+    {
+      "id": "07-tcp4-memory-get-v64-p16",
+      "key_bytes": 8,
+      "keys": 1024,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "tcp4",
+      "tail_min_batches": 10000,
+      "value_bytes": 64,
+      "workload": "get"
+    },
+    {
+      "id": "08-tcp4-memory-set-v64-p16",
+      "key_bytes": 8,
+      "keys": 1024,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "tcp4",
+      "tail_min_batches": 10000,
+      "value_bytes": 64,
+      "workload": "set"
+    },
+    {
+      "id": "09-tcp4-memory-mixed20-v64-p16",
+      "key_bytes": 8,
+      "keys": 1024,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "tcp4",
+      "tail_min_batches": 10000,
+      "value_bytes": 64,
+      "workload": "mixed20"
+    },
+    {
+      "id": "10-commands-memory-get-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "commands",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "get"
+    },
+    {
+      "id": "11-commands-memory-set-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "commands",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "set"
+    },
+    {
+      "id": "12-commands-memory-mixed20-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "commands",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "mixed20"
+    },
+    {
+      "id": "13-request-memory-get-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "request",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "get"
+    },
+    {
+      "id": "14-request-memory-set-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "request",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "set"
+    },
+    {
+      "id": "15-request-memory-mixed20-v32-p16",
+      "key_bytes": 8,
+      "keys": 64,
+      "max_batches": 100000000,
+      "max_ms": 20000,
+      "max_wal_mib": 4096,
+      "min_batches": 1000,
+      "mode": "memory",
+      "ms": 5000,
+      "pipeline": 16,
+      "surface": "request",
+      "tail_min_batches": 10000,
+      "value_bytes": 32,
+      "workload": "mixed20"
+    }
+  ],
+  "directory_pin": {
+    "bytes": 507951,
+    "members": 3143,
+    "offset": 630677691,
+    "sha256": "7ab3f62f050ca9884326d55e1565a2571d0624ece46180bb538c15ac2fd73d2e"
+  },
+  "execute_product": false,
+  "job_id": 150683138287,
+  "limits": {
+    "api_bytes": 524288,
+    "central_directory_bytes": 2097152,
+    "directory_members": 8192,
+    "member_compressed_bytes": 4194304,
+    "member_uncompressed_bytes": 4194304,
+    "range_requests": 800,
+    "seconds": 600,
+    "selected_members": 256,
+    "total_network_bytes": 18874368,
+    "total_range_bytes": 16777216,
+    "total_uncompressed_bytes": 33554432
+  },
+  "origin_evidence": {
+    "ab_summary": {
+      "bytes": 113712,
+      "path": "selected/typed-resume-new/measurements/measurements/ab/summary.json",
+      "sha256": "8e0f45d1e837e7f435415c4167339bb9e06221c7aab6a856ed611c70f0219ad8"
+    },
+    "intersection_with_old_selection": [],
+    "old_selected_members": 87,
+    "ordinary_plan": {
+      "bytes": 54587,
+      "path": "selected/typed-resume-new/measurements/plan.json",
+      "sha256": "f39c5ef6439cbd169ddf2541f744efb07f02c0590decf85829546ffba37ea539"
+    },
+    "original_label_rule": {
+      "commit": "14271866608cc73d005b53294612c73168ba595d",
+      "format": "{block}-{role}-{surface}-{mode}-{workload}",
+      "function": "run_cell",
+      "path": "tools/research/pr158_typed_lifecycle/measurement.py"
+    },
+    "readout_receipt": {
+      "path": "receipt.json",
+      "sha256": "a2cae9c0a72aa69e62c0577aaeda7aac813c369ff640a54d14352ecaaf15af58"
+    },
+    "small_readout": {
+      "artifact_id": 16626950406,
+      "bytes": 363012,
+      "producer_head": "319df7430e96f06e3e12c8c2e1be24c39c4f64b4",
+      "run_id": 48997094229,
+      "sha256": "323b44e973b09c05cb0a165e109668fba3ae94b1090655c709913a42b4f0c329"
+    }
+  },
+  "performance_accepted": false,
+  "phase": "ab",
+  "prefix": "typed-resume-new/",
+  "producer_head": "14271866608cc73d005b53294612c73168ba595d",
+  "producer_workflow": ".github/workflows/pr158-typed-lifecycle-link-resume.yml",
+  "profile": "production-default-thinlto",
+  "readout_kind": "existing-ab-memory-boundaries",
+  "recompute_benchmark": false,
+  "repository": "nazozero/nazo-state",
+  "required": [
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/metadata.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/0-baseline-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/0-candidate-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/1-baseline-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/1-candidate-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/2-baseline-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/2-candidate-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/3-baseline-native-memory-get/measurement.json",
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/3-candidate-native-memory-get/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/metadata.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/0-baseline-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/0-candidate-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/1-baseline-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/1-candidate-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/2-baseline-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/2-candidate-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/3-baseline-native-memory-set/measurement.json",
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/3-candidate-native-memory-set/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/metadata.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/0-baseline-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/0-candidate-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/1-baseline-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/1-candidate-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/2-baseline-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/2-candidate-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/3-baseline-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/3-candidate-native-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/metadata.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/0-baseline-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/0-candidate-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/1-baseline-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/1-candidate-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/2-baseline-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/2-candidate-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/3-baseline-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/3-candidate-tcp-memory-get/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/metadata.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/0-baseline-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/0-candidate-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/1-baseline-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/1-candidate-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/2-baseline-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/2-candidate-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/3-baseline-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/3-candidate-tcp-memory-set/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/metadata.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/0-baseline-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/0-candidate-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/1-baseline-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/1-candidate-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/2-baseline-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/2-candidate-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/3-baseline-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/3-candidate-tcp-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/metadata.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/0-baseline-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/0-candidate-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/1-baseline-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/1-candidate-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/2-baseline-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/2-candidate-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/3-baseline-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/3-candidate-tcp4-memory-get/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/metadata.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/0-baseline-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/0-candidate-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/1-baseline-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/1-candidate-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/2-baseline-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/2-candidate-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/3-baseline-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/3-candidate-tcp4-memory-set/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/metadata.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/0-baseline-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/0-candidate-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/1-baseline-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/1-candidate-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/2-baseline-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/2-candidate-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/3-baseline-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/3-candidate-tcp4-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/metadata.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/0-baseline-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/0-candidate-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/1-baseline-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/1-candidate-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/2-baseline-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/2-candidate-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/3-baseline-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/3-candidate-commands-memory-get/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/metadata.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/0-baseline-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/0-candidate-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/1-baseline-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/1-candidate-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/2-baseline-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/2-candidate-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/3-baseline-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/3-candidate-commands-memory-set/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/metadata.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/0-baseline-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/0-candidate-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/1-baseline-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/1-candidate-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/2-baseline-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/2-candidate-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/3-baseline-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/3-candidate-commands-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/metadata.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/0-baseline-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/0-candidate-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/1-baseline-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/1-candidate-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/2-baseline-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/2-candidate-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/3-baseline-request-memory-get/measurement.json",
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/3-candidate-request-memory-get/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/metadata.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/0-baseline-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/0-candidate-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/1-baseline-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/1-candidate-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/2-baseline-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/2-candidate-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/3-baseline-request-memory-set/measurement.json",
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/3-candidate-request-memory-set/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/metadata.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/0-baseline-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/0-candidate-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/1-baseline-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/1-candidate-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/2-baseline-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/2-candidate-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/3-baseline-request-memory-mixed20/measurement.json",
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/3-candidate-request-memory-mixed20/measurement.json"
+  ],
+  "roles": [
+    "baseline",
+    "candidate"
+  ],
+  "run_attempt": 1,
+  "run_id": 48990330050,
+  "schema": "pr158-typed-resume-readout-v1",
+  "selected_directory_metadata": {
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/metadata.json": {
+      "bytes": 1967,
+      "compressed_bytes": 658,
+      "crc32": "2d8cbfc3",
+      "offset": 629068585
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/0-baseline-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 948,
+      "crc32": "521a8271",
+      "offset": 629070622
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/0-candidate-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 944,
+      "crc32": "62f6bf5d",
+      "offset": 629082265
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/1-baseline-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 958,
+      "crc32": "0e38285a",
+      "offset": 629086696
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/1-candidate-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 957,
+      "crc32": "041a1ca5",
+      "offset": 629094707
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/2-baseline-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 948,
+      "crc32": "8aba6bb8",
+      "offset": 629105661
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/2-candidate-native-memory-get/measurement.json": {
+      "bytes": 5602,
+      "compressed_bytes": 958,
+      "crc32": "f4b7fa75",
+      "offset": 629113801
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/3-baseline-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 939,
+      "crc32": "2380ebc1",
+      "offset": 629121845
+    },
+    "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/3-candidate-native-memory-get/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 946,
+      "crc32": "75b7182f",
+      "offset": 629130227
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/metadata.json": {
+      "bytes": 1967,
+      "compressed_bytes": 657,
+      "crc32": "b6fade32",
+      "offset": 629133416
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/0-baseline-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 944,
+      "crc32": "1859f11b",
+      "offset": 629139206
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/0-candidate-native-memory-set/measurement.json": {
+      "bytes": 5602,
+      "compressed_bytes": 953,
+      "crc32": "aec0c8b2",
+      "offset": 629147369
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/1-baseline-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 951,
+      "crc32": "5c32113d",
+      "offset": 629155459
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/1-candidate-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 961,
+      "crc32": "a2460104",
+      "offset": 629163885
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/2-baseline-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 937,
+      "crc32": "9ce2a430",
+      "offset": 629171853
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/2-candidate-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 946,
+      "crc32": "c7eb4ec6",
+      "offset": 629180134
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/3-baseline-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 946,
+      "crc32": "8e768525",
+      "offset": 629190008
+    },
+    "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/3-candidate-native-memory-set/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 948,
+      "crc32": "3ecef890",
+      "offset": 629198744
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/metadata.json": {
+      "bytes": 1975,
+      "compressed_bytes": 661,
+      "crc32": "019651c6",
+      "offset": 629201929
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/0-baseline-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 957,
+      "crc32": "cc7b843e",
+      "offset": 629207388
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/0-candidate-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 957,
+      "crc32": "f0739717",
+      "offset": 629215245
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/1-baseline-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 963,
+      "crc32": "2b308fa8",
+      "offset": 629223207
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/1-candidate-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 960,
+      "crc32": "3ec4ceef",
+      "offset": 629231166
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/2-baseline-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 939,
+      "crc32": "5b61f57e",
+      "offset": 629240144
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/2-candidate-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 939,
+      "crc32": "572895c5",
+      "offset": 629248057
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/3-baseline-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 946,
+      "crc32": "a6f3b44e",
+      "offset": 629256292
+    },
+    "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/3-candidate-native-memory-mixed20/measurement.json": {
+      "bytes": 5603,
+      "compressed_bytes": 941,
+      "crc32": "e1588e45",
+      "offset": 629264201
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/metadata.json": {
+      "bytes": 1961,
+      "compressed_bytes": 655,
+      "crc32": "02075f59",
+      "offset": 629267414
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/0-baseline-tcp-memory-get/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1212,
+      "crc32": "428f609f",
+      "offset": 629273210
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/0-candidate-tcp-memory-get/measurement.json": {
+      "bytes": 7681,
+      "compressed_bytes": 1199,
+      "crc32": "5675c5e5",
+      "offset": 629283695
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/1-baseline-tcp-memory-get/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1222,
+      "crc32": "91749240",
+      "offset": 629293074
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/1-candidate-tcp-memory-get/measurement.json": {
+      "bytes": 7677,
+      "compressed_bytes": 1220,
+      "crc32": "f4bdca51",
+      "offset": 629298709
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/2-baseline-tcp-memory-get/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1208,
+      "crc32": "04ce7fe9",
+      "offset": 629312156
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/2-candidate-tcp-memory-get/measurement.json": {
+      "bytes": 7681,
+      "compressed_bytes": 1212,
+      "crc32": "c7caec34",
+      "offset": 629321290
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/3-baseline-tcp-memory-get/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1218,
+      "crc32": "97e16fd8",
+      "offset": 629326916
+    },
+    "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/3-candidate-tcp-memory-get/measurement.json": {
+      "bytes": 7679,
+      "compressed_bytes": 1203,
+      "crc32": "9135acbe",
+      "offset": 629339448
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/metadata.json": {
+      "bytes": 1961,
+      "compressed_bytes": 655,
+      "crc32": "c49f0ae8",
+      "offset": 629343715
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/0-baseline-tcp-memory-set/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1202,
+      "crc32": "e6a59f94",
+      "offset": 629349652
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/0-candidate-tcp-memory-set/measurement.json": {
+      "bytes": 7681,
+      "compressed_bytes": 1214,
+      "crc32": "ca4107e5",
+      "offset": 629358787
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/1-baseline-tcp-memory-set/measurement.json": {
+      "bytes": 7668,
+      "compressed_bytes": 1206,
+      "crc32": "c7bd9c63",
+      "offset": 629364419
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/1-candidate-tcp-memory-set/measurement.json": {
+      "bytes": 7683,
+      "compressed_bytes": 1210,
+      "crc32": "99121a37",
+      "offset": 629377240
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/2-baseline-tcp-memory-set/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1205,
+      "crc32": "ab4e5daa",
+      "offset": 629387459
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/2-candidate-tcp-memory-set/measurement.json": {
+      "bytes": 7683,
+      "compressed_bytes": 1206,
+      "crc32": "f8215cd7",
+      "offset": 629393076
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/3-baseline-tcp-memory-set/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1224,
+      "crc32": "6cb26407",
+      "offset": 629405949
+    },
+    "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/3-candidate-tcp-memory-set/measurement.json": {
+      "bytes": 7681,
+      "compressed_bytes": 1210,
+      "crc32": "2edf2057",
+      "offset": 629411597
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/metadata.json": {
+      "bytes": 1969,
+      "compressed_bytes": 658,
+      "crc32": "a690883e",
+      "offset": 629419486
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/0-baseline-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7669,
+      "compressed_bytes": 1216,
+      "crc32": "17ad0fd8",
+      "offset": 629425135
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/0-candidate-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7678,
+      "compressed_bytes": 1217,
+      "crc32": "a607fb4f",
+      "offset": 629435167
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/1-baseline-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7668,
+      "compressed_bytes": 1226,
+      "crc32": "bab4d1ff",
+      "offset": 629444437
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/1-candidate-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7679,
+      "compressed_bytes": 1223,
+      "crc32": "ec4064db",
+      "offset": 629453522
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/2-baseline-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1221,
+      "crc32": "30e1e566",
+      "offset": 629462755
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/2-candidate-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7676,
+      "compressed_bytes": 1213,
+      "crc32": "ed2b7c84",
+      "offset": 629472192
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/3-baseline-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7667,
+      "compressed_bytes": 1205,
+      "crc32": "4665c6d2",
+      "offset": 629481207
+    },
+    "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/3-candidate-tcp-memory-mixed20/measurement.json": {
+      "bytes": 7679,
+      "compressed_bytes": 1204,
+      "crc32": "35f98f90",
+      "offset": 629490340
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/metadata.json": {
+      "bytes": 1965,
+      "compressed_bytes": 657,
+      "crc32": "3d46d1eb",
+      "offset": 629494673
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/0-baseline-tcp4-memory-get/measurement.json": {
+      "bytes": 13845,
+      "compressed_bytes": 1640,
+      "crc32": "088b65b7",
+      "offset": 629517098
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/0-candidate-tcp4-memory-get/measurement.json": {
+      "bytes": 13861,
+      "compressed_bytes": 1566,
+      "crc32": "bf32b265",
+      "offset": 629542494
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/1-baseline-tcp4-memory-get/measurement.json": {
+      "bytes": 13846,
+      "compressed_bytes": 1563,
+      "crc32": "dff8f6e9",
+      "offset": 629568950
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/1-candidate-tcp4-memory-get/measurement.json": {
+      "bytes": 13862,
+      "compressed_bytes": 1452,
+      "crc32": "da9ff104",
+      "offset": 629595169
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/2-baseline-tcp4-memory-get/measurement.json": {
+      "bytes": 13849,
+      "compressed_bytes": 1607,
+      "crc32": "ff748261",
+      "offset": 629621416
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/2-candidate-tcp4-memory-get/measurement.json": {
+      "bytes": 13862,
+      "compressed_bytes": 1505,
+      "crc32": "724e9520",
+      "offset": 629648288
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/3-baseline-tcp4-memory-get/measurement.json": {
+      "bytes": 13856,
+      "compressed_bytes": 1527,
+      "crc32": "7b450701",
+      "offset": 629675507
+    },
+    "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/3-candidate-tcp4-memory-get/measurement.json": {
+      "bytes": 13862,
+      "compressed_bytes": 1540,
+      "crc32": "921cbb4b",
+      "offset": 629701905
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/metadata.json": {
+      "bytes": 1965,
+      "compressed_bytes": 656,
+      "crc32": "cdc43377",
+      "offset": 629706889
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/0-baseline-tcp4-memory-set/measurement.json": {
+      "bytes": 13841,
+      "compressed_bytes": 1606,
+      "crc32": "093f89f8",
+      "offset": 629752089
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/0-candidate-tcp4-memory-set/measurement.json": {
+      "bytes": 13848,
+      "compressed_bytes": 1565,
+      "crc32": "3f577098",
+      "offset": 629806603
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/1-baseline-tcp4-memory-set/measurement.json": {
+      "bytes": 13848,
+      "compressed_bytes": 1601,
+      "crc32": "26450a6b",
+      "offset": 629832654
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/1-candidate-tcp4-memory-set/measurement.json": {
+      "bytes": 13859,
+      "compressed_bytes": 1568,
+      "crc32": "feca2916",
+      "offset": 629858479
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/2-baseline-tcp4-memory-set/measurement.json": {
+      "bytes": 13850,
+      "compressed_bytes": 1514,
+      "crc32": "4d538df8",
+      "offset": 629880117
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/2-candidate-tcp4-memory-set/measurement.json": {
+      "bytes": 13859,
+      "compressed_bytes": 1585,
+      "crc32": "642db605",
+      "offset": 629909860
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/3-baseline-tcp4-memory-set/measurement.json": {
+      "bytes": 13850,
+      "compressed_bytes": 1533,
+      "crc32": "705eb4a4",
+      "offset": 629930128
+    },
+    "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/3-candidate-tcp4-memory-set/measurement.json": {
+      "bytes": 13857,
+      "compressed_bytes": 1551,
+      "crc32": "669404c6",
+      "offset": 629960738
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/metadata.json": {
+      "bytes": 1973,
+      "compressed_bytes": 660,
+      "crc32": "f8a22676",
+      "offset": 629965728
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/0-baseline-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13851,
+      "compressed_bytes": 1585,
+      "crc32": "589f102c",
+      "offset": 629988169
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/0-candidate-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13870,
+      "compressed_bytes": 1620,
+      "crc32": "0d491eab",
+      "offset": 630028599
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/1-baseline-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13854,
+      "compressed_bytes": 1680,
+      "crc32": "be481a6b",
+      "offset": 630055693
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/1-candidate-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13867,
+      "compressed_bytes": 1604,
+      "crc32": "889ea406",
+      "offset": 630083650
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/2-baseline-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13855,
+      "compressed_bytes": 1529,
+      "crc32": "bbf143e8",
+      "offset": 630111055
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/2-candidate-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13867,
+      "compressed_bytes": 1533,
+      "crc32": "6d8ba2bc",
+      "offset": 630137479
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/3-baseline-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13854,
+      "compressed_bytes": 1585,
+      "crc32": "7d586441",
+      "offset": 630164452
+    },
+    "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/3-candidate-tcp4-memory-mixed20/measurement.json": {
+      "bytes": 13867,
+      "compressed_bytes": 1634,
+      "crc32": "3aec6061",
+      "offset": 630190465
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/metadata.json": {
+      "bytes": 1971,
+      "compressed_bytes": 659,
+      "crc32": "e723bf4b",
+      "offset": 630195601
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/0-baseline-commands-memory-get/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 960,
+      "crc32": "456e1e5f",
+      "offset": 630201166
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/0-candidate-commands-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 963,
+      "crc32": "9c998e3b",
+      "offset": 630209170
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/1-baseline-commands-memory-get/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 966,
+      "crc32": "8b5d354c",
+      "offset": 630217090
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/1-candidate-commands-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 965,
+      "crc32": "97d137ed",
+      "offset": 630225619
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/2-baseline-commands-memory-get/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 1008,
+      "crc32": "f1e59431",
+      "offset": 630233516
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/2-candidate-commands-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 951,
+      "crc32": "170c1f70",
+      "offset": 630241568
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/3-baseline-commands-memory-get/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 956,
+      "crc32": "93f38811",
+      "offset": 630250164
+    },
+    "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/3-candidate-commands-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 949,
+      "crc32": "0d350935",
+      "offset": 630258730
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/metadata.json": {
+      "bytes": 1971,
+      "compressed_bytes": 659,
+      "crc32": "cd0e4f30",
+      "offset": 630261931
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/0-baseline-commands-memory-set/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 958,
+      "crc32": "31baad21",
+      "offset": 630267092
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/0-candidate-commands-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 955,
+      "crc32": "52ec2084",
+      "offset": 630275203
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/1-baseline-commands-memory-set/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 967,
+      "crc32": "c70a64ee",
+      "offset": 630282434
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/1-candidate-commands-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 971,
+      "crc32": "4f3eddb9",
+      "offset": 630293961
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/2-baseline-commands-memory-set/measurement.json": {
+      "bytes": 5608,
+      "compressed_bytes": 978,
+      "crc32": "cd0b1596",
+      "offset": 630302595
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/2-candidate-commands-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 960,
+      "crc32": "74d28b04",
+      "offset": 630311082
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/3-baseline-commands-memory-set/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 964,
+      "crc32": "2d6c2f5e",
+      "offset": 630320999
+    },
+    "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/3-candidate-commands-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 952,
+      "crc32": "881b6d03",
+      "offset": 630327317
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/metadata.json": {
+      "bytes": 1979,
+      "compressed_bytes": 662,
+      "crc32": "f6a18166",
+      "offset": 630330525
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/0-baseline-commands-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 1016,
+      "crc32": "885c684e",
+      "offset": 630336570
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/0-candidate-commands-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 958,
+      "crc32": "f945a962",
+      "offset": 630344543
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/1-baseline-commands-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 980,
+      "crc32": "456a7681",
+      "offset": 630353012
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/1-candidate-commands-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 966,
+      "crc32": "48f2f8e4",
+      "offset": 630361320
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/2-baseline-commands-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 961,
+      "crc32": "776ba7b6",
+      "offset": 630369472
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/2-candidate-commands-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 956,
+      "crc32": "37b6ce6e",
+      "offset": 630377424
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/3-baseline-commands-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 964,
+      "crc32": "cd8a930d",
+      "offset": 630385974
+    },
+    "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/3-candidate-commands-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 954,
+      "crc32": "99a5c6a2",
+      "offset": 630394342
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/metadata.json": {
+      "bytes": 1969,
+      "compressed_bytes": 659,
+      "crc32": "b92e148f",
+      "offset": 630397982
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/0-baseline-request-memory-get/measurement.json": {
+      "bytes": 5609,
+      "compressed_bytes": 1033,
+      "crc32": "6fc08fae",
+      "offset": 630399646
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/0-candidate-request-memory-get/measurement.json": {
+      "bytes": 5622,
+      "compressed_bytes": 961,
+      "crc32": "86dad886",
+      "offset": 630408134
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/1-baseline-request-memory-get/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 1015,
+      "crc32": "68938119",
+      "offset": 630416342
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/1-candidate-request-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 955,
+      "crc32": "ee74f72c",
+      "offset": 630428530
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/2-baseline-request-memory-get/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 947,
+      "crc32": "af7af420",
+      "offset": 630436518
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/2-candidate-request-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 944,
+      "crc32": "803106df",
+      "offset": 630444470
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/3-baseline-request-memory-get/measurement.json": {
+      "bytes": 5606,
+      "compressed_bytes": 1006,
+      "crc32": "494ea3d8",
+      "offset": 630453142
+    },
+    "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/3-candidate-request-memory-get/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 957,
+      "crc32": "6ce703b5",
+      "offset": 630461640
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/metadata.json": {
+      "bytes": 1969,
+      "compressed_bytes": 659,
+      "crc32": "8a0cb75e",
+      "offset": 630464568
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/0-baseline-request-memory-set/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 954,
+      "crc32": "d9f6de54",
+      "offset": 630471482
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/0-candidate-request-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 962,
+      "crc32": "2c86a1b6",
+      "offset": 630479101
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/1-baseline-request-memory-set/measurement.json": {
+      "bytes": 5606,
+      "compressed_bytes": 1012,
+      "crc32": "290c90aa",
+      "offset": 630486947
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/1-candidate-request-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 955,
+      "crc32": "92efaaa7",
+      "offset": 630494932
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/2-baseline-request-memory-set/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 1023,
+      "crc32": "604e9ad0",
+      "offset": 630502757
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/2-candidate-request-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 959,
+      "crc32": "9dd7e4c5",
+      "offset": 630510621
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/3-baseline-request-memory-set/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 957,
+      "crc32": "e9c5971e",
+      "offset": 630518547
+    },
+    "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/3-candidate-request-memory-set/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 945,
+      "crc32": "ca0f6fef",
+      "offset": 630526635
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/metadata.json": {
+      "bytes": 1977,
+      "compressed_bytes": 662,
+      "crc32": "cc60f054",
+      "offset": 630529826
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/0-baseline-request-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 952,
+      "crc32": "5ae939f5",
+      "offset": 630535592
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/0-candidate-request-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 952,
+      "crc32": "e55b7a79",
+      "offset": 630540109
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/1-baseline-request-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 969,
+      "crc32": "37629305",
+      "offset": 630552265
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/1-candidate-request-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 966,
+      "crc32": "ba69e9a0",
+      "offset": 630560447
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/2-baseline-request-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 958,
+      "crc32": "d98c384f",
+      "offset": 630569012
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/2-candidate-request-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 951,
+      "crc32": "24baad72",
+      "offset": 630577143
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/3-baseline-request-memory-mixed20/measurement.json": {
+      "bytes": 5607,
+      "compressed_bytes": 958,
+      "crc32": "ff93665a",
+      "offset": 630585728
+    },
+    "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/3-candidate-request-memory-mixed20/measurement.json": {
+      "bytes": 5623,
+      "compressed_bytes": 946,
+      "crc32": "d5a8f0f4",
+      "offset": 630594099
+    }
+  },
+  "selection_mode": "required-only",
+  "source_binding": "Frozen original ordinary plan role/source mapping and exact ZIP member path; measurement JSON itself has no role/source SHA/ELF fields.",
+  "sources": {
+    "baseline": {
+      "sha": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "080fec200f737e4b37a514b3742de488670668e4"
+    },
+    "candidate": {
+      "sha": "53d5476e0b152e5581ef0699f5bdbab9110ea0a7",
+      "tree": "079a200217ee08091da616d044044ceed0988419"
+    }
+  },
+  "topology": {
+    "allowed": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "client_cpus": [
+      2,
+      3
+    ],
+    "cpu_max": {
+      "member": "/sys/fs/cgroup/system.slice/hosted-compute-agent.service",
+      "observed_ancestors": {
+        "/sys/fs/cgroup/system.slice": {
+          "cpu_equivalents": null,
+          "raw": "max 100000"
+        },
+        "/sys/fs/cgroup/system.slice/hosted-compute-agent.service": {
+          "cpu_equivalents": null,
+          "raw": "max 100000"
+        }
+      },
+      "tightest_visible_cpu_equivalents": null
+    },
+    "disjoint_physical_cores": true,
+    "logical_topology": [
+      {
+        "core_id": "0",
+        "cpu": 0,
+        "physical_package_id": "0",
+        "thread_siblings_list": "0-1"
+      },
+      {
+        "core_id": "0",
+        "cpu": 1,
+        "physical_package_id": "0",
+        "thread_siblings_list": "0-1"
+      },
+      {
+        "core_id": "1",
+        "cpu": 2,
+        "physical_package_id": "0",
+        "thread_siblings_list": "2-3"
+      },
+      {
+        "core_id": "1",
+        "cpu": 3,
+        "physical_package_id": "0",
+        "thread_siblings_list": "2-3"
+      }
+    ],
+    "physical_host_exclusivity_proven": false,
+    "server_cpus": [
+      0,
+      1
+    ],
+    "tcp_client_pins": {
+      "1": [
+        2
+      ],
+      "4": [
+        2,
+        3,
+        2,
+        3
+      ]
+    }
+  },
+  "whole_archive_body_sha256_verified": false,
+  "windows": [
+    {
+      "block": 0,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/0-baseline-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/0-candidate-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/0-baseline-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/0-candidate-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/0-candidate-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/0-baseline-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/0-baseline-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/0-candidate-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/0-baseline-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/0-candidate-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/0-candidate-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/0-baseline-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/0-baseline-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/0-candidate-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/0-candidate-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/0-baseline-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/0-candidate-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/0-baseline-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/0-candidate-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/0-baseline-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/0-baseline-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/0-candidate-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/0-baseline-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/0-candidate-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/0-candidate-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/0-baseline-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/0-candidate-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 0,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/0-baseline-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/0-baseline-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 0,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/0-candidate-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/1-baseline-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/1-candidate-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/1-baseline-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/1-candidate-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/1-candidate-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/1-baseline-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/1-candidate-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/1-baseline-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/1-baseline-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/1-candidate-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/1-baseline-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/1-candidate-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/1-candidate-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/1-baseline-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/1-baseline-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/1-candidate-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/1-candidate-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/1-baseline-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/1-candidate-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/1-baseline-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/1-baseline-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/1-candidate-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/1-baseline-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/1-candidate-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/1-candidate-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/1-baseline-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/1-candidate-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/1-baseline-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 1,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/1-candidate-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 1,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/1-baseline-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/2-candidate-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/2-baseline-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/2-baseline-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/2-candidate-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/2-candidate-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/2-baseline-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/2-baseline-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/2-candidate-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/2-baseline-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/2-candidate-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/2-candidate-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/2-baseline-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/2-candidate-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/2-baseline-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/2-baseline-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/2-candidate-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/2-candidate-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/2-baseline-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/2-baseline-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/2-candidate-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/2-candidate-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/2-baseline-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/2-candidate-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/2-baseline-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/2-baseline-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/2-candidate-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/2-candidate-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 2,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/2-baseline-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/2-baseline-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 2,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/2-candidate-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/3-candidate-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "02-native-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/02-native-memory-set-v32-p16/raw/3-baseline-native-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/3-baseline-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "13-request-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/13-request-memory-get-v32-p16/raw/3-candidate-request-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/3-candidate-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "12-commands-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/12-commands-memory-mixed20-v32-p16/raw/3-baseline-commands-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/3-baseline-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "05-tcp-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/05-tcp-memory-set-v32-p16/raw/3-candidate-tcp-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/3-baseline-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "11-commands-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/11-commands-memory-set-v32-p16/raw/3-candidate-commands-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/3-candidate-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "06-tcp-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/06-tcp-memory-mixed20-v32-p16/raw/3-baseline-tcp-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/3-baseline-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "07-tcp4-memory-get-v64-p16",
+      "path": "measurements/measurements/ab/07-tcp4-memory-get-v64-p16/raw/3-candidate-tcp4-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/3-baseline-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "01-native-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/01-native-memory-get-v32-p16/raw/3-candidate-native-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/3-candidate-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "08-tcp4-memory-set-v64-p16",
+      "path": "measurements/measurements/ab/08-tcp4-memory-set-v64-p16/raw/3-baseline-tcp4-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/3-candidate-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "10-commands-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/10-commands-memory-get-v32-p16/raw/3-baseline-commands-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/3-candidate-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "14-request-memory-set-v32-p16",
+      "path": "measurements/measurements/ab/14-request-memory-set-v32-p16/raw/3-baseline-request-memory-set/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/3-baseline-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "03-native-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/03-native-memory-mixed20-v32-p16/raw/3-candidate-native-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/3-baseline-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "15-request-memory-mixed20-v32-p16",
+      "path": "measurements/measurements/ab/15-request-memory-mixed20-v32-p16/raw/3-candidate-request-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/3-candidate-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    },
+    {
+      "block": 3,
+      "cell_id": "04-tcp-memory-get-v32-p16",
+      "path": "measurements/measurements/ab/04-tcp-memory-get-v32-p16/raw/3-baseline-tcp-memory-get/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/3-baseline-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "baseline",
+      "source": "baseline"
+    },
+    {
+      "block": 3,
+      "cell_id": "09-tcp4-memory-mixed20-v64-p16",
+      "path": "measurements/measurements/ab/09-tcp4-memory-mixed20-v64-p16/raw/3-candidate-tcp4-memory-mixed20/measurement.json",
+      "phase": "ab",
+      "role": "candidate",
+      "source": "candidate"
+    }
+  ]
+}

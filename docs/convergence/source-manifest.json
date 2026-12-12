@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15345,
-      "sha256": "372c6e7aeae064d175b0cf399345c335ca20f84f95267cd7d6f037724f9dd781"
+      "bytes": 15400,
+      "sha256": "e7c9a93a4d9352d88b73940e5169415c4f36a0531f7aa65cfad51d7572959628"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -44,6 +44,10 @@
     ".github/workflows/pr158-typed-lifecycle-measure.yml": {
       "bytes": 3302,
       "sha256": "b86800c674d6b8d8003d09ed3a6b9db7e04a4fc40092843ab8f627c68e8bf4e3"
+    },
+    ".github/workflows/pr158-typed-memory-readout.yml": {
+      "bytes": 1732,
+      "sha256": "a70258f9d959ae25b4521424f480c04002d8914dc56e9e7f5f8b7551d09104ce"
     },
     ".github/workflows/pr158-typed-resume-readout.yml": {
       "bytes": 1594,
@@ -11213,6 +11217,22 @@
       "bytes": 11910,
       "sha256": "d3bd18f6f108a0e3ef22d58ca25117441b8e2846aa765c9b532c5a071d932a4d"
     },
+    "tools/research/pr158_typed_memory_readout/README.md": {
+      "bytes": 3825,
+      "sha256": "435fa33afbf28ce9a76ee1cd3e97a8f69b05917396c3f82cafa0753d9619695e"
+    },
+    "tools/research/pr158_typed_memory_readout/frozen.json": {
+      "bytes": 90382,
+      "sha256": "3856e8cf253ac709b28fa613b4023b27581408859a33bf2ffc346aa2492c8cf3"
+    },
+    "tools/research/pr158_typed_memory_readout/memory_readout.py": {
+      "bytes": 9475,
+      "sha256": "e5d623cb0eca424299cf78585d54174b51e2e144706f7217ed50c88c5df6deb8"
+    },
+    "tools/research/pr158_typed_memory_readout/test_memory_readout.py": {
+      "bytes": 5087,
+      "sha256": "b2ab92fc8c633979eb8523bd2a78cebd6f452a834b923295d31efd9d883c6bc2"
+    },
     "tools/research/pr158_typed_resume_readout/README.md": {
       "bytes": 3919,
       "sha256": "0b13ab5e6580ce944055a58b1889a3ab22748b6ada09b2f2e28f008bdc827f4b"
@@ -11222,8 +11242,8 @@
       "sha256": "37bab0bf18002bb6d5cbf9d4d7673cca3a4dcefa33b6a561fccf50d8b83cc108"
     },
     "tools/research/pr158_typed_resume_readout/readout.py": {
-      "bytes": 24090,
-      "sha256": "046744ac5eaed457b050b95eecb266e91fbba94c334533857dafea193ef27d95"
+      "bytes": 25367,
+      "sha256": "f5c735e2495a5b47b216422e1f5a232d763d6f4a37bffa5696c822341d16112c"
     },
     "tools/research/pr158_typed_resume_readout/test_readout.py": {
       "bytes": 6903,

@@ -1,0 +1,50 @@
+name: PR158 typed original AB memory-boundary readout
+
+on:
+  push:
+    branches: [research/pr158-a-typed-memory-readout-20261212]
+    paths:
+      - tools/research/pr158_typed_memory_readout/**
+      - tools/research/pr158_typed_resume_readout/readout.py
+      - .github/workflows/pr158-typed-memory-readout.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: pr158-typed-memory-readout
+  cancel-in-progress: false
+
+jobs:
+  original-memory-records:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/research/pr158_typed_resume_readout
+            tools/research/pr158_typed_memory_readout
+            .github/workflows/pr158-typed-memory-readout.yml
+          sparse-checkout-cone-mode: false
+      - name: Require first attempt and validate frozen selection without products
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python3 -B tools/research/pr158_typed_memory_readout/test_memory_readout.py -v
+      - name: Read only original AB memory barriers once
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tools/research/pr158_typed_memory_readout/memory_readout.py \
+            --output "$RUNNER_TEMP/typed-memory-small-readout"
+      - name: Preserve original memory bytes and partial failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: typed-memory-small-readout-${{ github.run_id }}
+          path: ${{ runner.temp }}/typed-memory-small-readout
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6

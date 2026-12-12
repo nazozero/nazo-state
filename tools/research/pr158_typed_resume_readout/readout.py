@@ -67,6 +67,12 @@ def selected(relative):
     return False
 
 
+def scope_selected(relative, frozen):
+    mode = frozen.get("selection_mode", "original-small-records")
+    require(mode in ("original-small-records", "required-only"), "unknown readout selection mode")
+    return relative in frozen["required"] if mode == "required-only" else selected(relative)
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -291,6 +297,9 @@ class Directory:
         self.receipt["zip_directory"] = dict(offset=offset, bytes=cd_size,
                                            members=count, sha256=digest(body))
         self.checkpoint()
+        if "directory_pin" in self.frozen:
+            require(self.receipt["zip_directory"] == self.frozen["directory_pin"],
+                    "ZIP directory differs from the previously verified metadata")
         entries, names, local_offsets, position = [], set(), set(), 0
         for _ in range(count):
             require(position + 46 <= len(body), "truncated central directory record")
@@ -328,7 +337,7 @@ class Directory:
         prefix = self.frozen["prefix"]
         candidates = [entry for entry in entries if not entry["directory"]
                       and entry["name"].startswith(prefix)
-                      and selected(entry["name"][len(prefix):])]
+                      and scope_selected(entry["name"][len(prefix):], self.frozen)]
         require(len(candidates) <= self.limits["selected_members"], "selected member count exceeds cap")
         require(sum(entry["bytes"] for entry in candidates) <= self.limits["total_uncompressed_bytes"],
                 "selected uncompressed total exceeds cap")
@@ -383,6 +392,11 @@ class Directory:
 
 
 def summary(output, receipt, frozen):
+    if frozen.get("selection_mode") == "required-only":
+        print(json.dumps(dict(artifact_id=frozen["artifact"]["id"],
+                              producer=frozen["producer_head"], verified_members=len(receipt["members"]),
+                              readout_status=receipt["status"], performance_accepted=False)))
+        return
     root = output / "selected" / frozen["prefix"]
     paths = ["status.json", "machine-qualification.json", "measurements/result.json",
              "measurements/aa-eligibility.json", "measurements/owned-execution.json"]
@@ -408,17 +422,23 @@ def summary(output, receipt, frozen):
                           readout_status=receipt["status"], performance_accepted=False)))
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+    parser.add_argument("--scope-file", type=Path, default=HERE / "frozen.json")
+    args = parser.parse_args(argv)
     output = args.output.resolve()
     require(not output.exists(), "readout output must be a new directory")
     output.mkdir(parents=True)
-    frozen = json.loads((HERE / "frozen.json").read_bytes())
+    require(args.scope_file.is_file() and args.scope_file.stat().st_size <= 262144,
+            "missing or oversized frozen scope")
+    scope_bytes = args.scope_file.read_bytes()
+    frozen = json.loads(scope_bytes)
     receipt = dict(schema="pr158-typed-resume-small-readout-receipt-v1", status="HOLD",
                    frozen=frozen, metadata_verified=False, ranges=[], members=[],
                    reader_head=os.environ.get("GITHUB_SHA"),
+                   scope_input=dict(path=str(args.scope_file.resolve()), bytes=len(scope_bytes),
+                                    sha256=digest(scope_bytes)),
                    reader_inputs={name: digest((HERE / name).read_bytes())
                                   for name in ("readout.py", "frozen.json", "test_readout.py")},
                    whole_archive_body_sha256_verified=False, benchmark_recomputed=False,
