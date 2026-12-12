@@ -1,0 +1,61 @@
+{
+  "schema": "pr158-lua-stage-attribution-r2-d-publication",
+  "source_base": "efc426a2f78de50981b067a648032b088471257d",
+  "commit": "07370db45228985e0f85d4d4a187cff960578570",
+  "tree": "93d22dee7285434d62d9045090a9fec7dbe28dcc",
+  "parents": [
+    "efc426a2f78de50981b067a648032b088471257d"
+  ],
+  "manifest_entries": 2764,
+  "create_tree": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "93d22dee7285434d62d9045090a9fec7dbe28dcc"
+    },
+    "isError": false
+  },
+  "create_commit": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "07370db45228985e0f85d4d4a187cff960578570"
+    },
+    "isError": false
+  },
+  "fresh_commit_fetch": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "content": "{\"sha\":\"07370db45228985e0f85d4d4a187cff960578570\",\"node_id\":\"C_kwDOV_PAnNoAKDA3MzcwZGI0NTIyODk4NWUwZjg1ZDRkNGExODdjZmY5NjA1Nzg1NzA\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/07370db45228985e0f85d4d4a187cff960578570\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/07370db45228985e0f85d4d4a187cff960578570\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T16:38:42Z\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T16:38:42Z\"},\"tree\":{\"sha\":\"93d22dee7285434d62d9045090a9fec7dbe28dcc\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees/93d22dee7285434d62d9045090a9fec7dbe28dcc\"},\"message\":\"research(lua): add isolated phase attribution observers\\n\\nFreeze diagnostic-only Lua stage attribution against efc426. Preserve full default capabilities and original normal compilation when the research cfg is absent. Record exclusive stages and actual registry work with explicit owner lifetime boundaries; this object is a research source leaf, not a performance adoption.\",\"parents\":[{\"sha\":\"efc426a2f78de50981b067a648032b088471257d\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/efc426a2f78de50981b067a648032b088471257d\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/efc426a2f78de50981b067a648032b088471257d\"}],\"verification\":{\"verified\":false,\"reason\":\"unsigned\",\"signature\":null,\"payload\":null,\"verified_at\":null}}",
+      "title": "07370db45228985e0f85d4d4a187cff960578570",
+      "modified_date": null,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/07370db45228985e0f85d4d4a187cff960578570",
+      "display_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/07370db45228985e0f85d4d4a187cff960578570",
+      "display_title": "07370db45228985e0f85d4d4a187cff960578570",
+      "structuredContent": {
+        "title": "07370db45228985e0f85d4d4a187cff960578570",
+        "content": "{\"sha\":\"07370db45228985e0f85d4d4a187cff960578570\",\"node_id\":\"C_kwDOV_PAnNoAKDA3MzcwZGI0NTIyODk4NWUwZjg1ZDRkNGExODdjZmY5NjA1Nzg1NzA\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/07370db45228985e0f85d4d4a187cff960578570\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/07370db45228985e0f85d4d4a187cff960578570\",\"author\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T16:38:42Z\"},\"committer\":{\"name\":\"nazozero\",\"email\":\"s3moye@gmail.com\",\"date\":\"2026-12-12T16:38:42Z\"},\"tree\":{\"sha\":\"93d22dee7285434d62d9045090a9fec7dbe28dcc\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/trees/93d22dee7285434d62d9045090a9fec7dbe28dcc\"},\"message\":\"research(lua): add isolated phase attribution observers\\n\\nFreeze diagnostic-only Lua stage attribution against efc426. Preserve full default capabilities and original normal compilation when the research cfg is absent. Record exclusive stages and actual registry work with explicit owner lifetime boundaries; this object is a research source leaf, not a performance adoption.\",\"parents\":[{\"sha\":\"efc426a2f78de50981b067a648032b088471257d\",\"url\":\"https://api.github.com/repos/nazozero/nazo-state/git/commits/efc426a2f78de50981b067a648032b088471257d\",\"html_url\":\"https://github.com/nazozero/nazo-state/commit/efc426a2f78de50981b067a648032b088471257d\"}],\"verification\":{\"verified\":false,\"reason\":\"unsigned\",\"signature\":null,\"payload\":null,\"verified_at\":null}}",
+        "display_url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/07370db45228985e0f85d4d4a187cff960578570"
+      }
+    },
+    "isError": false
+  },
+  "refs_updated": false,
+  "branch_created": false,
+  "pr_changed": false,
+  "product_executed": false,
+  "compiled": false
+}

@@ -1,0 +1,147 @@
+{
+  "schema": "pr158-lua-stage-attribution-r2-fixed-gate-commands",
+  "source_binding": {
+    "parent": "efc426a2f78de50981b067a648032b088471257d",
+    "native": "07370db45228985e0f85d4d4a187cff960578570"
+  },
+  "compiler": "1.100.0 0ef1bc386 x86_64-unknown-linux-gnu",
+  "profile": "O0, debug0, CGU256, LTOoff, debug assertions and overflow checks on, unwind, jobs1, fresh disjoint target per arm",
+  "diagnostic_rustflags": [
+    "--cfg",
+    "nazo_research_lua_stages",
+    "--check-cfg",
+    "cfg(nazo_research_lua_stages)"
+  ],
+  "normal_u_rustflags": [],
+  "arms": {
+    "parent": {
+      "build_command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "-p",
+        "nazo-state-server",
+        "--test",
+        "lua_runtime",
+        "--test",
+        "tcp",
+        "--no-run",
+        "--message-format=json-render-diagnostics",
+        "-vv"
+      ],
+      "exact_tests": [
+        {
+          "target": "lua_runtime",
+          "test": "function_state_and_cached_callbacks_move_between_workers"
+        },
+        {
+          "target": "lua_runtime",
+          "test": "script_and_function_settings_share_only_their_own_lifecycle"
+        },
+        {
+          "target": "lua_runtime",
+          "test": "lua51_constants_preserve_first_zero_sign_per_function"
+        },
+        {
+          "target": "tcp",
+          "test": "protocol::lua_bootstrap::lua_bootstrap_cold_warm_and_recovered_embedded_environments"
+        },
+        {
+          "target": "tcp",
+          "test": "protocol::lua_bootstrap::lua_bootstrap_cold_warm_tcp_environments_and_native_reopen"
+        },
+        {
+          "target": "tcp",
+          "test": "protocol::lua_bootstrap::lua_bootstrap_concurrent_first_loads_share_only_source"
+        }
+      ],
+      "actual_passes_required": 6,
+      "test_command_shape": [
+        "actual freshly produced target ELF",
+        "exact frozen test name",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "format_files": [],
+      "execution_window": "off"
+    },
+    "native": {
+      "build_command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "-p",
+        "nazo-state-server",
+        "--test",
+        "lua_runtime",
+        "--test",
+        "tcp",
+        "--test",
+        "research_lua_stages",
+        "--no-run",
+        "--message-format=json-render-diagnostics",
+        "-vv"
+      ],
+      "exact_tests": [
+        {
+          "target": "lua_runtime",
+          "test": "function_state_and_cached_callbacks_move_between_workers"
+        },
+        {
+          "target": "lua_runtime",
+          "test": "script_and_function_settings_share_only_their_own_lifecycle"
+        },
+        {
+          "target": "lua_runtime",
+          "test": "lua51_constants_preserve_first_zero_sign_per_function"
+        },
+        {
+          "target": "tcp",
+          "test": "protocol::lua_bootstrap::lua_bootstrap_cold_warm_and_recovered_embedded_environments"
+        },
+        {
+          "target": "tcp",
+          "test": "protocol::lua_bootstrap::lua_bootstrap_cold_warm_tcp_environments_and_native_reopen"
+        },
+        {
+          "target": "tcp",
+          "test": "protocol::lua_bootstrap::lua_bootstrap_concurrent_first_loads_share_only_source"
+        },
+        {
+          "target": "research_lua_stages",
+          "test": "diagnostic_nested_exclusive_conservation_and_real_owner_drop"
+        },
+        {
+          "target": "research_lua_stages",
+          "test": "diagnostic_fresh_public_runtime_compiles_calls_and_drops"
+        }
+      ],
+      "actual_passes_required": 8,
+      "test_command_shape": [
+        "actual freshly produced target ELF",
+        "exact frozen test name",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "format_files": [
+        "crates/nazo-lua-vm/src/research_lua_stages.rs",
+        "crates/nazo-state-server/examples/research_lua_stages.rs",
+        "crates/nazo-state-server/src/script/research/clock_linux.rs",
+        "crates/nazo-state-server/src/script/research/format.rs",
+        "crates/nazo-state-server/src/script/research.rs",
+        "crates/nazo-state-server/tests/research_lua_stages.rs",
+        "crates/nazo-state-server/src/script.rs",
+        "crates/nazo-state-server/src/script/vm.rs",
+        "crates/nazo-state-server/src/script/vm/protected.rs"
+      ],
+      "execution_window": "off"
+    }
+  },
+  "no_product_or_compile_executed_locally": true,
+  "frozen_six_normal_test_source_bodies_unchanged": true,
+  "stage_attribution_product_windows_not_yet_authorized": true
+}

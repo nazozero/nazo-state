@@ -1,0 +1,90 @@
+{
+  "GATE_COMMANDS.json": {
+    "bytes": 4637,
+    "sha256": "4cd8ce1be69b37cf6e40a3d520c208608e4be468f73d5140576f17e978a3d277"
+  },
+  "README.md": {
+    "bytes": 7802,
+    "sha256": "6663d7ceed41af1e944a3a3a32f3867ee5a924199a0a9146e8fd64109968356f"
+  },
+  "cargo_messages.py": {
+    "bytes": 1101,
+    "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+  },
+  "compare.py": {
+    "bytes": 6562,
+    "sha256": "c82e5a69942b90560488b3a8d049eb4382bc8456dc5c2878a8f7a2320be5ee57"
+  },
+  "contract.py": {
+    "bytes": 7618,
+    "sha256": "543541b9801d8263521fafff6ba8c938953674b2be519fe9903bbf6a03976a29"
+  },
+  "correctness.py": {
+    "bytes": 18671,
+    "sha256": "89afb19c05ee048bb8e8472262cead37a4becc3693b71e60e2e7f43da5ffe2f4"
+  },
+  "engine-ci.yml": {
+    "bytes": 15282,
+    "sha256": "369bbbe0747695fd9fc73ab22b1d0d0a46a90133ebe019cf9c38c9fd2e0aa59a"
+  },
+  "evidence.py": {
+    "bytes": 6330,
+    "sha256": "ae5927ec81c5d62410dc9f5e2427ae7b92ae32b8d4ee4888732e97ad8661c0a8"
+  },
+  "normal-helper-pins.json": {
+    "bytes": 4383,
+    "sha256": "7b608b1e0ffc8685c5a040c35697bc2746e1b0744acb98ab95d4d332677e13fa"
+  },
+  "owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "pr158-lua-stage-attribution-r2-gates.yml": {
+    "bytes": 9151,
+    "sha256": "75e1415ecefe1f554763466dd65fa22a1f48e20598100713bcea8032026c3711"
+  },
+  "product-pins.json": {
+    "bytes": 10520,
+    "sha256": "b9b53b837ba669b750e8c99aea71bb8fe2902d03ed2413999aa86169aa6e3281"
+  },
+  "source-review/ATTRIBUTION_PLAN.zh-CN.md": {
+    "bytes": 6904,
+    "sha256": "9a3bd92804143a2eb91d1eac128ac48ef47bfc5475cab2dfc5c4604e90c9aa43"
+  },
+  "source-review/CLOSED_BOOTSTRAP.zh-CN.md": {
+    "bytes": 3567,
+    "sha256": "75601892b0832b543fa90dad637be12021a86caa06a4f666bf81f75a7e38796b"
+  },
+  "source-review/FORMAT_REVIEW.zh-CN.md": {
+    "bytes": 1447,
+    "sha256": "96d7ec811ae81e3b80e0485d7e44969789f3ebb4665d2e2e91f3ae93f52add7f"
+  },
+  "source-review/GATE_COMMANDS.json": {
+    "bytes": 4707,
+    "sha256": "c26c4ac5c3f83c9b94868c1f916d0cecf1d5a4dd69dfcad87c8aceb32fb28a79"
+  },
+  "source-review/LIFECYCLE_LIMITS.zh-CN.md": {
+    "bytes": 2190,
+    "sha256": "65d7b7e8e87eed5b868faa18351c95f08871e4d106c83083d244d0ee41b85493"
+  },
+  "source-review/SOURCE_STATUS.json": {
+    "bytes": 729,
+    "sha256": "b941e964d1d0f2f576882f6ef1518a37cba23b7b99c8aab0a38aa5fbbfe3fa07"
+  },
+  "source-review/d-publication.json": {
+    "bytes": 4856,
+    "sha256": "c18b217201b80c0d25b5ac12305cf55d0215c8926092bfe94a153aa52dc043bf"
+  },
+  "source-review/diagnostic.patch": {
+    "bytes": 44780,
+    "sha256": "c3c02b62bcdb908a6afd1e14e733afac06a6dd6728ef487d20300b6a49ab00ae"
+  },
+  "source-review/read_trace.py": {
+    "bytes": 10157,
+    "sha256": "e6f3cb1b0f8bd30b9553301bcb3e85f9539078e3d908a7cd7d1e41ad707810ba"
+  },
+  "source-review/source-leaf-planning.json": {
+    "bytes": 4629,
+    "sha256": "944a5cb9327b99b84904ebc0842205a88db14fd85c8e889fca495dd3d3670ab5"
+  }
+}

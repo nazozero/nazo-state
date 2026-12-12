@@ -1,0 +1,17 @@
+{
+  "schema": "pr158-lua-stage-attribution-r2-source-status",
+  "stage": "source leaf ready; CI helper in preparation",
+  "original_draft_kept": "/workspace/scratch/9b095fa4a08b/lua-vm-stage-attribution-r1",
+  "base": "efc426a2f78de50981b067a648032b088471257d",
+  "planned_diagnostic_tree": "93d22dee7285434d62d9045090a9fec7dbe28dcc",
+  "overlay_rust_paths": 12,
+  "manifest_entries": 2764,
+  "actual_local_rust_compiles": 0,
+  "actual_product_runs": 0,
+  "actual_trace_reader_runs": 0,
+  "actual_rustfmt_checked_clean_files": 9,
+  "actual_baseline_format_debt_files": 3,
+  "no_source_commit_published_by_this_agent": true,
+  "scope_limits_file": "LIFECYCLE_LIMITS.zh-CN.md",
+  "read_trace_unchanged_from_reviewed_draft": true
+}

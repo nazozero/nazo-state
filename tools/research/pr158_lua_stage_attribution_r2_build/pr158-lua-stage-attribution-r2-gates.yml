@@ -1,0 +1,275 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-lua-stage-attribution-r2-gates"
+  },
+  "jobs": {
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": [
+        "semantics-parent",
+        "semantics-native",
+        "normal"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-lua-stage-attribution-r2-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require U6 plus D8 actual passes and successful explicit O3 U/D jobs",
+          "run": "python3 harness/tools/research/pr158_lua_stage_attribution_r2_gates/compare.py --summaries summaries --normal-result '${{ needs.normal.result }}' --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual pair validation or refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-stage-attribution-r2-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    },
+    "normal": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "${{ matrix.sha }}",
+            "fetch-depth": 2
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-service-ubuntu2404-lua-stage-attribution-r2-u-d-cgu1-r1",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Build U normal or D diagnostic O3 closure with all five unchanged drivers",
+          "run": "python3 harness/tools/research/pr158_lua_stage_attribution_r2_build/ci-build.py --repo source --harness harness --target build-target --output artifact-${{ matrix.role }} --role '${{ matrix.role }}' --expected-head '${{ matrix.sha }}'",
+          "id": "normal"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact artifacts and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-o3-lua-stage-attribution-r2-u-d-${{ matrix.role }}-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "artifact-${{ matrix.role }}.tar.gz\nartifact-${{ matrix.role }}.archive.json\nartifact-${{ matrix.role }}/ci-execution.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "role": "parent",
+              "sha": "efc426a2f78de50981b067a648032b088471257d"
+            },
+            {
+              "role": "native",
+              "sha": "07370db45228985e0f85d4d4a187cff960578570"
+            }
+          ]
+        }
+      },
+      "timeout-minutes": 90,
+      "needs": "semantics-native"
+    },
+    "semantics-native": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "needs": "semantics-parent",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "07370db45228985e0f85d4d4a187cff960578570"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Build fresh full-default integration ELFs and execute exact 8-test contract",
+          "run": "python3 harness/tools/research/pr158_lua_stage_attribution_r2_gates/correctness.py --repo source --harness harness --target test-target --output evidence-native --role native"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw exits, compilation, test logs and lossless ELF body",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-stage-attribution-r2-raw-native-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-native.tar.gz\nevidence-native.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual outcome summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-stage-attribution-r2-summary-native-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-native/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 75
+    },
+    "semantics-parent": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "efc426a2f78de50981b067a648032b088471257d"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Build fresh full-default integration ELFs and execute exact 6-test contract",
+          "run": "python3 harness/tools/research/pr158_lua_stage_attribution_r2_gates/correctness.py --repo source --harness harness --target test-target --output evidence-parent --role parent"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw exits, compilation, test logs and lossless ELF body",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-stage-attribution-r2-raw-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-parent.tar.gz\nevidence-parent.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual outcome summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-stage-attribution-r2-summary-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-parent/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 75
+    }
+  },
+  "name": "Lua stage attribution R2: original U6, diagnostic D8 and explicit O3 U/D artifacts",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-stage-attribution-r2-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

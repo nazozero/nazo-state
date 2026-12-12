@@ -1,0 +1,121 @@
+{
+  "compiled": false,
+  "d": {
+    "manifest_entries": 2764,
+    "planned_tree": "93d22dee7285434d62d9045090a9fec7dbe28dcc",
+    "role": "diagnostic D, runtime window off/cold/warm share one actual ELF",
+    "sole_parent": "efc426a2f78de50981b067a648032b088471257d",
+    "source_files": [
+      {
+        "bytes": 281046,
+        "git_blob": "2fa4e84ff4cba6bd980a6144a7b5e136283e74f2",
+        "mode": "100644",
+        "path": "crates/nazo-lua-runtime/src/lib.rs",
+        "sha256": "3b0672d428b6b0cf267ec70d8351fe8151bbe2fc11135101c53a964e2a49bd94"
+      },
+      {
+        "bytes": 954,
+        "git_blob": "af25024c654151aa547d97cab7fa87ce21b94ae8",
+        "mode": "100644",
+        "path": "crates/nazo-lua-vm/src/lib.rs",
+        "sha256": "892b8077f4c400a8675f95f23fe9b0411b24eaf0cef7a30cf4f92778d081f4cf"
+      },
+      {
+        "bytes": 10568,
+        "git_blob": "56ebaff8d4529e8805611b0262c248defdfa028d",
+        "mode": "100644",
+        "path": "crates/nazo-lua-vm/src/research_lua_stages.rs",
+        "sha256": "f524ae9708d656af26e4588e41a18b55d8c3c601d95a3ba43307d20343659d15"
+      },
+      {
+        "bytes": 328680,
+        "git_blob": "cb528084206e11e261fa7e124b10888cb600ca6a",
+        "mode": "100644",
+        "path": "crates/nazo-lua-vm/src/state.rs",
+        "sha256": "bba2988a45c4b11b034f3db310a8d03ce3c416e9660c118ef1930399d186ed60"
+      },
+      {
+        "bytes": 1144,
+        "git_blob": "816385826255fb7fac725b209d98a6110e3cff49",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/examples/research_lua_stages.rs",
+        "sha256": "b6ff8ed42e944b46cafdf16482e4dd884e767c73f4bd05a5dbdd04878d93c50b"
+      },
+      {
+        "bytes": 31821,
+        "git_blob": "b44cb0bd7e7407ea026deb4ace718a739f84dc11",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/script.rs",
+        "sha256": "64245e3883e69446bcb9a715e0f3b638da40cc835b5d8332ad9e7b192b7ac587"
+      },
+      {
+        "bytes": 6102,
+        "git_blob": "464bf86c4cb489d38b2a532a54ed259165676ef8",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/script/research.rs",
+        "sha256": "743a5a090c86c39a3b2d50bb88bd4b05ec8bc7aac5c03ef677f1cefb739bfaee"
+      },
+      {
+        "bytes": 965,
+        "git_blob": "bdb760cc13e19c365df2b62bf1456b70d6f9754f",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/script/research/clock_linux.rs",
+        "sha256": "7ade1572e06be9e9e5d677b115941e44835f166dbb110115915acea889986e4d"
+      },
+      {
+        "bytes": 1452,
+        "git_blob": "30c11f3ee8de5bd00c90bdb321b89e5973b95aa0",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/script/research/format.rs",
+        "sha256": "0ac3c25439387366991d8e86a947bb39862aa8353c009bf8ad5076aefd38a3e2"
+      },
+      {
+        "bytes": 50314,
+        "git_blob": "1f472bdff2d2b20d10c29e0d04c525fddb42b72a",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/script/vm.rs",
+        "sha256": "591577ce9ed48339cc199e393a4afccd1cfd5918c75a87b2cc73e497d888be5e"
+      },
+      {
+        "bytes": 10176,
+        "git_blob": "068515ff1cb420d97d95f894a99b6dea91483ad6",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/src/script/vm/protected.rs",
+        "sha256": "ad03b1626acc4111a3004bd5e88a6bbaa999166838869940faebcef9929b0fdc"
+      },
+      {
+        "bytes": 3093,
+        "git_blob": "ff03f0300988d4d796d24336501d5ee12de4dcc5",
+        "mode": "100644",
+        "path": "crates/nazo-state-server/tests/research_lua_stages.rs",
+        "sha256": "f3e40401187dd9b39faea06782a3a9ce829dbf3015e97557a17b856dc5bc709f"
+      },
+      {
+        "bytes": 482584,
+        "git_blob": "ea7e79e5d2821350c2e348d6e384c00050f1ba98",
+        "mode": "100644",
+        "path": "docs/convergence/source-manifest.json",
+        "sha256": "38b44e265f90dd34a86707342ed95c98cc01789253d8632836e53685d0f13b41"
+      }
+    ]
+  },
+  "modified_rust_files": 6,
+  "new_rust_files": 6,
+  "published_new_leaf": false,
+  "refs_changed": false,
+  "same_cargo_or_dependency_inputs": true,
+  "schema": "pr158-lua-stage-attribution-source-leaves-r2",
+  "schema_oracles": "six existing tests in both U/D, two diagnostic-only tests in D; source bodies not altered except instrumentation",
+  "shared_index_changed": false,
+  "source_only": true,
+  "tested": false,
+  "u": {
+    "commit": "efc426a2f78de50981b067a648032b088471257d",
+    "manifest_entries": 2758,
+    "parents": [
+      "493ae079bae68d83fcee81c67a25ab261b977554"
+    ],
+    "role": "normal uninstrumented U",
+    "tree": "b2009836162972afd37b4fcb2a57fc17f5d1b233"
+  }
+}

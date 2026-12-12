@@ -1,0 +1,19 @@
+# 默认 bootstrap 的封闭边界与批量注册可行性
+
+## 已读源码所支持的边界
+
+server Vm::create 实际调用 LuaRuntime::with_hooks_versioned(HostHooks::default(), V51)。private bootstrap_state 先 new_state、设置version/registry，然后在heap bootstrap scope+HeapGuard内安装parser、默认hooks、open_libs，最后配置startup GC再返回。server execution_observer是在构造返回后才设置。当前默认HostHooks不含可携带LuaState/global Rc的外部回调；实际构造期间state尚未返给调用者。六个实际启用库为base、coroutine、table、string、math、debug，完整默认feature闭包仍应以真实Cargo producer为准。
+
+公开global_mut返回RefMut，global_rc克隆可继续持有的Rc，公开GlobalState.c_functions/c_function_index可被直接改变。既有同长度合法replacement反例仍否定“len相等即完整覆盖”的通用缓存；不能靠当前内部调用者恰好没改来证明安全。原register_c_function的miss扫描和first-bare/index结果必须保持。
+
+默认fresh状态的stdlib开库没有执行用户脚本，版本筛选数组/别名和string新建元表都来自固定函数描述。math::set_rand_func仍调用apply_random_seed：默认entropy_hook=None使seed输入固定，但它确实重置现有线程局部RAN_STATE。因此封闭state不等于完全没有线程局部副作用，不能跳过math初始化、改变它的次数/顺序，或把另一VM的RNG语义当可省工作。库函数建立的GC根、bootstrap pinned对象、string元表和registry顺序也都要原样保留。
+
+## 可落地算法边界
+
+合理方向是只在这条可证明未逃逸的默认构造序列，把若干纯注册操作批量处理：对输入函数序列建立临时first-bare索引，一次扫描既有向量，再按原顺序执行原map hit/miss/append语义，最终公开向量、原索引内容和返回index均相同。临时索引必须包含dedup=false留下的bare gaps，并保留公开map已有entry的原优先级；完成后丢弃，公开通用register继续原扫描。不能提前给非dedup条目补公开map，因为该map本身可观察。
+
+批量登记本身不调用函数指针，可以有短而清楚的封闭实现；真正难点是接入stdlib：公开set_funcs每项登记后set_field，任意已有表/元方法/with_hooks用户回调可以在项间观察或修改registry，不能直接把全部登记提前。因此需要实际默认constructor私有路径的共享描述/安装结构，而不是对公开set_funcs加fast flag。跨crate的LuaState/stdlib/runtime边界目前没有现成不可逃逸token；随意添加public with_fast_registration(closure)会重新允许任意alias/修改，不能采用。
+
+如果实测支持重构，优先把已有库描述与版本筛选提为共同单一数据来源，由默认fresh安装器先完成精确注册计划，再沿原库构造和副作用顺序安装；公开with_hooks/open_libs/set_funcs仍走现有通用语义。不得复制第二份stdlib roster/实现或共享可变VM/GC对象。也可在更小的无用户回调连续区间批量登记，评估其收益是否足够。
+
+该方向不是已经证明可直接合入的生产patch：需要真实exclusive阶段/扫描计数先确认收益上界，再以完整索引/函数列表、所有返回index、版本库roster、默认与自定义hooks、RNG、GC roots、fresh环境及持久化恢复的同源正常oracle验证。现阶段不增加公共失效cache，不复活旧长度推断，也不把未测算法说成性能收益。

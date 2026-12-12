@@ -1,0 +1,13 @@
+# Lua stage attribution R2: O3 artifact contract
+
+U is the existing efc426 source. D is 07370db, tree 93d22dee, sole parent efc426. They use the same checked-in full-default release O3, ThinLTO, debug1, CGU1 and jobs1 recipe inherited from normal helper 088747. D alone sets the exact research cfg and declaration in CARGO_ENCODED_RUSTFLAGS. D-off, D-cold and D-warm are runtime windows of one D ELF; none is uninstrumented U.
+
+The three original normal compiler invocations are retained and checked against their actual producers. Two additional compiler records prove the Lua VM/runtime cfg and features. These are records of existing producers, not additional compilation stages. The original dependency preclean, 138-library-style full closure capture, before/after each link checks, five driver sources and flags, and six ELF inventory remain unchanged. Counts are taken from actual Cargo; no expected dependency body is synthesized. Dependencies are fetched by the exact inherited workflow step before offline metadata.
+
+No product benchmark is run in this workflow. The fixed U6/D8 O0 lifecycle gates precede this artifact matrix. A later owned diagnostic experiment uses the existing Commands/TCP workloads and real protocol/CPU/resource checks. Original normal acceptance remains a separate uninstrumented build and complete panel. The calibration example is source-reviewed but is not an extra seventh ELF or an executed gate in this workflow.
+
+Returned staged-library Prepared owners outlive entry 2; their later actual drop belongs to an entered eval_staged root only when the owner reaches that tracker. FCALL retained catalog owners and teardown outside the selected roots are not claimed as per-call VM destruction. Raw 64-entry windows are grouped by PID/TID/entry/kind and are not automatically 64 complete commands. See the exact lifecycle document and diagnostic reader in the adjacent gate source-review directory.
+
+## Helper producer/consumer correction before publication
+
+The previous unpublished helper freeze wrote diagnostic_only, diagnostic_cfg and lua_cfg_commands into normal-rustc-contract.json but omitted them from normal-build.json/base, while the strict consumer required them there. Both U and D would therefore have been rejected. This helper revision adds only those three base fields from the same already-parsed values. The strict source_contract reader, codegen/feature/driver/owned execution contracts and product source objects are unchanged. Pure-data join checks separately preserve old rejection and require the corrected producer output to be accepted; those checks are not Rust compilation or product evidence.

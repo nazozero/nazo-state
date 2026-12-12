@@ -1,0 +1,9 @@
+# R2格式与失败保留
+
+原R1 source-index c545eade1db5378ed5adda3e6bd1f2171d3b35954b639f0ffc9916072de127ce及59文件完整保留在原目录，未覆盖。R2先对六个新Rust文件实际rustfmt --check，exit1且stdout33,708B；随后应用rustfmt并复查，均exit0。
+
+六个既有文件也实际check；baseline中的三个Lua文件本来就exit1、stderr0，因此保持它们的原已审插桩正文，没有将历史大范围格式整理混入诊断。三个server文件的baseline各自check0，其插桩版本已整体rustfmt且check0。最终九个新/原本格式干净的文件可被实际format gate检查。这里不是声称全部仓库rustfmt通过。
+
+曾尝试仅抽取与新增行相交的格式hunk，但第一份Lua lib.rs的use重排被拆成不完整移动，canonical一致性断言立即失败（0编译、0产品）；失败正文和日志保留后完整恢复已审稿。该选择性hunk方案已放弃，不存在于最终D树。没有借格式改动削减任何import/API。
+
+最终overlay的语义插桩与R1相同，只含上述直接rustfmt结果；私有Git树93d22dee7285434d62d9045090a9fec7dbe28dcc完整manifest2,764项。draft-r1-source-index.json、anchor-receipt.json和prepare_overlay.py都是原稿生成身份；重新运行旧生成器会得到格式前草稿，不能代替当前冻结overlay/source-leaf-planning身份。最终CI直接checkout实际冻结commit，不运行此草稿生成器。
