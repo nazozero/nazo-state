@@ -49,6 +49,7 @@ struct Plan {
     tls_done: Signal,
     timed_out: AtomicBool,
     panic_after_body: bool,
+    panic_payload: Mutex<Option<Box<dyn std::any::Any + Send>>>,
 }
 struct Source {
     memory: Memory,
@@ -103,6 +104,10 @@ impl EngineSource for Source {
         let result = run(&self.memory);
         plan.body_returned.set();
         assert!(!plan.panic_after_body, "controlled failover worker panic");
+        let payload = plan.panic_payload.lock().unwrap().take();
+        if let Some(payload) = payload {
+            std::panic::resume_unwind(payload);
+        }
         result
     }
 }
@@ -330,6 +335,96 @@ fn poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins() {
     assert!(shared.failover.join().is_err());
     assert!(shared.failover.active.is_poisoned());
     assert!(workers.is_poisoned_for_test());
+    finished(&old);
+    finished(&next);
+    dropped.require();
+}
+
+#[test]
+fn panic_payload_drops_after_all_native_joins_and_reenters_terminal_join() {
+    struct Payload {
+        failover: Arc<Failover>,
+        later: Arc<Plan>,
+        report: mpsc::Sender<(bool, bool)>,
+    }
+    impl Drop for Payload {
+        fn drop(&mut self) {
+            let later_exited = *self.later.tls_done.0.lock().unwrap();
+            let reentered = self
+                .failover
+                .join()
+                .is_err_and(|error| error.to_string() == "failover worker panicked");
+            let _ = self.report.send((later_exited, reentered));
+        }
+    }
+    struct Cleanup {
+        failover: Arc<Failover>,
+        plans: [Arc<Plan>; 2],
+        joiner: Option<thread::JoinHandle<()>>,
+    }
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            // Unwind never leaves a controlled TLS gate closed before joining.
+            // A broken reentrant terminal gate still needs the outer hard deadline.
+            for plan in &self.plans {
+                plan.release_tls.set();
+            }
+            self.failover.request_stop();
+            let _ = self.failover.join();
+            if let Some(joiner) = self.joiner.take() {
+                let _ = joiner.join();
+            }
+        }
+    }
+    let old = Arc::<Plan>::default();
+    let next = Arc::<Plan>::default();
+    let (source, shared, dropped) = bound(&[old.clone(), next.clone()]);
+    let (report, reports) = mpsc::channel();
+    let mut cleanup = Cleanup {
+        failover: shared.failover.clone(),
+        plans: [old.clone(), next.clone()],
+        joiner: None,
+    };
+    *old.panic_payload.lock().unwrap() = Some(Box::new(Payload {
+        failover: shared.failover.clone(),
+        later: next.clone(),
+        report,
+    }));
+    start(&shared, 1);
+    old.entered.require();
+    assert!(shared.failover.abort(&shared));
+    old.tls_entered.require();
+    start(&shared, 2);
+    next.entered.require();
+    drop(source);
+    shared.failover.request_stop();
+    next.tls_entered.require();
+    old.release_tls.set();
+    old.tls_done.require();
+    let (handle, result) = joiner(shared.failover.clone());
+    cleanup.joiner = Some(handle);
+    // The first native join has returned its panic payload before the second
+    // handle is taken. The second worker's TLS is still gated, so payload drop
+    // cannot be hidden by releasing every worker before the ordering observation.
+    shared
+        .failover
+        .workers
+        .get()
+        .unwrap()
+        .wait_until_taken_for_test(1);
+    assert!(!*next.tls_done.0.lock().unwrap());
+    assert!(matches!(reports.try_recv(), Err(mpsc::TryRecvError::Empty)));
+    next.release_tls.set();
+    assert_eq!(
+        result
+            .recv_timeout(TIMEOUT)
+            .unwrap()
+            .unwrap_err()
+            .to_string(),
+        "failover worker panicked"
+    );
+    cleanup.joiner.take().unwrap().join().unwrap();
+    assert_eq!(reports.recv_timeout(TIMEOUT).unwrap(), (true, true));
     finished(&old);
     finished(&next);
     dropped.require();

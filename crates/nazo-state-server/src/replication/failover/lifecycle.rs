@@ -1,6 +1,7 @@
 //! Cold ownership only. Live-time reclamation awaits A's shared exit witness;
 //! completed handles are retained here until terminal join (resource HOLD).
 use std::{
+    any::Any,
     io,
     sync::{Condvar, Mutex},
     thread::{self, JoinHandle, Thread},
@@ -9,6 +10,7 @@ use std::{
 struct Worker {
     thread: Thread,
     handle: Option<JoinHandle<()>>,
+    panic: Option<Box<dyn Any + Send>>,
 }
 #[derive(Default)]
 struct State {
@@ -35,6 +37,7 @@ impl Workers {
         state.workers.push(Worker {
             thread: handle.thread().clone(),
             handle: Some(handle),
+            panic: None,
         });
         Ok(())
     }
@@ -45,7 +48,7 @@ impl Workers {
         }
     }
     pub(super) fn join(&self) -> io::Result<()> {
-        let handles = {
+        let count = {
             let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
             loop {
                 // Thread identity stays present while another caller owns the
@@ -73,27 +76,44 @@ impl Workers {
             }
             state.joining = true;
             self.changed.notify_all();
-            state
-                .workers
-                .iter_mut()
-                .filter_map(|worker| worker.handle.take())
-                .collect::<Vec<_>>()
+            state.workers.len()
         };
         let mut failed = false;
-        for handle in handles {
-            // A failing worker (or its panic payload) must not skip later joins.
-            let joined =
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle.join().is_ok()));
-            failed |= !matches!(joined, Ok(true));
+        for index in 0..count {
+            let handle = self
+                .state
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .workers[index]
+                .handle
+                .take();
+            #[cfg(test)]
+            self.changed.notify_all();
+            if let Some(handle) = handle {
+                // Retain every identity and panic payload until all native joins
+                // finish. A payload destructor may reenter this same owner.
+                if let Err(payload) = handle.join() {
+                    failed = true;
+                    self.state
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner())
+                        .workers[index]
+                        .panic = Some(payload);
+                }
+            }
         }
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.workers.clear();
+        let completed = std::mem::take(&mut state.workers);
         state.failed |= failed;
         state.joined = true;
         state.joining = false;
         let result = outcome(state.failed);
         drop(state);
         self.changed.notify_all();
+        // Publish native completion and release the terminal gate before any
+        // user payload destructor runs. Preserve the sticky worker error if a
+        // destructor itself panics; every native join has already completed.
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(completed)));
         result
     }
     #[cfg(test)]
@@ -108,6 +128,27 @@ impl Workers {
         assert!(
             state.joining && !timeout.timed_out(),
             "join was not admitted"
+        );
+    }
+    #[cfg(test)]
+    pub(super) fn wait_until_taken_for_test(&self, index: usize) {
+        let taken = |state: &State| {
+            state.joining
+                && state
+                    .workers
+                    .get(index)
+                    .is_some_and(|worker| worker.handle.is_none())
+        };
+        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        let (state, timeout) = self
+            .changed
+            .wait_timeout_while(state, super::lifecycle_tests::TIMEOUT, |state| {
+                !taken(state)
+            })
+            .unwrap_or_else(|error| error.into_inner());
+        assert!(
+            taken(&state) && !timeout.timed_out(),
+            "controlled worker handle was not taken"
         );
     }
     #[cfg(test)]

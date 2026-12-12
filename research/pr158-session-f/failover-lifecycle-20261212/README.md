@@ -7,6 +7,11 @@ checkpoint. The four changed Rust files were formatted with rustfmt 1.11.0
 (stable Rust 1.100.1); planned actual compilation remains Rust 1.100.0. A owns
 final service integration; this branch does not merge the PR.
 
+Payload-order repair base: public `23d02a2d9a5b23e3b597b70618a2d3e6b20db421`,
+which has the same tree as the retained native checkpoint
+`fc76706c718f865c0524bbc09472d2cb366cfb3b`. This repair is source-only: no build,
+exact execution, native witness or GNU probe was run.
+
 ## Interfaces and preserved behavior
 
 `Failover::request_stop(&self)` permanently closes attempt admission, cancels
@@ -16,6 +21,11 @@ attempts and TLS destructors. Concurrent joins wait for the same completed resul
 the worker ThreadId remains available while another caller owns its handle, so a
 self-join fails instead of waiting on itself. Cleanup recovers poisoned cold
 guards without clearing their poison. A failed worker does not skip later joins.
+Each original worker slot retains its panic payload until every native join has
+completed. The owner then publishes the sticky result, releases its joining gate
+and notifies other callers before dropping payloads without a working lock.
+Payload Drop may reenter the same terminal owner. A concurrent sticky-error return
+proves native joins, not completion of arbitrary payload destructor resources.
 
 The existing active mutex linearizes command publication/spawn/handle retention
 with terminal closure. The cold worker lock is taken after active during spawn;
@@ -62,6 +72,7 @@ All names have prefix `replication::failover::lifecycle_tests::`:
 - `rejected_spawn_rolls_back_publication_and_later_attempt_can_be_joined`
 - `self_join_is_rejected_while_external_join_owns_the_handle`
 - `poison_and_worker_panic_do_not_skip_retired_or_current_actual_joins`
+- `panic_payload_drops_after_all_native_joins_and_reenters_terminal_join`
 - `terminal_stop_fences_handoff_after_history_capture_without_changing_role`
 - `stopping_switching_attempt_preserves_published_replica_target`
 
@@ -75,6 +86,14 @@ The SWITCHING role control uses actual native Memory role publication and
 `begin_switch` with a test-only no-op receiver launch; it is not a new network,
 PSYNC, durability or Native reopen proof. The earlier four lock/protocol tests
 are unchanged. Their existing evidence is inherited, not rerun here.
+
+The added eighth control places a real panic attempt before a later real attempt
+held in TLS. It observes the second handle being taken after the first native
+join, before releasing that TLS gate. Payload Drop must then observe completed
+TLS and reenter the same Failover join with its sticky error. Failure cleanup
+opens every controlled gate before joining. Signal safety deadlines are not a
+deadline for native join or reentrant deadlock: run exact controls under A's
+external process hard deadline.
 
 Still required: independent source review, actual compilation/exact tests,
 normal-time bounded reclamation, and A's combined successful/failed shutdown,

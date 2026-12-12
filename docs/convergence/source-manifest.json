@@ -1182,12 +1182,12 @@
       "sha256": "f59630861ce300d428bcf05a059415e43e3a988d7c85f0829433fdb647a5c48c"
     },
     "crates/nazo-state-server/src/replication/failover/lifecycle.rs": {
-      "bytes": 4389,
-      "sha256": "d4eb1ec5209b652dd55690348863e5076242e93eff0cd19feba2c5982fbf7c5c"
+      "bytes": 6028,
+      "sha256": "0c3999ebb95a3bb031353aa92c4a8f71ceeb4154a6619d4a2462ec35ba42ad7b"
     },
     "crates/nazo-state-server/src/replication/failover/lifecycle_tests.rs": {
-      "bytes": 13436,
-      "sha256": "dbaf27266795877770ff0872d97874103f7ad24b5acdcb62415572d4efe6531a"
+      "bytes": 16718,
+      "sha256": "a4f48ba45095c72a19e33f4b5588f3cdf3a8154bf6f32f3c0b8d532f2660d11c"
     },
     "crates/nazo-state-server/src/replication/failover/lock_tests.rs": {
       "bytes": 11082,
@@ -8154,8 +8154,8 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-f/failover-lifecycle-20261212/README.md": {
-      "bytes": 5259,
-      "sha256": "23732755f262ed334ca449f3d80f764195729b837b1be1f9028c397cb826b987"
+      "bytes": 6509,
+      "sha256": "798e7adf47a852c5bbbc8aca7b9b1d0a5842dec8a98ab881ef84565297cc3581"
     },
     "research/pre-release-engine/README.md": {
       "bytes": 9759,
