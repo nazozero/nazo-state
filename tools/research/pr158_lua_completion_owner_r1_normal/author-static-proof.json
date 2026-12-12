@@ -1,0 +1,130 @@
+{
+  "compiler_or_product_executions": 0,
+  "correctness_gate_source": {
+    "expected_outcomes": [
+      12,
+      0,
+      2
+    ],
+    "index": {
+      "bytes": 4756,
+      "sha256": "5316d582bc33e7d2b8651a28690a55051408cf94c938574dbf23614c42124400"
+    },
+    "not_yet_run": true,
+    "source_tree": "468f1add568893cc04af57ef52d91322d3528380"
+  },
+  "identity_mapping": {
+    "-lua-worker-status-layout-default": "-lua-completion-owner-default",
+    "175751ac1d7b483034d0e85680ad055016c2aa9e": "24c74a384d6d83e59a1b9e4bac52a61421512346",
+    "7c929fa5a1e5219389161d34cab169e09ecd994e": "89b05daba547e8ed7a645a7a768051fafb8e4ea1",
+    "PR158 Lua status layout: ordinary full service artifact pair r6": "PR158 Lua completion owner: ordinary full service artifact pair r1",
+    "b5dcdedf2102b9a93af855dd94167ab232096e6a": "d8749b503d5e85b8f1439a7671dd3a55275a1b7d",
+    "c505a99d95e717c3ced44ff7f7ba480222be7eb7": "9606f97aff93145c40bae923c99c5fccb07a116e",
+    "lua-worker-status-layout-c721-common": "lua-completion-owner-e055-common",
+    "lua-worker-status-layout-r6": "lua-completion-owner-r1",
+    "pr158-lua-worker-status-layout-r6-artifacts-r1.yml": "pr158-lua-completion-owner-r1-artifacts.yml",
+    "research/pr158-lua-worker-status-layout-r6-artifacts-r1": "research/pr158-lua-completion-owner-r1-artifacts",
+    "tools/research/pr158_lua_worker_status_layout_r6_normal_r1": "tools/research/pr158_lua_completion_owner_r1_normal"
+  },
+  "normal_recipe": "Full default Rust1.100/O3/CGU1/ThinLTO/debug1/jobs1; server+5 drivers/10 stages",
+  "runtime_inverse": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15285,
+        "sha256": "8bbae04ef4c248f417b05fca0631eb16500c765567f62a07eb6719c72f9538e4"
+      },
+      "before": {
+        "bytes": 15292,
+        "sha256": "a7afbd74acce49a193344e8f13f5429f3f934428754e842ca4ad798f1cb7a810"
+      },
+      "inverse_exact": true
+    },
+    ".github/workflows/pr158-lua-completion-owner-r1-artifacts.yml": {
+      "after": {
+        "bytes": 3040,
+        "sha256": "c05c3cb0fe9911bec229b0c854871f4bd823b5b2377cc5d0f58eee0769e67508"
+      },
+      "before": {
+        "bytes": 3071,
+        "sha256": "394a3fe84fdf79a7955403b5f2593a4c577e6942df1ac48a8703c04ef2eec7ce"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_completion_owner_r1_normal/build.py": {
+      "after": {
+        "bytes": 26301,
+        "sha256": "bd001bdb3493cc48176edeca258d84d332ae0a134d33b8aae240b85a438919f3"
+      },
+      "before": {
+        "bytes": 26333,
+        "sha256": "f299ab1d73cbb06b95e23086a300bef59e2d381a74b46046d38db2472484b087"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_completion_owner_r1_normal/ci-build.py": {
+      "after": {
+        "bytes": 14086,
+        "sha256": "00787b7a73b7fa21a65fd0cdd6252dfd4be4ecebddae287349fb593e1ed6975d"
+      },
+      "before": {
+        "bytes": 14119,
+        "sha256": "b482161f1ae02ccd6443cc7d921723767948fe58d9481692fdbcd8211fc3ff03"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_completion_owner_r1_normal/common.py": {
+      "after": {
+        "bytes": 10748,
+        "sha256": "d808037d77802c68cf76e998bd306b172e52deb4f4735df3744897fe62b5bf92"
+      },
+      "before": {
+        "bytes": 10780,
+        "sha256": "5dee0faab06b9fd95300927b5f1529733b66c65ffb74baa083c38c908f4253aa"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_completion_owner_r1_normal/engine-ci.yml": {
+      "after": {
+        "bytes": 15285,
+        "sha256": "8bbae04ef4c248f417b05fca0631eb16500c765567f62a07eb6719c72f9538e4"
+      },
+      "before": {
+        "bytes": 15292,
+        "sha256": "a7afbd74acce49a193344e8f13f5429f3f934428754e842ca4ad798f1cb7a810"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_lua_completion_owner_r1_normal/pr158-lua-completion-owner-r1-artifacts.yml": {
+      "after": {
+        "bytes": 3040,
+        "sha256": "c05c3cb0fe9911bec229b0c854871f4bd823b5b2377cc5d0f58eee0769e67508"
+      },
+      "before": {
+        "bytes": 3071,
+        "sha256": "394a3fe84fdf79a7955403b5f2593a4c577e6942df1ac48a8703c04ef2eec7ce"
+      },
+      "inverse_exact": true
+    }
+  },
+  "schema": "pr158-completion-owner-normal-static-v1",
+  "template_commit": "43265f8a25cbc6f21c198e8da4d2597568b7392b",
+  "template_tree": "e8765976bcb1ff5cb7de20f2463a5f8bc5c6af28",
+  "unchanged_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_lua_completion_owner_r1_normal/compute.lua",
+    "tools/research/pr158_lua_completion_owner_r1_normal/driver.rs",
+    "tools/research/pr158_lua_completion_owner_r1_normal/frozen-originals.json",
+    "tools/research/pr158_lua_completion_owner_r1_normal/library.lua",
+    "tools/research/pr158_lua_completion_owner_r1_normal/panel.json",
+    "tools/research/pr158_lua_completion_owner_r1_normal/read.lua",
+    "tools/research/pr158_lua_completion_owner_r1_normal/run.py",
+    "tools/research/pr158_lua_completion_owner_r1_normal/set_value.lua",
+    "tools/research/pr158_lua_completion_owner_r1_normal/smoke.json",
+    "tools/research/pr158_lua_completion_owner_r1_normal/summary.py",
+    "tools/research/pr158_lua_completion_owner_r1_normal/write_read.lua"
+  ]
+}

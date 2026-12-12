@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - research/pr158-lua-completion-owner-r1-artifacts
   pull_request:
   workflow_dispatch:
 
