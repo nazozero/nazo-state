@@ -9,3 +9,7 @@ Every raw histogram is recomputed, throughput and CPU per command use exact Frac
 Normal ELF-body validation is inherited from the original acquisition and the separately completed six-artifact audit. This reader does not rehash unavailable dependency rlib bodies or claim a new global main/head result. No optimization is accepted by this helper alone.
 
 Root source review: generic reader control flow, physical read-only path mapping, original module and verifier digests, product/source/plan equality, exact numeric field mappings, output separation and before/after input hashes inspected before execution. Python AST and actual archived-data execution remain pending at publication.
+
+## Completion review r2
+
+The original six-panel measurement run48902017618 is now complete and all six original gates succeeded. Commit8553dd9a independently revalidated ordinary Memory and Write (567 rows) without plan changes. This child freezes the other four actual archive identities and runs only ordinary Sync plus Lua Memory/Write/Sync, using the unchanged generic reader and pinned numeric modules. It does not rerun either previously analysed panel or any product. All six input identities are retained for traceability; the new workflow matrix contains only the four new analyses.

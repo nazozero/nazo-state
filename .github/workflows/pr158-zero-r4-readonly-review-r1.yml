@@ -1,5 +1,5 @@
 {
-  "name": "PR158 Zero R4 exact existing panels read-only review r1",
+  "name": "PR158 Zero R4 remaining exact panels read-only review r2",
   "on": {
     "push": {
       "branches": [
@@ -22,20 +22,32 @@
       "timeout-minutes": 15,
       "strategy": {
         "fail-fast": false,
-        "max-parallel": 2,
+        "max-parallel": 3,
         "matrix": {
           "include": [
             {
-              "job": "ordinary-write",
-              "id": 16584927401,
-              "bytes": 3694361,
-              "sha256": "a22665e74d020a56f6d2d0a4df4d4f9523dc46f82e0686aadb79b6fcbeec6dbb"
+              "job": "lua-memory",
+              "id": 16585672618,
+              "bytes": 3395146,
+              "sha256": "4a519202741af7df0e0dbddbde51c4f6e1ff699d455d98f02522ad7042b1def3"
             },
             {
-              "job": "ordinary-memory",
-              "id": 16584443422,
-              "bytes": 2993581,
-              "sha256": "074c5127576c23d45714a0720ea00242db95f622cad7f5c31b81b1061b27671e"
+              "job": "lua-sync",
+              "id": 16585225846,
+              "bytes": 3735727,
+              "sha256": "ee1433bc2929f47d637058b7ec1cecb5ffcbbda1abd7603032c7b50ea48c7843"
+            },
+            {
+              "job": "lua-write",
+              "id": 16585527280,
+              "bytes": 3836136,
+              "sha256": "a188d6b013d531e3674b4b43146c0a970ff4ff3a4e749b9e1ee3ae94d1a4580c"
+            },
+            {
+              "job": "ordinary-sync",
+              "id": 16585507080,
+              "bytes": 3457992,
+              "sha256": "669dfbbdeaedd12bcf2cfb6c4081fa18d499d4f9b18c058279bb05a49740cef3"
             }
           ]
         }
