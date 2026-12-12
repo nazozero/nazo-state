@@ -1,0 +1,28 @@
+{
+  "base": "c776ac89d4a645539c3fa47358a83733aeb9d73c",
+  "base_tree": "a3f328bb3c94eb1d1337841874361bf4d675f60d",
+  "branch": "research/pr158-native-put-c776-service-artifacts-r1",
+  "helper_prefix": "tools/research/pr158_native_put_c776_service_build_r1",
+  "integration_source_pins": {
+    "bytes": 6415,
+    "sha256": "31e10f9918c190b1663b047fb4a4641cd0f5ea718c17759cddd66488cd635b96"
+  },
+  "no_compile_or_product_execution": true,
+  "old_f1_runs_relabelled": false,
+  "schema": "pr158-native-put-c776-normal-current-source-receipt/v1",
+  "source_pair": {
+    "candidate": [
+      "3213d1caf9c53f4765212f7211ca6ac4badfb5c7",
+      "555c2a1a4d1d6503e31f3fb2e56f734a8d8b6d58"
+    ],
+    "common": [
+      "0140ca1818f95b04c889618bab7d1b26095b717b",
+      "f616dd39d56472ed0593d2378551053932af2b5d"
+    ]
+  },
+  "source_pins": {
+    "bytes": 2154,
+    "sha256": "c9d85785aeb15663cc04b09792b90b6439941f187bc96819d2b4eb5a6d324372"
+  },
+  "template_helper": "6e205c5679c25327309ed8c526372749f2834c88"
+}
