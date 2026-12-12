@@ -37,6 +37,10 @@
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
+    ".github/workflows/session-c-mget-study.yml": {
+      "bytes": 2194,
+      "sha256": "0ce0e15408208edc1560f40030aadee87534968d391508d3801e6aa4b5060d7b"
+    },
     ".gitignore": {
       "bytes": 122,
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
@@ -7574,8 +7578,24 @@
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
     },
     "research/pr158-session-c-mget-callback-20261212/CHECKPOINT.md": {
-      "bytes": 1455,
-      "sha256": "9caf7846c585d1b50bdcd6f1acb6c0aad5c32c54ef64b8bec0807c4d901b4566"
+      "bytes": 3110,
+      "sha256": "ff4ac2103b47b087f1f46380210832c1955101467d3fd4fc9b99ea1cbb5e1ec2"
+    },
+    "research/pr158-session-c-mget-callback-20261212/build_resources.py": {
+      "bytes": 1553,
+      "sha256": "a438e928bf36f4cfcb31db59001e3674f6e30f6eeed7dec175be8abc5bcf541f"
+    },
+    "research/pr158-session-c-mget-callback-20261212/effects_oracle.py": {
+      "bytes": 27686,
+      "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
+    },
+    "research/pr158-session-c-mget-callback-20261212/plan.json": {
+      "bytes": 6838,
+      "sha256": "33082c121da2f51e16febb6ef859aadc9c3d8f57dfd815574961a8967504a1b4"
+    },
+    "research/pr158-session-c-mget-callback-20261212/study.py": {
+      "bytes": 53919,
+      "sha256": "6c62e25677d572b12fbee400bd1e215135b635c158fe891509e16593cb7f7023"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,
