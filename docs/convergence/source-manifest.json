@@ -1270,8 +1270,8 @@
       "sha256": "a9d592ff390da798d14f7c66c8ce7db2bbb318ffa7a7efa038d9e69e4efaf998"
     },
     "crates/nazo-state-server/src/replication/receiver_owner_tests.rs": {
-      "bytes": 19235,
-      "sha256": "3ad173524e6739e8e4bf33703d6076f6cd192de67ad7873d49e980535b261e91"
+      "bytes": 20432,
+      "sha256": "f57e3f9efdacc0211e2ff65eebbbfd97201f56028b9170470d717ce37143aa8f"
     },
     "crates/nazo-state-server/src/replication/receiver_reap.rs": {
       "bytes": 21217,
@@ -7806,8 +7806,8 @@
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
     },
     "research/pr158-session-a/typed-lifecycle-c721-20261212/CHECKPOINT.md": {
-      "bytes": 8303,
-      "sha256": "667fadca9eb0e7c636790c699ff031eaaa0b2b8ef4a32ea35245b3be1adb4a4e"
+      "bytes": 10662,
+      "sha256": "d4540e686c4ebba70240d670cc422b0dc816c2f8f6ede4c1cf621f0d7a76ac9c"
     },
     "research/pr158-session-a/unpause-contract-20261212/CHECKPOINT.md": {
       "bytes": 2886,

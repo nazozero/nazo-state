@@ -216,8 +216,14 @@ fn all_generations_and_concurrent_terminal_callers_wait_for_tls() {
         .len();
     let one = owner.join_in_thread();
     let two = owner.join_in_thread();
-    let joining = until(|| {
-        owner
+    let mut joining = false;
+    let mut apply_free = false;
+    let mut state_free = false;
+    // A second terminal caller can still be in its short cancellation prefix
+    // after the first takes the handle. Observe both working locks together
+    // while TLS remains blocked, within the same guard as the join observation.
+    let locks_free_while_joining = until(|| {
+        joining |= owner
             .follower
             .receivers
             .get()
@@ -225,16 +231,35 @@ fn all_generations_and_concurrent_terminal_callers_wait_for_tls() {
             .state
             .lock()
             .unwrap()
-            .receivers[0]
-            .handle
-            .is_none()
+            .receivers
+            .first()
+            .is_some_and(|receiver| receiver.handle.is_none());
+        if !joining {
+            return false;
+        }
+        apply_free = false;
+        state_free = false;
+        let Ok(apply) = owner.follower.apply.try_lock() else {
+            return false;
+        };
+        apply_free = true;
+        let Ok(state) = owner.follower.state.try_lock() else {
+            return false;
+        };
+        state_free = true;
+        drop(state);
+        drop(apply);
+        true
     });
-    let apply_free = owner.follower.apply.try_lock().is_ok();
-    let state_free = owner.follower.state.try_lock().is_ok();
     let late_same_target = owner.follower.configure(Some(target(2))).is_err();
     let late_promotion = owner.follower.configure(None).is_err();
     let one_waited = matches!(one.try_recv(), Err(mpsc::TryRecvError::Empty));
     let two_waited = matches!(two.try_recv(), Err(mpsc::TryRecvError::Empty));
+    eprintln!(
+        "receiver terminal observation: joining={joining}, apply_free={apply_free}, \
+         state_free={state_free}, one_waited={one_waited}, two_waited={two_waited}, \
+         locks_free_while_joining={locks_free_while_joining}"
+    );
     let cleanup = owner.finish();
     let one = one.recv_timeout(GUARD);
     let two = two.recv_timeout(GUARD);
@@ -242,7 +267,12 @@ fn all_generations_and_concurrent_terminal_callers_wait_for_tls() {
     one.unwrap().unwrap();
     two.unwrap().unwrap();
     assert_eq!(retained, 3);
-    assert!(joining && apply_free && state_free && one_waited && two_waited);
+    assert!(
+        joining && apply_free && state_free && one_waited && two_waited && locks_free_while_joining,
+        "joining={joining}, apply_free={apply_free}, state_free={state_free}, \
+         one_waited={one_waited}, two_waited={two_waited}, \
+         locks_free_while_joining={locks_free_while_joining}"
+    );
     assert!(late_same_target && late_promotion);
     assert!(
         owner
