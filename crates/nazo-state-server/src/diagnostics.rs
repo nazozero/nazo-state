@@ -1,6 +1,8 @@
 //! Command observations belong to the server instance. The usual path writes
 //! one thread-selected counter stripe; slow-log arguments are copied only after
 //! the configured duration is reached. No process-global allocator is changed.
+#[cfg(test)]
+mod counter_tests;
 mod cpu;
 mod hotkeys;
 

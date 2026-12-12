@@ -926,8 +926,12 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42265,
-      "sha256": "c304b68c65ea20a312da2370d4ec79253b8a879d7f5b374343ed30f6d4b98fb4"
+      "bytes": 42297,
+      "sha256": "c7a45a584f1420d67a0dff0a8e616442875d881b1bfe61e33981cbd678b2dff8"
+    },
+    "crates/nazo-state-server/src/diagnostics/counter_tests.rs": {
+      "bytes": 7531,
+      "sha256": "31b4a5a474ffe2032082992e6657fadde4e1e3da768f485dde8d209aab369696"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -7464,6 +7468,10 @@
     "research/pr158-performance/session-e-destination-20261211/README.md": {
       "bytes": 3244,
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
+    },
+    "research/pr158-session-a/counter-bank-20261212/CHECKPOINT.md": {
+      "bytes": 1290,
+      "sha256": "897525e295513bc169cd2a6a677d77e9e1e197a2dc7216fe923d176429b41075"
     },
     "research/pr158-session-a/f-acceptance-20261211/COMPOSITION.md": {
       "bytes": 4508,
