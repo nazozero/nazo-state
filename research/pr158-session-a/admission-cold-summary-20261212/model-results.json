@@ -1,0 +1,83 @@
+{
+  "actual_log_sha256": "c29148cb4193c0c51f196cd4c35529e61deb551f1d7f20672345d2649cc8b300",
+  "already_used": {
+    "admitted_orders": 21,
+    "completed_orders": 42,
+    "first_violation": null,
+    "violation_count": 0
+  },
+  "candidate": {
+    "admitted_orders": 22,
+    "completed_orders": 42,
+    "first_violation": null,
+    "violation_count": 0
+  },
+  "model_sha256": "e2e5f86628cc595f19e5636a2a0cd0c75c5ad951706bdfeb862276bea8cb31ef",
+  "negative_before_announcement": {
+    "admitted_orders": 79,
+    "completed_orders": 147,
+    "first_violation": [
+      "r:summary",
+      "r:check",
+      "c:mark",
+      "c:close",
+      "c:scan",
+      "r:enter",
+      "r:body",
+      "c:critical",
+      "r:exit",
+      "c:release"
+    ],
+    "violation_count": 32
+  },
+  "negative_reset": {
+    "admitted_orders": 599,
+    "completed_orders": 777,
+    "first_violation": [
+      "a:mark",
+      "c:mark",
+      "c:close",
+      "c:scan",
+      "r:enter",
+      "c:critical",
+      "a:reset",
+      "r:summary",
+      "r:check",
+      "r:body",
+      "r:exit",
+      "c:release"
+    ],
+    "violation_count": 44
+  },
+  "negative_unmarked": {
+    "admitted_orders": 42,
+    "completed_orders": 42,
+    "first_violation": [
+      "c:mark",
+      "c:close",
+      "c:scan",
+      "r:enter",
+      "r:summary",
+      "r:check",
+      "r:body",
+      "c:critical",
+      "r:exit",
+      "c:release"
+    ],
+    "violation_count": 10
+  },
+  "performance_accepted": false,
+  "product_executions": 0,
+  "publisher_handoff": {
+    "admitted_orders": 53,
+    "completed_orders": 77,
+    "first_violation": null,
+    "violation_count": 0
+  },
+  "python_controls": {
+    "passed": true,
+    "seconds": 0.037,
+    "tests": 4
+  },
+  "schema": "pr158-admission-summary-sc-model-v1"
+}

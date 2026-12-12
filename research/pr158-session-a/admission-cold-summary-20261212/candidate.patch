@@ -1,0 +1,164 @@
+diff --git a/crates/nazo-state-server/src/client/pause.rs b/crates/nazo-state-server/src/client/pause.rs
+index e366fcc68c692d6df163412934914f9e595d4a1e..eabfcb69531b0814141a037c2f6541a2c7b55686 100644
+--- a/crates/nazo-state-server/src/client/pause.rs
++++ b/crates/nazo-state-server/src/client/pause.rs
+@@ -72,0 +73,3 @@ pub(crate) struct Pause {
++    // Monotonic: false is possible only before the first stateful admission
++    // control. It is never a current-mode cache and is never reset on resume.
++    checks_required: AtomicBool,
+@@ -217,0 +221,9 @@ impl Pause {
++    fn require_checks(&self) {
++        // A later publisher that observes true must also join the SC order
++        // before publishing its state. A relaxed true read is insufficient
++        // for the first-publication/Activity argument below.
++        if !self.checks_required.load(Ordering::SeqCst) {
++            self.checks_required.store(true, Ordering::SeqCst);
++        }
++    }
++
+@@ -480,0 +493 @@ impl Registry {
++        self.pause.require_checks();
+@@ -489,0 +503 @@ impl Registry {
++        self.pause.require_checks();
+@@ -509,0 +524 @@ impl Registry {
++        self.pause.require_checks();
+@@ -542,0 +558 @@ impl Registry {
++        self.pause.require_checks();
+@@ -550,0 +567 @@ impl Registry {
++        self.pause.require_checks();
+@@ -612,0 +630 @@ impl Registry {
++        self.pause.require_checks();
+@@ -794,0 +813 @@ impl Registry {
++        self.pause.require_checks();
+@@ -903,0 +923,4 @@ impl Registry {
++        // E=true SC precedes this load. If it observes false, it precedes the
++        // first require_checks publication in the same SC order; a subsequent
++        // transition must therefore await this Activity or see its completion.
++        let checks_required = self.pause.checks_required.load(Ordering::SeqCst);
+@@ -907 +930,5 @@ impl Registry {
+-        let phase = self.pause.script_phase(Ordering::SeqCst);
++        let phase = if checks_required {
++            self.pause.script_phase(Ordering::SeqCst)
++        } else {
++            0
++        };
+@@ -940,3 +967,4 @@ impl Registry {
+-        if (self.pause.transition.load(Ordering::SeqCst)
+-            || self.pause.lifecycle_pending()
+-            || self.pause.state.load(Ordering::Acquire) != 0)
++        if checks_required
++            && (self.pause.transition.load(Ordering::SeqCst)
++                || self.pause.lifecycle_pending()
++                || self.pause.state.load(Ordering::Acquire) != 0)
+@@ -1015,0 +1044,2 @@ impl Registry {
++        // SCRIPT_PENDING is itself a publication, preceding transition=true.
++        self.pause.require_checks();
+@@ -1057,0 +1088 @@ impl Registry {
++            self.pause.require_checks();
+@@ -1068,0 +1100,3 @@ impl Registry {
++#[cfg(test)]
++mod cold_summary_tests;
++
+diff --git a/crates/nazo-state-server/src/client/pause/cold_summary_tests.rs b/crates/nazo-state-server/src/client/pause/cold_summary_tests.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5661b61d72650c6a0df2a5d09cbd163571558220
+--- /dev/null
++++ b/crates/nazo-state-server/src/client/pause/cold_summary_tests.rs
+@@ -0,0 +1,97 @@
++use super::*;
++
++fn ordinary<'a>(registry: &'a Registry, record: &'a Record) -> Admission<'a> {
++    registry.admit_command(record, Barrier::None, false, || {
++        Some(Classification {
++            writes: true,
++            allow_busy: false,
++        })
++    })
++}
++
++fn fresh() -> (Registry, Arc<Record>) {
++    let registry = Registry::default();
++    let record = Record::new(1);
++    registry.register(&record);
++    (registry, record)
++}
++
++#[test]
++fn first_exclusive_and_terminal_controls_block_a_dormant_connection() {
++    let (registry, record) = fresh();
++    assert!(!registry.pause.checks_required.load(Ordering::SeqCst));
++    assert!(matches!(ordinary(&registry, &record), Admission::Active { .. }));
++    assert!(!registry.pause.checks_required.load(Ordering::SeqCst));
++    let controller = Record::new(2);
++    registry.register(&controller);
++    let exclusive = registry.admit_command(&controller, Barrier::Pause, false, || {
++        Some(Classification {
++            writes: false,
++            allow_busy: false,
++        })
++    });
++    assert!(matches!(exclusive, Admission::Exclusive { .. }));
++    assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++    assert!(matches!(ordinary(&registry, &record), Admission::Blocked(_)));
++    drop(exclusive);
++    assert!(matches!(ordinary(&registry, &record), Admission::Active { .. }));
++    assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++
++    let (terminal, record) = fresh();
++    terminal.shutdown_terminal_admission();
++    assert!(terminal.pause.checks_required.load(Ordering::SeqCst));
++    assert!(matches!(ordinary(&terminal, &record), Admission::Blocked(_)));
++    #[cfg(any(feature = "cluster", feature = "replication"))]
++    assert!(terminal.background_transition().is_err());
++}
++
++#[test]
++fn lifecycle_request_and_restore_never_reset_the_summary() {
++    let db = crate::memory::Memory::new(2);
++    let (registry, record) = fresh();
++    registry.shutdown_request(7);
++    assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++    assert!(matches!(ordinary(&registry, &record), Admission::Blocked(_)));
++    registry.shutdown_resume(&db, 7, false);
++    assert!(matches!(ordinary(&registry, &record), Admission::Active { .. }));
++    assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++
++    #[cfg(feature = "replication")]
++    {
++        let (registry, record) = fresh();
++        registry.failover_request(9);
++        assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++        assert!(matches!(ordinary(&registry, &record), Admission::Blocked(_)));
++        registry.failover_resume(&db, 9);
++        assert!(matches!(ordinary(&registry, &record), Admission::Active { .. }));
++        assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++    }
++    #[cfg(any(feature = "cluster", feature = "replication"))]
++    {
++        let (registry, record) = fresh();
++        let background = registry.background_transition().unwrap();
++        assert!(registry.pause.checks_required.load(Ordering::SeqCst));
++        assert!(matches!(ordinary(&registry, &record), Admission::Blocked(_)));
++        drop(background);
++        assert!(matches!(ordinary(&registry, &record), Admission::Active { .. }));
++    }
++}
++
++#[test]
++fn a_dormant_pause_summary_does_not_bypass_monitor_ownership() {
++    let (registry, record) = fresh();
++    let monitor = Record::new(2);
++    let other = Record::new(3);
++    registry.register(&monitor);
++    registry.register(&other);
++    assert!(registry.diagnostics.monitors.enable(&monitor));
++    // Exercise the Hub publication independently of the command-level
++    // MONITOR Exclusive, so the summary really remains false on this path.
++    assert!(!registry.pause.checks_required.load(Ordering::SeqCst));
++    let first = ordinary(&registry, &record);
++    assert!(matches!(first, Admission::Active { .. }));
++    assert!(matches!(ordinary(&registry, &other), Admission::Blocked(_)));
++    drop(first);
++    assert!(matches!(ordinary(&registry, &other), Admission::Active { .. }));
++    assert!(!registry.pause.checks_required.load(Ordering::SeqCst));
++}

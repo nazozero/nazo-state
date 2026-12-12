@@ -70,6 +70,9 @@ pub(crate) struct Classification {
 #[derive(Default)]
 pub(crate) struct Pause {
     transition: AtomicBool,
+    // Monotonic: false is possible only before the first stateful admission
+    // control. It is never a current-mode cache and is never reset on resume.
+    checks_required: AtomicBool,
     // Ownership and waiter notification share one atomic transition: an old
     // owner must never clear a newly admitted owner's contention bit.
     monitor: AtomicU8,
@@ -215,6 +218,15 @@ fn millis(at: Instant) -> u64 {
 }
 
 impl Pause {
+    fn require_checks(&self) {
+        // A later publisher that observes true must also join the SC order
+        // before publishing its state. A relaxed true read is insufficient
+        // for the first-publication/Activity argument below.
+        if !self.checks_required.load(Ordering::SeqCst) {
+            self.checks_required.store(true, Ordering::SeqCst);
+        }
+    }
+
     #[inline]
     fn script_phase(&self, ordering: Ordering) -> u8 {
         #[cfg(feature = "lua")]
@@ -478,6 +490,7 @@ impl Registry {
             control: Some(control),
         };
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause.require_checks();
         self.pause.transition.store(true, Ordering::SeqCst);
         self.await_activities();
         // Exclusive's existing Drop reopens the transient gate and wakes
@@ -487,6 +500,7 @@ impl Registry {
 
     #[cfg(feature = "replication")]
     pub(crate) fn failover_request(&self, generation: u64) {
+        self.pause.require_checks();
         self.pause.failover.store(generation, Ordering::SeqCst);
     }
     #[cfg(feature = "replication")]
@@ -507,6 +521,7 @@ impl Registry {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause.require_checks();
         self.pause.transition.store(true, Ordering::SeqCst);
         self.await_activities();
         db.set_expiry_pause(DEADLINE);
@@ -540,6 +555,7 @@ impl Registry {
         }
     }
     pub(crate) fn shutdown_request(&self, generation: u64) {
+        self.pause.require_checks();
         self.pause.shutdown.store(generation, Ordering::SeqCst);
     }
     pub(crate) fn shutdown_quiesce(&self, db: &impl Engine, generation: u64, finishing: bool) {
@@ -548,6 +564,7 @@ impl Registry {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause.require_checks();
         self.pause.transition.store(true, Ordering::SeqCst);
         self.await_activities();
         db.set_expiry_pause(DEADLINE);
@@ -610,6 +627,7 @@ impl Registry {
             .control
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.pause.require_checks();
         *control = true;
         self.pause.transition.store(true, Ordering::SeqCst);
         *self
@@ -792,6 +810,7 @@ impl Registry {
         } else {
             EVAL_RUNNING
         };
+        self.pause.require_checks();
         *self.pause.script_deadline.lock().unwrap() = deadline;
         self.pause.script.store(phase, Ordering::SeqCst);
         for client in self.live() {
@@ -901,10 +920,18 @@ impl Registry {
             pause: &self.pause,
             monitor: None,
         };
+        // E=true SC precedes this load. If it observes false, it precedes the
+        // first require_checks publication in the same SC order; a subsequent
+        // transition must therefore await this Activity or see its completion.
+        let checks_required = self.pause.checks_required.load(Ordering::SeqCst);
         // Classification is cold: no catalog lookup or command-clock sample
         // is needed while admission is open and no pause is configured.
         #[cfg(feature = "lua")]
-        let phase = self.pause.script_phase(Ordering::SeqCst);
+        let phase = if checks_required {
+            self.pause.script_phase(Ordering::SeqCst)
+        } else {
+            0
+        };
         #[cfg(feature = "lua")]
         if phase != 0 {
             let class = classify();
@@ -937,9 +964,10 @@ impl Registry {
                 during_script: true,
             };
         }
-        if (self.pause.transition.load(Ordering::SeqCst)
-            || self.pause.lifecycle_pending()
-            || self.pause.state.load(Ordering::Acquire) != 0)
+        if checks_required
+            && (self.pause.transition.load(Ordering::SeqCst)
+                || self.pause.lifecycle_pending()
+                || self.pause.state.load(Ordering::Acquire) != 0)
             && let Some(class) = classify()
         {
             let writes = class.writes;
@@ -1013,6 +1041,8 @@ impl Registry {
         // each connection's activity announcement. They cannot both miss one
         // another; an overlapping command either waits or is awaited.
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        // SCRIPT_PENDING is itself a publication, preceding transition=true.
+        self.pause.require_checks();
         #[cfg(feature = "lua")]
         if barrier == Barrier::Script {
             self.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
@@ -1055,6 +1085,7 @@ impl Registry {
 
     pub(crate) fn publish_pause(&self, db: &impl Engine, pending: Pending) {
         if pending.changed {
+            self.pause.require_checks();
             debug_assert!(self.pause.transition.load(Ordering::Acquire));
             db.set_expiry_pause(if self.pause.lifecycle_pending() {
                 DEADLINE
@@ -1065,6 +1096,9 @@ impl Registry {
         }
     }
 }
+
+#[cfg(test)]
+mod cold_summary_tests;
 
 #[cfg(test)]
 #[path = "pause/terminal_tests.rs"]

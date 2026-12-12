@@ -674,8 +674,12 @@
       "sha256": "6cb21d69dbc6b57d7c40d5f343f1ee48675b2a5682b77c39940594997b4c8f4b"
     },
     "crates/nazo-state-server/src/client/pause.rs": {
-      "bytes": 46098,
-      "sha256": "a0cdc6a08832eff10200701cd3110efe8dc7089b7cc211ac4710d25338f29837"
+      "bytes": 47556,
+      "sha256": "7f49b8e81a35e4263d9e92337eab78e391a8701a4fd34e0a8e527a631f15f7aa"
+    },
+    "crates/nazo-state-server/src/client/pause/cold_summary_tests.rs": {
+      "bytes": 4065,
+      "sha256": "3e29ec34df3a3127fde59898327b023395d06f59b690e52abb1b86273f99978e"
     },
     "crates/nazo-state-server/src/client/pause/terminal_tests.rs": {
       "bytes": 10200,
@@ -7732,6 +7736,26 @@
     "research/pr158-performance/session-e-destination-20261211/README.md": {
       "bytes": 3244,
       "sha256": "2b5e3c7017940db8932c8c9402144aedb62820948606707bee9fc7c28460edda"
+    },
+    "research/pr158-session-a/admission-cold-summary-20261212/CHECKPOINT.md": {
+      "bytes": 2339,
+      "sha256": "76d7818cfd5ae33a31f1040589bcdc80502a45b8ca51e05604be725b3bb19677"
+    },
+    "research/pr158-session-a/admission-cold-summary-20261212/REVIEW.md": {
+      "bytes": 8477,
+      "sha256": "ebccb90a17fb615716fbfcad0d80439625c3abbe541cd609ddf4ac46c3f6b5b9"
+    },
+    "research/pr158-session-a/admission-cold-summary-20261212/candidate.patch": {
+      "bytes": 7308,
+      "sha256": "51c4a28249bc891fb4362862eb06c1149308d77a19cf2a6fb2bc8a1bb60daab3"
+    },
+    "research/pr158-session-a/admission-cold-summary-20261212/model-results.json": {
+      "bytes": 1769,
+      "sha256": "8fec93004cff4029c82854283a2832291ba1f19e6eb6c3244df089274abd0002"
+    },
+    "research/pr158-session-a/admission-cold-summary-20261212/model.py": {
+      "bytes": 5242,
+      "sha256": "e2e5f86628cc595f19e5636a2a0cd0c75c5ad951706bdfeb862276bea8cb31ef"
     },
     "research/pr158-session-a/composition-20261212/CHECKPOINT.md": {
       "bytes": 1858,
