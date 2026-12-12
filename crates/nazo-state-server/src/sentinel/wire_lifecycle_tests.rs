@@ -85,7 +85,8 @@ fn real_ping_reply_then_stop_during_the_next_reply_joins_and_closes_socket() {
 
 #[test]
 fn real_pubsub_connection_stops_with_external_owner_and_joins_the_reader() {
-    const HELLO: &[u8] = b"127.0.0.1,26379,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,1,group,127.0.0.1,6379,1";
+    const HELLO: &[u8] =
+        b"127.0.0.1,26379,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,1,group,127.0.0.1,6379,1";
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let target = address(listener.local_addr().unwrap());
     let peer = thread::spawn(move || {
@@ -109,11 +110,10 @@ fn real_pubsub_connection_stops_with_external_owner_and_joins_the_reader() {
     monitor
         .owner
         .spawn(move || {
-            let mut link =
-                Link::connect(&target, "", "", Duration::from_secs(1), &owner)
-                    .unwrap()
-                    .subscribe(&owner)
-                    .unwrap();
+            let mut link = Link::connect(&target, "", "", Duration::from_secs(1), &owner)
+                .unwrap()
+                .subscribe(&owner)
+                .unwrap();
             loop {
                 match link.messages(&owner) {
                     Ok(batch) if !batch.is_empty() => {

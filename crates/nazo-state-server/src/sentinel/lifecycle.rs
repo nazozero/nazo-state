@@ -42,7 +42,10 @@ impl Owner {
     }
 
     fn spawn_with(&self, spawn: impl FnOnce() -> io::Result<JoinHandle<()>>) -> io::Result<()> {
-        let mut state = self.state.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         if self.stopped() {
             return Err(io::Error::new(
                 io::ErrorKind::Interrupted,
@@ -92,7 +95,10 @@ impl Owner {
                 "sentinel monitor cannot join itself",
             ));
         }
-        let mut state = self.state.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         // Also check after an in-progress spawn publishes its thread identity.
         if self.on_worker() {
             return Err(io::Error::new(
@@ -126,7 +132,10 @@ impl Owner {
         } else {
             scripts_result
         };
-        let mut state = self.state.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
         state.error = outcome
             .as_ref()
             .err()
@@ -142,9 +151,9 @@ impl Owner {
 }
 
 fn result(error: &Option<(io::ErrorKind, String)>) -> io::Result<()> {
-    error
-        .as_ref()
-        .map_or(Ok(()), |(kind, message)| Err(io::Error::new(*kind, message.clone())))
+    error.as_ref().map_or(Ok(()), |(kind, message)| {
+        Err(io::Error::new(*kind, message.clone()))
+    })
 }
 
 #[cfg(test)]

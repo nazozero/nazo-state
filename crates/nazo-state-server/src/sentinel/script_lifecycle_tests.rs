@@ -15,7 +15,10 @@ fn owned_script_child() {
         return;
     }
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    println!("\nF_SENTINEL_SCRIPT_ADDRESS {}", listener.local_addr().unwrap());
+    println!(
+        "\nF_SENTINEL_SCRIPT_ADDRESS {}",
+        listener.local_addr().unwrap()
+    );
     io::stdout().flush().unwrap();
     thread::sleep(Duration::from_secs(30));
     drop(listener);

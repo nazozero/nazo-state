@@ -237,7 +237,10 @@ fn reap(child: &mut Child) -> io::Result<()> {
 
 impl Drop for Queue {
     fn drop(&mut self) {
-        let state = self.0.get_mut().unwrap_or_else(|poison| poison.into_inner());
+        let state = self
+            .0
+            .get_mut()
+            .unwrap_or_else(|poison| poison.into_inner());
         for j in &mut state.jobs {
             if let Some(child) = j.child.as_mut() {
                 let _ = child.kill();

@@ -377,7 +377,7 @@ impl Harness {
         }
         // Configuration is complete before starting the production loop; no
         // test-written peer cache or alternative polling path is involved.
-        start(Arc::downgrade(&sentinel)).unwrap();
+        start(&sentinel).unwrap();
         Self {
             sentinel: Some(sentinel),
             node,

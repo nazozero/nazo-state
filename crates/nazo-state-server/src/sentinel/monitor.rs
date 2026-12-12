@@ -646,7 +646,7 @@ fn check_quorum(
         }
         (state.clone(), m.clone())
     };
-    let observed = observe_quorum(&s, &m, peers, keep);
+    let observed = observe_quorum(&this.lifecycle, &s, &m, peers, keep);
     apply_quorum_observation(this, name, &m, observed);
 }
 
@@ -657,6 +657,7 @@ struct QuorumObservation {
 }
 
 fn observe_quorum(
+    lifecycle: &super::lifecycle::Owner,
     s: &State,
     m: &Master,
     peers: &mut BTreeMap<Address, Peer>,
@@ -685,7 +686,7 @@ fn observe_quorum(
                 &s.config["sentinel-user"],
                 &s.config["sentinel-pass"],
                 timeout(m),
-                &this.lifecycle,
+                lifecycle,
             )
             .and_then(|link| {
                 link.command(
@@ -697,7 +698,7 @@ fn observe_quorum(
                         epoch.as_bytes(),
                         ask_id,
                     ],
-                    &this.lifecycle,
+                    lifecycle,
                 )
             });
         let mut good = false;
@@ -858,7 +859,10 @@ fn follow(
             return Err(io::Error::other("Sentinel reconfiguration queue rejected"));
         }
     }
-    if !matches!(command(owner, peers, m, address, &[b"EXEC"])?, Value::Array(_)) {
+    if !matches!(
+        command(owner, peers, m, address, &[b"EXEC"])?,
+        Value::Array(_)
+    ) {
         return Err(io::Error::other("Sentinel reconfiguration failed"));
     }
     Ok(())
@@ -964,7 +968,13 @@ fn advance_owned(this: &Sentinel, name: &str, owner: &Master, peers: &mut BTreeM
                         && n.master.as_ref().is_some_and(|a| a != &m.node.address)
                         && elapsed(n.config_at) > m.failover_timeout))
             {
-                let _ = follow(&this.lifecycle, peers, &m, &n.address, Some(&m.node.address));
+                let _ = follow(
+                    &this.lifecycle,
+                    peers,
+                    &m,
+                    &n.address,
+                    Some(&m.node.address),
+                );
             }
         }
         return;

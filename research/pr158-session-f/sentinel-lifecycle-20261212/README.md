@@ -1,8 +1,14 @@
 # Sentinel terminal monitor ownership candidate
 
 Base: `e08ec3a4984c6d04eddd08bce13f3b87a95b2f20`. This independent F leaf is
-prepared for validation; no compiler, test process, performance experiment or
-formatter has run for this leaf. The available Rust toolchain lacks rustfmt.
+prepared for validation. Published cfbaced02ff4a468f8b248ec4cd9370838e735b6
+failed its first sentinel-only/O0 build with two missing Owner arguments and one
+old fixture start signature; zero tests ran. Those compiler errors are corrected
+here without changing test targets or assertions. Original logs remain at
+`/workspace/scratch/9769885248d9/f-sentinel-results/sentinel-debug-ready`.
+Changed Rust files now pass rustfmt1.11.0 from stable1.100.1; product compilation
+uses fixed Rust1.100.0. The new revision still awaits actual build/test execution.
+No performance experiment has run.
 
 ## Cold interfaces and ordering
 

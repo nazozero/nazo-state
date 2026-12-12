@@ -492,7 +492,13 @@ impl Harness {
         let state = self.snapshot();
         let master = state.masters[name].clone();
         let group = self.worker.group(name, &master);
-        let observed = observe_quorum(&state, &master, &mut group.peers, &mut BTreeSet::new());
+        let observed = observe_quorum(
+            &self.sentinel.lifecycle,
+            &state,
+            &master,
+            &mut group.peers,
+            &mut BTreeSet::new(),
+        );
         (state, master, observed)
     }
     fn hello(&self, name: &str, id: &str, epoch: u64, config: u64) -> String {
