@@ -131,49 +131,53 @@ impl Probe {
         });
         self
     }
+    #[inline]
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
         if let Some(start) = self.start.take() {
-            let duration = start.elapsed();
-            let rejected = ACTIVE.get().is_some_and(|active| {
-                active.rejected && active.key == (args.at(0).as_ptr() as usize, args.len())
-            });
-            if !rejected {
-                CONTEXT.with(|context| {
-                    if let Some(context) = context.borrow().as_ref() {
-                        if !crate::client::monitor::owned(args) {
-                            let active = ACTIVE.get();
-                            context.stats.monitors.feed(
-                                &context.record,
-                                args,
-                                active.and_then(|active| active.database),
-                                active.is_some_and(|active| active.script),
-                                false,
-                            );
-                        }
-                        context.stats.record(
+            self.report(args, reply, extra_bytes, start.elapsed());
+        }
+    }
+
+    fn report(&self, args: Args<'_>, reply: &[u8], extra_bytes: usize, duration: Duration) {
+        let rejected = ACTIVE.get().is_some_and(|active| {
+            active.rejected && active.key == (args.at(0).as_ptr() as usize, args.len())
+        });
+        if !rejected {
+            CONTEXT.with(|context| {
+                if let Some(context) = context.borrow().as_ref() {
+                    if !crate::client::monitor::owned(args) {
+                        let active = ACTIVE.get();
+                        context.stats.monitors.feed(
                             &context.record,
                             args,
-                            duration,
-                            reply,
-                            extra_bytes,
-                            self.hot,
-                            self.cpu,
-                            {
-                                #[cfg(feature = "lua")]
-                                {
-                                    ACTIVE.get().map_or(0, |active| active.reply_errors)
-                                }
-                                #[cfg(not(feature = "lua"))]
-                                {
-                                    0
-                                }
-                            },
+                            active.and_then(|active| active.database),
+                            active.is_some_and(|active| active.script),
+                            false,
                         );
                     }
-                });
-            }
-            ACTIVE.set(self.previous);
+                    context.stats.record(
+                        &context.record,
+                        args,
+                        duration,
+                        reply,
+                        extra_bytes,
+                        self.hot,
+                        self.cpu,
+                        {
+                            #[cfg(feature = "lua")]
+                            {
+                                ACTIVE.get().map_or(0, |active| active.reply_errors)
+                            }
+                            #[cfg(not(feature = "lua"))]
+                            {
+                                0
+                            }
+                        },
+                    );
+                }
+            });
         }
+        ACTIVE.set(self.previous);
     }
     pub(crate) fn cancel(mut self) {
         if self.start.take().is_some() {
@@ -584,65 +588,7 @@ impl Stats {
             && micros >= threshold as u64
             && self.slow_len.load(Relaxed) != 0
         {
-            let options = self.options.lock().unwrap().clone();
-            let argc = args.len().min(options.slow_argc);
-            let retained = (0..argc)
-                .map(|i| {
-                    if i + 1 == argc && argc < args.len() {
-                        return format!("... ({} more arguments)", args.len() - argc + 1)
-                            .into_bytes();
-                    }
-                    let raw = args.at(i);
-                    // Authentication material must never enter a retained command log.
-                    if redacted(args, i) {
-                        return b"(redacted)".to_vec();
-                    }
-                    let mut bytes = raw[..raw.len().min(options.slow_string)].to_vec();
-                    if raw.len() > options.slow_string {
-                        bytes.extend_from_slice(
-                            format!("... ({} more bytes)", raw.len() - options.slow_string)
-                                .as_bytes(),
-                        );
-                    }
-                    bytes
-                })
-                .collect();
-            let (address, name) = client.slow_identity();
-            let entry = Slow {
-                id: self.next_id.fetch_add(1, Relaxed),
-                seconds: unix_millis() / 1000,
-                micros,
-                args: retained,
-                address,
-                name,
-                argc: args.len(),
-                cpu_micros: if micros >= 10_000 && self.cpu_tracking.load(Relaxed) {
-                    cpu_start
-                        .and_then(|start| {
-                            cpu::sample().map(|now| {
-                                let used = now.micros.saturating_sub(start.micros).min(micros);
-                                CONTEXT.with_borrow(|context| {
-                                    if let Some(context) = context {
-                                        context.cpu.set(Some(now));
-                                    }
-                                });
-                                if micros.saturating_sub(used) >= 10_000 {
-                                    self.off_cpu_events.fetch_add(1, Relaxed);
-                                }
-                                used
-                            })
-                        })
-                        .unwrap_or(0)
-                } else {
-                    0
-                },
-            };
-            self.slow_count.fetch_add(1, Relaxed);
-            self.slow_sum.fetch_add(micros, Relaxed);
-            self.slow_max.fetch_max(micros, Relaxed);
-            let mut slow = self.slow.lock().unwrap();
-            slow.push_front(entry);
-            slow.truncate(options.slow_len);
+            self.slow_entry(client, args, micros, cpu_start);
         }
         let threshold = self.latency_ms.load(Relaxed);
         if threshold != 0 && micros / 1000 >= threshold {
@@ -651,6 +597,72 @@ impl Stats {
         if hot && self.hot_active.load(Relaxed) {
             self.note_hot(args, micros, reply.len().saturating_add(extra));
         }
+    }
+    #[cold]
+    fn slow_entry(
+        &self,
+        client: &Record,
+        args: Args<'_>,
+        micros: u64,
+        cpu_start: Option<cpu::Sample>,
+    ) {
+        let options = self.options.lock().unwrap().clone();
+        let argc = args.len().min(options.slow_argc);
+        let retained = (0..argc)
+            .map(|i| {
+                if i + 1 == argc && argc < args.len() {
+                    return format!("... ({} more arguments)", args.len() - argc + 1).into_bytes();
+                }
+                let raw = args.at(i);
+                // Authentication material must never enter a retained command log.
+                if redacted(args, i) {
+                    return b"(redacted)".to_vec();
+                }
+                let mut bytes = raw[..raw.len().min(options.slow_string)].to_vec();
+                if raw.len() > options.slow_string {
+                    bytes.extend_from_slice(
+                        format!("... ({} more bytes)", raw.len() - options.slow_string).as_bytes(),
+                    );
+                }
+                bytes
+            })
+            .collect();
+        let (address, name) = client.slow_identity();
+        let entry = Slow {
+            id: self.next_id.fetch_add(1, Relaxed),
+            seconds: unix_millis() / 1000,
+            micros,
+            args: retained,
+            address,
+            name,
+            argc: args.len(),
+            cpu_micros: if micros >= 10_000 && self.cpu_tracking.load(Relaxed) {
+                cpu_start
+                    .and_then(|start| {
+                        cpu::sample().map(|now| {
+                            let used = now.micros.saturating_sub(start.micros).min(micros);
+                            CONTEXT.with_borrow(|context| {
+                                if let Some(context) = context {
+                                    context.cpu.set(Some(now));
+                                }
+                            });
+                            if micros.saturating_sub(used) >= 10_000 {
+                                self.off_cpu_events.fetch_add(1, Relaxed);
+                            }
+                            used
+                        })
+                    })
+                    .unwrap_or(0)
+            } else {
+                0
+            },
+        };
+        self.slow_count.fetch_add(1, Relaxed);
+        self.slow_sum.fetch_add(micros, Relaxed);
+        self.slow_max.fetch_max(micros, Relaxed);
+        let mut slow = self.slow.lock().unwrap();
+        slow.push_front(entry);
+        slow.truncate(options.slow_len);
     }
     fn reject(&self, args: Args<'_>, reply: &[u8]) {
         self.error(reply);
