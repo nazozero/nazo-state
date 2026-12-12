@@ -1,0 +1,183 @@
+{
+  "arms": {
+    "candidate": {
+      "commit": "ae5e451ffca912e138269290537a148afa9fc3cb",
+      "expected_worker_panics": {
+        "script::work::lifecycle_tests::real_first_handoff_source_panic_retires_the_socket_and_keeps_terminal_sender_disconnected": {
+          "column": 21,
+          "line": 227,
+          "message": "test-only Source prelude failure after accepted first Task",
+          "source": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "thread": "nazo-lua"
+        },
+        "script::work::tests::accepted_task_is_retired_when_source_panics_before_entering_its_view": {
+          "column": 13,
+          "line": 310,
+          "message": "test-only source view prelude panic",
+          "source": "crates/nazo-state-server/src/script/work_tests.rs",
+          "thread": "nazo-lua"
+        },
+        "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim": {
+          "column": 41,
+          "line": 336,
+          "message": "test-only Lua worker panic",
+          "source": "crates/nazo-state-server/src/script/work.rs",
+          "thread": "nazo-lua"
+        }
+      },
+      "files": {
+        "crates/nazo-state-server/src/admission.rs": {
+          "bytes": 13895,
+          "git_blob": "53ce79df871f00c4ce13d6abde8c2bee38ad8561",
+          "sha256": "c27c1bc56976de2345cef8becf70ab58aac61e32dbc92b950ee66944de439850"
+        },
+        "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
+          "bytes": 27107,
+          "git_blob": "f38ea07be221ace05d9fd4de39038aa6c9c3bb2e",
+          "sha256": "b395ce08aa03558f179918760466a58ad67d586b33d4eeb2e27db3db3b919d33"
+        },
+        "crates/nazo-state-server/src/cluster/bus/update_tests.rs": {
+          "bytes": 18528,
+          "git_blob": "4469d4025d48412d6bdf89471d5ae5c4b749e7f5",
+          "sha256": "5f6f4df168d9f1616e482fa57ebeaefd1db896e52632abbaaea2a40ab5cba17b"
+        },
+        "crates/nazo-state-server/src/cluster/election_tests.rs": {
+          "bytes": 16311,
+          "git_blob": "6a63918aa0d33a2a9dd65b45d99b83e4f9d9d65b",
+          "sha256": "9887c9dca2d6c1b25f4ea733585265ee4038d489d08bb1a54866e5c6e3e7ab25"
+        },
+        "crates/nazo-state-server/src/cluster/promotion_tests.rs": {
+          "bytes": 28729,
+          "git_blob": "97cda4e1ce98888b8a8a1c183bbe869b65149077",
+          "sha256": "60e26c562f3bcbb187317489338eb6193a2bb5ea3faf277d4f823b8b9d950bbb"
+        },
+        "crates/nazo-state-server/src/embedded.rs": {
+          "bytes": 14563,
+          "git_blob": "9d9e5983b1c0be07e59ac1e79cde9cb86e09625a",
+          "sha256": "1a11882f85e835969dcc2a4255b0a0cf00848cee1ea385afefb30701e29c7b6b"
+        },
+        "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+          "bytes": 1375,
+          "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+          "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+        },
+        "crates/nazo-state-server/src/reactor.rs": {
+          "bytes": 17074,
+          "git_blob": "5187289fa55d5a756c08dc9bf797419334b17b8a",
+          "sha256": "6eced6e9444f1be8fe0f5c8f167769100eeb2627654eb9b16f3e56dab8f9a373"
+        },
+        "crates/nazo-state-server/src/runtime.rs": {
+          "bytes": 5227,
+          "git_blob": "0f01dcb13f07c1289fa154730a085a890a8fb3bf",
+          "sha256": "33a08180b1b1a2d547a640ee7885c5319d44a4ca99ae57d9d81d78f6ef68ce9f"
+        },
+        "crates/nazo-state-server/src/script/work.rs": {
+          "bytes": 15242,
+          "git_blob": "b35b1c747e47442e61dfd6d8f5afe8b28006d02b",
+          "sha256": "380336c70ff47b59b4561108d3cd041c5fa741b8d18a8cbeb8615872d5ab8230"
+        },
+        "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+          "bytes": 33621,
+          "git_blob": "0875f5043e6aaecf9c91d6d88f7fe2bbcb8782d6",
+          "sha256": "408d3d33116c181742e58f04f9a74cfe682a0d73fb6c9f5d64b38e83945bee28"
+        },
+        "crates/nazo-state-server/src/script/work_tests.rs": {
+          "bytes": 21968,
+          "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+          "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+        },
+        "crates/nazo-state-server/src/shutdown.rs": {
+          "bytes": 10138,
+          "git_blob": "3db70e8605287545c07f4984213c807dfd16ec68",
+          "sha256": "19563bd917aa169f9e1405f361ac92ba23f2db459ddeff557c78867b06660ceb"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476394,
+          "git_blob": "47a8e07ebf23637b01bc1ec32aec0acd10adc26e",
+          "sha256": "cc8ccd9b3d199c680e45fed7cc4bac66096b891e20d0caeb849d72ff328b342d"
+        }
+      },
+      "manifest_entries": 2732,
+      "tree": "f30340e9a47096d720ea8364284390a081cf04c5"
+    },
+    "parent": {
+      "commit": "cfe006cabd104ba51dcd7563837f959dfced21b1",
+      "expected_worker_panics": {
+        "script::work::lifecycle_tests::real_first_handoff_source_panic_retires_the_socket_and_keeps_terminal_sender_disconnected": {
+          "column": 21,
+          "line": 227,
+          "message": "test-only Source prelude failure after accepted first Task",
+          "source": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "thread": "nazo-lua"
+        },
+        "script::work::tests::accepted_task_is_retired_when_source_panics_before_entering_its_view": {
+          "column": 13,
+          "line": 310,
+          "message": "test-only source view prelude panic",
+          "source": "crates/nazo-state-server/src/script/work_tests.rs",
+          "thread": "nazo-lua"
+        },
+        "script::work::tests::panicking_worker_disconnects_before_releasing_its_claim": {
+          "column": 41,
+          "line": 145,
+          "message": "test-only Lua worker panic",
+          "source": "crates/nazo-state-server/src/script/work.rs",
+          "thread": "nazo-lua"
+        }
+      },
+      "files": {
+        "crates/nazo-state-server/src/embedded.rs": {
+          "bytes": 14563,
+          "git_blob": "9d9e5983b1c0be07e59ac1e79cde9cb86e09625a",
+          "sha256": "1a11882f85e835969dcc2a4255b0a0cf00848cee1ea385afefb30701e29c7b6b"
+        },
+        "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+          "bytes": 1375,
+          "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+          "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+        },
+        "crates/nazo-state-server/src/script/work.rs": {
+          "bytes": 8918,
+          "git_blob": "041b02a3a2263b6474129a333ff8c926538a57e0",
+          "sha256": "8fdacf029fd9a2eaf25faa7f4beba75facbb076d38e97794b409f59f0e2a221f"
+        },
+        "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+          "bytes": 33621,
+          "git_blob": "0875f5043e6aaecf9c91d6d88f7fe2bbcb8782d6",
+          "sha256": "408d3d33116c181742e58f04f9a74cfe682a0d73fb6c9f5d64b38e83945bee28"
+        },
+        "crates/nazo-state-server/src/script/work_tests.rs": {
+          "bytes": 21968,
+          "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+          "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+        },
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476392,
+          "git_blob": "1d9d718b99bc490be946002a29263358c18f29e9",
+          "sha256": "b9f53aadda98185194724bcd3cfad570052c4fab96a4612841aa841d3c954361"
+        }
+      },
+      "manifest_entries": 2732,
+      "tree": "a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9"
+    }
+  },
+  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "base_tree": "080fec200f737e4b37a514b3742de488670668e4",
+  "expected_no_lua_builds": 2,
+  "expected_total_passed": 31,
+  "expected_total_refutations": 1,
+  "frozen": true,
+  "no_lua_contract": "all other eight default server capabilities retained; server lib and bin built, not executed",
+  "schema": "pr158-lua-worker-lazy-r5-product-v1",
+  "selected_tests_per_arm": 16,
+  "target": {
+    "assertion_column": 5,
+    "assertion_line": 664,
+    "message": "unused TCP Lua execution owner must remain unallocated",
+    "name": "script::work::lifecycle_tests::unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease",
+    "parent_left": "(1, 1, 2, true)",
+    "right": "(0, 0, 1, false)",
+    "source": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs"
+  },
+  "workflow": "pr158-lua-worker-lazy-r5-gates.yml"
+}

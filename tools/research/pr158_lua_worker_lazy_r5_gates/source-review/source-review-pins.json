@@ -1,0 +1,365 @@
+{
+  "actual_test_executions": 0,
+  "affinity_contract": {
+    "EINVAL": "retain legal inherited set",
+    "dynamic_cpuset_tested": false,
+    "other_errors": "return startup error",
+    "same_mask": "no set call",
+    "success": "accept kernel constrained set"
+  },
+  "arms": {
+    "candidate": {
+      "compiled": false,
+      "manifest_entries": 2732,
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "planned_tree": "f30340e9a47096d720ea8364284390a081cf04c5",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 13895,
+          "git_blob": "53ce79df871f00c4ce13d6abde8c2bee38ad8561",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/admission.rs",
+          "sha256": "c27c1bc56976de2345cef8becf70ab58aac61e32dbc92b950ee66944de439850"
+        },
+        {
+          "bytes": 27107,
+          "git_blob": "f38ea07be221ace05d9fd4de39038aa6c9c3bb2e",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs",
+          "sha256": "b395ce08aa03558f179918760466a58ad67d586b33d4eeb2e27db3db3b919d33"
+        },
+        {
+          "bytes": 18528,
+          "git_blob": "4469d4025d48412d6bdf89471d5ae5c4b749e7f5",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/cluster/bus/update_tests.rs",
+          "sha256": "5f6f4df168d9f1616e482fa57ebeaefd1db896e52632abbaaea2a40ab5cba17b"
+        },
+        {
+          "bytes": 16311,
+          "git_blob": "6a63918aa0d33a2a9dd65b45d99b83e4f9d9d65b",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/cluster/election_tests.rs",
+          "sha256": "9887c9dca2d6c1b25f4ea733585265ee4038d489d08bb1a54866e5c6e3e7ab25"
+        },
+        {
+          "bytes": 28729,
+          "git_blob": "97cda4e1ce98888b8a8a1c183bbe869b65149077",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/cluster/promotion_tests.rs",
+          "sha256": "60e26c562f3bcbb187317489338eb6193a2bb5ea3faf277d4f823b8b9d950bbb"
+        },
+        {
+          "bytes": 14563,
+          "git_blob": "9d9e5983b1c0be07e59ac1e79cde9cb86e09625a",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/embedded.rs",
+          "sha256": "1a11882f85e835969dcc2a4255b0a0cf00848cee1ea385afefb30701e29c7b6b"
+        },
+        {
+          "bytes": 1375,
+          "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs",
+          "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+        },
+        {
+          "bytes": 17074,
+          "git_blob": "5187289fa55d5a756c08dc9bf797419334b17b8a",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/reactor.rs",
+          "sha256": "6eced6e9444f1be8fe0f5c8f167769100eeb2627654eb9b16f3e56dab8f9a373"
+        },
+        {
+          "bytes": 5227,
+          "git_blob": "0f01dcb13f07c1289fa154730a085a890a8fb3bf",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/runtime.rs",
+          "sha256": "33a08180b1b1a2d547a640ee7885c5319d44a4ca99ae57d9d81d78f6ef68ce9f"
+        },
+        {
+          "bytes": 15242,
+          "git_blob": "b35b1c747e47442e61dfd6d8f5afe8b28006d02b",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/script/work.rs",
+          "sha256": "380336c70ff47b59b4561108d3cd041c5fa741b8d18a8cbeb8615872d5ab8230"
+        },
+        {
+          "bytes": 33621,
+          "git_blob": "0875f5043e6aaecf9c91d6d88f7fe2bbcb8782d6",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "sha256": "408d3d33116c181742e58f04f9a74cfe682a0d73fb6c9f5d64b38e83945bee28"
+        },
+        {
+          "bytes": 21968,
+          "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+        },
+        {
+          "bytes": 10138,
+          "git_blob": "3db70e8605287545c07f4984213c807dfd16ec68",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/shutdown.rs",
+          "sha256": "19563bd917aa169f9e1405f361ac92ba23f2db459ddeff557c78867b06660ceb"
+        },
+        {
+          "bytes": 476394,
+          "git_blob": "47a8e07ebf23637b01bc1ec32aec0acd10adc26e",
+          "mode": "100644",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "cc8ccd9b3d199c680e45fed7cc4bac66096b891e20d0caeb849d72ff328b342d"
+        }
+      ],
+      "tested": false
+    },
+    "common": {
+      "compiled": false,
+      "manifest_entries": 2732,
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "planned_tree": "a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9",
+      "published": false,
+      "source_files": [
+        {
+          "bytes": 14563,
+          "git_blob": "9d9e5983b1c0be07e59ac1e79cde9cb86e09625a",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/embedded.rs",
+          "sha256": "1a11882f85e835969dcc2a4255b0a0cf00848cee1ea385afefb30701e29c7b6b"
+        },
+        {
+          "bytes": 1375,
+          "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs",
+          "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+        },
+        {
+          "bytes": 8918,
+          "git_blob": "041b02a3a2263b6474129a333ff8c926538a57e0",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/script/work.rs",
+          "sha256": "8fdacf029fd9a2eaf25faa7f4beba75facbb076d38e97794b409f59f0e2a221f"
+        },
+        {
+          "bytes": 33621,
+          "git_blob": "0875f5043e6aaecf9c91d6d88f7fe2bbcb8782d6",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "sha256": "408d3d33116c181742e58f04f9a74cfe682a0d73fb6c9f5d64b38e83945bee28"
+        },
+        {
+          "bytes": 21968,
+          "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+          "mode": "100644",
+          "path": "crates/nazo-state-server/src/script/work_tests.rs",
+          "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+        },
+        {
+          "bytes": 476392,
+          "git_blob": "1d9d718b99bc490be946002a29263358c18f29e9",
+          "mode": "100644",
+          "path": "docs/convergence/source-manifest.json",
+          "sha256": "b9f53aadda98185194724bcd3cfad570052c4fab96a4612841aa841d3c954361"
+        }
+      ],
+      "tested": false
+    }
+  },
+  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "base_tree": "080fec200f737e4b37a514b3742de488670668e4",
+  "c721_worker_scope_bytes": 4975,
+  "c721_worker_scope_exact_inherited": true,
+  "c721_worker_scope_sha256": "a4eef5680e1633480c508a0e76522eecc5d5c8716d82299f7c93c15f520de2af",
+  "common_oracle_bytes_equal": true,
+  "embedded_new_tests": [
+    "embedded_command_and_request_lua_keep_the_network_executor_unconfigured"
+  ],
+  "existing_bind_fixture_adapters": 4,
+  "existing_work_tests": [
+    "panicking_worker_disconnects_before_releasing_its_claim",
+    "failed_claimed_dispatch_releases_waiters_and_permits_without_fake_completions",
+    "failed_dispatch_keeps_reactor_connections_alive",
+    "accepted_task_is_retired_when_source_panics_before_entering_its_view",
+    "healthy_task_releases_runtime_delivery_and_task_tails_before_the_next_receive"
+  ],
+  "expected_common_direct_resource_assertions": 1,
+  "expected_total_positive_tests": 31,
+  "new_work_tests": [
+    "real_bind_defers_only_network_owner_resources_and_preserves_first_and_warm_script_routes",
+    "two_reactors_share_one_first_owner_while_source_prelude_reenters_shutdown_and_blocks",
+    "real_first_handoff_source_panic_retires_the_socket_and_keeps_terminal_sender_disconnected",
+    "linux_first_worker_keeps_bind_affinity_when_its_real_reactor_is_narrowed",
+    "unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease",
+    "terminal_shutdown_keeps_the_unused_network_owner_absent",
+    "real_spawn_refusal_exposes_its_activation_boundary_and_releases_every_owner",
+    "linux_capture_refusal_keeps_original_bind_time_inheritance_available",
+    "linux_equal_inherited_mask_never_attempts_an_affinity_set",
+    "linux_startup_refusal_reaps_the_thread_outside_shutdown_lock_before_retry"
+  ],
+  "no_lua_builds_planned": 2,
+  "old_fixture_adapter_calls": 2,
+  "old_tests_inverse_token_equal": true,
+  "planned_linux_selected_tests_per_arm": 16,
+  "product_compilers_executed": 0,
+  "product_executions": 0,
+  "production_files": 5,
+  "ref_mutations": 0,
+  "rustfmt_exit": 0,
+  "source_only": true,
+  "source_overlay_pins": {
+    "candidate-draft": {
+      "crates/nazo-state-server/src/admission.rs": {
+        "bytes": 13895,
+        "git_blob": "53ce79df871f00c4ce13d6abde8c2bee38ad8561",
+        "sha256": "c27c1bc56976de2345cef8becf70ab58aac61e32dbc92b950ee66944de439850"
+      },
+      "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
+        "bytes": 27107,
+        "git_blob": "f38ea07be221ace05d9fd4de39038aa6c9c3bb2e",
+        "sha256": "b395ce08aa03558f179918760466a58ad67d586b33d4eeb2e27db3db3b919d33"
+      },
+      "crates/nazo-state-server/src/cluster/bus/update_tests.rs": {
+        "bytes": 18528,
+        "git_blob": "4469d4025d48412d6bdf89471d5ae5c4b749e7f5",
+        "sha256": "5f6f4df168d9f1616e482fa57ebeaefd1db896e52632abbaaea2a40ab5cba17b"
+      },
+      "crates/nazo-state-server/src/cluster/election_tests.rs": {
+        "bytes": 16311,
+        "git_blob": "6a63918aa0d33a2a9dd65b45d99b83e4f9d9d65b",
+        "sha256": "9887c9dca2d6c1b25f4ea733585265ee4038d489d08bb1a54866e5c6e3e7ab25"
+      },
+      "crates/nazo-state-server/src/cluster/promotion_tests.rs": {
+        "bytes": 28729,
+        "git_blob": "97cda4e1ce98888b8a8a1c183bbe869b65149077",
+        "sha256": "60e26c562f3bcbb187317489338eb6193a2bb5ea3faf277d4f823b8b9d950bbb"
+      },
+      "crates/nazo-state-server/src/embedded.rs": {
+        "bytes": 14563,
+        "git_blob": "9d9e5983b1c0be07e59ac1e79cde9cb86e09625a",
+        "sha256": "1a11882f85e835969dcc2a4255b0a0cf00848cee1ea385afefb30701e29c7b6b"
+      },
+      "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+        "bytes": 1375,
+        "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+        "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+      },
+      "crates/nazo-state-server/src/reactor.rs": {
+        "bytes": 17074,
+        "git_blob": "5187289fa55d5a756c08dc9bf797419334b17b8a",
+        "sha256": "6eced6e9444f1be8fe0f5c8f167769100eeb2627654eb9b16f3e56dab8f9a373"
+      },
+      "crates/nazo-state-server/src/runtime.rs": {
+        "bytes": 5227,
+        "git_blob": "0f01dcb13f07c1289fa154730a085a890a8fb3bf",
+        "sha256": "33a08180b1b1a2d547a640ee7885c5319d44a4ca99ae57d9d81d78f6ef68ce9f"
+      },
+      "crates/nazo-state-server/src/script/work.rs": {
+        "bytes": 15242,
+        "git_blob": "b35b1c747e47442e61dfd6d8f5afe8b28006d02b",
+        "sha256": "380336c70ff47b59b4561108d3cd041c5fa741b8d18a8cbeb8615872d5ab8230"
+      },
+      "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+        "bytes": 33621,
+        "git_blob": "0875f5043e6aaecf9c91d6d88f7fe2bbcb8782d6",
+        "sha256": "408d3d33116c181742e58f04f9a74cfe682a0d73fb6c9f5d64b38e83945bee28"
+      },
+      "crates/nazo-state-server/src/script/work_tests.rs": {
+        "bytes": 21968,
+        "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+        "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+      },
+      "crates/nazo-state-server/src/shutdown.rs": {
+        "bytes": 10138,
+        "git_blob": "3db70e8605287545c07f4984213c807dfd16ec68",
+        "sha256": "19563bd917aa169f9e1405f361ac92ba23f2db459ddeff557c78867b06660ceb"
+      }
+    },
+    "common-draft": {
+      "crates/nazo-state-server/src/embedded.rs": {
+        "bytes": 14563,
+        "git_blob": "9d9e5983b1c0be07e59ac1e79cde9cb86e09625a",
+        "sha256": "1a11882f85e835969dcc2a4255b0a0cf00848cee1ea385afefb30701e29c7b6b"
+      },
+      "crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs": {
+        "bytes": 1375,
+        "git_blob": "882e711f710be84f9a752ff1f1c3c58f27b02a56",
+        "sha256": "559336befda1c8e9df38f58bd9a303ad347f57150a4a5ac5ceca793bbbbe3655"
+      },
+      "crates/nazo-state-server/src/script/work.rs": {
+        "bytes": 8918,
+        "git_blob": "041b02a3a2263b6474129a333ff8c926538a57e0",
+        "sha256": "8fdacf029fd9a2eaf25faa7f4beba75facbb076d38e97794b409f59f0e2a221f"
+      },
+      "crates/nazo-state-server/src/script/work_lifecycle_tests.rs": {
+        "bytes": 33621,
+        "git_blob": "0875f5043e6aaecf9c91d6d88f7fe2bbcb8782d6",
+        "sha256": "408d3d33116c181742e58f04f9a74cfe682a0d73fb6c9f5d64b38e83945bee28"
+      },
+      "crates/nazo-state-server/src/script/work_tests.rs": {
+        "bytes": 21968,
+        "git_blob": "f2bf3bde8a0727575587cd07d0b9a02b8020fdbb",
+        "sha256": "1dd05601a1e03f269d019384d112abfa8aacd5f2f04e770260c703011f425cfc"
+      }
+    },
+    "production-draft": {
+      "crates/nazo-state-server/src/admission.rs": {
+        "bytes": 13895,
+        "git_blob": "53ce79df871f00c4ce13d6abde8c2bee38ad8561",
+        "sha256": "c27c1bc56976de2345cef8becf70ab58aac61e32dbc92b950ee66944de439850"
+      },
+      "crates/nazo-state-server/src/cluster/bus/demotion_tests.rs": {
+        "bytes": 27107,
+        "git_blob": "f38ea07be221ace05d9fd4de39038aa6c9c3bb2e",
+        "sha256": "b395ce08aa03558f179918760466a58ad67d586b33d4eeb2e27db3db3b919d33"
+      },
+      "crates/nazo-state-server/src/cluster/bus/update_tests.rs": {
+        "bytes": 18528,
+        "git_blob": "4469d4025d48412d6bdf89471d5ae5c4b749e7f5",
+        "sha256": "5f6f4df168d9f1616e482fa57ebeaefd1db896e52632abbaaea2a40ab5cba17b"
+      },
+      "crates/nazo-state-server/src/cluster/election_tests.rs": {
+        "bytes": 16311,
+        "git_blob": "6a63918aa0d33a2a9dd65b45d99b83e4f9d9d65b",
+        "sha256": "9887c9dca2d6c1b25f4ea733585265ee4038d489d08bb1a54866e5c6e3e7ab25"
+      },
+      "crates/nazo-state-server/src/cluster/promotion_tests.rs": {
+        "bytes": 28729,
+        "git_blob": "97cda4e1ce98888b8a8a1c183bbe869b65149077",
+        "sha256": "60e26c562f3bcbb187317489338eb6193a2bb5ea3faf277d4f823b8b9d950bbb"
+      },
+      "crates/nazo-state-server/src/reactor.rs": {
+        "bytes": 17074,
+        "git_blob": "5187289fa55d5a756c08dc9bf797419334b17b8a",
+        "sha256": "6eced6e9444f1be8fe0f5c8f167769100eeb2627654eb9b16f3e56dab8f9a373"
+      },
+      "crates/nazo-state-server/src/runtime.rs": {
+        "bytes": 3874,
+        "git_blob": "4ae69c0b6d2ce87ee08e0218b71c2d6cd67adedd",
+        "sha256": "591f5f479791049f2ba51892ad049c4b3affa8086a6cf5de07e6915d8fab917d"
+      },
+      "crates/nazo-state-server/src/script/work.rs": {
+        "bytes": 14435,
+        "git_blob": "0f93fd3914bdc3db66ade0d888f31f3123363624",
+        "sha256": "31813df4d207bd933b6f69d0a62dc7952f10642cd1d4407633c497f17ba293ce"
+      },
+      "crates/nazo-state-server/src/shutdown.rs": {
+        "bytes": 10138,
+        "git_blob": "3db70e8605287545c07f4984213c807dfd16ec68",
+        "sha256": "19563bd917aa169f9e1405f361ac92ba23f2db459ddeff557c78867b06660ceb"
+      }
+    }
+  },
+  "target": {
+    "assertion_column": 5,
+    "assertion_line": 664,
+    "message": "unused TCP Lua execution owner must remain unallocated",
+    "name": "script::work::lifecycle_tests::unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease",
+    "parent_left": "(1, 1, 2, true)",
+    "right": "(0, 0, 1, false)",
+    "source": "crates/nazo-state-server/src/script/work_lifecycle_tests.rs"
+  }
+}

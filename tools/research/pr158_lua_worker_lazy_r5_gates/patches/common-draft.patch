@@ -1,0 +1,1001 @@
+--- a/crates/nazo-state-server/src/embedded.rs
++++ b/crates/nazo-state-server/src/embedded.rs
+@@ -409,3 +409,6 @@
+ 
+ #[cfg(test)]
+ mod patch_tests;
++
++#[cfg(all(test, feature = "lua"))]
++mod worker_lifecycle_tests;
+--- /dev/null
++++ b/crates/nazo-state-server/src/embedded/worker_lifecycle_tests.rs
+@@ -0,0 +1,41 @@
++use super::*;
++use std::sync::{Arc, atomic::Ordering};
++
++#[test]
++fn embedded_command_and_request_lua_keep_the_network_executor_unconfigured() {
++    let store = ByteStore::new(2);
++    let service = EmbeddedCommands::memory(&store);
++    let executor = &service.waiters.scripts.executor;
++    assert!(!executor.configured());
++    assert!(!executor.busy.load(Ordering::Acquire));
++    assert_eq!(Arc::strong_count(&executor.busy), 1);
++    let mut connection = service.connect(RespVersion::Resp2);
++    assert_eq!(
++        connection.command(&[b"SET", b"plain", b"yes"]).unwrap(),
++        b"+OK\r\n"
++    );
++    assert_eq!(
++        connection
++            .command(&[
++                b"EVAL",
++                b"return redis.call('INCR', 'embedded-owner')",
++                b"0"
++            ])
++            .unwrap(),
++        b":1\r\n"
++    );
++    let script = b"return redis.call('INCR', 'embedded-owner')";
++    let frame = format!(
++        "*3\r\n$4\r\nEVAL\r\n${}\r\n{}\r\n$1\r\n0\r\n",
++        script.len(),
++        std::str::from_utf8(script).unwrap()
++    );
++    assert_eq!(connection.request(frame.as_bytes()).unwrap(), b":2\r\n");
++    assert_eq!(
++        connection.command(&[b"GET", b"plain"]).unwrap(),
++        b"$3\r\nyes\r\n"
++    );
++    assert!(!executor.configured());
++    assert!(!executor.busy.load(Ordering::Acquire));
++    assert_eq!(Arc::strong_count(&executor.busy), 1);
++}
+--- a/crates/nazo-state-server/src/script/work.rs
++++ b/crates/nazo-state-server/src/script/work.rs
+@@ -102,15 +102,23 @@
+     db: Arc<E>,
+     waiters: &Arc<Waiters>,
+ ) -> io::Result<()> {
++    #[cfg(test)]
++    let observation = lifecycle_tests::observer();
+     let (sender, receiver) = mpsc::sync_channel::<Task>(1);
++    #[cfg(test)]
++    lifecycle_tests::created_channel(&observation);
+     let shared = Arc::downgrade(waiters);
+     #[cfg(test)]
+     let worker_panic = tests::take_worker_panic();
+     #[cfg(test)]
+     let worker_idle = tests::take_worker_idle();
++    #[cfg(test)]
++    lifecycle_tests::before_spawn(&observation)?;
+     std::thread::Builder::new()
+         .name("nazo-lua".into())
+         .spawn(move || {
++            #[cfg(test)]
++            let _lifetime = lifecycle_tests::entered(observation);
+             // Retain the accepted first Task outside the Source callback. If
+             // the Source fails before lending its view, the callback drops its
+             // Receiver before the outer failure path returns the Task.
+@@ -219,3 +227,17 @@
+ #[cfg(test)]
+ #[path = "work_tests.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "work_lifecycle_tests.rs"]
++pub(crate) mod lifecycle_tests;
++
++#[cfg(test)]
++impl Executor {
++    fn install_test_sender(
++        &self,
++        sender: mpsc::SyncSender<Task>,
++    ) -> Result<(), mpsc::SyncSender<Task>> {
++        self.sender.set(sender)
++    }
++}
+--- /dev/null
++++ b/crates/nazo-state-server/src/script/work_lifecycle_tests.rs
+@@ -0,0 +1,875 @@
++//! Shared semantic oracles through the real binder and reactor in both arms.
++use super::*;
++use std::cell::RefCell;
++use std::io::{Read, Write};
++use std::net::{TcpListener, TcpStream};
++use std::sync::{Weak, atomic::AtomicUsize};
++use std::thread::{JoinHandle, ThreadId};
++use std::time::{Duration, Instant};
++
++// These thin cfg(test) adapters expose unchanged owners, not a second runtime.
++pub(crate) trait Runtime<E: EngineSource + Send + Sync + 'static>:
++    Send + Sync + 'static
++{
++    fn source(&self) -> &Arc<E>;
++    fn waiters(&self) -> &Arc<Waiters>;
++    fn run_reactor(
++        &self,
++        source: crate::admission::Source,
++        capacity: usize,
++        ready: impl FnOnce() -> io::Result<()>,
++    ) -> io::Result<()> {
++        self.source().with_engine(|db| {
++            crate::reactor::run(
++                source,
++                db,
++                &self.waiters().channels,
++                self.waiters(),
++                capacity,
++                false,
++                ready,
++            )
++        })
++    }
++    fn dispatch(
++        &self,
++        connection: Connection,
++        permit: Option<Permit>,
++        completed: Arc<Completions>,
++        wake: Arc<Wake>,
++    ) -> io::Result<()> {
++        self.waiters().scripts.executor.dispatch(
++            &self.waiters().clients,
++            connection,
++            permit,
++            2,
++            completed,
++            wake,
++        )
++    }
++}
++impl<E: EngineSource + Send + Sync + 'static> Runtime<E> for (Arc<E>, Arc<Waiters>) {
++    fn source(&self) -> &Arc<E> {
++        &self.0
++    }
++    fn waiters(&self) -> &Arc<Waiters> {
++        &self.1
++    }
++}
++
++#[derive(Default)]
++pub(super) struct Probe {
++    channels: AtomicUsize,
++    spawn_attempts: AtomicUsize,
++    source_drops: AtomicUsize,
++    exit_shutdown: Mutex<Option<Weak<Waiters>>>,
++    exit_shutdown_checks: AtomicUsize,
++    refuse_spawn: AtomicBool,
++    #[cfg(target_os = "linux")]
++    refuse_capture: AtomicBool,
++    #[cfg(target_os = "linux")]
++    capture_attempts: AtomicUsize,
++    #[cfg(target_os = "linux")]
++    refuse_set: AtomicBool,
++    #[cfg(target_os = "linux")]
++    set_attempts: AtomicUsize,
++    entered: AtomicUsize,
++    exited: AtomicUsize,
++    views: AtomicUsize,
++    views_exited: AtomicUsize,
++    threads: Mutex<Vec<ThreadId>>,
++    #[cfg(target_os = "linux")]
++    masks: Mutex<Vec<Vec<usize>>>,
++}
++thread_local! {
++    static OBSERVER: RefCell<Option<Arc<Probe>>> = const { RefCell::new(None) };
++}
++pub(super) struct Observing(Option<Arc<Probe>>);
++impl Observing {
++    fn new(probe: Arc<Probe>) -> Self {
++        Self(OBSERVER.with(|current| current.replace(Some(probe))))
++    }
++}
++impl Drop for Observing {
++    fn drop(&mut self) {
++        OBSERVER.with(|current| drop(current.replace(self.0.take())));
++    }
++}
++pub(super) fn observer() -> Option<Arc<Probe>> {
++    OBSERVER.with(|current| current.borrow().clone())
++}
++pub(super) fn created_channel(probe: &Option<Arc<Probe>>) {
++    if let Some(probe) = probe {
++        probe.channels.fetch_add(1, Ordering::Release);
++    }
++}
++pub(super) fn before_spawn(probe: &Option<Arc<Probe>>) -> io::Result<()> {
++    if let Some(probe) = probe {
++        probe.spawn_attempts.fetch_add(1, Ordering::Release);
++        if probe.refuse_spawn.swap(false, Ordering::AcqRel) {
++            return Err(io::Error::other("test-only Lua worker spawn refusal"));
++        }
++    }
++    Ok(())
++}
++#[cfg(target_os = "linux")]
++pub(super) fn before_capture() -> io::Result<()> {
++    if let Some(probe) = observer() {
++        probe.capture_attempts.fetch_add(1, Ordering::Release);
++        if probe.refuse_capture.swap(false, Ordering::AcqRel) {
++            return Err(io::ErrorKind::PermissionDenied.into());
++        }
++    }
++    Ok(())
++}
++#[cfg(target_os = "linux")]
++pub(super) fn before_set() -> io::Result<()> {
++    if let Some(probe) = observer() {
++        probe.set_attempts.fetch_add(1, Ordering::Release);
++        if probe.refuse_set.load(Ordering::Acquire) {
++            return Err(io::ErrorKind::PermissionDenied.into());
++        }
++    }
++    Ok(())
++}
++pub(super) struct ThreadLifetime {
++    probe: Option<Arc<Probe>>,
++    _observing: Option<Observing>,
++}
++pub(super) fn entered(probe: Option<Arc<Probe>>) -> ThreadLifetime {
++    if let Some(probe) = &probe {
++        assert_eq!(std::thread::current().name(), Some("nazo-lua"));
++        probe
++            .threads
++            .lock()
++            .unwrap()
++            .push(std::thread::current().id());
++        probe.entered.fetch_add(1, Ordering::Release);
++    }
++    let observing = probe.as_ref().map(|probe| Observing::new(probe.clone()));
++    ThreadLifetime {
++        probe,
++        _observing: observing,
++    }
++}
++impl Drop for ThreadLifetime {
++    fn drop(&mut self) {
++        if let Some(probe) = &self.probe {
++            if let Some(waiters) = probe
++                .exit_shutdown
++                .lock()
++                .unwrap()
++                .as_ref()
++                .and_then(Weak::upgrade)
++            {
++                // On an unpublished startup failure this Drop runs before
++                // join can complete. Joining under Shutdown.active deadlocks.
++                let _ = waiters.shutdown.info();
++                probe.exit_shutdown_checks.fetch_add(1, Ordering::Release);
++            }
++            probe.exited.fetch_add(1, Ordering::Release);
++        }
++    }
++}
++struct ViewLifetime<'a>(&'a Probe);
++impl Drop for ViewLifetime<'_> {
++    fn drop(&mut self) {
++        self.0.views_exited.fetch_add(1, Ordering::Release);
++    }
++}
++struct Prelude {
++    entered: mpsc::Sender<()>,
++    resume: mpsc::Receiver<()>,
++    waiters: Weak<Waiters>,
++    panic: bool,
++}
++struct Source {
++    store: crate::Memory,
++    probe: Arc<Probe>,
++    prelude: Mutex<Option<Prelude>>,
++}
++impl Drop for Source {
++    fn drop(&mut self) {
++        self.probe.source_drops.fetch_add(1, Ordering::Release);
++    }
++}
++impl EngineSource for Source {
++    type View<'a>
++        = crate::Memory
++    where
++        Self: 'a;
++    fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
++        let worker = std::thread::current().name() == Some("nazo-lua");
++        let _view = worker.then(|| {
++            self.probe.views.fetch_add(1, Ordering::Release);
++            #[cfg(target_os = "linux")]
++            self.probe
++                .masks
++                .lock()
++                .unwrap()
++                .push(current_cpus().unwrap());
++            ViewLifetime(&self.probe)
++        });
++        if worker {
++            let prelude = self.prelude.lock().unwrap().take();
++            if let Some(prelude) = prelude {
++                let waiters = prelude.waiters.upgrade().unwrap();
++                // Both methods acquire Shutdown.active. A starter cannot wait
++                // for an arbitrary Source view while holding that same lock.
++                assert!(!waiters.shutdown.finishing());
++                assert_eq!(waiters.shutdown.info(), "");
++                prelude.entered.send(()).unwrap();
++                prelude
++                    .resume
++                    .recv_timeout(Duration::from_secs(5))
++                    .expect("infrastructure watchdog: Source prelude was not released");
++                if prelude.panic {
++                    panic!("test-only Source prelude failure after accepted first Task");
++                }
++            }
++        }
++        run(&self.store)
++    }
++}
++fn until(mut ready: impl FnMut() -> bool) {
++    let deadline = Instant::now() + Duration::from_secs(5);
++    while !ready() {
++        assert!(
++            Instant::now() < deadline,
++            "infrastructure watchdog: owner did not retire or enter"
++        );
++        std::thread::yield_now();
++    }
++}
++fn runtime(address: std::net::SocketAddr) -> (Arc<impl Runtime<Source>>, Arc<Probe>) {
++    let probe = Arc::<Probe>::default();
++    (Arc::new(bind(address, &probe).unwrap()), probe)
++}
++fn bind(address: std::net::SocketAddr, probe: &Arc<Probe>) -> io::Result<impl Runtime<Source>> {
++    let _observing = Observing::new(probe.clone());
++    crate::runtime::bind(
++        Source {
++            store: crate::Memory::default(),
++            probe: probe.clone(),
++            prelude: Mutex::new(None),
++        },
++        address,
++        Default::default(),
++    )
++}
++fn initial_owner(runtime: &impl Runtime<Source>, probe: &Probe) -> bool {
++    let eager = runtime.waiters().scripts.executor.sender.get().is_some();
++    if eager {
++        until(|| probe.entered.load(Ordering::Acquire) == 1);
++    }
++    // Count the real worker and Source lease, not merely an unentered view.
++    assert_eq!(Arc::strong_count(runtime.source()), 1 + usize::from(eager));
++    assert_eq!(probe.entered.load(Ordering::Acquire), usize::from(eager));
++    assert_eq!(probe.channels.load(Ordering::Acquire), usize::from(eager));
++    assert_eq!(
++        probe.spawn_attempts.load(Ordering::Acquire),
++        usize::from(eager)
++    );
++    assert_eq!(probe.views.load(Ordering::Acquire), 0);
++    assert_eq!(probe.exited.load(Ordering::Acquire), 0);
++    assert!(runtime.waiters().scripts.executor.configured());
++    println!(
++        "LAZY_BIND_OBSERVATION sender={} worker_threads={} source_owners={}",
++        eager,
++        probe.entered.load(Ordering::Acquire),
++        Arc::strong_count(runtime.source())
++    );
++    println!(
++        "LAZY_OWNER_LAYOUT executor={} waiters={} runtime={}",
++        std::mem::size_of::<Executor>(),
++        std::mem::size_of::<Waiters>(),
++        std::mem::size_of_val(runtime)
++    );
++    eager
++}
++
++struct Reactor {
++    sender: mpsc::Sender<(TcpStream, Permit)>,
++    wake: crate::admission::WakeStream,
++    worker: JoinHandle<io::Result<()>>,
++    tid: ThreadId,
++}
++impl Reactor {
++    fn start(runtime: Arc<impl Runtime<Source>>, cpu: Option<usize>, capacity: usize) -> Self {
++        let (sender, receiver) = mpsc::channel();
++        let (wake, incoming) = crate::admission::wake_pair().unwrap();
++        incoming.set_nonblocking(true).unwrap();
++        let (initialized, ready) = mpsc::channel();
++        let worker = std::thread::Builder::new()
++            .name("lazy-oracle-reactor".into())
++            .spawn(move || {
++                #[cfg(target_os = "linux")]
++                if let Some(cpu) = cpu {
++                    let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
++                    unsafe { libc::CPU_SET(cpu, &mut mask) };
++                    assert_eq!(
++                        unsafe { libc::sched_setaffinity(0, std::mem::size_of_val(&mask), &mask) },
++                        0
++                    );
++                }
++                #[cfg(not(target_os = "linux"))]
++                let _ = cpu;
++                let _observing = Observing::new(runtime.source().probe.clone());
++                runtime.run_reactor(
++                    crate::admission::Source::Assigned(incoming, receiver),
++                    capacity,
++                    || {
++                        initialized
++                            .send(std::thread::current().id())
++                            .map_err(io::Error::other)
++                    },
++                )
++            })
++            .unwrap();
++        let tid = ready.recv_timeout(Duration::from_secs(5)).unwrap();
++        Self {
++            sender,
++            wake,
++            worker,
++            tid,
++        }
++    }
++    fn admit(&mut self, listener: &TcpListener, waiters: &Waiters) -> TcpStream {
++        let reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
++        reader
++            .set_read_timeout(Some(Duration::from_secs(5)))
++            .unwrap();
++        self.sender
++            .send((
++                listener.accept().unwrap().0,
++                Permit::acquire(waiters).unwrap(),
++            ))
++            .unwrap();
++        self.wake.write_all(&[0]).unwrap();
++        reader
++    }
++    fn stop(self) {
++        drop(self.sender);
++        drop(self.wake);
++        self.worker.join().unwrap().unwrap();
++    }
++}
++fn wire(parts: &[&[u8]]) -> Vec<u8> {
++    let mut out = format!("*{}\r\n", parts.len()).into_bytes();
++    for part in parts {
++        out.extend_from_slice(format!("${}\r\n", part.len()).as_bytes());
++        out.extend_from_slice(part);
++        out.extend_from_slice(b"\r\n");
++    }
++    out
++}
++fn request(reader: &mut TcpStream, parts: &[&[u8]], expected: &[u8]) {
++    reader.write_all(&wire(parts)).unwrap();
++    let mut actual = vec![0; expected.len()];
++    reader.read_exact(&mut actual).unwrap();
++    assert_eq!(actual, expected);
++}
++fn retired(runtime: Arc<impl Runtime<Source>>, probe: &Probe) {
++    until(|| {
++        !runtime
++            .waiters()
++            .scripts
++            .executor
++            .busy
++            .load(Ordering::Acquire)
++            && runtime.waiters().clients.active.load(Ordering::Acquire) == 0
++    });
++    let source = runtime.source().clone();
++    let weak_waiters = Arc::downgrade(runtime.waiters());
++    let weak_source = Arc::downgrade(&source);
++    drop(runtime);
++    until(|| {
++        Arc::strong_count(&source) == 1
++            && probe.exited.load(Ordering::Acquire) == probe.entered.load(Ordering::Acquire)
++    });
++    assert!(weak_waiters.upgrade().is_none());
++    assert_eq!(
++        probe.views.load(Ordering::Acquire),
++        probe.views_exited.load(Ordering::Acquire)
++    );
++    drop(source);
++    assert!(weak_source.upgrade().is_none());
++    assert_eq!(probe.source_drops.load(Ordering::Acquire), 1);
++}
++
++#[test]
++fn real_bind_defers_only_network_owner_resources_and_preserves_first_and_warm_script_routes() {
++    use sha1::{Digest, Sha1};
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    let eager = initial_owner(&*runtime, &probe);
++    let mut reactor = Reactor::start(runtime.clone(), None, 2);
++    let mut peer = reactor.admit(&listener, runtime.waiters());
++    request(&mut peer, &[b"SET", b"plain", b"yes"], b"+OK\r\n");
++    request(&mut peer, &[b"GET", b"plain"], b"$3\r\nyes\r\n");
++    request(&mut peer, &[b"EXISTS", b"plain"], b":1\r\n");
++    request(&mut peer, &[b"EXPIRE", b"plain", b"60"], b":1\r\n");
++    request(&mut peer, &[b"FUNCTION", b"LIST"], b"*0\r\n");
++    request(&mut peer, &[b"FUNCTION", b"FLUSH"], b"+OK\r\n");
++    request(&mut peer, &[b"MULTI"], b"+OK\r\n");
++    request(&mut peer, &[b"EVAL", b"return 99", b"0"], b"+QUEUED\r\n");
++    request(&mut peer, &[b"DISCARD"], b"+OK\r\n");
++    let code = b"return 13";
++    let hash = format!("{:x}", Sha1::digest(code));
++    request(
++        &mut peer,
++        &[b"SCRIPT", b"LOAD", code],
++        format!("$40\r\n{hash}\r\n").as_bytes(),
++    );
++    assert_eq!(probe.entered.load(Ordering::Acquire), usize::from(eager));
++    assert_eq!(probe.views.load(Ordering::Acquire), 0);
++    assert_eq!(
++        runtime.waiters().scripts.executor.sender.get().is_some(),
++        eager
++    );
++    request(
++        &mut peer,
++        &[b"EVALSHA", hash.to_ascii_uppercase().as_bytes(), b"0"],
++        b":13\r\n",
++    );
++    request(&mut peer, &[b"EVAL_RO", b"return 14", b"0"], b":14\r\n");
++    request(&mut peer, &[b"MULTI"], b"+OK\r\n");
++    request(&mut peer, &[b"EVAL", b"return 15", b"0"], b"+QUEUED\r\n");
++    request(&mut peer, &[b"EXEC"], b"*1\r\n:15\r\n");
++    let library =
++        b"#!lua name=lazy_owner\nredis.register_function('lazy_number', function() return 16 end)";
++    request(
++        &mut peer,
++        &[b"FUNCTION", b"LOAD", library],
++        b"$10\r\nlazy_owner\r\n",
++    );
++    request(&mut peer, &[b"FCALL", b"lazy_number", b"0"], b":16\r\n");
++    request(&mut peer, &[b"GET", b"plain"], b"$3\r\nyes\r\n");
++    assert_eq!(probe.entered.load(Ordering::Acquire), 1);
++    assert_eq!(probe.views.load(Ordering::Acquire), 1);
++    let threads = probe.threads.lock().unwrap().clone();
++    assert_eq!(threads.len(), 1);
++    assert_ne!(threads[0], reactor.tid);
++    drop(peer);
++    reactor.stop();
++    retired(runtime, &probe);
++}
++
++#[test]
++fn two_reactors_share_one_first_owner_while_source_prelude_reenters_shutdown_and_blocks() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    initial_owner(&*runtime, &probe);
++    let (entered, entered_view) = mpsc::channel();
++    let (resume, resumed) = mpsc::channel();
++    *runtime.source().prelude.lock().unwrap() = Some(Prelude {
++        entered,
++        resume: resumed,
++        waiters: Arc::downgrade(runtime.waiters()),
++        panic: false,
++    });
++    let mut first = Reactor::start(runtime.clone(), None, 2);
++    let mut second = Reactor::start(runtime.clone(), None, 2);
++    let mut first_plain = first.admit(&listener, runtime.waiters());
++    let mut second_plain = second.admit(&listener, runtime.waiters());
++    let mut left = first.admit(&listener, runtime.waiters());
++    let mut right = second.admit(&listener, runtime.waiters());
++    let eval = wire(&[b"EVAL", b"return redis.call('INCR', 'owner')", b"0"]);
++    left.write_all(&eval).unwrap();
++    entered_view.recv_timeout(Duration::from_secs(5)).unwrap();
++    assert!(runtime.waiters().scripts.executor.sender.get().is_some());
++    assert!(
++        runtime
++            .waiters()
++            .scripts
++            .executor
++            .busy
++            .load(Ordering::Acquire)
++    );
++    right.write_all(&eval).unwrap();
++    request(&mut first_plain, &[b"PING"], b"+PONG\r\n");
++    request(&mut second_plain, &[b"PING"], b"+PONG\r\n");
++    assert_eq!(probe.entered.load(Ordering::Acquire), 1);
++    assert_eq!(probe.views.load(Ordering::Acquire), 1);
++    resume.send(()).unwrap();
++    let mut value = [0; 4];
++    left.read_exact(&mut value).unwrap();
++    assert_eq!(&value, b":1\r\n");
++    right.read_exact(&mut value).unwrap();
++    assert_eq!(&value, b":2\r\n");
++    request(
++        &mut left,
++        &[b"EVAL", b"return redis.call('INCR', 'owner')", b"0"],
++        b":3\r\n",
++    );
++    request(
++        &mut right,
++        &[b"EVAL", b"return redis.call('INCR', 'owner')", b"0"],
++        b":4\r\n",
++    );
++    request(&mut first_plain, &[b"GET", b"owner"], b"$1\r\n4\r\n");
++    let threads = probe.threads.lock().unwrap().clone();
++    assert_eq!(threads.len(), 1);
++    assert!(![first.tid, second.tid].contains(&threads[0]));
++    drop((left, right, first_plain, second_plain));
++    first.stop();
++    second.stop();
++    retired(runtime, &probe);
++}
++
++#[test]
++fn real_first_handoff_source_panic_retires_the_socket_and_keeps_terminal_sender_disconnected() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    initial_owner(&*runtime, &probe);
++    let (entered, entered_view) = mpsc::channel();
++    let (resume, resumed) = mpsc::channel();
++    *runtime.source().prelude.lock().unwrap() = Some(Prelude {
++        entered,
++        resume: resumed,
++        waiters: Arc::downgrade(runtime.waiters()),
++        panic: true,
++    });
++    let mut reactor = Reactor::start(runtime.clone(), None, 2);
++    let mut ordinary = reactor.admit(&listener, runtime.waiters());
++    let mut failed = reactor.admit(&listener, runtime.waiters());
++    request(&mut ordinary, &[b"SET", b"alive", b"yes"], b"+OK\r\n");
++    failed
++        .write_all(&wire(&[b"EVAL", b"return 1", b"0"]))
++        .unwrap();
++    entered_view.recv_timeout(Duration::from_secs(5)).unwrap();
++    assert!(
++        runtime
++            .waiters()
++            .scripts
++            .executor
++            .busy
++            .load(Ordering::Acquire)
++    );
++    resume.send(()).unwrap();
++    assert_eq!(failed.read(&mut [0]).unwrap(), 0);
++    until(|| probe.exited.load(Ordering::Acquire) == 1 && Arc::strong_count(runtime.source()) == 1);
++    assert!(
++        !runtime
++            .waiters()
++            .scripts
++            .executor
++            .busy
++            .load(Ordering::Acquire)
++    );
++    assert_eq!(runtime.waiters().clients.active.load(Ordering::Acquire), 1);
++    assert_eq!(probe.views_exited.load(Ordering::Acquire), 1);
++    request(&mut ordinary, &[b"GET", b"alive"], b"$3\r\nyes\r\n");
++    let mut rejected = reactor.admit(&listener, runtime.waiters());
++    rejected
++        .write_all(&wire(&[b"EVAL", b"return 2", b"0"]))
++        .unwrap();
++    assert_eq!(rejected.read(&mut [0]).unwrap(), 0);
++    request(&mut ordinary, &[b"PING"], b"+PONG\r\n");
++    assert_eq!(
++        probe.entered.load(Ordering::Acquire),
++        1,
++        "a published dead worker must not restart"
++    );
++    assert_eq!(runtime.waiters().clients.active.load(Ordering::Acquire), 1);
++    drop((failed, rejected, ordinary));
++    reactor.stop();
++    retired(runtime, &probe);
++}
++
++#[cfg(target_os = "linux")]
++fn current_cpus() -> io::Result<Vec<usize>> {
++    let mut mask: libc::cpu_set_t = unsafe { std::mem::zeroed() };
++    if unsafe { libc::sched_getaffinity(0, std::mem::size_of_val(&mask), &mut mask) } != 0 {
++        return Err(io::Error::last_os_error());
++    }
++    Ok((0..libc::CPU_SETSIZE as usize)
++        .filter(|&cpu| unsafe { libc::CPU_ISSET(cpu, &mask) })
++        .collect())
++}
++
++#[cfg(target_os = "linux")]
++#[test]
++fn linux_first_worker_keeps_bind_affinity_when_its_real_reactor_is_narrowed() {
++    let cpus = current_cpus().unwrap();
++    let &cpu = cpus.first().unwrap();
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    initial_owner(&*runtime, &probe);
++    let mut reactor = Reactor::start(runtime.clone(), Some(cpu), 1);
++    let mut peer = reactor.admit(&listener, runtime.waiters());
++    request(&mut peer, &[b"EVAL", b"return 7", b"0"], b":7\r\n");
++    request(&mut peer, &[b"EVAL", b"return 8", b"0"], b":8\r\n");
++    assert_eq!(*probe.masks.lock().unwrap(), vec![cpus.clone()]);
++    assert_eq!(current_cpus().unwrap(), cpus);
++    println!(
++        "LAZY_AFFINITY_OBSERVATION bind={cpus:?} reactor=[{cpu}] worker={:?} multiple_cpus={}",
++        *probe.masks.lock().unwrap(),
++        cpus.len() > 1
++    );
++    drop(peer);
++    reactor.stop();
++    retired(runtime, &probe);
++}
++
++#[test]
++fn unused_real_tcp_owner_has_no_worker_channel_or_extra_source_lease() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    initial_owner(&*runtime, &probe);
++    let mut reactor = Reactor::start(runtime.clone(), None, 1);
++    let mut peer = reactor.admit(&listener, runtime.waiters());
++    request(&mut peer, &[b"SET", b"plain", b"yes"], b"+OK\r\n");
++    request(&mut peer, &[b"GET", b"plain"], b"$3\r\nyes\r\n");
++    request(&mut peer, &[b"EXISTS", b"plain"], b":1\r\n");
++    request(&mut peer, &[b"EXPIRE", b"plain", b"60"], b":1\r\n");
++    let ordinary = (
++        probe.channels.load(Ordering::Acquire),
++        probe.entered.load(Ordering::Acquire),
++        Arc::strong_count(runtime.source()),
++        runtime.waiters().scripts.executor.sender.get().is_some(),
++    );
++    request(&mut peer, &[b"FUNCTION", b"LIST"], b"*0\r\n");
++    request(&mut peer, &[b"FUNCTION", b"FLUSH"], b"+OK\r\n");
++    request(&mut peer, &[b"MULTI"], b"+OK\r\n");
++    request(&mut peer, &[b"EVAL", b"return 99", b"0"], b"+QUEUED\r\n");
++    request(&mut peer, &[b"DISCARD"], b"+OK\r\n");
++    let code = b"return 13";
++    use sha1::{Digest, Sha1};
++    let hash = format!("{:x}", Sha1::digest(code));
++    request(
++        &mut peer,
++        &[b"SCRIPT", b"LOAD", code],
++        format!("$40\r\n{hash}\r\n").as_bytes(),
++    );
++    let after = (
++        probe.channels.load(Ordering::Acquire),
++        probe.entered.load(Ordering::Acquire),
++        Arc::strong_count(runtime.source()),
++        runtime.waiters().scripts.executor.sender.get().is_some(),
++    );
++    assert_eq!(
++        ordinary, after,
++        "non-offloading operations must not start another owner"
++    );
++    assert_eq!(probe.views.load(Ordering::Acquire), 0);
++    drop(peer);
++    reactor.stop();
++    retired(runtime, &probe);
++    println!(
++        "LAZY_COLD_TERMINAL observed={after:?} views=0 source_drops=1 all_owners_retired=true"
++    );
++    // Both arms perform full cleanup first. The eager parent is expected to
++    // fail this exact resource assertion, never an elapsed-time assertion.
++    assert_eq!(
++        after,
++        (0, 0, 1, false),
++        "unused TCP Lua execution owner must remain unallocated"
++    );
++}
++
++#[test]
++fn terminal_shutdown_keeps_the_unused_network_owner_absent() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    let eager = initial_owner(&*runtime, &probe);
++    let mut reactor = Reactor::start(runtime.clone(), None, 1);
++    let mut peer = reactor.admit(&listener, runtime.waiters());
++    peer.write_all(&wire(&[b"SHUTDOWN", b"NOSAVE", b"NOW"]))
++        .unwrap();
++    assert_eq!(peer.read(&mut [0]).unwrap(), 0);
++    assert!(runtime.waiters().shutdown.stopped());
++    reactor.stop();
++    assert_eq!(probe.entered.load(Ordering::Acquire), usize::from(eager));
++    assert_eq!(probe.views.load(Ordering::Acquire), 0);
++    if !eager {
++        // The real public shutdown has completed; no forged stopped flag.
++        let mut reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
++        reader
++            .set_read_timeout(Some(Duration::from_secs(5)))
++            .unwrap();
++        let connection = Connection::new(listener.accept().unwrap().0).unwrap();
++        let permit = Permit::acquire(runtime.waiters()).unwrap();
++        let mut delivery = Delivery::new(&runtime.waiters().channels, runtime.waiters());
++        let wake = delivery.notifier().unwrap();
++        let completed = Arc::<Completions>::default();
++        let executor = &runtime.waiters().scripts.executor;
++        assert!(executor.claim());
++        let error = runtime
++            .dispatch(connection, Some(permit), completed.clone(), wake)
++            .unwrap_err();
++        assert_eq!(error.kind(), io::ErrorKind::NotConnected);
++        assert_eq!(reader.read(&mut [0]).unwrap(), 0);
++        assert!(completed.take().is_empty());
++        assert!(!executor.busy.load(Ordering::Acquire));
++        assert_eq!(runtime.waiters().clients.active.load(Ordering::Acquire), 0);
++        assert_eq!(probe.channels.load(Ordering::Acquire), 0);
++        assert_eq!(probe.spawn_attempts.load(Ordering::Acquire), 0);
++    }
++    drop(peer);
++    retired(runtime, &probe);
++    println!("LAZY_STOP_OBSERVATION eager={eager} views=0 source_retired=true");
++}
++
++#[test]
++fn real_spawn_refusal_exposes_its_activation_boundary_and_releases_every_owner() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let probe = Arc::<Probe>::default();
++    probe.refuse_spawn.store(true, Ordering::Release);
++    let result = bind(listener.local_addr().unwrap(), &probe);
++    let runtime = match result {
++        Err(error) => {
++            assert_eq!(error.to_string(), "test-only Lua worker spawn refusal");
++            assert_eq!(probe.spawn_attempts.load(Ordering::Acquire), 1);
++            assert_eq!(probe.channels.load(Ordering::Acquire), 1);
++            assert_eq!(probe.entered.load(Ordering::Acquire), 0);
++            assert_eq!(probe.source_drops.load(Ordering::Acquire), 1);
++            println!(
++                "LAZY_SPAWN_REFUSAL bind_error=true activation_error=false retry=false source_retired=true"
++            );
++            return;
++        }
++        Ok(runtime) => Arc::new(runtime),
++    };
++    assert!(!initial_owner(&*runtime, &probe));
++    let mut reactor = Reactor::start(runtime.clone(), None, 2);
++    let mut ordinary = reactor.admit(&listener, runtime.waiters());
++    let mut failed = reactor.admit(&listener, runtime.waiters());
++    request(&mut ordinary, &[b"SET", b"alive", b"yes"], b"+OK\r\n");
++    failed
++        .write_all(&wire(&[b"EVAL", b"return 13", b"0"]))
++        .unwrap();
++    assert_eq!(failed.read(&mut [0]).unwrap(), 0);
++    request(&mut ordinary, &[b"GET", b"alive"], b"$3\r\nyes\r\n");
++    assert!(
++        !runtime
++            .waiters()
++            .scripts
++            .executor
++            .busy
++            .load(Ordering::Acquire)
++    );
++    assert!(runtime.waiters().scripts.executor.sender.get().is_none());
++    assert_eq!(runtime.waiters().clients.active.load(Ordering::Acquire), 1);
++    assert_eq!(Arc::strong_count(runtime.source()), 1);
++    assert_eq!(probe.spawn_attempts.load(Ordering::Acquire), 1);
++    assert_eq!(probe.entered.load(Ordering::Acquire), 0);
++    let mut retry = reactor.admit(&listener, runtime.waiters());
++    request(&mut retry, &[b"EVAL", b"return 13", b"0"], b":13\r\n");
++    request(&mut retry, &[b"EVAL", b"return 14", b"0"], b":14\r\n");
++    assert_eq!(probe.spawn_attempts.load(Ordering::Acquire), 2);
++    assert_eq!(probe.channels.load(Ordering::Acquire), 2);
++    assert_eq!(probe.entered.load(Ordering::Acquire), 1);
++    assert_eq!(probe.views.load(Ordering::Acquire), 1);
++    drop((ordinary, failed, retry));
++    reactor.stop();
++    retired(runtime, &probe);
++    println!(
++        "LAZY_SPAWN_REFUSAL bind_error=false activation_error=true retry=true source_retired=true"
++    );
++}
++
++#[cfg(target_os = "linux")]
++#[test]
++fn linux_capture_refusal_keeps_original_bind_time_inheritance_available() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let probe = Arc::<Probe>::default();
++    probe.refuse_capture.store(true, Ordering::Release);
++    let runtime = Arc::new(bind(listener.local_addr().unwrap(), &probe).unwrap());
++    assert!(initial_owner(&*runtime, &probe));
++    let cpus = current_cpus().unwrap();
++    let mut reactor = Reactor::start(runtime.clone(), Some(cpus[0]), 1);
++    let mut peer = reactor.admit(&listener, runtime.waiters());
++    request(&mut peer, &[b"SET", b"plain", b"yes"], b"+OK\r\n");
++    request(&mut peer, &[b"EVAL", b"return 13", b"0"], b":13\r\n");
++    request(&mut peer, &[b"EVAL", b"return 14", b"0"], b":14\r\n");
++    assert_eq!(*probe.masks.lock().unwrap(), vec![cpus]);
++    assert_eq!(probe.set_attempts.load(Ordering::Acquire), 0);
++    let observed = probe.capture_attempts.load(Ordering::Acquire);
++    assert_eq!(
++        observed,
++        usize::from(!probe.refuse_capture.load(Ordering::Acquire))
++    );
++    drop(peer);
++    reactor.stop();
++    retired(runtime, &probe);
++    println!(
++        "LAZY_CAPTURE_FALLBACK capture_attempts={observed} eager=true set_attempts=0 source_retired=true"
++    );
++}
++
++#[cfg(target_os = "linux")]
++#[test]
++fn linux_equal_inherited_mask_never_attempts_an_affinity_set() {
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    initial_owner(&*runtime, &probe);
++    probe.refuse_set.store(true, Ordering::Release);
++    let mut reactor = Reactor::start(runtime.clone(), None, 1);
++    let mut peer = reactor.admit(&listener, runtime.waiters());
++    request(&mut peer, &[b"EVAL", b"return 13", b"0"], b":13\r\n");
++    request(&mut peer, &[b"EVAL", b"return 14", b"0"], b":14\r\n");
++    assert_eq!(probe.set_attempts.load(Ordering::Acquire), 0);
++    assert_eq!(*probe.masks.lock().unwrap(), vec![current_cpus().unwrap()]);
++    drop(peer);
++    reactor.stop();
++    retired(runtime, &probe);
++    println!("LAZY_SAME_MASK set_attempts=0 source_retired=true");
++}
++
++#[cfg(target_os = "linux")]
++#[test]
++fn linux_startup_refusal_reaps_the_thread_outside_shutdown_lock_before_retry() {
++    let cpus = current_cpus().unwrap();
++    assert!(
++        cpus.len() >= 2,
++        "infrastructure qualification: affinity refusal requires two CPUs"
++    );
++    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
++    let (runtime, probe) = runtime(listener.local_addr().unwrap());
++    let eager = initial_owner(&*runtime, &probe);
++    probe.refuse_set.store(true, Ordering::Release);
++    *probe.exit_shutdown.lock().unwrap() = Some(Arc::downgrade(runtime.waiters()));
++    let mut reactor = Reactor::start(runtime.clone(), Some(cpus[0]), 2);
++    let mut ordinary = reactor.admit(&listener, runtime.waiters());
++    let mut first = reactor.admit(&listener, runtime.waiters());
++    request(&mut ordinary, &[b"SET", b"alive", b"yes"], b"+OK\r\n");
++    if eager {
++        request(&mut first, &[b"EVAL", b"return 13", b"0"], b":13\r\n");
++        assert_eq!(probe.set_attempts.load(Ordering::Acquire), 0);
++    } else {
++        first
++            .write_all(&wire(&[b"EVAL", b"return 13", b"0"]))
++            .unwrap();
++        assert_eq!(first.read(&mut [0]).unwrap(), 0);
++        request(&mut ordinary, &[b"GET", b"alive"], b"$3\r\nyes\r\n");
++        assert_eq!(probe.entered.load(Ordering::Acquire), 1);
++        assert_eq!(probe.exited.load(Ordering::Acquire), 1);
++        assert_eq!(probe.exit_shutdown_checks.load(Ordering::Acquire), 1);
++        assert_eq!(probe.views.load(Ordering::Acquire), 0);
++        assert_eq!(Arc::strong_count(runtime.source()), 1);
++        assert_eq!(probe.set_attempts.load(Ordering::Acquire), 1);
++        assert!(
++            !runtime
++                .waiters()
++                .scripts
++                .executor
++                .busy
++                .load(Ordering::Acquire)
++        );
++        assert!(runtime.waiters().scripts.executor.sender.get().is_none());
++        assert_eq!(runtime.waiters().clients.active.load(Ordering::Acquire), 1);
++    }
++    probe.refuse_set.store(false, Ordering::Release);
++    let mut retry = reactor.admit(&listener, runtime.waiters());
++    request(&mut retry, &[b"EVAL", b"return 14", b"0"], b":14\r\n");
++    request(&mut retry, &[b"EVAL", b"return 15", b"0"], b":15\r\n");
++    assert_eq!(probe.views.load(Ordering::Acquire), 1);
++    assert_eq!(*probe.masks.lock().unwrap(), vec![cpus]);
++    let entered = probe.entered.load(Ordering::Acquire);
++    assert_eq!(entered, if eager { 1 } else { 2 });
++    drop((ordinary, first, retry));
++    reactor.stop();
++    retired(runtime, &probe);
++    println!("LAZY_START_REFUSAL eager={eager} worker_entries={entered} source_retired=true");
++}
+--- a/crates/nazo-state-server/src/script/work_tests.rs
++++ b/crates/nazo-state-server/src/script/work_tests.rs
+@@ -137,7 +137,7 @@
+         if disconnected {
+             let (sender, receiver) = mpsc::sync_channel(1);
+             drop(receiver);
+-            assert!(executor.sender.set(sender).is_ok());
++            assert!(executor.install_test_sender(sender).is_ok());
+         }
+         let mut delivery = Delivery::new(&waiters.channels, &waiters);
+         let wake = delivery.notifier().unwrap();
+@@ -218,7 +218,13 @@
+     let waiters = Arc::new(Waiters::default());
+     let (worker_sender, worker_receiver) = mpsc::sync_channel(1);
+     drop(worker_receiver);
+-    assert!(waiters.scripts.executor.sender.set(worker_sender).is_ok());
++    assert!(
++        waiters
++            .scripts
++            .executor
++            .install_test_sender(worker_sender)
++            .is_ok()
++    );
+     let (sender, receiver) = mpsc::channel();
+     let (mut wake, source) = crate::admission::wake_pair().unwrap();
+     source.set_nonblocking(true).unwrap();

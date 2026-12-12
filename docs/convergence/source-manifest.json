@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15276,
+      "sha256": "9e9f8df77583a373745fb56280dfd9755de94ebd7e8227f7f1547b75d23a1e6a"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -28,6 +28,10 @@
     ".github/workflows/native-io-study.yml": {
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
+    },
+    ".github/workflows/pr158-lua-worker-lazy-r5-gates.yml": {
+      "bytes": 6276,
+      "sha256": "2e481f26c17aa44112bf63267b31504dcd7a4eaecd7dc3ead3126bc0fef73fca"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10880,6 +10884,82 @@
     "tools/release_observe.py": {
       "bytes": 3927,
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/README.md": {
+      "bytes": 5510,
+      "sha256": "ad5d13f13735afe87ca4bc14a908f978dee48335b0c566bc6a3a2902062831cc"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/compare.py": {
+      "bytes": 6998,
+      "sha256": "3e220fc44e512e12f01d864a75f2d152a17512cd3fb69a5eae9647c34ee666d1"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/contract.py": {
+      "bytes": 7756,
+      "sha256": "4b47263e08c1503ff9cfea667d6097c0efa6df7bd8f1d1262e7d1b5d49600c5d"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/correctness.py": {
+      "bytes": 25408,
+      "sha256": "0ba05f5e91fba7ddcdcf0617004e079158bb4995d5ca73d37aa8090eca728a7f"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/engine-ci.yml": {
+      "bytes": 15276,
+      "sha256": "9e9f8df77583a373745fb56280dfd9755de94ebd7e8227f7f1547b75d23a1e6a"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/evidence.py": {
+      "bytes": 6318,
+      "sha256": "a2e7068d596c70dc10b1b9ca32063ff1c48d01aedc7627beb4145bed9f548cfb"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/helper-pins.json": {
+      "bytes": 2450,
+      "sha256": "297b74fc1a3a6873d1cb647f69355b2fd29c73d69256d1854a2382ba9f0912ea"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/patches/candidate-over-common.patch": {
+      "bytes": 21009,
+      "sha256": "eb5621db7d2de294f8c4553e356cf28b5ea9a9324cd3aef4fb9abe1e62f5ad21"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/patches/common-draft.patch": {
+      "bytes": 38822,
+      "sha256": "17394074888cbfba97c84ff9537967cd11d2008069d17c5c7a709560b091d441"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/patches/production-only.patch": {
+      "bytes": 18990,
+      "sha256": "594fd1d44ae396e45d1a9e909d4c61dad58f261166ee50b0433ec31eeb370d26"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/pr158-lua-worker-lazy-r5-gates.yml": {
+      "bytes": 6276,
+      "sha256": "2e481f26c17aa44112bf63267b31504dcd7a4eaecd7dc3ead3126bc0fef73fca"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/product-pins.json": {
+      "bytes": 8449,
+      "sha256": "d1a84f08cef37e26099fc9b09e3feab0475148a5226fb1cbf165c5f6d811a21c"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/GATE_PLAN.md": {
+      "bytes": 6808,
+      "sha256": "7e90302f0434a869b0189538aee1be2b042c7a0b7c4057e42f549aa653ded238"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/REVIEW.zh-CN.md": {
+      "bytes": 11940,
+      "sha256": "56c20427b29251b653b9c4df4c0cbbdda94e8c109a8c3d12042a99598a80f5ab"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/root-source-publication.json": {
+      "bytes": 668,
+      "sha256": "493dfdda534cca3b86482c1d07c931e7fef7096e425907de190702a0f65cd635"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/source-leaf-planning.json": {
+      "bytes": 6776,
+      "sha256": "47549df5ed951d6aa9aa2a5faa8eaed50d3773f61d8bea5550854c2ce7649c3b"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_gates/source-review/source-review-pins.json": {
+      "bytes": 15992,
+      "sha256": "ff0e86d834bcb43cd15bbd7d57d6efc6fb6e2fe89d3a16d8187a6667c2122eb7"
     },
     "tools/research/pr158_session_a_capabilities/replication-union.json": {
       "bytes": 3447,

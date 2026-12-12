@@ -1,0 +1,18 @@
+{
+  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "common": {
+    "commit": "cfe006cabd104ba51dcd7563837f959dfced21b1",
+    "tree": "a937fa7e20cbe1a0a28b1b4c9a8fe23935b714b9",
+    "manifestSha256": "b9f53aadda98185194724bcd3cfad570052c4fab96a4612841aa841d3c954361"
+  },
+  "candidate": {
+    "commit": "ae5e451ffca912e138269290537a148afa9fc3cb",
+    "tree": "f30340e9a47096d720ea8364284390a081cf04c5",
+    "manifestSha256": "cc8ccd9b3d199c680e45fed7cc4bac66096b891e20d0caeb849d72ff328b342d"
+  },
+  "rootReviewedProductionPatchAndCommonOracles": true,
+  "privateFreezerActualExit": 0,
+  "sourceOnly": true,
+  "productOrTestsExecuted": 0,
+  "prUnchanged": true
+}

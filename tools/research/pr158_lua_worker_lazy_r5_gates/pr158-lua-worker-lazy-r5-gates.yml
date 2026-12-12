@@ -1,0 +1,192 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-lua-worker-lazy-r5-gates"
+  },
+  "jobs": {
+    "candidate": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "needs": "parent",
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "ae5e451ffca912e138269290537a148afa9fc3cb"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Build fresh full-default test ELF, run sixteen targets, and build no-Lua lib/bin",
+          "run": "python3 harness/tools/research/pr158_lua_worker_lazy_r5_gates/correctness.py --repo source --harness harness --target test-target --output evidence-candidate --role candidate"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw exits, compilation, test logs and lossless ELF body",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-lazy-r5-raw-candidate-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-candidate.tar.gz\nevidence-candidate.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual outcome summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-lazy-r5-summary-candidate-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-candidate/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 105
+    },
+    "compare": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "if": "always() && !cancelled()",
+      "needs": [
+        "parent",
+        "candidate"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "summaries",
+            "pattern": "pr158-lua-worker-lazy-r5-summary-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Require thirty-one passes, one precise cold-resource baseline assertion, and two no-Lua builds",
+          "run": "python3 harness/tools/research/pr158_lua_worker_lazy_r5_gates/compare.py --summaries summaries --output paired-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain exact pair result or refusal",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-lazy-r5-pair-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "paired-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 10
+    },
+    "parent": {
+      "env": {
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helpers",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact source leaf",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "cfe006cabd104ba51dcd7563837f959dfced21b1"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "components": "rustfmt",
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "gate",
+          "if": "always() && !cancelled()",
+          "name": "Build fresh full-default test ELF, run sixteen targets, and build no-Lua lib/bin",
+          "run": "python3 harness/tools/research/pr158_lua_worker_lazy_r5_gates/correctness.py --repo source --harness harness --target test-target --output evidence-parent --role parent"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual raw exits, compilation, test logs and lossless ELF body",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-lazy-r5-raw-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-parent.tar.gz\nevidence-parent.archive.json",
+            "retention-days": 30
+          }
+        },
+        {
+          "if": "always()",
+          "name": "Retain small actual outcome summary",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-lua-worker-lazy-r5-summary-parent-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "evidence-parent/summary.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 105
+    }
+  },
+  "name": "Lua owner resources: fresh full-default common and lazy candidate gates",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-lua-worker-lazy-r5-gates"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}
