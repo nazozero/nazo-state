@@ -922,8 +922,12 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42098,
-      "sha256": "4898e13d5f71f610c5526f6ff1a806a58dc4c06757a1b0b4b32c035acd946da3"
+      "bytes": 42137,
+      "sha256": "853125e427bb0f6a393e4552025fc7c872b9514c5febff1cc80ac2d8384b99d0"
+    },
+    "crates/nazo-state-server/src/diagnostics/context_owner_tests.rs": {
+      "bytes": 6016,
+      "sha256": "29b3c196f091f2411bbae5299241cc92fdad07734b59ce88df8a1ac3d2b6fd9d"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -2108,6 +2112,10 @@
     "docs/milestones/reliability-contracts.md": {
       "bytes": 3140,
       "sha256": "ce558cc5b88acdb54e859c63933bba1d88c3fcdbb00984af7a4c71964f1ced20"
+    },
+    "docs/research/pr158-a-context-statistics-ownership.md": {
+      "bytes": 1996,
+      "sha256": "9b7502c5a8e8a362321d8d31b8f09245b29c734668779c31ed417ef005811780"
     },
     "docs/results.md": {
       "bytes": 4007,
