@@ -1,6 +1,6 @@
 # A: typed Lua/lifecycle joined to current Task retirement
 
-- HOLD: the selected all-feature O0 correctness gate below passed; unchanged full capability/correctness CI and actual default-release performance acceptance remain pending.
+- HOLD: the corrected source still requires its actual full-suite and default-performance gates. Earlier focused evidence is bound to its original source below.
 - Frozen parent `c7218b734c300c207c6f69959338aad2eb4e9fb3`; source input `d8f3ac0c83e8278269c8548c3ccb9952272e6f4e`. No old research archive or CI definition imported.
 - Prior evidence remains bound to its tested SHA: [typed checkpoint](https://github.com/nazozero/nazo-state/blob/5c099d22afc5e9f9fd372fc161b5402f5a94aa91/research/pr158-session-a/lua-typed-start-20261212/CHECKPOINT.md), [Task-scope fixed](https://github.com/nazozero/nazo-state/actions/runs/48960274516), [common counterexample](https://github.com/nazozero/nazo-state/actions/runs/48960267753/job/150587612973). Prior independent receipts alone do not validate this combination.
 - Native three-way composition preserves current H diagnostics/engine/effects blobs and lib logic, both parser-boundary hooks and complete current turn_admission_tests.rs. The terminal latch and A/F owner/real-join mechanisms are inherited from d8.
@@ -42,3 +42,16 @@ Existing bodies, unchanged:
 - `runtime::tests::first_lua_source_unwind_is_joined_before_native_reopen`
 
 These 14 boundaries are a review map, not a replacement gate. They and both legacy controls passed in the selected 48-test run; wider lifecycle/interleaving coverage still requires the full-suite result.
+
+## Full-suite correction after 35d733bd
+
+- Preserve failed [run 48966736901](https://github.com/nazozero/nazo-state/actions/runs/48966736901): default job150608103181 had404 passes/6 F fixture failures; without-Lua job150608103187 had364/1. Unused Lua never entered a Source, while the old fixture always awaited its eager worker. Failed SAVE retires one Source view while the reusable shutdown owner stays alive. These are distinct fixture assumptions, not performance observations.
+- The direct-reactor fixture now owns the real outer `runtime::Owner` join boundary. Its original receiver observations remain before terminal cleanup; unused and actually joined Lua are recorded separately. Failed SAVE still checks receiver/epoch/offset/GET/PONG, then final cleanup requires two retired views on one actually exited/joined shutdown worker.
+- One added control performs primary EVAL, real FULLRESYNC and snapshot GET, proves both Lua and receiver Source owners live together, observes receiver revocation before cleanup, then requires actual outer joins and no retained Source. No test was ignored, removed or given a longer timeout.
+- Fix current Clippy/capability closure locally: preserve inline Task/Completion ownership with narrow documented lint attributes, retain short-circuit/atomic ordering, move one test module unchanged, and match the mpsc import to cfg(cluster). No global lint or CI gate was weakened. Independent source/fixture review passed; new execution results are still pending.
+
+## R2 actual local execution
+
+- Source `87b649308d76160e49b6407e62dfd3aeb7966ab2`, tree `3b59b5ebd67185f046053128079fc48158219f0e`: fresh all-features O0/debug0/CGU128/LTO-off build, 69.029 seconds; ELF `5b694d49be71a29c81ac2cb628266b8d2e3ce777574985861da344e6296ef1f7`. All seven F controls passed, including real Lua plus connected receiver. Same ELF then ran the complete lib suite in one process: **411 passed / 0 failed / 1 existing manual ignored**, exit0, 20.164 seconds; source and ELF unchanged.
+- The ignored `native_io::linux::ring::tests::readiness_rearm_cancel_and_slot_reuse` is the existing Linux research-uring manual kernel probe; its entire source blob is unchanged from c721/d8. It was not run or newly ignored. The wrapper's extra ignored=0 requirement produced `passed=false`; preserve that raw receipt and its separate qualification, not a fictional 412/412 result.
+- Evidence stays in `/tmp/nazo-state-a-correctness-20261212/`: `lifecycle-o0-build-current-lifecycle-r2-all-r1.json`, `full-suite-current-lifecycle-r2-all-r1.json` (SHA256 `8c11a5ec8a0ed3e1137fdbd587bf0612b18bc9473b917a9ecafba38724baf06a`), and `full-suite-current-lifecycle-r2-all-r1-qualification.json`. Full capability/Clippy CI and all default-release performance remain pending; no performance adoption.

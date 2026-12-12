@@ -82,11 +82,11 @@ impl ReceiverOwner {
     }
 
     fn report(&self, diagnostic: Option<(&'static str, Arc<io::Error>)>) {
-        if let Some((stage, error)) = diagnostic {
-            if !self.diagnosed.swap(true, Ordering::AcqRel) {
-                // A failed stderr write must not panic inside retirement Drop.
-                let _ = writeln!(io::stderr().lock(), "replica receiver {stage}: {error}");
-            }
+        if let Some((stage, error)) = diagnostic
+            && !self.diagnosed.swap(true, Ordering::AcqRel)
+        {
+            // A failed stderr write must not panic inside retirement Drop.
+            let _ = writeln!(io::stderr().lock(), "replica receiver {stage}: {error}");
         }
     }
 
@@ -175,12 +175,12 @@ impl ReceiverOwner {
         // The child cannot publish capture or enter the source before this
         // gate opens. Record a failed first notification here, without logging
         // from configure's caller locks; the child reports it at bootstrap.
-        if let Err(error) = self.notify_service() {
-            if !self.is_sealed() {
-                self.faulted.store(true, Ordering::Release);
-                let retained = Self::retain_error(&mut state, "notification", error);
-                state.notification_error = Some(retained);
-            }
+        if let Err(error) = self.notify_service()
+            && !self.is_sealed()
+        {
+            self.faulted.store(true, Ordering::Release);
+            let retained = Self::retain_error(&mut state, "notification", error);
+            state.notification_error = Some(retained);
         }
         drop(state);
         // Also wakes a provisional capture. A child notification may otherwise
@@ -233,11 +233,11 @@ impl ReceiverOwner {
             self.faulted.store(true, Ordering::Release);
             Self::retain_error(&mut state, "bootstrap", error)
         });
-        if let Some(receiver) = state.receivers.iter_mut().find(|entry| entry.id == id) {
-            if receiver.capture.is_none() {
-                receiver.capture = Some(capture);
-                return true;
-            }
+        if let Some(receiver) = state.receivers.iter_mut().find(|entry| entry.id == id)
+            && receiver.capture.is_none()
+        {
+            receiver.capture = Some(capture);
+            return true;
         }
         self.faulted.store(true, Ordering::Release);
         if !state.diagnostic_recorded {
@@ -463,18 +463,18 @@ impl ReceiverOwner {
         let count = self.state().receivers.len();
         for index in 0..count {
             let handle = self.state().receivers[index].handle.take();
-            if let Some(handle) = handle {
-                if let Err(payload) = self.join_handle(handle) {
-                    self.faulted.store(true, Ordering::Release);
-                    let mut state = self.state();
-                    state.receivers[index].panic = Some(payload);
-                    if !state.diagnostic_recorded {
-                        Self::retain_error(
-                            &mut state,
-                            "native join",
-                            io::Error::other("receiver worker panicked"),
-                        );
-                    }
+            if let Some(handle) = handle
+                && let Err(payload) = self.join_handle(handle)
+            {
+                self.faulted.store(true, Ordering::Release);
+                let mut state = self.state();
+                state.receivers[index].panic = Some(payload);
+                if !state.diagnostic_recorded {
+                    Self::retain_error(
+                        &mut state,
+                        "native join",
+                        io::Error::other("receiver worker panicked"),
+                    );
                 }
             }
         }

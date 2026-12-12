@@ -287,6 +287,54 @@ fn shutdown_after_fullresync_revokes_receiver() {
     );
 }
 
+#[cfg(feature = "lua")]
+#[test]
+fn terminal_cleanup_joins_activated_lua_and_connected_receiver() {
+    let mut probe = Probe::default();
+    let mut upstream =
+        ConnectedUpstream::start(probe.trace.clone()).expect("F_LUA_RECEIVER_PEER_START_FAILED");
+    let observed = (|| -> io::Result<Observation> {
+        probe.start_runtime()?;
+        // Activate Lua while this service is still primary. Replica read-only
+        // admission remains unchanged when FULLRESYNC is established below.
+        let mut client = connect(probe.address.unwrap())?;
+        command(&mut client, &[b"EVAL", b"return 23", b"0"])?;
+        reply(&mut client, b":23\r\n")?;
+        drop(client);
+        let (client, epoch) = connect_replica(&probe, &mut upstream)?;
+        let trace = probe.trace.snapshot();
+        for owner in [LUA, RECEIVER] {
+            require(
+                trace.owners.get(owner).is_some_and(|counts| {
+                    counts.entered == 1
+                        && counts.active == 1
+                        && counts.thread_entered == 1
+                        && counts.thread_exited == 0
+                }),
+                format!("Lua and FULLRESYNC receiver must both be live: {owner}"),
+            )?;
+        }
+        probe
+            .trace
+            .record("lua_and_connected_receiver_live", |_| {});
+        // This observation still precedes the outer terminal owner cleanup.
+        probe.observe_shutdown(client, upstream.address, epoch, false)
+    })();
+    let cleanup = probe.cleanup_with_peer(|| upstream.finish());
+    cleanup.expect("F_LUA_RECEIVER_CLEANUP_FAILED");
+    let observed = observed.expect("F_LUA_RECEIVER_FIXTURE_FAILED");
+    assert!(observed.receiver_released(), "{observed:?}");
+    let trace = probe.trace.snapshot();
+    assert!(trace.runtime_join_complete);
+    assert_eq!(trace.lua_cleanup, Some("joined"));
+    for owner in [LUA, RECEIVER] {
+        let counts = &trace.owners[owner];
+        assert_eq!((counts.entered, counts.exited, counts.active), (1, 1, 0));
+        assert_eq!((counts.thread_entered, counts.thread_exited), (1, 1));
+    }
+    assert!(trace.source_dropped && probe.source.upgrade().is_none());
+}
+
 struct Directory(PathBuf);
 
 impl Directory {
@@ -330,7 +378,28 @@ fn failed_shutdown_save_keeps_connected_receiver_applying() {
             &mut client,
             b"-ERR Errors trying to SHUTDOWN. Check logs.\r\n",
         )?;
-        probe.trace.wait_thread(SHUTDOWN)?;
+        // Failure retires this attempt's Source view and restores admission.
+        // The same shutdown owner remains available for a later attempt; its
+        // real thread exit and join belong to terminal cleanup, not this ACK.
+        probe
+            .trace
+            .wait("failed SAVE released its attempt view", |state| {
+                state.owners.get(SHUTDOWN).is_some_and(|counts| {
+                    counts.entered == 1 && counts.exited == 1 && counts.active == 0
+                })
+            })?;
+        require(
+            probe
+                .trace
+                .snapshot()
+                .owners
+                .get(SHUTDOWN)
+                .is_some_and(|counts| counts.thread_entered == 1 && counts.thread_exited == 0),
+            "failed SAVE stopped its reusable shutdown owner",
+        )?;
+        probe
+            .trace
+            .record("failed_save_attempt_returned_owner_live", |_| {});
         let shared = probe.shared.as_ref().unwrap();
         require(
             !shared.shutdown.stopped(),
@@ -389,5 +458,18 @@ fn failed_shutdown_save_keeps_connected_receiver_applying() {
     let cleanup = probe.cleanup_with_peer(|| upstream.finish());
     cleanup.expect("F_SHUTDOWN_SAVE_CLEANUP_FAILED");
     let recovered = recovered.expect("F_SHUTDOWN_SAVE_RECOVERY_FAILED");
+    let trace = probe.trace.snapshot();
+    assert!(trace.runtime_join_complete);
+    let shutdown = &trace.owners[SHUTDOWN];
+    assert_eq!(
+        (shutdown.entered, shutdown.exited, shutdown.active),
+        (2, 2, 0),
+        "failed SAVE and terminal cleanup must each release their attempt view"
+    );
+    assert_eq!(
+        (shutdown.thread_entered, shutdown.thread_exited),
+        (1, 1),
+        "both attempts must reuse one shutdown owner and actually join it at cleanup"
+    );
     eprintln!("F_SHUTDOWN_SAVE_FAILURE_RECOVERED {recovered}");
 }

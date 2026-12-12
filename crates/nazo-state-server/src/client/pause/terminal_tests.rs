@@ -21,15 +21,13 @@ fn terminal_traversal_closes_and_wakes_already_closed_records_after_poison() {
     shared.clients.register(&record);
     record.closed.store(true, Ordering::Release);
 
-    for lock in [&record.notification] {
-        assert!(
-            std::panic::catch_unwind(AssertUnwindSafe(|| {
-                let _guard = lock.lock().unwrap();
-                panic!("terminal notification poison");
-            }))
-            .is_err()
-        );
-    }
+    assert!(
+        std::panic::catch_unwind(AssertUnwindSafe(|| {
+            let _guard = record.notification.lock().unwrap();
+            panic!("terminal notification poison");
+        }))
+        .is_err()
+    );
     assert!(
         std::panic::catch_unwind(AssertUnwindSafe(|| {
             let _guard = shared.clients.clients.lock().unwrap();

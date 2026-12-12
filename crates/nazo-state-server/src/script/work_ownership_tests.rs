@@ -341,7 +341,7 @@ fn accepted_task_source_panic_recycles_exact_reactor_slot_and_keeps_other_peers(
         ACCEPTED.with(|observer| *observer.borrow_mut() = Some(accepted));
         run_reactor(
             crate::admission::Source::Assigned(source, receiver),
-            &*db,
+            &db,
             &shared,
             startup,
             initialized,
@@ -518,7 +518,7 @@ fn source_cancellation_wakes_an_already_waiting_lua_peer() {
         ACCEPTED.with(|observer| *observer.borrow_mut() = Some(accepted));
         run_reactor(
             crate::admission::Source::Assigned(source, receiver),
-            &*db,
+            &db,
             &shared,
             startup,
             initialized,

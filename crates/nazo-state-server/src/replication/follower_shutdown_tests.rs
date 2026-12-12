@@ -50,6 +50,8 @@ struct State {
     reactor_returned: bool,
     upstream_ping: bool,
     source_dropped: bool,
+    runtime_join_complete: bool,
+    lua_cleanup: Option<&'static str>,
     receive_results: Vec<ReceiveResult>,
 }
 
@@ -350,6 +352,7 @@ struct Probe {
     trace: Arc<Trace>,
     source: Weak<ObservedSource>,
     shared: Option<Arc<Waiters>>,
+    owner: Option<runtime::Owner>,
     upstream: Option<Upstream>,
     address: Option<SocketAddr>,
     reactor: Option<JoinHandle<io::Result<()>>>,
@@ -379,6 +382,7 @@ impl Probe {
         )?;
         self.source = Arc::downgrade(&source);
         self.shared = Some(shared.clone());
+        self.owner = Some(runtime::Owner::new(shared.clone()));
         self.bound = true;
         let trace = self.trace.clone();
         self.reactor = Some(thread::Builder::new().name(REACTOR.into()).spawn(move || {
@@ -546,6 +550,17 @@ impl Probe {
             }
         }
         collect(self.join_reactor());
+        // Keep the original receiver observation before terminal cleanup. The
+        // fixture calls reactor::run directly, so it owns the same outer join
+        // boundary that serve normally executes after its Source view returns.
+        if let Some(owner) = self.owner.take() {
+            let joined = owner.finish(Ok(()));
+            let complete = joined.is_ok();
+            collect(joined);
+            self.trace.record("runtime_owner_join_returned", |state| {
+                state.runtime_join_complete = complete;
+            });
+        }
         if self.trace.snapshot().owners.contains_key(SHUTDOWN) {
             collect(self.trace.wait_thread(SHUTDOWN));
         }
@@ -553,13 +568,55 @@ impl Probe {
             collect(upstream.finish());
         }
         collect(cleanup_peer());
-        // Full-feature bind eagerly starts Lua with a source Arc. Closing the
-        // final shared sender is necessary; it is not a receiver leak or fix.
+        // The runtime's actual join boundary has completed before the final
+        // shared handle drops. An unused Lua configuration may have no worker;
+        // absence is not a thread-exit or join observation.
         self.trace.record("cleanup_drop_shared", |_| {});
         drop(self.shared.take());
         if self.bound {
+            collect(require(
+                self.trace.snapshot().runtime_join_complete,
+                "runtime owner did not complete its actual joins",
+            ));
             #[cfg(feature = "lua")]
-            collect(self.trace.wait_thread(LUA));
+            if self.trace.snapshot().owners.contains_key(LUA) {
+                let exited = self.trace.wait_thread(LUA);
+                let complete = exited.is_ok();
+                collect(exited);
+                self.trace.record(
+                    if complete {
+                        "lua_started_owner_exited"
+                    } else {
+                        "lua_started_owner_exit_missing"
+                    },
+                    |state| {
+                        if complete && state.runtime_join_complete {
+                            state.lua_cleanup = Some("joined");
+                        }
+                    },
+                );
+            } else {
+                // This fixture's Source cannot fail before entering its view.
+                // A successful runtime join with no Lua entry therefore leaves
+                // no started owner; do not manufacture a thread-exit witness.
+                let joined = self.trace.snapshot().runtime_join_complete;
+                self.trace.record(
+                    if joined {
+                        "lua_owner_unstarted"
+                    } else {
+                        "lua_owner_state_unproven"
+                    },
+                    |state| {
+                        if joined {
+                            state.lua_cleanup = Some("unstarted");
+                        }
+                    },
+                );
+            }
+            #[cfg(not(feature = "lua"))]
+            self.trace.record("lua_not_compiled", |state| {
+                state.lua_cleanup = Some("not_compiled");
+            });
             collect(
                 self.trace
                     .wait("source Drop witness", |state| state.source_dropped),

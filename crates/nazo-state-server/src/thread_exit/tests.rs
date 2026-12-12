@@ -95,7 +95,6 @@ fn ordinary_return_requires_native_exit_then_keeps_standard_join() {
     let witness = receive.recv_timeout(TIMEOUT).unwrap().unwrap();
     until(|| witness.exited(&handle));
     assert_eq!(handle.join().unwrap(), 37);
-    drop(witness);
 }
 
 #[test]

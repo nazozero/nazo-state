@@ -47,6 +47,8 @@ pub(super) fn serve(
     owner.finish(result)
 }
 
+// Keep admission, storage, wakeup and startup ownership explicit at this boundary.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run<E: Engine>(
     mut source: admission::Source,
     db: &E,

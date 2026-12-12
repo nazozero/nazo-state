@@ -112,6 +112,8 @@ pub(crate) struct Finished {
     pub(crate) result: io::Result<bool>,
 }
 
+// A completion transfers the existing connection inline, without another allocation.
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum Completion {
     Finished(Finished),
     Cancelled { slot: usize },
@@ -188,6 +190,8 @@ struct Task {
     completion: CompletionGuard,
 }
 
+// Preserve Task field ownership and destruction order without boxing every dispatch.
+#[allow(clippy::large_enum_variant)]
 enum Message {
     Run(Task),
     Stop,
@@ -321,6 +325,8 @@ impl Executor {
         clients.wake_waiting();
     }
 
+    // These values have distinct ownership roles in the accepted Task protocol.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn dispatch(
         &self,
         clients: &crate::client::Registry,
