@@ -33,6 +33,10 @@
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
     },
+    ".github/workflows/pr158-usage-owner-components-ordinary-r1.yml": {
+      "bytes": 4144,
+      "sha256": "cf8059f53407713cfe83147f749e37b1643d62448f29f597dd026aafa7ab7d7f"
+    },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
@@ -10916,6 +10920,54 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/README.zh-CN.md": {
+      "bytes": 6522,
+      "sha256": "e6917fdea4fed429877290226fc74c9692e2d4bb591518252a57da452bd20d49"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/frozen.json": {
+      "bytes": 14359,
+      "sha256": "d7b466f2163af2627c0d04d2120cb9823cf27f4570cf8da494ec7b2c08794a3f"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/layout_gate.py": {
+      "bytes": 4349,
+      "sha256": "f8f4f5045a9275a46de93a2caf181f84a06e398e787123764ba6b65f9411be07"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/packet/common-fixture.patch": {
+      "bytes": 5166,
+      "sha256": "df76e82fe0f95a2e52fe94e0e0b6db96328ff3e44a7f1071ac46200098b1ce9d"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/packet/gate-plan.json": {
+      "bytes": 17461,
+      "sha256": "838eb5647ab5e435d5641a2659d83090a876046fbfc66ca0dc2e3f3dca5fa49d"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/packet/layout-policy.json": {
+      "bytes": 4592,
+      "sha256": "7136877c9b501cb442ab05efe27f046f7c7c7962b56615f6085c7e09651fc071"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/packet/production.patch": {
+      "bytes": 9200,
+      "sha256": "209e113c4e6eb9bd602bb6b81f6e3188886f3006713966e68a303f83067f0ce6"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/packet/source-identities.json": {
+      "bytes": 1156,
+      "sha256": "5dae379fd07b5c2429bc7be06737a6065d7931a6f4ede386513cac4fd38bd2ae"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/run.py": {
+      "bytes": 28011,
+      "sha256": "cbd34c224015168034f2fbca6386abf4b0619150a723ece4025fb27b0e62fae7"
+    },
+    "tools/research/pr158_usage_owner_components_ordinary_r1/verify.py": {
+      "bytes": 24383,
+      "sha256": "399fda9707b4ef1114d613e9234b64f32e7c6640791e7e60b31deaf2acda9e3f"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

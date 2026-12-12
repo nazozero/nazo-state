@@ -1,0 +1,129 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-usage-owner-components-ordinary-r1-${{ github.ref }}"
+  },
+  "jobs": {
+    "gate": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout harness",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout source-common",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source-common",
+            "persist-credentials": false,
+            "ref": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53"
+          }
+        },
+        {
+          "name": "Checkout source-candidate",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "fetch-depth": 2,
+            "path": "source-candidate",
+            "persist-credentials": false,
+            "ref": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53"
+          }
+        },
+        {
+          "name": "Install fixed Rust toolchain",
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "id": "ordinary",
+          "name": "Build both fresh arms, compare layouts, then run ordinary gates",
+          "run": "python3 harness/tools/research/pr158_usage_owner_components_ordinary_r1/run.py --common-repo source-common --candidate-repo source-candidate --target '${{ runner.temp }}/usage-owner-components-r1-${{ matrix.config }}' --output 'artifact-${{ matrix.config }}' --config '${{ matrix.config }}' --deadline-seconds 4800"
+        },
+        {
+          "if": "always() && steps.ordinary.outputs.safe_evidence == 'true'",
+          "name": "Retain only the supervisor-prepared safe evidence",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-usage-owner-components-ordinary-${{ matrix.config }}-${{ github.run_id }}",
+            "path": "${{ steps.ordinary.outputs.safe_evidence_path }}",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "config": [
+            "full_core",
+            "minus_search_watch"
+          ]
+        },
+        "max-parallel": 2
+      },
+      "timeout-minutes": 95
+    },
+    "verify": {
+      "if": "always() && !cancelled()",
+      "needs": [
+        "gate"
+      ],
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout harness",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download both exact configuration artifacts",
+          "uses": "actions/download-artifact@v4",
+          "with": {
+            "path": "evidence",
+            "pattern": "pr158-usage-owner-components-ordinary-*-${{ github.run_id }}"
+          }
+        },
+        {
+          "name": "Reparse 64 exact results in eight libtest processes, source/compiler contracts, layouts and four ELF bodies",
+          "run": "python3 harness/tools/research/pr158_usage_owner_components_ordinary_r1/verify.py --root evidence --output ordinary-verification.json"
+        },
+        {
+          "if": "always()",
+          "name": "Retain independent verification including failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "if-no-files-found": "error",
+            "name": "pr158-usage-owner-components-verification-${{ github.run_id }}",
+            "path": "ordinary-verification.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 20
+    }
+  },
+  "name": "PR158 usage owner components: 64 ordinary core gates",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-usage-owner-components-ordinary-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

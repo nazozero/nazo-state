@@ -1,0 +1,344 @@
+{
+  "additional_existing_normal_exact": {
+    "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut": {
+      "function_line": 149,
+      "immutable_source": {
+        "bytes": 11259,
+        "commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+        "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
+      },
+      "path": "src/byte_memory/snapshot.rs",
+      "purpose": "The generic Table<SharedSlot> remains outside PublishedTable; retain shared key/value ownership through normal snapshot edits.",
+      "source_read_exit_code": 0
+    },
+    "byte_memory::tests::checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints": {
+      "function_line": 835,
+      "immutable_source": {
+        "bytes": 32015,
+        "commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+        "sha256": "0e9d6dbcd3c695e257746ee691334ea71f3632c06c67896d477a64e579e9b853"
+      },
+      "path": "src/byte_memory/tests.rs",
+      "purpose": "The concrete checkpoint guard changes; retain ordinary reader access and writer/second-checkpoint exclusion.",
+      "source_read_exit_code": 0
+    },
+    "byte_memory::tests::snapshot_routes_across_bitmap_words_preserve_values_and_guards": {
+      "function_line": 886,
+      "immutable_source": {
+        "bytes": 32015,
+        "commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+        "sha256": "0e9d6dbcd3c695e257746ee691334ea71f3632c06c67896d477a64e579e9b853"
+      },
+      "path": "src/byte_memory/tests.rs",
+      "purpose": "The snapshot lock slice changes from parking_lot guards to thin read wrappers; retain values, duplicate routes and affected-lock lifetime.",
+      "source_read_exit_code": 0
+    },
+    "byte_memory::transaction::publication_tests::publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys": {
+      "function_line": 93,
+      "immutable_source": {
+        "bytes": 38128,
+        "commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+        "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+      },
+      "path": "src/byte_memory/transaction.rs",
+      "purpose": "The thin write guard still holds every affected lock through the existing publication callback, including successful Keep operations.",
+      "source_read_exit_code": 0
+    }
+  },
+  "base": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+  "build_profile": {
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "incremental": false,
+    "jobs": 1,
+    "opt_level": "0",
+    "overflow_checks": true
+  },
+  "common_exact_tests": [
+    "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+    "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+    "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+    "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+    "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+    "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+    "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+    "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+    "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+    "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+    "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+    "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+    "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+    "byte_memory::tests::checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints",
+    "byte_memory::tests::snapshot_routes_across_bitmap_words_preserve_values_and_guards",
+    "byte_memory::transaction::publication_tests::publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys"
+  ],
+  "compile_commands_are_plans_only": true,
+  "configs": {
+    "full_core": {
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_exit": 0,
+      "expected_root_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "test_argv_template": [
+        "${ACTUAL_FRESH_LIBTEST_ELF}",
+        "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+        "byte_memory::tests::checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints",
+        "byte_memory::tests::snapshot_routes_across_bitmap_words_preserve_values_and_guards",
+        "byte_memory::transaction::publication_tests::publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    },
+    "minus_search_watch": {
+      "argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,postcard-codec,probabilistic,replication,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_exit": 0,
+      "expected_root_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "test_argv_template": [
+        "${ACTUAL_FRESH_LIBTEST_ELF}",
+        "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+        "byte_memory::tests::checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints",
+        "byte_memory::tests::snapshot_routes_across_bitmap_words_preserve_values_and_guards",
+        "byte_memory::transaction::publication_tests::publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ]
+    }
+  },
+  "environment_contract": {
+    "actual_rustc_and_cargo_stdout_must_be_verified": true,
+    "fresh_target_each_arm_config": true,
+    "scrub_inherited": [
+      "CARGO_PROFILE_*",
+      "CARGO_TARGET_*",
+      "CARGO_BUILD_*",
+      "RUSTFLAGS",
+      "CARGO_ENCODED_RUSTFLAGS",
+      "RUSTC_WRAPPER",
+      "RUSTC_WORKSPACE_WRAPPER",
+      "RUSTUP_TOOLCHAIN",
+      "LD_PRELOAD"
+    ],
+    "set": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_PROFILE_DEV_DEBUG": "0",
+      "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+      "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+      "CARGO_PROFILE_TEST_DEBUG": "0",
+      "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+      "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+      "CARGO_TARGET_DIR": "${ABSENT_OWNED_TARGET_FOR_THIS_ARM_CONFIG}",
+      "CARGO_TERM_COLOR": "never"
+    }
+  },
+  "executed_test_count": 0,
+  "first_gate": {
+    "actual_runs": 0,
+    "compare_absolute_layouts": true,
+    "exact_name": "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+    "layout_policy": "layout-policy.json",
+    "no_cross_ci_job_barrier_claimed": true,
+    "per_arm_before_other_tests": true,
+    "records": [
+      "COMPONENT_LAYOUT",
+      "PUBLICATION_LAYOUT",
+      "SHARED_OWNER_LAYOUT"
+    ],
+    "report_growth_before_continuing": true
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_policy": {
+    "bytes": 4592,
+    "sha256": "7136877c9b501cb442ab05efe27f046f7c7c7962b56615f6085c7e09651fc071"
+  },
+  "normal_performance": "No new normal helper or performance result here. After ordinary source review and real gates, independently compare unchanged full O3 recipe/drivers across Native/TCP/Commands/Request plus resident and GROW/CHURN. R1 and old ledger negatives stay intact; no compounded cross-panel ratio.",
+  "normal_scope": "Ordinary state transitions only. No new exception/fault-injection/reproduction tests or mutation controls. Existing baseline test bodies and complete CI unchanged. This subset is not full correctness acceptance.",
+  "planned_configuration_owners": 2,
+  "planned_layout_executions": 4,
+  "planned_libtest_processes": 8,
+  "planned_list_processes": 4,
+  "planned_remaining_ordinary_executions": 60,
+  "planned_test_executions": 64,
+  "prior_plan": {
+    "bytes": 10255,
+    "path": "native-usage-components-bank-owner-r2/gate-plan.json",
+    "sha256": "0cb2b6a4119252f4430cccf349aa99ce6f5d589b74d5431ab6d546fd7b6de3e8"
+  },
+  "process_contract": "Per configuration: one bounded owner; common layout and candidate layout are separate libtest processes, followed only after paired layout acceptance by one ordinary process with fifteen exact tests per arm. 64 counts test executions, not processes.",
+  "required_evidence": [
+    "actual source HEAD/index tree and full manifest before/after",
+    "actual rustc and cargo -Vv release/host/commit identity",
+    "fresh isolated target; exact actual root rustc cfg and profile",
+    "all first-party Cargo producers fresh and frozen dependency contract",
+    "real full libtest ELF body plus SHA256 and exact inventory",
+    "every selected raw test name/count/exit code",
+    "separate actual layout print for every arm/config",
+    "bounded owned process group, no product performance process, quiescence and safe retained raw output"
+  ],
+  "retained_limits": [
+    "No combined-candidate compile, layout, semantic, normal ELF or performance result exists yet.",
+    "64 planned ordinary executions are a targeted subset, not full correctness acceptance or replacement of existing full CI.",
+    "Existing exceptional test bodies and full CI remain unchanged, but no stopped abnormal scenario is selected, renamed, rerun or reconstructed.",
+    "No new execution evidence for abnormal completion, overflow directory runtime, WAL failure, or complete service lifecycle.",
+    "Old ledger ordinary/resident negatives and R1 378/54/GROW-CHURN negatives and positives retain their original source and run identities.",
+    "The original R2 48 actual pass is not relabeled as this candidate passing 64; each new actual source/ELF/test must be verified.",
+    "Private getters still perform one component aggregation on every exiting write/exclusive guard; this is not zero accounting cost."
+  ],
+  "retained_original_12_exact": [
+    "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+    "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+    "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+    "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+    "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+    "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+    "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+    "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+    "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+    "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+    "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+    "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution"
+  ],
+  "schema": "pr158-owner-components-ordinary-plan/v1",
+  "source_application": {
+    "both_checkout_exact": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "candidate_patches": [
+      "common-fixture.patch",
+      "production.patch"
+    ],
+    "common_patches": [
+      "common-fixture.patch"
+    ],
+    "manifest_update": "Starting from the exact base full manifest, replace the pinned changed-source entries and stage the resulting exact per-role manifest. Compare full expected index tree and run the original full source-manifest check.",
+    "no_shared_checkout_changes": true,
+    "private_index_trees_complete": true
+  },
+  "source_only": true,
+  "source_trees": {
+    "candidate": {
+      "base": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+      "manifest": {
+        "bytes": 476027,
+        "git_blob": "1d2c7464a571d0e80de86ea0643a689fad2dcac9",
+        "sha256": "c11302577d47e0b5f7bec3d8d75eb31ac772ad333a447ad38aaeaf4244ea0c5f"
+      },
+      "manifest_files": 2730,
+      "status": "fully manifested private overlay; no source commit or ref has been created",
+      "tree": "b4c02ce6fcd6cc4d6aa55d6ee3dd09cdcda6d4bc",
+      "tree_before_manifest": "3531a11a06f82ac774ca03ef7c8b28f6903ef47d"
+    },
+    "common": {
+      "base": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+      "manifest": {
+        "bytes": 476027,
+        "git_blob": "fcddfe76a6b285ad67fc14122034b0521f0ce2b3",
+        "sha256": "bb43a3072780dbf19de7bfd049c0580909eb205d12593b2cd8a3703e65d83191"
+      },
+      "manifest_files": 2730,
+      "status": "fully manifested private overlay; no source commit or ref has been created",
+      "tree": "ef87e5851e5eafa6298b046b1c3c086e6e795433",
+      "tree_before_manifest": "73d303ffec7216c90e673832fa8fd38186f1a437"
+    }
+  },
+  "toolchain": "1.100.0"
+}

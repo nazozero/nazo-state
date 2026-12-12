@@ -1,0 +1,129 @@
+diff --git a/src/byte_memory/table/compact.rs b/src/byte_memory/table/compact.rs
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -944,9 +944,15 @@
+ 
+     #[cfg(test)]
+     pub(super) fn assert_accounting(&self) {
++        let actual = self.memory_usage();
++        let physical = self.physical_usage();
+         assert_eq!(
+-            self.memory_usage(),
+-            self.physical_usage(),
++            (actual.allocated_bytes, actual.payload_bytes, actual.keys),
++            (
++                physical.allocated_bytes,
++                physical.payload_bytes,
++                physical.keys
++            ),
+             "compact accounting differs from physical owners"
+         );
+         visit!(&self.width, bank => {
+@@ -1544,7 +1550,11 @@
+         compact.assert_accounting();
+         compact.configure_access(None);
+         compact.assert_accounting();
+-        assert_eq!(compact.memory_usage(), super::super::MemoryUsage::default());
++        let current = compact.memory_usage();
++        assert_eq!(
++            (current.allocated_bytes, current.payload_bytes, current.keys),
++            (0, 0, 0)
++        );
+     }
+ }
+ 
+@@ -1610,5 +1620,9 @@
+     assert_eq!(compact.len(), 0);
+     compact.shrink_to_fit(&hash);
+     compact.assert_accounting();
+-    assert_eq!(compact.memory_usage(), super::super::MemoryUsage::default());
+-}
++    let current = compact.memory_usage();
++    assert_eq!(
++        (current.allocated_bytes, current.payload_bytes, current.keys),
++        (0, 0, 0)
++    );
++}
+diff --git a/src/byte_memory/table/memory_tests.rs b/src/byte_memory/table/memory_tests.rs
+--- a/src/byte_memory/table/memory_tests.rs
++++ b/src/byte_memory/table/memory_tests.rs
+@@ -42,9 +42,14 @@
+     for shard in &store.shards {
+         let table = shard.table.read();
+         let physical = physical_table(&table);
++        let current = table.memory_usage();
+         assert_eq!(
+-            table.memory_usage(),
+-            physical,
++            (current.allocated_bytes, current.payload_bytes, current.keys),
++            (
++                physical.allocated_bytes,
++                physical.payload_bytes,
++                physical.keys
++            ),
+             "table accounting differs from physical owners"
+         );
+         table.short.assert_accounting();
+@@ -397,6 +402,31 @@
+     };
+     use std::mem::{align_of, size_of};
+     let [compact, deadlines, width, short_bank, wide_bank] = Compact::physical_layout();
++    let mut lock = TableLock::new(std::sync::Arc::new(super::super::usage::Totals::default()));
++    let read = lock.read();
++    let read_guard = std::mem::size_of_val(&read);
++    let contribution = std::mem::size_of_val(&read.memory_usage());
++    let protected_table_offset =
++        std::ptr::from_ref(&*read) as usize - std::ptr::from_ref(&lock) as usize;
++    let optional = lock.try_read();
++    assert!(optional.is_some());
++    let optional_read_guard = std::mem::size_of_val(&optional);
++    drop(optional);
++    drop(read);
++    let checkpoint = lock.upgradable_read();
++    let checkpoint_guard = std::mem::size_of_val(&checkpoint);
++    drop(checkpoint);
++    let optional = lock.try_upgradable_read();
++    assert!(optional.is_some());
++    let optional_checkpoint_guard = std::mem::size_of_val(&optional);
++    drop(optional);
++    let optional = lock.try_write();
++    assert!(optional.is_some());
++    let optional_write_guard = std::mem::size_of_val(&optional);
++    drop(optional);
++    let exclusive = lock.get_mut();
++    let exclusive_guard = std::mem::size_of_val(&exclusive);
++    drop(exclusive);
+     println!(
+         "COMPONENT_LAYOUT {{\"table\":{},\"table_align\":{},\"compact\":{},\"deadlines\":{},\"width\":{},\"short_bank\":{},\"wide_bank\":{},\"rows_heap\":{},\"rows_packed\":{},\"table_lock\":{},\"shard\":{},\"store\":{},\"read_guard\":{},\"write_guard\":{},\"exclusive_guard\":{}}}",
+         size_of::<Table>(),
+@@ -411,9 +441,29 @@
+         size_of::<TableLock>(),
+         size_of::<Shard>(),
+         size_of::<ByteStore>(),
+-        size_of::<parking_lot::RwLockReadGuard<'_, Table>>(),
++        read_guard,
+         size_of::<TableWrite<'_>>(),
+         size_of::<TableEdit<'_>>(),
++    );
++    println!(
++        "PUBLICATION_LAYOUT {{\"public_usage\":{},\"contribution\":{},\"read_guard\":{},\"optional_read_guard\":{},\"checkpoint_guard\":{},\"optional_checkpoint_guard\":{},\"optional_write_guard\":{},\"exclusive_guard\":{},\"protected_table_offset\":{}}}",
++        size_of::<super::super::MemoryUsage>(),
++        contribution,
++        read_guard,
++        optional_read_guard,
++        checkpoint_guard,
++        optional_checkpoint_guard,
++        optional_write_guard,
++        exclusive_guard,
++        protected_table_offset,
++    );
++    #[cfg(feature = "sharded-bytes")]
++    println!(
++        "SHARED_OWNER_LAYOUT {{\"table\":{},\"table_align\":{},\"memory_shard\":{},\"memory_shard_align\":{}}}",
++        size_of::<Table<SharedSlot>>(),
++        align_of::<Table<SharedSlot>>(),
++        size_of::<super::super::snapshot::MemoryShard>(),
++        align_of::<super::super::snapshot::MemoryShard>(),
+     );
+ }
+ 

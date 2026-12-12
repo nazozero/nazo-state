@@ -1,0 +1,26 @@
+{
+  "candidate": {
+    "base_commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "base_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+    "expected_sole_parent_for_source_commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "expected_source_tree": "b4c02ce6fcd6cc4d6aa55d6ee3dd09cdcda6d4bc",
+    "manifest_entries": 2730,
+    "source_commit_status": "creation request prepared; no source commit created by this preparation",
+    "source_manifest": {
+      "bytes": 476027,
+      "sha256": "c11302577d47e0b5f7bec3d8d75eb31ac772ad333a447ad38aaeaf4244ea0c5f"
+    }
+  },
+  "common": {
+    "base_commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "base_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+    "expected_sole_parent_for_source_commit": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+    "expected_source_tree": "ef87e5851e5eafa6298b046b1c3c086e6e795433",
+    "manifest_entries": 2730,
+    "source_commit_status": "creation request prepared; no source commit created by this preparation",
+    "source_manifest": {
+      "bytes": 476027,
+      "sha256": "bb43a3072780dbf19de7bfd049c0580909eb205d12593b2cd8a3703e65d83191"
+    }
+  }
+}

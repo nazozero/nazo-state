@@ -1,0 +1,273 @@
+diff --git a/src/byte_memory/usage.rs b/src/byte_memory/usage.rs
+--- a/src/byte_memory/usage.rs
++++ b/src/byte_memory/usage.rs
+@@ -16,6 +16,14 @@
+     pub keys: usize,
+     pub peak_bytes: usize,
+ }
++// Current table contribution; historical peak belongs only to Totals.
++#[derive(Clone, Copy, Default)]
++pub(super) struct Contribution {
++    pub(super) allocated_bytes: usize,
++    pub(super) payload_bytes: usize,
++    pub(super) keys: usize,
++}
++
+ #[derive(Default)]
+ pub(super) struct Totals {
+     allocated: AtomicUsize,
+@@ -40,20 +48,22 @@
+             target.load(Ordering::Relaxed)
+         }
+     }
+-    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
++    fn publish(&self, before: &mut Contribution, after: Contribution) {
+         if before.allocated_bytes != after.allocated_bytes {
+-            let current = Self::delta(
+-                &self.allocated,
+-                before.allocated_bytes,
+-                after.allocated_bytes,
+-            );
++            let previous = before.allocated_bytes;
++            before.allocated_bytes = after.allocated_bytes;
++            let current = Self::delta(&self.allocated, previous, after.allocated_bytes);
+             self.peak.fetch_max(current, Ordering::Relaxed);
+         }
+         if before.payload_bytes != after.payload_bytes {
+-            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
++            let previous = before.payload_bytes;
++            before.payload_bytes = after.payload_bytes;
++            Self::delta(&self.payload, previous, after.payload_bytes);
+         }
+         if before.keys != after.keys {
+-            Self::delta(&self.keys, before.keys, after.keys);
++            let previous = before.keys;
++            before.keys = after.keys;
++            Self::delta(&self.keys, previous, after.keys);
+         }
+     }
+     pub(super) fn read(&self) -> MemoryUsage {
+@@ -66,101 +76,118 @@
+     }
+ }
+ 
++// The last published contribution belongs to the lock owner, not to Table:
++// replacing an entire Table must still subtract its previous contribution.
++// The three published counts use only the existing exclusive guard.
++struct PublishedTable {
++    table: Table,
++    published: Contribution,
++    totals: Arc<Totals>,
++}
++impl PublishedTable {
++    fn publish(&mut self) {
++        let after = self.table.memory_usage();
++        self.totals.publish(&mut self.published, after);
++    }
++}
++
+ pub(crate) struct TableLock {
+-    inner: RwLock<Table>,
+-    totals: Arc<Totals>,
++    inner: RwLock<PublishedTable>,
+ }
+ impl TableLock {
+     pub(super) fn new(totals: Arc<Totals>) -> Self {
+         Self {
+-            inner: RwLock::new(Table::default()),
+-            totals,
++            inner: RwLock::new(PublishedTable {
++                table: Table::default(),
++                published: Contribution::default(),
++                totals,
++            }),
+         }
+     }
+-    pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
+-        self.inner.read()
++    pub(crate) fn read(&self) -> TableRead<'_> {
++        TableRead(self.inner.read())
+     }
+     #[cfg(test)]
+-    pub(crate) fn try_read(&self) -> Option<RwLockReadGuard<'_, Table>> {
+-        self.inner.try_read()
++    pub(crate) fn try_read(&self) -> Option<TableRead<'_>> {
++        self.inner.try_read().map(TableRead)
+     }
+     #[cfg(test)]
+-    pub(crate) fn try_upgradable_read(&self) -> Option<RwLockUpgradableReadGuard<'_, Table>> {
+-        self.inner.try_upgradable_read()
++    pub(crate) fn try_upgradable_read(&self) -> Option<TableCheckpoint<'_>> {
++        self.inner.try_upgradable_read().map(TableCheckpoint)
+     }
+-    pub(crate) fn upgradable_read(&self) -> RwLockUpgradableReadGuard<'_, Table> {
+-        self.inner.upgradable_read()
++    pub(crate) fn upgradable_read(&self) -> TableCheckpoint<'_> {
++        TableCheckpoint(self.inner.upgradable_read())
+     }
+     pub(crate) fn is_locked_exclusive(&self) -> bool {
+         self.inner.is_locked_exclusive()
+     }
+     pub(crate) fn write(&self) -> TableWrite<'_> {
+-        let guard = self.inner.write();
+-        let before = guard.memory_usage();
+         TableWrite {
+-            guard,
+-            totals: &self.totals,
+-            before,
++            guard: self.inner.write(),
+         }
+     }
+     pub(crate) fn try_write(&self) -> Option<TableWrite<'_>> {
+-        let guard = self.inner.try_write()?;
+-        let before = guard.memory_usage();
+         Some(TableWrite {
+-            guard,
+-            totals: &self.totals,
+-            before,
++            guard: self.inner.try_write()?,
+         })
+     }
+     pub(super) fn get_mut(&mut self) -> TableEdit<'_> {
+-        let table = self.inner.get_mut();
+-        let before = table.memory_usage();
+         TableEdit {
+-            table,
+-            totals: &self.totals,
+-            before,
++            owner: self.inner.get_mut(),
+         }
+     }
+ }
++pub(crate) struct TableRead<'a>(RwLockReadGuard<'a, PublishedTable>);
++impl Deref for TableRead<'_> {
++    type Target = Table;
++    fn deref(&self) -> &Table {
++        &self.0.table
++    }
++}
++
++pub(crate) struct TableCheckpoint<'a>(RwLockUpgradableReadGuard<'a, PublishedTable>);
++impl Deref for TableCheckpoint<'_> {
++    type Target = Table;
++    fn deref(&self) -> &Table {
++        &self.0.table
++    }
++}
++
+ pub(crate) struct TableWrite<'a> {
+-    guard: RwLockWriteGuard<'a, Table>,
+-    totals: &'a Totals,
+-    before: MemoryUsage,
++    guard: RwLockWriteGuard<'a, PublishedTable>,
+ }
+ impl Deref for TableWrite<'_> {
+     type Target = Table;
+     fn deref(&self) -> &Table {
+-        &self.guard
++        &self.guard.table
+     }
+ }
+ impl DerefMut for TableWrite<'_> {
+     fn deref_mut(&mut self) -> &mut Table {
+-        &mut self.guard
++        &mut self.guard.table
+     }
+ }
+ impl Drop for TableWrite<'_> {
+     fn drop(&mut self) {
+-        self.totals.publish(self.before, self.guard.memory_usage());
++        self.guard.publish();
+     }
+ }
+ pub(super) struct TableEdit<'a> {
+-    table: &'a mut Table,
+-    totals: &'a Totals,
+-    before: MemoryUsage,
++    owner: &'a mut PublishedTable,
+ }
+ impl Deref for TableEdit<'_> {
+     type Target = Table;
+     fn deref(&self) -> &Table {
+-        self.table
++        &self.owner.table
+     }
+ }
+ impl DerefMut for TableEdit<'_> {
+     fn deref_mut(&mut self) -> &mut Table {
+-        self.table
++        &mut self.owner.table
+     }
+ }
+ impl Drop for TableEdit<'_> {
+     fn drop(&mut self) {
+-        self.totals.publish(self.before, self.table.memory_usage());
++        self.owner.publish();
+     }
+ }
+diff --git a/src/byte_memory/table.rs b/src/byte_memory/table.rs
+--- a/src/byte_memory/table.rs
++++ b/src/byte_memory/table.rs
+@@ -663,17 +663,16 @@
+         }
+     }
+     #[inline]
+-    pub(super) fn memory_usage(&self) -> super::MemoryUsage {
++    pub(super) fn memory_usage(&self) -> super::usage::Contribution {
+         let short = self.short.memory_usage();
+         let payload =
+             short.payload_bytes + self.heap.allocated.payload + self.long.allocated.payload;
+-        super::MemoryUsage {
++        super::usage::Contribution {
+             allocated_bytes: short.allocated_bytes
+                 + self.heap.allocated.allocated
+                 + self.long.allocated.allocated,
+             payload_bytes: payload,
+             keys: self.len(),
+-            peak_bytes: 0,
+         }
+     }
+     pub(super) fn scan_buckets(&self) -> usize {
+diff --git a/src/byte_memory/table/compact.rs b/src/byte_memory/table/compact.rs
+--- a/src/byte_memory/table/compact.rs
++++ b/src/byte_memory/table/compact.rs
+@@ -898,13 +898,12 @@
+         })
+     }
+     #[inline]
+-    pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
++    pub(super) fn memory_usage(&self) -> super::super::usage::Contribution {
+         let allocated = visit!(&self.width, bank => bank.allocated);
+-        super::super::MemoryUsage {
++        super::super::usage::Contribution {
+             allocated_bytes: allocated.allocated + self.time.allocated_bytes,
+             payload_bytes: allocated.payload,
+             keys: self.len(),
+-            peak_bytes: 0,
+         }
+     }
+     #[cfg(test)]
+diff --git a/src/byte_memory/mod.rs b/src/byte_memory/mod.rs
+--- a/src/byte_memory/mod.rs
++++ b/src/byte_memory/mod.rs
+@@ -1297,7 +1297,7 @@
+     fn lock_snapshot_shards<'a>(
+         &'a self,
+         hashes: &[u64],
+-        tables: &mut [Option<parking_lot::RwLockReadGuard<'a, Table>>],
++        tables: &mut [Option<usage::TableRead<'a>>],
+         slots: &mut [u8],
+     ) {
+         const DIRECT_SHARDS: usize = 256;
+diff --git a/src/byte_memory/transaction.rs b/src/byte_memory/transaction.rs
+--- a/src/byte_memory/transaction.rs
++++ b/src/byte_memory/transaction.rs
+@@ -951,7 +951,7 @@
+     #[cfg(feature = "persistence")]
+     pub(crate) fn with_locked_tables<R>(
+         &self,
+-        f: impl FnOnce(&[parking_lot::RwLockUpgradableReadGuard<'_, Table>]) -> R,
++        f: impl FnOnce(&[super::usage::TableCheckpoint<'_>]) -> R,
+     ) -> R {
+         // Only one checkpoint can acquire the first upgradable guard. All
+         // guards exclude writers while still permitting ordinary readers.

@@ -1,0 +1,172 @@
+{
+  "absolute_predictions_are_preconditions_not_measurements": true,
+  "actual_combined_layout_runs": 0,
+  "component_expected": {
+    "full_core": {
+      "candidate": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 8,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 512,
+        "short_bank": 64,
+        "store": 240,
+        "table": 320,
+        "table_align": 64,
+        "table_lock": 448,
+        "wide_bank": 64,
+        "width": 72,
+        "write_guard": 8
+      },
+      "common": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 48,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 512,
+        "short_bank": 64,
+        "store": 240,
+        "table": 320,
+        "table_align": 64,
+        "table_lock": 448,
+        "wide_bank": 64,
+        "width": 72,
+        "write_guard": 48
+      }
+    },
+    "minus_search_watch": {
+      "candidate": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 8,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 448,
+        "short_bank": 64,
+        "store": 168,
+        "table": 256,
+        "table_align": 64,
+        "table_lock": 384,
+        "wide_bank": 64,
+        "width": 72,
+        "write_guard": 8
+      },
+      "common": {
+        "compact": 120,
+        "deadlines": 48,
+        "exclusive_guard": 48,
+        "read_guard": 8,
+        "rows_heap": 56,
+        "rows_packed": 56,
+        "shard": 448,
+        "short_bank": 64,
+        "store": 168,
+        "table": 256,
+        "table_align": 64,
+        "table_lock": 384,
+        "wide_bank": 64,
+        "width": 72,
+        "write_guard": 48
+      }
+    }
+  },
+  "component_fields": [
+    "compact",
+    "deadlines",
+    "exclusive_guard",
+    "read_guard",
+    "rows_heap",
+    "rows_packed",
+    "shard",
+    "short_bank",
+    "store",
+    "table",
+    "table_align",
+    "table_lock",
+    "wide_bank",
+    "width",
+    "write_guard"
+  ],
+  "component_no_growth_fields": [
+    "compact",
+    "deadlines",
+    "exclusive_guard",
+    "read_guard",
+    "rows_heap",
+    "rows_packed",
+    "shard",
+    "short_bank",
+    "store",
+    "table",
+    "table_align",
+    "table_lock",
+    "wide_bank",
+    "width",
+    "write_guard"
+  ],
+  "field_address_measurement": "Safe ptr::from_ref addresses under a live ordinary read guard; no raw-pointer dereference or unsafe.",
+  "first_gate_order": "Within each configuration, complete common and candidate layout processes and compare all three records before launching the remaining 15 tests in either arm. Two CI configurations may execute independently.",
+  "growth_recording": "Record every actual increase in every output before enforcing exact expectations; no ignored inner or guard growth.",
+  "prior_r2_actual_layout_source": {
+    "bytes": 368371,
+    "cells": [
+      "candidate-full_core",
+      "candidate-minus_search_watch"
+    ],
+    "path": "native-usage-components-bank-owner-r2/ordinary-audit-48982632053/actual-audit.json",
+    "sha256": "10e3b1f057f73847bd41afd0cf60b541d563fdac445b1bccaaa3fcec854bd1e6"
+  },
+  "publication_expected": {
+    "candidate": {
+      "checkpoint_guard": 8,
+      "contribution": 24,
+      "exclusive_guard": 8,
+      "optional_checkpoint_guard": 8,
+      "optional_read_guard": 8,
+      "optional_write_guard": 8,
+      "protected_table_offset": 64,
+      "public_usage": 32,
+      "read_guard": 8
+    },
+    "common": {
+      "checkpoint_guard": 8,
+      "contribution": 32,
+      "exclusive_guard": 48,
+      "optional_checkpoint_guard": 8,
+      "optional_read_guard": 8,
+      "optional_write_guard": 48,
+      "protected_table_offset": 64,
+      "public_usage": 32,
+      "read_guard": 8
+    }
+  },
+  "publication_fields": [
+    "public_usage",
+    "contribution",
+    "read_guard",
+    "optional_read_guard",
+    "checkpoint_guard",
+    "optional_checkpoint_guard",
+    "optional_write_guard",
+    "exclusive_guard",
+    "protected_table_offset"
+  ],
+  "retained_rust_assertions_exact": [
+    "assert!(size_of::<TableLock>() <= size_of::<PreviousTableLock>());",
+    "assert!(size_of::<Shard>() <= size_of::<PreviousShard>());"
+  ],
+  "schema": "pr158-owner-components-prospective-layout-policy/v1",
+  "shared_owner_fields": [
+    "table",
+    "table_align",
+    "memory_shard",
+    "memory_shard_align"
+  ],
+  "shared_owner_rule": "Both complete actual positive-integer records must be equal. No assumed MemoryShard byte size.",
+  "source_only": true
+}

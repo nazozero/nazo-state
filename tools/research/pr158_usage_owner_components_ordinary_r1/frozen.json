@@ -1,0 +1,372 @@
+{
+  "base": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+  "base_parent": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+  "base_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+  "candidate_source_tree": "b4c02ce6fcd6cc4d6aa55d6ee3dd09cdcda6d4bc",
+  "command_stages": [
+    "build",
+    "cargo-version",
+    "fetch",
+    "initial-head",
+    "initial-manifest",
+    "initial-parent",
+    "initial-status",
+    "initial-tree",
+    "layout-source-changed",
+    "layout-source-head",
+    "layout-source-manifest",
+    "layout-source-tree",
+    "layout-source-unstaged",
+    "layout-source-untracked",
+    "list",
+    "manifest-stage",
+    "metadata",
+    "rust-version",
+    "source-after-changed",
+    "source-after-head",
+    "source-after-manifest",
+    "source-after-tree",
+    "source-after-unstaged",
+    "source-after-untracked",
+    "source-before-changed",
+    "source-before-head",
+    "source-before-manifest",
+    "source-before-tree",
+    "source-before-unstaged",
+    "source-before-untracked",
+    "source-diff",
+    "test-layout",
+    "test-ordinary"
+  ],
+  "common_source_tree": "ef87e5851e5eafa6298b046b1c3c086e6e795433",
+  "configs": {
+    "full_core": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,key-watch,persistence,postcard-codec,probabilistic,replication,search,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "search",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+        "byte_memory::tests::checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints",
+        "byte_memory::tests::snapshot_routes_across_bitmap_words_preserve_values_and_guards",
+        "byte_memory::transaction::publication_tests::publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys"
+      ]
+    },
+    "minus_search_watch": {
+      "build_argv": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "nazo-state",
+        "--lib",
+        "--no-default-features",
+        "--features",
+        "fixed-clock,json,persistence,postcard-codec,probabilistic,replication,sharded-bytes,timeseries,vector",
+        "--no-run",
+        "--message-format=json",
+        "-vv"
+      ],
+      "expected_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "requested_features": [
+        "fixed-clock",
+        "json",
+        "persistence",
+        "postcard-codec",
+        "probabilistic",
+        "replication",
+        "sharded-bytes",
+        "timeseries",
+        "vector"
+      ],
+      "required_exact": [
+        "byte_memory::snapshot::tests::long_keys_share_queue_ownership_and_survive_swap_delete_during_a_cut",
+        "byte_memory::table::compact::physical_deadline_owners_follow_normal_repack_and_reclaim",
+        "byte_memory::table::compact::physical_owners_follow_every_compact_width_and_access_transition",
+        "byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch",
+        "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+        "byte_memory::table::memory_tests::deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata",
+        "byte_memory::table::memory_tests::owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim",
+        "byte_memory::table::memory_tests::publication_accounting_records_and_bounds_owner_layout",
+        "byte_memory::table::memory_tests::shared_totals_follow_explicit_guard_publication_and_peak_order",
+        "byte_memory::table::memory_tests::stable_writes_keep_and_nx_conditions_preserve_owned_bytes_and_peak",
+        "byte_memory::table::memory_tests::successful_restore_keeps_physical_owners_and_publication_exact",
+        "byte_memory::table::memory_tests::whole_table_swap_keeps_contributions_with_distinct_publication_owners",
+        "byte_memory::table::memory_tests::whole_table_take_and_replace_publish_the_owner_contribution",
+        "byte_memory::tests::checkpoint_guard_allows_readers_and_excludes_writers_and_other_checkpoints",
+        "byte_memory::tests::snapshot_routes_across_bitmap_words_preserve_values_and_guards",
+        "byte_memory::transaction::publication_tests::publication_hook_keeps_each_affected_guard_for_zero_one_two_and_many_keys"
+      ]
+    }
+  },
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "true",
+    "CARGO_PROFILE_TEST_OVERFLOW_CHECKS": "true",
+    "CARGO_TERM_COLOR": "never",
+    "RUSTC_WORKSPACE_WRAPPER": "",
+    "RUSTC_WRAPPER": "",
+    "RUST_BACKTRACE": "1"
+  },
+  "frozen_files": {
+    "README.zh-CN.md": {
+      "bytes": 6522,
+      "sha256": "e6917fdea4fed429877290226fc74c9692e2d4bb591518252a57da452bd20d49"
+    },
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "layout_gate.py": {
+      "bytes": 4349,
+      "sha256": "f8f4f5045a9275a46de93a2caf181f84a06e398e787123764ba6b65f9411be07"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "packet/common-fixture.patch": {
+      "bytes": 5166,
+      "sha256": "df76e82fe0f95a2e52fe94e0e0b6db96328ff3e44a7f1071ac46200098b1ce9d"
+    },
+    "packet/gate-plan.json": {
+      "bytes": 17461,
+      "sha256": "838eb5647ab5e435d5641a2659d83090a876046fbfc66ca0dc2e3f3dca5fa49d"
+    },
+    "packet/layout-policy.json": {
+      "bytes": 4592,
+      "sha256": "7136877c9b501cb442ab05efe27f046f7c7c7962b56615f6085c7e09651fc071"
+    },
+    "packet/production.patch": {
+      "bytes": 9200,
+      "sha256": "209e113c4e6eb9bd602bb6b81f6e3188886f3006713966e68a303f83067f0ce6"
+    },
+    "packet/source-identities.json": {
+      "bytes": 1156,
+      "sha256": "5dae379fd07b5c2429bc7be06737a6065d7931a6f4ede386513cac4fd38bd2ae"
+    },
+    "run.py": {
+      "bytes": 28011,
+      "sha256": "cbd34c224015168034f2fbca6386abf4b0619150a723ece4025fb27b0e62fae7"
+    },
+    "verify.py": {
+      "bytes": 24383,
+      "sha256": "399fda9707b4ef1114d613e9234b64f32e7c6640791e7e60b31deaf2acda9e3f"
+    }
+  },
+  "host": "x86_64-unknown-linux-gnu",
+  "layout_fields": [
+    "table",
+    "table_align",
+    "compact",
+    "deadlines",
+    "width",
+    "short_bank",
+    "wide_bank",
+    "rows_heap",
+    "rows_packed",
+    "table_lock",
+    "shard",
+    "store",
+    "read_guard",
+    "write_guard",
+    "exclusive_guard"
+  ],
+  "layout_policy_path": "packet/layout-policy.json",
+  "layout_test": "byte_memory::table::memory_tests::component_accounting_records_physical_and_guard_layout",
+  "manifest_path": "docs/convergence/source-manifest.json",
+  "planned_configuration_owners": 2,
+  "planned_executions": 64,
+  "planned_libtest_processes": 8,
+  "planned_list_processes": 4,
+  "reference_original_common": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c",
+  "roles": {
+    "candidate": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476027,
+          "git_blob": "1d2c7464a571d0e80de86ea0643a689fad2dcac9",
+          "mode": "100644",
+          "sha256": "c11302577d47e0b5f7bec3d8d75eb31ac772ad333a447ad38aaeaf4244ea0c5f"
+        },
+        "src/byte_memory/mod.rs": {
+          "bytes": 53073,
+          "git_blob": "bf7ddfab526fb0f4d9c37b3429cd9263bb6efbca",
+          "mode": "100644",
+          "sha256": "077b3e517d2a5a2117d0643eb6a2f2e71996a9633132160fc65cf5520e517b76"
+        },
+        "src/byte_memory/table.rs": {
+          "bytes": 59793,
+          "git_blob": "96d0b1c274012167c781b2d7e8255428a634568c",
+          "mode": "100644",
+          "sha256": "930a218184fa0a1813353c7dffa165a4a98525ceb74e89e52253a123ac9cbb4f"
+        },
+        "src/byte_memory/table/compact.rs": {
+          "bytes": 61743,
+          "git_blob": "1e0a9e05481d5adceaca56197255ee7e7c195ee6",
+          "mode": "100644",
+          "sha256": "59f340af2470c35eba84e45f03f6907f3d6eb300269343002016caad73424246"
+        },
+        "src/byte_memory/table/memory_tests.rs": {
+          "bytes": 25126,
+          "git_blob": "f9054625fa2af76ee4a9f47886f262309a83b4bb",
+          "mode": "100644",
+          "sha256": "e2a3bffe3c44281362f0fe5118b7a137557a987560577f341bc9aa0229d98d8e"
+        },
+        "src/byte_memory/transaction.rs": {
+          "bytes": 38112,
+          "git_blob": "55977ee875878b5521dcfefa9a29b2c0a447ea50",
+          "mode": "100644",
+          "sha256": "59506551bf9f3f3a60b4d59ac0624168bfe1f34b38be1112d334e68ba76e2d43"
+        },
+        "src/byte_memory/usage.rs": {
+          "bytes": 5779,
+          "git_blob": "1adf2a27239c12742fef95a588d289a84d826ac6",
+          "mode": "100644",
+          "sha256": "6676d11f69a46bb0dcadb42b5dd6ddd8ee10fb9dcf48b528dbbdeb4b7d7622f1"
+        }
+      },
+      "checkout_head": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+      "checkout_manifest": {
+        "bytes": 476027,
+        "sha256": "9321b4556d00233bb22b1a7114e726a986ccf8e2670a7cc1a2dcbe6ab494cbbf"
+      },
+      "checkout_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+      "index_tree": "b4c02ce6fcd6cc4d6aa55d6ee3dd09cdcda6d4bc",
+      "manifest_files": 2730,
+      "patches": [
+        "packet/common-fixture.patch",
+        "packet/production.patch"
+      ],
+      "source_diff": {
+        "bytes": 17584,
+        "sha256": "7383c84b7d06ca290e5c6270904336b56516c4c2979d1cf8e5ef1d93cd702712"
+      }
+    },
+    "common": {
+      "changed_files": {
+        "docs/convergence/source-manifest.json": {
+          "bytes": 476027,
+          "git_blob": "fcddfe76a6b285ad67fc14122034b0521f0ce2b3",
+          "mode": "100644",
+          "sha256": "bb43a3072780dbf19de7bfd049c0580909eb205d12593b2cd8a3703e65d83191"
+        },
+        "src/byte_memory/table/compact.rs": {
+          "bytes": 61754,
+          "git_blob": "5d5e224954d1992036233588cade63fd0aaac229",
+          "mode": "100644",
+          "sha256": "83a54ba760c526c23d3d65477962526822af6f480a012bab94553966e8eeccdc"
+        },
+        "src/byte_memory/table/memory_tests.rs": {
+          "bytes": 25126,
+          "git_blob": "f9054625fa2af76ee4a9f47886f262309a83b4bb",
+          "mode": "100644",
+          "sha256": "e2a3bffe3c44281362f0fe5118b7a137557a987560577f341bc9aa0229d98d8e"
+        }
+      },
+      "checkout_head": "2885836d1f424d83d5b5a7922aa1bdfbfb35ba53",
+      "checkout_manifest": {
+        "bytes": 476027,
+        "sha256": "9321b4556d00233bb22b1a7114e726a986ccf8e2670a7cc1a2dcbe6ab494cbbf"
+      },
+      "checkout_tree": "c7cc620ab40e973023e3eaa8f85b0d22f17adb37",
+      "index_tree": "ef87e5851e5eafa6298b046b1c3c086e6e795433",
+      "manifest_files": 2730,
+      "patches": [
+        "packet/common-fixture.patch"
+      ],
+      "source_diff": {
+        "bytes": 6665,
+        "sha256": "8db6df7f9380365373e28265cf2de82133a1bf66fa935529eabaa1b1d79b5b29"
+      }
+    }
+  },
+  "root_lock": {
+    "bytes": 37011,
+    "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+  },
+  "root_manifest": {
+    "bytes": 3586,
+    "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+  },
+  "schema": "pr158-usage-owner-components-ordinary-frozen/v1",
+  "scope": "Prospective ordinary64 subset for stable lock-owner publication plus R2 components: exact representations, all layout growth retained, original owner/source/compiler/ELF evidence. 64 test executions in 8 libtest processes and 2 configuration owners; 4 list processes separate. Not full correctness/performance acceptance; no abnormal reproduction.",
+  "toolchain": "1.100.0",
+  "unchanged_helpers": {
+    "cargo_messages.py": {
+      "bytes": 1101,
+      "sha256": "7879c9c7d64642f79fbf52d8a745e1334782fafddea043ab61965ed194b6468d"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    }
+  }
+}
