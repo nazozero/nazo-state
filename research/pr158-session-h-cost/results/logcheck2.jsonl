@@ -1,0 +1,12 @@
+{"arm": "foundation", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "foundation", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "foundation", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "foundation", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "foundation", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "foundation", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}
+{"arm": "htotal", "op": "get", "forced": false, "slowlen": 0, "calls": {"get": 655360}}
+{"arm": "htotal", "op": "set", "forced": false, "slowlen": 0, "calls": {"set": 655360}}
+{"arm": "htotal", "op": "mget", "forced": false, "slowlen": 0, "calls": {"mget": 655360}}
+{"arm": "htotal", "op": "ping", "forced": false, "slowlen": 0, "calls": {"ping": 655360}}
+{"arm": "htotal", "op": "mix", "forced": false, "slowlen": 0, "calls": {"get": 524288, "set": 131072}}
+{"arm": "htotal", "op": "get", "forced": true, "slowlen": 128, "calls": {"get": 655360}}

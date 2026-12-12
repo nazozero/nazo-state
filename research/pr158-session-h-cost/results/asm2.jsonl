@@ -1,0 +1,32 @@
+{"arm": "foundation", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "00000000020442b0", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "foundation", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "0000000002046010", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "foundation", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "000000000207aec0", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "foundation", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "000000000207b310", "size": 9552, "calls": 96, "locked": 9, "lines": 1964}
+{"arm": "foundation", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000021fcfe0", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "hiobs", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "0000000002044320", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "hiobs", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "0000000002046080", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "hiobs", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "000000000207c410", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "hiobs", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "000000000207c860", "size": 3842, "calls": 38, "locked": 7, "lines": 882}
+{"arm": "hiobs", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000021fcef0", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "htick", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "00000000020429d0", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "htick", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "0000000002044730", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "htick", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "00000000020795e0", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "htick", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "0000000002079a30", "size": 9552, "calls": 96, "locked": 9, "lines": 1964}
+{"arm": "htick", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000021fbb20", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "hgate", "symbol": "<nazo_state_server::client::Registry>::admit_controlled::<<nazo_state_server::Connection>::step_with_session<nazo_state_server::engine::Pers", "start": "0000000000df1580", "size": 2473, "calls": 50, "locked": 17, "lines": 588}
+{"arm": "hgate", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "0000000002040b20", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "hgate", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "0000000002042880", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "hgate", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "0000000002077730", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "hgate", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "0000000002077b80", "size": 9552, "calls": 96, "locked": 9, "lines": 1964}
+{"arm": "hgate", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000021f9890", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "htotal", "symbol": "<nazo_state_server::client::Registry>::admit_controlled::<<nazo_state_server::Connection>::step_with_session<nazo_state_server::engine::Pers", "start": "0000000000df83c0", "size": 2473, "calls": 50, "locked": 17, "lines": 588}
+{"arm": "htotal", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "000000000203f2b0", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "htotal", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "0000000002041010", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "htotal", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "00000000020773a0", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "htotal", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "00000000020777f0", "size": 3842, "calls": 38, "locked": 7, "lines": 882}
+{"arm": "htotal", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000021f82e0", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "hlane", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "0000000001fb39e0", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "hlane", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "0000000001fb3e30", "size": 9746, "calls": 97, "locked": 8, "lines": 2005}
+{"arm": "hlane", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "000000000206ae70", "size": 4330, "calls": 76, "locked": 11, "lines": 867}
+{"arm": "hlane", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "000000000206cbe0", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "hlane", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000021fe830", "size": 389, "calls": 9, "locked": 5, "lines": 105}

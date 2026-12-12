@@ -1,0 +1,50 @@
+Sat Dec 12 03:56:51 UTC 2026
+Sat Dec 12 03:56:51 UTC 2026
+7f1dec952db2a143b1da88cd40106b47eec66004
+b026b898a9700db7d98581e16accf351604a2741
+513795b78a998ea0fd4bdd63c60a51a64ac37c9a
+test turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume ... ok
+test turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission ... ok
+test turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command ... ok
+test client::tracking::completion_tests::completion_inactive_record_skips_another_clients_locked_hub ... ok
+test client::tracking::completion_tests::completion_closed_flag_does_not_replace_registration_eligibility ... ok
+test client::tracking::completion_tests::completion_inactive_hub_missing_and_expired_trackers_are_noops ... ok
+test client::tracking::completion_tests::completion_client_and_multi_contexts_preserve_the_choice_without_locking ... ok
+test client::tracking::completion_tests::completion_observes_only_published_atomic_configuration ... ok
+test turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands ... ok
+test client::tracking::completion_tests::completion_ordinary_commands_and_errors_consume_one_shot_choice ... ok
+test client::tracking::completion_tests::completion_reset_and_connection_close_remove_tracking_state ... ok
+test client::tracking::completion_tests::completion_client_commands_and_client_errors_preserve_one_shot_choice ... ok
+test turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order ... ok
+test turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause ... ok
+test turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner ... ok
+test client::tracking::completion_tests::completion_consecutive_reads_have_exactly_one_choice_override ... ok
+test client::tracking::completion_tests::completion_exec_publishes_staged_on_off_and_mode_changes_before_finishing ... ok
+test client::tracking::completion_tests::completion_watch_abort_poisoned_exec_and_discard_consume_prior_choice ... ok
+test client::tracking::completion_tests::completion_exec_applies_choice_to_all_children_and_consumes_it_once ... ok
+test client::tracking::completion_tests::completion_script_consumes_choice_after_nested_reads_before_next_command ... ok
+test client::tracking::completion_tests::completion_eligible_record_uses_the_hub_lock_and_consumes_the_choice ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 225 filtered out; finished in 1.02s
+test protocol::diagnostics::lua_errors_and_exec_restore_tcp_statistics_and_monitor ... ok
+test protocol::diagnostics::slowlog_dynamic_threshold_and_zero_capacity_take_effect_over_tcp ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.15s
+Sat Dec 12 03:58:34 UTC 2026
+ok
+7f1dec952db2a143b1da88cd40106b47eec66004
+4759ab2f55aaacbd34c44b81b28563d993c06efa
+    Finished `release` profile [optimized + debuginfo] target(s) in 14m 18s
+5dd535102755e8be66b73ef2d6d76827ce36dfb7df42c844f9992f314aa17fff  bin/hpair
+    Build ID: 5ad3855a25ebdb56703873cedfee2d22f5ac4d36
+hpair ok
+7f1dec952db2a143b1da88cd40106b47eec66004
+06f1a947babeea13ceac6499feee92090516724d
+    Finished `release` profile [optimized + debuginfo] target(s) in 13m 01s
+56aa73d6191ace8a870815d3f7fa35b417eac7f0ca8c725348d742bbeeaf2f6a  bin/hfinal
+    Build ID: fb3526d01a102d2c81b50afca620bb60d585f08c
+hfinal ok
+7f1dec952db2a143b1da88cd40106b47eec66004
+46f4de502a59a4ae26214aae0900822df909877c
+    Finished `release` profile [optimized + debuginfo] target(s) in 12m 43s
+29bf1aa6b1be062f9b3f63dd58ee11d2a37b98aa5178f7042bbeee85a643a7be  bin/hcut
+    Build ID: 2f64f7be0c46b14e1942c48756df29fac9e539b8
+hcut ok

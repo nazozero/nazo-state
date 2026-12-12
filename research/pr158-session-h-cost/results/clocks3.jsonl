@@ -1,0 +1,12 @@
+{"arm": "hfinal", "op": "get", "work": 102400, "calls": [320006, 4, 0]}
+{"arm": "hfinal", "op": "set", "work": 102400, "calls": [422406, 4, 0]}
+{"arm": "hfinal", "op": "mget", "work": 102400, "calls": [320006, 6, 0]}
+{"arm": "hfinal", "op": "mix", "work": 102400, "calls": [340492, 8, 0]}
+{"arm": "hfinal", "op": "ping", "work": 102400, "calls": [217604, 4, 0]}
+{"arm": "hfinal", "op": "miss", "work": 102400, "calls": [217608, 6, 0]}
+{"arm": "hpair", "op": "get", "work": 102400, "calls": [320006, 32, 0]}
+{"arm": "hpair", "op": "set", "work": 102400, "calls": [422408, 6, 0]}
+{"arm": "hpair", "op": "mget", "work": 102400, "calls": [320010, 4, 0]}
+{"arm": "hpair", "op": "mix", "work": 102400, "calls": [340486, 8, 0]}
+{"arm": "hpair", "op": "ping", "work": 102400, "calls": [217608, 4, 0]}
+{"arm": "hpair", "op": "miss", "work": 102400, "calls": [217606, 8, 0]}

@@ -1,0 +1,60 @@
+Sat Dec 12 03:58:34 UTC 2026
+Sat Dec 12 03:59:14 UTC 2026
+4759ab2f55aaacbd34c44b81b28563d993c06efa
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hpair/Cargo.lock
+5dd535102755e8be66b73ef2d6d76827ce36dfb7df42c844f9992f314aa17fff  bin/hpair
+    Build ID: 5ad3855a25ebdb56703873cedfee2d22f5ac4d36
+06f1a947babeea13ceac6499feee92090516724d
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hfinal/Cargo.lock
+56aa73d6191ace8a870815d3f7fa35b417eac7f0ca8c725348d742bbeeaf2f6a  bin/hfinal
+    Build ID: fb3526d01a102d2c81b50afca620bb60d585f08c
+46f4de502a59a4ae26214aae0900822df909877c
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hcut/Cargo.lock
+29bf1aa6b1be062f9b3f63dd58ee11d2a37b98aa5178f7042bbeee85a643a7be  bin/hcut
+    Build ID: 2f64f7be0c46b14e1942c48756df29fac9e539b8
+nr_periods 86033
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+129dbe4be1db51a239490c1af77b5ab664da8aedc86858cdafa959c24f593461  bin/e2-hfinal
+c012434eb27ff155781a9661fd41b6563779931c182f38f997c9a7cb4db789bd  hfinal/target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib
+    Build ID: 189e399017c52371c54de01b88b7014363a84a3a
+Sat Dec 12 04:00:46 UTC 2026
+Sat Dec 12 04:00:46 UTC 2026
+Sat Dec 12 04:05:04 UTC 2026
+Sat Dec 12 04:06:35 UTC 2026
+nr_periods 90356
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.07s
+test turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order ... ok
+test turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands ... ok
+test turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume ... ok
+test turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission ... ok
+test turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause ... ok
+test turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner ... ok
+test turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command ... ok
+test result: ok. 232 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+7f1dec952db2a143b1da88cd40106b47eec66004
+06f1a947babeea13ceac6499feee92090516724d
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test diagnostics::h_concurrent_clear_and_publish ... ok
+ok
+    Finished `dev` profile [unoptimized] target(s) in 1.42s
+    Finished `dev` profile [unoptimized] target(s) in 4.54s
+ok
+Sat Dec 12 04:06:50 UTC 2026
+complete

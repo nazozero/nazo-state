@@ -1,0 +1,17 @@
+{"arm": "hfinal", "symbol": "<nazo_state_server::client::Registry>::admit_controlled::<<nazo_state_server::Connection>::step_with_session<nazo_state_server::engine::Pers", "start": "0000000000df7a10", "size": 2473, "calls": 50, "locked": 17, "lines": 588}
+{"arm": "hfinal", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "00000000020475d0", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "hfinal", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "0000000002049330", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "hfinal", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "000000000207f6c0", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "hfinal", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "000000000207fb10", "size": 3842, "calls": 38, "locked": 7, "lines": 882}
+{"arm": "hfinal", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "00000000022004a0", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "hpair", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "000000000204ad50", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "hpair", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "000000000204cab0", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "hpair", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "0000000002082e40", "size": 914, "calls": 9, "locked": 0, "lines": 206}
+{"arm": "hpair", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "0000000002083290", "size": 3842, "calls": 38, "locked": 7, "lines": 882}
+{"arm": "hpair", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "0000000002203be0", "size": 389, "calls": 9, "locked": 5, "lines": 105}
+{"arm": "hcut", "symbol": "<nazo_state_server::client::Registry>::admit_controlled::<<nazo_state_server::Connection>::step_with_session<nazo_state_server::engine::Pers", "start": "0000000000df7b40", "size": 2473, "calls": 50, "locked": 17, "lines": 588}
+{"arm": "hcut", "symbol": "<nazo_state_server::diagnostics::Stats>::slow_entry", "start": "0000000002047850", "size": 4314, "calls": 76, "locked": 11, "lines": 868}
+{"arm": "hcut", "symbol": "<nazo_state_server::diagnostics::Stats>::error", "start": "00000000020495b0", "size": 2177, "calls": 20, "locked": 4, "lines": 507}
+{"arm": "hcut", "symbol": "<nazo_state_server::diagnostics::Probe>::start", "start": "000000000207f940", "size": 1069, "calls": 10, "locked": 0, "lines": 245}
+{"arm": "hcut", "symbol": "<nazo_state_server::diagnostics::Probe>::report", "start": "000000000207fe20", "size": 3936, "calls": 41, "locked": 7, "lines": 905}
+{"arm": "hcut", "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop", "start": "0000000002200800", "size": 389, "calls": 9, "locked": 5, "lines": 105}

@@ -1,0 +1,128 @@
+Sat Dec 12 03:39:46 UTC 2026
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+model name	: AMD EPYC 9K65 192-Core Processor
+pid 170386's current affinity list: 24-63,168-191
+==> /sys/fs/cgroup/cpu/cpu.cfs_quota_us <==
+6400000
+
+==> /sys/fs/cgroup/cpu/cpu.cfs_period_us <==
+100000
+ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  main/Cargo.lock
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  foundation/Cargo.lock
+e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  panel2.py
+1559a4ee4d7bf5cbbe5cbb0f4d4f8ab014caaa53370b6a77ac34f722ab0fe403  client
+6f01fb8a4487d7bf7ec5d0314c51066c5e1e7ce2e60f8057f7a3cf10beb80f4f  client.rs
+fbafae624dac35edc45105d57c7d208c700d39611926629f71ef20fd4e46dcf7  libevents.so
+37cbaf352e6e627acdc885b90945b8b21e86e3334f55196932618635ced82dba  libclock.so
+77c4ec85e75b31b5b75eede1a01216f1ba03d81c7b63375cea6a98d271657226  libsample.so
+68f7a8759e266bed18b80e80b8225ab038bdedb9d0db3e0dc9ad0a551aed2b09  run.py
+main
+6892a9461443f7a5b9253d6e0a927e259284e4df
+ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  main/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+2667626	  33848	   4272	2705746	 294952	bin/main
+fresh
+de4ab6a5031ed2db29cc435f156e392ee252e0f1
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  fresh/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37228409	 676632	   4348	37909389	242738d	bin/fresh
+foundation
+7f1dec952db2a143b1da88cd40106b47eec66004
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  foundation/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37230237	 676632	   2556	37909425	24273b1	bin/foundation
+hiobs
+f528fd91b8c3b35d32ce83bc23cafb6abbe6f1c4
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hiobs/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37229997	 676632	   2748	37909377	2427381	bin/hiobs
+hgate
+2d9610b45bcb4e6a3cdc7f806163d650b2477959
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hgate/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37216081	 676632	   4412	37897125	24243a5	bin/hgate
+htick
+d46c83863c149df8a8d5ef50d2dcd7324b7fa6f0
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  htick/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37225313	 676768	   3252	37905333	24263b5	bin/htick
+htotal
+46fee35bf1204f925fae6d92367e0fe9fe3203fe
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  htotal/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37210917	 676768	   1268	37888953	24223b9	bin/htotal
+hlane
+850117310504dfd55e7561658b9bf855c8e9b247
+fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  hlane/Cargo.lock
+   text	   data	    bss	    dec	    hex	filename
+37236629	 676720	   4268	37917617	24293b1	bin/hlane
+fresh ok
+foundation ok
+hiobs ok
+htick ok
+hgate ok
+htotal ok
+hlane ok
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.14s
+test turn_admission_tests::turn_single_and_large_partial_requests_release_before_the_next_owner ... ok
+test turn_admission_tests::turn_monitor_activation_between_commands_observes_only_the_later_commands ... ok
+test turn_admission_tests::turn_unpause_preserves_pending_running_and_busy_script_admission ... ok
+test turn_admission_tests::turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause ... ok
+test turn_admission_tests::turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume ... ok
+test turn_admission_tests::turn_same_connection_exclusive_and_exec_keep_reply_and_effect_order ... ok
+test turn_admission_tests::turn_transition_rechecks_pause_all_and_write_for_each_command ... ok
+test result: ok. 232 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+test result: ok. 232 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+7f1dec952db2a143b1da88cd40106b47eec66004
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test diagnostics::h_concurrent_clear_and_publish ... ok
+46fee35bf1204f925fae6d92367e0fe9fe3203fe
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test diagnostics::h_concurrent_clear_and_publish ... ok
+850117310504dfd55e7561658b9bf855c8e9b247
+test byte_memory::table::memory_tests::h_atomic_access_metadata ... ok
+test diagnostics::nested_observation_restores_visibility_on_cancel_and_unwind ... ok
+test diagnostics::h_concurrent_clear_and_publish ... ok
+ok
+    Finished `dev` profile [unoptimized] target(s) in 11.37s
+    Finished `dev` profile [unoptimized] target(s) in 28.49s
+ok
+Sat Dec 12 03:20:37 UTC 2026
+Sat Dec 12 03:32:03 UTC 2026
+nr_periods 70036
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+nr_periods 73926
+nr_throttled 0
+throttled_time 0
+nr_burst 0
+burst_time 0
+nr_throttled_bt 0
+throttled_time_bt 0
+Sat Dec 12 03:38:40 UTC 2026
+Sat Dec 12 03:39:43 UTC 2026
