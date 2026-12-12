@@ -1178,12 +1178,16 @@
       "sha256": "76d2ae628f884e9a5fb2da1a939978263055290eb3df47fc155cb277c2cf623e"
     },
     "crates/nazo-state-server/src/replication/failover.rs": {
-      "bytes": 11068,
-      "sha256": "fc372a704ecb0c4ce68a000fd6a24661f6af40e52f1e3de0156dff21e7ef5119"
+      "bytes": 20551,
+      "sha256": "0537629431200fb0e35aa7f77de27ae2bfdcb858a9fbd42ae6cff2478af25d0f"
     },
     "crates/nazo-state-server/src/replication/failover/lock_tests.rs": {
       "bytes": 11082,
       "sha256": "65e398028d703e6af7fbafd1a2db6618417b4436e1bbac562d03d4ea11a19a39"
+    },
+    "crates/nazo-state-server/src/replication/failover/owner_tests.rs": {
+      "bytes": 25016,
+      "sha256": "de2c45d9dccb6ea1b2586a277dc2fcf9ea395cc75f176e527b38949fd8293b21"
     },
     "crates/nazo-state-server/src/replication/follower.rs": {
       "bytes": 32091,
