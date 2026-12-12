@@ -29,6 +29,10 @@
       "bytes": 3484,
       "sha256": "b51c4650b17bbd84c77b07989bfab69ebd43fb1e6a9fcbbc9d21370bb89ca381"
     },
+    ".github/workflows/d-independent-demand-reuse-audit.yml": {
+      "bytes": 13446,
+      "sha256": "7b5f89800896be0eb3bfa8238576dc820ea5b770c95cac5387b50863c3fbcc75"
+    },
     ".github/workflows/encoded-study.yml": {
       "bytes": 2463,
       "sha256": "2670a53f8f5a804143b992206af831a359ec3caa695dfac03c0153a57d73feed"
