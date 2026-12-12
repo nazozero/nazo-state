@@ -1,0 +1,118 @@
+{
+  "actual_compiles": 0,
+  "actual_links": 0,
+  "actual_product_runs": 0,
+  "barrier_time_before_retention_and_checkpoint": true,
+  "complete": true,
+  "cpu_scope_explicit_boundary_window_and_worker_subset": true,
+  "format_commands": [
+    {
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-usage-components-r1/growth-churn-source-r1/driver.rs"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "/workspace/scratch/9b095fa4a08b/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--check",
+        "/workspace/scratch/9b095fa4a08b/native-usage-components-r1/growth-churn-source-r1/original_blocks.rs"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": ""
+    }
+  ],
+  "full_pair_product_sources_untouched": true,
+  "input_permutation": {
+    "allowed_n_multiple": 16,
+    "bijection_for_whole_allowed_domain": true,
+    "fixed_64bit_host_required": true,
+    "largest_intermediate": 65537143921,
+    "max_n": 1000000,
+    "offset": 104729,
+    "proof": "Any common factor would be prime 65537; with 16 dividing N its minimum multiple is 16*65537 > max N.",
+    "stride": 65537,
+    "stride_prime": true
+  },
+  "limits": [
+    "Rustfmt parsing is not Rust typecheck or link evidence.",
+    "The new two drivers do not exist yet; actual full normal closure link must be independently audited.",
+    "The single-cell runner binds externally reviewed build evidence; it does not manufacture or replace that audit.",
+    "No product preflight, performance claim, new fault scenario or mutation control was executed."
+  ],
+  "normal_commands": {
+    "churn": {
+      "churn": 6000000,
+      "prepare": 1000000,
+      "verify_final": 4000000,
+      "verify_prepared": 1000000
+    },
+    "grow": {
+      "grow": 1000000,
+      "verify_final": 1000000
+    }
+  },
+  "normal_owner_byte_identical": true,
+  "ordinary_378_source_untouched": true,
+  "original_driver": {
+    "bytes": 19037,
+    "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6"
+  },
+  "preflight_planned_n": 80,
+  "python_ast_valid": true,
+  "schema": "pr158-growth-churn-source-static-review/v1",
+  "shared_blocks_exact": [
+    {
+      "bytes": 1153,
+      "name": "latencies",
+      "original_start_line": 13,
+      "sha256": "35a55e174f4c7b4dd3678563511b0bdc4a610cf8a9be51d1b4aad5324b442afc"
+    },
+    {
+      "bytes": 249,
+      "name": "barrier",
+      "original_start_line": 46,
+      "sha256": "b7d118131ab9d3ad94bb2103fdcfa294297f7139d71a5fb62cf3528496d9311d"
+    },
+    {
+      "bytes": 133,
+      "name": "setting",
+      "original_start_line": 54,
+      "sha256": "dd105a68f0709eca8c40aa3ec2239e76ded4065e03a0067dd98d7c9c480559c4"
+    },
+    {
+      "bytes": 280,
+      "name": "values",
+      "original_start_line": 63,
+      "sha256": "cc0270e3c49a9fa8462b900b439ce24d57327020e44d71c8dd73ffe2b39cb125"
+    },
+    {
+      "bytes": 129,
+      "name": "val",
+      "original_start_line": 75,
+      "sha256": "5cb0768aabbc92a58b9b60f6ac8575ee201eaf00b8303fa021fe61ac8d4f2b93"
+    },
+    {
+      "bytes": 137,
+      "name": "bulk",
+      "original_start_line": 102,
+      "sha256": "af670481864d36f4b9a23470e4e1466f9bce72b6cedad5138ea91afac3ea9c50"
+    },
+    {
+      "bytes": 199,
+      "name": "key",
+      "original_start_line": 334,
+      "sha256": "7ad0325ac423cb3e426ed2481a73ae2c943282bd179a25599eb9918a643d80df"
+    }
+  ],
+  "tcp_body_exact_after_measure_argument_substitution": true
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "pr158-growth-churn-cell-template/v1",
+  "note": "Not executable. Freeze the real pr158-growth-churn-cell/v1 only after normal and new-driver link artifacts are independently audited.",
+  "surface": "native",
+  "scenario": "grow",
+  "mode": "memory",
+  "keys": 1000000,
+  "pipeline": 16,
+  "churn_epochs": 3,
+  "timeout_seconds": 600,
+  "source_role": "parent",
+  "product_source": {
+    "head": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c",
+    "tree": "21c26db1a7d3052fe48a6069a227bf881c1e20b5",
+    "parent": "9208a473f10795ac6298f92698366687f83a1f9e"
+  },
+  "host": {
+    "service_cpus": [0, 1, 2, 3],
+    "client_cpus": [4, 5, 6, 7],
+    "observer_cpus": [8]
+  },
+  "driver": null,
+  "server": null,
+  "ordinary_run": null,
+  "input_files": [],
+  "normal_build_and_growth_link_evidence": null,
+  "build_binding_reviewed": false,
+  "performance_accepted": false,
+  "output": null
+}

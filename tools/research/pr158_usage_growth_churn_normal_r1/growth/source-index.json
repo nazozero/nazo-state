@@ -1,0 +1,71 @@
+{
+  "actual_compiles": 0,
+  "actual_links": 0,
+  "actual_performance_windows": 0,
+  "actual_preflights": 0,
+  "actual_product_runs": 0,
+  "files": {
+    "README.zh-CN.md": {
+      "bytes": 8337,
+      "sha256": "2e44b2b7666f865d25957213f2da257d4d6100314ab2acb1b391fae6368b0a96"
+    },
+    "cell-plan.template.json": {
+      "bytes": 898,
+      "sha256": "89fb16df927bff08053ef28f1c84a22ed66b0ae3291250020424c5254ca17f32"
+    },
+    "driver.rs": {
+      "bytes": 12948,
+      "sha256": "6c8cc3ece25f59b921d6a35f31b9f03ccaacce5473e8fc8543676b77e8a0f066"
+    },
+    "link-contract.json": {
+      "bytes": 1899,
+      "sha256": "a2d251141dc4d86e2760f4f0ae423cf7edc06f4b44df9c523ef7cad929b8bde4"
+    },
+    "original-tcp-adapter.rs": {
+      "bytes": 810,
+      "sha256": "78ec555811c855695a219fa9cea8ccf8bac69260c02f34cb4ff9cecb5532d765"
+    },
+    "original_blocks.rs": {
+      "bytes": 2280,
+      "sha256": "5aa3a538f5fa99263194893363a9fa3479bee4c77abd89bc0a25fab0908bb4e1"
+    },
+    "owned.py": {
+      "bytes": 3663,
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    "reuse-pins.json": {
+      "bytes": 1677,
+      "sha256": "572943c7d9d185dd3a60f45fa64c76dbf336b268c8ae602fe73cf9702c19b2e5"
+    },
+    "review_source.py": {
+      "bytes": 6174,
+      "sha256": "056b40384c49906adc8aca169d4816e86dc00078a1f27881f7239632f0ce4e1c"
+    },
+    "run_cell.py": {
+      "bytes": 20103,
+      "sha256": "fc8c29f2ddf28dc07e25e01b76de29b8d1c7c40e0ca0cef1efb4a908355c39ad"
+    },
+    "static-review.json": {
+      "bytes": 3714,
+      "sha256": "feca524c114eaacf43989e99f11c6e660ebd561d977e782f780359f92fa9ac9e"
+    }
+  },
+  "planned_new_fixed_work_windows": 36,
+  "planned_original_resident_windows": 54,
+  "planned_preflight_keys": 80,
+  "published": false,
+  "requires_real_normal_link_and_review_before_execution": true,
+  "schema": "pr158-growth-churn-source-index/v1",
+  "scope": "Fixed-work Memory Native/TCP experiment source only; original 378 and product source untouched",
+  "source_format_exit_codes": [
+    0,
+    0
+  ],
+  "source_heads": {
+    "native": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64",
+    "parent": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c"
+  },
+  "source_parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "source_static_review_exit_code": 0,
+  "timing_review_revision": "r2: line receipt anchors precede observer retention and checkpoint; CPU scopes explicit"
+}

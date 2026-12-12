@@ -1,0 +1,38 @@
+{
+  "schema": "pr158-growth-churn-normal-link-plan/v1",
+  "status": "source_only_not_compiled",
+  "normal_source_parent": "9208a473f10795ac6298f92698366687f83a1f9e",
+  "normal_sources": {
+    "parent": "7357a5a3ee75c975c0cef8b2f533e512811ccc2c",
+    "native": "5c5fc64819cfcbcec74200dd003ffad7c47ffb64"
+  },
+  "toolchain": "1.100.0",
+  "host": "x86_64-unknown-linux-gnu",
+  "profile_flags": ["-C", "opt-level=3", "-C", "codegen-units=1", "-C", "lto=thin", "-C", "debuginfo=1", "--edition=2024", "--check-cfg", "cfg(wire_only)", "--check-cfg", "cfg(embedded_commands)"],
+  "native_driver": {
+    "name": "growth-native-driver",
+    "cfg": [],
+    "library": "Exact fresh nazo_state rlib from the same successful full normal service closure",
+    "dependency_directories": "Exact sorted directories from that normal closure, using -L dependency=...",
+    "extern": "nazo_state=<exact normal core rlib>",
+    "source": "driver.rs with unchanged original_blocks.rs beside it"
+  },
+  "tcp_driver": {
+    "name": "growth-wire-driver",
+    "cfg": ["wire_only"],
+    "extern": [],
+    "source": "The same driver.rs and original_blocks.rs"
+  },
+  "required_actual_evidence": [
+    "The existing normal full service build and all five original drivers remain unchanged and independently validated",
+    "Actual fixed rustc identity, exact two link argv, zero exits, and owned wait/quiescence",
+    "Exact source hashes and normal source head/tree/feature closure",
+    "All normal rlib/so identities before and after each extra link remain identical",
+    "Both new real ELF bodies and the original server body are hashed and archived",
+    "The same growth source is used for both product source arms",
+    "No failed normal build inheritance, local profile substitution, target-cpu specialization or new product feature gating"
+  ],
+  "actual_compiles": 0,
+  "actual_links": 0,
+  "actual_product_runs": 0
+}

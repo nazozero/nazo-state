@@ -1,0 +1,122 @@
+{
+  "PLAN.md": {
+    "bytes": 2582,
+    "sha256": "dbac8b0db01d1899fe5abe41e9e1d25ab4080dc136a4bf10f6c9ca609c5b9a2b"
+  },
+  "build.py": {
+    "bytes": 29895,
+    "sha256": "104515bc3afc080e7e3daf50c15671479e179f40ca2677f040b1b58171e078c6"
+  },
+  "ci-build.py": {
+    "bytes": 14072,
+    "sha256": "53b90550ee44c4f802612304f4c5010123556b4b25d3820ce44c5f53e8ac41b6"
+  },
+  "common.py": {
+    "bytes": 10698,
+    "sha256": "9bbc5f65cb273e4355c489504e946b74029bb27724a98c176572386d30974418"
+  },
+  "compute.lua": {
+    "bytes": 69,
+    "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+  },
+  "driver.rs": {
+    "bytes": 22218,
+    "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+  },
+  "frozen-originals.json": {
+    "bytes": 422,
+    "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+  },
+  "growth-link-contract.json": {
+    "bytes": 9159,
+    "sha256": "741562bd208f0bb60455a5b1a5c05777acf606dd247d13591ab3e279b3f82384"
+  },
+  "growth/README.zh-CN.md": {
+    "bytes": 8337,
+    "sha256": "2e44b2b7666f865d25957213f2da257d4d6100314ab2acb1b391fae6368b0a96"
+  },
+  "growth/cell-plan.template.json": {
+    "bytes": 898,
+    "sha256": "89fb16df927bff08053ef28f1c84a22ed66b0ae3291250020424c5254ca17f32"
+  },
+  "growth/driver.rs": {
+    "bytes": 12948,
+    "sha256": "6c8cc3ece25f59b921d6a35f31b9f03ccaacce5473e8fc8543676b77e8a0f066"
+  },
+  "growth/link-contract.json": {
+    "bytes": 1899,
+    "sha256": "a2d251141dc4d86e2760f4f0ae423cf7edc06f4b44df9c523ef7cad929b8bde4"
+  },
+  "growth/original-tcp-adapter.rs": {
+    "bytes": 810,
+    "sha256": "78ec555811c855695a219fa9cea8ccf8bac69260c02f34cb4ff9cecb5532d765"
+  },
+  "growth/original_blocks.rs": {
+    "bytes": 2280,
+    "sha256": "5aa3a538f5fa99263194893363a9fa3479bee4c77abd89bc0a25fab0908bb4e1"
+  },
+  "growth/owned.py": {
+    "bytes": 3663,
+    "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+  },
+  "growth/reuse-pins.json": {
+    "bytes": 1677,
+    "sha256": "572943c7d9d185dd3a60f45fa64c76dbf336b268c8ae602fe73cf9702c19b2e5"
+  },
+  "growth/review_source.py": {
+    "bytes": 6174,
+    "sha256": "056b40384c49906adc8aca169d4816e86dc00078a1f27881f7239632f0ce4e1c"
+  },
+  "growth/run_cell.py": {
+    "bytes": 20103,
+    "sha256": "fc8c29f2ddf28dc07e25e01b76de29b8d1c7c40e0ca0cef1efb4a908355c39ad"
+  },
+  "growth/source-index.json": {
+    "bytes": 2431,
+    "sha256": "5163c249172f49c7a06998563189e07a0d01dc4be913d6c0b79e42af1dd16d3e"
+  },
+  "growth/static-review.json": {
+    "bytes": 3714,
+    "sha256": "feca524c114eaacf43989e99f11c6e660ebd561d977e782f780359f92fa9ac9e"
+  },
+  "integration-source-pins.json": {
+    "bytes": 9782,
+    "sha256": "e25c25d7850690e0b497e7c4a645b59fa9eed460ee3cd3a9fa5bcdcad7c0c4b6"
+  },
+  "library.lua": {
+    "bytes": 713,
+    "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+  },
+  "panel.json": {
+    "bytes": 10458,
+    "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+  },
+  "pr158-usage-growth-churn-artifacts-r1.yml": {
+    "bytes": 3026,
+    "sha256": "0b96ef53df9d604e9f4d54e88d7242619338153c4c58283e859a4f58a2fd9715"
+  },
+  "read.lua": {
+    "bytes": 40,
+    "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+  },
+  "run.py": {
+    "bytes": 25071,
+    "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+  },
+  "set_value.lua": {
+    "bytes": 51,
+    "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+  },
+  "smoke.json": {
+    "bytes": 37186,
+    "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+  },
+  "summary.py": {
+    "bytes": 5784,
+    "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+  },
+  "write_read.lua": {
+    "bytes": 165,
+    "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+  }
+}

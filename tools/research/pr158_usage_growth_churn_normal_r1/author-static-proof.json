@@ -1,0 +1,152 @@
+{
+  "actual_compiles": 0,
+  "actual_links": 0,
+  "actual_products": 0,
+  "builder_after_removing_six_additions_and_reversing_labels_is_byte_exact": true,
+  "builder_insertion_labels": [
+    "constant input roster",
+    "capture all growth source inputs",
+    "bind source inputs in execution receipt",
+    "two extra full normal links",
+    "separate actual growth link manifest",
+    "bind separate growth receipt without changing original five commands"
+  ],
+  "elf_count_per_arm_on_success": 8,
+  "growth_file_count": 12,
+  "growth_source_index": {
+    "bytes": 2431,
+    "sha256": "5163c249172f49c7a06998563189e07a0d01dc4be913d6c0b79e42af1dd16d3e"
+  },
+  "identity_inverse_proofs": {
+    ".github/workflows/ci.yml": {
+      "before": {
+        "bytes": 15281,
+        "git_blob": "4d54a5f9c84c42fd308091f8f9277ce349d776d2",
+        "sha256": "a29f5c7a3f83e001f96fb3af36c90136c67ae90bb4a7d6c062e8287ea57c39aa"
+      },
+      "identity_only": {
+        "bytes": 15283,
+        "git_blob": "def89b0889aba030a1cc5e6a0b5522630587fbca",
+        "sha256": "4adea271be780650c155646dadfe1a82f7f99b2653ed5f8d99c9203c626d56b1"
+      },
+      "inverse_exact": true
+    },
+    ".github/workflows/pr158-usage-growth-churn-artifacts-r1.yml": {
+      "before": {
+        "bytes": 3008,
+        "git_blob": "076b99a836eef8b4236d4a8e4c4f749dacee7dd2",
+        "sha256": "c4bb641961a664765d2ea22db16e444594e5dc008b1a2270b84f4638c24e423d"
+      },
+      "identity_only": {
+        "bytes": 3026,
+        "git_blob": "bb5c2885adc452e12bb1b1f530b68261f9d3a26b",
+        "sha256": "0b96ef53df9d604e9f4d54e88d7242619338153c4c58283e859a4f58a2fd9715"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_growth_churn_normal_r1/build.py": {
+      "before": {
+        "bytes": 26258,
+        "git_blob": "da30beb3557be370b381b7209e81fd78a69782bc",
+        "sha256": "16433209abfcd72108cf0cc28cc9f19689e9c10124792bf32785cc484a200e66"
+      },
+      "identity_only": {
+        "bytes": 26264,
+        "git_blob": "dba81c16bcf2abad7cbd5f891d72253ac0657b3f",
+        "sha256": "7b8b6840f482a07d362f154dd631c2348c8bf83c98f8dcf32f54efcbc19c6ea0"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_growth_churn_normal_r1/ci-build.py": {
+      "before": {
+        "bytes": 14062,
+        "git_blob": "a1d9cc0feeceb5dc8f2c75142c73783d51982444",
+        "sha256": "8cf8313804c8372e643c44e66cec2baf1ff62e778dc2752a5e2653c69b1345f4"
+      },
+      "identity_only": {
+        "bytes": 14072,
+        "git_blob": "1e4b861867327fdbf08247447042d2e1fd8d377f",
+        "sha256": "53b90550ee44c4f802612304f4c5010123556b4b25d3820ce44c5f53e8ac41b6"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_growth_churn_normal_r1/common.py": {
+      "before": {
+        "bytes": 10694,
+        "git_blob": "5570efad95e58454d81f43342524b722d3cb91ef",
+        "sha256": "8959963e0ffca2cae42423953a2df7e552ee20dc0638137419e58edae870dcd0"
+      },
+      "identity_only": {
+        "bytes": 10698,
+        "git_blob": "cea47a3270c01879fbb22419811e44430816dafa",
+        "sha256": "9bbc5f65cb273e4355c489504e946b74029bb27724a98c176572386d30974418"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_growth_churn_normal_r1/engine-ci.yml": {
+      "before": {
+        "bytes": 15281,
+        "git_blob": "4d54a5f9c84c42fd308091f8f9277ce349d776d2",
+        "sha256": "a29f5c7a3f83e001f96fb3af36c90136c67ae90bb4a7d6c062e8287ea57c39aa"
+      },
+      "identity_only": {
+        "bytes": 15283,
+        "git_blob": "def89b0889aba030a1cc5e6a0b5522630587fbca",
+        "sha256": "4adea271be780650c155646dadfe1a82f7f99b2653ed5f8d99c9203c626d56b1"
+      },
+      "inverse_exact": true
+    },
+    "tools/research/pr158_usage_growth_churn_normal_r1/pr158-usage-growth-churn-artifacts-r1.yml": {
+      "before": {
+        "bytes": 3008,
+        "git_blob": "076b99a836eef8b4236d4a8e4c4f749dacee7dd2",
+        "sha256": "c4bb641961a664765d2ea22db16e444594e5dc008b1a2270b84f4638c24e423d"
+      },
+      "identity_only": {
+        "bytes": 3026,
+        "git_blob": "bb5c2885adc452e12bb1b1f530b68261f9d3a26b",
+        "sha256": "0b96ef53df9d604e9f4d54e88d7242619338153c4c58283e859a4f58a2fd9715"
+      },
+      "inverse_exact": true
+    }
+  },
+  "identity_mapping": {
+    "PR158 usage components: ordinary full service artifact pair r1": "PR158 usage components: ordinary growth/churn full normal artifacts r1",
+    "exact-usage-components-r1-usage-components-default-pair-no-feature-normalization-r1": "exact-usage-growth-churn-r1-usage-components-default-pair-no-feature-normalization-r1",
+    "pr158-ci-usage-components-r1-default-service-build-r1": "pr158-ci-usage-growth-churn-r1-default-service-build-r1",
+    "pr158-o3-usage-components-r1-usage-components-default-": "pr158-o3-usage-growth-churn-r1-usage-components-default-",
+    "pr158-service-ubuntu2404-usage-components-r1-usage-components-default-cgu1-r1": "pr158-service-ubuntu2404-usage-growth-churn-r1-usage-components-default-cgu1-r1",
+    "pr158-usage-components-artifacts-r1.yml": "pr158-usage-growth-churn-artifacts-r1.yml",
+    "pr158-usage-components-r1-service-artifacts-r1": "pr158-usage-growth-churn-r1-service-artifacts-r1",
+    "research/pr158-usage-components-artifacts-r1": "research/pr158-usage-growth-churn-artifacts-r1",
+    "single-normal-cargo-usage-components-r1-usage-components-default-r1": "single-normal-cargo-usage-growth-churn-r1-usage-components-default-r1",
+    "tools/research/pr158_usage_components_normal_r1": "tools/research/pr158_usage_growth_churn_normal_r1"
+  },
+  "normal_stage_count_per_arm_on_success": 12,
+  "prior_actual_normal_run": "48966785685",
+  "prior_results_relabelled": false,
+  "same_compiler_profile_feature_producer_owner_archive_contract": true,
+  "same_original_five_link_loop_bytes": true,
+  "same_original_five_manifest_commands": true,
+  "schema": "pr158-growth-churn-normal-source-proof/v1",
+  "template_helper": "9b7122dd6410d376319ba1498cca958c5a418edd",
+  "template_tree": "d6c3bc0454faa4df883a85886f6c6a2e96b73fdd",
+  "unchanged_original_drivers_and_measurement_files": [
+    "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+    "tools/redis_compat/pr158_performance/build.py",
+    "tools/redis_compat/pr158_performance/driver.rs",
+    "tools/redis_compat/pr158_performance/run.py",
+    "tools/redis_compat/pr158_performance/summary.py",
+    "tools/research/pr158_usage_growth_churn_normal_r1/compute.lua",
+    "tools/research/pr158_usage_growth_churn_normal_r1/driver.rs",
+    "tools/research/pr158_usage_growth_churn_normal_r1/frozen-originals.json",
+    "tools/research/pr158_usage_growth_churn_normal_r1/library.lua",
+    "tools/research/pr158_usage_growth_churn_normal_r1/panel.json",
+    "tools/research/pr158_usage_growth_churn_normal_r1/read.lua",
+    "tools/research/pr158_usage_growth_churn_normal_r1/run.py",
+    "tools/research/pr158_usage_growth_churn_normal_r1/set_value.lua",
+    "tools/research/pr158_usage_growth_churn_normal_r1/smoke.json",
+    "tools/research/pr158_usage_growth_churn_normal_r1/summary.py",
+    "tools/research/pr158_usage_growth_churn_normal_r1/write_read.lua"
+  ]
+}
