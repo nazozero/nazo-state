@@ -220,10 +220,16 @@ impl Cache {
     /// Remember bindings whose physical logical name differs from their display
     /// name. This covers moves outside an index prefix without consulting a
     /// catalog that may be published later in the same atomic frame.
+    #[inline]
     pub(crate) fn note_metadata(&self, key: &[u8], raw: Option<&[u8]>) {
         if key.len() != 8 || !key.starts_with(DOCUMENT) {
             return;
         }
+        self.note_document_metadata(key, raw);
+    }
+
+    #[inline(never)]
+    fn note_document_metadata(&self, key: &[u8], raw: Option<&[u8]>) {
         let mut moved = BTreeSet::new();
         if let Some(raw) = raw
             && decode(raw, |_, view| {

@@ -9486,12 +9486,12 @@
       "sha256": "853bce743671d14744be93676663adefaaf878eb6864eae0c9ae1b47510a9d68"
     },
     "src/native/search/order.rs": {
-      "bytes": 66369,
-      "sha256": "e89897f47cb009a9d0e794a68a42a71d86fd049f8aadd00b0064a07f7824fdd1"
+      "bytes": 66529,
+      "sha256": "2b351c1e4e3cd9b87b6e8ab1928b6b1c870d824239d33865b1861c81fe45bacf"
     },
     "src/native/search/order/tests.rs": {
-      "bytes": 63567,
-      "sha256": "d1fdb6367d5dc767c210869a0ff672d6d500ae9e279a237eefaca2a51516c575"
+      "bytes": 65139,
+      "sha256": "5dafa3dd602f229e17d9d222c6dc52bdf1cd77d5b2c999fc2873c935429e6b15"
     },
     "src/native/search/positions.rs": {
       "bytes": 3292,
