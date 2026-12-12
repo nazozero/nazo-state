@@ -1,0 +1,109 @@
+{
+  "audit_artifact": {
+    "bytes": 6608619,
+    "expanded_bytes": 29692908,
+    "id": 16583934228,
+    "members": 51,
+    "sha256": "aba55df700fe5524007feb75ff0ae374eb529da821d5ffdb1754dba810afac15"
+  },
+  "audit_head": "86b6349b6f6f7ace7a57bc0e1b957f1a1eac4d86",
+  "audit_run": 48903074435,
+  "base": "f7ca67585c30881278bb97f2153fb146707bac0a",
+  "candidate": "c75287c813c0bd89055128c993192cf76de910c5",
+  "decision": "HOLD-general-performance-adoption",
+  "final_integration_owner": "A",
+  "new_product_changes": 0,
+  "observed_outcome": "complete-AA-AB",
+  "ordinary_ci": {
+    "conclusion": "success",
+    "created_at": "2026-12-12T00:05:15Z",
+    "head_sha": "86b6349b6f6f7ace7a57bc0e1b957f1a1eac4d86",
+    "id": 48903074342,
+    "jobs": [
+      {
+        "conclusion": "success",
+        "id": 150398873986,
+        "name": "correctness",
+        "status": "completed"
+      },
+      {
+        "conclusion": "success",
+        "id": 150398874440,
+        "name": "release-correctness",
+        "status": "completed"
+      },
+      {
+        "conclusion": "skipped",
+        "id": 150398875519,
+        "name": "native-service",
+        "status": "completed"
+      },
+      {
+        "conclusion": "skipped",
+        "id": 150398944001,
+        "name": "optimized-correctness",
+        "status": "completed"
+      }
+    ],
+    "observed_at": "2026-12-12 00:20:38 UTC",
+    "scope": "automatic separate product correctness/build jobs; not benchmark reruns",
+    "status": "completed",
+    "updated_at": "2026-12-12T00:19:19Z"
+  },
+  "original_artifact": {
+    "bytes": 889040013,
+    "id": 16573902583,
+    "sha256": "6c97d779a50e299b799c5ba909aa61df9c7ae5db9df7adb7a7ac57d5e1e7ed28"
+  },
+  "original_experiment_reruns": 0,
+  "panels": {
+    "AA": 1728,
+    "AA_all_gates_passed": true,
+    "AA_cases": 54,
+    "AB": 1728,
+    "AB_cases": 54,
+    "SMOKE": 108
+  },
+  "schema": "pr158.demand-reuse-final-handoff.v1",
+  "small_report_files": {
+    "joint-receipt.json": {
+      "bytes": 3211,
+      "sha256": "6ec2d8598e8aa26ce63b4dff12c0a9ddc9e68d8f7d75a3c79dfe6b0d2e629877"
+    },
+    "metrics/cases.jsonl": {
+      "bytes": 12523407,
+      "sha256": "7b2fb72c62ec631e40fae8f81704eec25ab487121411c7385a27df9105de13a6"
+    },
+    "metrics/overlaps.csv": {
+      "bytes": 541144,
+      "sha256": "61adc1f9ce2c9bd46422d9862e97905655e6b52184c6c205c83ab5d250b82038"
+    },
+    "metrics/paired_primary.csv": {
+      "bytes": 743713,
+      "sha256": "bfa3145a4836add1da12c6176901329f24670811866253c6072e4cb41f899851"
+    },
+    "metrics/receipt.json": {
+      "bytes": 37409,
+      "sha256": "0acf1681b222bf3a9ae0bca490582d7bd07097e377ed68c9ec0155d112075259"
+    },
+    "metrics/windows.csv": {
+      "bytes": 1310329,
+      "sha256": "74d070e441f10570fad3279e3d9b93fc63c6b6af2ea0f0b3565107f849e40ca5"
+    },
+    "preflight/native-restoration.json": {
+      "bytes": 4647,
+      "sha256": "067d1e93c8bddd84330efdfad1f4bf131993901f392ac40e47afa5b16f5670c3"
+    },
+    "source/receipt.json": {
+      "bytes": 11423,
+      "sha256": "7d2b9e58e9bb15c10ed5bb9113a3183fe7eb49abd3a0c0d6aca01226836d941f"
+    }
+  },
+  "study_head": "2738c1de0b52c206a9b7ccc928464f9f62fbaa47",
+  "study_run": 48854468538,
+  "summary_markdown": {
+    "bytes": 17410,
+    "path": "FINAL-20261212.md",
+    "sha256": "56f0d68c729f9e8e44a0eeade77f7d6853f33e42ae5b617d5c28318990ff6da9"
+  }
+}
