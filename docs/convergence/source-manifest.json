@@ -8506,16 +8506,32 @@
       "sha256": "3227f6fe3b75f773c0f0cd500de2d3cc3ba4f06b9e4e8b37febbcc0ebc36b960"
     },
     "research/pr158-session-h-joint/NEXT.md": {
-      "bytes": 4962,
-      "sha256": "63f5fce2dc75fba8f2dcd2d1729472c0f55d74df366a4dbebb1ec3e523033dd4"
+      "bytes": 5327,
+      "sha256": "2619df27cdedcfd6cb69ddce6fe92b19fab87631bf7a7b61f9c61d865e5ecb43"
     },
     "research/pr158-session-h-joint/README.md": {
       "bytes": 5428,
       "sha256": "a9fb70d8ab6e5b1dcd241268c8843bca10e1ace6f3bfaf96b3bf3890eb5e9878"
     },
     "research/pr158-session-h-joint/SHA256SUMS": {
-      "bytes": 20568,
-      "sha256": "a79900a5a980860de65e2b26bf713f27f46f6cdf2af5fc04f2e6ea28146ddfde"
+      "bytes": 20933,
+      "sha256": "6c2f937d373e7e2c03c2742a07318c44e4560fca0b3da30eaf797d70c390d6ce"
+    },
+    "research/pr158-session-h-joint/access-clock/README.md": {
+      "bytes": 3664,
+      "sha256": "9f040cf6b9842d6a1d827d12899550ffdfe0d4864c7e4cbfda59ab6cf7de699b"
+    },
+    "research/pr158-session-h-joint/access-clock/clock_control.rs": {
+      "bytes": 5142,
+      "sha256": "1296c1974f788622a8b762bb8860af2db7842e516c0ef1dbd781baa3b6956524"
+    },
+    "research/pr158-session-h-joint/access-clock/replay.py": {
+      "bytes": 3088,
+      "sha256": "28cb87a2df6b36e972dc224034651d57c2c9719954ec2b678fe6238d33ec1837"
+    },
+    "research/pr158-session-h-joint/access-clock/results.txt": {
+      "bytes": 5860,
+      "sha256": "73ef68c1657d7ba890dc9ac986d64ee01d4779b6342d46946788baa977de71ac"
     },
     "research/pr158-session-h-joint/contrast.py": {
       "bytes": 2090,

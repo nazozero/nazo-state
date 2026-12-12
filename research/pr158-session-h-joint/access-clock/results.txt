@@ -1,0 +1,90 @@
+pr 94648d162cc929097e3476b440739d0de5684acb
+test byte_memory::access::clock_control::coherent_inspection ... inspect=[59,60] got=(59, 4) calls=2
+test byte_memory::access::clock_control::one_boundary_one_decay ... birth=0 size=31 access=[59,59] at119=6 calls=2,2
+birth=0 size=31 access=[60,60] at119=6 calls=2,2
+birth=0 size=31 access=[59,60] at119=5 calls=2,2
+birth=0 size=4096 access=[59,59] at119=6 calls=2,2
+birth=0 size=4096 access=[60,60] at119=6 calls=2,2
+birth=0 size=4096 access=[59,60] at119=5 calls=2,2
+birth=16777156 size=31 access=[59,59] at119=6 calls=2,2
+birth=16777156 size=31 access=[60,60] at119=6 calls=2,2
+birth=16777156 size=31 access=[59,60] at119=5 calls=2,2
+birth=16777156 size=4096 access=[59,59] at119=6 calls=2,2
+birth=16777156 size=4096 access=[60,60] at119=6 calls=2,2
+birth=16777156 size=4096 access=[59,60] at119=5 calls=2,2
+  left: [6, 6, 5, 6, 6, 5, 6, 6, 5, 6, 6, 5]
+ right: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+test byte_memory::access::clock_control::ordinary_reads ... mode=Disabled size=31 get64=0 inspect=0 no_touch=0 idle=0 freq=0
+mode=Disabled size=4096 get64=0 inspect=0 no_touch=0 idle=0 freq=0
+mode=Lru size=31 get64=64 inspect=2 no_touch=0 idle=0 freq=5
+mode=Lru size=4096 get64=64 inspect=2 no_touch=0 idle=0 freq=5
+mode=Lrm size=31 get64=0 inspect=2 no_touch=0 idle=12 freq=5
+mode=Lrm size=4096 get64=0 inspect=2 no_touch=0 idle=12 freq=5
+mode=Lfu size=31 get64=128 inspect=2 no_touch=0 idle=0 freq=69
+mode=Lfu size=4096 get64=128 inspect=2 no_touch=0 idle=0 freq=69
+test byte_memory::access::clock_control::overlapping_readers ... overlap at119 idle=60 frequency=5 access_clock_calls=(2, 2)
+test byte_memory::access::clock_control::staged_metadata ... staged=[59,60] got=(59, 4) calls=2
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.00s
+pr Cargo.lock fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f
+pr access.rs 35a7eafcc15ccc28a5cac1b5033c2f58349caba89c08592e26a0d02695776910
+pr clock_control.rs 1296c1974f788622a8b762bb8860af2db7842e516c0ef1dbd781baa3b6956524
+pr nazo_state-d3ed87d69e778d26.exe f7f04a2e082e59b8d2a48c093fcd221e432414da09179a61ab2f8d2dc523a1d9
+fixed 5371284be68f0c96de430ce7c4c087b4638ba565
+test byte_memory::access::clock_control::coherent_inspection ... inspect=[59,60] got=(59, 5) calls=1
+test byte_memory::access::clock_control::one_boundary_one_decay ... birth=0 size=31 access=[59,59] at119=6 calls=1,1
+birth=0 size=31 access=[60,60] at119=6 calls=1,1
+birth=0 size=31 access=[59,60] at119=6 calls=1,1
+birth=0 size=4096 access=[59,59] at119=6 calls=1,1
+birth=0 size=4096 access=[60,60] at119=6 calls=1,1
+birth=0 size=4096 access=[59,60] at119=6 calls=1,1
+birth=16777156 size=31 access=[59,59] at119=6 calls=1,1
+birth=16777156 size=31 access=[60,60] at119=6 calls=1,1
+birth=16777156 size=31 access=[59,60] at119=6 calls=1,1
+birth=16777156 size=4096 access=[59,59] at119=6 calls=1,1
+birth=16777156 size=4096 access=[60,60] at119=6 calls=1,1
+birth=16777156 size=4096 access=[59,60] at119=6 calls=1,1
+test byte_memory::access::clock_control::ordinary_reads ... mode=Disabled size=31 get64=0 inspect=0 no_touch=0 idle=0 freq=0
+mode=Disabled size=4096 get64=0 inspect=0 no_touch=0 idle=0 freq=0
+mode=Lru size=31 get64=64 inspect=1 no_touch=0 idle=0 freq=5
+mode=Lru size=4096 get64=64 inspect=1 no_touch=0 idle=0 freq=5
+mode=Lrm size=31 get64=0 inspect=1 no_touch=0 idle=12 freq=5
+mode=Lrm size=4096 get64=0 inspect=1 no_touch=0 idle=12 freq=5
+mode=Lfu size=31 get64=64 inspect=1 no_touch=0 idle=0 freq=69
+mode=Lfu size=4096 get64=64 inspect=1 no_touch=0 idle=0 freq=69
+test byte_memory::access::clock_control::overlapping_readers ... overlap at119 idle=59 frequency=6 access_clock_calls=(2, 1)
+test byte_memory::access::clock_control::staged_metadata ... staged=[59,60] got=(59, 5) calls=1
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.00s
+fixed Cargo.lock fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f
+fixed access.rs 5045bfbcde707d9174cfe529889b1c88f939fc413b957a7b4b5fe3345c78c5ed
+fixed clock_control.rs 1296c1974f788622a8b762bb8860af2db7842e516c0ef1dbd781baa3b6956524
+fixed nazo_state-d3ed87d69e778d26.exe b402c3472049c59b297d12d09187f6b4f64016852a99e4baa18747e0d2ebd4be
+
+[H product checks, no test hooks]
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-pc-windows-msvc
+release: 1.100.0
+LLVM version: 23.1.5
+[clock-core]
+test byte_memory::access::idle_and_decay_use_the_same_24_bit_clock ... ok
+test byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch ... ok
+test byte_memory::table::memory_tests::access_transitions_do_not_lose_concurrent_overwrite_deltas ... ok
+test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+[clock-minimal]
+test byte_memory::access::idle_and_decay_use_the_same_24_bit_clock ... ok
+test byte_memory::table::memory_tests::access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch ... ok
+test byte_memory::table::memory_tests::access_transitions_do_not_lose_concurrent_overwrite_deltas ... ok
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.04s
+[clock-embedded]
+test embedded::memory_tests::memory_expiration_and_ttl_reads_preserve_frequency ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 427 filtered out; finished in 0.00s
+
+[Windows -D warnings, same before and after, core all features]
+error: unused import: `TableWrite`
+  --> src\byte_memory\mod.rs:40:35
+error: method `is_locked_exclusive` is never used
+  --> src\byte_memory\usage.rs:96:19
+error: methods `predecessor`, `protected_at`, and `overwrite_metadata` are never used
+   --> src\byte_memory\table.rs:714:19
