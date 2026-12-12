@@ -1419,16 +1419,24 @@ pub fn execute_version(
 pub(crate) fn execute_observed_version<'a>(
     db: &impl Engine,
     args: &'a Args<'a>,
+    observation: &crate::diagnostics::Probe,
     out: &mut Vec<u8>,
     version: RespVersion,
 ) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
     let _command_clock = crate::command_clock::ensure();
-    execute_observed(db, args, out, version, |out, reply| match reply {
-        ReadReply::Value { bytes: value, .. } => {
-            bulk(out, value);
-        }
-        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
-    })
+    execute_observed(
+        db,
+        args,
+        observation,
+        out,
+        version,
+        |out, reply| match reply {
+            ReadReply::Value { bytes: value, .. } => {
+                bulk(out, value);
+            }
+            ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
+        },
+    )
 }
 
 pub enum ReadReply<'a> {
@@ -1446,21 +1454,26 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    execute_observed(db, &args, out, version, emit).0
+    let observation = crate::diagnostics::Probe::start(args);
+    let start = out.len();
+    let (result, call) = execute_observed(db, &args, &observation, out, version, emit);
+    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
+    result
 }
 
-// The call is created only for a real native execution. It stays outside the
-// dispatcher so early returns and I/O errors retain the same immutable identity.
+// The owner starts and finishes its probe. TCP and embedded dispatch already
+// own the wire command. Independent engine calls (including Lua/EXEC children)
+// enter through execute_with_reply and observe their own argument vector.
 pub(crate) fn execute_observed<'a, E: Engine>(
     db: &E,
     arguments: &'a Args<'a>,
+    observation: &crate::diagnostics::Probe,
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> (io::Result<bool>, crate::commands::metadata::NativeCall<'a>) {
     let args = *arguments;
-    let observation = crate::diagnostics::Probe::start(args)
-        .location(db.replication_database(), db.script_mode());
+    observation.location(db.replication_database(), db.script_mode());
     #[cfg(feature = "replication")]
     let effects =
         crate::replication::effects::Command::capture(db, db.replication_database(), args);
@@ -1482,7 +1495,6 @@ pub(crate) fn execute_observed<'a, E: Engine>(
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
-    observation.finish_call(&call, out.get(start..).unwrap_or_default(), 0);
     (result, call)
 }
 

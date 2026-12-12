@@ -599,8 +599,8 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                     &shared.cluster,
                 );
                 let _tracking = shared.tracking.enter(&client, false);
-                let observation =
-                    crate::diagnostics::Probe::start(args).location(task.database, false);
+                let observation = crate::diagnostics::Probe::start(args);
+                observation.location(task.database, false);
                 let read = crate::client::tracking::read(args, false);
                 let mut out = Vec::new();
                 let result = if Instant::now() >= task.deadline {

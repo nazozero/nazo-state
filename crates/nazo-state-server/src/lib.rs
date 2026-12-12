@@ -911,6 +911,7 @@ impl Connection {
                         let (result, call) = execute_observed(
                             &database,
                             &args,
+                            &observation,
                             &mut self.tx,
                             version,
                             |out, reply| {

@@ -81,18 +81,22 @@ impl EmbeddedConnection<'_, '_> {
                 "invalid argument count",
             ));
         }
-        let mut data = Vec::new();
+        let mut bytes = 0;
         let mut spans = Vec::with_capacity(argv.len());
         for arg in argv {
-            let start = data.len();
+            let start = bytes;
             if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - start {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "command too large",
                 ));
             }
+            bytes += arg.len();
+            spans.push((start, bytes));
+        }
+        let mut data = Vec::with_capacity(bytes);
+        for arg in argv {
             data.extend_from_slice(arg);
-            spans.push((start, data.len()));
         }
         self.execute(Args::from_spans(&data, &spans))
     }
@@ -359,8 +363,13 @@ fn dispatch_inner<E: Engine>(
             }
         }
         let named = Database::new(db, session.db).with_waiters(waiters);
-        let (result, call) =
-            engine::execute_observed_version(&named, &args, &mut out, session.version);
+        let (result, call) = engine::execute_observed_version(
+            &named,
+            &args,
+            &observation,
+            &mut out,
+            session.version,
+        );
         native_call = Some(call);
         *closed = result?;
         Ok(())

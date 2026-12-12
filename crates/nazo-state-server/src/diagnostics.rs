@@ -121,7 +121,7 @@ impl Probe {
             thread: Default::default(),
         }
     }
-    pub(crate) fn location(self, database: u64, script: bool) -> Self {
+    pub(crate) fn location(&self, database: u64, script: bool) {
         ACTIVE.update(|active| {
             active.map(|mut active| {
                 active.database = Some(database);
@@ -129,7 +129,6 @@ impl Probe {
                 active
             })
         });
-        self
     }
     #[inline]
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {
