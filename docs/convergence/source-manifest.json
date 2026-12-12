@@ -666,8 +666,8 @@
       "sha256": "493ff4d52dd7000ad03ce727e0992de747cb7e8b48fc8d71ed09a9bb9931cddd"
     },
     "crates/nazo-state-server/src/client.rs": {
-      "bytes": 27560,
-      "sha256": "a5c6a2c2739fea1cf782d4021236b4c1d6ae7af1d60446f916e46d237b28d36f"
+      "bytes": 29164,
+      "sha256": "aa1cd111bf01cf5bcd7f8897182f224503897db0d3bc1babd744d775784103a3"
     },
     "crates/nazo-state-server/src/client/monitor.rs": {
       "bytes": 17432,
@@ -682,8 +682,12 @@
       "sha256": "81f03b31a8bce066298819a0e628c2b2d616d59d884a1e132448f3f38c4ea857"
     },
     "crates/nazo-state-server/src/client/tracking.rs": {
-      "bytes": 44425,
-      "sha256": "e15edb66138e7e9d3451dd08d020cbcf12b8e20e65bbb569e9a5b3bdaacc9e7d"
+      "bytes": 44730,
+      "sha256": "5911315f75c1db9405f057a7e5e1d9ee94439f07bb8b7ed48d58d16ca18b8de9"
+    },
+    "crates/nazo-state-server/src/client/tracking/completion_tests.rs": {
+      "bytes": 19506,
+      "sha256": "b56e26ce6ca03ae5c0c31275fba9577f95376972eb28aff01f79d4a04a5c3f35"
     },
     "crates/nazo-state-server/src/cluster.rs": {
       "bytes": 54240,
@@ -922,8 +926,8 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 42098,
-      "sha256": "4898e13d5f71f610c5526f6ff1a806a58dc4c06757a1b0b4b32c035acd946da3"
+      "bytes": 42022,
+      "sha256": "fea166849dff96b8942141818bf398c80cfbfa2d9685c42737492f5870231f68"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
       "bytes": 2406,
@@ -1561,6 +1565,10 @@
       "bytes": 4404,
       "sha256": "114b0b953e6879a82502c9cadbbf08554241ab32c5c095e7b0b8492878745852"
     },
+    "crates/nazo-state-server/tests/protocol/diagnostics.rs": {
+      "bytes": 11560,
+      "sha256": "c6b377b5b2fa65a187d7ba6be6a9049dd5623e1952c2462be302006a86b5650d"
+    },
     "crates/nazo-state-server/tests/protocol/json_capability.rs": {
       "bytes": 6891,
       "sha256": "faa6355dabe9ecbeb84fb1c9553cda7f783c044d7ccb2be9f6630c9fcbc93d90"
@@ -1574,8 +1582,8 @@
       "sha256": "61c4213e99ed68f179362664c7a54ad54ad8a3451fc3218895bc8b18fe7e7142"
     },
     "crates/nazo-state-server/tests/protocol/mod.rs": {
-      "bytes": 81434,
-      "sha256": "b5240425fdbde1a0ce7adb554646919eb59429ae276b483f4e6d50f9a6251399"
+      "bytes": 81451,
+      "sha256": "160013a07a659263e36f16c664e1e9167b01682f60eb8cf8516932743d66af4b"
     },
     "crates/nazo-state-server/tests/protocol/probabilistic_capability.rs": {
       "bytes": 6207,
@@ -7504,6 +7512,10 @@
     "research/pr158-session-a/recovered-handoffs-20261211/timeseries-topology-predicate-1d837.patch": {
       "bytes": 814,
       "sha256": "3b353c95fc22420dc4cdffcf0dd13dd5d0a366a33c9b839952e0aeb8c4734d06"
+    },
+    "research/pr158-session-a/resume-20261212/CHECKPOINT.md": {
+      "bytes": 7015,
+      "sha256": "5061b8bd81791552823be51fbf9a8aab5df530887e30d3e7e54b4dbd13f84449"
     },
     "research/pr158-session-a/shared-owner-20261211/01-snapshot-static.json": {
       "bytes": 18432,

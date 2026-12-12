@@ -1273,6 +1273,11 @@ impl Record {
         }
     }
     pub(crate) fn complete_tracking(&self, client_command: bool, in_multi: bool) {
+        // Only this connection's completed ordinary commands consume CACHING.
+        // Atomic configuration publishes tracking before command completion.
+        if client_command || in_multi || !self.tracking.load(Ordering::Relaxed) {
+            return;
+        }
         if let Some(hub) = self.tracker.get().and_then(Weak::upgrade) {
             hub.complete(self.id, client_command, in_multi);
         }
@@ -1309,3 +1314,6 @@ impl Record {
         !queue.frames.is_empty()
     }
 }
+
+#[cfg(test)]
+mod completion_tests;

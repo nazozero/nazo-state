@@ -1,4 +1,5 @@
 mod catalog_family;
+mod diagnostics;
 mod json_capability;
 #[cfg(feature = "lua")]
 mod lua_bootstrap;
