@@ -1,0 +1,2583 @@
+{
+  "schema": "pr158-zero-r4-actual-1377-review-summary-r1",
+  "source_pair": {
+    "common": "5c45bdab9931321fef099f0af18342bec340ef7e",
+    "candidate": "54b5bb7d0c01cd43e9b4d640a39075a5ff1bdc8b"
+  },
+  "measurement_run": 48902017618,
+  "review_runs": [
+    48903908586,
+    48905421474
+  ],
+  "totals": {
+    "client_histograms": 2268,
+    "client_summaries": 2268,
+    "reopened_cells": 900,
+    "rows": 1377,
+    "tcp_launches": 1089
+  },
+  "decision": "HOLD; not adopted; current service and active-search counterevidence unresolved",
+  "panels": {
+    "ordinary-memory": {
+      "review_job": 150401739495,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands/memory/mixed50",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -0.31478724321516277,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -0.9656142604286228,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands/memory/mixed50",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.31844245126145077,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.9772246538011637,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands/memory/set",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 0.769929957760787,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.3407336421231965,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/memory/mixed50",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "median_pct": 2.321611471491977,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.810727707550393,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/memory/mixed50",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "median_pct": 2.7668800330373737,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.115801424295593,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/memory/nx_fail",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "median_pct": 3.2051282051282053,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.2764528048370842,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/memory/set",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -1.2287126351914595,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -1.1209853646579562,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/memory/set",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.2139157198506405,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1342212498641415,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/memory/set",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 1.710267229254571,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.9866023880262347,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp/memory/hash50",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -0.1401713289415926,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -0.6655909617666925,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp/memory/mixed50",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "median_pct": 3.117359413202934,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 3.8153846153846156,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp/memory/mixed50",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "median_pct": 4.129820402953778,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 4.577916132576451,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "below_10000_clients": 13,
+      "cap_hits": [],
+      "complete": true,
+      "job": "ordinary-memory",
+      "label": "Zero generation R4",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 297,
+      "verdict": {
+        "all_driver_reply_and_final_state_checks": true,
+        "all_raw_histograms_verified": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 459,
+          "client_summaries": 459,
+          "reopened_cells": 0,
+          "rows": 297,
+          "tcp_launches": 135
+        },
+        "cpu_rss_pss_recomputed_from_numeric_proc": true,
+        "durable_reopen_kind_preserved": true,
+        "exact_order": true,
+        "feature_markers_removed": false,
+        "minimum_1000_per_client": true,
+        "p99_scope": "Pooled nearest-rank whole-batch latency; push denominator remains 32 LPUSH with the reset DEL still timed.",
+        "performance_accepted": false,
+        "tcp4_elapsed_scope": "Original recorded coordinator wall interval; no independent raw monotonic endpoints were added.",
+        "time_target_500ms_each_client": true
+      }
+    },
+    "ordinary-write": {
+      "review_job": 150401739879,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands/write/mixed20",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 0.64003200160008,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 3.2842407759018832,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands/write/set",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -0.809998282473866,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -1.1422479355188322,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands/write/set",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.8147526925424186,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1314264713998832,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands/write/set",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 0.8333643364708508,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.4822363711713069,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/write/hash50",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -0.5872522690979303,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -1.4520181878798326,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/write/hash50",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.5915707032051496,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.4703258037840663,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/write/hash50",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 0.5326453331113977,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.8684397311176987,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/write/mixed50",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 0.43323254659506294,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1636892586026637,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4/write/get",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -2.030130520303605,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -1.4146003206196687,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4/write/get",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "median_pct": 2.0746018440751883,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.428106156616345,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4/write/get",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 3.141800069445276,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.135799673432416,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4/write/get",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "median_pct": 3.228476821192053,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.4484181568088035,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4/write/get",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "median_pct": 3.7760206551557207,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.8691846328416273,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "below_10000_clients": 228,
+      "cap_hits": [],
+      "complete": true,
+      "job": "ordinary-write",
+      "label": "Zero generation R4",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 270,
+      "verdict": {
+        "all_driver_reply_and_final_state_checks": true,
+        "all_raw_histograms_verified": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 432,
+          "client_summaries": 432,
+          "reopened_cells": 270,
+          "rows": 270,
+          "tcp_launches": 252
+        },
+        "cpu_rss_pss_recomputed_from_numeric_proc": true,
+        "durable_reopen_kind_preserved": true,
+        "exact_order": true,
+        "feature_markers_removed": false,
+        "minimum_1000_per_client": true,
+        "p99_scope": "Pooled nearest-rank whole-batch latency; push denominator remains 32 LPUSH with the reset DEL still timed.",
+        "performance_accepted": false,
+        "tcp4_elapsed_scope": "Original recorded coordinator wall interval; no independent raw monotonic endpoints were added.",
+        "time_target_500ms_each_client": true
+      }
+    },
+    "ordinary-sync": {
+      "review_job": 150406973012,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "request/sync/get",
+          "metric": "throughput",
+          "c0_p0": {
+            "median_pct": -0.8302402604295605,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -1.1811411881227358,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/sync/get",
+          "metric": "cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.8402355361686128,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1968089700599043,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/sync/get",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 0.42828463082757084,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1380306734829961,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/sync/queue8",
+          "metric": "rss_kib",
+          "c0_p0": {
+            "median_pct": 2.0389805097451275,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.5519765739385065,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request/sync/queue8",
+          "metric": "pss_kib",
+          "c0_p0": {
+            "median_pct": 2.3672820422224183,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.856786727413393,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "below_10000_clients": 323,
+      "cap_hits": [],
+      "complete": true,
+      "job": "ordinary-sync",
+      "label": "Zero generation R4",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 270,
+      "verdict": {
+        "all_driver_reply_and_final_state_checks": true,
+        "all_raw_histograms_verified": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 432,
+          "client_summaries": 432,
+          "reopened_cells": 270,
+          "rows": 270,
+          "tcp_launches": 252
+        },
+        "cpu_rss_pss_recomputed_from_numeric_proc": true,
+        "durable_reopen_kind_preserved": true,
+        "exact_order": true,
+        "feature_markers_removed": false,
+        "minimum_1000_per_client": true,
+        "p99_scope": "Pooled nearest-rank whole-batch latency; push denominator remains 32 LPUSH with the reset DEL still timed.",
+        "performance_accepted": false,
+        "tcp4_elapsed_scope": "Original recorded coordinator wall interval; no independent raw monotonic endpoints were added.",
+        "time_target_500ms_each_client": true
+      }
+    },
+    "lua-memory": {
+      "review_job": 150406973366,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "request_memory_fcall_read_k1_v32_p16",
+          "metric": "prepared_rss_kib",
+          "c0_p0": {
+            "median_pct": 0.9733036707452726,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.3396595032096008,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_fcall_read_k1_v32_p16",
+          "metric": "prepared_pss_kib",
+          "c0_p0": {
+            "median_pct": 1.1217049915872126,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.544774318126961,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_fcall_read_k1_v32_p16",
+          "metric": "prepared_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 0.9733036707452726,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.3396595032096008,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "p99_us",
+          "c0_p0": {
+            "median_pct": 1.5833432292285161,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.6477205212500494,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "median_pct": 13.555140186915889,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 14.930003783579266,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "cold_lifecycle_cpu_ns",
+          "c0_p0": {
+            "median_pct": 7.481444378671281,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 11.392166116092497,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "cold_lifecycle_command_ns",
+          "c0_p0": {
+            "median_pct": 16.114264786669107,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 32.48721348740292,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "median_pct": 16.114264786669107,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 32.48721348740292,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.5425308085362188,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1279275827386368,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "median_pct": -2.5091887970083766,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -2.435887610393185,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_memory_kv_write_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "median_pct": 2.577925654414194,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.493804997136852,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_memory_fcall_read_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "median_pct": 2.8371178772046948,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 5.6736128637500896,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_memory_fcall_read_k1_v32_p16",
+          "metric": "cold_lifecycle_cpu_ns",
+          "c0_p0": {
+            "median_pct": 2.4488964567666875,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 4.7352047669733555,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_memory_fcall_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "median_pct": 1.6544197498258093,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 3.4607472760584477,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_memory_fcall_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "median_pct": 2.467572036535655,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 3.4579102102605432,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "service_startup_wall_ns",
+          "c0_p0": {
+            "median_pct": 6.551731032425225,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 11.84511853513462,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "startup_through_first_observed_wall_ns",
+          "c0_p0": {
+            "median_pct": 13.871447014105664,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 18.440367853158662,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "prepare_ready_rss_kib",
+          "c0_p0": {
+            "median_pct": 3.1355671687672917,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.7283201940570043,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "prepare_ready_pss_kib",
+          "c0_p0": {
+            "median_pct": 3.6946481934256994,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.9225634178905207,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "prepare_ready_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 3.1355671687672917,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.7283201940570043,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "prepared_rss_kib",
+          "c0_p0": {
+            "median_pct": 3.1355671687672917,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.7283201940570043,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "prepared_pss_kib",
+          "c0_p0": {
+            "median_pct": 3.6946481934256994,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.9225634178905207,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "prepared_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 3.1355671687672917,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.7283201940570043,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "first_measured_rss_kib",
+          "c0_p0": {
+            "median_pct": 2.374245472837022,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.4567055980668546,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "first_measured_pss_kib",
+          "c0_p0": {
+            "median_pct": 2.635252079727542,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.658178366002122,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "first_measured_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 2.374245472837022,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.4567055980668546,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "ready_rss_kib",
+          "c0_p0": {
+            "median_pct": 2.4033647105948326,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.4033647105948326,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "ready_pss_kib",
+          "c0_p0": {
+            "median_pct": 2.666222296283953,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.597835137385512,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "ready_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 2.4033647105948326,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.4033647105948326,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "measured_rss_kib",
+          "c0_p0": {
+            "median_pct": 2.265433264111761,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.3233849641103137,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "measured_pss_kib",
+          "c0_p0": {
+            "median_pct": 2.4975284874343098,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.4975284874343098,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_eval_read_k1_v32_p16",
+          "metric": "measured_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 2.265433264111761,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.3233849641103137,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_memory_kv_write_read_k1_v32_p16",
+          "metric": "service_startup_wall_ns",
+          "c0_p0": {
+            "median_pct": 0.9875183713095934,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 3.5277249537844892,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "below_10000_clients": 270,
+      "cap_hits": [],
+      "complete": true,
+      "job": "lua-memory",
+      "label": "Zero generation R4",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 180,
+      "verdict": {
+        "WAL_and_request_caps_preserved": true,
+        "all_raw_histograms_verified": true,
+        "cold_first_and_warm_phases_preserved": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 315,
+          "client_summaries": 315,
+          "reopened_cells": 0,
+          "rows": 180,
+          "tcp_launches": 90
+        },
+        "cpu_scope": "TCP service process; Commands/request embedded driver process. Cold single observations are not P99.",
+        "exact_order": true,
+        "min_1000_per_client": true,
+        "performance_accepted": false,
+        "reopen_scope": "Original check_output waits for exit0 and records its exact JSON/stderr; TCP service SIGKILL versus embedded normal exit remains distinct. No physical power-loss claim.",
+        "reply_and_terminal_state_verified": true,
+        "target_500ms_per_client": true
+      }
+    },
+    "lua-write": {
+      "review_job": 150406973407,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands_write_eval_read_k1_v32_p16",
+          "metric": "process_cpu_before_lua_ns",
+          "c0_p0": {
+            "median_pct": 0.8079078605526023,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 4.22184696030327,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_eval_read_k1_v32_p16",
+          "metric": "prepare_ready_cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.8079078605526023,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 4.22184696030327,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_eval_read_k1_v32_p16",
+          "metric": "prepared_cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.6970936423317086,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 4.205029268892763,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.7322398579961396,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.2582939073925947,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_evalsha_set_value_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.859690054770807,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.2336434194114294,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "prepared_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.2550066755674232,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.2550066755674232,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "prepared_pss_kib",
+          "c0_p0": {
+            "median_pct": 1.4988147128546303,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.1353245961597074,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "prepared_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.2550066755674232,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.2550066755674232,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "first_measured_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.3654789844250053,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.0851063829787233,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "first_measured_pss_kib",
+          "c0_p0": {
+            "median_pct": 1.543393090347857,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.2369059596378056,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "first_measured_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.3654789844250053,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.0851063829787233,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "ready_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.3496415014761705,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.0725552050473186,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "ready_pss_kib",
+          "c0_p0": {
+            "median_pct": 1.5234970116020157,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.221008354267687,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "ready_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.3496415014761705,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.0725552050473186,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "measured_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.1617013303353945,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.9158878504672897,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "measured_pss_kib",
+          "c0_p0": {
+            "median_pct": 1.2958963282937366,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.0309278350515463,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_fcall_read_k1_v32_p16",
+          "metric": "measured_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.1617013303353945,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.9158878504672897,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_write_kv_write_read_k1_v32_p16",
+          "metric": "preparation_wall_ns",
+          "c0_p0": {
+            "median_pct": 27.97398054677672,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 29.39587545491306,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_write_fcall_read_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "median_pct": 2.1214502829218476,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.557454449349051,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_write_fcall_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "median_pct": 2.132170892581252,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.6726569303220273,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_write_fcall_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "median_pct": 2.212549949206569,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.9359553459595793,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_write_fcall_read_k1_v32_p16",
+          "metric": "prepared_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.7727639000805802,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.4024684733029246,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_write_fcall_read_k1_v32_p16",
+          "metric": "prepared_pss_kib",
+          "c0_p0": {
+            "median_pct": 1.8834563345633457,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.5926724137931034,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_write_fcall_read_k1_v32_p16",
+          "metric": "prepared_peak_rss_kib",
+          "c0_p0": {
+            "median_pct": 1.7727639000805802,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.4024684733029246,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_write_eval_read_k1_v32_p16",
+          "metric": "process_cpu_through_first_ns",
+          "c0_p0": {
+            "median_pct": 1.5946139808287767,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.5011664881202806,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_write_eval_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "median_pct": 1.0344593207357844,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.3658800515199623,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_write_eval_read_k1_v32_p16",
+          "metric": "first_measured_cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.5946139808287767,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.5011664881202806,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_write_evalsha_set_value_k1_v32_p16",
+          "metric": "preparation_wall_ns",
+          "c0_p0": {
+            "median_pct": 2.2657089668766197,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.6382000399627336,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.1346097273781948,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.8325336508395984,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "cold_lifecycle_cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.1346097273781948,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.8325336508395984,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "cold_lifecycle_command_ns",
+          "c0_p0": {
+            "median_pct": 0.994325339833957,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.4657513531224207,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "first_wave_max_call_ns",
+          "c0_p0": {
+            "median_pct": 0.994325339833957,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.4657513531224207,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.4957586946431083,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.6811465763870533,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "first_wave_wall_ns",
+          "c0_p0": {
+            "median_pct": 1.2781877114584934,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.5063237046817046,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_eval_read_k1_v32_p16",
+          "metric": "ready_cpu_ns",
+          "c0_p0": {
+            "median_pct": 1.4652229342530911,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.1201276828263382,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "service_startup_wall_ns",
+          "c0_p0": {
+            "median_pct": 17.655499019506866,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 15.833810644732488,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_evalsha_set_value_k1_v32_p16",
+          "metric": "startup_through_first_observed_wall_ns",
+          "c0_p0": {
+            "median_pct": 10.275332471714233,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 7.663695368343932,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_kv_read_k1_v32_p16",
+          "metric": "units_per_second",
+          "c0_p0": {
+            "median_pct": -0.8761869739183816,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": -0.5702450887519694,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_write_kv_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "median_pct": 1.816068101910964,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.3621553665810457,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "below_10000_clients": 288,
+      "cap_hits": [],
+      "complete": true,
+      "job": "lua-write",
+      "label": "Zero generation R4",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 180,
+      "verdict": {
+        "WAL_and_request_caps_preserved": true,
+        "all_raw_histograms_verified": true,
+        "cold_first_and_warm_phases_preserved": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 315,
+          "client_summaries": 315,
+          "reopened_cells": 180,
+          "rows": 180,
+          "tcp_launches": 180
+        },
+        "cpu_scope": "TCP service process; Commands/request embedded driver process. Cold single observations are not P99.",
+        "exact_order": true,
+        "min_1000_per_client": true,
+        "performance_accepted": false,
+        "reopen_scope": "Original check_output waits for exit0 and records its exact JSON/stderr; TCP service SIGKILL versus embedded normal exit remains distinct. No physical power-loss claim.",
+        "reply_and_terminal_state_verified": true,
+        "target_500ms_per_client": true
+      }
+    },
+    "lua-sync": {
+      "review_job": 150406973360,
+      "all_three_adverse_both_parents": [
+        {
+          "case": "commands_sync_evalsha_set_value_k1_v32_p16",
+          "metric": "preparation_command_ns",
+          "c0_p0": {
+            "median_pct": 5.815925628547896,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 13.97554641611217,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "commands_sync_evalsha_set_value_k1_v32_p16",
+          "metric": "preparation_wall_ns",
+          "c0_p0": {
+            "median_pct": 4.933562235432227,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 12.633490223586653,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_sync_eval_read_k1_v32_p16",
+          "metric": "process_cpu_through_first_ns",
+          "c0_p0": {
+            "median_pct": 2.9019491323235673,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.501677883581779,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_sync_eval_read_k1_v32_p16",
+          "metric": "startup_through_first_observed_wall_ns",
+          "c0_p0": {
+            "median_pct": 2.226961779363197,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 1.3690458997245363,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_sync_eval_read_k1_v32_p16",
+          "metric": "first_measured_cpu_ns",
+          "c0_p0": {
+            "median_pct": 2.9019491323235673,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.501677883581779,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "request_sync_evalsha_set_value_k1_v32_p16",
+          "metric": "first_cpu_ns",
+          "c0_p0": {
+            "median_pct": 2.7642331362374803,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 2.0025452135179527,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "cpu_ns_per_unit",
+          "c0_p0": {
+            "median_pct": 0.5374983847990787,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.7320881135792484,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "process_cpu_before_lua_ns",
+          "c0_p0": {
+            "median_pct": 17.56064030851341,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 8.808319565777753,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "service_startup_wall_ns",
+          "c0_p0": {
+            "median_pct": 17.52599588100527,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 9.191750799431947,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "startup_through_first_observed_wall_ns",
+          "c0_p0": {
+            "median_pct": 3.881554257056657,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 4.202188538528388,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "warm_cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.5374983847990787,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.7320881135792484,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "prepare_ready_cpu_ns",
+          "c0_p0": {
+            "median_pct": 17.56064030851341,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 8.808319565777753,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "prepared_cpu_ns",
+          "c0_p0": {
+            "median_pct": 16.14963305198549,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 7.887503352984071,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp4_sync_fcall_read_k1_v32_p16",
+          "metric": "measured_cpu_ns",
+          "c0_p0": {
+            "median_pct": 0.5567665861557151,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 0.7305218037146867,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_sync_fcall_read_k1_v32_p16",
+          "metric": "driver_setup_wall_ns",
+          "c0_p0": {
+            "median_pct": 2.847404728802283,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 6.616385473262796,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "case": "tcp_sync_kv_read_k1_v32_p16",
+          "metric": "warmup_cpu_ns",
+          "c0_p0": {
+            "median_pct": 7.212576532875861,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          },
+          "c0_p1": {
+            "median_pct": 16.807317471552242,
+            "adverse_blocks": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "below_10000_clients": 252,
+      "cap_hits": [],
+      "complete": true,
+      "job": "lua-sync",
+      "label": "Zero generation R4",
+      "performance_accepted": false,
+      "products_executed": 0,
+      "rows": 180,
+      "verdict": {
+        "WAL_and_request_caps_preserved": true,
+        "all_raw_histograms_verified": true,
+        "cold_first_and_warm_phases_preserved": true,
+        "complete": true,
+        "counts": {
+          "client_histograms": 315,
+          "client_summaries": 315,
+          "reopened_cells": 180,
+          "rows": 180,
+          "tcp_launches": 180
+        },
+        "cpu_scope": "TCP service process; Commands/request embedded driver process. Cold single observations are not P99.",
+        "exact_order": true,
+        "min_1000_per_client": true,
+        "performance_accepted": false,
+        "reopen_scope": "Original check_output waits for exit0 and records its exact JSON/stderr; TCP service SIGKILL versus embedded normal exit remains distinct. No physical power-loss claim.",
+        "reply_and_terminal_state_verified": true,
+        "target_500ms_per_client": true
+      }
+    }
+  }
+}

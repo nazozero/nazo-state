@@ -1933,6 +1933,14 @@
       "bytes": 2785,
       "sha256": "54e849ae21048edd6427e3c71cb72cd9fd2661ee305cf5c58ca5b054855268d5"
     },
+    "docs/convergence/pr158-readonly-panel-results-r1/zero-r4-1377-summary.json": {
+      "bytes": 62739,
+      "sha256": "6ec7a05c44da125a2fdbe81910163730011eb3f78974a27f78549f6aebaed80c"
+    },
+    "docs/convergence/pr158-readonly-panel-results-r1/zero-r4-1377.md": {
+      "bytes": 29799,
+      "sha256": "d2c0faec4f2ff4c46a197683e408fc0e08fd655736e4c59e71d492ca240e1fc4"
+    },
     "docs/convergence/pr158-resume-20261211/README.md": {
       "bytes": 19888,
       "sha256": "5343d254ff1798b2b353cb475ee5c84f2d9e26ace8a2e746df191942ea88c2ed"
