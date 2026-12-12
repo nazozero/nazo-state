@@ -1,0 +1,157 @@
+{
+  "schema": "pr158-ts-metadata-registered-source-publication-v1",
+  "source_index": "a3485dd7eb8bc65872ba76771d875c893456422746d8283f87473f567a7ab0a5",
+  "base": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+  "base_tree": "d318b840bc25ed1d5470937a35405b0c2b89e083",
+  "roles": {
+    "common": {
+      "commit": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+      "tree": "a569866097b8715d02ccd94b2ea3735691585b85",
+      "sole_parent": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+      "canonical_commit": {
+        "sha": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+        "node_id": "C_kwDOV_PAnNoAKDc4OTdmNTQzM2NhNmMzZjYwZWQ2MTQ2YjE0NjUzY2UxZDNjNDVhNDQ",
+        "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+        "html_url": "https://github.com/nazozero/nazo-state/commit/7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+        "author": {
+          "name": "nazozero",
+          "email": "s3moye@gmail.com",
+          "date": "2026-12-12T18:25:51Z"
+        },
+        "committer": {
+          "name": "nazozero",
+          "email": "s3moye@gmail.com",
+          "date": "2026-12-12T18:25:51Z"
+        },
+        "tree": {
+          "sha": "a569866097b8715d02ccd94b2ea3735691585b85",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/trees/a569866097b8715d02ccd94b2ea3735691585b85"
+        },
+        "message": "test(research): preserve registered and native envelope metadata identities",
+        "parents": [
+          {
+            "sha": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+            "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+            "html_url": "https://github.com/nazozero/nazo-state/commit/ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "tree_create_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "sha": "a569866097b8715d02ccd94b2ea3735691585b85"
+        },
+        "isError": false
+      },
+      "commit_create_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "sha": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44"
+        },
+        "isError": false
+      },
+      "raw_git_header_available": false,
+      "raw_git_header_sha256": null
+    },
+    "candidate": {
+      "commit": "4122058f62439f85c22223839a4e56d24cc1f077",
+      "tree": "de4d27cfce7495e57b42b21dc37de2ffcfa6ece0",
+      "sole_parent": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+      "canonical_commit": {
+        "sha": "4122058f62439f85c22223839a4e56d24cc1f077",
+        "node_id": "C_kwDOV_PAnNoAKDQxMjIwNThmNjI0MzlmODVjMjIyMjM4MzlhNGU1NmQyNGNjMWYwNzc",
+        "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/4122058f62439f85c22223839a4e56d24cc1f077",
+        "html_url": "https://github.com/nazozero/nazo-state/commit/4122058f62439f85c22223839a4e56d24cc1f077",
+        "author": {
+          "name": "nazozero",
+          "email": "s3moye@gmail.com",
+          "date": "2026-12-12T18:26:25Z"
+        },
+        "committer": {
+          "name": "nazozero",
+          "email": "s3moye@gmail.com",
+          "date": "2026-12-12T18:26:25Z"
+        },
+        "tree": {
+          "sha": "de4d27cfce7495e57b42b21dc37de2ffcfa6ece0",
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/trees/de4d27cfce7495e57b42b21dc37de2ffcfa6ece0"
+        },
+        "message": "perf(research): share nonrecursive registered command metadata lookup",
+        "parents": [
+          {
+            "sha": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+            "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+            "html_url": "https://github.com/nazozero/nazo-state/commit/ec86cb65ba8d9733c42106495a9ace0e43ab317e"
+          }
+        ],
+        "verification": {
+          "verified": false,
+          "reason": "unsigned",
+          "signature": null,
+          "payload": null,
+          "verified_at": null
+        }
+      },
+      "tree_create_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "sha": "de4d27cfce7495e57b42b21dc37de2ffcfa6ece0"
+        },
+        "isError": false
+      },
+      "commit_create_response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Action completed."
+          }
+        ],
+        "structuredContent": {
+          "sha": "4122058f62439f85c22223839a4e56d24cc1f077"
+        },
+        "isError": false
+      },
+      "raw_git_header_available": false,
+      "raw_git_header_sha256": null
+    }
+  },
+  "PR_before": {
+    "head": "e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6",
+    "base": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "open": true,
+    "merged": false
+  },
+  "PR_after": {
+    "head": "e055ad10574c3c5e7cf5ac4a3bfd40444dbb6ae6",
+    "base": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "open": true,
+    "merged": false
+  },
+  "created_ref_count": 0,
+  "PR_ref_mutations": 0,
+  "CI_or_product_executions": 0,
+  "source_only": true,
+  "provenance": "Actual official create_tree/create_commit then canonical commit API readback; reviewed local real Git trees and body/mode pins. No reconstructed commit header; local commit transport not yet attempted."
+}

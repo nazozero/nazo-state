@@ -6,8 +6,8 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15207,
-      "sha256": "75262ffe3953784d633cc792622d7abc707e6dbadaea6ab1749a70c9df8d5215"
+      "bytes": 15295,
+      "sha256": "cf10ae62bf00a48cc12fe5003dab7b620f1349892244b52a77a4e6eecb19cad3"
     },
     ".github/workflows/eager-lua-capability-d.yml": {
       "bytes": 1773,
@@ -32,6 +32,10 @@
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
       "sha256": "e60a786448b5f86d399e6eb6cc4d3438e852e2bb8b8ae1fb1ef5b9927be98c17"
+    },
+    ".github/workflows/pr158-ts-metadata-registered-r1-service-artifacts.yml": {
+      "bytes": 3053,
+      "sha256": "1bf2ca40b211ea56bcab1a84bc111f6c99d75561c4586d6ad0d95365fc27b2cc"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 24870,
@@ -10924,6 +10928,94 @@
     "tools/research/pr158_session_f_capabilities/static_checks.py": {
       "bytes": 11816,
       "sha256": "7dc77bf741f832fca1a9832799ef1e84e2e29d9a7eb2a22a4b0d479f85faa2eb"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/PLAN.md": {
+      "bytes": 2509,
+      "sha256": "4d7dd7d077e864f61b3784bffb7aa7d419dba4487de4df512a56197e497006ec"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/author-static-proof.json": {
+      "bytes": 9559,
+      "sha256": "9222ddd59413d9f9e4c7bbb848d50b4c1b369c23ec79b2ac53028fd413d234ad"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/build.py": {
+      "bytes": 26264,
+      "sha256": "cdfe125fa2438b85921b1f9fb3913d3acafc9a533bb74b3ea96e7ce7f29be9db"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/ci-build.py": {
+      "bytes": 14108,
+      "sha256": "8b85ec6996800828987e8e6bdd903574c90c14dafe05096f6594431be849c545"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/common.py": {
+      "bytes": 10706,
+      "sha256": "29365de590301a18a6cc538896a1e67832c71d1218927399bc6550e66007a75c"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/compute.lua": {
+      "bytes": 69,
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/driver.rs": {
+      "bytes": 22218,
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/engine-ci.yml": {
+      "bytes": 15295,
+      "sha256": "cf10ae62bf00a48cc12fe5003dab7b620f1349892244b52a77a4e6eecb19cad3"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/frozen-originals.json": {
+      "bytes": 422,
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/integration-source-pins.json": {
+      "bytes": 8012,
+      "sha256": "5111054f6c7d79b7e752bbc02178b27f9c9515b1fd9b17f88f2b9ee044c99ddc"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/library.lua": {
+      "bytes": 713,
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/panel.json": {
+      "bytes": 10458,
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/pr158-ts-metadata-registered-r1-service-artifacts.yml": {
+      "bytes": 3053,
+      "sha256": "1bf2ca40b211ea56bcab1a84bc111f6c99d75561c4586d6ad0d95365fc27b2cc"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/read.lua": {
+      "bytes": 40,
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/run.py": {
+      "bytes": 25071,
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/set_value.lua": {
+      "bytes": 51,
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/smoke.json": {
+      "bytes": 37186,
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/source-pins.json": {
+      "bytes": 2161,
+      "sha256": "6403d9de10a4be4d017d3873928aa736577163b52e4b00b3eb956b5bad75bfb4"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/source-publication.json": {
+      "bytes": 5789,
+      "sha256": "a0384afe6f3e25d3fd0748f64130aecf3a692d893127436d8f5951d3ad0cb021"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/source-receipt.json": {
+      "bytes": 8629,
+      "sha256": "668299eedf56b0a04671d3fef29caa054d9e60ff5e451faae1e1208825af621a"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/summary.py": {
+      "bytes": 5784,
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/write_read.lua": {
+      "bytes": 165,
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
     },
     "tools/source_manifest.py": {
       "bytes": 2685,

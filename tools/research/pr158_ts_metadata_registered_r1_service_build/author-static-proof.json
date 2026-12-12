@@ -1,0 +1,229 @@
+{
+  "actual_template_git_body_and_mode_verified": true,
+  "full_profile_drivers_freshness_owner_unchanged": true,
+  "local_compiler_or_product_executions": 0,
+  "mapping": {
+    "Native TimeSeries R6": "Registered metadata R1",
+    "a3f328bb3c94eb1d1337841874361bf4d675f60d": "a569866097b8715d02ccd94b2ea3735691585b85",
+    "c776-common": "registered-common",
+    "c776-default": "registered-default",
+    "c776ac89d4a645539c3fa47358a83733aeb9d73c": "7897f5433ca6c3f60ed6146b14653ce1d3c45a44",
+    "d318b840bc25ed1d5470937a35405b0c2b89e083": "de4d27cfce7495e57b42b21dc37de2ffcfa6ece0",
+    "ec86cb65ba8d9733c42106495a9ace0e43ab317e": "4122058f62439f85c22223839a4e56d24cc1f077",
+    "native TimeSeries R6": "registered metadata R1",
+    "pr158-timeseries-native-r6-service-artifacts-r1.yml": "pr158-ts-metadata-registered-r1-service-artifacts.yml",
+    "research/pr158-timeseries-native-r6-service-artifacts-r1": "research/pr158-ts-metadata-registered-r1-service-artifacts",
+    "timeseries-native-r6": "ts-metadata-registered-r1",
+    "tools/research/pr158_timeseries_native_r6_service_build_r1": "tools/research/pr158_ts_metadata_registered_r1_service_build"
+  },
+  "product_pair_paths": [
+    "crates/nazo-state-server/src/commands/metadata.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "runtime_files": {
+    ".github/workflows/ci.yml": {
+      "after": {
+        "bytes": 15295,
+        "sha256": "cf10ae62bf00a48cc12fe5003dab7b620f1349892244b52a77a4e6eecb19cad3"
+      },
+      "before": {
+        "bytes": 15293,
+        "sha256": "44ba779c6a90b64c168777c5206c5993b3e6183c1c7760254892760d18c1e7e5"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    },
+    ".github/workflows/pr158-ts-metadata-registered-r1-service-artifacts.yml": {
+      "after": {
+        "bytes": 3053,
+        "sha256": "1bf2ca40b211ea56bcab1a84bc111f6c99d75561c4586d6ad0d95365fc27b2cc"
+      },
+      "before": {
+        "bytes": 3020,
+        "sha256": "757a9467554656079f58dbd140729ef51583a6a52dcc793f409f832228dc30f9"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/build.py": {
+      "after": {
+        "bytes": 26264,
+        "sha256": "cdfe125fa2438b85921b1f9fb3913d3acafc9a533bb74b3ea96e7ce7f29be9db"
+      },
+      "before": {
+        "bytes": 26220,
+        "sha256": "2ea4e213f0c47dbddff5658b6953ecafe92973e614e7c8582cf6837da228def0"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/ci-build.py": {
+      "after": {
+        "bytes": 14108,
+        "sha256": "8b85ec6996800828987e8e6bdd903574c90c14dafe05096f6594431be849c545"
+      },
+      "before": {
+        "bytes": 14086,
+        "sha256": "da1b8e4d53a0badbc9b3e9bbef5cb13973e68d4c229621ea441767af468537ab"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/common.py": {
+      "after": {
+        "bytes": 10706,
+        "sha256": "29365de590301a18a6cc538896a1e67832c71d1218927399bc6550e66007a75c"
+      },
+      "before": {
+        "bytes": 10662,
+        "sha256": "2a38995454095bdcc97297e3295e960ec6d17075adc9d2ba48c2b5d328f36973"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/engine-ci.yml": {
+      "after": {
+        "bytes": 15295,
+        "sha256": "cf10ae62bf00a48cc12fe5003dab7b620f1349892244b52a77a4e6eecb19cad3"
+      },
+      "before": {
+        "bytes": 15293,
+        "sha256": "44ba779c6a90b64c168777c5206c5993b3e6183c1c7760254892760d18c1e7e5"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    },
+    "tools/research/pr158_ts_metadata_registered_r1_service_build/pr158-ts-metadata-registered-r1-service-artifacts.yml": {
+      "after": {
+        "bytes": 3053,
+        "sha256": "1bf2ca40b211ea56bcab1a84bc111f6c99d75561c4586d6ad0d95365fc27b2cc"
+      },
+      "before": {
+        "bytes": 3020,
+        "sha256": "757a9467554656079f58dbd140729ef51583a6a52dcc793f409f832228dc30f9"
+      },
+      "inverse_byte_equal": true,
+      "mode": "100644"
+    }
+  },
+  "runtime_inverse_count": 7,
+  "schema": "pr158-ts-metadata-registered-r1/normal-inverse-proof",
+  "source_only": true,
+  "template_commit": "0030ed83d44f147963fa3fa2c663ad7f94fbe662",
+  "template_tree": "9a54b5a68b849a7865b3a592bcf8860d4b03f48c",
+  "unchanged_measurement_count": 16,
+  "unchanged_measurement_files": [
+    {
+      "bytes": 69,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/compute.lua"
+    },
+    {
+      "bytes": 22218,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/driver.rs"
+    },
+    {
+      "bytes": 422,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/frozen-originals.json"
+    },
+    {
+      "bytes": 713,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/library.lua"
+    },
+    {
+      "bytes": 10458,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/panel.json"
+    },
+    {
+      "bytes": 40,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/read.lua"
+    },
+    {
+      "bytes": 25071,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/run.py"
+    },
+    {
+      "bytes": 51,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/set_value.lua"
+    },
+    {
+      "bytes": 37186,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/smoke.json"
+    },
+    {
+      "bytes": 5784,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/summary.py"
+    },
+    {
+      "bytes": 305,
+      "mode": "100755",
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "template_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh"
+    },
+    {
+      "bytes": 9426,
+      "mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "template_path": "tools/redis_compat/pr158_performance/build.py"
+    },
+    {
+      "bytes": 19037,
+      "mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "template_path": "tools/redis_compat/pr158_performance/driver.rs"
+    },
+    {
+      "bytes": 19703,
+      "mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "template_path": "tools/redis_compat/pr158_performance/run.py"
+    },
+    {
+      "bytes": 3669,
+      "mode": "100644",
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "template_path": "tools/redis_compat/pr158_performance/summary.py"
+    },
+    {
+      "bytes": 165,
+      "mode": "100644",
+      "path": "tools/research/pr158_ts_metadata_registered_r1_service_build/write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "template_path": "tools/research/pr158_timeseries_native_r6_service_build_r1/write_read.lua"
+    }
+  ]
+}

@@ -2,6 +2,8 @@ name: Engine and inline service correctness
 
 on:
   push:
+    branches-ignore:
+      - research/pr158-ts-metadata-registered-r1-service-artifacts
   pull_request:
   workflow_dispatch:
 
