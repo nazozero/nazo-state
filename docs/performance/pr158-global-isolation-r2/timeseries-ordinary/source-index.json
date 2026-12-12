@@ -1,0 +1,104 @@
+{
+  "compilers": 0,
+  "counts": {
+    "adverse_individual_comparisons": 911,
+    "batches": 37450861,
+    "cells": 378,
+    "clients_and_histograms": 540,
+    "commands": 666281184,
+    "histogram_bytes": 5828631,
+    "individual_comparisons": 1764,
+    "paired_rows": 882,
+    "panels": 4,
+    "workload_metric_rows": 294
+  },
+  "files": {
+    "REPORT.zh-CN.md": {
+      "bytes": 16427,
+      "sha256": "7bff4500300099c3f0e04e0ef9e9df71ab53a0562b4bc074662c9e03e8a05238"
+    },
+    "aa-spread.csv": {
+      "bytes": 4406,
+      "sha256": "eb0251aa7e372f83d9065238483878758db9747c177255384d57a363b0c1a9fe"
+    },
+    "after-field-correction.json": {
+      "bytes": 825,
+      "sha256": "266e180121606f807aa2888b334785a60b0cb0fd598b1f6ccefc3ec8ae7a8f57"
+    },
+    "aggregate-execution.json": {
+      "bytes": 337,
+      "sha256": "87a12ebad3e4365c0812e95f5a25508be6d63b06a5e694acfd919bb077697bf3"
+    },
+    "aggregate-from-metadata.diff": {
+      "bytes": 11732,
+      "sha256": "6628a4413338605f53d91bb1756414d5fb300bb8ccaa6387aced90ae764acd76"
+    },
+    "aggregate.py": {
+      "bytes": 14342,
+      "sha256": "b1beea1b448628df8238524e1271a541035dbd5804ac4546ed6b682b463b13f5"
+    },
+    "aggregation-r1-before-after-field-correction/aggregate-execution.json": {
+      "bytes": 321,
+      "sha256": "4ca43ee3a9c9f87698972d3c3c499bb4848fa60737ad1b5237f99a75d6612466"
+    },
+    "aggregation-r1-before-after-field-correction/aggregate.py": {
+      "bytes": 14113,
+      "sha256": "0a75a683e617347059de20a201e317aa11bda7d51cde758febe26b1091b44bb1"
+    },
+    "aggregation-r1-before-after-field-correction/aggregate.stderr.log": {
+      "bytes": 367,
+      "sha256": "a6fab64578999743754e1678e5faea640e0e73a94aead68a2beb6d12db3fd1c9"
+    },
+    "aggregation-r1-before-after-field-correction/aggregate.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "all-adverse-comparisons.csv": {
+      "bytes": 131960,
+      "sha256": "2f20ebb74f618c70b4fd7442ed2d09b6f4b1b64f827a87e4f5f2b6a508984ab4"
+    },
+    "all-individual-parent-metrics.csv": {
+      "bytes": 258328,
+      "sha256": "7e25461d9b8605fae33d9fa7b8afe151584d952380e0650ae840de53c46f7f55"
+    },
+    "all-paired-metrics.csv": {
+      "bytes": 261919,
+      "sha256": "6f905e36311a3e0fa913ed2c4d79d216c886150c1481fae15b422dddec333df8"
+    },
+    "derivation-r1.json": {
+      "bytes": 1139,
+      "sha256": "fdc9588659b45152f5d64a6fe6ee6b553bb3740cbbaad4493faa858b5ac93f98"
+    },
+    "external-pins.json": {
+      "bytes": 8446,
+      "sha256": "e75f3c078b58a90fb29f9b2fe3661a67be958e9814f5c59cb56892c9ad5cb9a8"
+    },
+    "identity-only.diff": {
+      "bytes": 3721,
+      "sha256": "43445ed1145909c3c9bebca4930580675d9f2a630bede17d38b999c4069d23aa"
+    },
+    "make_report.py": {
+      "bytes": 16005,
+      "sha256": "9a97572cbd26d7ce5122ed26ff424e19e4725e43bd275723f72938427a8c64d5"
+    },
+    "small-aggregate.json": {
+      "bytes": 288362,
+      "sha256": "4d7b294f8c29055a43eb5c15610ae117fb114e3bd688e0038d1304b8246ba36d"
+    },
+    "workload-metric-summary.csv": {
+      "bytes": 71487,
+      "sha256": "604d0ccb993907513c89ab95f9e220a5ff0f2f53a4d41c2d6512318b0724b93c"
+    }
+  },
+  "large_binary_body_rehash": false,
+  "new_histogram_body_replay": false,
+  "original_raw_readers_preserved": true,
+  "original_sources_changed": false,
+  "performance_accepted": false,
+  "products": 0,
+  "schema": "pr158-ts-r6-ordinary-report-v1",
+  "source_pair": {
+    "native": "ec86cb65ba8d9733c42106495a9ace0e43ab317e",
+    "parent": "c776ac89d4a645539c3fa47358a83733aeb9d73c"
+  }
+}

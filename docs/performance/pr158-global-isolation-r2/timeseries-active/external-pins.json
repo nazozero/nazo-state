@@ -1,0 +1,62 @@
+[
+  {
+    "bytes": 328101,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-independent/audit.json",
+    "sha256": "d86589deb44d49bb061eb7ef69a4a92d8192f1c951c5a7ad7df09708f0d67ebd"
+  },
+  {
+    "bytes": 51949,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-independent/paired-comparisons.json",
+    "sha256": "8af4c0141e98cadfcc16aa2455fd637fdb556775cde0ae8563aced91deaa8fff"
+  },
+  {
+    "bytes": 163569,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-independent/raw-inventory.json",
+    "sha256": "5c94367fffca763adf78a9eb48989b15b68aec09580568d9cfbca6b6881bf165"
+  },
+  {
+    "bytes": 4617,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-full-run/execution.json",
+    "sha256": "d9bc382dc419cd073c7f530e364a488d493930812320fa737b34b1c6d02e5469"
+  },
+  {
+    "bytes": 862,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-full-run/root-replay-invocation.json",
+    "sha256": "50877706fa448e5cc47eed6a3bed1d1f59cac6638f60fee111fb5b68becebc94"
+  },
+  {
+    "bytes": 6751,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-kit/kit/source-index.json",
+    "sha256": "40cd82d86473f13623da5fa10346d03847d4a3faab46f65cb4c14b98c4dcea0b"
+  },
+  {
+    "bytes": 679,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-full-run/results/binding.json",
+    "sha256": "c5b41f8048e9fb6d618b235838715e152d6a7fa9818dd3bc6c91653a41a1d6c1"
+  },
+  {
+    "bytes": 4443,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-proc-r3-full-run/execution.json",
+    "sha256": "73fda2ec8726e9f6f6778d1135cd4300ea2715b70a1c39f38276d94582e1b2b9"
+  },
+  {
+    "bytes": 17702,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-kit/reader/replay.py",
+    "sha256": "9c17a9351bb12f31e046b02788ea1f5a4f87440d18b36c8ace1064729ba18eb4"
+  },
+  {
+    "bytes": 11098,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-kit/reader/trace_helpers.py",
+    "sha256": "d9be34e242f039f48dce5fd2516ae70d8f51a1a03d4776ad91ddec4b5bc344d5"
+  },
+  {
+    "bytes": 11248,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-kit/reader/observer_receipts.py",
+    "sha256": "d0f2c651213e61df6bb43f1590367c4a36a4e2431fcc2fa453092589431d54cd"
+  },
+  {
+    "bytes": 11987,
+    "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-kit/reader/ownership.py",
+    "sha256": "03cb5ff07de0fa41a6625e22530848d8cc8fd875766a6396fb3e823870b89f2f"
+  }
+]

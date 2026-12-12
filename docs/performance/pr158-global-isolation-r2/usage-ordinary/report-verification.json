@@ -1,0 +1,36 @@
+{
+  "audit_inputs": {
+    "native-usage-components-r1-ordinary-independent/commands/audit.json": {
+      "bytes": 262410,
+      "sha256": "b826bf1a226728a39cae81c7d741fc27f2ee66762ab218e02aec45ab2a6de431"
+    },
+    "native-usage-components-r1-ordinary-independent/native/audit.json": {
+      "bytes": 258956,
+      "sha256": "808d71b867f457ceff652fbbb6e745c16ba9264283d34217a3b7ba52afd78253"
+    },
+    "native-usage-components-r1-ordinary-independent/request/audit.json": {
+      "bytes": 262453,
+      "sha256": "948288bc1f8cb9886d89a9a62d4304965504501b7daa9b55d327a468d0eb85be"
+    },
+    "native-usage-components-r1-ordinary-independent/tcp/audit.json": {
+      "bytes": 432855,
+      "sha256": "9ba046b31c70408e16230c8c3a0f3f15cff30dccd8ee8e737218ec48efcd5e5a"
+    }
+  },
+  "complete": true,
+  "counts": {
+    "batches": 38795117,
+    "client_histograms": 540,
+    "client_summaries": 540,
+    "commands": 684341312,
+    "histogram_bytes": 5785364,
+    "rows": 378,
+    "tcp_launches": 135
+  },
+  "performance_accepted": false,
+  "report": {
+    "bytes": 14529,
+    "sha256": "c65c258335a064194a23000d9ecb7aa6cf08f732633ec62bc85b7a318387d2be"
+  },
+  "source": "All numerical tables derive from the accepted independent replay aggregation."
+}

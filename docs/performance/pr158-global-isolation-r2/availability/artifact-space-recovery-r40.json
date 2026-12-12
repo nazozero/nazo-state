@@ -1,0 +1,64 @@
+{
+  "complete": true,
+  "ended_unix": 1797086527.8128545,
+  "failure": null,
+  "files": [
+    {
+      "blocks": 355573760,
+      "bytes": 355568464,
+      "device": 65040,
+      "inode": 919119,
+      "name": "server",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/parent/parent/build/server",
+      "reused": false,
+      "role": "parent",
+      "sha256": "56d955072d7c875d676c168eb19e547715cba063de6636d75e29a856476e5136"
+    },
+    {
+      "blocks": 355893248,
+      "bytes": 355888832,
+      "device": 65040,
+      "inode": 934050,
+      "name": "server",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/native/native/build/server",
+      "reused": false,
+      "role": "native",
+      "sha256": "933b4aaedc2c4ad4f6c31a1661c28c07a3ae4b31f83fb6ab6d5fb85017116877"
+    }
+  ],
+  "free_after": 1046519808,
+  "free_before": 335056896,
+  "records": [
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-independent/audit.json",
+      "sha256": "d86589deb44d49bb061eb7ef69a4a92d8192f1c951c5a7ad7df09708f0d67ebd"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-active-observer-r4-full-run/execution.json",
+      "sha256": "d9bc382dc419cd073c7f530e364a488d493930812320fa737b34b1c6d02e5469"
+    },
+    {
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-audit/materialized-tcp-r1.json",
+      "sha256": "137458f9ddfc18f2d5b036ee843c2adb623457b8a14bd445fba72da4d30673d8"
+    }
+  ],
+  "removed": [
+    "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/parent/parent/build/server",
+    "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/native/native/build/server"
+  ],
+  "removed_bytes": 711457296,
+  "scope": "Only the two completed TS normal server ELF cache copies. Retain both original full normal ZIPs, all raw successful and failed experiment records, source/readers and wire clients. Historical materialization receipts remain historical; these paths require exact restoration before any future use. No source or scientific result changes.",
+  "started_unix": 1797086525.3044643,
+  "zips": [
+    {
+      "bytes": 200747855,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-archives/16604751537.zip",
+      "sha256": "a091d1a6a792de3bdd99525a0c98fa5224c2968658423f748dbd6ca376c522c8"
+    },
+    {
+      "bytes": 200983859,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-archives/16605165263.zip",
+      "sha256": "7e146c7fefec29356a00ac69b01d185ee8a7f084e79aca6f5b0bbd4e5b5c3691"
+    }
+  ]
+}

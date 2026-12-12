@@ -1,0 +1,177 @@
+{
+  "actual_build_stages": {
+    "native": {
+      "execution": {
+        "bytes": 69840,
+        "sha256": "ecf88a79fd7ff7eacc1b99beabe00204cbc62ed8cc428a43e3df4b5fc9aa3193"
+      },
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "labels": [
+        "rustc-version",
+        "cargo-version",
+        "metadata",
+        "local-preclean",
+        "normal",
+        "control-native-driver",
+        "control-wire-driver",
+        "control-commands-driver",
+        "wire-driver",
+        "commands-driver"
+      ]
+    },
+    "parent": {
+      "execution": {
+        "bytes": 69842,
+        "sha256": "da772aa145dacd5327a6f1eddab5f9fe86aa9ee2d93bc68b28f5029863f233a6"
+      },
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "labels": [
+        "rustc-version",
+        "cargo-version",
+        "metadata",
+        "local-preclean",
+        "normal",
+        "control-native-driver",
+        "control-wire-driver",
+        "control-commands-driver",
+        "wire-driver",
+        "commands-driver"
+      ]
+    }
+  },
+  "api_fetch_steps": [
+    {
+      "job_id": 150633456915,
+      "name": "build (parent, 1895234192c9c365ee24592ab5c4abb695d670c7)",
+      "step": {
+        "completed_at": "2026-12-12T12:34:24Z",
+        "conclusion": "success",
+        "name": "Fetch locked dependencies",
+        "number": 6,
+        "started_at": "2026-12-12T12:34:23Z",
+        "status": "completed"
+      }
+    },
+    {
+      "job_id": 150633457173,
+      "name": "build (native, bdb9d5dae3fd848b44f8b6737f7ff5317f593916)",
+      "step": {
+        "completed_at": "2026-12-12T12:34:38Z",
+        "conclusion": "success",
+        "name": "Fetch locked dependencies",
+        "number": 6,
+        "started_at": "2026-12-12T12:34:37Z",
+        "status": "completed"
+      }
+    }
+  ],
+  "compilers_executed": 0,
+  "helper": "0887478cea09f1dfc69ee7f84a0dd55bc5565e23",
+  "helper_tree": "62ed2eaf9ae2a10da3648a7b54e45c455ecc871a",
+  "original_failure_preserved": true,
+  "original_index": {
+    "bytes": 3847,
+    "sha256": "63e9dab23d440944ad98b89375e9c0bd4db8c168cba25cb1294e3d2091389129"
+  },
+  "original_reader": {
+    "bytes": 4635,
+    "sha256": "50a880dedcd5531fcdb7a2eb1bdc28a72a655f3eefbd81acecac0b57b4f40d1b"
+  },
+  "phases": {
+    "normal-audit": {
+      "complete": true,
+      "execution": {
+        "bytes": 896,
+        "sha256": "5a3926f4c557b05b30b52b9736dbaa3e8017d554b054db8c961345384964f003"
+      },
+      "exit_code": 0,
+      "interruption": null,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-closure-addendum": {
+      "complete": false,
+      "execution": {
+        "bytes": 1010,
+        "sha256": "743a592c695787746cd0f9ca08ffc86b82e24802d21eed52becf19a4789e14e7"
+      },
+      "exit_code": 1,
+      "interruption": null,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-native": {
+      "complete": true,
+      "execution": {
+        "bytes": 997,
+        "sha256": "84cb4f7e9ad9468861912da9131cd8b3011a9facd33fd9ff4a47ad29863340c5"
+      },
+      "exit_code": 0,
+      "interruption": null,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-parent": {
+      "complete": true,
+      "execution": {
+        "bytes": 996,
+        "sha256": "c99727b7be0b91b47f5d809428c38c628fa3b5c8f4ab16c4c6da251cd6e63452"
+      },
+      "exit_code": 0,
+      "interruption": null,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    }
+  },
+  "products_executed": 0,
+  "r2_reader_executed": false,
+  "schema": "pr158-lazy-r5-normal-closure-r1-actual-failure",
+  "scope": "Local closure addendum expectation mismatch; no product/compiler or build-recipe modification.",
+  "source_actual_git_verified": {
+    ".github/workflows/pr158-lua-worker-lazy-r5-artifacts-r1.yml": {
+      "bytes": 3006,
+      "git_blob": "706b8d238009896b2ae1604aafe65a8468261f4e",
+      "sha256": "4a545b971dacbd65abd374e2fdd4e4ad7b72d1a9eba2e1da61c90b6e008a4360"
+    },
+    "tools/research/pr158_lua_worker_lazy_r5_normal_r1/build.py": {
+      "bytes": 26261,
+      "git_blob": "ad665ab33986de15a00f664366ec6c965ab8ad0c",
+      "sha256": "99a299d08c65362b6144fa84982812b0d8ef151450386e6a6b71c86d22508141"
+    }
+  },
+  "workflow_fetch_evidence_scope": "Frozen workflow command and Actions job step API success; not an inner owned builder stage and not a claim of retained raw fetch process trace.",
+  "workflow_fetch_step": {
+    "name": "Fetch locked dependencies",
+    "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+  }
+}

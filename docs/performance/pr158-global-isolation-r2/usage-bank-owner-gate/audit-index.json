@@ -1,0 +1,56 @@
+{
+  "files": {
+    "REPORT.zh-CN.md": {
+      "bytes": 7327,
+      "sha256": "f223172bcc2b3540630b68acd2e5457ded408286fdbf0c3509efe019ec0c315f"
+    },
+    "actual-audit.json": {
+      "bytes": 368371,
+      "sha256": "10e3b1f057f73847bd41afd0cf60b541d563fdac445b1bccaaa3fcec854bd1e6"
+    },
+    "archive-body-audit.json": {
+      "bytes": 68297,
+      "sha256": "ef4428084314964a9b5813b5441ed630091c57ce160da7645469cf9e055bba7e"
+    },
+    "audit-execution.json": {
+      "bytes": 243,
+      "sha256": "cc342867112d31039ca5253b14de5a2e6aadcfce52e9cf88f6646896172edd76"
+    },
+    "ci-ordinary-verification.json": {
+      "bytes": 345512,
+      "sha256": "c0209915a91655236a3c1371f835c017911a67e30edcb59dd6a57ad1ab455646"
+    },
+    "download-receipt.json": {
+      "bytes": 1610,
+      "sha256": "32427d6c874ce08aa5c05431799a563d5d75f5b3cfec32fb4e346f91c06c4e05"
+    },
+    "local-preflight.json": {
+      "bytes": 386,
+      "sha256": "04e991015eb59a93813dbd01667eea086f2d3276c961201d4d6e8a264cf2016e"
+    },
+    "local-reader-execution.json": {
+      "bytes": 1928,
+      "sha256": "61ba1e135e435c9caffcefb637b6302e7d0e4b44f061a89f0899fa0aeb811f64"
+    },
+    "reader-source-index.json": {
+      "bytes": 1626,
+      "sha256": "b51e35cff288f5b42787ca322d7ff504bb579d46defef91dc1b0702c3a3ded28"
+    }
+  },
+  "private_urls_excluded": true,
+  "schema": "pr158-bank-owner-r2-ordinary-actual-index/v1",
+  "zip_identities": {
+    "16619624683": {
+      "bytes": 28323670,
+      "sha256": "198a3b02abf600ae70626ab9cf704027b064dcb59c4367d01b51d0e2dcf90324"
+    },
+    "16619853322": {
+      "bytes": 49966163,
+      "sha256": "08836d1cbd108d2f7d42732cb1277daa9bd50b140d66617262d99d15ee9ad2c1"
+    },
+    "16620386814": {
+      "bytes": 30502,
+      "sha256": "525eae1eadef0c875d655f0edbfea0726127ed1ac7c8a296ff9db9373ed48679"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "added_total_cpu_pair_rows": 9,
+  "input_files": {
+    "ts-native-r6-cold-census-independent/audit.json": {
+      "bytes": 129234,
+      "sha256": "7baac7f8dfce201ed1191898bf4e53451ea02cae4f8fb9aa0d7ed9ccc46972c0"
+    },
+    "ts-native-r6-cold-census-independent/paired-comparisons.json": {
+      "bytes": 46320,
+      "sha256": "b8464690e6910bcfc4bef67d92c13320bcfd962501469ee5df42edbbd0488219"
+    },
+    "ts-native-r6-cold-census-independent/raw-inventory.json": {
+      "bytes": 130266,
+      "sha256": "c5ddcfaeef394bc151ef11a48b505fa7696b141dd7337586ea09954e12487941"
+    },
+    "ts-native-r6-cold-census-kit/source-index.json": {
+      "bytes": 14399,
+      "sha256": "3e54da11e51610e639f3781d9d41aefb9cd139f1359ec5c5ca1976da51d92452"
+    },
+    "ts-native-r6-cold-census-root-source-review.json": {
+      "bytes": 589,
+      "sha256": "b362431e09b828eeda3dff3d090469b39e7c6ba9bad3bc1df87247d5e6c0bdd9"
+    },
+    "ts-native-r6-cold-census-run/execution.json": {
+      "bytes": 10828,
+      "sha256": "6942ba2b05829389660a9cc7fbc2aafb7c602dc596de54beaf7818feac7de544"
+    },
+    "ts-native-r6-cold-census-run/root-replay-invocation.json": {
+      "bytes": 638,
+      "sha256": "d113a039c700a5af2274f11fe5fab72984355b35743c3b3041f74a8ac292a307"
+    }
+  },
+  "original_metric_pair_rows": 297,
+  "output_files": {
+    "REPORT.zh-CN.md": {
+      "bytes": 5945,
+      "sha256": "2cb1eb450eea8a174a883da2563ffef18da6e54a532e348004bdf219aa629533"
+    },
+    "make_report.py": {
+      "bytes": 12997,
+      "sha256": "de2e739acb802dd8faa9e7ff3b98a13ed69911c01c918694b6136ed2b1427b0d"
+    },
+    "paired-metrics.csv": {
+      "bytes": 44512,
+      "sha256": "aa59a4ddb5c1095ea084f92eed2daddd948fa3af832c4a756d539493fd9bce67"
+    }
+  },
+  "product_runs": 0,
+  "purpose": "report of actual completed root independent raw replay; aggregate arithmetic checked here",
+  "raw_files_reread": 0,
+  "schema": "pr158-cold-census-report-v1",
+  "source_index_unchanged": true
+}

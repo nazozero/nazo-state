@@ -1,0 +1,104 @@
+{
+  "audits": [
+    {
+      "owner_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-memory-native-panel/owned-execution.json",
+      "owner_sha256": "a184dc75d73dcb16b9427b1d8343eb8ad85d92b280104f6039ba3559a0db58dc",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-ordinary-independent/native/audit.json",
+      "sha256": "8d9e6df295e33838777318160002c6c2dc9a30df0a3f792ccaba15c81f28ca80",
+      "surface": "native"
+    },
+    {
+      "owner_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-memory-tcp-panel/owned-execution.json",
+      "owner_sha256": "632daadd817986d0d2b9f149024dd87c8e813b49efb0f50587b6a9a049620ecf",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-ordinary-independent/tcp/audit.json",
+      "sha256": "fc608df88781d71fd296962e826711c3c1a5fe8da801f65cab77432ba8ad0c24",
+      "surface": "tcp"
+    },
+    {
+      "owner_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-memory-commands-panel/owned-execution.json",
+      "owner_sha256": "3bef5215b82a72066c1c0c1e6f738cc95d7c1256547e757c92f8eddc80b059a2",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-ordinary-independent/commands/audit.json",
+      "sha256": "f9953fc9a58e60e1ce9b2d852d98a30def2f9486ec7b583ee0103d98ce88e7b5",
+      "surface": "commands"
+    },
+    {
+      "owner_path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-memory-request-panel/owned-execution.json",
+      "owner_sha256": "79a629586545e5ee57d6112d3ece30e8b8996950f70969f8500a61a9a1fe8863",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-ordinary-independent/request/audit.json",
+      "sha256": "d2d71eab7cfbc8101767cac04382433cd0c7c8115ba9febcf5045ccf055cec01",
+      "surface": "request"
+    }
+  ],
+  "complete": true,
+  "ended_unix": 1797084046.8576937,
+  "failure": null,
+  "files": [
+    {
+      "blocks": 51113984,
+      "bytes": 51112560,
+      "device": 65040,
+      "inode": 972040,
+      "name": "control-native-driver",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/parent/parent/build/control-native-driver",
+      "reused": true,
+      "role": "parent",
+      "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3"
+    },
+    {
+      "blocks": 254541824,
+      "bytes": 254535472,
+      "device": 65040,
+      "inode": 922171,
+      "name": "control-commands-driver",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/parent/parent/build/control-commands-driver",
+      "reused": false,
+      "role": "parent",
+      "sha256": "891b42689a2e7f52e36d93f2356f7e7cf5f4b99844ae585fc49123abd5fb8df0"
+    },
+    {
+      "blocks": 51113984,
+      "bytes": 51112560,
+      "device": 65040,
+      "inode": 972041,
+      "name": "control-native-driver",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/native/native/build/control-native-driver",
+      "reused": true,
+      "role": "native",
+      "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3"
+    },
+    {
+      "blocks": 254824448,
+      "bytes": 254818816,
+      "device": 65040,
+      "inode": 922250,
+      "name": "control-commands-driver",
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/native/native/build/control-commands-driver",
+      "reused": false,
+      "role": "native",
+      "sha256": "3eb77a1556cdb425fa2441baf976a80b5a099319b9bbe55218ead3a96310db4c"
+    }
+  ],
+  "free_after": 808423424,
+  "free_before": 196837376,
+  "removed": [
+    "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/parent/parent/build/control-native-driver",
+    "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/parent/parent/build/control-commands-driver",
+    "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/native/native/build/control-native-driver",
+    "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-raw/native/native/build/control-commands-driver"
+  ],
+  "removed_bytes": 611579408,
+  "scope": "Completed ordinary Native/Commands bare executable cache copies only. Original full normal ZIPs, manifests, all 378 raw cells and independent audits remain. Server and wire bodies are retained for active work. Historical materialization receipts describe prior availability; listed bare paths are no longer present after this receipt.",
+  "started_unix": 1797084045.1092503,
+  "zips": [
+    {
+      "bytes": 200747855,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-archives/16604751537.zip",
+      "sha256": "a091d1a6a792de3bdd99525a0c98fa5224c2968658423f748dbd6ca376c522c8"
+    },
+    {
+      "bytes": 200983859,
+      "path": "/workspace/scratch/9b095fa4a08b/ts-native-r6-audit-kit/normal-archives/16605165263.zip",
+      "sha256": "7e146c7fefec29356a00ac69b01d185ee8a7f084e79aca6f5b0bbd4e5b5c3691"
+    }
+  ]
+}

@@ -1,0 +1,345 @@
+{
+  "actual_expected_failed_tests": 1,
+  "actual_full_elf_bodies_verified": 16,
+  "actual_passed_tests": 31,
+  "archives": {
+    "native": {
+      "artifact_id": 16617832217,
+      "download_receipt": {
+        "bytes": 18102,
+        "sha256": "a5ae2211b8e22d497cf3d504a8c214549ee4e8d472c1c8abca51bce06de62df1"
+      },
+      "zip": {
+        "bytes": 201147658,
+        "sha256": "0674d261409c0caf66f95b7cca008281d39a32d82b67d6b9db03085490d07eeb"
+      }
+    },
+    "parent": {
+      "artifact_id": 16617428498,
+      "download_receipt": {
+        "bytes": 18102,
+        "sha256": "f6884d3a3384ebfe2002bf1df084f2832b04935c6dd6910a7c439ce0ef0bc146"
+      },
+      "zip": {
+        "bytes": 200759605,
+        "sha256": "f1ad3abf6d63e1bb220d0bf277e37a4cb43b641813940c8d4a502c67cf4aea94"
+      }
+    }
+  },
+  "arms": {
+    "native": {
+      "commit": "bdb9d5dae3fd848b44f8b6737f7ff5317f593916",
+      "manifest_entries": 2732,
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "b06c8ee3aeb907359870dbe7a1135fba984066a1"
+    },
+    "parent": {
+      "commit": "1895234192c9c365ee24592ab5c4abb695d670c7",
+      "manifest_entries": 2732,
+      "parent": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+      "tree": "13bd3d38919b2d79c054f7206408d6f0e18f0355"
+    }
+  },
+  "base": "c7218b734c300c207c6f69959338aad2eb4e9fb3",
+  "compilers_executed_locally": 0,
+  "complete": true,
+  "elf_bodies": {
+    "native": {
+      "normal": {
+        "commands-driver": {
+          "bytes": 255095016,
+          "sha256": "61b91d927e591d225a58580d0962e9d927760d57aa29118aca19d1702d0d3403",
+          "storage": {
+            "bytes": 56888145,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/commands-driver.gz",
+            "sha256": "9ec3ea1a65438feca0de43a9cff8a0f3401a4246e1f343ab5703d97a25a62b32"
+          }
+        },
+        "control-commands-driver": {
+          "bytes": 255196328,
+          "sha256": "47770680fc9843bf78bca37723be9dfd89eccd8292b73c3a148c3fe522158e16",
+          "storage": {
+            "bytes": 56909378,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/control-commands-driver.gz",
+            "sha256": "ea6689eec665a87a7c404b2e2adf835a5d0a3b06b372e22a3380ac448f72c8bf"
+          }
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+          "storage": {
+            "bytes": 11623952,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/control-native-driver.gz",
+            "sha256": "bfa0ac8a98aed530c24d0eef135e0bd56a7be61de50d915cc43e0a1fdf8e7674"
+          }
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8",
+          "storage": {
+            "bytes": 882100,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/control-wire-driver.gz",
+            "sha256": "abf812e35d377d2a9d17456b1749fab535fab683de163ac4ace19e41e3a9f46c"
+          }
+        },
+        "server": {
+          "bytes": 355841040,
+          "sha256": "6403b41aaf39d27214652b7cebb3a20d1f91359c307c0883dc4a40cb0be7c042",
+          "storage": {
+            "bytes": 73590833,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "native/build/server.gz",
+            "sha256": "537faaf96f41a5ffe32cbca71b5cb90e8bd87dfc5ecf827093cb183fb36621f5"
+          }
+        },
+        "wire-driver": {
+          "bytes": 2640952,
+          "sha256": "7bc2f1248e261490512f90b415928a044d1c5ec223c373e8625d69676a19207e",
+          "storage": {
+            "bytes": 2640952,
+            "kind": "raw",
+            "original_mode": 493,
+            "path": "native/build/wire-driver",
+            "sha256": "7bc2f1248e261490512f90b415928a044d1c5ec223c373e8625d69676a19207e"
+          }
+        }
+      }
+    },
+    "parent": {
+      "normal": {
+        "commands-driver": {
+          "bytes": 254434096,
+          "sha256": "b7f58aab995e0b7828d70f3dd7c11585c13d44c0d9e10a500a5356e6ac7abb59",
+          "storage": {
+            "bytes": 56724093,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/commands-driver.gz",
+            "sha256": "fe14911d64d96c1e6b65da082d018f45463419e79dbdbeb2be52d47b94d53b84"
+          }
+        },
+        "control-commands-driver": {
+          "bytes": 254535472,
+          "sha256": "758c03edde007b9efd4316a5e6ba94feb550aa011a8a857e8010bff58fffe196",
+          "storage": {
+            "bytes": 56749172,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/control-commands-driver.gz",
+            "sha256": "06fe134f8882021ff7f395526266c59ca9e50e95d2e76dbba64cd95404dbaeac"
+          }
+        },
+        "control-native-driver": {
+          "bytes": 51112560,
+          "sha256": "45449566a5a15df87235512a4aeae047988ee9bc095b269d14c4bcf3f3d1a1f3",
+          "storage": {
+            "bytes": 11623952,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/control-native-driver.gz",
+            "sha256": "bfa0ac8a98aed530c24d0eef135e0bd56a7be61de50d915cc43e0a1fdf8e7674"
+          }
+        },
+        "control-wire-driver": {
+          "bytes": 2639368,
+          "sha256": "9a146165ac024333f9518dfddea1c0f0c173b91055b0d1747a98b3fbf10c63a8",
+          "storage": {
+            "bytes": 882100,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/control-wire-driver.gz",
+            "sha256": "abf812e35d377d2a9d17456b1749fab535fab683de163ac4ace19e41e3a9f46c"
+          }
+        },
+        "server": {
+          "bytes": 355619696,
+          "sha256": "d8d8162cb4b0ede131162e07c32c8a9c1e8163d3141109860567ffd984a11774",
+          "storage": {
+            "bytes": 73527530,
+            "kind": "gzip",
+            "original_mode": 493,
+            "path": "parent/build/server.gz",
+            "sha256": "2e4d8e05491f48c2339be3de5c34885334144760a125695c22a74aeb6e49ad57"
+          }
+        },
+        "wire-driver": {
+          "bytes": 2640952,
+          "sha256": "7bc2f1248e261490512f90b415928a044d1c5ec223c373e8625d69676a19207e",
+          "storage": {
+            "bytes": 2640952,
+            "kind": "raw",
+            "original_mode": 493,
+            "path": "parent/build/wire-driver",
+            "sha256": "7bc2f1248e261490512f90b415928a044d1c5ec223c373e8625d69676a19207e"
+          }
+        }
+      }
+    }
+  },
+  "free_at_closure": 744849408,
+  "helper": "0887478cea09f1dfc69ee7f84a0dd55bc5565e23",
+  "helper_tree": "62ed2eaf9ae2a10da3648a7b54e45c455ecc871a",
+  "local_owned_phases": {
+    "normal-audit": {
+      "complete": true,
+      "execution": {
+        "bytes": 896,
+        "sha256": "5a3926f4c557b05b30b52b9736dbaa3e8017d554b054db8c961345384964f003"
+      },
+      "exit_code": 0,
+      "original_failed_revision_retained": false,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-closure-addendum": {
+      "complete": false,
+      "execution": {
+        "bytes": 1010,
+        "sha256": "743a592c695787746cd0f9ca08ffc86b82e24802d21eed52becf19a4789e14e7"
+      },
+      "exit_code": 1,
+      "original_failed_revision_retained": true,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-closure-addendum-r2": {
+      "complete": true,
+      "execution": {
+        "bytes": 921,
+        "sha256": "6bf4c57282c3a25b2d2093a90f6477c9e9cd3ccd6e0adacb5a79f39e70ff61ad"
+      },
+      "exit_code": 0,
+      "original_failed_revision_retained": false,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-native": {
+      "complete": true,
+      "execution": {
+        "bytes": 997,
+        "sha256": "84cb4f7e9ad9468861912da9131cd8b3011a9facd33fd9ff4a47ad29863340c5"
+      },
+      "exit_code": 0,
+      "original_failed_revision_retained": false,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    },
+    "normal-parent": {
+      "complete": true,
+      "execution": {
+        "bytes": 996,
+        "sha256": "c99727b7be0b91b47f5d809428c38c628fa3b5c8f4ab16c4c6da251cd6e63452"
+      },
+      "exit_code": 0,
+      "original_failed_revision_retained": false,
+      "quiescent": true,
+      "signals": [],
+      "timed_out": false,
+      "waited": true
+    }
+  },
+  "normal_actual_rustc_cargo_joins": 6,
+  "normal_cargo_records_per_arm": 163,
+  "normal_driver_commands_crosschecked": 10,
+  "normal_full_elf_bodies_verified": 12,
+  "normal_full_feature_contract_equal": true,
+  "normal_source_scope": "Actual normal artifacts remain R2 189523/bdb9. R3 semantics use different trees; only their recorded cfg(test) oracle/manifest changes are bridged.",
+  "normal_stage_exit0": 20,
+  "performance_windows_executed": 0,
+  "prior_gate_failures": [
+    "R1 source compilation E0597/E0505, 0 tests",
+    "R2 parent 14 pass, 1 expected cold refutation, 1 observation-order fixture failure; candidate skipped",
+    "R3 local pair ingestion initially assumed pair.json instead of the actual paired-verification.json; no product execution"
+  ],
+  "products_executed_locally": 0,
+  "retained_failed_revision": {
+    "actual_exit_code": 1,
+    "corrected_reader_source_index": {
+      "bytes": 1584,
+      "sha256": "88e9244fe0faec06f118ede4947fcb3bed336d6f605a15e5411a530d643fd28f"
+    },
+    "exact_failure": "audit_closure.py:68 EXPECTED_STAGES erroneously retained inner fetch-locked from previous EVALSHA recipe; actual frozen normal builder owns 10 stages, workflow independently fetches dependencies.",
+    "failure_evidence": {
+      "bytes": 4853,
+      "sha256": "9a8bcac7702563741965b067979d48b9ad8445942ecb8ed7a8737bb9c5186631"
+    },
+    "fetch_evidence_scope": "Frozen actual Git workflow exact command plus Actions job step API success. Raw fetch stdout was not archived/independently replayed; it is not counted as an inner owned stage.",
+    "phase": "normal-closure-addendum",
+    "r2_output": {
+      "bytes": 13767,
+      "sha256": "f6742c1f04ebb64c1b56c38d62737e1a5d0c3104e55b51b8bc2318daf5920d4d"
+    }
+  },
+  "retention": {
+    "native": {
+      "minimum_free_bytes": 545492992,
+      "normal_retained_file_count": 36,
+      "normal_stored_bytes": 205910750,
+      "reserved_free_bytes": 394264576,
+      "retained_source": "Complete lossless gzip for five large ELF; Lua wire driver raw; small raw build metadata and logs retained."
+    },
+    "parent": {
+      "minimum_free_bytes": 752218112,
+      "normal_retained_file_count": 36,
+      "normal_stored_bytes": 205523191,
+      "reserved_free_bytes": 394264576,
+      "retained_source": "Complete lossless gzip for five large ELF; Lua wire driver raw; small raw build metadata and logs retained."
+    }
+  },
+  "run_id": 48974754419,
+  "schema": "pr158-lua-worker-lazy-r5-actual-independent-audit-final-r1",
+  "scope": "This frozen c721-based independent Lazy worker pair only, before any new performance window. All archived normal and R3 semantic ELF bodies were verified in full in their completed audits. Unarchived transitive rlib bodies were not independently rehashed. No normal-performance adoption or latest composed-head proof.",
+  "semantic_actual_tests": 32,
+  "semantic_full_elf_bodies_verified": 4,
+  "semantic_gate": {
+    "audit": {
+      "bytes": 5905,
+      "sha256": "8bfb0c9f20a4193d52d730b7e5bb936f132b4209ae67ab033c59e6d5388b669f"
+    },
+    "evidence_index": {
+      "bytes": 4522,
+      "sha256": "6a95df3365714433a782863248298713c244ea7c0b5e4effc2a4a074d7b058ff"
+    },
+    "helper": "cdef32b5168ad7de707fadf7ee0e86cdd201ea4e",
+    "helper_tree": "e6840afb92d1d59513ac6c808407a0c202ea9738",
+    "run": 48977054490,
+    "source_leaves": {
+      "candidate": {
+        "commit": "2293ae00d21419a96eda023257a7f0f38e964f8b",
+        "r2_to_r3_only_paths": [
+          "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "docs/convergence/source-manifest.json"
+        ],
+        "tree": "d72e3d13adf09e588db351d8eac7640ca9147208"
+      },
+      "parent": {
+        "commit": "175751ac1d7b483034d0e85680ad055016c2aa9e",
+        "r2_to_r3_only_paths": [
+          "crates/nazo-state-server/src/script/work_lifecycle_tests.rs",
+          "docs/convergence/source-manifest.json"
+        ],
+        "tree": "c505a99d95e717c3ced44ff7f7ba480222be7eb7"
+      }
+    }
+  },
+  "semantic_no_lua_builds": 2,
+  "semantic_stage_exit0": 47,
+  "semantic_stages_total": 48
+}

@@ -2285,6 +2285,190 @@
       "bytes": 9766,
       "sha256": "f00368f9d85819be87ea3759433935c8dcc8bc1bd67f97b2e62ac4efd8c339d2"
     },
+    "docs/performance/pr158-global-isolation-r2/README.zh-CN.md": {
+      "bytes": 5864,
+      "sha256": "242891b585be731d7784a5ece892467c1b6d7fa8258f437d8d2ab98195e19bdc"
+    },
+    "docs/performance/pr158-global-isolation-r2/availability/artifact-space-recovery-r39.json": {
+      "bytes": 4854,
+      "sha256": "7376ae793d62f0fa0e470950816f09e7fe4c39df30b4c175fbaad3df2576d093"
+    },
+    "docs/performance/pr158-global-isolation-r2/availability/artifact-space-recovery-r40.json": {
+      "bytes": 2634,
+      "sha256": "b92a92d5ec05e249d12614eed55f248051168e3d7b8675dd333057075f9466eb"
+    },
+    "docs/performance/pr158-global-isolation-r2/availability/artifact-space-recovery-r42.json": {
+      "bytes": 4581,
+      "sha256": "abe9935e1b8b9013fedb039be57911f03fde8bfeb6bbbd81cb2ea72713531514"
+    },
+    "docs/performance/pr158-global-isolation-r2/availability/artifact-space-recovery-r43.json": {
+      "bytes": 6956,
+      "sha256": "356a9b6f377347086eebb0f02996f8f6409c69f9b30041e99c4c631d0a75277b"
+    },
+    "docs/performance/pr158-global-isolation-r2/evidence-index.json": {
+      "bytes": 22312,
+      "sha256": "f29f0d5245010b6db1b33734c48356eabdf19b30c20352ad3bf8f95ab21ea776"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/FINAL-RECEIPT.json": {
+      "bytes": 12750,
+      "sha256": "aea2c3814672997dccb87ab59331929c4fdc1dfa18d67c652ceba0bd7e72ed3d"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/NORMAL-REPORT.zh-CN.md": {
+      "bytes": 3359,
+      "sha256": "d4be45f8621ef514d1b8f9461091c7a44a207c8ac7154787c2813ab4168fe384"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/final-index.json": {
+      "bytes": 5327,
+      "sha256": "e0ccb574475ee5ff502787d958a691dd480390d18d3a65364873288084b7de6a"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/normal/closure-r2-review/REVIEW.zh-CN.md": {
+      "bytes": 2074,
+      "sha256": "3a9cb6d754d25a21752fbc0fd4765b26fd78739533ab1358d044e4106f1cdd59"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/normal/closure-r2-review/r1-failure-and-source-evidence.json": {
+      "bytes": 4853,
+      "sha256": "9a8bcac7702563741965b067979d48b9ad8445942ecb8ed7a8737bb9c5186631"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/r3-gate/REPORT.zh-CN.md": {
+      "bytes": 5980,
+      "sha256": "ee474b0082cab3b1dd3424ea98bc7fde637d076323a3b3f6f8eeff3cbfbcd529"
+    },
+    "docs/performance/pr158-global-isolation-r2/lua-lazy-worker/r3-gate/independent-pair-audit.json": {
+      "bytes": 5905,
+      "sha256": "8bfb0c9f20a4193d52d730b7e5bb936f132b4209ae67ab033c59e6d5388b669f"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-active/27-cells.csv": {
+      "bytes": 6344,
+      "sha256": "99a7110105af5dcc58e61651db0ab7d1fbfc51c7821a51a93c6710656353907d"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-active/REPORT.zh-CN.md": {
+      "bytes": 14742,
+      "sha256": "ad01c66b4e4687973fcc4c13ba910cc50bd6ab0ed289f34a632bee72f33fabda"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-active/all-paired-metrics.csv": {
+      "bytes": 45890,
+      "sha256": "42bb855341d855d48dff860f078abbe41b7efb2c89ad1de14be90399ea20968b"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-active/external-pins.json": {
+      "bytes": 2598,
+      "sha256": "544990e5ecac690101ddd155b34602c1985748a691673cc73eff3bdf26e52215"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-active/source-index.json": {
+      "bytes": 2858,
+      "sha256": "8a69494647923ecfd855077cd2f1d3daa299cee85bc419c5df9138dcd32b6919"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-cold/REPORT.zh-CN.md": {
+      "bytes": 5945,
+      "sha256": "2cb1eb450eea8a174a883da2563ffef18da6e54a532e348004bdf219aa629533"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-cold/paired-metrics.csv": {
+      "bytes": 44512,
+      "sha256": "aa59a4ddb5c1095ea084f92eed2daddd948fa3af832c4a756d539493fd9bce67"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-cold/report-index.json": {
+      "bytes": 1968,
+      "sha256": "913756e44fedca322a52efde28eb60a10a0376acbd3211ad8c7e4bc0d890e3e8"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-ordinary/REPORT.zh-CN.md": {
+      "bytes": 16427,
+      "sha256": "7bff4500300099c3f0e04e0ef9e9df71ab53a0562b4bc074662c9e03e8a05238"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-ordinary/after-field-correction.json": {
+      "bytes": 825,
+      "sha256": "266e180121606f807aa2888b334785a60b0cb0fd598b1f6ccefc3ec8ae7a8f57"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-ordinary/all-paired-metrics.csv": {
+      "bytes": 261919,
+      "sha256": "6f905e36311a3e0fa913ed2c4d79d216c886150c1481fae15b422dddec333df8"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-ordinary/external-pins.json": {
+      "bytes": 8446,
+      "sha256": "e75f3c078b58a90fb29f9b2fe3661a67be958e9814f5c59cb56892c9ad5cb9a8"
+    },
+    "docs/performance/pr158-global-isolation-r2/timeseries-ordinary/source-index.json": {
+      "bytes": 3613,
+      "sha256": "452e94050964b20653d380906a3ac5733f882ab0f0540ef65aece903f2571bf8"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-bank-owner-gate/REPORT.zh-CN.md": {
+      "bytes": 7327,
+      "sha256": "f223172bcc2b3540630b68acd2e5457ded408286fdbf0c3509efe019ec0c315f"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-bank-owner-gate/audit-index.json": {
+      "bytes": 1832,
+      "sha256": "de32bcc83e7964f9b0cb747c5a5f98ee29e52e9a3935daf4f6004aaf02d906ae"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-bank-owner-gate/completion-summary.json": {
+      "bytes": 1429,
+      "sha256": "6671feb7e2ed60cfddeb45df6f679cca61987963da03448d34c3fb94e0e363e6"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-bank-owner-gate/root-ordinary-acceptance.json": {
+      "bytes": 674,
+      "sha256": "07dec8b1708a52b3e7fb8a37bcee17cea60e9f91ff26ec63717d5f792aa99e21"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/REPORT.zh-CN.md": {
+      "bytes": 16065,
+      "sha256": "62e6bfe2265975fec1d4bd21f2a1a885c523dc757f49c34fdb60f224e32a6395"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/all-phases.csv": {
+      "bytes": 37036,
+      "sha256": "ea9e6cb0545f09bd04e81ddff33f26317b52167771828de0ea459e4ad97de373"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/lifecycle-paired.csv": {
+      "bytes": 20840,
+      "sha256": "1d130391e27358b71ab98dad4a162d9292ffe85b1fcf1a2d60289b17cc3882ed"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/lifecycle-summary.csv": {
+      "bytes": 6737,
+      "sha256": "d822ea76b91f9ff2f3a31eabdf39bd819a21685045e9715fd9d27e90b7138c99"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/lifecycle.csv": {
+      "bytes": 7179,
+      "sha256": "c766f85b69259e4dc7c18fca4c1336c2c1c5e6b814d5909d8385314f66d46e29"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/memory-checkpoints.csv": {
+      "bytes": 46311,
+      "sha256": "71f549965e67d68abaad110e6bb034460dbed933aa12d41a86d8f6b84458faf4"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/numeric-review.json": {
+      "bytes": 4044,
+      "sha256": "126e14f2793330dde0c6d9a1fff576109d7b1823ac1750675f74fc74dc3099c2"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/paired-blocks.csv": {
+      "bytes": 52636,
+      "sha256": "de7db815eaefe992b665c9d74dddd1bd825f830115c7f6ad8479514d9aa41f47"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/paired-summary.csv": {
+      "bytes": 13260,
+      "sha256": "06dc2806c58f270560438054f295731247335a1e04da912644f38d48d813a43b"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-growth/source-index.json": {
+      "bytes": 2612,
+      "sha256": "651bbb9fa54f8899ca85d855f267c39932c07f3883512645c944de9a0eb87976"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-ordinary/REPORT.zh-CN.md": {
+      "bytes": 14529,
+      "sha256": "c65c258335a064194a23000d9ecb7aa6cf08f732633ec62bc85b7a318387d2be"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-ordinary/all-paired-metrics.csv": {
+      "bytes": 262785,
+      "sha256": "3389bd63f4989b33f3828d9a21514080883cb7ac7755454abbde372769d3c382"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-ordinary/report-verification.json": {
+      "bytes": 1248,
+      "sha256": "f5777b13c50216a52c4feea5a2a0305f9316299f85c602979768f4017d543fbc"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-resident/REPORT.zh-CN.md": {
+      "bytes": 8554,
+      "sha256": "d3fceec30a9d5786ec99f49cbf95b605a18e5601b25013416990a7b8eb1721b5"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-resident/all-paired-metrics.csv": {
+      "bytes": 45656,
+      "sha256": "2dacd271d595ba1d3c823e0d4f195894763557d0482f539f915180e33c45a4d1"
+    },
+    "docs/performance/pr158-global-isolation-r2/usage-resident/evidence-index.json": {
+      "bytes": 7446,
+      "sha256": "0a3d65f82f44f28647cd2b3ed87c0b3c5e5a941179f908718331101e39f00740"
+    },
     "docs/results.md": {
       "bytes": 4007,
       "sha256": "16746457ad030be9481fa5fb661ff136c4a1843d44c49ee96025b9a04ab6b608"
