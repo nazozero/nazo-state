@@ -1,206 +1,125 @@
-//! Attach a native identity to the arm selected by the existing dispatch.
+//! Attach a native identity inside the arm selected by the existing dispatch.
 //!
-//! The selector returns a literal ordinal and an optional constant identity;
-//! the second integer match contains each original body exactly once. Unguarded
-//! literal alternatives only duplicate the small selector. A guarded OR keeps
-//! its original combined guard and uses an additional literal match to select
-//! the identity, preserving the original Rust match's guard evaluation.
-//! Neither selection step wraps a body in a closure or a loop.
+//! The parser reconstructs one match, preserving each original pattern, guard,
+//! cfg attribute and body. A selected literal arm records its constant identity
+//! before entering the body. An OR arm keeps one shared body and, only when a
+//! receipt is present, uses a small literal match to select the identity.
+//! Prefix and wildcard arms pass their bodies through without recording or
+//! rebinding. No body is duplicated or wrapped in a closure or a loop.
 //!
 //! This internal macro accepts literal/OR patterns, identifier guards, a final
 //! wildcard, and `#[cfg(...)]` attributes. Other pattern forms and attributes
-//! are deliberately unsupported. The 96 ordinals cover both native matches
-//! while keeping their expansion below the default macro recursion limit.
+//! are deliberately unsupported. Expansion remains subject to the compiler's
+//! macro recursion limit; there is no separate fixed arm-count table.
 //! The receipt operand must have a known `Option<&Receipt>` type; tests may use
 //! a recorder with the same `record_native(NativeIndex)` operation.
 
 macro_rules! with_receipt {
-    // Complete the two matches only after collecting their complete arm lists;
-    // a macro invocation cannot expand directly into a list of match arms.
-    (@parse [$receipt:ident $name:ident] [$($available:literal)*]
-        [$enabled:meta] [$($selectors:tt)*] [$($bodies:tt)*];
+    // Collect complete arms before emitting the one match expression: a macro
+    // invocation cannot expand directly into a list of match arms.
+    (@parse [$receipt:ident $name:ident] [] [$($arms:tt)*];
     ) => {{
-        let (__ordinal, __identity): (
-            usize,
-            Option<$crate::commands::metadata::NativeIndex>,
-        ) = match $name {
-            $($selectors)*
-        };
-        if let (Some(__receipt), Some(__identity)) = ($receipt, __identity) {
-            __receipt.record_native(__identity);
-        }
-        match __ordinal {
-            $($bodies)*
-            _ => unreachable!("receipt selector returned an absent arm"),
+        match $name {
+            $($arms)*
         }
     }};
 
     // Appending a comma at entry lets expression arms omit their final comma.
-    (@parse $operands:tt $available:tt [$enabled:meta]
-        $selectors:tt $bodies:tt; , $($remaining:tt)*
+    (@parse $operands:tt $attributes:tt $arms:tt; , $($remaining:tt)*
     ) => {
         $crate::commands::dispatch_receipt::with_receipt!(
-            @parse $operands $available [$enabled] $selectors $bodies;
-            $($remaining)*
+            @parse $operands $attributes $arms; $($remaining)*
         )
     };
 
-    // Fold cfg attributes into one predicate, reusable for every alternative
-    // without coupling the attribute and literal repetition lengths.
-    (@parse $operands:tt $available:tt [$enabled:meta]
-        $selectors:tt $bodies:tt;
+    // Preserve each attribute on its original complete arm, including its
+    // guard and body. No cfg predicate is synthesized for unannotated arms.
+    (@parse $operands:tt [$($attributes:tt)*] $arms:tt;
         #[cfg($condition:meta)] $($remaining:tt)*
     ) => {
         $crate::commands::dispatch_receipt::with_receipt!(
-            @parse $operands $available [all($enabled, $condition)]
-            $selectors $bodies; $($remaining)*
-        )
-    };
-
-    // Unguarded exact alternatives share one body and have constant selectors.
-    (@parse [$receipt:ident $name:ident] [$ordinal:literal $($available:literal)*]
-        [$enabled:meta] [$($selectors:tt)*] [$($bodies:tt)*];
-        $first:literal $(| $alternative:literal)* => $body:expr, $($remaining:tt)*
-    ) => {
-        $crate::commands::dispatch_receipt::with_receipt!(
-            @parse [$receipt $name] [$($available)*] [all()]
-            [$($selectors)*
-                #[cfg($enabled)]
-                $first => ($ordinal, Some(const {
-                    $crate::commands::metadata::native_literal($first)
-                })),
-                $(
-                    #[cfg($enabled)]
-                    $alternative => ($ordinal, Some(const {
-                        $crate::commands::metadata::native_literal($alternative)
-                    })),
-                )*
-            ]
-            [$($bodies)* #[cfg($enabled)] $ordinal => $body,];
-            $($remaining)*
-        )
-    };
-    (@parse [$receipt:ident $name:ident] [$ordinal:literal $($available:literal)*]
-        [$enabled:meta] [$($selectors:tt)*] [$($bodies:tt)*];
-        $first:literal $(| $alternative:literal)* => $body:block $($remaining:tt)*
-    ) => {
-        $crate::commands::dispatch_receipt::with_receipt!(
-            @parse [$receipt $name] [$($available)*] [all()]
-            [$($selectors)*
-                #[cfg($enabled)]
-                $first => ($ordinal, Some(const {
-                    $crate::commands::metadata::native_literal($first)
-                })),
-                $(
-                    #[cfg($enabled)]
-                    $alternative => ($ordinal, Some(const {
-                        $crate::commands::metadata::native_literal($alternative)
-                    })),
-                )*
-            ]
-            [$($bodies)* #[cfg($enabled)] $ordinal => $body,];
+            @parse $operands [$($attributes)* #[cfg($condition)]] $arms;
             $($remaining)*
         )
     };
 
-    // Keep guards in their original order and original binding scope. Prefix
-    // and wildcard selectors return None, rather than recording a catalog miss.
-    (@parse [$receipt:ident $name:ident] [$ordinal:literal $($available:literal)*]
-        [$enabled:meta] [$($selectors:tt)*] [$($bodies:tt)*];
+    // Keep the original combined OR and guard. In particular, repeated OR
+    // alternatives can cause a false guard to be evaluated more than once.
+    (@parse [$receipt:ident $name:ident] [$($attributes:tt)*] [$($arms:tt)*];
         $first:tt $(| $alternative:tt)* $(if $guard:expr)? =>
         $body:expr, $($remaining:tt)*
     ) => {
         $crate::commands::dispatch_receipt::with_receipt!(
-            @parse [$receipt $name] [$($available)*] [all()]
-            [$($selectors)*
-                #[cfg($enabled)]
-                $first $(| $alternative)* $(if $guard)? => (
-                    $ordinal,
+            @parse [$receipt $name] []
+            [$($arms)*
+                $($attributes)*
+                $first $(| $alternative)* $(if $guard)? =>
                     $crate::commands::dispatch_receipt::with_receipt!(
-                        @identity $name; [$first $(| $alternative)*]
+                        @body [$receipt $name] [$first $(| $alternative)*] $body
                     ),
-                ),
-            ]
-            [$($bodies)*
-                #[cfg($enabled)]
-                $ordinal => $crate::commands::dispatch_receipt::with_receipt!(
-                    @body $name; [$first $(| $alternative)*] $body
-                ),
             ]; $($remaining)*
         )
     };
-    (@parse [$receipt:ident $name:ident] [$ordinal:literal $($available:literal)*]
-        [$enabled:meta] [$($selectors:tt)*] [$($bodies:tt)*];
+    (@parse [$receipt:ident $name:ident] [$($attributes:tt)*] [$($arms:tt)*];
         $first:tt $(| $alternative:tt)* $(if $guard:expr)? =>
         $body:block $($remaining:tt)*
     ) => {
         $crate::commands::dispatch_receipt::with_receipt!(
-            @parse [$receipt $name] [$($available)*] [all()]
-            [$($selectors)*
-                #[cfg($enabled)]
-                $first $(| $alternative)* $(if $guard)? => (
-                    $ordinal,
+            @parse [$receipt $name] []
+            [$($arms)*
+                $($attributes)*
+                $first $(| $alternative)* $(if $guard)? =>
                     $crate::commands::dispatch_receipt::with_receipt!(
-                        @identity $name; [$first $(| $alternative)*]
+                        @body [$receipt $name] [$first $(| $alternative)*] $body
                     ),
-                ),
-            ]
-            [$($bodies)*
-                #[cfg($enabled)]
-                $ordinal => $crate::commands::dispatch_receipt::with_receipt!(
-                    @body $name; [$first $(| $alternative)*] $body
-                ),
             ]; $($remaining)*
         )
     };
-
-    (@parse $operands:tt [] $enabled:tt $selectors:tt $bodies:tt;
-        $($remaining:tt)+
-    ) => {
-        compile_error!("with_receipt! supports at most 96 original match arms")
-    };
-    (@parse $operands:tt $available:tt $enabled:tt $selectors:tt $bodies:tt;
-        $($remaining:tt)+
+    (@parse $operands:tt $attributes:tt $arms:tt; $($remaining:tt)*
     ) => {
         compile_error!("with_receipt! expects literal/OR, identifier, or wildcard arms with optional guards and cfg attributes")
     };
 
+    // This expression stays inside the selected arm and follows its guard.
+    // Keep the body as the final expression, including return/?/break/continue.
+    (@body [$receipt:ident $name:ident]
+        [$first:literal $(| $alternative:literal)*] $body:expr
+    ) => {{
+        if let Some(__receipt) = $receipt {
+            __receipt.record_native(
+                $crate::commands::dispatch_receipt::with_receipt!(
+                    @identity $name; [$first $(| $alternative)*]
+                ),
+            );
+        }
+        $body
+    }};
+    (@body $operands:tt [$binding:ident] $body:expr) => { $body };
+    (@body $operands:tt [_] $body:expr) => { $body };
+    (@body $operands:tt [$($pattern:tt)*] $body:expr) => {
+        compile_error!("with_receipt! expects literal/OR, identifier, or wildcard patterns")
+    };
+
     (@identity $name:ident; [$literal:literal]) => {
-        Some(const { $crate::commands::metadata::native_literal($literal) })
+        const { $crate::commands::metadata::native_literal($literal) }
     };
     (@identity $name:ident; [$first:literal $(| $alternative:literal)+]) => {
-        Some(match $name {
+        match $name {
             $first => const { $crate::commands::metadata::native_literal($first) },
             $(
                 $alternative => const {
                     $crate::commands::metadata::native_literal($alternative)
                 },
             )+
-            _ => unreachable!("guarded receipt arm lost its exact literal"),
-        })
+            _ => unreachable!("receipt arm lost its exact literal"),
+        }
     };
-    (@identity $name:ident; [$binding:ident]) => { None };
-    (@identity $name:ident; [_]) => { None };
-
-    (@body $name:ident; [$binding:ident] $body:expr) => {{
-        let $binding = $name;
-        let _ = $binding;
-        $body
-    }};
-    (@body $name:ident; [$($pattern:tt)+] $body:expr) => {{ $body }};
 
     ($receipt:expr, $name:expr, { $($arms:tt)* }) => {{
         let __receipt = $receipt;
         let __name: &[u8] = $name;
         $crate::commands::dispatch_receipt::with_receipt!(
-            @parse [__receipt __name]
-            [0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
-             16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31
-             32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47
-             48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63
-             64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79
-             80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95]
-            [all()] [] []; $($arms)* ,
+            @parse [__receipt __name] [] []; $($arms)* ,
         )
     }};
 }
