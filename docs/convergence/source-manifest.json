@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-pair-panels-readonly-review-r1.yml": {
-      "bytes": 4625,
-      "sha256": "beb331e1880b9899ea63458573d46d76a4a11cd03fcb4ba17256b2d0fccaa547"
+      "bytes": 4608,
+      "sha256": "e1b7ca8a7664f0c38a69af1ee9e985872bf4ecda01ecfe36c5814f6a99c96c63"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -10790,8 +10790,8 @@
       "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
     },
     "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/inputs.json": {
-      "bytes": 798,
-      "sha256": "0bf39fe39f083ee15464c902be0df05bb8955b2160fd0cb55887f8461752760b"
+      "bytes": 1115,
+      "sha256": "c6eebe012b153e045d312e3541e83507fda035d5c31d08288a66b08f86714773"
     },
     "tools/research/pr158_pair_panels_readonly_review_r1/lua_body/lua_shared.py": {
       "bytes": 31324,
@@ -10810,8 +10810,8 @@
       "sha256": "ca35e00bf90e935ba1914e083afadd26dfc9ae6f51c29d642537b50d00b39aa9"
     },
     "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/inputs.json": {
-      "bytes": 796,
-      "sha256": "635574b9c5b0eff55cf430770379783128f212c90bb3d3bef00680cd078019b7"
+      "bytes": 1116,
+      "sha256": "a1475de1c2b84af8d25b2f73f057744306e3706d9388c08020b824595cdb5592"
     },
     "tools/research/pr158_pair_panels_readonly_review_r1/memory_route/lua_shared.py": {
       "bytes": 31324,

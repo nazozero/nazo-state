@@ -19,6 +19,16 @@
       "id": 16586598999,
       "bytes": 4178698,
       "sha256": "86fec83b74cc5014d57c88b56d4336ce4066dd28442f2eaa636d47a10c7f758a"
+    },
+    "ordinary-sync": {
+      "id": 16587756562,
+      "bytes": 3468198,
+      "sha256": "c5e133b03dfc7ab59d0a4158783f7f1cb1b2ab985f9da31a8445c63f5acb9a3a"
+    },
+    "lua-write": {
+      "id": 16587716108,
+      "bytes": 3793441,
+      "sha256": "1b29d7dc21bf438d71906a541c9c78082a28385d6b1ced086c33b2bfad7228c9"
     }
   }
 }

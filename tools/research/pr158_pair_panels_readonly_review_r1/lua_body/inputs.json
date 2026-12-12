@@ -19,6 +19,16 @@
       "id": 16587700755,
       "bytes": 3730035,
       "sha256": "b6bf7c214a9bd693cdd388fdeae1f40473a2f91e9cb274aeac4a07c1ff022f1a"
+    },
+    "lua-memory": {
+      "id": 16587912035,
+      "bytes": 3417000,
+      "sha256": "e922ce01ee7ef2a667bd6195199fd487f1ba3dd12c0924ae706a91bc1c64a3a8"
+    },
+    "lua-write": {
+      "id": 16587648044,
+      "bytes": 3767649,
+      "sha256": "0fd333a0815e010ed56d5c5cecea9b202b5e0c57ac93637e2f854791a39aa869"
     }
   }
 }
