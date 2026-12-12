@@ -38,8 +38,8 @@
       "sha256": "526c5e3483c7029a1683234353a88115bcc10144e003e701178a2ff6df5f2014"
     },
     ".github/workflows/session-c-execution-study.yml": {
-      "bytes": 2098,
-      "sha256": "b9577a4dffc471fafa729a4c6cea7b071a1e6b7a8d93f66c1bb5a1e4285aa1c1"
+      "bytes": 2226,
+      "sha256": "9d23614725a1979feece7f687057a165f5b3fec8d1686aba8ad8d8633e03840a"
     },
     ".gitignore": {
       "bytes": 122,
@@ -7578,20 +7578,20 @@
       "sha256": "1124b7353bb1891c01de7b16b53180555c3508860f9ceac1ffbffa7cd4d5a050"
     },
     "research/pr158-session-c-execution-20261212/CHECKPOINT.md": {
-      "bytes": 5664,
-      "sha256": "511e1af3e80ac11ff578d7fb09ffe16dabd54962a7ae1a1f051b52216329ec8b"
+      "bytes": 6709,
+      "sha256": "f5498364450d0ae74431fe0d81c2bbb446df572420839610240eeb2fe730f31e"
     },
     "research/pr158-session-c-execution-20261212/effects_oracle.py": {
       "bytes": 27686,
       "sha256": "873041c287334744333d2798e69f18b371ea46c2f280168b3d79ce13e6dfb88b"
     },
     "research/pr158-session-c-execution-20261212/plan.json": {
-      "bytes": 4952,
-      "sha256": "b33f91fb7a4c4a07e17a455077b9f465b8eabcbbb2500ad16d5ec3d5a5bab5b9"
+      "bytes": 5441,
+      "sha256": "96726e426202f6af86bfea109479df5269ccd40d88bf8bdb0c31fc97a44ecdfd"
     },
     "research/pr158-session-c-execution-20261212/study.py": {
-      "bytes": 44034,
-      "sha256": "3a83e577f06aafd54fddf84a68973deac1728e506fa979c360d35e84718de83d"
+      "bytes": 52417,
+      "sha256": "4b6989b8115bf1276b26b7086390e5abbe2b682b9b290ebe205b10f2000319f2"
     },
     "research/pr158-session-d-eager-modules/README.md": {
       "bytes": 4508,

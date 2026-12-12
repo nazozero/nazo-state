@@ -19,11 +19,13 @@ import subprocess
 import sys
 import time
 import tomllib
+import traceback
 
 HERE = Path(__file__).resolve().parent
 PREFIX = "research/pr158-session-c-execution-20261212/"
 ACTIVE = set()
 DEADLINE = float("inf")
+ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))")
 METRICS = (
     "commands_per_second", "server_cpu_ns_per_command",
     "client_cpu_ns_per_command", "total_cpu_ns_per_command", "batch_p99_us",
@@ -130,6 +132,12 @@ def read_optional(path):
         return None
 
 
+def physical_cpu(cpu):
+    root = f"/sys/devices/system/cpu/cpu{cpu}/topology"
+    package, core = read_optional(root + "/physical_package_id"), read_optional(root + "/core_id")
+    return None if package is None or core is None else f"package{package}/core{core}"
+
+
 def host():
     raw = Path("/proc/stat").read_text().splitlines()[0].split()
     return dict(
@@ -156,30 +164,37 @@ def resources():
     for cpu in allowed:
         groups.setdefault(topology[str(cpu)], cpu)
     independent = list(groups.values())
-    shared = len(independent) < 2
-    selected = allowed if shared else independent
+    # Prefer one logical CPU per physical core, then use explicitly recorded SMT
+    # siblings when the hosted runner has four logical CPUs on two cores.
+    selected = independent + [cpu for cpu in allowed if cpu not in independent]
     raw = read_optional("/sys/fs/cgroup/cpu.max")
     quota = None
     if raw and raw.split()[0] != "max":
         limit, period = map(int, raw.split())
         quota = limit / period
     count = min(len(selected), 8, max(2, math.ceil(quota)) if quota is not None else 8)
-    # Three reactors cover both possible 64-byte phases of the 288-byte stride.
-    # Do not manufacture workers from SMT siblings when physical capacity is absent.
+    # Three actual reactors can cover both 64-byte phases of the 288-byte stride.
+    # This sets process affinity; the product still chooses its own worker count.
     if count == 5:
         count = 4
     nserver = 4 if count >= 6 else 3 if count >= 4 else 1
     server, clients = selected[:nserver], selected[nserver:count]
     require(server and clients and set(server).isdisjoint(clients), "overlapping CPU masks")
+    server_physical = {topology[str(cpu)] for cpu in server}
+    client_physical = {topology[str(cpu)] for cpu in clients}
+    shares_physical = bool(server_physical & client_physical)
     return dict(
         allowed=allowed, server_cpus=server, client_cpus=clients,
         physical_representatives=independent, thread_siblings=topology,
+        cpu_physical_cores={str(cpu): physical_cpu(cpu) for cpu in allowed},
         cacheline_bytes={str(cpu): read_optional(
             f"/sys/devices/system/cpu/cpu{cpu}/cache/index0/coherency_line_size") for cpu in allowed},
-        shared_physical_core=shared, cpu_quota_cores=quota, server_maxclients=16,
-        layout_sampling_available=not shared and len(server) >= 3,
+        shared_physical_core=shares_physical, server_uses_smt=len(server) > len(server_physical),
+        server_client_shared_physical_groups=sorted(server_physical & client_physical),
+        cpu_quota_cores=quota, server_maxclients=16,
+        layout_sampling_available=len(server) >= 3 and len(server_physical) >= 2,
         tcp4_clients_share_cpu=len(clients) < 4,
-        interpretation="Same masks for every arm; restricted cores do not prove unrestricted scaling.",
+        interpretation="Same logical masks for every arm. SMT sharing is explicit; three logical reactor CPUs do not imply three independent physical cores. Architectures remain separate.",
         stripe_assignment="Initial diagnostics stripe ownership is not instrumented or fixed. Each window starts a fresh server.",
     )
 
@@ -204,7 +219,8 @@ def sample(pid):
         if name.startswith("nazo-io-"):
             stat = (task / "stat").read_text().rsplit(")", 1)[1].split()
             reactors[task.name] = dict(name=name, affinity=sorted(os.sched_getaffinity(int(task.name))),
-                                      user_ticks=int(stat[11]), system_ticks=int(stat[12]), start_ticks=int(stat[19]))
+                                      user_ticks=int(stat[11]), system_ticks=int(stat[12]), start_ticks=int(stat[19]),
+                                      last_cpu=int(stat[36]), physical_core=physical_cpu(int(stat[36])))
     result["io_threads"] = reactors
     return result
 
@@ -231,6 +247,142 @@ def validate_plan(plan):
             "inherited wire driver changed")
 
 
+def cargo_artifacts(lines, plan, receipt):
+    """Cargo -vv prefixes build-script stdout; JSON records remain strict."""
+    first = {}
+    receipt.update(lines=0, json_lines=0, chatter_lines=0, blank_lines=0,
+                   chatter_samples=[], build_finished=0, validated=False, ansi_normalized_lines=0)
+    for number, raw in enumerate(lines, 1):
+        receipt["lines"] = number
+        line = ANSI.sub("", raw).strip()
+        receipt["ansi_normalized_lines"] += ANSI.search(raw) is not None
+        if not line:
+            receipt["blank_lines"] += 1
+            continue
+        if not line.startswith("{"):
+            require(re.match(r"^\[[A-Za-z0-9_-]+ [0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.+-]*\](?: |$)", line),
+                    f"unexpected Cargo stdout at line {number}: {line[:240]!r}")
+            receipt["chatter_lines"] += 1
+            if len(receipt["chatter_samples"]) < 8:
+                receipt["chatter_samples"].append(dict(line=number, text=line[:512]))
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"invalid Cargo JSON at line {number}: {line[:240]!r}") from error
+        require(isinstance(item, dict), f"Cargo JSON is not an object at line {number}")
+        receipt["json_lines"] += 1
+        if item.get("reason") == "build-finished":
+            require(item.get("success") is True, "Cargo build-finished did not report success")
+            receipt["build_finished"] += 1
+        if item.get("reason") != "compiler-artifact":
+            continue
+        target = item["target"]
+        key = {"nazo_state": "core", "nazo_state_server": "service",
+               "nazo-state-server": "binary"}.get(target["name"])
+        if key is None or "custom-build" in target["kind"]:
+            continue
+        require(key not in first, "duplicate first-party Cargo artifact")
+        require(item["fresh"] is False, "first-party artifact was not freshly compiled")
+        profile = item["profile"]
+        require(str(profile["opt_level"]) == "3" and profile["debuginfo"] == 1
+                and profile["debug_assertions"] is False and profile["test"] is False, "actual artifact profile")
+        expected = plan["core_features"] if key == "core" else plan["server_features"]
+        require(sorted(item["features"]) == sorted(expected), "default feature closure: " + key)
+        first[key] = item
+    require(receipt["build_finished"] == 1, "expected one successful Cargo build-finished record")
+    require(set(first) == {"core", "service", "binary"}, "missing actual first-party artifact")
+    receipt["validated"] = True
+    return first
+
+
+def rustc_invocations(lines):
+    """Read only real first-party Running commands, not dependency chatter."""
+    compiler = []
+    for line in lines:
+        line = ANSI.sub("", line)
+        if "Running " not in line or not re.search(r"--crate-name nazo_state(?:_server)? ", line):
+            continue
+        tokens = shlex.split(line.split("Running ", 1)[1].strip().strip(chr(96)))
+        codegen = {}
+        for i, token in enumerate(tokens):
+            value = tokens[i + 1] if token == "-C" else token[2:] if token.startswith("-C") else None
+            if value is not None:
+                key, _, value = value.partition("=")
+                codegen[key] = value
+        require(all(codegen.get(k) == v for k, v in
+                    (("opt-level", "3"), ("codegen-units", "1"), ("debuginfo", "1"))), "actual rustc defaults")
+        require(codegen.get("lto") == "thin" or codegen.get("linker-plugin-lto") in ("", "yes", "on"),
+                "actual ThinLTO")
+        require("target-cpu" not in codegen, "CPU specialization is not allowed")
+        compiler.append(dict(crate=tokens[tokens.index("--crate-name") + 1], codegen=codegen,
+                             command=line.strip()))
+    require(collections.Counter(c["crate"] for c in compiler) ==
+            {"nazo_state": 1, "nazo_state_server": 2}, "expected three actual first-party rustc invocations")
+    return compiler
+
+
+def reader_regression(plan):
+    """Cheap format checks before any new build; no Rust compiler or service."""
+    # Exact chatter from run 48907372951. Only the complete retained lines were
+    # used as evidence; its clipped stdout/stderr are not a complete Cargo stream.
+    chatter = "[proc-macro2 1.0.107] cargo:rustc-check-cfg=cfg(fuzzing)"
+    artifacts = []
+    for name, kind in (("nazo_state", "lib"), ("nazo_state_server", "lib"), ("nazo-state-server", "bin")):
+        artifacts.append(dict(reason="compiler-artifact", target=dict(name=name, kind=[kind]), fresh=False,
+            features=plan["core_features"] if name == "nazo_state" else plan["server_features"],
+            profile=dict(opt_level="3", debuginfo=1, debug_assertions=False, overflow_checks=False, test=False)))
+    finish = dict(reason="build-finished", success=True)
+
+    def read(records, before=None):
+        receipt = {}
+        result = cargo_artifacts([chatter] + (before or []) + [json.dumps(r) for r in records], plan, receipt)
+        return result, receipt
+
+    parsed, receipt = read(artifacts + [finish])
+    require(len(parsed) == 3 and receipt["chatter_lines"] == 1 and receipt["build_finished"] == 1,
+            "mixed Cargo stdout regression")
+    negatives = 0
+
+    def rejected(call, label):
+        nonlocal negatives
+        try:
+            call()
+        except (RuntimeError, ValueError):
+            negatives += 1
+            return
+        raise RuntimeError("reader regression accepted invalid " + label)
+
+    rejected(lambda: read(artifacts), "missing build-finished")
+    rejected(lambda: read(artifacts + [dict(reason="build-finished", success=False)]), "failed build-finished")
+    rejected(lambda: read(artifacts + [finish, finish]), "duplicate build-finished")
+    rejected(lambda: read(artifacts + [finish], ["{invalid JSON}"]), "JSON")
+    rejected(lambda: read(artifacts + [finish], ["unexpected unprefixed stdout"]), "stdout prefix")
+    rejected(lambda: read(artifacts + [artifacts[0], finish]), "duplicate artifact")
+    for field, value in (("fresh", True), ("features", [])):
+        rows = json.loads(json.dumps(artifacts))
+        rows[0][field] = value
+        rejected(lambda rows=rows: read(rows + [finish]), field)
+    for field, value in (("opt_level", "2"), ("debuginfo", 0), ("debug_assertions", True), ("test", True)):
+        rows = json.loads(json.dumps(artifacts))
+        rows[0]["profile"][field] = value
+        rejected(lambda rows=rows: read(rows + [finish]), field)
+    # The failed run has an ANSI reset between Running and its following space;
+    # its real libraries use a bare linker-plugin-lto flag, the binary lto=thin.
+    commands = [f"\x1b[1mRunning\x1b[0m `rustc --crate-name {name} -C opt-level=3 "
+                f"-C {lto} -C codegen-units=1 -C debuginfo=1`"
+                for name, lto in (("nazo_state", "linker-plugin-lto"),
+                                  ("nazo_state_server", "linker-plugin-lto"),
+                                  ("nazo_state_server", "lto=thin"))]
+    require(len(rustc_invocations(["Running `CARGO_PKG_DESCRIPTION='dependency multiline"] + commands)) == 3,
+            "ANSI Rust command regression")
+    rejected(lambda: rustc_invocations([s.replace("codegen-units=1", "codegen-units=128") for s in commands]), "CGU")
+    rejected(lambda: rustc_invocations([s.replace("linker-plugin-lto", "linker-plugin-lto=off") for s in commands]), "LTO")
+    rejected(lambda: rustc_invocations(commands[:2]), "missing rustc invocation")
+    return dict(positive_cases=2, rejected_invalid_cases=negatives,
+                shape_source="Complete retained records from run48907372951; clipped logs were not validated as complete streams.")
+
+
 class Study:
     def __init__(self, args, plan):
         self.args, self.plan = args, plan
@@ -250,7 +402,7 @@ class Study:
             ):
                 self.env.pop(key)
         self.env.update(CARGO_TARGET_DIR=str(self.target), CARGO_INCREMENTAL="0",
-                        CARGO_BUILD_JOBS="1", GIT_TERMINAL_PROMPT="0")
+                        CARGO_BUILD_JOBS="1", CARGO_TERM_COLOR="never", GIT_TERMINAL_PROMPT="0")
         self.binaries, self.builds, self.rows = {}, {}, []
         self.allocation = resources()
         self.report = dict(schema="pr158-session-c-execution-v1", complete=False,
@@ -344,7 +496,11 @@ class Study:
                            toolchain=self.command("rustc-version", ["rustc", "+1.100.0", "-Vv"], capture=True).decode(),
                            cargo=self.command("cargo-version", ["cargo", "+1.100.0", "-V"], capture=True).decode(),
                            source_path=str(self.source), target_path=str(self.target),
-                           build_environment={k: self.env[k] for k in ("CARGO_TARGET_DIR", "CARGO_BUILD_JOBS", "CARGO_INCREMENTAL")})
+                           build_environment={k: self.env[k] for k in
+                                              ("CARGO_TARGET_DIR", "CARGO_BUILD_JOBS", "CARGO_INCREMENTAL", "CARGO_TERM_COLOR")})
+        targets = re.findall(r"(?m)^host: (\S+)$", self.report["toolchain"])
+        require(len(targets) == 1, "missing or ambiguous rustc host target")
+        self.report["rustc_host_target"] = targets[0]
         self.command("source-worktree", ["git", "worktree", "add", "--detach", "--no-checkout",
                                          str(self.source), self.plan["base"]])
         self.command("source-sparse", ["git", "sparse-checkout", "set", "--cone", "src", "crates", "tools", "examples"], cwd=self.source)
@@ -352,7 +508,7 @@ class Study:
         for role, commit in self.commits.items():
             self.layout(role, commit)
         self.command("dependencies", ["cargo", "+1.100.0", "fetch", "--locked",
-                                      "--target", "x86_64-unknown-linux-gnu"], cwd=self.source, seconds=600)
+                                      "--target", self.report["rustc_host_target"]], cwd=self.source, seconds=600)
         self.command("wire-compile", ["rustc", "+1.100.0", "--edition=2024", "--cfg", "wire_only",
                      "--check-cfg", "cfg(wire_only)", "--check-cfg", "cfg(embedded_commands)",
                      "-C", "opt-level=3", "-C", "lto=thin", "-C", "codegen-units=1",
@@ -399,44 +555,15 @@ class Study:
         stdout = self.command("build-" + role, ["cargo", "+1.100.0", "build", "--release", "--locked",
                  "--offline", "--jobs", "1", "-p", "nazo-state-server", "--bin", "nazo-state-server",
                  "--message-format=json", "-vv"], cwd=self.source, seconds=self.plan["build_timeout_seconds"])
-        first = {}
-        for line in stdout.read_text().splitlines():
-            item = json.loads(line)
-            if item.get("reason") != "compiler-artifact":
-                continue
-            target = item["target"]
-            key = {"nazo_state": "core", "nazo_state_server": "service",
-                   "nazo-state-server": "binary"}.get(target["name"])
-            if key is None or "custom-build" in target["kind"]:
-                continue
-            require(key not in first, "duplicate first-party Cargo artifact")
-            require(not item["fresh"], "first-party artifact was not freshly compiled")
-            p = item["profile"]
-            require(str(p["opt_level"]) == "3" and p["debuginfo"] == 1
-                    and not p["debug_assertions"] and not p["test"], "actual artifact profile")
-            expected = self.plan["core_features"] if key == "core" else self.plan["server_features"]
-            require(sorted(item["features"]) == sorted(expected), "default feature closure: " + key)
-            first[key] = item
-        require(set(first) == {"core", "service", "binary"}, "missing actual first-party artifact")
-        compiler = []
+        reader = dict(stdout_sha256=sha(stdout), stdout_bytes=stdout.stat().st_size)
+        try:
+            with stdout.open() as lines:
+                first = cargo_artifacts(lines, self.plan, reader)
+        finally:
+            save(self.out / "logs" / ("build-" + role + ".reader.json"), reader)
         errors = self.out / "logs" / ("build-" + role + ".stderr.log")
-        for line in errors.read_text().splitlines():
-            if "Running " not in line or not re.search(r"--crate-name nazo_state(?:_server)? ", line):
-                continue
-            tokens = shlex.split(line.split("Running ", 1)[1].strip().strip(chr(96)))
-            codegen = {}
-            for i, token in enumerate(tokens):
-                value = tokens[i + 1] if token == "-C" else token[2:] if token.startswith("-C") else None
-                if value is not None:
-                    key, _, value = value.partition("=")
-                    codegen[key] = value
-            require(all(codegen.get(k) == v for k, v in
-                        (("opt-level", "3"), ("codegen-units", "1"), ("debuginfo", "1"))), "actual rustc defaults")
-            require(codegen.get("lto") == "thin" or "linker-plugin-lto" in codegen, "actual ThinLTO")
-            require("target-cpu" not in codegen, "CPU specialization is not allowed")
-            compiler.append(dict(crate=tokens[tokens.index("--crate-name") + 1], codegen=codegen,
-                                 command=line.strip()))
-        require(len(compiler) == 3, "expected three actual first-party rustc invocations")
+        with errors.open() as lines:
+            compiler = rustc_invocations(lines)
         directory = self.work / "binaries" / role
         directory.mkdir(parents=True)
         executable = directory / "server"
@@ -446,7 +573,8 @@ class Study:
         require(not self.git(role + "-clean-after", "status", "--porcelain", cwd=self.source), "source changed during build")
         record = dict(commit=commit, tree=self.git(role + "-tree", "rev-parse", "HEAD^{tree}", cwd=self.source).strip(),
                       path=str(executable), sha256=sha(executable), bytes=executable.stat().st_size,
-                      checked_in_release_profile=profile, artifacts=first, actual_rustc=compiler)
+                      checked_in_release_profile=profile, artifacts=first, actual_rustc=compiler,
+                      cargo_reader=reader, stderr_sha256=sha(errors))
         self.binaries[role], self.builds[role] = executable, record
         save(self.out / "identity.json", self.report)
         progress("built", role=role, sha256=record["sha256"])
@@ -568,8 +696,12 @@ class Study:
                 require(before is not None and before["start_ticks"] == after["start_ticks"], "reactor identity changed")
                 io_deltas[tid] = dict(name=after["name"], affinity=after["affinity"],
                     user_ticks=after["user_ticks"] - before["user_ticks"],
-                    system_ticks=after["system_ticks"] - before["system_ticks"])
+                    system_ticks=after["system_ticks"] - before["system_ticks"],
+                    last_cpu_before=before["last_cpu"], last_cpu_after=after["last_cpu"],
+                    physical_core_before=before["physical_core"], physical_core_after=after["physical_core"])
             active_reactors = sum(r["user_ticks"] + r["system_ticks"] > 0 for r in io_deltas.values())
+            active_physical = {r["physical_core_after"] for r in io_deltas.values()
+                               if r["user_ticks"] + r["system_ticks"] > 0 and r["physical_core_after"] is not None}
             client_capacity = client_cpu / ((end - start) * len(self.allocation["client_cpus"]))
             quality = all(r["minimum_batches_met"] and r["batches"] >= self.plan["minimum_batches"]
                           and r["seconds"] >= self.plan["milliseconds"] / 1000 for r in results)
@@ -581,8 +713,9 @@ class Study:
                        total_cpu_ns_per_command=(server_cpu + client_cpu) / commands,
                        batch_p99_us=quantile(histogram, 99), quality_passed=quality,
                        server_io_cpu_delta=io_deltas, actual_io_threads=len(io_deltas),
-                       active_io_threads=active_reactors,
-                       layout_mechanism_available=len(io_deltas) >= 3 and active_reactors >= 2,
+                       active_io_threads=active_reactors, active_io_physical_cores=sorted(active_physical),
+                       layout_mechanism_available=len(io_deltas) >= 3 and active_reactors >= 2 and len(active_physical) >= 2,
+                       scheduling_scope="Per-thread CPU deltas and last-CPU snapshots, not a complete scheduling trace.",
                        client_cpu_capacity_fraction=client_capacity,
                        client_capacity_warning=client_capacity >= self.plan["client_capacity_warning_fraction"],
                        each_client_cpu_cores=[(a["cpu_ns"] - b["cpu_ns"]) / (end - start)
@@ -640,7 +773,7 @@ class Study:
     def summary(self, stage):
         if stage == "layout" and not self.allocation["layout_sampling_available"]:
             return dict(stage=stage, cases=[], all_eligible=False, status="insufficient-concurrency",
-                        reason="At least three reactor CPUs on independent physical representatives are required.",
+                        reason="At least three logical reactor CPUs spanning two physical cores are required.",
                         automatic_performance_acceptance=False)
         aa = self.summary("aa") if stage != "aa" else None
         cases = []
@@ -679,7 +812,7 @@ class Study:
         return dict(stage=stage, ratio="B/A", cases=cases, all_eligible=all(c["eligible"] for c in cases),
                     automatic_performance_acceptance=False, aa_subtraction=False,
                     policy="All pairs retained; no retries, trimming or pooling across pairs/workloads. Failed AA makes AB diagnostic.",
-                    resource_policy="Client saturation limits throughput conclusions, including absence of benefit. Layout requires three actual reactors and at least two with measured work; stripe ownership remains unknown.",
+                    resource_policy="Client saturation and SMT sharing limit throughput conclusions, including absence of benefit. Layout requires three actual reactors and at least two with measured work whose last-CPU snapshots span two physical cores; stripe ownership remains unknown. Architectures are not pooled.",
                     cpu_scope="All service threads plus all client processes; startup/final checks outside boundaries.",
                     memory_scope="Live server/client RSS and PSS sampled at the measured barrier before final checks.")
 
@@ -701,12 +834,18 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--candidate")
     parser.add_argument("--check-plan", action="store_true")
+    parser.add_argument("--check-readers", action="store_true")
     args = parser.parse_args()
     plan = json.loads((HERE / "plan.json").read_text())
     validate_plan(plan)
+    checks = reader_regression(plan)
+    if args.check_readers:
+        progress("reader-checks", **checks)
+        return 0
     if args.check_plan:
         progress("plan-valid", cases=len(plan["cases"]),
-                 windows=len(plan["cases"]) * 2 * (len(plan["aa_first"]) + 2 * len(plan["ab_first"])))
+                 windows=len(plan["cases"]) * 2 * (len(plan["aa_first"]) + 2 * len(plan["ab_first"])),
+                 reader_checks=checks)
         return 0
     require(all((args.repo, args.work, args.output, args.candidate)), "repo/work/output/candidate required")
     require(sys.platform == "linux", "Linux process accounting is required")
@@ -721,6 +860,7 @@ def main():
     study = None
     try:
         study = Study(args, plan)
+        study.report["reader_regression"] = checks
         study.prepare()
         for role, commit in study.commits.items():
             study.build(role, commit)
@@ -729,7 +869,8 @@ def main():
     except BaseException as error:
         if study is not None:
             study.report.update(complete=False, status="failed", windows=len(study.rows),
-                                error=type(error).__name__ + ": " + str(error), host_after=host())
+                                error=type(error).__name__ + ": " + str(error), host_after=host(),
+                                traceback=traceback.format_exc(limit=8))
             save(study.out / "identity.json", study.report)
         progress("failed", error=type(error).__name__ + ": " + str(error))
         return 1

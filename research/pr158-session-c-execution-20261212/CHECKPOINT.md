@@ -63,12 +63,25 @@
   whole-batch P99, RSS/PSS and post-window command histograms retained.
 - Frozen study SHA: `a0568125dea0ca2e9d80064b4a9425f9f01d5f31`; default
   [run 48907372951](https://github.com/nazozero/nazo-state/actions/runs/48907372951)
-  is building. No service performance result yet.
+  ended at a controller JSON reader error after parent Cargo exit 0 (870s); no
+  oracle/performance windows. New fault artifact `16587346572` (72,633 B), SHA256
+  `5c539ceb2e1db53b7e2897b1f845d2021bcfbbd6a016cf484e831daf0cbcd401`.
+  Only four necessary new small logs were read once by direct tool transfer.
+  This is not a product counterexample or a completed performance experiment.
 - Ordinary CI [48907372776](https://github.com/nazozero/nazo-state/actions/runs/48907372776):
   job 150413676743 succeeded (source identity, fmt, all-target/all-feature
   clippy, workspace all-feature tests, reduced/persistence tests and acceptance
   controls); minimal capability and replication API-union checks also passed.
-  Remaining jobs and the new default-ELF oracle are still pending.
+  Default capability and release-correctness (including WAL/directory fault
+  controls) subsequently passed. Remaining matrix jobs are pending.
+- Reader repair accepts Cargo-vv prefixed chatter, strips ANSI and retains all
+  actual profile/feature/freshness gates. Two positive and 15 rejection controls
+  execute before any build; real complete lines from the new fault also passed.
+- The first x86 runner exposed 4 logical/2 physical CPUs. Corrected work uses
+  separate ubuntu-24.04 and ubuntu-24.04-arm jobs: explicit SMT sharing where
+  necessary, actual reactor/physical-core observations and total client CPU.
+  Native architecture results are separate, with no production scheduling edit.
+  The completed runner did not preserve an ELF, so its build cannot be reused.
 - Independent MGET callback candidate: `5b8d62b06a495fdf238ff95356f24bc67c4725d8`,
   parent e08, `research/pr158-session-c-mget-callback-20261212`; uncompiled and
   unmeasured, not part of the current three-arm run. Do not integrate yet.

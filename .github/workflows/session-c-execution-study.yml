@@ -21,7 +21,11 @@ concurrency:
 jobs:
   default-release-tcp:
     if: github.ref == 'refs/heads/research/pr158-session-c-execution-20261212'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
       - name: Check out frozen study inputs
@@ -51,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: session-c-execution-${{ github.sha }}
+          name: session-c-execution-${{ matrix.runner }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/pr158-session-c-evidence/**/*.json
             ${{ runner.temp }}/pr158-session-c-evidence/**/*.jsonl
