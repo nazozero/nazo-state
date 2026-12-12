@@ -1,0 +1,291 @@
+{
+  "branch": "research/pr158-native-ledger-r2-service-artifacts-r1",
+  "files": [
+    {
+      "bytes": 2928,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/PLAN.md",
+      "git_blob": "c551820496b28497039ca43e8b609e745d8b1135",
+      "path": "PLAN.md",
+      "sha256": "418be7e36cc7d1a3db784c0af2b29a8883b466f15bee91dfeede19cb3794d2bc",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 3772,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/author-static-proof.json",
+      "git_blob": "eaf3d0d7a1bb7b0bc0509f2447a0b243fd6784ec",
+      "path": "author-static-proof.json",
+      "sha256": "cb599a04ec78ed6c14eca631357e7c5d5659b31bcabd3f093af0e15511fd0024",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 26200,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/build.py",
+      "git_blob": "bab93f5c120bb9b48314294d5b2cbc433e9c35e1",
+      "path": "build.py",
+      "sha256": "5eb24dfb6e6b9fbbfe1df1f4813a56012bbb4dfbb54583c445989c6cba254e41",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 14065,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/ci-build.py",
+      "git_blob": "a236b9062614b1a0a00f35ea505cd93c128845f6",
+      "path": "ci-build.py",
+      "sha256": "f16ddc311386720ecf621f33b543b7e39758fe0d394cdcaeb6fc97cc2f5127e6",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 10642,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/common.py",
+      "git_blob": "c22b6cbe5c5f5b4898412a9ef2452595073da0f8",
+      "path": "common.py",
+      "sha256": "c94a4ddea923bb3629a13cc572df32ad63b5a9c559b7df896ac76f16638d600f",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 69,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/compute.lua",
+      "git_blob": "2aecd6b83ce32d3f8dea5c8172c2acd5362be58b",
+      "path": "compute.lua",
+      "sha256": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 22218,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/driver.rs",
+      "git_blob": "8cfdf437887849c3d492e5f40043de2e63f0443b",
+      "path": "driver.rs",
+      "sha256": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 15289,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/engine-ci.yml",
+      "git_blob": "222fe5a179069dc2d83cd0353f66c55c9ef26e52",
+      "path": "engine-ci.yml",
+      "sha256": "a507cf1d787306c103b490582ab770ef0e1a034165d56b75124af335cdcb927d",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 422,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/frozen-originals.json",
+      "git_blob": "24468e658c167631c940ec3aff90de691b459c20",
+      "path": "frozen-originals.json",
+      "sha256": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 11085,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/integration-source-pins.json",
+      "git_blob": "955e84c8e3189c3094e467d98dcb405fd2f3e773",
+      "path": "integration-source-pins.json",
+      "sha256": "e03ddd12a28f9febfa287e19457a9b96fb6cb80e46057b364dd216355a9ac7ec",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 713,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/library.lua",
+      "git_blob": "9e7a0992634f8d40a21ec9e1b1153c18aecb1b2f",
+      "path": "library.lua",
+      "sha256": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 10458,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/panel.json",
+      "git_blob": "77e81a121ad2ec321743a3bb9a52ae6188a4d6b7",
+      "path": "panel.json",
+      "sha256": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 3006,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/pr158-native-ledger-r2-service-artifacts-r1.yml",
+      "git_blob": "72eb0962aef3a014befccc3ff367a3d74fb2a04a",
+      "path": "pr158-native-ledger-r2-service-artifacts-r1.yml",
+      "sha256": "62ea3bb432d8e4b61ca77802cdfd0986ff8c5aea31586f168991d9fbaa207598",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 40,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/read.lua",
+      "git_blob": "c84be8ef251dd91d49037beafc02982b1af70752",
+      "path": "read.lua",
+      "sha256": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 25071,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/run.py",
+      "git_blob": "b7543e01d57cd8f4a9675582896a3080a2ef7e77",
+      "path": "run.py",
+      "sha256": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 51,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/set_value.lua",
+      "git_blob": "46e0232bedb379ef4f90d1432f00583d7a223be9",
+      "path": "set_value.lua",
+      "sha256": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 37186,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/smoke.json",
+      "git_blob": "56ca1b06970efb61b9927e128f0b2de9817ff64c",
+      "path": "smoke.json",
+      "sha256": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 2156,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/source-pins.json",
+      "git_blob": "1097b60c4610eeea219ac1424472d48a22ea7d34",
+      "path": "source-pins.json",
+      "sha256": "d5a342ecb43ca815d18ce6401a49c4101032d65d54e2895666f5edd6c8d63167",
+      "unchanged_from_reviewed_template": false
+    },
+    {
+      "bytes": 5784,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/summary.py",
+      "git_blob": "04d5cc1cd1cffa794fb64b7ca086511902ea6eb8",
+      "path": "summary.py",
+      "sha256": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 305,
+      "deploy_path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "git_blob": "c57766593ad3294349af6e38a26424b836664ae7",
+      "path": "tools/redis_compat/pr158_performance/bounded_rustc.sh",
+      "sha256": "ff76f6f41d83f15e5407c56a4079ea92a8f5a63f3b82253f7dc3545c31258130",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 9426,
+      "deploy_path": "tools/redis_compat/pr158_performance/build.py",
+      "git_blob": "eec8bdfa070e31e9e6099e1da8ad3bdfd8cb04df",
+      "path": "tools/redis_compat/pr158_performance/build.py",
+      "sha256": "21816fbe1904027e83638501e376e941291fa3e62acb310d796f9e7b94d6921b",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 19037,
+      "deploy_path": "tools/redis_compat/pr158_performance/driver.rs",
+      "git_blob": "ec1554a85a9851bb67045b98ca4142eb1e1686e7",
+      "path": "tools/redis_compat/pr158_performance/driver.rs",
+      "sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 19703,
+      "deploy_path": "tools/redis_compat/pr158_performance/run.py",
+      "git_blob": "9a09cf7cb0d480803d4c8107739c023abea2a06c",
+      "path": "tools/redis_compat/pr158_performance/run.py",
+      "sha256": "47353f98fddb3335b6b968111ab6a198772384f19a33133f3782be4b2b3a8820",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 3669,
+      "deploy_path": "tools/redis_compat/pr158_performance/summary.py",
+      "git_blob": "8c57f860d95f624e5d9f3e21b2df50ec6027bddc",
+      "path": "tools/redis_compat/pr158_performance/summary.py",
+      "sha256": "c9fbd8a5c51bbaf4a742c55f23637b90ef0caef5bb1d1b5274d634b7d1a39ece",
+      "unchanged_from_reviewed_template": true
+    },
+    {
+      "bytes": 165,
+      "deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/write_read.lua",
+      "git_blob": "aea42f84b0b85cad51a6b6d41abcc210c4204edb",
+      "path": "write_read.lua",
+      "sha256": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46",
+      "unchanged_from_reviewed_template": true
+    }
+  ],
+  "helper_prefix": "tools/research/pr158_native_ledger_r2_service_build_r1",
+  "independent_peer": "pending root review; template provenance is not current artifact evidence",
+  "normal_contract": {
+    "cargo": "one normal release service lib+bin closure per source; default features; no profile overrides",
+    "fresh_local_producers": true,
+    "full_core_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "full_service_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "normal_elf_count": 6,
+    "original_driver_links": 5,
+    "original_ordinary_driver_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "product_or_driver_execution": false,
+    "raw_first_party_commands": 3,
+    "rlib_scope": "producer identities/body hashes captured by build; absent archived transitive rlib bodies are not independently rehashed",
+    "rustc": "1.100.0 0ef1bc386; opt-level=3, codegen-units=1, debuginfo=1; bin ThinLTO, lib thin or linker-plugin-lto",
+    "source_directory": "source in each independent job; raw absolute spelling must match"
+  },
+  "publication_extras": [
+    {
+      "bytes": 3006,
+      "deploy_path": ".github/workflows/pr158-native-ledger-r2-service-artifacts-r1.yml",
+      "git_blob": "72eb0962aef3a014befccc3ff367a3d74fb2a04a",
+      "path": "pr158-native-ledger-r2-service-artifacts-r1.yml",
+      "sha256": "62ea3bb432d8e4b61ca77802cdfd0986ff8c5aea31586f168991d9fbaa207598"
+    },
+    {
+      "bytes": 15289,
+      "deploy_path": ".github/workflows/ci.yml",
+      "git_blob": "222fe5a179069dc2d83cd0353f66c55c9ef26e52",
+      "path": "engine-ci.yml",
+      "sha256": "a507cf1d787306c103b490582ab770ef0e1a034165d56b75124af335cdcb927d"
+    }
+  ],
+  "repository": "nazozero/nazo-state",
+  "schema": "pr158-native-ledger-r2-bbf-normal-builder-source/v1",
+  "source_pair": {
+    "native": {
+      "parent": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "sha": "a6b50a4ee2f6fd0e8b1ab7073cc27a5addbe2697",
+      "tree": "84d35e3949e1efb23addabe4d30fa3ae09dc4f36"
+    },
+    "parent": {
+      "sha": "bbf4bf8bc3e8bc0b1d346f44b79352cefddc9c68",
+      "tree": "de4ab6a5031ed2db29cc435f156e392ee252e0f1"
+    }
+  },
+  "source_receipt_deploy_path": "tools/research/pr158_native_ledger_r2_service_build_r1/source-receipt.json",
+  "static_checks": {
+    "all_original_drivers_flags_producer_checks_and_cleanup_unchanged": true,
+    "candidate_three_production_files_equal_actual_gated_source": true,
+    "cargo_rustc_product_driver_execution": false,
+    "engine_ci_body_equals_bbf_except_one_branch_exclusion": true,
+    "git_ref_commit_ci_mutation": false,
+    "product_diff_only_three_production_plus_common_oracle_plus_source_manifest": true,
+    "python_ast_parse": true,
+    "source_only": true,
+    "template_all25_match_published_git_tree_blobs": true,
+    "workflow_inverse_byte_equal": true
+  },
+  "status": "source-only; normal pair not built or executed; root owns publication",
+  "template": {
+    "commit": "8cc53bba9d8404ae6cabd90aa3b5642a93293b08",
+    "root_static_review_sha256": "1fab17386826953e71652d3dda009d17b72a8fde40182c66a070b8ab7531eb72",
+    "source_index_sha256": "1d274f375a466013ac71395713e82c4c07575580c088444d161ba245434bdae3",
+    "tree": "7d943cc6665e45a955e3bf8546e904d14a4ff80d"
+  }
+}

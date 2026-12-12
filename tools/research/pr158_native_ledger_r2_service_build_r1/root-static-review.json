@@ -1,0 +1,19 @@
+{
+  "complete": true,
+  "source_index_sha256": "35c4923c13bf23f87eb1e3190872033ca7744b42af7e14218a9af4a5da9d3a0c",
+  "files_rehashed": 25,
+  "identity_only_helpers": [
+    "build.py",
+    "ci-build.py",
+    "common.py",
+    "engine-ci.yml",
+    "pr158-native-ledger-r2-service-artifacts-r1.yml"
+  ],
+  "inverse_bytes_equal_actual_reviewed_git_objects": true,
+  "unchanged_drivers_verified": true,
+  "normal_profile_unchanged": true,
+  "candidate_commit": "a6b50a4ee2f6fd0e8b1ab7073cc27a5addbe2697",
+  "candidate_tree": "84d35e3949e1efb23addabe4d30fa3ae09dc4f36",
+  "core_gate_root_audit_sha256": "81720ac5e2d1d8e03433ba5c06f7f4bde13009ab14bedd8d0b62daa5be522105",
+  "no_normal_build_or_performance_claim": true
+}
