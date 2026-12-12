@@ -682,8 +682,8 @@
       "sha256": "81f03b31a8bce066298819a0e628c2b2d616d59d884a1e132448f3f38c4ea857"
     },
     "crates/nazo-state-server/src/client/tracking.rs": {
-      "bytes": 44461,
-      "sha256": "d5679a4a2f04294cabf072ee6fed5a45af37e6ee2ef3ae60e7290e0d4346ca70"
+      "bytes": 44730,
+      "sha256": "5911315f75c1db9405f057a7e5e1d9ee94439f07bb8b7ed48d58d16ca18b8de9"
     },
     "crates/nazo-state-server/src/client/tracking/completion_tests.rs": {
       "bytes": 19506,
