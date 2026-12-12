@@ -1,0 +1,475 @@
+{
+  "actual_zip": {
+    "bytes": 546014,
+    "sha256": "9deb658fda5456821ade5b759902625f0d5fbe9493624ba67bef4d55523712bc"
+  },
+  "artifact_id": 16586499313,
+  "compiler_executions": 0,
+  "complete": true,
+  "every_zip_member_body_read": true,
+  "expanded_bytes": 6074098,
+  "expected_zip": {
+    "bytes": 546014,
+    "sha256": "9deb658fda5456821ade5b759902625f0d5fbe9493624ba67bef4d55523712bc"
+  },
+  "head": "ea498fe0f9a5f5573873a1e4fc55fe48007d04be",
+  "members": {
+    "main_e08/e08/acquisition.json": {
+      "bytes": 1424,
+      "crc_checked_to_eof": true,
+      "sha256": "a964d40801c534c3a97025de2b60ab276de0a9b8d1e6463eb4bcd8f290ea0985",
+      "zip_crc32": 3866197552
+    },
+    "main_e08/e08/archive.json": {
+      "bytes": 190,
+      "crc_checked_to_eof": true,
+      "sha256": "4823ab10ddfb439dd1ebbfa49d13be7c68a44b64ab9542ec91b0fa665e5d1039",
+      "zip_crc32": 1808221751
+    },
+    "main_e08/e08/ci-execution.json": {
+      "bytes": 6331,
+      "crc_checked_to_eof": true,
+      "sha256": "5f0bb3778491744d4a0f2df089f322bd13926f59ef157e3e694d303a6ef88429",
+      "zip_crc32": 368563890
+    },
+    "main_e08/e08/controls-manifest.json": {
+      "bytes": 356799,
+      "crc_checked_to_eof": true,
+      "sha256": "6c7d3963f6dbe1a92b6d3dd9cb4c9c9db7202b1fa824b9affbad96246c857dde",
+      "zip_crc32": 1806044239
+    },
+    "main_e08/e08/inventory.json": {
+      "bytes": 5696,
+      "crc_checked_to_eof": true,
+      "sha256": "3559240505721e78870c5849e1e5c53a6def67f1323568002eab76b27bd6d903",
+      "zip_crc32": 2847090630
+    },
+    "main_e08/e08/manifest.json": {
+      "bytes": 555705,
+      "crc_checked_to_eof": true,
+      "sha256": "ce1e1c2c64eb1ef340e997228138832543c121acc032f1f0b84d2df87c5b3291",
+      "zip_crc32": 3546718007
+    },
+    "main_e08/e08/member-verification.json": {
+      "bytes": 10464,
+      "crc_checked_to_eof": true,
+      "sha256": "d32018cfbde23a1bf072b28217f2e24e074b5e55797167321e3e8a2d231f4f3b",
+      "zip_crc32": 2995417685
+    },
+    "main_e08/e08/normal-build.json": {
+      "bytes": 317883,
+      "crc_checked_to_eof": true,
+      "sha256": "fe8e83c7529f694df62e653bb111afbf24fb7f478bce8b52279739ce9281f273",
+      "zip_crc32": 1144602359
+    },
+    "main_e08/e08/normal-rustc-contract.json": {
+      "bytes": 58840,
+      "crc_checked_to_eof": true,
+      "sha256": "4ccf5e60912dd06051a0481ddce8a89f7ff94d9c0d4f33ad6a64acb6d4d595ee",
+      "zip_crc32": 2388286623
+    },
+    "main_e08/e08/stream/records/e08/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build-driver.stdout": {
+      "bytes": 73,
+      "crc_checked_to_eof": true,
+      "sha256": "b08f1d8df576b70dc980d5dfa1da3d1199ec12432dc0a8b12eab974fb600b6eb",
+      "zip_crc32": 1499254850
+    },
+    "main_e08/e08/stream/records/e08/build/cargo-metadata.json": {
+      "bytes": 727840,
+      "crc_checked_to_eof": true,
+      "sha256": "fb0923cb2acf6210fc2c8d77fd983d5b83b36f3a34c8fc15ae12e4a872aca267",
+      "zip_crc32": 4075423095
+    },
+    "main_e08/e08/stream/records/e08/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "main_e08/e08/stream/records/e08/build/commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/control-commands-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/control-commands-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/controls-manifest.json": {
+      "bytes": 356799,
+      "crc_checked_to_eof": true,
+      "sha256": "6c7d3963f6dbe1a92b6d3dd9cb4c9c9db7202b1fa824b9affbad96246c857dde",
+      "zip_crc32": 1806044239
+    },
+    "main_e08/e08/stream/records/e08/build/execution.json": {
+      "bytes": 69778,
+      "crc_checked_to_eof": true,
+      "sha256": "29989400bd1e8f5579ffa3e63ff7d8fc7010ddf54b5476973085313d169ca701",
+      "zip_crc32": 1245644681
+    },
+    "main_e08/e08/stream/records/e08/build/local-preclean.stderr": {
+      "bytes": 5075,
+      "crc_checked_to_eof": true,
+      "sha256": "d1d126b6d73e6c3ae888df6086fa250524618fe7930edaeedbee992478d641ee",
+      "zip_crc32": 585602817
+    },
+    "main_e08/e08/stream/records/e08/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/manifest.json": {
+      "bytes": 555705,
+      "crc_checked_to_eof": true,
+      "sha256": "ce1e1c2c64eb1ef340e997228138832543c121acc032f1f0b84d2df87c5b3291",
+      "zip_crc32": 3546718007
+    },
+    "main_e08/e08/stream/records/e08/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/normal-build.json": {
+      "bytes": 317883,
+      "crc_checked_to_eof": true,
+      "sha256": "fe8e83c7529f694df62e653bb111afbf24fb7f478bce8b52279739ce9281f273",
+      "zip_crc32": 1144602359
+    },
+    "main_e08/e08/stream/records/e08/build/normal-rustc-contract.json": {
+      "bytes": 58840,
+      "crc_checked_to_eof": true,
+      "sha256": "4ccf5e60912dd06051a0481ddce8a89f7ff94d9c0d4f33ad6a64acb6d4d595ee",
+      "zip_crc32": 2388286623
+    },
+    "main_e08/e08/stream/records/e08/build/normal.jsonl": {
+      "bytes": 162905,
+      "crc_checked_to_eof": true,
+      "sha256": "b2d4778a9d2f4b0d6a09914ff79d573aa826bb822df444afabd1eda57694d732",
+      "zip_crc32": 2452840001
+    },
+    "main_e08/e08/stream/records/e08/build/normal.stderr": {
+      "bytes": 1186786,
+      "crc_checked_to_eof": true,
+      "sha256": "131a7d9d055d174bf55738989af9f313a8c00072b962ee8935d4b73db4b76e09",
+      "zip_crc32": 3624453944
+    },
+    "main_e08/e08/stream/records/e08/build/preclean.json": {
+      "bytes": 5862,
+      "crc_checked_to_eof": true,
+      "sha256": "7b0d4a4faccdcbd41ad15a578106f2d89bc4a8e1d885709b22f95b5a19547ebe",
+      "zip_crc32": 2460233825
+    },
+    "main_e08/e08/stream/records/e08/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "main_e08/e08/stream/records/e08/build/wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/build/wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/e08/stream/records/e08/ci-execution.json": {
+      "bytes": 6331,
+      "crc_checked_to_eof": true,
+      "sha256": "5f0bb3778491744d4a0f2df089f322bd13926f59ef157e3e694d303a6ef88429",
+      "zip_crc32": 368563890
+    },
+    "main_e08/e08/stream/records/e08/inventory.json": {
+      "bytes": 5696,
+      "crc_checked_to_eof": true,
+      "sha256": "3559240505721e78870c5849e1e5c53a6def67f1323568002eab76b27bd6d903",
+      "zip_crc32": 2847090630
+    },
+    "main_e08/main/acquisition.json": {
+      "bytes": 1419,
+      "crc_checked_to_eof": true,
+      "sha256": "9efd1ee6ec3337a43b82637c42427678ce6018fbf305180b32bfd91e65c419b4",
+      "zip_crc32": 597493465
+    },
+    "main_e08/main/archive.json": {
+      "bytes": 189,
+      "crc_checked_to_eof": true,
+      "sha256": "39d2c60b5e5685bf720d762c2405c4d3d67f9bf80c95308c0807df521278c45e",
+      "zip_crc32": 4104170726
+    },
+    "main_e08/main/ci-execution.json": {
+      "bytes": 6271,
+      "crc_checked_to_eof": true,
+      "sha256": "d8fe3a1616c2a12298c29307176c4ec1552c2412022493a905a157a5061bc3e1",
+      "zip_crc32": 4218681158
+    },
+    "main_e08/main/controls-manifest.json": {
+      "bytes": 81775,
+      "crc_checked_to_eof": true,
+      "sha256": "d76a21441b558d1a0481a5388157edeba1a0aa7bbd51dd82f440350b42f4514b",
+      "zip_crc32": 2623661687
+    },
+    "main_e08/main/inventory.json": {
+      "bytes": 4238,
+      "crc_checked_to_eof": true,
+      "sha256": "e6d4f1859de6091f0993f5b7bc64bc5f933856b6deef6911d5855d4cee070f0c",
+      "zip_crc32": 2757449859
+    },
+    "main_e08/main/manifest.json": {
+      "bytes": 123643,
+      "crc_checked_to_eof": true,
+      "sha256": "90cffb86bc8d92de0bc13f9fc001fc3a5433b6b12a43c617280eb1875a15e86e",
+      "zip_crc32": 901204578
+    },
+    "main_e08/main/member-verification.json": {
+      "bytes": 8120,
+      "crc_checked_to_eof": true,
+      "sha256": "244e8ee5fcf5b9998cf5ff16cc6d54ee45367b27f84634b2e341d366bee24498",
+      "zip_crc32": 1709957614
+    },
+    "main_e08/main/normal-build.json": {
+      "bytes": 76093,
+      "crc_checked_to_eof": true,
+      "sha256": "9cc93f9d2b6579e728250d8ce34bf0c7d7a3b0fd632477225852d814da33e7ae",
+      "zip_crc32": 3621807945
+    },
+    "main_e08/main/normal-rustc-contract.json": {
+      "bytes": 14810,
+      "crc_checked_to_eof": true,
+      "sha256": "f84ce3ecb32dafeafa66c94f9343cfc5893b2322cbcb678db6d6770e31c07fdb",
+      "zip_crc32": 2422832607
+    },
+    "main_e08/main/stream/records/main/build-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build-driver.stdout": {
+      "bytes": 74,
+      "crc_checked_to_eof": true,
+      "sha256": "74a3fca838b7ff6f8d9dfb3f4b69ce6437f80e6a5b66198c429069fec0f3a7f7",
+      "zip_crc32": 380506256
+    },
+    "main_e08/main/stream/records/main/build/cargo-metadata.json": {
+      "bytes": 288653,
+      "crc_checked_to_eof": true,
+      "sha256": "e3c435f4a9373af85f5d0bc49fa2183e02a2ad1c9b8bd9f2831d2d8c3a9b17cb",
+      "zip_crc32": 1108152468
+    },
+    "main_e08/main/stream/records/main/build/cargo-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/cargo-version.stdout": {
+      "bytes": 37,
+      "crc_checked_to_eof": true,
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c",
+      "zip_crc32": 637495760
+    },
+    "main_e08/main/stream/records/main/build/control-native-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/control-native-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/control-wire-driver.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/control-wire-driver.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/controls-manifest.json": {
+      "bytes": 81775,
+      "crc_checked_to_eof": true,
+      "sha256": "d76a21441b558d1a0481a5388157edeba1a0aa7bbd51dd82f440350b42f4514b",
+      "zip_crc32": 2623661687
+    },
+    "main_e08/main/stream/records/main/build/execution.json": {
+      "bytes": 12908,
+      "crc_checked_to_eof": true,
+      "sha256": "172c6fad9140a9ab6f85fd3eb19324fe15e2c10fde13dc81ff515f5ba1a7d4c2",
+      "zip_crc32": 955000790
+    },
+    "main_e08/main/stream/records/main/build/local-preclean.stderr": {
+      "bytes": 1832,
+      "crc_checked_to_eof": true,
+      "sha256": "8814f453e079c20147207de1fa898bf41a6f3989f2c46fedbb2f98bceb916adc",
+      "zip_crc32": 39789598
+    },
+    "main_e08/main/stream/records/main/build/local-preclean.stdout": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/manifest.json": {
+      "bytes": 123643,
+      "crc_checked_to_eof": true,
+      "sha256": "90cffb86bc8d92de0bc13f9fc001fc3a5433b6b12a43c617280eb1875a15e86e",
+      "zip_crc32": 901204578
+    },
+    "main_e08/main/stream/records/main/build/metadata.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/normal-build.json": {
+      "bytes": 76093,
+      "crc_checked_to_eof": true,
+      "sha256": "9cc93f9d2b6579e728250d8ce34bf0c7d7a3b0fd632477225852d814da33e7ae",
+      "zip_crc32": 3621807945
+    },
+    "main_e08/main/stream/records/main/build/normal-rustc-contract.json": {
+      "bytes": 14810,
+      "crc_checked_to_eof": true,
+      "sha256": "f84ce3ecb32dafeafa66c94f9343cfc5893b2322cbcb678db6d6770e31c07fdb",
+      "zip_crc32": 2422832607
+    },
+    "main_e08/main/stream/records/main/build/normal.jsonl": {
+      "bytes": 44891,
+      "crc_checked_to_eof": true,
+      "sha256": "55651656866a07ad35c3c00046b0d396160c0502b3be827386fcea0b6e2e9da0",
+      "zip_crc32": 2224313550
+    },
+    "main_e08/main/stream/records/main/build/normal.stderr": {
+      "bytes": 118203,
+      "crc_checked_to_eof": true,
+      "sha256": "07f4049e1398db2ca4af9f6a25a8d82c0953180bb3fb20c13c09b4121eaa1af0",
+      "zip_crc32": 3817632885
+    },
+    "main_e08/main/stream/records/main/build/preclean.json": {
+      "bytes": 2586,
+      "crc_checked_to_eof": true,
+      "sha256": "f23433e4b180e0ecd0803e8dae54ab2e0ed2482fc18ca6b74fafe8775351aee5",
+      "zip_crc32": 4046921101
+    },
+    "main_e08/main/stream/records/main/build/rustc-version.stderr": {
+      "bytes": 0,
+      "crc_checked_to_eof": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_crc32": 0
+    },
+    "main_e08/main/stream/records/main/build/rustc-version.stdout": {
+      "bytes": 198,
+      "crc_checked_to_eof": true,
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6",
+      "zip_crc32": 3411620026
+    },
+    "main_e08/main/stream/records/main/ci-execution.json": {
+      "bytes": 6271,
+      "crc_checked_to_eof": true,
+      "sha256": "d8fe3a1616c2a12298c29307176c4ec1552c2412022493a905a157a5061bc3e1",
+      "zip_crc32": 4218681158
+    },
+    "main_e08/main/stream/records/main/inventory.json": {
+      "bytes": 4238,
+      "crc_checked_to_eof": true,
+      "sha256": "e6d4f1859de6091f0993f5b7bc64bc5f933856b6deef6911d5855d4cee070f0c",
+      "zip_crc32": 2757449859
+    },
+    "review.json": {
+      "bytes": 208188,
+      "crc_checked_to_eof": true,
+      "sha256": "ab6cf47f32983c4466a985b8abff944f4145cc63423faf88829dc77f43909573",
+      "zip_crc32": 67353062
+    }
+  },
+  "metadata": {
+    "created_at": "2026-12-12T00:45:32Z",
+    "digest": "sha256:9deb658fda5456821ade5b759902625f0d5fbe9493624ba67bef4d55523712bc",
+    "expires_at": "2027-01-11T00:45:31Z",
+    "id": 16586499313,
+    "name": "pr158-main-e08-normal-readonly-audit-r1-48907954255",
+    "size_in_bytes": 546014,
+    "workflow_run": {
+      "head_branch": "research/pr158-global-main-e08-normal-audit-r1",
+      "head_repository_id": 1475592348,
+      "head_sha": "ea498fe0f9a5f5573873a1e4fc55fe48007d04be",
+      "id": 48907954255,
+      "repository_id": 1475592348
+    }
+  },
+  "product_executions": 0,
+  "run_id": 48907954255,
+  "schema": "pr158-fixed-artifact-readonly-acquisition-r1",
+  "storage_redirect_not_retained": true
+}

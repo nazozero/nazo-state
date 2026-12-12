@@ -1,0 +1,2449 @@
+{
+  "available_surfaces": [],
+  "base": {
+    "affinity_is_scheduling_only": true,
+    "artifacts": {
+      "normal": [
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "proc-macro"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/6cb2edffdb25cd66/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/unicode-ident/94316331114e6b3b/out/libunicode_ident-94316331114e6b3b.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/unicode-ident/94316331114e6b3b/out/libunicode_ident-94316331114e6b3b.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.27/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#unicode-ident@1.0.27",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "unicode_ident",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-ident-1.0.27/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "proc-macro"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/eb8e791b71723991/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.47/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#quote@1.0.47",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.47/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "proc-macro"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/e7eb3abc2bffef36/out/libproc_macro2-e7eb3abc2bffef36.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/e7eb3abc2bffef36/out/libproc_macro2-e7eb3abc2bffef36.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "proc_macro2",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/proc-macro2-1.0.107/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "proc-macro"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/e75bb5a34b0dfbac/out/libquote-e75bb5a34b0dfbac.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/e75bb5a34b0dfbac/out/libquote-e75bb5a34b0dfbac.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.47/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#quote@1.0.47",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "quote",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/quote-1.0.47/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/4c80a3e56c74dff4/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "clone-impls",
+            "default",
+            "derive",
+            "parsing",
+            "printing",
+            "proc-macro"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/syn/60295cbced9ef587/out/libsyn-60295cbced9ef587.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/syn/60295cbced9ef587/out/libsyn-60295cbced9ef587.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-3.0.10/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#syn@3.0.10",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "syn",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/syn-3.0.10/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "libc",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "alloc",
+            "result",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/8d8f9469cf0e4fb8/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.229",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/cac2d222405f6b62/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out/libthiserror_impl-8a50737990dc4e2b.so"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.21/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror-impl@2.0.21",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "proc-macro"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "proc-macro"
+            ],
+            "name": "thiserror_impl",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-impl-2.0.21/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "simd"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/7bd9a3630c2a9d78/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.64/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#zerocopy@0.8.64",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.64/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out/libcfg_if-abd5c624c366e023.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out/libcfg_if-abd5c624c366e023.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.5/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2018",
+            "kind": [
+              "lib"
+            ],
+            "name": "cfg_if",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cfg-if-1.0.5/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/version_check/1a55ff2d82462989/out/libversion_check-1a55ff2d82462989.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/version_check/1a55ff2d82462989/out/libversion_check-1a55ff2d82462989.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#version_check@0.9.5",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2015",
+            "kind": [
+              "lib"
+            ],
+            "name": "version_check",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/version_check-0.9.5/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "alloc",
+            "default",
+            "derive",
+            "serde_derive",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/192262ba75a720e2/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/b6ab7bc91af02a9f/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.3.4",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "getrandom",
+            "runtime-rng",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/ac06d95daa97dece/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#ahash@0.8.12",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2018",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out/libthiserror-b2cce300ac5236ab.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out/libthiserror-b2cce300ac5236ab.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "thiserror",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.21/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "alloc",
+            "result",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out/libserde_core-330ca3a1c2efae35.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out/libserde_core-330ca3a1c2efae35.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.229",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "serde_core",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out/libserde_derive-64f7747efaff2197.so"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.229/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde_derive@1.0.229",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "proc-macro"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "proc-macro"
+            ],
+            "name": "serde_derive",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.229/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out/libscopeguard-64c688aec7489049.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out/libscopeguard-64c688aec7489049.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#scopeguard@1.2.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2015",
+            "kind": [
+              "lib"
+            ],
+            "name": "scopeguard",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out/libsmallvec-7513cccaab424fb4.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out/libsmallvec-7513cccaab424fb4.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.16.6/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.6",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2018",
+            "kind": [
+              "lib"
+            ],
+            "name": "smallvec",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.16.6/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/e0e0c00bd4b5d13a/out/build_script_build"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.6/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#crc32fast@1.5.6",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 0,
+            "opt_level": "0",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": false,
+            "doctest": false,
+            "edition": "2021",
+            "kind": [
+              "custom-build"
+            ],
+            "name": "build-script-build",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.6/build.rs",
+            "test": false
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out/libparking_lot_core-0493f6ee608f7de8.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out/libparking_lot_core-0493f6ee608f7de8.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.10.0/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#parking_lot_core@0.10.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "parking_lot_core",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.10.0/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "atomic_usize",
+            "default"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out/liblock_api-cd6affc510907897.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out/liblock_api-cd6affc510907897.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#lock_api@0.5.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "lock_api",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "alloc",
+            "default",
+            "derive",
+            "serde_derive",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out/libserde-38824eb0e7a4b2c7.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out/libserde-38824eb0e7a4b2c7.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "serde",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out/libcobs-f10ab823bd845c52.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out/libcobs-f10ab823bd845c52.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cobs-0.3.0/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#cobs@0.3.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "cobs",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cobs-0.3.0/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "simd"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out/libzerocopy-2ea63658783d840a.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out/libzerocopy-2ea63658783d840a.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.64/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#zerocopy@0.8.64",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "zerocopy",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.64/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out/libgetrandom-3bfab50274cba1ef.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out/libgetrandom-3bfab50274cba1ef.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.3.4",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "getrandom",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.3.4/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "alloc",
+            "race"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out/libonce_cell-5fbae3326bedee17.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out/libonce_cell-5fbae3326bedee17.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.4/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#once_cell@1.21.4",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "once_cell",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/once_cell-1.21.4/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "getrandom",
+            "runtime-rng",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out/libahash-a72b3fc84e2ce557.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out/libahash-a72b3fc84e2ce557.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#ahash@0.8.12",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2018",
+            "kind": [
+              "lib"
+            ],
+            "name": "ahash",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.12/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "alloc",
+            "use-std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out/libpostcard-4943e34457aa5d3d.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out/libpostcard-4943e34457aa5d3d.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postcard-1.2.0/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#postcard@1.2.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "postcard",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/postcard-1.2.0/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out/libparking_lot-fabeb6cce4c5533a.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out/libparking_lot-fabeb6cce4c5533a.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#parking_lot@0.13.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "parking_lot",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "std"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out/libcrc32fast-88973be44c281e5d.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out/libcrc32fast-88973be44c281e5d.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.6/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#crc32fast@1.5.6",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2021",
+            "kind": [
+              "lib"
+            ],
+            "name": "crc32fast",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crc32fast-1.5.6/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-linux-io/Cargo.toml",
+          "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source/crates/nazo-linux-io#0.1.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "nazo_linux_io",
+            "src_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-linux-io/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "inline-more"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out/libhashbrown-4c4ea2382d3b15b6.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out/libhashbrown-4c4ea2382d3b15b6.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/Cargo.toml",
+          "package_id": "registry+https://github.com/rust-lang/crates.io-index#hashbrown@0.17.2",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "hashbrown",
+            "src_path": "/home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [
+            "default",
+            "fixed-clock",
+            "persistence"
+          ],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/Cargo.toml",
+          "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source#nazo-state@0.1.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "nazo_state",
+            "src_path": "/home/runner/work/nazo-state/nazo-state/source/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": null,
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/libnazo_state_server.rlib",
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state-server/c728e734892c19d8/out/libnazo_state_server-c728e734892c19d8.rmeta"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/Cargo.toml",
+          "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server#0.1.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "lib"
+            ],
+            "doc": true,
+            "doctest": true,
+            "edition": "2024",
+            "kind": [
+              "lib"
+            ],
+            "name": "nazo_state_server",
+            "src_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/src/lib.rs",
+            "test": true
+          }
+        },
+        {
+          "executable": "/home/runner/work/nazo-state/nazo-state/build-target/release/nazo-state-server",
+          "features": [],
+          "filenames": [
+            "/home/runner/work/nazo-state/nazo-state/build-target/release/nazo-state-server"
+          ],
+          "fresh": false,
+          "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/Cargo.toml",
+          "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server#0.1.0",
+          "profile": {
+            "debug_assertions": false,
+            "debuginfo": 1,
+            "opt_level": "3",
+            "overflow_checks": false,
+            "test": false
+          },
+          "reason": "compiler-artifact",
+          "target": {
+            "crate_types": [
+              "bin"
+            ],
+            "doc": true,
+            "doctest": false,
+            "edition": "2024",
+            "kind": [
+              "bin"
+            ],
+            "name": "nazo-state-server",
+            "src_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/src/main.rs",
+            "test": true
+          }
+        }
+      ]
+    },
+    "builder_kind": "single-normal-cargo-global-main-e08-default-r1",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "checked_in_release_profile": {
+      "codegen-units": 1,
+      "debug": 1,
+      "lto": "thin"
+    },
+    "compile_affinity": null,
+    "complete": true,
+    "driver_source_sha256": "3be5ffcced64ad4b5386924b9023aabd701e679c8fb6e98f8ebab8a545e478c6",
+    "environment": {
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": "0",
+      "CARGO_TARGET_DIR": "/home/runner/work/nazo-state/nazo-state/build-target"
+    },
+    "local_producer_artifacts": [
+      {
+        "executable": null,
+        "features": [],
+        "filenames": [
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rlib",
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rmeta"
+        ],
+        "fresh": false,
+        "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-linux-io/Cargo.toml",
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source/crates/nazo-linux-io#0.1.0",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "reason": "compiler-artifact",
+        "target": {
+          "crate_types": [
+            "lib"
+          ],
+          "doc": true,
+          "doctest": true,
+          "edition": "2024",
+          "kind": [
+            "lib"
+          ],
+          "name": "nazo_linux_io",
+          "src_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-linux-io/src/lib.rs",
+          "test": true
+        }
+      },
+      {
+        "executable": null,
+        "features": [
+          "default",
+          "fixed-clock",
+          "persistence"
+        ],
+        "filenames": [
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib",
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rmeta"
+        ],
+        "fresh": false,
+        "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/Cargo.toml",
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source#nazo-state@0.1.0",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "reason": "compiler-artifact",
+        "target": {
+          "crate_types": [
+            "lib"
+          ],
+          "doc": true,
+          "doctest": true,
+          "edition": "2024",
+          "kind": [
+            "lib"
+          ],
+          "name": "nazo_state",
+          "src_path": "/home/runner/work/nazo-state/nazo-state/source/src/lib.rs",
+          "test": true
+        }
+      },
+      {
+        "executable": null,
+        "features": [],
+        "filenames": [
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/libnazo_state_server.rlib",
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state-server/c728e734892c19d8/out/libnazo_state_server-c728e734892c19d8.rmeta"
+        ],
+        "fresh": false,
+        "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/Cargo.toml",
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server#0.1.0",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "reason": "compiler-artifact",
+        "target": {
+          "crate_types": [
+            "lib"
+          ],
+          "doc": true,
+          "doctest": true,
+          "edition": "2024",
+          "kind": [
+            "lib"
+          ],
+          "name": "nazo_state_server",
+          "src_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/src/lib.rs",
+          "test": true
+        }
+      },
+      {
+        "executable": "/home/runner/work/nazo-state/nazo-state/build-target/release/nazo-state-server",
+        "features": [],
+        "filenames": [
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/nazo-state-server"
+        ],
+        "fresh": false,
+        "manifest_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/Cargo.toml",
+        "package_id": "path+file:///home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server#0.1.0",
+        "profile": {
+          "debug_assertions": false,
+          "debuginfo": 1,
+          "opt_level": "3",
+          "overflow_checks": false,
+          "test": false
+        },
+        "reason": "compiler-artifact",
+        "target": {
+          "crate_types": [
+            "bin"
+          ],
+          "doc": true,
+          "doctest": false,
+          "edition": "2024",
+          "kind": [
+            "bin"
+          ],
+          "name": "nazo-state-server",
+          "src_path": "/home/runner/work/nazo-state/nazo-state/source/crates/nazo-state-server/src/main.rs",
+          "test": true
+        }
+      }
+    ],
+    "native_only": false,
+    "normal_command": [
+      "cargo",
+      "build",
+      "--release",
+      "--offline",
+      "--locked",
+      "--message-format=json-render-diagnostics",
+      "-p",
+      "nazo-state-server",
+      "--lib",
+      "--bin",
+      "nazo-state-server",
+      "-vv"
+    ],
+    "normal_libraries": {
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out/libahash-a72b3fc84e2ce557.rlib": {
+        "bytes": 277518,
+        "sha256": "d042b3409f59752019c6aca5be2f78c259cc3983532c08c4e436a8059d8bbde6"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out/libcfg_if-abd5c624c366e023.rlib": {
+        "bytes": 10386,
+        "sha256": "c69e56a42ec35828f55e13cbaab928359e518b7b870e827fee90c5de260edafd"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out/libcobs-f10ab823bd845c52.rlib": {
+        "bytes": 92368,
+        "sha256": "cf9731d4bcd4642799bbb4869a4a49912a9acb46d5ed207677d9c69b7ea179ef"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out/libcrc32fast-88973be44c281e5d.rlib": {
+        "bytes": 144294,
+        "sha256": "cee0abfe96c54241cb0b91dbbab58630fb4a3a24ca2cdbfc3bd34789dcb78ae6"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out/libgetrandom-3bfab50274cba1ef.rlib": {
+        "bytes": 110724,
+        "sha256": "2b0c9bf64bc1605e6495552e1d93477b00b55dd6ec522f51a70b2db3cd21e36c"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out/libhashbrown-4c4ea2382d3b15b6.rlib": {
+        "bytes": 1519750,
+        "sha256": "55ce45f9d8839749a3ba8530ebac5f0a1a9218ebe08acfdb62706cb4b900081d"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rlib": {
+        "bytes": 4521016,
+        "sha256": "e18afa988cc5a81ff94e5ba13af791fa48f39c7b49cd2b9886ad49a04aac1ab1"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out/liblock_api-cd6affc510907897.rlib": {
+        "bytes": 529210,
+        "sha256": "ac119d4208b52a8ad8e5b3568a6423f949157b5d5a4445b9ce17506391f203a1"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rlib": {
+        "bytes": 37144,
+        "sha256": "5686cf5d52cbc55d6ce491ebb0399cd52773d4195e1dc306d4947c8edcc8e69c"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib": {
+        "bytes": 8552870,
+        "sha256": "7f5d43f65204767f39e34923dd1f1263076e1dbdf125d0dfeddc6f8789c2692a"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out/libonce_cell-5fbae3326bedee17.rlib": {
+        "bytes": 158332,
+        "sha256": "0227bbcd7ebca03534b9a59f26652de513bc6fafdc6150e45bb7423eefbf3409"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out/libparking_lot-fabeb6cce4c5533a.rlib": {
+        "bytes": 463694,
+        "sha256": "25b7cfde35743f107333fb454b5ed632353171b3ac8540e9e76f26f368d3a9fc"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out/libparking_lot_core-0493f6ee608f7de8.rlib": {
+        "bytes": 270844,
+        "sha256": "2f746a3f275a5be251893b2f7343c01c04106102808e7685570cd84c97dbcf97"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out/libpostcard-4943e34457aa5d3d.rlib": {
+        "bytes": 550164,
+        "sha256": "0d137698e7e16762afe90549bc2f1ff179ab6e402a974d26698692fc1e16311e"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/e7eb3abc2bffef36/out/libproc_macro2-e7eb3abc2bffef36.rlib": {
+        "bytes": 1182058,
+        "sha256": "79f6a45a901c340f281a36ae055c79067b8864f5c2bcf763a7551291aaab3f9d"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/e75bb5a34b0dfbac/out/libquote-e75bb5a34b0dfbac.rlib": {
+        "bytes": 506168,
+        "sha256": "599b9bfb97dd1a747c8e5f6f22921199d33a3b9313adb997aa643fe2932efb59"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out/libscopeguard-64c688aec7489049.rlib": {
+        "bytes": 30538,
+        "sha256": "f3138f143c6a59fccdb0562ee097eaf8f7c8ba9e3c882e4b4a423f77db8d6393"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out/libserde-38824eb0e7a4b2c7.rlib": {
+        "bytes": 1063904,
+        "sha256": "f344769a214ad4ca6b8053356be0afd81f9e27939b168ac5718a6d73e4beba94"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out/libserde_core-330ca3a1c2efae35.rlib": {
+        "bytes": 5580290,
+        "sha256": "ff465cb986efee6f29dd2add10449c7fef22f72d79cddb2794ac18c7440fdc99"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out/libserde_derive-64f7747efaff2197.so": {
+        "bytes": 9192424,
+        "sha256": "a50d7027f1fada8c956386ed1c12c2078e3209d6953afcc9d23cf0c34b29c639"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out/libsmallvec-7513cccaab424fb4.rlib": {
+        "bytes": 341246,
+        "sha256": "db7f832d6d92d0fe5779c77340df7652aa0d16d238977d5920b7c84f9b133e11"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/syn/60295cbced9ef587/out/libsyn-60295cbced9ef587.rlib": {
+        "bytes": 6244586,
+        "sha256": "c2a48031b1cab55d8eac3139247914f265a44c2bbe9fa7723ef546eb92ff4a3c"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out/libthiserror_impl-8a50737990dc4e2b.so": {
+        "bytes": 8190952,
+        "sha256": "7bb05f5232452205519737496b69ee224e939c26b10fa0bdd5d1e45742e4bf72"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out/libthiserror-b2cce300ac5236ab.rlib": {
+        "bytes": 36242,
+        "sha256": "9fb872aeb8ecfd5c030aeb8d3e36cac3061ff8e7c8ab4145c1a81040e45540b1"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/unicode-ident/94316331114e6b3b/out/libunicode_ident-94316331114e6b3b.rlib": {
+        "bytes": 52734,
+        "sha256": "474b0737818aa7b63ea4e0c579e12158a9390e82052e01454ba0c908bc6917f4"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/version_check/1a55ff2d82462989/out/libversion_check-1a55ff2d82462989.rlib": {
+        "bytes": 423162,
+        "sha256": "b761f19c81c7ab90053b6daf0c76393d341ef0e20560e52b3bda11d67cfe519f"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out/libzerocopy-2ea63658783d840a.rlib": {
+        "bytes": 15919818,
+        "sha256": "f8c00f99f3d547fd2928651995c702d231f67961ced73b9fe8f4f1b717017406"
+      },
+      "/home/runner/work/nazo-state/nazo-state/build-target/release/libnazo_state_server.rlib": {
+        "bytes": 375492,
+        "sha256": "d941f7b5c15e5c158b688b01760102249843219eb8e538fde5962a115e7fbd40"
+      }
+    },
+    "normal_rustc_contract": [
+      {
+        "argv": [
+          "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+          "--crate-name",
+          "nazo_state",
+          "--edition=2024",
+          "src/lib.rs",
+          "--error-format=json",
+          "--json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent",
+          "--crate-type",
+          "lib",
+          "--emit=dep-info,metadata,link",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "linker-plugin-lto",
+          "-C",
+          "codegen-units=1",
+          "-C",
+          "debuginfo=1",
+          "--cfg",
+          "feature=\"default\"",
+          "--cfg",
+          "feature=\"fixed-clock\"",
+          "--cfg",
+          "feature=\"persistence\"",
+          "--check-cfg",
+          "cfg(docsrs,test)",
+          "--check-cfg",
+          "cfg(feature, values(\"default\", \"fixed-clock\", \"persistence\", \"postcard-codec\", \"sharded-bytes\"))",
+          "-C",
+          "metadata=1509c11ea951fb51",
+          "-C",
+          "extra-filename=-238f4f72e65df1e6",
+          "--out-dir",
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out",
+          "--extern",
+          "ahash=/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out/libahash-a72b3fc84e2ce557.rmeta",
+          "--extern",
+          "crc32fast=/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out/libcrc32fast-88973be44c281e5d.rmeta",
+          "--extern",
+          "hashbrown=/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out/libhashbrown-4c4ea2382d3b15b6.rmeta",
+          "--extern",
+          "nazo_linux_io=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rmeta",
+          "--extern",
+          "parking_lot=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out/libparking_lot-fabeb6cce4c5533a.rmeta",
+          "--extern",
+          "postcard=/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out/libpostcard-4943e34457aa5d3d.rmeta",
+          "--extern",
+          "serde=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out/libserde-38824eb0e7a4b2c7.rmeta",
+          "--extern",
+          "smallvec=/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out/libsmallvec-7513cccaab424fb4.rmeta",
+          "--force-warn=unused_crate_dependencies"
+        ],
+        "checked_in_release_cgu1": true,
+        "codegen_options": [
+          "opt-level=3",
+          "linker-plugin-lto",
+          "codegen-units=1",
+          "debuginfo=1",
+          "metadata=1509c11ea951fb51",
+          "extra-filename=-238f4f72e65df1e6"
+        ],
+        "crate_name": "nazo_state",
+        "crate_type": "lib",
+        "features": [
+          "default",
+          "fixed-clock",
+          "persistence"
+        ]
+      },
+      {
+        "argv": [
+          "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+          "--crate-name",
+          "nazo_state_server",
+          "--edition=2024",
+          "crates/nazo-state-server/src/lib.rs",
+          "--error-format=json",
+          "--json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent",
+          "--crate-type",
+          "lib",
+          "--emit=dep-info,metadata,link",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "linker-plugin-lto",
+          "-C",
+          "codegen-units=1",
+          "-C",
+          "debuginfo=1",
+          "--check-cfg",
+          "cfg(docsrs,test)",
+          "--check-cfg",
+          "cfg(feature, values(\"research-uring\"))",
+          "-C",
+          "metadata=e113d3425c9c3800",
+          "-C",
+          "extra-filename=-c728e734892c19d8",
+          "--out-dir",
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state-server/c728e734892c19d8/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out",
+          "--extern",
+          "libc=/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rmeta",
+          "--extern",
+          "nazo_state=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rmeta",
+          "--force-warn=unused_crate_dependencies"
+        ],
+        "checked_in_release_cgu1": true,
+        "codegen_options": [
+          "opt-level=3",
+          "linker-plugin-lto",
+          "codegen-units=1",
+          "debuginfo=1",
+          "metadata=e113d3425c9c3800",
+          "extra-filename=-c728e734892c19d8"
+        ],
+        "crate_name": "nazo_state_server",
+        "crate_type": "lib",
+        "features": []
+      },
+      {
+        "argv": [
+          "/home/runner/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+          "--crate-name",
+          "nazo_state_server",
+          "--edition=2024",
+          "crates/nazo-state-server/src/main.rs",
+          "--error-format=json",
+          "--json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent",
+          "--crate-type",
+          "bin",
+          "--emit=dep-info,link",
+          "-C",
+          "opt-level=3",
+          "-C",
+          "lto=thin",
+          "-C",
+          "codegen-units=1",
+          "-C",
+          "debuginfo=1",
+          "--check-cfg",
+          "cfg(docsrs,test)",
+          "--check-cfg",
+          "cfg(feature, values(\"research-uring\"))",
+          "-C",
+          "metadata=46dc7195c1e8fe80",
+          "--out-dir",
+          "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state-server/30354c501f09ba98/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out",
+          "-L",
+          "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out",
+          "--extern",
+          "libc=/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rlib",
+          "--extern",
+          "nazo_state=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib",
+          "--extern",
+          "nazo_state_server=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state-server/c728e734892c19d8/out/libnazo_state_server-c728e734892c19d8.rlib",
+          "--force-warn=unused_crate_dependencies"
+        ],
+        "checked_in_release_cgu1": true,
+        "codegen_options": [
+          "opt-level=3",
+          "lto=thin",
+          "codegen-units=1",
+          "debuginfo=1",
+          "metadata=46dc7195c1e8fe80"
+        ],
+        "crate_name": "nazo_state_server",
+        "crate_type": "bin",
+        "features": []
+      }
+    ],
+    "normal_rustc_contract_sha256": "f84ce3ecb32dafeafa66c94f9343cfc5893b2322cbcb678db6d6770e31c07fdb",
+    "normal_stderr_sha256": "07f4049e1398db2ca4af9f6a25a8d82c0953180bb3fb20c13c09b4121eaa1af0",
+    "normal_stream_sha256": "55651656866a07ad35c3c00046b0d396160c0502b3be827386fcea0b6e2e9da0",
+    "original_builder_executed": false,
+    "profile": "release",
+    "repository": "/home/runner/work/nazo-state/nazo-state/source",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "service_codegen_override_applied": false,
+    "service_codegen_units": 1,
+    "source": {
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dirty": false,
+      "head": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+      "head_tree": "6892a9461443f7a5b9253d6e0a927e259284e4df",
+      "untracked": {}
+    },
+    "source_role": "main",
+    "wrapper_sha256": null
+  },
+  "base_manifest_path": "/home/runner/work/nazo-state/nazo-state/artifact-main/build/normal-build.json",
+  "base_manifest_sha256": "9cc93f9d2b6579e728250d8ce34bf0c7d7a3b0fd632477225852d814da33e7ae",
+  "binaries": {
+    "server": {
+      "bytes": 24297840,
+      "path": "/home/runner/work/nazo-state/nazo-state/artifact-main/build/server",
+      "sha256": "2819d6a5cab7ad553dbb649013d35bb13f771f7bec4ffedbd948e7ffac8f951f"
+    }
+  },
+  "builder_kind": "single-normal-cargo-global-main-e08-default-r1",
+  "commands": [
+    [
+      "rustc",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "codegen-units=1",
+      "-C",
+      "lto=thin",
+      "-C",
+      "debuginfo=1",
+      "--edition=2024",
+      "--check-cfg",
+      "cfg(wire_only)",
+      "--check-cfg",
+      "cfg(embedded_commands)",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/e7eb3abc2bffef36/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/e75bb5a34b0dfbac/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/syn/60295cbced9ef587/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/unicode-ident/94316331114e6b3b/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/version_check/1a55ff2d82462989/out",
+      "-L",
+      "dependency=/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out",
+      "--extern",
+      "nazo_state=/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib",
+      "/home/runner/work/nazo-state/nazo-state/harness/tools/redis_compat/pr158_performance/driver.rs",
+      "-o",
+      "/home/runner/work/nazo-state/nazo-state/artifact-main/build/control-native-driver"
+    ],
+    [
+      "rustc",
+      "-C",
+      "opt-level=3",
+      "-C",
+      "codegen-units=1",
+      "-C",
+      "lto=thin",
+      "-C",
+      "debuginfo=1",
+      "--edition=2024",
+      "--check-cfg",
+      "cfg(wire_only)",
+      "--check-cfg",
+      "cfg(embedded_commands)",
+      "--cfg",
+      "wire_only",
+      "/home/runner/work/nazo-state/nazo-state/harness/tools/redis_compat/pr158_performance/driver.rs",
+      "-o",
+      "/home/runner/work/nazo-state/nazo-state/artifact-main/build/control-wire-driver"
+    ]
+  ],
+  "complete": true,
+  "controls_manifest_path": "/home/runner/work/nazo-state/nazo-state/artifact-main/build/controls-manifest.json",
+  "controls_manifest_sha256": "d76a21441b558d1a0481a5388157edeba1a0aa7bbd51dd82f440350b42f4514b",
+  "feature_contract": {
+    "normal": [
+      "[\"ahash\", [\"lib\"], [\"getrandom\", \"runtime-rng\", \"std\"]]",
+      "[\"build-script-build\", [\"custom-build\"], [\"alloc\", \"default\", \"derive\", \"serde_derive\", \"std\"]]",
+      "[\"build-script-build\", [\"custom-build\"], [\"alloc\", \"result\", \"std\"]]",
+      "[\"build-script-build\", [\"custom-build\"], [\"default\", \"proc-macro\"]]",
+      "[\"build-script-build\", [\"custom-build\"], [\"default\", \"std\"]]",
+      "[\"build-script-build\", [\"custom-build\"], [\"getrandom\", \"runtime-rng\", \"std\"]]",
+      "[\"build-script-build\", [\"custom-build\"], [\"simd\"]]",
+      "[\"build-script-build\", [\"custom-build\"], []]",
+      "[\"cfg_if\", [\"lib\"], []]",
+      "[\"cobs\", [\"lib\"], []]",
+      "[\"crc32fast\", [\"lib\"], [\"default\", \"std\"]]",
+      "[\"getrandom\", [\"lib\"], []]",
+      "[\"hashbrown\", [\"lib\"], [\"inline-more\"]]",
+      "[\"libc\", [\"lib\"], [\"default\", \"std\"]]",
+      "[\"lock_api\", [\"lib\"], [\"atomic_usize\", \"default\"]]",
+      "[\"nazo-state-server\", [\"bin\"], []]",
+      "[\"nazo_linux_io\", [\"lib\"], []]",
+      "[\"nazo_state\", [\"lib\"], [\"default\", \"fixed-clock\", \"persistence\"]]",
+      "[\"nazo_state_server\", [\"lib\"], []]",
+      "[\"once_cell\", [\"lib\"], [\"alloc\", \"race\"]]",
+      "[\"parking_lot\", [\"lib\"], [\"default\"]]",
+      "[\"parking_lot_core\", [\"lib\"], []]",
+      "[\"postcard\", [\"lib\"], [\"alloc\", \"use-std\"]]",
+      "[\"proc_macro2\", [\"lib\"], [\"default\", \"proc-macro\"]]",
+      "[\"quote\", [\"lib\"], [\"default\", \"proc-macro\"]]",
+      "[\"scopeguard\", [\"lib\"], []]",
+      "[\"serde\", [\"lib\"], [\"alloc\", \"default\", \"derive\", \"serde_derive\", \"std\"]]",
+      "[\"serde_core\", [\"lib\"], [\"alloc\", \"result\", \"std\"]]",
+      "[\"serde_derive\", [\"proc-macro\"], [\"default\"]]",
+      "[\"smallvec\", [\"lib\"], []]",
+      "[\"syn\", [\"lib\"], [\"clone-impls\", \"default\", \"derive\", \"parsing\", \"printing\", \"proc-macro\"]]",
+      "[\"thiserror\", [\"lib\"], []]",
+      "[\"thiserror_impl\", [\"proc-macro\"], []]",
+      "[\"unicode_ident\", [\"lib\"], []]",
+      "[\"version_check\", [\"lib\"], []]",
+      "[\"zerocopy\", [\"lib\"], [\"simd\"]]"
+    ]
+  },
+  "frozen_harness": "/home/runner/work/nazo-state/nazo-state/harness/tools/redis_compat/pr158_performance",
+  "linked_artifact_identities_after": {
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out/libahash-a72b3fc84e2ce557.rlib": {
+      "bytes": 277518,
+      "sha256": "d042b3409f59752019c6aca5be2f78c259cc3983532c08c4e436a8059d8bbde6"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out/libcfg_if-abd5c624c366e023.rlib": {
+      "bytes": 10386,
+      "sha256": "c69e56a42ec35828f55e13cbaab928359e518b7b870e827fee90c5de260edafd"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out/libcobs-f10ab823bd845c52.rlib": {
+      "bytes": 92368,
+      "sha256": "cf9731d4bcd4642799bbb4869a4a49912a9acb46d5ed207677d9c69b7ea179ef"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out/libcrc32fast-88973be44c281e5d.rlib": {
+      "bytes": 144294,
+      "sha256": "cee0abfe96c54241cb0b91dbbab58630fb4a3a24ca2cdbfc3bd34789dcb78ae6"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out/libgetrandom-3bfab50274cba1ef.rlib": {
+      "bytes": 110724,
+      "sha256": "2b0c9bf64bc1605e6495552e1d93477b00b55dd6ec522f51a70b2db3cd21e36c"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out/libhashbrown-4c4ea2382d3b15b6.rlib": {
+      "bytes": 1519750,
+      "sha256": "55ce45f9d8839749a3ba8530ebac5f0a1a9218ebe08acfdb62706cb4b900081d"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rlib": {
+      "bytes": 4521016,
+      "sha256": "e18afa988cc5a81ff94e5ba13af791fa48f39c7b49cd2b9886ad49a04aac1ab1"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out/liblock_api-cd6affc510907897.rlib": {
+      "bytes": 529210,
+      "sha256": "ac119d4208b52a8ad8e5b3568a6423f949157b5d5a4445b9ce17506391f203a1"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rlib": {
+      "bytes": 37144,
+      "sha256": "5686cf5d52cbc55d6ce491ebb0399cd52773d4195e1dc306d4947c8edcc8e69c"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib": {
+      "bytes": 8552870,
+      "sha256": "7f5d43f65204767f39e34923dd1f1263076e1dbdf125d0dfeddc6f8789c2692a"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out/libonce_cell-5fbae3326bedee17.rlib": {
+      "bytes": 158332,
+      "sha256": "0227bbcd7ebca03534b9a59f26652de513bc6fafdc6150e45bb7423eefbf3409"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out/libparking_lot-fabeb6cce4c5533a.rlib": {
+      "bytes": 463694,
+      "sha256": "25b7cfde35743f107333fb454b5ed632353171b3ac8540e9e76f26f368d3a9fc"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out/libparking_lot_core-0493f6ee608f7de8.rlib": {
+      "bytes": 270844,
+      "sha256": "2f746a3f275a5be251893b2f7343c01c04106102808e7685570cd84c97dbcf97"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out/libpostcard-4943e34457aa5d3d.rlib": {
+      "bytes": 550164,
+      "sha256": "0d137698e7e16762afe90549bc2f1ff179ab6e402a974d26698692fc1e16311e"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/e7eb3abc2bffef36/out/libproc_macro2-e7eb3abc2bffef36.rlib": {
+      "bytes": 1182058,
+      "sha256": "79f6a45a901c340f281a36ae055c79067b8864f5c2bcf763a7551291aaab3f9d"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/e75bb5a34b0dfbac/out/libquote-e75bb5a34b0dfbac.rlib": {
+      "bytes": 506168,
+      "sha256": "599b9bfb97dd1a747c8e5f6f22921199d33a3b9313adb997aa643fe2932efb59"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out/libscopeguard-64c688aec7489049.rlib": {
+      "bytes": 30538,
+      "sha256": "f3138f143c6a59fccdb0562ee097eaf8f7c8ba9e3c882e4b4a423f77db8d6393"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out/libserde-38824eb0e7a4b2c7.rlib": {
+      "bytes": 1063904,
+      "sha256": "f344769a214ad4ca6b8053356be0afd81f9e27939b168ac5718a6d73e4beba94"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out/libserde_core-330ca3a1c2efae35.rlib": {
+      "bytes": 5580290,
+      "sha256": "ff465cb986efee6f29dd2add10449c7fef22f72d79cddb2794ac18c7440fdc99"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out/libserde_derive-64f7747efaff2197.so": {
+      "bytes": 9192424,
+      "sha256": "a50d7027f1fada8c956386ed1c12c2078e3209d6953afcc9d23cf0c34b29c639"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out/libsmallvec-7513cccaab424fb4.rlib": {
+      "bytes": 341246,
+      "sha256": "db7f832d6d92d0fe5779c77340df7652aa0d16d238977d5920b7c84f9b133e11"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/syn/60295cbced9ef587/out/libsyn-60295cbced9ef587.rlib": {
+      "bytes": 6244586,
+      "sha256": "c2a48031b1cab55d8eac3139247914f265a44c2bbe9fa7723ef546eb92ff4a3c"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out/libthiserror_impl-8a50737990dc4e2b.so": {
+      "bytes": 8190952,
+      "sha256": "7bb05f5232452205519737496b69ee224e939c26b10fa0bdd5d1e45742e4bf72"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out/libthiserror-b2cce300ac5236ab.rlib": {
+      "bytes": 36242,
+      "sha256": "9fb872aeb8ecfd5c030aeb8d3e36cac3061ff8e7c8ab4145c1a81040e45540b1"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/unicode-ident/94316331114e6b3b/out/libunicode_ident-94316331114e6b3b.rlib": {
+      "bytes": 52734,
+      "sha256": "474b0737818aa7b63ea4e0c579e12158a9390e82052e01454ba0c908bc6917f4"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/version_check/1a55ff2d82462989/out/libversion_check-1a55ff2d82462989.rlib": {
+      "bytes": 423162,
+      "sha256": "b761f19c81c7ab90053b6daf0c76393d341ef0e20560e52b3bda11d67cfe519f"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out/libzerocopy-2ea63658783d840a.rlib": {
+      "bytes": 15919818,
+      "sha256": "f8c00f99f3d547fd2928651995c702d231f67961ced73b9fe8f4f1b717017406"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/libnazo_state_server.rlib": {
+      "bytes": 375492,
+      "sha256": "d941f7b5c15e5c158b688b01760102249843219eb8e538fde5962a115e7fbd40"
+    }
+  },
+  "normal_comparison_contract": {
+    "expected_core_features": [
+      "default",
+      "fixed-clock",
+      "persistence"
+    ],
+    "expected_server_features": [],
+    "feature_union": {
+      "normal": [
+        "[\"ahash\", [\"lib\"], [\"getrandom\", \"runtime-rng\", \"std\"]]",
+        "[\"build-script-build\", [\"custom-build\"], [\"alloc\", \"default\", \"derive\", \"serde_derive\", \"std\"]]",
+        "[\"build-script-build\", [\"custom-build\"], [\"alloc\", \"result\", \"std\"]]",
+        "[\"build-script-build\", [\"custom-build\"], [\"default\", \"proc-macro\"]]",
+        "[\"build-script-build\", [\"custom-build\"], [\"default\", \"std\"]]",
+        "[\"build-script-build\", [\"custom-build\"], [\"getrandom\", \"runtime-rng\", \"std\"]]",
+        "[\"build-script-build\", [\"custom-build\"], [\"simd\"]]",
+        "[\"build-script-build\", [\"custom-build\"], []]",
+        "[\"cfg_if\", [\"lib\"], []]",
+        "[\"cobs\", [\"lib\"], []]",
+        "[\"crc32fast\", [\"lib\"], [\"default\", \"std\"]]",
+        "[\"getrandom\", [\"lib\"], []]",
+        "[\"hashbrown\", [\"lib\"], [\"inline-more\"]]",
+        "[\"libc\", [\"lib\"], [\"default\", \"std\"]]",
+        "[\"lock_api\", [\"lib\"], [\"atomic_usize\", \"default\"]]",
+        "[\"nazo-state-server\", [\"bin\"], []]",
+        "[\"nazo_linux_io\", [\"lib\"], []]",
+        "[\"nazo_state\", [\"lib\"], [\"default\", \"fixed-clock\", \"persistence\"]]",
+        "[\"nazo_state_server\", [\"lib\"], []]",
+        "[\"once_cell\", [\"lib\"], [\"alloc\", \"race\"]]",
+        "[\"parking_lot\", [\"lib\"], [\"default\"]]",
+        "[\"parking_lot_core\", [\"lib\"], []]",
+        "[\"postcard\", [\"lib\"], [\"alloc\", \"use-std\"]]",
+        "[\"proc_macro2\", [\"lib\"], [\"default\", \"proc-macro\"]]",
+        "[\"quote\", [\"lib\"], [\"default\", \"proc-macro\"]]",
+        "[\"scopeguard\", [\"lib\"], []]",
+        "[\"serde\", [\"lib\"], [\"alloc\", \"default\", \"derive\", \"serde_derive\", \"std\"]]",
+        "[\"serde_core\", [\"lib\"], [\"alloc\", \"result\", \"std\"]]",
+        "[\"serde_derive\", [\"proc-macro\"], [\"default\"]]",
+        "[\"smallvec\", [\"lib\"], []]",
+        "[\"syn\", [\"lib\"], [\"clone-impls\", \"default\", \"derive\", \"parsing\", \"printing\", \"proc-macro\"]]",
+        "[\"thiserror\", [\"lib\"], []]",
+        "[\"thiserror_impl\", [\"proc-macro\"], []]",
+        "[\"unicode_ident\", [\"lib\"], []]",
+        "[\"version_check\", [\"lib\"], []]",
+        "[\"zerocopy\", [\"lib\"], [\"simd\"]]"
+      ]
+    },
+    "normal_artifacts": [
+      "{\"features\": [\"alloc\", \"default\", \"derive\", \"serde_derive\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"alloc\", \"default\", \"derive\", \"serde_derive\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"serde\", \"test\": true}}",
+      "{\"features\": [\"alloc\", \"race\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#once_cell@1.21.4\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"once_cell\", \"test\": true}}",
+      "{\"features\": [\"alloc\", \"result\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.229\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"alloc\", \"result\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.229\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"serde_core\", \"test\": true}}",
+      "{\"features\": [\"alloc\", \"use-std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#postcard@1.2.0\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"postcard\", \"test\": true}}",
+      "{\"features\": [\"atomic_usize\", \"default\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#lock_api@0.5.0\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"lock_api\", \"test\": true}}",
+      "{\"features\": [\"clone-impls\", \"default\", \"derive\", \"parsing\", \"printing\", \"proc-macro\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#syn@3.0.10\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"syn\", \"test\": true}}",
+      "{\"features\": [\"default\", \"fixed-clock\", \"persistence\"], \"package\": [\"repository\", \".\", \"nazo-state@0.1.0\"], \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"nazo_state\", \"src_path\": \"src/lib.rs\", \"test\": true}}",
+      "{\"features\": [\"default\", \"proc-macro\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"default\", \"proc-macro\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#proc-macro2@1.0.107\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"proc_macro2\", \"test\": true}}",
+      "{\"features\": [\"default\", \"proc-macro\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#quote@1.0.47\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"default\", \"proc-macro\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#quote@1.0.47\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"quote\", \"test\": true}}",
+      "{\"features\": [\"default\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#crc32fast@1.5.6\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"default\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#crc32fast@1.5.6\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"crc32fast\", \"test\": true}}",
+      "{\"features\": [\"default\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"default\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"libc\", \"test\": true}}",
+      "{\"features\": [\"default\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#parking_lot@0.13.0\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"parking_lot\", \"test\": true}}",
+      "{\"features\": [\"default\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#serde_derive@1.0.229\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"proc-macro\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"proc-macro\"], \"name\": \"serde_derive\", \"test\": true}}",
+      "{\"features\": [\"getrandom\", \"runtime-rng\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#ahash@0.8.12\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2018\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"getrandom\", \"runtime-rng\", \"std\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#ahash@0.8.12\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2018\", \"kind\": [\"lib\"], \"name\": \"ahash\", \"test\": true}}",
+      "{\"features\": [\"inline-more\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#hashbrown@0.17.2\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"hashbrown\", \"test\": true}}",
+      "{\"features\": [\"simd\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#zerocopy@0.8.64\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [\"simd\"], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#zerocopy@0.8.64\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"zerocopy\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2018\", \"kind\": [\"lib\"], \"name\": \"cfg_if\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#cobs@0.3.0\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"cobs\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#getrandom@0.3.4\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#getrandom@0.3.4\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"getrandom\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#parking_lot_core@0.10.0\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"parking_lot_core\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#scopeguard@1.2.0\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2015\", \"kind\": [\"lib\"], \"name\": \"scopeguard\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.6\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2018\", \"kind\": [\"lib\"], \"name\": \"smallvec\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#thiserror-impl@2.0.21\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"proc-macro\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"proc-macro\"], \"name\": \"thiserror_impl\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": false, \"doctest\": false, \"edition\": \"2021\", \"kind\": [\"custom-build\"], \"name\": \"build-script-build\", \"test\": false}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"thiserror\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#unicode-ident@1.0.27\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2021\", \"kind\": [\"lib\"], \"name\": \"unicode_ident\", \"test\": true}}",
+      "{\"features\": [], \"package\": \"registry+https://github.com/rust-lang/crates.io-index#version_check@0.9.5\", \"profile\": {\"debug_assertions\": false, \"debuginfo\": 0, \"opt_level\": \"0\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2015\", \"kind\": [\"lib\"], \"name\": \"version_check\", \"test\": true}}",
+      "{\"features\": [], \"package\": [\"repository\", \"crates/nazo-linux-io\", \"0.1.0\"], \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"nazo_linux_io\", \"src_path\": \"crates/nazo-linux-io/src/lib.rs\", \"test\": true}}",
+      "{\"features\": [], \"package\": [\"repository\", \"crates/nazo-state-server\", \"0.1.0\"], \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"bin\"], \"doc\": true, \"doctest\": false, \"edition\": \"2024\", \"kind\": [\"bin\"], \"name\": \"nazo-state-server\", \"src_path\": \"crates/nazo-state-server/src/main.rs\", \"test\": true}}",
+      "{\"features\": [], \"package\": [\"repository\", \"crates/nazo-state-server\", \"0.1.0\"], \"profile\": {\"debug_assertions\": false, \"debuginfo\": 1, \"opt_level\": \"3\", \"overflow_checks\": false, \"test\": false}, \"target\": {\"crate_types\": [\"lib\"], \"doc\": true, \"doctest\": true, \"edition\": \"2024\", \"kind\": [\"lib\"], \"name\": \"nazo_state_server\", \"src_path\": \"crates/nazo-state-server/src/lib.rs\", \"test\": true}}"
+    ],
+    "policy": "exact-main-e08-role-contracts-intentionally-different-full-default-closures-r1",
+    "source_role": "main"
+  },
+  "normal_libraries": {
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/ahash/a72b3fc84e2ce557/out/libahash-a72b3fc84e2ce557.rlib": {
+      "bytes": 277518,
+      "sha256": "d042b3409f59752019c6aca5be2f78c259cc3983532c08c4e436a8059d8bbde6"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cfg-if/abd5c624c366e023/out/libcfg_if-abd5c624c366e023.rlib": {
+      "bytes": 10386,
+      "sha256": "c69e56a42ec35828f55e13cbaab928359e518b7b870e827fee90c5de260edafd"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/cobs/f10ab823bd845c52/out/libcobs-f10ab823bd845c52.rlib": {
+      "bytes": 92368,
+      "sha256": "cf9731d4bcd4642799bbb4869a4a49912a9acb46d5ed207677d9c69b7ea179ef"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/crc32fast/88973be44c281e5d/out/libcrc32fast-88973be44c281e5d.rlib": {
+      "bytes": 144294,
+      "sha256": "cee0abfe96c54241cb0b91dbbab58630fb4a3a24ca2cdbfc3bd34789dcb78ae6"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/getrandom/3bfab50274cba1ef/out/libgetrandom-3bfab50274cba1ef.rlib": {
+      "bytes": 110724,
+      "sha256": "2b0c9bf64bc1605e6495552e1d93477b00b55dd6ec522f51a70b2db3cd21e36c"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/hashbrown/4c4ea2382d3b15b6/out/libhashbrown-4c4ea2382d3b15b6.rlib": {
+      "bytes": 1519750,
+      "sha256": "55ce45f9d8839749a3ba8530ebac5f0a1a9218ebe08acfdb62706cb4b900081d"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/libc/8ac0122342c48a60/out/liblibc-8ac0122342c48a60.rlib": {
+      "bytes": 4521016,
+      "sha256": "e18afa988cc5a81ff94e5ba13af791fa48f39c7b49cd2b9886ad49a04aac1ab1"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/lock_api/cd6affc510907897/out/liblock_api-cd6affc510907897.rlib": {
+      "bytes": 529210,
+      "sha256": "ac119d4208b52a8ad8e5b3568a6423f949157b5d5a4445b9ce17506391f203a1"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-linux-io/883a7e665770bbc8/out/libnazo_linux_io-883a7e665770bbc8.rlib": {
+      "bytes": 37144,
+      "sha256": "5686cf5d52cbc55d6ce491ebb0399cd52773d4195e1dc306d4947c8edcc8e69c"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib": {
+      "bytes": 8552870,
+      "sha256": "7f5d43f65204767f39e34923dd1f1263076e1dbdf125d0dfeddc6f8789c2692a"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/once_cell/5fbae3326bedee17/out/libonce_cell-5fbae3326bedee17.rlib": {
+      "bytes": 158332,
+      "sha256": "0227bbcd7ebca03534b9a59f26652de513bc6fafdc6150e45bb7423eefbf3409"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot/fabeb6cce4c5533a/out/libparking_lot-fabeb6cce4c5533a.rlib": {
+      "bytes": 463694,
+      "sha256": "25b7cfde35743f107333fb454b5ed632353171b3ac8540e9e76f26f368d3a9fc"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/parking_lot_core/0493f6ee608f7de8/out/libparking_lot_core-0493f6ee608f7de8.rlib": {
+      "bytes": 270844,
+      "sha256": "2f746a3f275a5be251893b2f7343c01c04106102808e7685570cd84c97dbcf97"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/postcard/4943e34457aa5d3d/out/libpostcard-4943e34457aa5d3d.rlib": {
+      "bytes": 550164,
+      "sha256": "0d137698e7e16762afe90549bc2f1ff179ab6e402a974d26698692fc1e16311e"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/proc-macro2/e7eb3abc2bffef36/out/libproc_macro2-e7eb3abc2bffef36.rlib": {
+      "bytes": 1182058,
+      "sha256": "79f6a45a901c340f281a36ae055c79067b8864f5c2bcf763a7551291aaab3f9d"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/quote/e75bb5a34b0dfbac/out/libquote-e75bb5a34b0dfbac.rlib": {
+      "bytes": 506168,
+      "sha256": "599b9bfb97dd1a747c8e5f6f22921199d33a3b9313adb997aa643fe2932efb59"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/scopeguard/64c688aec7489049/out/libscopeguard-64c688aec7489049.rlib": {
+      "bytes": 30538,
+      "sha256": "f3138f143c6a59fccdb0562ee097eaf8f7c8ba9e3c882e4b4a423f77db8d6393"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde/38824eb0e7a4b2c7/out/libserde-38824eb0e7a4b2c7.rlib": {
+      "bytes": 1063904,
+      "sha256": "f344769a214ad4ca6b8053356be0afd81f9e27939b168ac5718a6d73e4beba94"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_core/330ca3a1c2efae35/out/libserde_core-330ca3a1c2efae35.rlib": {
+      "bytes": 5580290,
+      "sha256": "ff465cb986efee6f29dd2add10449c7fef22f72d79cddb2794ac18c7440fdc99"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/serde_derive/64f7747efaff2197/out/libserde_derive-64f7747efaff2197.so": {
+      "bytes": 9192424,
+      "sha256": "a50d7027f1fada8c956386ed1c12c2078e3209d6953afcc9d23cf0c34b29c639"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/smallvec/7513cccaab424fb4/out/libsmallvec-7513cccaab424fb4.rlib": {
+      "bytes": 341246,
+      "sha256": "db7f832d6d92d0fe5779c77340df7652aa0d16d238977d5920b7c84f9b133e11"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/syn/60295cbced9ef587/out/libsyn-60295cbced9ef587.rlib": {
+      "bytes": 6244586,
+      "sha256": "c2a48031b1cab55d8eac3139247914f265a44c2bbe9fa7723ef546eb92ff4a3c"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror-impl/8a50737990dc4e2b/out/libthiserror_impl-8a50737990dc4e2b.so": {
+      "bytes": 8190952,
+      "sha256": "7bb05f5232452205519737496b69ee224e939c26b10fa0bdd5d1e45742e4bf72"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/thiserror/b2cce300ac5236ab/out/libthiserror-b2cce300ac5236ab.rlib": {
+      "bytes": 36242,
+      "sha256": "9fb872aeb8ecfd5c030aeb8d3e36cac3061ff8e7c8ab4145c1a81040e45540b1"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/unicode-ident/94316331114e6b3b/out/libunicode_ident-94316331114e6b3b.rlib": {
+      "bytes": 52734,
+      "sha256": "474b0737818aa7b63ea4e0c579e12158a9390e82052e01454ba0c908bc6917f4"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/version_check/1a55ff2d82462989/out/libversion_check-1a55ff2d82462989.rlib": {
+      "bytes": 423162,
+      "sha256": "b761f19c81c7ab90053b6daf0c76393d341ef0e20560e52b3bda11d67cfe519f"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/build/zerocopy/2ea63658783d840a/out/libzerocopy-2ea63658783d840a.rlib": {
+      "bytes": 15919818,
+      "sha256": "f8c00f99f3d547fd2928651995c702d231f67961ced73b9fe8f4f1b717017406"
+    },
+    "/home/runner/work/nazo-state/nazo-state/build-target/release/libnazo_state_server.rlib": {
+      "bytes": 375492,
+      "sha256": "d941f7b5c15e5c158b688b01760102249843219eb8e538fde5962a115e7fbd40"
+    }
+  },
+  "ordinary_available_surfaces": [
+    "native",
+    "tcp",
+    "tcp4"
+  ],
+  "preclean_receipt_path": "/home/runner/work/nazo-state/nazo-state/artifact-main/build/preclean.json",
+  "preclean_receipt_sha256": "f23433e4b180e0ecd0803e8dae54ab2e0ed2482fc18ca6b74fafe8775351aee5",
+  "provenance": "One successful normal Cargo service lib+bin build; all repository-local producers freshly compiled after recorded preclean; exact-path dependency identities captured before and after each direct link. No failed-build inheritance.",
+  "source_hashes": {
+    "PLAN.md": "6a1e49b83033168031a6b332bf382febd452d72ea0aed97333bbae091b3bd37d",
+    "build.py": "98517cd09a36582121d7a8d4991f039c288aa026a27026d5a52966f81ddd9432",
+    "common.py": "cb668c55c3da71eb668cef0ddad0cf326d1ef54dd9a9d2209ded59cd84af5aa6",
+    "compute.lua": "574d564043dfe4318acf0a4046ab5c6ae6bfb936aa7371f4743ae2c922de4c26",
+    "driver.rs": "9ec8f36dd7d9a2afc2b126ee5a8bb0745189a5ec392c2033f5c82e7afbb93f66",
+    "frozen-originals.json": "1c48d2983e560c7e0b81089d1408b405fd8ad6ecb873af0be7ced930b9fb7298",
+    "library.lua": "bc3fcd03ff47cb35bf6f281053f80f72c7760b5f2fc63fa4cb4fe02075d83a80",
+    "panel.json": "9b98ade57fd70cfb6e63ceb1a2af533675d6c9e9210c2151212cc07416a8d0f0",
+    "read.lua": "df06c9bfe6a9e68f1b25beeb80b1a8650adf8eea12b24bd900621fb8501e3e0e",
+    "run.py": "6a7515c5a680e95814299d8f4321a8ef4df5d8ea32abed920d087961edc53a41",
+    "set_value.lua": "aab08b2f45a69b09210e37bd28b0ae5d6ca9f0fab92ac91945a73e7e7e78c7b1",
+    "smoke.json": "946b5407be73c68b48f9409f539e11d766fafb5979978498d70d95cd80cad7aa",
+    "summary.py": "80c7b74c00dcd8c556954db928c9a6874ae40ee34db4c809d84122ed2d1ff79c",
+    "write_read.lua": "04bd5b82851859fedd021d95c193074629f7bb2446b71134201c1fd5d9eb7c46"
+  },
+  "version": "pr158-lua-recovery-r1"
+}

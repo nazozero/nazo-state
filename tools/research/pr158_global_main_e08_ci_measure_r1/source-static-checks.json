@@ -1,0 +1,51 @@
+{
+  "benchmark_runs": 0,
+  "cells": {
+    "ordinary-memory": 216,
+    "ordinary-sync": 198,
+    "ordinary-write": 198
+  },
+  "compiler_runs": 0,
+  "complete": true,
+  "normal_closures_checked_independently": true,
+  "ordinary_identity": {
+    "complete_keys": [
+      "driver.rs",
+      "run.py",
+      "service_launch.py",
+      "summary.py"
+    ],
+    "runner_keys": [
+      "run.py",
+      "summary.py",
+      "service_launch.py"
+    ],
+    "verifier_exclusion": [
+      "driver.rs"
+    ]
+  },
+  "original_WAL_budgets": true,
+  "original_archive_inventory_verification": true,
+  "original_owned_finalization": true,
+  "original_schedule_algorithm": true,
+  "original_timing_and_sample_parameters": true,
+  "parsed_without_import": [
+    "artifact_import.py",
+    "builder/build.py",
+    "builder/common.py",
+    "builder/run.py",
+    "builder/summary.py",
+    "builder-provenance/ci-build.py",
+    "ci-measure.py",
+    "ordinary/run.py",
+    "ordinary/service_launch.py",
+    "ordinary/summary.py",
+    "owned_runner.py",
+    "provenance/zero-r2-artifact_import.py",
+    "provenance/zero-r2-ci-measure.py",
+    "verify_ordinary.py"
+  ],
+  "product_runs": 0,
+  "prospective_orders_generated_before_measurement": true,
+  "synthetic_main_APIs": false
+}

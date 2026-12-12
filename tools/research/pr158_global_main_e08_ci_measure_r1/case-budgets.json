@@ -1,0 +1,348 @@
+{
+  "ordinary-memory": {
+    "native/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/memory/push": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "native/memory/queue8": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "native/memory/queue8192": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 25185280,
+      "wal_setup_bound_per_client": 50593792
+    },
+    "native/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/memory/push": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "tcp/memory/queue8": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "tcp/memory/queue8192": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 25185280,
+      "wal_setup_bound_per_client": 50593792
+    },
+    "tcp/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/hash50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/mixed20": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/mixed50": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/memory/set": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    }
+  },
+  "ordinary-sync": {
+    "native/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/sync/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/sync/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/sync/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/sync/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "native/sync/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "native/sync/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/sync/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "tcp/sync/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "tcp/sync/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/hash50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/mixed20": {
+      "batch_cap_per_client": 906856,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/mixed50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/sync/set": {
+      "batch_cap_per_client": 226711,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    }
+  },
+  "ordinary-write": {
+    "native/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/write/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/write/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/write/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "native/write/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "native/write/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "native/write/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/hash50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/mixed20": {
+      "batch_cap_per_client": 3627486,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/mixed50": {
+      "batch_cap_per_client": 1813741,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp/write/push": {
+      "batch_cap_per_client": 5238,
+      "wal_bound_per_batch_per_client": 819200,
+      "wal_setup_bound_per_client": 288
+    },
+    "tcp/write/queue8": {
+      "batch_cap_per_client": 97537,
+      "wal_bound_per_batch_per_client": 44032,
+      "wal_setup_bound_per_client": 640
+    },
+    "tcp/write/set": {
+      "batch_cap_per_client": 906868,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/get": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/hash50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/mixed20": {
+      "batch_cap_per_client": 906856,
+      "wal_bound_per_batch_per_client": 1184,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/mixed50": {
+      "batch_cap_per_client": 453426,
+      "wal_bound_per_batch_per_client": 2368,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/nx_fail": {
+      "batch_cap_per_client": 10000000,
+      "wal_bound_per_batch_per_client": 0,
+      "wal_setup_bound_per_client": 18944
+    },
+    "tcp4/write/set": {
+      "batch_cap_per_client": 226711,
+      "wal_bound_per_batch_per_client": 4736,
+      "wal_setup_bound_per_client": 18944
+    }
+  }
+}

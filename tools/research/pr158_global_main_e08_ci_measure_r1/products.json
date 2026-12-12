@@ -1,0 +1,51 @@
+{
+  "e08": {
+    "archive_role": "e08",
+    "artifact": "pr158-o3-global-main-e08-default-e08-48904456906",
+    "builder_kind": "single-normal-cargo-global-main-e08-default-r1",
+    "ci_wrapper_sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a",
+    "harness": "eace671f511089cf43b0ee74cd68e26f827804ea",
+    "native_features": [
+      "fixed-clock",
+      "json",
+      "key-watch",
+      "persistence",
+      "probabilistic",
+      "replication",
+      "search",
+      "timeseries",
+      "vector"
+    ],
+    "run_id": 48904456906,
+    "server_features": [
+      "cluster",
+      "default",
+      "json",
+      "lua",
+      "probabilistic",
+      "replication",
+      "search",
+      "sentinel",
+      "timeseries",
+      "vector"
+    ],
+    "source": "e08ec3a4984c6d04eddd08bce13f3b87a95b2f20",
+    "tree": "882c9214b327023a414b7ddd898910a3977a2c79"
+  },
+  "main": {
+    "archive_role": "main",
+    "artifact": "pr158-o3-global-main-e08-default-main-48904456906",
+    "builder_kind": "single-normal-cargo-global-main-e08-default-r1",
+    "ci_wrapper_sha256": "f8567c104cfd178687d3cd6b093d73842a5b784bff218c57f2dff4439b673e9a",
+    "harness": "eace671f511089cf43b0ee74cd68e26f827804ea",
+    "native_features": [
+      "default",
+      "fixed-clock",
+      "persistence"
+    ],
+    "run_id": 48904456906,
+    "server_features": [],
+    "source": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "tree": "6892a9461443f7a5b9253d6e0a927e259284e4df"
+  }
+}

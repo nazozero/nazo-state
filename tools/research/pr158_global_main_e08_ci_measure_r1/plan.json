@@ -1,0 +1,499 @@
+{
+  "CPU_scope": "Native driver-inclusive; TCP/TCP4 service process only. No cross-scope metric pooling.",
+  "P99_scope": "pooled nearest-rank upper bounds for complete pipeline batches, never single-command or cold P99",
+  "WAL_budget_revision": "Inherited 4096 MiB cap from the executed Zero R2 ordinary contract; original per-cell budget formula and sample/time/semantic gates unchanged",
+  "artifact_bindings": "Exact newly audited normal artifacts; original archive and per-role full default closure independently validated.",
+  "coverage_limitations": [
+    "Fixed original ordinary workload set and 64 keys / 32-byte values. No separate large-value or large-object panel.",
+    "INCR and MSET are not implemented as workload cases in the frozen 3be driver and are not claimed as covered.",
+    "No active Search/JSON/Vector/TimeSeries/Probabilistic/Replication/Cluster/Sentinel feature workload in this common baseline panel.",
+    "No cold-start latency or power-loss claim; existing raw reply/final-state/reopen and warm sampling contracts remain."
+  ],
+  "jobs": {
+    "ordinary-memory": {
+      "cases": [
+        [
+          "native",
+          "memory",
+          "push"
+        ],
+        [
+          "native",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "native",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "native",
+          "memory",
+          "queue8"
+        ],
+        [
+          "native",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "native",
+          "memory",
+          "get"
+        ],
+        [
+          "native",
+          "memory",
+          "set"
+        ],
+        [
+          "native",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "native",
+          "memory",
+          "hash50"
+        ],
+        [
+          "tcp",
+          "memory",
+          "push"
+        ],
+        [
+          "tcp",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "tcp",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "tcp",
+          "memory",
+          "queue8"
+        ],
+        [
+          "tcp",
+          "memory",
+          "queue8192"
+        ],
+        [
+          "tcp",
+          "memory",
+          "get"
+        ],
+        [
+          "tcp",
+          "memory",
+          "set"
+        ],
+        [
+          "tcp",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "tcp",
+          "memory",
+          "hash50"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "mixed20"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "mixed50"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "get"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "set"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "nx_fail"
+        ],
+        [
+          "tcp4",
+          "memory",
+          "hash50"
+        ]
+      ],
+      "expected_cells": 216,
+      "family": "ordinary",
+      "mode": "memory",
+      "modes": [
+        "memory"
+      ],
+      "parameters": {
+        "blocks": 3,
+        "key_bytes": 8,
+        "keys": 64,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "pipeline": 16,
+        "seed": 158,
+        "tcp4_keys": 64,
+        "tcp4_value_bytes": 32,
+        "timeout": 120,
+        "value_bytes": 32
+      },
+      "surfaces": [
+        "native",
+        "tcp",
+        "tcp4"
+      ],
+      "workloads": [
+        "push",
+        "mixed20",
+        "mixed50",
+        "queue8",
+        "queue8192",
+        "get",
+        "set",
+        "nx_fail",
+        "hash50"
+      ]
+    },
+    "ordinary-sync": {
+      "cases": [
+        [
+          "native",
+          "sync",
+          "push"
+        ],
+        [
+          "native",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "native",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "native",
+          "sync",
+          "queue8"
+        ],
+        [
+          "native",
+          "sync",
+          "get"
+        ],
+        [
+          "native",
+          "sync",
+          "set"
+        ],
+        [
+          "native",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "native",
+          "sync",
+          "hash50"
+        ],
+        [
+          "tcp",
+          "sync",
+          "push"
+        ],
+        [
+          "tcp",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "tcp",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "tcp",
+          "sync",
+          "queue8"
+        ],
+        [
+          "tcp",
+          "sync",
+          "get"
+        ],
+        [
+          "tcp",
+          "sync",
+          "set"
+        ],
+        [
+          "tcp",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "tcp",
+          "sync",
+          "hash50"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "mixed20"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "mixed50"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "get"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "set"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "nx_fail"
+        ],
+        [
+          "tcp4",
+          "sync",
+          "hash50"
+        ]
+      ],
+      "expected_cells": 198,
+      "family": "ordinary",
+      "mode": "sync",
+      "modes": [
+        "sync"
+      ],
+      "parameters": {
+        "blocks": 3,
+        "key_bytes": 8,
+        "keys": 64,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "pipeline": 16,
+        "seed": 158,
+        "tcp4_keys": 64,
+        "tcp4_value_bytes": 32,
+        "timeout": 120,
+        "value_bytes": 32
+      },
+      "surfaces": [
+        "native",
+        "tcp",
+        "tcp4"
+      ],
+      "workloads": [
+        "push",
+        "mixed20",
+        "mixed50",
+        "queue8",
+        "queue8192",
+        "get",
+        "set",
+        "nx_fail",
+        "hash50"
+      ]
+    },
+    "ordinary-write": {
+      "cases": [
+        [
+          "native",
+          "write",
+          "push"
+        ],
+        [
+          "native",
+          "write",
+          "mixed20"
+        ],
+        [
+          "native",
+          "write",
+          "mixed50"
+        ],
+        [
+          "native",
+          "write",
+          "queue8"
+        ],
+        [
+          "native",
+          "write",
+          "get"
+        ],
+        [
+          "native",
+          "write",
+          "set"
+        ],
+        [
+          "native",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "native",
+          "write",
+          "hash50"
+        ],
+        [
+          "tcp",
+          "write",
+          "push"
+        ],
+        [
+          "tcp",
+          "write",
+          "mixed20"
+        ],
+        [
+          "tcp",
+          "write",
+          "mixed50"
+        ],
+        [
+          "tcp",
+          "write",
+          "queue8"
+        ],
+        [
+          "tcp",
+          "write",
+          "get"
+        ],
+        [
+          "tcp",
+          "write",
+          "set"
+        ],
+        [
+          "tcp",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "tcp",
+          "write",
+          "hash50"
+        ],
+        [
+          "tcp4",
+          "write",
+          "mixed20"
+        ],
+        [
+          "tcp4",
+          "write",
+          "mixed50"
+        ],
+        [
+          "tcp4",
+          "write",
+          "get"
+        ],
+        [
+          "tcp4",
+          "write",
+          "set"
+        ],
+        [
+          "tcp4",
+          "write",
+          "nx_fail"
+        ],
+        [
+          "tcp4",
+          "write",
+          "hash50"
+        ]
+      ],
+      "expected_cells": 198,
+      "family": "ordinary",
+      "mode": "write",
+      "modes": [
+        "write"
+      ],
+      "parameters": {
+        "blocks": 3,
+        "key_bytes": 8,
+        "keys": 64,
+        "max_batches": 10000000,
+        "max_ms": 60000,
+        "max_wal_mib": 4096,
+        "min_batches": 1000,
+        "ms": 500,
+        "pipeline": 16,
+        "seed": 158,
+        "tcp4_keys": 64,
+        "tcp4_value_bytes": 32,
+        "timeout": 120,
+        "value_bytes": 32
+      },
+      "surfaces": [
+        "native",
+        "tcp",
+        "tcp4"
+      ],
+      "workloads": [
+        "push",
+        "mixed20",
+        "mixed50",
+        "queue8",
+        "queue8192",
+        "get",
+        "set",
+        "nx_fail",
+        "hash50"
+      ]
+    }
+  },
+  "performance_accepted": false,
+  "role_order": [
+    "p0",
+    "c0",
+    "p1"
+  ],
+  "roles": {
+    "c0": "e08",
+    "p0": "main",
+    "p1": "main"
+  },
+  "schema": "pr158-global-main-e08-default-measure-plan-r1",
+  "source_scope": "Exact bare main6b95449 and bare e08ec3a; Native/TCP/TCP4 common API, original3be driver, no Commands/Request/Lua substitution and no optimization candidate stacked.",
+  "storage_preflight": {
+    "durable_live_and_failure_copy_wal_multiplicity": 2,
+    "evidence_reserve_bytes": 2147483648,
+    "scope": "After both exact archives are extracted, require remaining free bytes >= 2*shared WAL budget+2GiB for durable jobs, or 2GiB for Memory. Runtime original per-cell checks remain unchanged. Normal successful cells keep one storage only; the second WAL allowance covers the existing failure copy before the temporary original is deleted. Imports/downloads are measured separately; aliases/public retention use hardlinks."
+  },
+  "total_cells": 612
+}

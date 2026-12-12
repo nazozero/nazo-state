@@ -1,0 +1,25 @@
+{
+  "complete": true,
+  "products": {
+    "e08": {
+      "archive_bytes": 200714493,
+      "archive_sha256": "1b48b5c755e124d4ec6298bc95c600cf2ca01fa4b2261898cf159e82d2464b51",
+      "artifact_id": 16586033590,
+      "manifest_sha256": "ce1e1c2c64eb1ef340e997228138832543c121acc032f1f0b84d2df87c5b3291",
+      "ordinary_manifest_sha256": "6c7d3963f6dbe1a92b6d3dd9cb4c9c9db7202b1fa824b9affbad96246c857dde",
+      "zip_bytes": 200721460,
+      "zip_sha256": "314360318bc0075328f595a4e60d45265b0e8ea337eeaebd02b1632581eea926"
+    },
+    "main": {
+      "archive_bytes": 9534908,
+      "archive_sha256": "f5ddf63212a1b1092dd9a9b8f054342e148063ecc22ff55a5ca87330f66fb7cc",
+      "artifact_id": 16585576311,
+      "manifest_sha256": "90cffb86bc8d92de0bc13f9fc001fc3a5433b6b12a43c617280eb1875a15e86e",
+      "ordinary_manifest_sha256": "d76a21441b558d1a0481a5388157edeba1a0aa7bbd51dd82f440350b42f4514b",
+      "zip_bytes": 9541820,
+      "zip_sha256": "f5135a5da575822c3451050704749b10cefa0e1f2ec6cae3f33624d84070af9c"
+    }
+  },
+  "schema": "pr158-global-main-e08-default-artifact-pins-r1",
+  "source_pins_sha256": "e29382276add4c49286a954194774730546021d8ed00da7c4f4d4309830b77b6"
+}
