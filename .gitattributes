@@ -1,0 +1,4 @@
+/crates/nazo-state-server/src/reaper.rs text eol=lf
+/crates/nazo-state-server/src/reaper/tests.rs text eol=lf
+/research/pr158-session-a/cold-reaper-20261212/ci.py text eol=lf
+/research/pr158-session-a/cold-reaper-20261212/ci.rs text eol=lf
