@@ -171,6 +171,7 @@ struct Manual {
 }
 pub(crate) struct Cluster {
     state: Mutex<State>,
+    bus: Arc<bus::Owner>,
     file: PathBuf,
     timeout: Duration,
     broker: PubSub,
@@ -657,6 +658,7 @@ impl Cluster {
         lock.try_lock().map_err(io::Error::other)?;
         let cluster = Arc::new(Self {
             state: Mutex::new(State::restore(&config.file, address, bus_port)?),
+            bus: Arc::default(),
             file: config.file.clone(),
             timeout: config.timeout,
             broker,
@@ -672,6 +674,17 @@ impl Cluster {
     /// callbacks have been bound, including the initial replication role.
     pub(crate) fn start(self: &Arc<Self>) -> io::Result<()> {
         bus::start(self)
+    }
+    /// Permanently stop bus admission and request transport cancellation.
+    /// The service owner calls this after its permanent admission fence/drain.
+    pub(crate) fn request_stop(&self) {
+        self.bus.request_stop();
+    }
+    /// External owner only, with no work locks. Request stop for every module
+    /// before joining any. Resource gate HOLD: completed worker handles accrue
+    /// until this correctness-baseline join. The config lock remains Arc-owned.
+    pub(crate) fn join(&self) -> io::Result<()> {
+        self.bus.join()
     }
     pub(crate) fn resume(&self) -> io::Result<()> {
         let target = {

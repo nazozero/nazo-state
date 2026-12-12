@@ -26,7 +26,7 @@ pub(super) fn reject_if_armed(name: &'static str) -> io::Result<()> {
     }
 }
 
-fn reject_next<R>(name: &'static str, run: impl FnOnce() -> R) -> R {
+pub(super) fn reject_next<R>(name: &'static str, run: impl FnOnce() -> R) -> R {
     struct Reset;
     impl Drop for Reset {
         fn drop(&mut self) {
