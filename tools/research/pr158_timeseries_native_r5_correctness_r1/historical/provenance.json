@@ -1,0 +1,39 @@
+{
+  "GATES.md": {
+    "bytes": 4087,
+    "git_blob": "54d4533b44a480b9b653657422b8f2474cb3eec9",
+    "sha256": "46b9704eca169e3dd8b41db57b0e8fcba9eecfe5b37ff19d4674d19ba42fe8d4"
+  },
+  "receipts": {
+    "fence-red-green-identity.json": {
+      "bytes": 660,
+      "git_blob": "0ef2783bee226ad42f34435782e7a7f5ec183d07",
+      "sha256": "d220513693cb0e3d963c03c4f10c5e91b794ee682ed324229740ff3c19d512c6"
+    },
+    "full-real-peer.json": {
+      "bytes": 22246,
+      "git_blob": "c65ecf167c8c487ff6064b76970d1dff27e4a86b",
+      "sha256": "a999626f2340d9c27c5bd698feb9188303b0f717eab02737fd1a69f969986fef"
+    },
+    "root-gate-audit.json": {
+      "bytes": 2098,
+      "git_blob": "ddef6e26c972c36545894a894356cf290745bb1f",
+      "sha256": "5989e982a4ea04deb745aae990edba6f6d4c4c9e0ed94f388bae45fde861c95d"
+    },
+    "timeseries-real-peer.json": {
+      "bytes": 12632,
+      "git_blob": "345ff26f1bac60b646108474229bc19a2fe73a28",
+      "sha256": "a077be9535925ae94ae1d58c0023c6bb9e7d87250dbf832522425ed375b92479"
+    }
+  },
+  "run-gates.py": {
+    "bytes": 11280,
+    "git_blob": "ad8a7efc09af220896ca6b57bc6a8d1ae5ba552d",
+    "sha256": "715dcf28919761b721f337bc492a5e29fbfb48a68209288efb6ede73d9841a3a"
+  },
+  "run-peer-contract.py": {
+    "bytes": 3747,
+    "git_blob": "7c665c7519db8dd3188302b4960b7df31bb0d769",
+    "sha256": "ff46ff2ca0568dc38803052649a5958b465dd30734df5d3045e7879a77ceb668"
+  }
+}

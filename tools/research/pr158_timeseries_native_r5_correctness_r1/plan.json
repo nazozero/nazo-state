@@ -1,0 +1,642 @@
+{
+  "candidate": {
+    "commit": "9c1e50f2120936f48e332957222ed827c9daa4a6",
+    "parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+    "tree": "f5cecd37d457a888b1d302a7f04124f5e0aab5bd"
+  },
+  "common": {
+    "commit": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+    "tree": "b026b898a9700db7d98581e16accf351604a2741"
+  },
+  "normal_build_scope": "This O0 semantic kit is separate from normal O3 helper 63db13bf5bec51e406931ea0154406cb1e3a6e05. No performance claim.",
+  "oracle_files_byte_identical_to_historical_7f": [
+    "crates/nazo-state-server/src/cluster/pending_tests.rs",
+    "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs",
+    "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs",
+    "crates/nazo-state-server/src/timeseries_cluster/native/transport_tests.rs",
+    "crates/nazo-state-server/src/commands/timeseries/query/native_tests.rs",
+    "crates/nazo-state-server/src/transaction/native_shard_tests.rs",
+    "crates/nazo-state-server/tests/tcp.rs",
+    "crates/nazo-state-server/tests/embedded_commands.rs",
+    "crates/nazo-state-server/tests/protocol/timeseries_native.rs",
+    "crates/nazo-state-server/tests/protocol/timeseries_capability.rs"
+  ],
+  "peer_source_sha256": {
+    "owned.py": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d",
+    "probe.py": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837",
+    "wire.py": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+  },
+  "prior_evidence_scope": "Historical bbf/7f results are not current passes. All new gates are pending.",
+  "product_files": {
+    "Cargo.lock": {
+      "bytes": 37011,
+      "git_blob": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "Cargo.toml": {
+      "bytes": 3586,
+      "git_blob": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7",
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "crates/nazo-state-server/Cargo.toml": {
+      "bytes": 2008,
+      "git_blob": "baa1f59ac1b308cd892c7e014802f20bb09e3659",
+      "sha256": "999496de43c104b3a9e72467a8880e5b2ed055f15a4c6b1b145595db969de4d7"
+    },
+    "crates/nazo-state-server/build.rs": {
+      "bytes": 6557,
+      "git_blob": "399d1d11f864d387e30c26c14978d351a2843edb",
+      "sha256": "13a4469e477a92c16eafeedd7ca4fb451064d5b1f92d962428456c857173a295"
+    },
+    "crates/nazo-state-server/src/client/pause.rs": {
+      "bytes": 41678,
+      "git_blob": "2a0bd51240b9f3080d0c025013e03e10751a2370",
+      "sha256": "e3bab0f801f6256bc2531ef89d3ccfa178c738cad15c3bd884cbd86ccf94c44d"
+    },
+    "crates/nazo-state-server/src/cluster.rs": {
+      "bytes": 54240,
+      "git_blob": "ca5877bc57a585b09a7ae9f6addc7e18875f072f",
+      "sha256": "76f39f1d24a11a836b5c309eb31f5e45a45145ba49b18f1e754998fc396b5277"
+    },
+    "crates/nazo-state-server/src/cluster/pending_tests.rs": {
+      "bytes": 50412,
+      "git_blob": "622b6b52dd5a55a74a3de095a08b4669554eb088",
+      "sha256": "e39ad9a90a3eec7b8f43c33473b04b14101d914a59891d8cff3966ef9605552b"
+    },
+    "crates/nazo-state-server/src/commands/metadata.rs": {
+      "bytes": 6707,
+      "git_blob": "fe8af34567789fb0d2309aeae94b734020a9a471",
+      "sha256": "6b2d2a54f19b6f596b3782b015f556e4263e4c2a793e604b5eab29ee9c60a565"
+    },
+    "crates/nazo-state-server/src/commands/timeseries.rs": {
+      "bytes": 27211,
+      "git_blob": "4c4b113b8d555d1c2175b36ecd1caab11fe61b5c",
+      "sha256": "c31ebbf5fb6ba6a36a202ba5f6567d0089da4496b1f37fcdfc6f15023cb4f477"
+    },
+    "crates/nazo-state-server/src/commands/timeseries/query.rs": {
+      "bytes": 29003,
+      "git_blob": "ade273a480c19078fb95f212555fd0c57373efed",
+      "sha256": "02294c4d5453a9b994e8f5be40c5bf3504fc77994faf98bea43438b303c54699"
+    },
+    "crates/nazo-state-server/src/commands/timeseries/query/native_tests.rs": {
+      "bytes": 3537,
+      "git_blob": "a3df87e288917bd35702a62c035b691faa643c26",
+      "sha256": "c753b4df4bb46c038de009fb3df482de54cabd55c6f723a9544c9224be14cd77"
+    },
+    "crates/nazo-state-server/src/lib.rs": {
+      "bytes": 72614,
+      "git_blob": "ba1615d2e10ba8ad996772dd4cd85ffaa5ec26a3",
+      "sha256": "0baf7b6f05220da52d5b0cd280492d62de7e7d98eb57c34baa65af1d7ed9f0e2"
+    },
+    "crates/nazo-state-server/src/main.rs": {
+      "bytes": 85,
+      "git_blob": "418cfb12e3f707298771071bd980ef2cb9221f50",
+      "sha256": "bc6c5144363da022208cd02d497ab8395961e0118988a6906d9098b8c875520b"
+    },
+    "crates/nazo-state-server/src/resp.rs": {
+      "bytes": 17352,
+      "git_blob": "fa21668b1adf114c1813a268e2c878dbb0e6e78b",
+      "sha256": "9ce140ba5754a489c018f30ebed4345f8b416baf8888729798a037d01bf26c55"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster.rs": {
+      "bytes": 37904,
+      "git_blob": "51a538b439ffe700169d94a81609749e3b8a192c",
+      "sha256": "b6662fb7ee58d21b5e6a91116a8dbd5b284e7c149c103318f3a89d34a1718256"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/fence_tests.rs": {
+      "bytes": 6840,
+      "git_blob": "28763265323beafac2fd57f1d6ecbc38e74e4eb0",
+      "sha256": "1f07f3aa1a00750de7ec7dbabde0de699f8848b60d122f64239d7b3ab3db6964"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/native.rs": {
+      "bytes": 11534,
+      "git_blob": "603d3de6d1de2987b7d0079e548fe3371b0ea5e9",
+      "sha256": "eb87003dd09779fd7b0c4b7d06458fd6465e722bfbcbd966335a2be68910eaf2"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/native/tests.rs": {
+      "bytes": 16484,
+      "git_blob": "efc41019d65d6b8b09998b4ad832bca6860bf258",
+      "sha256": "f9d83ce205adc77ca0a591b09ca71bbc6ee3052a94e7d554c413957df81bbf6d"
+    },
+    "crates/nazo-state-server/src/timeseries_cluster/native/transport_tests.rs": {
+      "bytes": 12035,
+      "git_blob": "f4663344b0bc6adba5e32b8a8762ff3410122bf2",
+      "sha256": "7c7249d61d2d08b90e3d8ddc0bdcd82c19033916eca27daaabc8ba9b34981b17"
+    },
+    "crates/nazo-state-server/src/transaction.rs": {
+      "bytes": 73488,
+      "git_blob": "fbf8078660ed97bf0e73f963c9397f8e1cfa2d86",
+      "sha256": "1ff3fb7711d465b18353112fc9d8ef52c7a164627a208cd87b2b842e0320b8de"
+    },
+    "crates/nazo-state-server/src/transaction/native_shard_tests.rs": {
+      "bytes": 900,
+      "git_blob": "393ba3a9019f950fcf8e691d11e0f5fa94d9883c",
+      "sha256": "bed9ba1c4937353354566860211d1dc314452e1644676f03425b48efac2d3be0"
+    },
+    "crates/nazo-state-server/src/transaction/scope.rs": {
+      "bytes": 35515,
+      "git_blob": "e9511583971dd46113e5a92223ad5f51b9f992ca",
+      "sha256": "a7a548e8b69bce1e8f4f98caaf5f4381ec4cad6a9c2882159a64b0ac2c48a50d"
+    },
+    "crates/nazo-state-server/src/turn_admission_tests.rs": {
+      "bytes": 15078,
+      "git_blob": "7cb349001b755f976d5dc6986d11a2dfe96c48f0",
+      "sha256": "332d101ccff8108b652238b8808adaba098623cbc602092a42a735f4fc24b97f"
+    },
+    "crates/nazo-state-server/tests/embedded_commands.rs": {
+      "bytes": 20244,
+      "git_blob": "4bc1a5cde791666d04b077d28d96d74d51e195ff",
+      "sha256": "b133f8895e89ea432cd51702ee880e358f2d3665fe88d21d71bcf72b3f296fe5"
+    },
+    "crates/nazo-state-server/tests/protocol/mod.rs": {
+      "bytes": 81505,
+      "git_blob": "7d4671d1d9a0058aa8c4015b3155ec115926e369",
+      "sha256": "857c504c15172ba233994e1d5984b66b5892e0d0331bcb961012b1aaac41ba8c"
+    },
+    "crates/nazo-state-server/tests/protocol/timeseries_capability.rs": {
+      "bytes": 7354,
+      "git_blob": "11a92db938629f6840b4b2d35396828356231b82",
+      "sha256": "c6636a1577415a61c46dcab211e3139edfd565563f467bac305b687d4d5c5d49"
+    },
+    "crates/nazo-state-server/tests/protocol/timeseries_native.rs": {
+      "bytes": 21303,
+      "git_blob": "5219aa4483dbb1b7e408caacfa6c5711f35802b4",
+      "sha256": "548f49e42ba172e9f7ffda727c6cc61b0af61a111b00e2a44c5e589bf00c2900"
+    },
+    "crates/nazo-state-server/tests/tcp.rs": {
+      "bytes": 23035,
+      "git_blob": "679bae906eb338908dfb790138d0cee0830e1145",
+      "sha256": "757c3107944f919c8fa0c49e5caa9ff85dad4b19b6c3c2263296af0a9064b211"
+    },
+    "docs/convergence/source-manifest.json": {
+      "bytes": 476182,
+      "git_blob": "9c9e5e12a2a9551aea3b456d7e9bda5a614ffffe",
+      "sha256": "e2a9d22d889f649f9d8a2010d304e6637e995fae36b911e7c9e178fdde897489"
+    }
+  },
+  "profile": {
+    "codegen_units": 256,
+    "debug_assertions": true,
+    "debuginfo": 0,
+    "incremental": false,
+    "jobs": 1,
+    "lto": "off",
+    "opt_level": "0",
+    "overflow_checks": true
+  },
+  "profiles": {
+    "disabled-lua-green": {
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "lua"
+      ],
+      "features": [
+        "lua"
+      ],
+      "gates": [
+        {
+          "count": 3,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_capability::timeseries_capability_absence_rejects_every_execution_entry",
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module",
+            "protocol::timeseries_capability::timeseries_disabled_private_peer_marker_is_terminal_directly_and_in_multi"
+          ],
+          "selector": "protocol::timeseries_capability::",
+          "target": "tcp"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "selector": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "target": "embedded_commands"
+        }
+      ],
+      "historical_gate_receipt": {
+        "bytes": 51102,
+        "git_blob": "008ccca1515c2d93fa56170ea4d81c2e60016c4f",
+        "sha256": "d537dd47bd8d8f6622db961ba778ffcfc3b75a1304e7212c1787f397d6d64880"
+      },
+      "negative": false,
+      "peer_kind": null,
+      "scope": "Exact historical test names/parameters/oracles and peer contract on the new candidate identity."
+    },
+    "full-green": {
+      "feature_args": [],
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "gates": [
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace"
+          ],
+          "selector": "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing"
+          ],
+          "selector": "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "cluster::pending_tests::shared_configuration_rename_failure_fences_routing"
+          ],
+          "selector": "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 12,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "timeseries_cluster::native::tests::legacy_lua_rejects_the_native_shard_envelope_in_script_context",
+            "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax",
+            "timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks",
+            "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+            "timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit",
+            "timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits",
+            "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+            "timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget",
+            "timeseries_cluster::native::tests::transport::native_transport_disabled_and_execution_errors_never_retry_legacy",
+            "timeseries_cluster::native::tests::transport::native_transport_fallback_spends_the_original_absolute_deadline",
+            "timeseries_cluster::native::tests::transport::native_transport_select_error_cannot_fall_back_to_database_zero",
+            "timeseries_cluster::native::tests::transport::native_transport_unknown_and_version_fallback_use_fresh_selected_connections"
+          ],
+          "selector": "timeseries_cluster::native::tests::",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 2,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "commands::timeseries::query::native_tests::native_count_releases_discarded_storage_before_retained_hit_accounting",
+            "commands::timeseries::query::native_tests::native_count_trimming_matches_the_original_alignment_oracle"
+          ],
+          "selector": "commands::timeseries::query::native_tests::",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "transaction::native_shard_tests::native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan"
+          ],
+          "selector": "transaction::native_shard_tests::",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 3,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+            "protocol::timeseries_native::native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen",
+            "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec"
+          ],
+          "selector": "protocol::timeseries_native::",
+          "target": "tcp"
+        },
+        {
+          "count": 2,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module",
+            "protocol::timeseries_capability::timeseries_capability_keeps_compaction_atomic_in_multi"
+          ],
+          "selector": "protocol::timeseries_capability::",
+          "target": "tcp"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "selector": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "target": "embedded_commands"
+        }
+      ],
+      "historical_gate_receipt": {
+        "bytes": 115500,
+        "git_blob": "c2edba30cb6dcc7630fc91a3b755b1452ef0ff34",
+        "sha256": "b62e6712ef2496d5cea31d9ad8bc29ccb8f1d5226d502909705b2f2ffc6b52bc"
+      },
+      "negative": false,
+      "peer_kind": "full",
+      "scope": "Exact historical test names/parameters/oracles and peer contract on the new candidate identity."
+    },
+    "full-red": {
+      "feature_args": [],
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "gates": [
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 101,
+          "expected_failure_marker": "native entry:",
+          "names": [
+            "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace"
+          ],
+          "selector": "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 101,
+          "expected_failure_marker": "native entry:",
+          "names": [
+            "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing"
+          ],
+          "selector": "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 101,
+          "expected_failure_marker": "native entry:",
+          "names": [
+            "cluster::pending_tests::shared_configuration_rename_failure_fences_routing"
+          ],
+          "selector": "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+          "target": "nazo_state_server"
+        }
+      ],
+      "historical_gate_receipt": {
+        "bytes": 36765,
+        "git_blob": "c46143510c86a19a49f864eaca2c246526724dd5",
+        "sha256": "4e78ee97708ca3aea2c051b9d068eed1758bb9c83f4269131571d015fe03af14"
+      },
+      "negative": true,
+      "peer_kind": null,
+      "scope": "Exact historical test names/parameters/oracles and peer contract on the new candidate identity."
+    },
+    "timeseries-cluster-green": {
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "timeseries,cluster"
+      ],
+      "features": [
+        "cluster",
+        "timeseries"
+      ],
+      "gates": [
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace"
+          ],
+          "selector": "cluster::pending_tests::failed_configuration_publication_fences_committed_keyspace",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing"
+          ],
+          "selector": "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "cluster::pending_tests::shared_configuration_rename_failure_fences_routing"
+          ],
+          "selector": "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 3,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+            "protocol::timeseries_native::native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen",
+            "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec"
+          ],
+          "selector": "protocol::timeseries_native::",
+          "target": "tcp"
+        },
+        {
+          "count": 2,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module",
+            "protocol::timeseries_capability::timeseries_capability_keeps_compaction_atomic_in_multi"
+          ],
+          "selector": "protocol::timeseries_capability::",
+          "target": "tcp"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "selector": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "target": "embedded_commands"
+        }
+      ],
+      "negative": false,
+      "peer_kind": null,
+      "scope": "NEW module-dependency combination: no Lua with TimeSeries plus Cluster. Nine existing assertions; not an identity-only replay of an old profile."
+    },
+    "timeseries-green": {
+      "feature_args": [
+        "--no-default-features",
+        "--features",
+        "timeseries"
+      ],
+      "features": [
+        "timeseries"
+      ],
+      "gates": [
+        {
+          "count": 11,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "timeseries_cluster::native::tests::local_queries_keep_the_logical_database_and_exact_filter_syntax",
+            "timeseries_cluster::native::tests::native_decoder_rejects_wrong_versions_shapes_and_truncated_blocks",
+            "timeseries_cluster::native::tests::native_envelope_inherits_command_and_key_permissions_without_source_grants",
+            "timeseries_cluster::native::tests::native_latest_keeps_retired_contributions_that_both_dumps_omit",
+            "timeseries_cluster::native::tests::native_sample_blocks_preserve_all_timestamp_and_float_bits",
+            "timeseries_cluster::native::tests::native_unknown_protocol_version_replies_explicitly_directly_and_in_exec",
+            "timeseries_cluster::native::tests::nested_deadlines_never_extend_an_arrival_budget",
+            "timeseries_cluster::native::tests::transport::native_transport_disabled_and_execution_errors_never_retry_legacy",
+            "timeseries_cluster::native::tests::transport::native_transport_fallback_spends_the_original_absolute_deadline",
+            "timeseries_cluster::native::tests::transport::native_transport_select_error_cannot_fall_back_to_database_zero",
+            "timeseries_cluster::native::tests::transport::native_transport_unknown_and_version_fallback_use_fresh_selected_connections"
+          ],
+          "selector": "timeseries_cluster::native::tests::",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 2,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "commands::timeseries::query::native_tests::native_count_releases_discarded_storage_before_retained_hit_accounting",
+            "commands::timeseries::query::native_tests::native_count_trimming_matches_the_original_alignment_oracle"
+          ],
+          "selector": "commands::timeseries::query::native_tests::",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 1,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "transaction::native_shard_tests::native_shard_queue_keeps_an_absolute_deadline_without_growing_the_key_plan"
+          ],
+          "selector": "transaction::native_shard_tests::",
+          "target": "nazo_state_server"
+        },
+        {
+          "count": 3,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_native::native_fanout_matches_embedded_queries_in_both_protocols_and_logical_databases",
+            "protocol::timeseries_native::native_fanout_preserves_acknowledged_open_context_after_write_and_sync_reopen",
+            "protocol::timeseries_native::native_local_read_sees_staged_rows_without_enabling_distributed_exec"
+          ],
+          "selector": "protocol::timeseries_native::",
+          "target": "tcp"
+        },
+        {
+          "count": 2,
+          "exact": false,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "protocol::timeseries_capability::timeseries_capability_inventory_matches_its_documented_module",
+            "protocol::timeseries_capability::timeseries_capability_keeps_compaction_atomic_in_multi"
+          ],
+          "selector": "protocol::timeseries_capability::",
+          "target": "tcp"
+        },
+        {
+          "count": 1,
+          "exact": true,
+          "expected_exit": 0,
+          "expected_failure_marker": null,
+          "names": [
+            "timeseries_capability_applies_to_embedded_command_and_request_on_every_store"
+          ],
+          "selector": "timeseries_capability_applies_to_embedded_command_and_request_on_every_store",
+          "target": "embedded_commands"
+        }
+      ],
+      "historical_gate_receipt": {
+        "bytes": 68532,
+        "git_blob": "efa0752244b2c144805d631de6765ab305663b92",
+        "sha256": "a40587cc921fd11255846aa06baff3ab1f6fd6be3ae89e1bb0e7d950b7fbd2b0"
+      },
+      "negative": false,
+      "peer_kind": "timeseries",
+      "scope": "Exact historical test names/parameters/oracles and peer contract on the new candidate identity."
+    }
+  },
+  "red_variant": {
+    "green": {
+      "bytes": 11534,
+      "git_blob": "603d3de6d1de2987b7d0079e548fe3371b0ea5e9",
+      "sha256": "eb87003dd09779fd7b0c4b7d06458fd6465e722bfbcbd966335a2be68910eaf2"
+    },
+    "method": "Reverse only the pinned 1299-byte production fence patch; all test/oracle bytes stay identical.",
+    "patch": {
+      "bytes": 1299,
+      "git_blob": "8a417e324b8e4ebef3d8e15122021d0919a01a57",
+      "sha256": "d48300c8720f7156c471308caf7d3614411c7184c1cfaec4d80902277c4886f7"
+    },
+    "path": "crates/nazo-state-server/src/timeseries_cluster/native.rs",
+    "red": {
+      "bytes": 11109,
+      "git_blob": "7eeca966da582e2a184e9d1ab29452cd873d1669",
+      "sha256": "e736e5e300d3213021d8fdf97faaafd940d9ce94d7705a6ded7809387d4592fb"
+    }
+  },
+  "rust_version": "1.100.0",
+  "rustc_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "schema": "pr158-timeseries-native-f1-correctness-plan-v1",
+  "totals": {
+    "expected_negative": 3,
+    "positive": 57,
+    "real_peer_checks": 204
+  }
+}

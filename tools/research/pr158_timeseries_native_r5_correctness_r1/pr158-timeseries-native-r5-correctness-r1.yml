@@ -1,0 +1,95 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "pr158-timeseries-native-r5-correctness-r1"
+  },
+  "jobs": {
+    "gates": {
+      "env": {
+        "CARGO_BUILD_JOBS": "1",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never"
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout frozen helper",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "harness",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout exact candidate",
+          "uses": "actions/checkout@v4",
+          "with": {
+            "path": "source",
+            "persist-credentials": false,
+            "ref": "9c1e50f2120936f48e332957222ed827c9daa4a6"
+          }
+        },
+        {
+          "uses": "dtolnay/rust-toolchain@stable",
+          "with": {
+            "toolchain": "1.100.0"
+          }
+        },
+        {
+          "uses": "Swatinem/rust-cache@v2",
+          "with": {
+            "cache-on-failure": true,
+            "key": "pr158-ts-r5-correctness-o0-cgu256-${{ matrix.profile }}",
+            "workspaces": "source -> ../build-target"
+          }
+        },
+        {
+          "name": "Fetch locked dependencies",
+          "run": "cargo +1.100.0 fetch --locked --manifest-path source/Cargo.toml"
+        },
+        {
+          "if": "always() && !cancelled()",
+          "name": "Run exact semantic gates with owned processes",
+          "run": "python3 harness/tools/research/pr158_timeseries_native_r5_correctness_r1/run.py --repo source --harness harness --target build-target --output evidence-${{ matrix.profile }} --profile '${{ matrix.profile }}'"
+        },
+        {
+          "if": "always()",
+          "name": "Retain actual artifacts and failures",
+          "uses": "actions/upload-artifact@v4",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "name": "pr158-ts-r5-correctness-${{ matrix.profile }}-${{ github.run_id }}",
+            "path": "evidence-${{ matrix.profile }}.tar.gz\nevidence-${{ matrix.profile }}.archive.json\nevidence-${{ matrix.profile }}/execution.json",
+            "retention-days": 30
+          }
+        }
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "profile": [
+            "full-green",
+            "timeseries-green",
+            "disabled-lua-green",
+            "full-red",
+            "timeseries-cluster-green"
+          ]
+        }
+      },
+      "timeout-minutes": 90
+    }
+  },
+  "name": "PR158 TimeSeries R5: f1 composition correctness r1",
+  "on": {
+    "push": {
+      "branches": [
+        "research/pr158-timeseries-native-r5-correctness-r1"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}

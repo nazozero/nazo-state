@@ -1,0 +1,133 @@
+{
+  "branch": "research/pr158-timeseries-native-r5-correctness-r1",
+  "expected_counts": {
+    "expected_negative": 3,
+    "positive": 57,
+    "real_peer_checks": 204
+  },
+  "files": [
+    {
+      "bytes": 6902,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/README.md",
+      "git_blob": "26ffcc503cbc393066af8aba426f048b40c7023f",
+      "path": "README.md",
+      "sha256": "12938948273d08bb8c116a310454ffce518295642d7d6bbaa80e03666d18ea59"
+    },
+    {
+      "bytes": 15287,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/engine-ci.yml",
+      "git_blob": "67b051d1e20855e6c71aee67af819b6c4b72b339",
+      "path": "engine-ci.yml",
+      "sha256": "454961bc811efbf248b0176ae988ea7f493139c7d3910148df013b2f6d5989ba"
+    },
+    {
+      "bytes": 2495,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/helper-pins.json",
+      "git_blob": "15d312ef4616aca2ce6ff679c99c1d874a031c81",
+      "path": "helper-pins.json",
+      "sha256": "b9979c998a0646d60a051b1b50ff9ee49274a8ef3234ad45dbaf1e4e4bef9385"
+    },
+    {
+      "bytes": 4087,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/historical/GATES.md",
+      "git_blob": "54d4533b44a480b9b653657422b8f2474cb3eec9",
+      "path": "historical/GATES.md",
+      "sha256": "46b9704eca169e3dd8b41db57b0e8fcba9eecfe5b37ff19d4674d19ba42fe8d4"
+    },
+    {
+      "bytes": 1409,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/historical/provenance.json",
+      "git_blob": "7ca27548d1b6bcb57c28179d96a74f1516f8e4cb",
+      "path": "historical/provenance.json",
+      "sha256": "fa52699409e57bdf9ae877178502e6c95dd9fcdc2c630153444c0095e79a697f"
+    },
+    {
+      "bytes": 11280,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/historical/run-gates.py",
+      "git_blob": "ad8a7efc09af220896ca6b57bc6a8d1ae5ba552d",
+      "path": "historical/run-gates.py",
+      "sha256": "715dcf28919761b721f337bc492a5e29fbfb48a68209288efb6ede73d9841a3a"
+    },
+    {
+      "bytes": 3747,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/historical/run-peer-contract.py",
+      "git_blob": "7c665c7519db8dd3188302b4960b7df31bb0d769",
+      "path": "historical/run-peer-contract.py",
+      "sha256": "ff46ff2ca0568dc38803052649a5958b465dd30734df5d3045e7879a77ceb668"
+    },
+    {
+      "bytes": 1299,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/native-fence-production-only.patch",
+      "git_blob": "8a417e324b8e4ebef3d8e15122021d0919a01a57",
+      "path": "native-fence-production-only.patch",
+      "sha256": "d48300c8720f7156c471308caf7d3614411c7184c1cfaec4d80902277c4886f7"
+    },
+    {
+      "bytes": 3663,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/owned.py",
+      "git_blob": "3fb2f537af9bc7abd1dd10cb9d8b240f768fa936",
+      "path": "owned.py",
+      "sha256": "9da2226f74ce8655f21e0bc9ecf876a51de584ff4523337d04ce69b66dc83e0d"
+    },
+    {
+      "bytes": 26937,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/plan.json",
+      "git_blob": "57c134032fe1e9c0558d4227495e2ecaafb86f6b",
+      "path": "plan.json",
+      "sha256": "9f0a23cb4b58e62ba98fa62a4f143fe8e80b860f173b379227d8987a33377143"
+    },
+    {
+      "bytes": 2850,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/pr158-timeseries-native-r5-correctness-r1.yml",
+      "git_blob": "a8e6cd47de478abf0c0e9448d13523a36287fe84",
+      "path": "pr158-timeseries-native-r5-correctness-r1.yml",
+      "sha256": "79a04d4b4a4425268a29670d4a204855d08bad6be2c3b8956dafbf664d496d41"
+    },
+    {
+      "bytes": 19401,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/probe.py",
+      "git_blob": "3c1cb74b4b3b2101cebe5dfc51417834ebfa5d4c",
+      "path": "probe.py",
+      "sha256": "8c646daa4b85d4e84b304a1d2e1d81b434e8c75ec32ad26959ad79d5eb2c3837"
+    },
+    {
+      "bytes": 20547,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/run.py",
+      "git_blob": "b3d8b5561852f8a7990b107ec207354619613d08",
+      "path": "run.py",
+      "sha256": "46c222573a2c4e7bb79383d10cba7d4bfd0877d8dc98d2a70a49da4a13c33a05"
+    },
+    {
+      "bytes": 4088,
+      "deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/wire.py",
+      "git_blob": "305b972feb975837d0ee9215b2260d47c47be5e7",
+      "path": "wire.py",
+      "sha256": "b8734218f9935f72aa74e4d88b181bea90fcbf1f14b5433b8dbd8da4339cb622"
+    }
+  ],
+  "git_ref_or_ci_mutation": false,
+  "helper_prefix": "tools/research/pr158_timeseries_native_r5_correctness_r1",
+  "product_commit": "9c1e50f2120936f48e332957222ed827c9daa4a6",
+  "product_or_compiler_execution": false,
+  "product_parent": "f1b59373a5bdf80f66356704ddfb9b82a5a06b51",
+  "product_tree": "f5cecd37d457a888b1d302a7f04124f5e0aab5bd",
+  "publication_extras": [
+    {
+      "bytes": 2850,
+      "deploy_path": ".github/workflows/pr158-timeseries-native-r5-correctness-r1.yml",
+      "git_blob": "a8e6cd47de478abf0c0e9448d13523a36287fe84",
+      "path": "pr158-timeseries-native-r5-correctness-r1.yml",
+      "sha256": "79a04d4b4a4425268a29670d4a204855d08bad6be2c3b8956dafbf664d496d41"
+    },
+    {
+      "bytes": 15287,
+      "deploy_path": ".github/workflows/ci.yml",
+      "git_blob": "67b051d1e20855e6c71aee67af819b6c4b72b339",
+      "path": "engine-ci.yml",
+      "sha256": "454961bc811efbf248b0176ae988ea7f493139c7d3910148df013b2f6d5989ba"
+    }
+  ],
+  "schema": "pr158-timeseries-native-r5-correctness-source-v1",
+  "source_receipt_deploy_path": "tools/research/pr158_timeseries_native_r5_correctness_r1/source-receipt.json",
+  "status": "Source-only, unexecuted; original 48+3+204 retained plus nine new dependency-combination selections."
+}
