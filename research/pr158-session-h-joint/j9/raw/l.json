@@ -1,0 +1,190 @@
+{
+ "original": {},
+ "receipts": {
+  "all-status": {
+   "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+   "lines": [
+    "0"
+   ]
+  },
+  "all.log": {
+   "sha256": "a805f78500caee6faf23e4fa9f4b18d6c72eb275a66f3c47313c53ae1275ca8a",
+   "lines": [
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.68s"
+   ]
+  },
+  "before-clippy.log": {
+   "sha256": "24c2c15006ba094badf046dbac3fd9ae661cd4e90fb6b60a4a2dcdf095611f44",
+   "lines": [
+    "error: unused import: `TableWrite`",
+    "error: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "error: struct `TableEdit` is never constructed",
+    "error: method `no_evict` is never used",
+    "error: unneeded `return` statement",
+    "error: could not compile `nazo-state` (lib) due to 5 previous errors"
+   ]
+  },
+  "before-status": {
+   "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+   "lines": [
+    "101"
+   ]
+  },
+  "corrected.log": {
+   "sha256": "3e4fbc3f56a9cfbfd65776d9837d673e34089d9bf8649002e89cf53635860703",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib test) generated 7 warnings (run `cargo fix --lib -p nazo-state --tests` to apply 1 suggestion)",
+    "    Finished `test` profile [unoptimized] target(s) in 7.78s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test byte_memory::access::clock_control::coherent_inspection ... inspect=[59,60] got=(59, 5) calls=1",
+    "test byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch ... LRU birth=0 bytes=31 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)",
+    "LRU birth=0 bytes=4096 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)",
+    "LRU birth=16777156 bytes=31 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)",
+    "LRU birth=16777156 bytes=4096 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)",
+    "test byte_memory::access::clock_control::one_boundary_one_decay ... birth=0 size=31 access=[59,59] at119=6 calls=1,1",
+    "test byte_memory::access::clock_control::ordinary_reads ... mode=Disabled size=31 get64=0 inspect=0 no_touch=0 idle=0 freq=0",
+    "mode=Disabled size=4096 get64=0 inspect=0 no_touch=0 idle=0 freq=0",
+    "mode=Lru size=31 get64=64 inspect=1 no_touch=0 idle=0 freq=5",
+    "mode=Lru size=4096 get64=64 inspect=1 no_touch=0 idle=0 freq=5",
+    "mode=Lrm size=31 get64=0 inspect=1 no_touch=0 idle=12 freq=5",
+    "mode=Lrm size=4096 get64=0 inspect=1 no_touch=0 idle=12 freq=5",
+    "mode=Lfu size=31 get64=64 inspect=1 no_touch=0 idle=0 freq=69",
+    "mode=Lfu size=4096 get64=64 inspect=1 no_touch=0 idle=0 freq=69",
+    "test byte_memory::access::clock_control::overlapping_readers ... overlap at119 idle=59 frequency=6 access_clock_calls=(2, 1)",
+    "test byte_memory::access::clock_control::staged_metadata ... staged=[59,60] got=(59, 5) calls=1",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.00s"
+   ]
+  },
+  "exact.log": {
+   "sha256": "686525b6df1f4d6443ceda48986cb98f16cb04d3b757038d07eeef98d6c0316a",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 7 warnings (3 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 9.04s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "error: unused import: `TableWrite`",
+    "error: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "error: struct `TableEdit` is never constructed",
+    "error: method `no_evict` is never used",
+    "error: unneeded `return` statement",
+    "error: could not compile `nazo-state` (lib) due to 5 previous errors"
+   ]
+  },
+  "h.log": {
+   "sha256": "e3e60801bf9ecb192f5fca83ea026825d70b8e1547bdc806e541e65572998f3f",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib test) generated 7 warnings (run `cargo fix --lib -p nazo-state --tests` to apply 1 suggestion)",
+    "    Finished `test` profile [unoptimized] target(s) in 9.04s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch ... LRU birth=0 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "LRU birth=0 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "LRU birth=16777156 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "LRU birth=16777156 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "thread 'byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch' (56005) panicked at src/byte_memory/access/clock_control.rs:203:5:",
+    "assertion `left == right` failed",
+    "  left: [(Some(0), 1), (Some(0), 1), (Some(0), 1), (Some(0), 1)]",
+    " right: [(Some(0), 0), (Some(0), 0), (Some(0), 0), (Some(0), 0)]",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "failures:",
+    "failures:",
+    "    byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 109 filtered out; finished in 0.00s",
+    "error: test failed, to rerun pass `-p nazo-state --lib`"
+   ]
+  },
+  "identity": {
+   "sha256": "9b14c4f575d293d547fe933733c25afc466a38ba0583f765a2b67a9846733538",
+   "lines": [
+    "c3be2ecc293f61365661bdd61f89857fd20e2019",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  lru/Cargo.lock",
+    "cd63018ffd980d8ba9b3851c563d636a46d7e17c1aafd80a174a425a2c737c78  lru/src/byte_memory/access.rs",
+    "ec84bc94e7715798aa2267b175803f64d29faab5d7c751890c2f0e77a7445181  bin/lru",
+    "    Build ID: 9c68fed962995d05f1c074c4724d255f51b6ccc6",
+    "3ff0b8f744372ba0c75accdd7c82da5bdd5c62ec67cb84f58c7b55664cab3144  bin/sessions-lru-builtin",
+    "    Build ID: 2326ccb5e8c49f43d7c90f90906f3fdd24e4efd7"
+   ]
+  },
+  "memory.log": {
+   "sha256": "fb77a365da2f2fe60d8b00b8f316fb3d01d979a6509d0c138a0d3af4a78c1de5",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 7 warnings (3 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 8.72s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+   ]
+  },
+  "pr.log": {
+   "sha256": "6e60952a31f61e5315333edb033c34aef92bdb747a1e826f015954f92aaa9712",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib test) generated 7 warnings (run `cargo fix --lib -p nazo-state --tests` to apply 1 suggestion)",
+    "    Finished `test` profile [unoptimized] target(s) in 8.08s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch ... LRU birth=0 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "LRU birth=0 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "LRU birth=16777156 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "LRU birth=16777156 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)",
+    "thread 'byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch' (55090) panicked at src/byte_memory/access/clock_control.rs:203:5:",
+    "assertion `left == right` failed",
+    "  left: [(Some(0), 1), (Some(0), 1), (Some(0), 1), (Some(0), 1)]",
+    " right: [(Some(0), 0), (Some(0), 0), (Some(0), 0), (Some(0), 0)]",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "failures:",
+    "failures:",
+    "    byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.00s",
+    "error: test failed, to rerun pass `-p nazo-state --lib`"
+   ]
+  },
+  "release.log": {
+   "sha256": "f69fd24e1c48559e8e8a68ce16821947ed3cd4fe0d0cd68593263693ef26c0ce",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 13m 21s"
+   ]
+  },
+  "../checked": 0,
+  "../verified": 0
+ }
+}

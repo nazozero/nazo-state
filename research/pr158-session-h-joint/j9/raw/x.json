@@ -1,0 +1,285 @@
+{
+ "original": {
+  "live/screen.jsonl": {
+   "rows": 1248,
+   "sha256": "6f26e834f5d02f908b9a1d999e5bd014f16e54765b7cee50bc7959adc1a3ab81"
+  },
+  "live/watch.jsonl": {
+   "rows": 330,
+   "sha256": "78d71a2a8b030e25c1495e144ef3cf26e9f0aa787677b59764857e7b3b8815c8"
+  },
+  "mask.jsonl": {
+   "rows": 1,
+   "sha256": "17886eefd17707847589c8bede57ee7d1dd27f6934e29209ac0e9e48482a8bc5"
+  }
+ },
+ "receipts": {
+  "actual.log": {
+   "sha256": "fad4f17687c81b818fb707e3e857a861801b879861b36f19e805c30086a95bb5",
+   "lines": [
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  Cargo.lock",
+    "780ac2bd20c3f95fde1d5b6bcac4423db1ec26e8814b601affb2262a7df293da  src/byte_memory/access.rs",
+    "6755b352e6de04e7f8442979fc1553e15969dde57bc59012f50a912cf7dd4e82  src/byte_memory/usage.rs",
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 36.57s",
+    "af8041b7eb3f2ff4806852c4db2f6fa58313c4e8a691a6cb4ee96d1756385ef4  actual/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "5ae0d1afe561adb6d3d24178c9f0e5ac3bced62fdcfb43264faa3ac9fb90fab8  bin/actual-direct",
+    "    Build ID: 78e5630bdf2f180d3e2331ce2715816b1828fe6a"
+   ]
+  },
+  "actual.tree": {
+   "sha256": "b84214931441263009b40a7713fc96996e959ca9b0230a2e236f09d805edc408",
+   "lines": [
+    "actual 54281aa62e84add8d37301c684b2bfc173038427 1049f41d1d62586e2fe9e158858e01c012508ad5 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "charge.log": {
+   "sha256": "79c75940876b0b7a56702d198b8ec678038a56ee0c3b3eae9a0f017b6da12a77",
+   "lines": [
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  Cargo.lock",
+    "cd63018ffd980d8ba9b3851c563d636a46d7e17c1aafd80a174a425a2c737c78  src/byte_memory/access.rs",
+    "9b9b3d77df70a79128053ee13e0fe160affdf04085359c245c835a9cd72980d6  src/byte_memory/usage.rs",
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 33.73s",
+    "f9fa39af2aaabacac41a1920d49b79822cd76474be49726c3cf0e1bccf907e0a  charge/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "555ad0c1b75da8f5eda751c0c2fdd3510d472e84a74dc755784f34876c1de6df  bin/charge-direct",
+    "    Build ID: 6b000e8bc3d0180a31853ba6690f35ea09a49f57"
+   ]
+  },
+  "charge.tree": {
+   "sha256": "53e2b86b2e26db317b59fb71e563fee397d672e5bac3768e799694861756ac03",
+   "lines": [
+    "charge 7b868164e34298782f0a37ba12c3618704e08d3a 1049f41d1d62586e2fe9e158858e01c012508ad5 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "exact.log": {
+   "sha256": "b910ea24baf30f1d7f696bdcb8dfa7aff1f32910972ceecc8949e92281a69f25",
+   "lines": [
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  Cargo.lock",
+    "cd63018ffd980d8ba9b3851c563d636a46d7e17c1aafd80a174a425a2c737c78  src/byte_memory/access.rs",
+    "6755b352e6de04e7f8442979fc1553e15969dde57bc59012f50a912cf7dd4e82  src/byte_memory/usage.rs",
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 38.03s",
+    "c9c3550088154ffb0ab873a93a9718f2a5a9d5f6ed4635a19b3cdb4c1d1c52c7  exact/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "d6e45f2135add9283f85627c3beb7518d3fb6c5a9fdeab6dd03ccedd5134c2e6  bin/exact-direct",
+    "    Build ID: 03ba6a63de77598583546c00ef62c1d1dc31364b"
+   ]
+  },
+  "exact.tree": {
+   "sha256": "03f04c2bdd03b949903f87bca01b0abaf366034b9e5d93232e8207265a8e309b",
+   "lines": [
+    "exact a4387d5361a698272c43b8545a69048b13a14a55 1049f41d1d62586e2fe9e158858e01c012508ad5 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "live/after.txt": {
+   "sha256": "b597228f565690f8cba2a1c707cfd553cb3063a0a1adf75ac8093686a05f560f",
+   "lines": [
+    "nr_periods 52303",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0"
+   ]
+  },
+  "live/before.txt": {
+   "sha256": "90dfde577b74d4a745be3541d4b1410067900fad7302754912cbd628f982065d",
+   "lines": [
+    "nr_periods 51001",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0"
+   ]
+  },
+  "live/ids.txt": {
+   "sha256": "e83f8dbf8447f01d8512ffd24aac0bb446db62e58086fef35a1b4bd903f23ee8",
+   "lines": [
+    "bin/w8-actual",
+    "    Build ID: 2d0a25feda14826858ba613e8f156088a2537ead",
+    "bin/w8-charge",
+    "    Build ID: 4c2d8f725fd8e6ccd138db126a675407b08da842",
+    "bin/w8-exact",
+    "    Build ID: 0425ccece3403c6befe184dcdf0c4cfc3e296732",
+    "bin/w8-merged",
+    "    Build ID: deefb1114f2af95c0d437abe266ace9c562534cb",
+    "bin/w8-pulse",
+    "    Build ID: afa68e562e40eb98e4ce66dd1458d5cd7ef98ab8",
+    "bin/w8-repeat",
+    "    Build ID: 0425ccece3403c6befe184dcdf0c4cfc3e296732",
+    "bin/actual-direct",
+    "    Build ID: 78e5630bdf2f180d3e2331ce2715816b1828fe6a",
+    "bin/base-direct",
+    "    Build ID: ae8562e6d4d41ba685f057772171197e055e7888",
+    "bin/charge-direct",
+    "    Build ID: 6b000e8bc3d0180a31853ba6690f35ea09a49f57",
+    "bin/exact-direct",
+    "    Build ID: 03ba6a63de77598583546c00ef62c1d1dc31364b",
+    "bin/merged-direct",
+    "    Build ID: 8ec660868a58b07cc5dc7728ef95cef8c27e8779",
+    "bin/pulse-direct",
+    "    Build ID: 4c43c37768d97db945bfb3ed0397b5afdf98a0bc",
+    "bin/repeat-direct",
+    "    Build ID: 03ba6a63de77598583546c00ef62c1d1dc31364b",
+    "bin/skipped-direct",
+    "    Build ID: 6b000e8bc3d0180a31853ba6690f35ea09a49f57"
+   ]
+  },
+  "live/links.txt": {
+   "sha256": "51fc3c5d6ac111c0f76eebc91707d76a1436fdfab2503501cf673bbbf696435c",
+   "lines": [
+    "5ae0d1afe561adb6d3d24178c9f0e5ac3bced62fdcfb43264faa3ac9fb90fab8  bin/actual-direct",
+    "9ad1f87fa03ac9090c33c34ce6feacef138d797dff3046d74514f6f4f5bc6dba  bin/base-direct",
+    "555ad0c1b75da8f5eda751c0c2fdd3510d472e84a74dc755784f34876c1de6df  bin/charge-direct",
+    "d6e45f2135add9283f85627c3beb7518d3fb6c5a9fdeab6dd03ccedd5134c2e6  bin/exact-direct",
+    "bfbaebdb724ae0887b0b1731b9325805eb1ccd1a8e5b87c5fee264891d251a9f  bin/merged-direct",
+    "d36e1cd5a6621b272449396c3b3dfdab51fd31ba70787150260faa9229186b42  bin/pulse-direct",
+    "d6e45f2135add9283f85627c3beb7518d3fb6c5a9fdeab6dd03ccedd5134c2e6  bin/repeat-direct",
+    "555ad0c1b75da8f5eda751c0c2fdd3510d472e84a74dc755784f34876c1de6df  bin/skipped-direct"
+   ]
+  },
+  "live/watch-links.txt": {
+   "sha256": "ad0b5b9bdcfe01e9c034e959ca4bb6077710a8f6351320d5bf25e7488627d077",
+   "lines": [
+    "33ca9794ec0a50a9ec7adcc3a0e776d1443d9e18f55f736b1559574e8e323514  bin/w8-actual",
+    "8ada2b756f3cefc9074e16ba10ef6ab8a017db64f0a805be3f33a9313f1467a7  bin/w8-charge",
+    "5da6bd744a08a138bd624fb46f35d5b1998678bcfe304991b0b75c02c5cc8508  bin/w8-exact",
+    "b64adac4ed3d023f9ca533209a08bce9a4e33b360f1f1de6d1f9569487e6668a  bin/w8-merged",
+    "8c97462a7f345441c242dc9bd309874384ebe19b89973006303b8c73f1c1ead5  bin/w8-pulse",
+    "5da6bd744a08a138bd624fb46f35d5b1998678bcfe304991b0b75c02c5cc8508  bin/w8-repeat",
+    "e785c1e63483684be1092929b8912aedb77ff81c7fc5080ff8b5274c41d6710a  watch8.rs",
+    "4760295f0d2122b7a6a3c4fdad7b9155691e9fc11b4d1477749381bcea920e35  driver.rs"
+   ]
+  },
+  "merged-test.log": {
+   "sha256": "b1d668b0988bf01ac9c799941f09aff3f1d2dd902da177901b73fdc10bde3a27",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 7 warnings (3 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 9.38s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+   ]
+  },
+  "merged.log": {
+   "sha256": "d395e40898c051ecbfe2d51cc035739162578770352ccb65d27022db03af3754",
+   "lines": [
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  Cargo.lock",
+    "ad34673160b1340734953263366105d60b5a033d872df185dfe9324fe6c4cd92  src/byte_memory/access.rs",
+    "7af4a13aa542fd30b4a9233f7a94bbc5742ceccb34bced4cb3aec3bdbcc17dfa  src/byte_memory/usage.rs",
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 37.25s",
+    "6b576edc5946e7b3986cd6bc6c39e3e024790ec3fcafcc2073c91b89437e76af  merged/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "bfbaebdb724ae0887b0b1731b9325805eb1ccd1a8e5b87c5fee264891d251a9f  bin/merged-direct",
+    "    Build ID: 8ec660868a58b07cc5dc7728ef95cef8c27e8779"
+   ]
+  },
+  "merged.tree": {
+   "sha256": "837fa76fdcb8cbbfe1ce62993d8b37dc424cbbe02d6217a82e50246c52c94cfa",
+   "lines": [
+    "merged f32925c554dc237a1f6985fd9556a25c06b8171b 968229c029add24fdc0e637d0f4d3b1185a8a53e a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "negative.txt": {
+   "sha256": "10560995b04ca492b059439b46d85bba3fd8a6a457492e26404283fb935edcec",
+   "lines": [
+    "",
+    "thread 'main' (80053) panicked at watch8.rs:108:5:",
+    "assertion `left == right` failed",
+    "  left: (0, 0)",
+    " right: (1, 40)",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+   ]
+  },
+  "pulse-test.log": {
+   "sha256": "cd29ab11f9857b2ae3a735ecfcedd71ae260000f097ca7e293263fd18cdc21d0",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 7 warnings (3 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 9.77s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+   ]
+  },
+  "pulse.log": {
+   "sha256": "4194beda09b98dd2735e8725fea6afebe06351a0f713a829eced3508b03021aa",
+   "lines": [
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  Cargo.lock",
+    "ad34673160b1340734953263366105d60b5a033d872df185dfe9324fe6c4cd92  src/byte_memory/access.rs",
+    "8bd2c8ad743a7081d8aecf139ae99b6af6065a381fd97b9f5b62df051f8af75c  src/byte_memory/usage.rs",
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 35.95s",
+    "24c760af6955be68217202160fe3161dcbc786572be943e61b5a4bd391ceff5a  pulse/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "d36e1cd5a6621b272449396c3b3dfdab51fd31ba70787150260faa9229186b42  bin/pulse-direct",
+    "    Build ID: 4c43c37768d97db945bfb3ed0397b5afdf98a0bc"
+   ]
+  },
+  "pulse.tree": {
+   "sha256": "e37b5e323a4d8c39ed66bed6fbc82fdd4bd856181fcc4a45ec279026b4d13465",
+   "lines": [
+    "pulse be469007f6ea840982ee1efa75659822bf9e8297 968229c029add24fdc0e637d0f4d3b1185a8a53e a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "../built": 0,
+  "../qualified": 101,
+  "../ready": 0,
+  "../time-next.log": [
+   "Sun Dec 13 01:56:03 UTC 2026",
+   "ok 330 windows 726762336 observations",
+   "Sun Dec 13 01:56:13 UTC 2026",
+   "1248 complete windows 208 medians",
+   "Sun Dec 13 01:58:14 UTC 2026"
+  ]
+ }
+}

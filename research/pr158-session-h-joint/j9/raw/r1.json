@@ -1,0 +1,187 @@
+{
+ "original": {
+  "affinity.jsonl": {
+   "rows": 1,
+   "sha256": "70165a2e546ed9e9c3d05164f8aa2b1f915ac868efb07ec886b5e2c6d6727579"
+  },
+  "large.jsonl": {
+   "rows": 180,
+   "sha256": "d5ee06fcafe3af4962623eb34423131a1eb12d3db86b11b0cc515a5206cde258"
+  },
+  "oracle.jsonl": {
+   "rows": 4,
+   "sha256": "b41ee296936c9bed8aead3c84b1b9208bfa65b75c3517bfd5de5bc0a3f23e334"
+  },
+  "service.jsonl": {
+   "rows": 288,
+   "sha256": "50d5ade37a0b7e023c0e970eb7c821da8b7b55283895148113c5a7f9954cb5ba"
+  },
+  "short.jsonl": {
+   "rows": 360,
+   "sha256": "e0087dec8034c07a7dcca942e62c796aa769f2e6ab12b9a00bc6ef210a60246a"
+  },
+  "slow.jsonl": {
+   "rows": 180,
+   "sha256": "e1964841a1817c905abe150ecf1b92ffa3949a417786f7af080b850225c7c080"
+  }
+ },
+ "receipts": {
+  "after.txt": {
+   "sha256": "baa42a434d36def26b0ae08ba690d47bc6cdda02a6f41f417b91f0cc7f1adceb",
+   "lines": [
+    "nr_periods 63566",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "44414734336"
+   ]
+  },
+  "before.txt": {
+   "sha256": "36244f06b95e2445110bbc5a577885dbac78d44edb205557284522e16f05f1dc",
+   "lines": [
+    "nr_periods 59146",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "44340207616"
+   ]
+  },
+  "build-base.log": {
+   "sha256": "d0f7d4b5e79d3cec4c555b0efd448987c11603225fd50c2b5dc1e1d5a7f0f786",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 1m 17s"
+   ]
+  },
+  "build-fixed.log": {
+   "sha256": "750bcaa1b707c08f4cfc24af4f81b1c4ff2144e7af940ac03f502a5352dd75d0",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 14m 16s"
+   ]
+  },
+  "build-head.log": {
+   "sha256": "e0f0ebbecf25c6ef51f55c30f3b7e46275c7c7856e41e47058b809dc66b855cb",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 12m 07s"
+   ]
+  },
+  "build-leaf.log": {
+   "sha256": "7ba0f3343db7115752c779ee65a091532410dbb0dcabd94250f02e77a90884b4",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 31m 56s"
+   ]
+  },
+  "build-prior.log": {
+   "sha256": "e9b53d1b0d340e39a4db4fa91c5c745798170f2398c3b380181abd3390827b2f",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 14m 17s"
+   ]
+  },
+  "elf": {
+   "sha256": "acbeef7ff8d8f297d2f8e180878f67d0334929ab0e1ac2716bb24162eae706ca",
+   "lines": [
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  head/Cargo.lock",
+    "aa6dd069e9dcb9cc4ddbfb6b09400c0c815bd9ceb16c926f3bd582f4006ed5cb  tcp/bin/head",
+    "    Build ID: d51765cae6008ed3c77efc9646a94f53eca734c6",
+    "24c3c8a04b5345f6f27e7fbab4c3bfcb960dd6c340ffc8c137f90aa17f1ee762  bin/sessions-head-builtin",
+    "    Build ID: 71d9aeca9e2ffc56dd08b407d7b15ffb3645c188",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  leaf/Cargo.lock",
+    "d169a8dc1d9cb8a162933d3d623506aa189e97cc79a0787274e71b910427ddce  tcp/bin/leaf",
+    "    Build ID: 77a6f0e4d31c3f6459333e0915c37c583c1ab6c7",
+    "58dc77e68f598adc287b403436e22389e9318907e09755f13940c0a40882794a  bin/sessions-head-builtin",
+    "    Build ID: c0d01405690ee007b7e455af083df35ea24eada2",
+    "5cd1fae7f355495ddd20fd323a7df443aecf559fb6c5260156497c08747d5a59  bin/sessions-leaf-builtin",
+    "    Build ID: aff2030f0ec7f7f31cf02c9cb4c20cb47a161c83",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  prior/Cargo.lock",
+    "7fa1cc8bacbf14f828381210fc52e1f4db2a279b97e149b92bf7c059cf9bdc7a  tcp/bin/prior",
+    "    Build ID: b618a403a6da1ab778d023af95d5c93516db2a3b",
+    "3ff162c02e4a83b2d7f2021716a233bcdf2cbd78d161784a854d323f3576ea00  bin/sessions-prior-builtin",
+    "    Build ID: bcc91293dd60ef5bb4e57cdd34f9bc42172346e9",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  fixed/Cargo.lock",
+    "9310757c8ae123cdc25b7ae7a6b0265a075163d1a04a887970371fc0392dbdaa  tcp/bin/fixed",
+    "    Build ID: 9321f987dc83a2ceae7eaafc3b7f86c3a3a07bed",
+    "741244e936894fb1596b18c1f4fce3a6db0f73038d9c1c17e334c317964bca41  bin/sessions-fixed-builtin",
+    "    Build ID: 20515496587786d440b4b6df1ee47c07ecbf978a",
+    "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  base/Cargo.lock",
+    "1c2e446abf7f5b241615f356a2e82523bab444ac34e66571225aa2e5812855de  tcp/bin/base",
+    "    Build ID: f4c983508b666d72a7c0463d0180486f04f4326f",
+    "1c2e446abf7f5b241615f356a2e82523bab444ac34e66571225aa2e5812855de  tcp/bin/base",
+    "9310757c8ae123cdc25b7ae7a6b0265a075163d1a04a887970371fc0392dbdaa  tcp/bin/fixed",
+    "aa6dd069e9dcb9cc4ddbfb6b09400c0c815bd9ceb16c926f3bd582f4006ed5cb  tcp/bin/head",
+    "d169a8dc1d9cb8a162933d3d623506aa189e97cc79a0787274e71b910427ddce  tcp/bin/leaf",
+    "7fa1cc8bacbf14f828381210fc52e1f4db2a279b97e149b92bf7c059cf9bdc7a  tcp/bin/prior",
+    "9310757c8ae123cdc25b7ae7a6b0265a075163d1a04a887970371fc0392dbdaa  tcp/bin/self",
+    "1559a4ee4d7bf5cbbe5cbb0f4d4f8ab014caaa53370b6a77ac34f722ab0fe403  tcp/client",
+    "741244e936894fb1596b18c1f4fce3a6db0f73038d9c1c17e334c317964bca41  bin/sessions-fixed-builtin",
+    "58dc77e68f598adc287b403436e22389e9318907e09755f13940c0a40882794a  bin/sessions-head-builtin",
+    "5cd1fae7f355495ddd20fd323a7df443aecf559fb6c5260156497c08747d5a59  bin/sessions-leaf-builtin",
+    "3ff162c02e4a83b2d7f2021716a233bcdf2cbd78d161784a854d323f3576ea00  bin/sessions-prior-builtin"
+   ]
+  },
+  "env.txt": {
+   "sha256": "0b873046522c8ed79792e25011a8d3729c94e89a5a010511de147dc25827fa5d",
+   "lines": [
+    "Sun Dec 13 00:32:34 UTC 2026",
+    "Linux 5.4.241-1-tlinux4-0025.17 x86_64",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "6400000",
+    "100000",
+    "137438953472",
+    "Architecture:                    x86_64",
+    "CPU op-mode(s):                  32-bit, 64-bit",
+    "Address sizes:                   52 bits physical, 48 bits virtual",
+    "Byte Order:                      Little Endian",
+    "CPU(s):                          192",
+    "On-line CPU(s) list:             0-63",
+    "Off-line CPU(s) list:            64-191",
+    "Vendor ID:                       AuthenticAMD",
+    "Model name:                      AMD EPYC 9K65 192-Core Processor",
+    "CPU family:                      26",
+    "Model:                           0",
+    "Thread(s) per core:              2",
+    "Core(s) per socket:              96",
+    "Socket(s):                       1",
+    "Stepping:                        0",
+    "BogoMIPS:                        4500.01",
+    "Flags:                           fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid amd_dcm tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core invpcid_single ssbd ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid movdiri movdir64b fsrm",
+    "Hypervisor vendor:               KVM",
+    "Virtualization type:             full",
+    "L1d cache:                       4.5 MiB (96 instances)",
+    "L1i cache:                       3 MiB (96 instances)",
+    "L2 cache:                        96 MiB (96 instances)",
+    "L3 cache:                        192 MiB (6 instances)",
+    "NUMA node(s):                    1"
+   ]
+  },
+  "placement.id": {
+   "sha256": "c20f5c8d0bbe12cb99d57cf9aac9a7f383a9a8b158958d55481fef5c7901d57a",
+   "lines": [
+    "2026-12-13 01:14:49.212495+00:00",
+    "tcp/run.py 7c02ea61b53cf77216020446fdbfa2613718f8da14fa678ff6df1a13a6704725 3027f720f7bc256f9cebde6f8fafcfeb0289ae6df82b355147c497241082add2",
+    "tcp/run.py 3027f720f7bc256f9cebde6f8fafcfeb0289ae6df82b355147c497241082add2 a8951b14c52fa2af3e9819d9fd039b0030030a5729f7ab5e14e30704d48fb944",
+    "session_panel.py 3d4ac310c4ce65a0682b454c45511fe3c8ae731cd6cfb66ac4cde76c5ac0c1dd 510c1c1b0409ff672f95a407f0c2f49d50ad51be813d623d61a50022e734dd31",
+    "sessions.rs e72ca6922e510cd059e48968c0f0434560227882201b391239ef80959784a660 836f3d57fa6cf97f869b2cbf1039b474275e410584c599015038ec5bd4d55129"
+   ]
+  },
+  "../finished": 0,
+  "../run.log": [
+   "out 288 windows 48 medians 440 contrasts",
+   "short 360 windows 60 medians 480 contrasts",
+   "large 180 windows 30 medians 240 contrasts",
+   "slow 180 windows 30 medians 408 contrasts",
+   "Sun Dec 13 02:17:00 UTC 2026"
+  ]
+ }
+}

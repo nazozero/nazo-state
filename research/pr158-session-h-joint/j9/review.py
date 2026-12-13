@@ -1,0 +1,103 @@
+"""Recreate source windows, validate identity and paired work. No selection by performance."""
+import collections, csv, gzip, hashlib, json, statistics, sys
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parent
+MED=statistics.median
+def unpack(archive,out=None):
+    record=json.loads(archive.read_text(encoding='utf-8'))['original']
+    paths=collections.defaultdict(list)
+    if not record:return {}
+    with gzip.open(archive.with_suffix('.jsonl.gz')) as g:
+        for line in g:
+            head,data=line.rstrip(b'\n').split(b',"data":',1)
+            name=json.loads(head+b'}')['from']
+            assert name in record and not Path(name).is_absolute() and '..' not in Path(name).parts
+            paths[name].append(data[:-1]+b'\n')
+    assert paths.keys()==record.keys()
+    for name,rows in paths.items():
+        data=b''.join(rows)
+        assert len(rows)==record[name]['rows'] and hashlib.sha256(data).hexdigest()==record[name]['sha256'],name
+        if out is not None:
+            dest=out/archive.stem/name
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes(data)
+    return {k:list(map(json.loads,v)) for k,v in paths.items()}
+def references(g):
+    if g=='r1':return 'fixed self head/base leaf/head leaf/base fixed/base fixed/head fixed/prior'.split()
+    if g=='p/nat':return 'hbase same8 head/base hbase/base fold/base'.split()
+    if g=='p/read':return ['leaf','self']
+    if g.startswith('q/'):return 'all dup noHist/noCPU noStats/noHist noProbe/noStats noScope/noProbe'.split()
+    if g=='q':return ['fixed','self']
+    if g=='a':return 'exact self bound/borrow bound/threaded threaded/base borrow/base bound/base actual/base exact/base'.split()
+    if g=='x/live':return 'exact repeat skipped/charge skipped/base merged/base pulse/base exact/base'.split()
+    if g=='y/panel':return 'exact repeat exact/base narrow/base debit/base'.split()
+    if g=='z/placement':return 'exact repeat gap/pulse hint/pulse both/gap both/hint'.split()
+    if g=='m':return 'anchor self combine/read combine/catalog combine/base catalog/base read/base anchor/base'.split()
+    raise ValueError(g)
+def measures(panel,rows):
+    groups=collections.defaultdict(dict)
+    for v in rows:
+        name=v['arm'].removesuffix('-builtin')
+        if panel=='watch':
+            w,n,t,ops=(v[k] for k in ('writers','readers','pause_us','ops'))
+            assert v['bad_keys']==v['bad_bytes']==0 and v['ns']>0
+            key=('ledger','observe',1,w,n,ops,t,ops*max(w,1))
+            if w:v['qps']=w*ops*1e9/v['ns']
+            else:v['usage_ns']=v['ns']/ops
+        else:
+            if 'batch64' in v:
+                v['p50'],v['p95'],v['p99'],v['p999']=v['batch64']
+            if 'Pss' in v:v.update(pss=v['Pss'],rss=v['Rss'])
+            if 'initial' in v:assert v['final']-v['initial']==v['work']
+            s=v.get('surface',v.get('layer','tcp'))
+            key=(s,v['op'],v.get('p',64 if 'layer' in v else 16),v['n'],v.get('size',0),v.get('keys',0),v.get('threshold','-'),v['work'])
+            assert abs(v['qps']-v['work']*1e9/v['ns'])<1.01 and v['p99']>=v['p50']>0 and v['cpu']>0
+            for k in ('server','client'):
+                d=v.get(k+'_sched')
+                if d:v[k+'_wait_per_op']=d['wait_ns']/v['work']
+        cell=groups[key]
+        assert (name,v['r']) not in cell
+        cell[name,v['r']]=v
+    return groups
+def pair(g,panel,key,cell):
+    ref,copy,*extras=references(g)
+    arms={a for a,_ in cell}
+    assert ref in arms and copy in arms,(g,panel,key,arms)
+    assert set(cell)=={(a,i) for a in arms for i in range(6)}
+    comparisons=[(a,ref) for a in sorted(arms) if a!=ref]
+    comparisons += [tuple(r.split('/')) for r in extras if set(r.split('/'))<=arms]
+    metrics='qps cpu cli pss anon rss p50 p95 p99 p999 cpu_incl qps_incl usage_ns allocated server_wait_per_op client_wait_per_op'.split()
+    for f in metrics:
+        if f not in cell[ref,0]:continue
+        vs={a:[cell[a,i][f] for i in range(6)] for a in arms}
+        if min(vs[ref])<=0:continue
+        def delta(a,b):
+            return [100*(u/v-1) for u,v in zip(vs[a],vs[b])]
+        noise=MED(map(abs,delta(copy,ref)))
+        for a,b in comparisons:
+            if min(vs[b])<=0:continue
+            diff=delta(a,b)
+            # A/A is always local to this panel's reference ELF. Other pairs have no direct A/A.
+            adverse=sum(d<0 if f in ('qps','qps_incl') else d>0 for d in diff)
+            signal=adverse>=5 and abs(MED(diff))>max(5,noise)
+            yield (g,panel,*key,a,b,f,MED(vs[b]),MED(vs[a]),*diff,MED(diff),MED(map(abs,diff)),sum(x>0 for x in diff),noise,int(signal))
+def run(raw,dest):
+    dest.mkdir(parents=True,exist_ok=True)
+    with (dest/'pairs.csv').open('w',newline='',encoding='utf-8') as outf:
+        writer=csv.writer(outf)
+        writer.writerow('group panel surface op batch n bytes_or_readers keys_or_ops threshold_or_pause work candidate reference metric baseline actual r1 r2 r3 r4 r5 r6 paired_pct absdev positive aa_absdev screen'.split())
+        for f in sorted(raw.glob('*.json')):
+            checked=unpack(f,dest/'original')
+            timed=0
+            for name,rows in checked.items():
+                panel=Path(name).stem
+                if panel not in ('watch','screen','short','large','service','slow','long','read'):continue
+                g=(Path(f.stem)/Path(name).parent).as_posix()
+                for key,cell in sorted(measures(panel,rows).items()):
+                    timed+=len(cell)
+                    for r in pair(g,panel,key,cell):
+                        writer.writerow([round(i,6) if isinstance(i,float) else i for i in r])
+            print(f.stem, 'verified',sum(map(len,checked.values())),'timed',timed)
+if __name__=='__main__':
+    run(Path(sys.argv[2]) if len(sys.argv)>2 else ROOT/'raw',Path(sys.argv[1]))
