@@ -46,8 +46,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 1939,
-      "sha256": "16143a7ea99c43679cfcecf8aeb70402f09f597248370ab51e46fc15c6c64fc3"
+      "bytes": 1942,
+      "sha256": "d6805e2000a0a86e250dbc111bf5453dac4c6fb2d9b4c0b9c831b6b5242fe3b7"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1629,
@@ -702,16 +702,12 @@
       "sha256": "6cb21d69dbc6b57d7c40d5f343f1ee48675b2a5682b77c39940594997b4c8f4b"
     },
     "crates/nazo-state-server/src/client/pause.rs": {
-      "bytes": 44292,
-      "sha256": "9be6fe62c73a7b8f9f90b100ca7381db971bd3d0c21a0d2cc06d9db3d6663ae5"
+      "bytes": 42469,
+      "sha256": "3a58a77fb07042f8409ccf244ce757a390413e22e128276253fd1045b510fb66"
     },
     "crates/nazo-state-server/src/client/pause/finishing_tests.rs": {
       "bytes": 3040,
       "sha256": "00ed9d5d0c96c06c2477afecba00019cbca6fc3041f4beb4efdb77f41d35c099"
-    },
-    "crates/nazo-state-server/src/client/pause/source_summary_tests.rs": {
-      "bytes": 5048,
-      "sha256": "8ccbb97448b4d78e9f27da2b5965eb27e601c12ad4e0ab83256445707fc5af19"
     },
     "crates/nazo-state-server/src/client/replies.rs": {
       "bytes": 1684,
@@ -8514,8 +8510,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 6842,
-      "sha256": "f4a69fbb1a40a49a6ee4e2bad5955da22cf4f94316935d12e93aa4cf20836f52"
+      "bytes": 7368,
+      "sha256": "28b8f18617b37a407daecf3bed15f4a24480d9e9a778c7ccadc653e404f43c95"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2017,
@@ -10242,12 +10238,12 @@
       "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 58883,
-      "sha256": "6c19148854cc2a65895dafd461a15012e11ec8441fa66bc19e483d2db0b474ce"
+      "bytes": 58925,
+      "sha256": "b65aeaaadcdc8d69b7a2e04a28d4422417788254644ccddb442ada5340a5755f"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 52586,
-      "sha256": "abb01908f6308cb00f15cc7ca55004dca33bff4f8d25fb15f87b7961ddb2ed24"
+      "bytes": 52628,
+      "sha256": "83782c16f815fd2d4ea4261abde81371b18a94ca43fc291280bd5d992af7ab67"
     },
     "src/byte_memory/table/memory_tests.rs": {
       "bytes": 18891,

@@ -1,5 +1,5 @@
 name: PR158 A frozen default release integration
-# Product stage: resetting admission-source summary; original eager Lua worker/queue.
+# Product stage: independent H19 live-value view; original PR admission and diagnostics.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]
