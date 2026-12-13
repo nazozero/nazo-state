@@ -1,0 +1,4884 @@
+{
+  "builds": {
+    "candidate": {
+      "binaries": {
+        "embedded-commands": {
+          "bytes": 250415800,
+          "sha256": "b6786e64dfe00a59d9ea6d131b93a47aa7612b6a4d3839bcd73d74b60824b413"
+        },
+        "embedded-native": {
+          "bytes": 22347816,
+          "sha256": "ac914d50f4406434919d9504dcd1ab1708f7daaa278cdd2b97d43b0e301cd585"
+        },
+        "server": {
+          "build_id": [
+            "8a585e87379d7d749b38be435ea0a6159aa5bbb7"
+          ],
+          "bytes": 351918536,
+          "sha256": "8da9b47ca2c7862882ceef75e50235e7be320a49d226443f1659480f72fc0de8"
+        },
+        "tcp-client": {
+          "bytes": 2728040,
+          "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+        }
+      },
+      "manifest_sha256": "1f3513b4fd73faeb2a98f93ef4fc59c6bde2010f4eb36aa33af49d7a43b2e2cc",
+      "measurement_driver_relink": {
+        "commands": {
+          "commands": [
+            "rustc",
+            "--edition=2024",
+            "-C",
+            "opt-level=3",
+            "-C",
+            "codegen-units=1",
+            "-C",
+            "lto=thin",
+            "-C",
+            "debuginfo=1",
+            "/home/runner/work/nazo-state/nazo-state/research/pr158-session-a/resume-20261213/embedded-sampled.rs",
+            "-L",
+            "dependency=/home/runner/work/nazo-state/nazo-state/inputs/candidate/link-inputs",
+            "--extern",
+            "nazo_state=/home/runner/work/nazo-state/nazo-state/inputs/candidate/link-inputs/libnazo_state-5e55abcc4dafa712.rlib",
+            "--extern",
+            "nazo_state_server=/home/runner/work/nazo-state/nazo-state/inputs/candidate/link-inputs/libnazo_state_server-f373eaeb59a97d08.rlib",
+            "-o",
+            "/home/runner/work/nazo-state/nazo-state/inputs/measured/candidate/embedded-commands"
+          ],
+          "native": [
+            "rustc",
+            "--edition=2024",
+            "-C",
+            "opt-level=3",
+            "-C",
+            "codegen-units=1",
+            "-C",
+            "lto=thin",
+            "-C",
+            "debuginfo=1",
+            "/home/runner/work/nazo-state/nazo-state/research/pr158-session-a/resume-20261213/embedded-sampled.rs",
+            "-L",
+            "dependency=/home/runner/work/nazo-state/nazo-state/inputs/candidate/link-inputs",
+            "--extern",
+            "nazo_state=/home/runner/work/nazo-state/nazo-state/inputs/candidate/link-inputs/libnazo_state-5e55abcc4dafa712.rlib",
+            "--cfg",
+            "native_only",
+            "-o",
+            "/home/runner/work/nazo-state/nazo-state/inputs/measured/candidate/embedded-native"
+          ]
+        },
+        "original_manifest_sha256": "4fd5711f0a7361266a4c530c1148cf74957cf6dd497a2cb6b030bd4f7010b6a2",
+        "reason": "P99 of sampled complete public API calls, not batches of 16.",
+        "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+        "source_sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20"
+      },
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "f1820c609000e2338d21563efad39aacb31110ed",
+        "crates_tree": "0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      }
+    },
+    "main": {
+      "binaries": {
+        "embedded-native": {
+          "bytes": 4952744,
+          "sha256": "0b09ff81d8eb0fceeb698817efe0f17e40bbe45f29dc310f3502b2b4de081977"
+        },
+        "server": {
+          "build_id": [
+            "297d9d8dcb44db2707a9722138eb198e1cb2563b"
+          ],
+          "bytes": 24297944,
+          "sha256": "441c4fe64dbb0edd3961c50b543a5076a018ae9bba2ce3916546059fad5428af"
+        },
+        "tcp-client": {
+          "bytes": 2728040,
+          "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+        }
+      },
+      "manifest_sha256": "72095560ab47a2e90848547a316fd50b8886ece3f9701624dbdffc00565ce3f2",
+      "measurement_driver_relink": {
+        "commands": {
+          "native": [
+            "rustc",
+            "--edition=2024",
+            "-C",
+            "opt-level=3",
+            "-C",
+            "codegen-units=1",
+            "-C",
+            "lto=thin",
+            "-C",
+            "debuginfo=1",
+            "/home/runner/work/nazo-state/nazo-state/research/pr158-session-a/resume-20261213/embedded-sampled.rs",
+            "-L",
+            "dependency=/home/runner/work/nazo-state/nazo-state/inputs/main/link-inputs",
+            "--extern",
+            "nazo_state=/home/runner/work/nazo-state/nazo-state/inputs/main/link-inputs/libnazo_state-238f4f72e65df1e6.rlib",
+            "--cfg",
+            "native_only",
+            "-o",
+            "/home/runner/work/nazo-state/nazo-state/inputs/measured/main/embedded-native"
+          ]
+        },
+        "original_manifest_sha256": "53d9fe7d2d87f255259d1a70ac9d56c463f0a0e4349002ff5e6cca747b25bf08",
+        "reason": "P99 of sampled complete public API calls, not batches of 16.",
+        "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+        "source_sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20"
+      },
+      "source": {
+        "cargo_lock": {
+          "bytes": 11617,
+          "sha256": "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530"
+        },
+        "cargo_toml": {
+          "bytes": 1427,
+          "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
+        },
+        "commit": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+        "crates_tree": "50d81476243430e229c3883ef38b343a6c2ff914",
+        "src_tree": "d28657aba0933adfd52340c779aad594d3a1e389"
+      }
+    },
+    "parent": {
+      "binaries": {
+        "embedded-commands": {
+          "bytes": 253988704,
+          "sha256": "20b2a121cca7cd78539a89c54d27e7610d8fde61c69efa93ad8683d0d4dc0055"
+        },
+        "embedded-native": {
+          "bytes": 22250896,
+          "sha256": "66fb6adb49b447e2ca666bc5ce9718a7ba67157a05da299be9a7c4caaaa4660e"
+        },
+        "server": {
+          "build_id": [
+            "af497415c5c82f344f89d95bc19a3216f2a6e33b"
+          ],
+          "bytes": 355619112,
+          "sha256": "6dea6e8eb42f194238a4b32228fbff5ce5e5a3fbe903bc6c6b95190c30819394"
+        },
+        "tcp-client": {
+          "bytes": 2728040,
+          "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+        }
+      },
+      "manifest_sha256": "2a9c5de2539dfc05f89fd3eb566ded29dce15606dfa39f901dc8d24c19be1265",
+      "measurement_driver_relink": {
+        "commands": {
+          "commands": [
+            "rustc",
+            "--edition=2024",
+            "-C",
+            "opt-level=3",
+            "-C",
+            "codegen-units=1",
+            "-C",
+            "lto=thin",
+            "-C",
+            "debuginfo=1",
+            "/home/runner/work/nazo-state/nazo-state/research/pr158-session-a/resume-20261213/embedded-sampled.rs",
+            "-L",
+            "dependency=/home/runner/work/nazo-state/nazo-state/inputs/parent/link-inputs",
+            "--extern",
+            "nazo_state=/home/runner/work/nazo-state/nazo-state/inputs/parent/link-inputs/libnazo_state-5e55abcc4dafa712.rlib",
+            "--extern",
+            "nazo_state_server=/home/runner/work/nazo-state/nazo-state/inputs/parent/link-inputs/libnazo_state_server-f373eaeb59a97d08.rlib",
+            "-o",
+            "/home/runner/work/nazo-state/nazo-state/inputs/measured/parent/embedded-commands"
+          ],
+          "native": [
+            "rustc",
+            "--edition=2024",
+            "-C",
+            "opt-level=3",
+            "-C",
+            "codegen-units=1",
+            "-C",
+            "lto=thin",
+            "-C",
+            "debuginfo=1",
+            "/home/runner/work/nazo-state/nazo-state/research/pr158-session-a/resume-20261213/embedded-sampled.rs",
+            "-L",
+            "dependency=/home/runner/work/nazo-state/nazo-state/inputs/parent/link-inputs",
+            "--extern",
+            "nazo_state=/home/runner/work/nazo-state/nazo-state/inputs/parent/link-inputs/libnazo_state-5e55abcc4dafa712.rlib",
+            "--cfg",
+            "native_only",
+            "-o",
+            "/home/runner/work/nazo-state/nazo-state/inputs/measured/parent/embedded-native"
+          ]
+        },
+        "original_manifest_sha256": "0fdfb3c730d3a2d9b815230227652981ecd3c623090e90b68161e3b03fa296fb",
+        "reason": "P99 of sampled complete public API calls, not batches of 16.",
+        "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+        "source_sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20"
+      },
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "1f146de293fc478e190aad1dd33cf4fe2500e68b",
+        "crates_tree": "175db253b45667fda5f6f02ff95e3e0d3aee2f8b",
+        "src_tree": "f4f42e1a42d8d052eb40884598190b18d5a433d8"
+      }
+    }
+  },
+  "client_cpus": [
+    2,
+    3
+  ],
+  "controller_sha256": "c114268c288dcff78ed790e5746714582b8659e5bdb923372c06e8f7a09575df",
+  "embedded_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "embedded_shards": 256,
+  "host": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "cpuinfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 173\nmodel name\t: Intel(R) Xeon(R) 6975P-C\nstepping\t: 1\nmicrocode\t: 0x1000434\ncpu MHz\t\t: 3872.923\ncache size\t: 491520 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 36\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nvmx flags\t: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb ept_5level flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid shadow_vmcs pml tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs bhi spectre_v2_user\nbogomips\t: 5400.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 1\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 173\nmodel name\t: Intel(R) Xeon(R) 6975P-C\nstepping\t: 1\nmicrocode\t: 0x1000434\ncpu MHz\t\t: 2700.000\ncache size\t: 491520 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 2\ninitial apicid\t: 2\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 36\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nvmx flags\t: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb ept_5level flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid shadow_vmcs pml tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs bhi spectre_v2_user\nbogomips\t: 5400.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 2\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 173\nmodel name\t: Intel(R) Xeon(R) 6975P-C\nstepping\t: 1\nmicrocode\t: 0x1000434\ncpu MHz\t\t: 2700.000\ncache size\t: 491520 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 1\ninitial apicid\t: 1\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 36\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nvmx flags\t: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb ept_5level flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid shadow_vmcs pml tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs bhi spectre_v2_user\nbogomips\t: 5400.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 3\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 173\nmodel name\t: Intel(R) Xeon(R) 6975P-C\nstepping\t: 1\nmicrocode\t: 0x1000434\ncpu MHz\t\t: 2700.000\ncache size\t: 491520 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 3\ninitial apicid\t: 3\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 36\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nvmx flags\t: vnmi preemption_timer posted_intr invvpid ept_x_only ept_ad ept_1gb ept_5level flexpriority apicv tsc_offset vtpr mtf vapic ept vpid unrestricted_guest vapic_reg vid shadow_vmcs pml tsc_scaling usr_wait_pause\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs bhi spectre_v2_user\nbogomips\t: 5400.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\n",
+    "meminfo": "MemTotal:       16078396 kB\nMemFree:         9100332 kB\nMemAvailable:   14598200 kB\nBuffers:           58404 kB\nCached:          5653764 kB\nSwapCached:            0 kB\nActive:           762784 kB\nInactive:        5243348 kB\nActive(anon):     352104 kB\nInactive(anon):        0 kB\nActive(file):     410680 kB\nInactive(file):  5243348 kB\nUnevictable:       45620 kB\nMlocked:           43744 kB\nSwapTotal:       3145724 kB\nSwapFree:        3145724 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:           1362152 kB\nWriteback:             0 kB\nAnonPages:        339540 kB\nMapped:           364100 kB\nShmem:             49440 kB\nKReclaimable:     180452 kB\nSlab:             273044 kB\nSReclaimable:     180452 kB\nSUnreclaim:        92592 kB\nKernelStack:        4704 kB\nPageTables:         7348 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    11184920 kB\nCommitted_AS:    2255544 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       38868 kB\nVmallocChunk:          0 kB\nPercpu:             2464 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:    585728 kB\nFilePmdMapped:         0 kB\nCmaTotal:              0 kB\nCmaFree:         1753088 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:             0 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      164272 kB\nDirectMap2M:     5828608 kB\nDirectMap1G:    10485760 kB\n",
+    "uname": [
+      "Linux",
+      "ip-10-0-139-225",
+      "7.0.0-1018-aws",
+      "#19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026",
+      "x86_64"
+    ]
+  },
+  "latency_units": "ns per full TCP pipeline; embedded samples one complete API operation per 16, rotating the selected position every four batches; no division by 16",
+  "rounds": 6,
+  "seed": 15820261213,
+  "selection": "retain all windows; paired median and signs; adverse flag requires >max(5%, absolute AA median offset) with >=5/6 adverse pairs; report all other results too",
+  "server_cpus": [
+    0,
+    1
+  ],
+  "server_maxclients": 128,
+  "server_shards": "unmodified default; 256 with >1 available CPU",
+  "surface_panel": "embedded",
+  "windows": [
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 0
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 15,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 12,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 6,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 11,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 7,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 18,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "varset",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 10,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 9,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 13,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "set",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 14,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 131072,
+        "n": 1,
+        "op": "get",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 17,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "main",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 262144,
+        "n": 4,
+        "op": "mget",
+        "size": 64,
+        "surface": "native"
+      },
+      "cell_id": 8,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "aa",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "cell": {
+        "batches": 32768,
+        "n": 4,
+        "op": "mix",
+        "size": 64,
+        "surface": "commands"
+      },
+      "cell_id": 16,
+      "phase": "ab",
+      "round": 5
+    }
+  ]
+}

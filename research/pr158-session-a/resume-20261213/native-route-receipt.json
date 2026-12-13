@@ -1,0 +1,36 @@
+{
+  "adoption": "HOLD pending new actual default release A/B and branch CI; initial Sentinel failure remains retained. No source or assertion was changed to make its retry pass.",
+  "baseline": "18137706cdd54e421bd93990824fe7fddc9f59ed",
+  "build": "Rebuild only the new candidate with the original Cargo release settings. Main, original PR and f182 default ELFs remain immutable. Sampled complete-operation drivers now link directly; optional perf sampling is diagnostic only.",
+  "change": "Service Search-capable Memory Engine::put without a deadline delegates to existing NativeBackend::native_put. No new core API. The absent-service-capability branch retains catalog admission even with Cargo core feature unification.",
+  "initial_full_suite": {
+    "failed": 1,
+    "failure": "Sentinel re-added monitor connections increased 8 to 9. That harness does not call Memory Engine::put. Exact reconnect cause unestablished.",
+    "passed": 263
+  },
+  "logs": {
+    "initial_parallel": {
+      "path": "native-route-lib.log",
+      "sha256": "f463f17c2a7279b133792828062d9cc7abb475fe907e9f6fbbb617db9282ad2b"
+    },
+    "serial_same_elf": {
+      "path": "native-route-lib-serial.log",
+      "sha256": "6ba015b97f7d461da54296632914ef7db7d15060761e920ebf6726f72b872aca"
+    },
+    "targeted_same_elf": {
+      "path": "native-route-sentinel-targeted.log",
+      "sha256": "802df697090c1af4e21b46a1921dc1648c5c7cddc1962761f83221a6a9292807"
+    }
+  },
+  "reason": "H3 now passes the original prepared guard into observed writes. Old H2 NativeN failure/double-lock evidence is retained and is not claimed as this combination.",
+  "serial_same_elf": {
+    "failed": 0,
+    "passed": 264
+  },
+  "targeted_same_elf": {
+    "failed": 0,
+    "passed": 1
+  },
+  "test_elf_sha256": "d998a7dd20fd118edaec7a2f82e18ec7bf352dfadd2bf0c80523a51905deef13",
+  "test_fixture_followup": "Minimal constructor now uses the same command-array bytes from universal RESP bulk encoding; targeted minimal cases2/2. Production code is unchanged by that test-only repair."
+}

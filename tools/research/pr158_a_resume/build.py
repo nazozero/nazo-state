@@ -7,6 +7,7 @@ source, output, target, role = map(P, sys.argv[1:])
 source, output, target = source.resolve(), output.resolve(), target.resolve()
 role = str(role)
 harness = P(__file__).resolve().parent
+embedded = harness.parents[2] / "research/pr158-session-a/resume-20261213/embedded-sampled.rs"
 output.mkdir(parents=True, exist_ok=False)
 manifest = {"role": role, "complete": False, "source": {}, "artifacts": {}, "binaries": {}}
 
@@ -100,7 +101,7 @@ try:
     for mode in ("native", "commands"):
         if role == "main" and mode == "commands": continue
         dst = output / ("embedded-" + mode)
-        cmd = base + [str(harness / "embedded.rs"), *links, "--extern", "nazo_state=" + str(libraries["nazo_state"])]
+        cmd = base + [str(embedded), *links, "--extern", "nazo_state=" + str(libraries["nazo_state"])]
         if mode == "native": cmd += ["--cfg", "native_only"]
         else: cmd += ["--extern", "nazo_state_server=" + str(libraries["nazo_state_server"])]
         cmd += ["-o", str(dst)]
@@ -111,7 +112,10 @@ try:
     client = output / "tcp-client"
     sp.run(base + [str(harness / "tcp_client.rs"), "-o", str(client)], check=True, cwd=source)
     manifest["binaries"][client.name] = record(client)
-    manifest["harness"] = {p.name: record(p) for p in (harness / "build.py", harness / "embedded.rs", harness / "tcp_client.rs")}
+    manifest["harness"] = {p.name: record(p) for p in (harness / "build.py", embedded, harness / "tcp_client.rs")}
+    manifest["measurement_driver"] = {"source_sha256": digest(embedded),
+                                      "reason": "Directly linked sampled complete API operations; no batch P99 division.",
+                                      "commands": manifest["driver_commands"]}
     manifest["complete"] = True
 except BaseException as error:
     manifest["error"] = repr(error)

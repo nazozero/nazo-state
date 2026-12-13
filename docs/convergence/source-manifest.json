@@ -38,8 +38,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 2005,
-      "sha256": "6191a0d5f4e1b8925528852a5ad558a9eddbebb65e4f7fe33755716fe9f0d84a"
+      "bytes": 2213,
+      "sha256": "72c2c91c8962a1e06d4e5ee4e40f26d0fc1ab21bb020ade75b353d7381c191aa"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -1050,8 +1050,8 @@
       "sha256": "bc6c5144363da022208cd02d497ab8395961e0118988a6906d9098b8c875520b"
     },
     "crates/nazo-state-server/src/memory.rs": {
-      "bytes": 12934,
-      "sha256": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a"
+      "bytes": 13284,
+      "sha256": "9eaa959cdc340f1c7304f14395a0f2128baa2bec74e3b3a7bf65eae533f5452b"
     },
     "crates/nazo-state-server/src/memory/tests.rs": {
       "bytes": 2462,
@@ -8022,8 +8022,32 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 7605,
-      "sha256": "c8d191f1dfed432da4d4a2e81b622f8913cae96c190605a38f20604fd0aa04f4"
+      "bytes": 7376,
+      "sha256": "46bf8d9d659ccd7d5e82f726fe2621c68a8f576b299b777dd08115fd1a85e42d"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/SUMMARY.md": {
+      "bytes": 4923,
+      "sha256": "82c4684e013ac15393eba65ee1da487ac4ad06c7b76dfaddab1c743470c9f646"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/plan.json": {
+      "bytes": 102198,
+      "sha256": "1419a2b5a6982b0a7abfc909e60c5fcbcac3883dd4eee5849a983e27a8557224"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/windows.jsonl": {
+      "bytes": 200580,
+      "sha256": "d9698c96f43c0b731b64f4b29020405394011b95ae77c8dadf42d062863ddb79"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49057720154/tcp/SUMMARY.md": {
+      "bytes": 3535,
+      "sha256": "8686f3c0e7712c858a977d239a6b93931a3d7a23e2c1ae1fafb7c589c732ea50"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49057720154/tcp/plan.json": {
+      "bytes": 54888,
+      "sha256": "99adea282b0d9d95fa7ec5f0cccacf788049a4ab6f549f0e75e00228d1d9027b"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49057720154/tcp/windows.jsonl": {
+      "bytes": 96721,
+      "sha256": "472055d40f24cd823f46280dd74016c1417de898665317f7b3f6ea116fc6a8cd"
     },
     "research/pr158-session-a/resume-20261213/embedded-sampled.rs": {
       "bytes": 10300,
@@ -8044,6 +8068,18 @@
     "research/pr158-session-a/resume-20261213/measure.py": {
       "bytes": 10433,
       "sha256": "c114268c288dcff78ed790e5746714582b8659e5bdb923372c06e8f7a09575df"
+    },
+    "research/pr158-session-a/resume-20261213/native-route-first-failure.txt": {
+      "bytes": 1627,
+      "sha256": "9b0e9831ff2016335c271f88a8e1096a6cfe4e698e6eb7730c1c37e643a6cc48"
+    },
+    "research/pr158-session-a/resume-20261213/native-route-receipt.json": {
+      "bytes": 2046,
+      "sha256": "0acdbf03249b56ff9cf05f8292c829f34e818ccedb4014dc6e1de71145ccddfb"
+    },
+    "research/pr158-session-a/resume-20261213/profile.py": {
+      "bytes": 4242,
+      "sha256": "5ac5b68d136403b7330a0aa14bf67aa2606b1b81543c32129bd93c5729ebf686"
     },
     "research/pr158-session-a/resume-20261213/refinement-receipt.json": {
       "bytes": 4995,
@@ -11370,8 +11406,8 @@
       "sha256": "4af6dd0c9b5c002bebdf2c54e4560854881eb41435523980a175b5f66bb6f829"
     },
     "tools/research/pr158_a_resume/build.py": {
-      "bytes": 6788,
-      "sha256": "cb3a1dcc04a304eca6193a05901f521d58035d5d243e00adf9fcfd860d68fc10"
+      "bytes": 7128,
+      "sha256": "08e6f045e0702f73f900a5783f9004a12ec5f1da2d266e3dac0965214646af84"
     },
     "tools/research/pr158_a_resume/embedded.rs": {
       "bytes": 9661,

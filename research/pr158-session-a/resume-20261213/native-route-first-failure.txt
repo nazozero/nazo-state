@@ -1,0 +1,32 @@
+Original full log SHA256 f463f17c2a7279b133792828062d9cc7abb475fe907e9f6fbbb617db9282ad2b
+thread 'sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse' (498) panicked at crates/nazo-state-server/src/sentinel/peer_identity_tests.rs:563:13:
+assertion `left == right` failed: stable re-added monitors must reuse their connections
+  left: 9
+ right: 8
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 263 filtered out; finished in 3.60s
+
+test sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse ... FAILED
+test cluster::health_tests::health_matches_reference_across_roles_failures_and_liveness ... ok
+
+failures:
+
+---- sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse stdout ----
+
+thread 'sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse' (484) panicked at crates/nazo-state-server/src/sentinel/peer_identity_tests.rs:37:5:
+isolated Sentinel oracle same_address_monitors_keep_auth_rename_and_connection_reuse: exit status: 101
+
+
+failures:
+    sentinel::monitor::peer_identity_tests::same_address_monitors_keep_auth_rename_and_connection_reuse
+
+test result: FAILED. 263 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.64s
+
+error: test failed, to rerun pass `-p nazo-state-server --lib`
