@@ -678,8 +678,12 @@
       "sha256": "6cb21d69dbc6b57d7c40d5f343f1ee48675b2a5682b77c39940594997b4c8f4b"
     },
     "crates/nazo-state-server/src/client/pause.rs": {
-      "bytes": 41924,
-      "sha256": "7c7b9eb04d63cf2dd2276ef0d3079dd404cd988d6be0e7d059da0de5bb829435"
+      "bytes": 42469,
+      "sha256": "3a58a77fb07042f8409ccf244ce757a390413e22e128276253fd1045b510fb66"
+    },
+    "crates/nazo-state-server/src/client/pause/finishing_tests.rs": {
+      "bytes": 3040,
+      "sha256": "00ed9d5d0c96c06c2477afecba00019cbca6fc3041f4beb4efdb77f41d35c099"
     },
     "crates/nazo-state-server/src/client/replies.rs": {
       "bytes": 1684,
@@ -1908,6 +1912,10 @@
     "docs/convergence/integration-evidence/wire-smoke.jsonl": {
       "bytes": 6013,
       "sha256": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956"
+    },
+    "docs/convergence/pr158-a-integration-20261213.md": {
+      "bytes": 3490,
+      "sha256": "d1683e57e410d16f2298bb006ad4e14adbd714161bfb531298d5d66b5baa46fc"
     },
     "docs/convergence/pr158-hash-expiry-watch-fixture-20261211/README.md": {
       "bytes": 7509,

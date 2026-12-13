@@ -907,6 +907,16 @@ impl Registry {
                 panic!("client admission control poisoned: {error}")
             }
         };
+        // Finishing shutdown retains its transition after releasing control.
+        // Invalid arguments have no classification, but must not replace that
+        // owner's closing gate with an Exclusive whose Drop would reopen it.
+        if self.pause.transition.load(Ordering::SeqCst) {
+            return Admission::Blocked(Wait::new(
+                self.pause.clone(),
+                classify().is_some_and(|class| class.writes),
+                barrier.wait_kind(command),
+            ));
+        }
         if let Some(class) = classify()
             && barrier.blocked(&self.pause, class.writes, interrupt)
         {
@@ -1071,6 +1081,9 @@ impl Pending {
         true
     }
 }
+
+#[cfg(test)]
+mod finishing_tests;
 
 #[cfg(test)]
 mod tests {
