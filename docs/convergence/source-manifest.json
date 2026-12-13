@@ -9590,12 +9590,12 @@
       "sha256": "227e3aa55516c6bab52d14d80faa18429b40b373a4af3967ce2b3986b2ee99db"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 58883,
-      "sha256": "6c19148854cc2a65895dafd461a15012e11ec8441fa66bc19e483d2db0b474ce"
+      "bytes": 58925,
+      "sha256": "b65aeaaadcdc8d69b7a2e04a28d4422417788254644ccddb442ada5340a5755f"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 52586,
-      "sha256": "abb01908f6308cb00f15cc7ca55004dca33bff4f8d25fb15f87b7961ddb2ed24"
+      "bytes": 52628,
+      "sha256": "83782c16f815fd2d4ea4261abde81371b18a94ca43fc291280bd5d992af7ab67"
     },
     "src/byte_memory/table/memory_tests.rs": {
       "bytes": 18891,
