@@ -797,6 +797,19 @@ impl Table {
         self.heap.access.is_some() || !self.signals.is_empty()
     }
     #[inline]
+    pub(super) fn insert_resident(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<usize> {
+        if k.len() > SHORT_KEY {
+            return None;
+        }
+        self.short.insert_resident(hash, h, k, v)
+    }
+    #[inline]
     pub(super) fn overwrite_in_place(
         &mut self,
         h: u64,

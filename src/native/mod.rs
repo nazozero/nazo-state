@@ -993,6 +993,15 @@ impl NativeBackend for ByteStore {
         if self.try_native_put(key, value) {
             return Ok(());
         }
+        self.put_with_catalog(key, value)
+    }
+}
+
+impl ByteStore {
+    // Index maintenance can require a full transaction. Keep its preparation
+    // off the stack of ordinary native writes when no catalog is active.
+    #[inline(never)]
+    fn put_with_catalog(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(feature = "search")]
         {
             search::order::borrowed_update(self, key, |_| (Change::set(value), ()))

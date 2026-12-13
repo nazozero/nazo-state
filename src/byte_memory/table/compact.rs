@@ -1001,6 +1001,25 @@ impl Compact {
             EntryRef { allocated_bytes: row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(), access: bank.access.as_ref().map(|a|a.reference(i)), access_word: bank.access.as_ref().map_or(0,|a|a.word(i)), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
         })
     }
+    // A vacant insertion below capacity cannot rehash. With no deadline,
+    // only the new owner can allocate, including a wide row box.
+    pub(super) fn insert_resident(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<usize> {
+        if !self.fits(k, v) {
+            return None;
+        }
+        visit!(&mut self.width, bank => {
+            if bank.rows.len() == bank.rows.capacity() {return None;}
+            let before = bank.allocated.allocated;
+            bank.put(hash, h, None, (k,v), None, &mut self.time);
+            Some(bank.allocated.allocated - before)
+        })
+    }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
         v.len() <= self.width.room(k.len())
     }

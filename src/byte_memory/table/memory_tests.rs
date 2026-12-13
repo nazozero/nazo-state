@@ -661,3 +661,27 @@ fn accounted_replacement_keeps_heap_ownership_and_totals() -> std::io::Result<()
     check(&store);
     Ok(())
 }
+
+#[test]
+fn vacant_owner_capacity_and_delete_match_physical_rows() {
+    let db = ByteStore::new(4);
+    for n in [64, 0, 32, 65, 80, 115, 4096] {
+        for i in 0u32..96 {
+            let mut key = i.to_le_bytes().to_vec();
+            key.extend_from_slice(&(n as u32).to_be_bytes());
+            db.set(&key, &vec![7; n]);
+            if i < 12 || i % 16 == 0 {
+                check(&db);
+            }
+        }
+        check(&db);
+    }
+    for i in 0u32..96 {
+        for n in [64u32, 0, 32, 65, 80, 115, 4096] {
+            let mut key = i.to_le_bytes().to_vec();
+            key.extend_from_slice(&n.to_be_bytes());
+            assert_eq!(db.take(&key).unwrap().len(), n as usize);
+        }
+    }
+    check(&db);
+}
