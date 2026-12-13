@@ -255,3 +255,45 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
         assert!(!reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:"));
     }
 }
+
+#[test]
+fn two_stores_reuse_connections_across_calling_threads() {
+    fn traits<T: Send + Sync>() {}
+    traits::<EmbeddedConnection<'static, 'static>>();
+    let a = ByteStore::new(16);
+    let b = ByteStore::new(16);
+    let a = EmbeddedCommands::memory(&a);
+    let b = EmbeddedCommands::memory(&b);
+    let mut c = a.connect(RespVersion::Resp2);
+    let mut d = b.connect(RespVersion::Resp2);
+    let info = |c: &mut EmbeddedConnection<'_, '_>| {
+        String::from_utf8(c.command(&[b"INFO", b"COMMANDSTATS"]).unwrap()).unwrap()
+    };
+    assert_eq!(c.command(&[b"SET", b"k", b"value"]).unwrap(), b"+OK\r\n");
+    for _ in 0..4 {
+        std::thread::scope(|s| {
+            let c = &mut c;
+            s.spawn(move || {
+                assert_eq!(c.command(&[b"GET", b"k"]).unwrap(), b"$5\r\nvalue\r\n");
+                assert_eq!(
+                    c.request(b"*2\r\n$3\r\nGET\r\n$1\r\nk\r\n").unwrap(),
+                    b"$5\r\nvalue\r\n"
+                );
+                assert_eq!(c.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+                assert_eq!(c.command(&[b"GET", b"k"]).unwrap(), b"+QUEUED\r\n");
+                assert_eq!(c.command(&[b"EXEC"]).unwrap(), b"*1\r\n$5\r\nvalue\r\n");
+            })
+            .join()
+            .unwrap();
+        });
+        assert_eq!(d.command(&[b"GET", b"k"]).unwrap(), b"$-1\r\n");
+    }
+    let x = info(&mut c);
+    let y = info(&mut d);
+    assert!(x.contains("cmdstat_get:calls=12,"), "{x}");
+    assert!(y.contains("cmdstat_get:calls=4,"), "{y}");
+    assert!(!y.contains("cmdstat_set:"));
+    assert_eq!(c.command(&[b"CONFIG", b"RESETSTAT"]).unwrap(), b"+OK\r\n");
+    assert!(!info(&mut c).contains("cmdstat_get:"));
+    assert!(info(&mut d).contains("cmdstat_get:calls=4,"));
+}

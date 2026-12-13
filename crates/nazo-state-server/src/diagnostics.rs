@@ -60,24 +60,68 @@ pub(crate) fn enter(
     record: &Arc<Record>,
     #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
 ) -> Scope {
+    begin(
+        registry.diagnostics.clone(),
+        record.clone(),
+        #[cfg(feature = "cluster")]
+        cluster,
+    )
+}
+
+fn begin(
+    stats: Arc<Stats>,
+    record: Arc<Record>,
+    #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
+) -> Scope {
+    let cpu = stats.cpu_tracking.load(Relaxed).then(cpu::sample).flatten();
     let next = Context {
-        record: record.clone(),
-        stats: registry.diagnostics.clone(),
+        record,
+        stats,
         #[cfg(feature = "cluster")]
         cluster: cluster.clone(),
-        cpu: Cell::new(
-            registry
-                .diagnostics
-                .cpu_tracking
-                .load(Relaxed)
-                .then(cpu::sample)
-                .flatten(),
-        ),
+        cpu: Cell::new(cpu),
     };
     Scope {
         previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),
         active: ACTIVE.replace(None),
         thread: Default::default(),
+    }
+}
+
+// An embedded connection stays on the same registry but may move between
+// threads. Hand back just the instance handle, never a clock sample or the
+// caller's command state. The inner Scope then restores the enclosing turn.
+#[derive(Default)]
+pub(super) struct Binding(Option<Arc<Stats>>);
+impl Binding {
+    pub(super) fn enter<'a>(
+        &'a mut self,
+        waiters: &crate::session::Waiters,
+        record: &Arc<Record>,
+    ) -> impl Drop + use<'a> {
+        struct Turn<'a> {
+            binding: &'a mut Binding,
+            _scope: Scope,
+        }
+        impl Drop for Turn<'_> {
+            fn drop(&mut self) {
+                self.binding.0 = CONTEXT.take().map(|c| c.stats);
+            }
+        }
+        let stats = self
+            .0
+            .take()
+            .unwrap_or_else(|| waiters.clients.diagnostics.clone());
+        let scope = begin(
+            stats,
+            record.clone(),
+            #[cfg(feature = "cluster")]
+            &waiters.cluster,
+        );
+        Turn {
+            binding: self,
+            _scope: scope,
+        }
     }
 }
 

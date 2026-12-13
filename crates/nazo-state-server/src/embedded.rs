@@ -58,6 +58,7 @@ impl<'a> EmbeddedCommands<'a> {
             store: &self.store,
             delivery: Delivery::new(&self.broker, &self.waiters),
             session,
+            observer: Default::default(),
             closed: false,
         }
     }
@@ -69,6 +70,7 @@ pub struct EmbeddedConnection<'runtime, 'store> {
     store: &'runtime Storage<'store>,
     delivery: Delivery<'runtime>,
     session: Session,
+    observer: crate::diagnostics::Binding,
     closed: bool,
 }
 impl EmbeddedConnection<'_, '_> {
@@ -149,6 +151,9 @@ impl EmbeddedConnection<'_, '_> {
         {
             return Err(io::ErrorKind::NotConnected.into());
         }
+        let _diagnostics = self
+            .observer
+            .enter(self.delivery.waiters, &self.session.record);
         match self.store {
             Storage::Memory(db) => dispatch(
                 *db,
@@ -181,12 +186,6 @@ fn dispatch<E: Engine>(
     delivery: &mut Delivery<'_>,
     closed: &mut bool,
 ) -> io::Result<Vec<u8>> {
-    let _diagnostics = crate::diagnostics::enter(
-        &delivery.waiters.clients,
-        &session.record,
-        #[cfg(feature = "cluster")]
-        &delivery.waiters.cluster,
-    );
     delivery.waiters.memory.initialize(db)?;
     let result = dispatch_inner(db, args, session, delivery, closed);
     match result {
