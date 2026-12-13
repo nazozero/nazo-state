@@ -325,6 +325,22 @@ impl super::ByteStore {
         } else {
             None
         };
+        self.install_bytes((h, pending), found, key, val, at);
+        true
+    }
+
+    // Reusing an owner above needs neither a full accounting guard nor
+    // the retirement frame. Keep the original lock and lookup on fallback.
+    #[inline(never)]
+    fn install_bytes(
+        &self,
+        (h, pending): (u64, Prepared<'_>),
+        found: Option<Option<super::table::Bucket>>,
+        key: &[u8],
+        val: &[u8],
+        at: Option<std::time::Instant>,
+    ) {
+        let s = &self.shards[self.shard_id(h)];
         let mut t = pending.track();
         let retired = match found {
             Some(bucket) => t.put(&self.hash, h, bucket, key, val, at),
@@ -334,7 +350,6 @@ impl super::ByteStore {
         self.note(s, key, at);
         drop(t);
         drop(retired);
-        true
     }
 }
 pub(crate) struct TableWrite<'a, const HEAP_ONLY: bool = false> {
