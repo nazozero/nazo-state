@@ -46,8 +46,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 1954,
-      "sha256": "f277becb8867fdd1d9dbae13449e9e9dca8f2273a2373f3a0e7ff91070be462d"
+      "bytes": 1952,
+      "sha256": "cb658053b7c34ccbfc6a8522449bde7dde625172f4283c36b4f898bdac2d107a"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1629,
@@ -714,8 +714,8 @@
       "sha256": "81f03b31a8bce066298819a0e628c2b2d616d59d884a1e132448f3f38c4ea857"
     },
     "crates/nazo-state-server/src/client/tracking.rs": {
-      "bytes": 46513,
-      "sha256": "df949177b167fb5d80eed08ebd3f625566d612788553e4b6fae25704ecb64d46"
+      "bytes": 46874,
+      "sha256": "4460aa45b40e852327776ecd2c440f26a0c2636953a24a21c2ace8ceda66fe47"
     },
     "crates/nazo-state-server/src/client/tracking/completion_tests.rs": {
       "bytes": 19673,
@@ -724,6 +724,10 @@
     "crates/nazo-state-server/src/client/tracking/lifecycle_tests.rs": {
       "bytes": 8959,
       "sha256": "294cd4f52833d6a124404cd5cbb66a4fcac757f6562fa978ed1bf9725fbbd6e0"
+    },
+    "crates/nazo-state-server/src/client/tracking/scope_tests.rs": {
+      "bytes": 2546,
+      "sha256": "30d0a160acd693c3003965e16339ee80cba9cb3c9d12bc1fa07cf5721784877d"
     },
     "crates/nazo-state-server/src/cluster.rs": {
       "bytes": 54240,
@@ -8510,8 +8514,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 11879,
-      "sha256": "5b81f7e0624e6fae94a8a57e9a924eb914bbfd81392d083312a93e555a256ded"
+      "bytes": 12048,
+      "sha256": "a1a361bacf237f8c4d37da5327d12c47b9791a56fbb91f4257527992a3fe317f"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2151,
@@ -8678,8 +8682,8 @@
       "sha256": "021d0394d16360b32e028dea07b46584b4c985b093f69deded46097179c170d2"
     },
     "research/pr158-session-a/resume2-20261213/tracking-drop-tests.json": {
-      "bytes": 621,
-      "sha256": "3d209321c579a957c51666515c5363e7c064f4fd334dcd82a096acb67728d5bf"
+      "bytes": 811,
+      "sha256": "7b7c23a06a9d1bad64951a2461002d9a661ae9f39eea0b6b3b322ca4bf20c414"
     },
     "research/pr158-session-a/resume2-20261213/tracking-drop.patch": {
       "bytes": 5913,

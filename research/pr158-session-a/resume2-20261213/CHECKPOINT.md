@@ -1,12 +1,12 @@
 # A continuation 2 — acceptance remains open
 
-Actual update: 2026-12-13 08:53:18 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+Actual update: 2026-12-13 08:56:45 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
 
 ## Latest completed stage and immediate next work
 
 Tracking v1 `598e95e3` / controller `1a6dadc9` is fully measured, HOLD pending a distinct code-generation refinement. `TRACKING_DECISION.md` and `tracking-evidence/` retain 372 correct windows, both 16-pass CI gates, full product identity, all adverse results and byte-for-byte report replay. The original Native ELF is unchanged. Do not re-run this product. Ordinary TCP/main acceptance and the inherited Native variable-write failure remain open.
 
-A's existing `lua-cold` worktree holds the next e711-based source: retain the exact scope ownership protocol, make entry/Drop inline always, and suppress redundant field destruction after the predecessor has been taken back into CURRENT. No unsafe, allocation, added counter or H-owned change. All 23 tracking tests passed locally; the two new ownership/origin oracles are also being checked against original e711 in the existing `pr158-integration` worktree. No new release product or timing yet. This is a new candidate, not adopted by v1's results. Coordinate at https://github.com/nazozero/nazo-state/pull/158#issuecomment-7669295380.
+A's existing `lua-cold` worktree holds the next e711-based source: retain the exact scope ownership protocol, make entry/Drop inline always, and suppress redundant field destruction after the predecessor has been taken back into CURRENT. No unsafe, allocation, added counter or H-owned change. All 23 tracking tests passed locally; the same two new ownership/origin oracles passed on original e711 in the existing `pr158-integration` worktree. Their source/log hashes are in `tracking-drop-tests.json`. The exact candidate now replaces v1 on A and requests an independent default producer and source CI. No new timing has run. v1 evidence is persisted at `ce26e317`. This is a new candidate, not adopted by v1's results. Coordinate at https://github.com/nazozero/nazo-state/pull/158#issuecomment-7669295380.
 
 ## Previous product stage
 

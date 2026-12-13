@@ -1,5 +1,5 @@
 name: PR158 A frozen default release integration
-# Product stage: isolated tracking Scope entry/exit; original PR storage, admission and diagnostics.
+# Product stage: tracking Scope ownership cleanup; original PR storage, admission and diagnostics.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]

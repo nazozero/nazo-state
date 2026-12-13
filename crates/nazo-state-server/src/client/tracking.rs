@@ -11,6 +11,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     io,
+    mem::ManuallyDrop,
     ops::Bound::{Included, Unbounded},
     sync::{
         Arc, Mutex, Weak,
@@ -55,7 +56,10 @@ enum Event {
     Ignored(Key),
 }
 pub(crate) struct Scope {
-    previous: Option<Changes>,
+    // Active scopes take this owner back into CURRENT before broadcasting;
+    // inactive scopes never own a predecessor. Every exit therefore leaves
+    // None, including an unwind from broadcast. Avoid redundant field glue.
+    previous: ManuallyDrop<Option<Changes>>,
     origin: Origin,
     active: bool,
 }
@@ -87,7 +91,7 @@ impl Drop for OriginScope {
     }
 }
 impl Drop for Scope {
-    #[inline]
+    #[inline(always)]
     fn drop(&mut self) {
         if self.active {
             self.finish();
@@ -544,13 +548,13 @@ impl Hub {
         self.registered.store(true, Ordering::Release);
         Ok(Registration(self.clone()))
     }
-    #[inline]
+    #[inline(always)]
     pub(crate) fn enter(self: &Arc<Self>, record: &Arc<Record>, transaction: bool) -> Scope {
         let active = self.enabled.load(Ordering::Acquire)
             || transaction && self.registered.load(Ordering::Acquire);
         if !active {
             return Scope {
-                previous: None,
+                previous: ManuallyDrop::new(None),
                 origin: Origin::default(),
                 active,
             };
@@ -570,7 +574,7 @@ impl Hub {
             last: record.id,
         });
         Scope {
-            previous,
+            previous: ManuallyDrop::new(previous),
             origin,
             active: true,
         }
@@ -1361,3 +1365,6 @@ impl Record {
 mod completion_tests;
 #[cfg(test)]
 mod lifecycle_tests;
+
+#[cfg(test)]
+mod scope_tests;
