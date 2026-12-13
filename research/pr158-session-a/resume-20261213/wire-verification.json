@@ -1,0 +1,30 @@
+{
+  "actual_utc": "2026-12-13 01:51:28 UTC",
+  "command": "python3 -B tools/redis_compat/client_tracking.py --redis-server /workspace/scratch/8f3173c757d2/redis-reference/usr/bin/redis-server --nazo-server /workspace/scratch/8f3173c757d2/target/debug/nazo-state-server",
+  "equal": 2940,
+  "groups": {
+    "memory/RESP2": 490,
+    "memory/RESP3": 490,
+    "sync-group/RESP2": 490,
+    "sync-group/RESP3": 490,
+    "write-group/RESP2": 490,
+    "write-group/RESP3": 490
+  },
+  "nazo_binary_sha256": "57a6dddf4b28f90720fa346989e37d9306d621800c503321b874e74c0a26a1bb",
+  "nazo_profile": "default features; dev profile, correctness only",
+  "observations": 2940,
+  "prior_counterexample": "refinement-receipt.json: all six 450bfe8f unknown MULTI error differences remain evidence",
+  "product_trees": {
+    "crates": "0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf",
+    "src": "a4387d5361a698272c43b8545a69048b13a14a55"
+  },
+  "raw_sha256": "1d328bff4c44240d5549447c0534e5d076c14de5789d8820cc8de1f46d7fe91e",
+  "redis_binary_sha256": "94148347f59628d626796d8530e5ad16ae50fb2118a1529f27561c9e469156df",
+  "redis_deb_sha256": "8fe6a672f56e07c69d56e32fe6f9e6c29cdbe69e19fd2583bec3c244ca1a3511",
+  "source": "f1820c609000e2338d21563efad39aacb31110ed",
+  "tracking_unit_tests": {
+    "failed": 0,
+    "log_sha256": "13dc5bfab897edde561d31e3efe7eacba7201c378ce2e39c6f266ad771bf20be",
+    "passed": 21
+  }
+}
