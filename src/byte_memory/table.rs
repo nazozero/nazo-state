@@ -442,7 +442,7 @@ pub(crate) enum Bucket {
 }
 /// All deployments use these physical banks. Long keys can share the WAL's
 /// existing owner when the snapshot contract requires one.
-#[repr(align(64))]
+#[repr(C)]
 pub(crate) struct Table<L: LongStorage = Packed> {
     short: Compact,
     heap: Rows<Heap>,

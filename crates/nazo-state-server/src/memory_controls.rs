@@ -231,6 +231,12 @@ impl Manager {
     pub(crate) fn enabled(&self) -> bool {
         self.limit.load(Ordering::Relaxed) != 0
     }
+    fn allocated(db: &impl Engine) -> io::Result<usize> {
+        match db.memory_view() {
+            Some(store) => store.memory_allocated(),
+            None => Ok(db.memory_usage()?.allocated_bytes),
+        }
+    }
     pub(crate) fn over_limit(&self, db: &impl Engine, _waiters: &Waiters) -> io::Result<bool> {
         let limit = self.limit.load(Ordering::Acquire);
         if limit == 0 || crate::replay::replaying() {
@@ -240,7 +246,7 @@ impl Manager {
         if _waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
             return Ok(false);
         }
-        Ok(db.memory_usage()?.allocated_bytes > limit)
+        Ok(Self::allocated(db)? > limit)
     }
     pub(crate) fn preflight(
         &self,
@@ -295,7 +301,7 @@ impl Manager {
         if options.replica_ignore && waiters.follower.active() {
             return Ok(true);
         }
-        if db.memory_usage()?.allocated_bytes <= options.limit {
+        if Self::allocated(db)? <= options.limit {
             return Ok(true);
         }
         if waiters.clients.memory_paused(script_owner) {
@@ -312,8 +318,7 @@ impl Manager {
         let mut rounds = 0;
         let mut removed = 0;
         loop {
-            let usage = db.memory_usage()?;
-            if usage.allocated_bytes <= options.limit {
+            if Self::allocated(db)? <= options.limit {
                 return Ok(true);
             }
             let (next, mut candidates) =
@@ -397,7 +402,7 @@ impl Manager {
                 return Ok(true);
             }
             if next == 0 || rounds >= 8 {
-                let used = db.memory_usage()?.allocated_bytes;
+                let used = Self::allocated(db)?;
                 let allowed = used <= options.limit
                     || (blessed && used.saturating_sub(options.limit) <= options.limit / 4);
                 if allowed || !deny {

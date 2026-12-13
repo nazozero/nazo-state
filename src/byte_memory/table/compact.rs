@@ -434,11 +434,14 @@ macro_rules! banks{
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
     W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
+// Group the mutable footprint with the shard counters and keep the lookup
+// table next to its optional access index. No row or wire format changes.
+#[repr(C)]
 struct Bank<B: Body> {
     allocated: super::Footprint,
-    access: Option<Box<Access>>,
-    rows: HashTable<Item<B>>,
     deadline_bucket: usize,
+    rows: HashTable<Item<B>>,
+    access: Option<Box<Access>>,
 }
 impl<B: Body> Default for Bank<B> {
     fn default() -> Self {
@@ -542,6 +545,10 @@ impl<B: Body> Bank<B> {
         }
         if old == v.len() {
             row.body.value_mut().copy_from_slice(v);
+        } else if REUSE {
+            // The owner already fits. Only the logical length can change.
+            row.body.overwrite(v);
+            self.allocated.payload = self.allocated.payload - old + v.len();
         } else {
             let before = row.body.footprint();
             row.body.overwrite(v);
@@ -783,6 +790,7 @@ impl<B: Body> Bank<B> {
         }
     }
 }
+#[repr(C)]
 pub(super) struct Compact {
     width: Width,
     time: Deadlines,

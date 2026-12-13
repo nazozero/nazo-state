@@ -60,7 +60,8 @@ pub use watch::{KeyObserver, KeyPublication, KeyWatch};
 mod tests;
 pub(crate) use table::Table;
 
-// The protected table provides cache-line alignment for each shard.
+// Align the owner once so the lock and its counters can share the prefix.
+#[repr(C, align(64))]
 struct Shard {
     table: TableLock,
     // Short and long keys occupy disjoint physical tables. A wakeup in one
@@ -171,8 +172,10 @@ impl ByteStore {
             native_expiry_rebuild: AtomicBool::new(false),
         }
     }
+    /// Read per-field totals. Each field may reflect a different instant.
+    /// Counting resident payload bytes visits the shards without locking them.
     pub fn memory_usage(&self) -> MemoryUsage {
-        self.totals.read()
+        self.totals.read(&self.shards)
     }
     pub fn access_config(&self) -> AccessConfig {
         self.access.config()

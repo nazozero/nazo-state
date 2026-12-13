@@ -151,10 +151,13 @@ fn publication_accounting_records_and_bounds_owner_layout() {
     use std::mem::{align_of, size_of};
     use std::sync::{Arc, atomic::AtomicU64};
 
-    // The reviewed publication owner before the candidate. This common oracle
-    // is present in both arms; a larger owner is a measured cost, not free padding.
+    // Model the original inner alignment even after moving it to the shard.
+    #[repr(align(64))]
+    struct PreviousTable {
+        _table: Table,
+    }
     struct PreviousTableLock {
-        _inner: parking_lot::RwLock<Table>,
+        _inner: parking_lot::RwLock<PreviousTable>,
         _totals: Arc<Totals>,
     }
     struct PreviousShard {
@@ -175,6 +178,7 @@ fn publication_accounting_records_and_bounds_owner_layout() {
         ByteStore::new(1).memory_usage().allocated_bytes,
         ByteStore::new(1024).memory_usage().allocated_bytes,
     );
+    assert_eq!(align_of::<Shard>(), align_of::<PreviousShard>());
     assert!(size_of::<TableLock>() <= size_of::<PreviousTableLock>());
     assert!(size_of::<Shard>() <= size_of::<PreviousShard>());
 }

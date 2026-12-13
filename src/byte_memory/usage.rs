@@ -19,7 +19,9 @@ pub struct MemoryUsage {
 #[derive(Default)]
 pub(super) struct Totals {
     allocated: AtomicUsize,
+    // Overflow and changes made while an overlapping reader retries.
     payload: AtomicUsize,
+    collecting: AtomicUsize,
     keys: AtomicUsize,
     peak: AtomicUsize,
 }
@@ -40,43 +42,114 @@ impl Totals {
             target.load(Ordering::Relaxed)
         }
     }
-    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
-        if before.allocated_bytes != after.allocated_bytes {
-            let current = Self::delta(
-                &self.allocated,
-                before.allocated_bytes,
-                after.allocated_bytes,
-            );
-            if current > self.peak.load(Ordering::Relaxed) {
-                self.peak.fetch_max(current, Ordering::Relaxed);
+    pub(super) fn allocated(&self) -> usize {
+        self.allocated.load(Ordering::Relaxed)
+    }
+    // Equal sums in both directions imply that no cell moved between
+    // passes. Comparing only their difference would miss cancelling writes.
+    // Each sum contains at most 65,536 non-wrapping usize counters.
+    fn collect(shards: &[super::Shard]) -> (u128, u128) {
+        let (mut plus, mut minus) = (0, 0);
+        for s in shards {
+            let a = &s.table.totals;
+            plus += a.plus.load(Ordering::Acquire) as u128;
+            minus += a.minus.load(Ordering::Acquire) as u128;
+        }
+        (plus, minus)
+    }
+    fn payload(&self, shards: &[super::Shard]) -> usize {
+        let mut before = Self::collect(shards);
+        let mut announced = false;
+        loop {
+            let common = self.payload.load(Ordering::SeqCst);
+            let after = Self::collect(shards);
+            if before == after {
+                if announced {
+                    self.collecting.fetch_sub(1, Ordering::SeqCst);
+                }
+                return common
+                    .wrapping_add(after.0 as usize)
+                    .wrapping_sub(after.1 as usize);
             }
-        }
-        if before.payload_bytes != after.payload_bytes {
-            Self::delta(&self.payload, before.payload_bytes, after.payload_bytes);
-        }
-        if before.keys != after.keys {
-            Self::delta(&self.keys, before.keys, after.keys);
+            if !announced {
+                // Divert new changes to the shared word only on overlap.
+                // At most one writer per shard can still finish locally.
+                // Never wait for a lock held by a callback reading its usage.
+                self.collecting.fetch_add(1, Ordering::SeqCst);
+                announced = true;
+            }
+            before = after;
         }
     }
-    pub(super) fn read(&self) -> MemoryUsage {
+    pub(super) fn read(&self, shards: &[super::Shard]) -> MemoryUsage {
         MemoryUsage {
-            allocated_bytes: self.allocated.load(Ordering::Relaxed),
-            payload_bytes: self.payload.load(Ordering::Relaxed),
+            allocated_bytes: self.allocated(),
+            payload_bytes: self.payload(shards),
             keys: self.keys.load(Ordering::Relaxed),
             peak_bytes: self.peak.load(Ordering::Relaxed),
         }
     }
 }
 
+#[repr(C)]
 pub(crate) struct TableLock {
+    totals: Account,
     inner: RwLock<Table>,
-    totals: Arc<Totals>,
+}
+// The current writer is unique under TableLock, including exclusive
+// access through &mut. A reader never needs to take the table lock.
+struct Account {
+    all: Arc<Totals>,
+    plus: AtomicUsize,
+    minus: AtomicUsize,
+}
+impl Account {
+    fn resize(&self, before: usize, after: usize) {
+        let dst = if after > before {
+            &self.plus
+        } else {
+            &self.minus
+        };
+        if let Some(next) = dst
+            .load(Ordering::Relaxed)
+            .checked_add(after.abs_diff(before))
+            && self.all.collecting.load(Ordering::SeqCst) == 0
+        {
+            dst.store(next, Ordering::Release);
+        } else {
+            self.all
+                .payload
+                .fetch_add(after.wrapping_sub(before), Ordering::SeqCst);
+        }
+    }
+    fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
+        if before.allocated_bytes != after.allocated_bytes {
+            let current = Totals::delta(
+                &self.all.allocated,
+                before.allocated_bytes,
+                after.allocated_bytes,
+            );
+            if current > self.all.peak.load(Ordering::Relaxed) {
+                self.all.peak.fetch_max(current, Ordering::Relaxed);
+            }
+        }
+        if before.payload_bytes != after.payload_bytes {
+            self.resize(before.payload_bytes, after.payload_bytes);
+        }
+        if before.keys != after.keys {
+            Totals::delta(&self.all.keys, before.keys, after.keys);
+        }
+    }
 }
 impl TableLock {
     pub(super) fn new(totals: Arc<Totals>) -> Self {
         Self {
             inner: RwLock::new(Table::default()),
-            totals,
+            totals: Account {
+                all: totals,
+                plus: AtomicUsize::new(0),
+                minus: AtomicUsize::new(0),
+            },
         }
     }
     pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
@@ -130,7 +203,7 @@ impl TableLock {
 /// on guard exit, including unwinding. Fixed extents need no usage snapshots.
 pub(super) struct Prepared<'a> {
     guard: RwLockWriteGuard<'a, Table>,
-    totals: &'a Totals,
+    totals: &'a Account,
 }
 impl Deref for Prepared<'_> {
     type Target = Table;
@@ -209,7 +282,7 @@ impl super::ByteStore {
                 Ok(prev) => {
                     self.note(s, key, at);
                     if prev != val.len() {
-                        Totals::delta(&pending.totals.payload, prev, val.len());
+                        pending.totals.resize(prev, val.len());
                     }
                     return true;
                 }
@@ -232,7 +305,7 @@ impl super::ByteStore {
 }
 pub(crate) struct TableWrite<'a> {
     guard: RwLockWriteGuard<'a, Table>,
-    totals: &'a Totals,
+    totals: &'a Account,
     before: MemoryUsage,
 }
 impl Deref for TableWrite<'_> {
@@ -253,7 +326,7 @@ impl Drop for TableWrite<'_> {
 }
 pub(super) struct TableEdit<'a> {
     table: &'a mut Table,
-    totals: &'a Totals,
+    totals: &'a Account,
     before: MemoryUsage,
 }
 impl Deref for TableEdit<'_> {
@@ -270,5 +343,59 @@ impl DerefMut for TableEdit<'_> {
 impl Drop for TableEdit<'_> {
     fn drop(&mut self) {
         self.totals.publish(self.before, self.table.memory_usage());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{ByteStore, Change, MemoryIntrospection};
+
+    #[test]
+    fn payload_counts_both_directions_and_allows_queries_inside_a_writer() {
+        let db = ByteStore::new(2);
+        let start = Totals::collect(&db.shards);
+        db.set(b"k", &[1; 64]);
+        db.update_borrowed(b"k", |_| {
+            let view = db.memory_usage();
+            assert_eq!(view.payload_bytes, 65);
+            assert_eq!(db.memory_allocated().unwrap(), view.allocated_bytes);
+            (Change::Keep, ())
+        })
+        .unwrap();
+        assert_eq!(db.take(b"k").unwrap(), [1; 64]);
+        assert_eq!(Totals::collect(&db.shards), (start.0 + 65, start.1 + 65));
+        assert_eq!(db.memory_usage().payload_bytes, 0);
+    }
+
+    #[test]
+    fn payload_spills_during_collection_and_at_the_counter_limit() {
+        let db = ByteStore::new(1);
+        db.set(b"k", &[0; 64]);
+        let a = &db.shards[0].table.totals;
+        let totals = &db.totals;
+        let start = Totals::collect(&db.shards);
+        totals.collecting.store(1, Ordering::SeqCst);
+        db.set(b"k", &[1; 65]);
+        assert_eq!(Totals::collect(&db.shards), start);
+        assert_eq!(db.memory_usage().payload_bytes, 66);
+        totals.collecting.store(0, Ordering::SeqCst);
+        db.take(b"k").unwrap();
+        assert_eq!(db.memory_usage().payload_bytes, 0);
+        // Valid quiescent history, modulo the word size. Neither direction may wrap.
+        {
+            let _guard = db.shards[0].table.prepare();
+            a.plus.store(usize::MAX, Ordering::Relaxed);
+            a.minus.store(usize::MAX, Ordering::Relaxed);
+            totals.payload.store(0, Ordering::SeqCst);
+        }
+        for n in [64, 65, 64, 2, 8192, 17] {
+            db.set(b"k", &vec![1; n]);
+            assert_eq!(db.memory_usage().payload_bytes, n + 1);
+        }
+        db.take(b"k").unwrap();
+        assert_eq!(db.memory_usage().payload_bytes, 0);
+        assert_eq!(a.plus.load(Ordering::Relaxed), usize::MAX);
+        assert_eq!(a.minus.load(Ordering::Relaxed), usize::MAX);
     }
 }
