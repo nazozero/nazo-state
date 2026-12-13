@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-a-default-measure.yml": {
-      "bytes": 4488,
-      "sha256": "c1360c8bbfac84cb70208a547546cc7e7d0fe97db3159afd803014996437fbf8"
+      "bytes": 4311,
+      "sha256": "b80796117206210038471a5678b80bdd4c999c4f3ca1df59380370cc56efcb7c"
     },
     ".github/workflows/pr158-a-lua-first-use.yml": {
       "bytes": 1619,
@@ -8506,24 +8506,32 @@
       "sha256": "4e3c12a802d7d5154ca752b942d40e38d50a24f61b34fd1d9008f29205378fbe"
     },
     "research/pr158-session-a/resume2-20261213/ADMISSION_REVIEW.md": {
-      "bytes": 4700,
-      "sha256": "9dcb1a526de6a2e4b16c99bfce504e598dff1007216453b56403434389c63460"
+      "bytes": 4758,
+      "sha256": "9d26638da7163ebfda9f5c932c4f3350fdcca223a5679f59bdd5ceadb053e1f6"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 3803,
-      "sha256": "612aa89837ad8b5583e4a9ecb56ae241a09b7342c5277e720e785f610bea5159"
+      "bytes": 5431,
+      "sha256": "28dcc43a2df180fc31a780c256dc20dc1e6689e41abc057d1180518ac436c08c"
     },
     "research/pr158-session-a/resume2-20261213/READBACK.json": {
       "bytes": 2845,
       "sha256": "bba4f8b2c103e26b0f2ddec0f7d3ba414aa276e9f75bb915746dc0150974fcbd"
     },
+    "research/pr158-session-a/resume2-20261213/admission-controller-smoke.json": {
+      "bytes": 1720,
+      "sha256": "56e539593dc9053ff3641c2a6b065eb4b15abd9ff5fd9265bb38c61108853beb"
+    },
     "research/pr158-session-a/resume2-20261213/admission-model.json": {
       "bytes": 10746,
       "sha256": "97d942f32d07ab717d343d0695bb7154399b28efaa96d1f2856fb38c2016148f"
     },
+    "research/pr158-session-a/resume2-20261213/admission-panel.json": {
+      "bytes": 765,
+      "sha256": "d9e1d8e82ef74a8568545cbfad2f0ae007f6ce1842766f10988664137796fea3"
+    },
     "research/pr158-session-a/resume2-20261213/admission-receipt.json": {
-      "bytes": 991,
-      "sha256": "ebd5b3ebfb50cb5ef929073adadb8f6e78cb7c8a3d3b4456fa16c4ab625a3e75"
+      "bytes": 1509,
+      "sha256": "caee4909c71a1b2f06e503d11044be80d42ef9f6164fa0cc900088809dd1618f"
     },
     "research/pr158-session-a/resume2-20261213/admission_model.py": {
       "bytes": 3794,
@@ -8544,6 +8552,14 @@
     "research/pr158-session-a/resume2-20261213/lua-first-use/summary.json": {
       "bytes": 30455,
       "sha256": "5c03f2b700989c8cfa21525aa35c9f9422971aaeb8347ce79891185e3e765ed2"
+    },
+    "research/pr158-session-a/resume2-20261213/lua-resource.py": {
+      "bytes": 5179,
+      "sha256": "36b14fd210dc173546a84f812f5184c34a9a7691cee3f7526c14cbd27c17c295"
+    },
+    "research/pr158-session-a/resume2-20261213/measure.py": {
+      "bytes": 13029,
+      "sha256": "a6481cbc8e48c7d0a126f38fc322073eef266afa7c63e74b0fab03ce99cde840"
     },
     "research/pr158-session-a/resume2-20261213/queue-api/SUMMARY.md": {
       "bytes": 4873,
@@ -8600,6 +8616,10 @@
     "research/pr158-session-a/resume2-20261213/recovery.json": {
       "bytes": 5687,
       "sha256": "de833ebff4477d264f587ddc5742d495f11d5acd22fa8cc1130dfb792102da25"
+    },
+    "research/pr158-session-a/resume2-20261213/report.py": {
+      "bytes": 7106,
+      "sha256": "30dcad801ed37e04cc900d9b6ae19f46a0b311e9da8f63f752a5611afcb9cd29"
     },
     "research/pr158-session-a/shared-owner-20261211/01-snapshot-static.json": {
       "bytes": 18432,

@@ -25,3 +25,11 @@ Actual update: 2026-12-13 06:36:28 UTC. Scope remains PR #158 related branches o
 4. Independently decide H INFO query leaf and eventual combined default-release acceptance. Completion requires the global ordinary TCP regression and native variable-write issue to be resolved or explicitly left failed, never hidden by isolated improvements.
 
 Previous complete ledger: `../resume-20261213/CHECKPOINT.md`. Takeover comment: https://github.com/nazozero/nazo-state/pull/158#issuecomment-7667473000.
+
+## Admission candidate stage
+
+- Candidate `15d4c566a302dc2d9bca11f08c1e67ed78d1d09b`, crates `6cfe7d2b37906e1def67dda3ab55fcdb302ac47a`, original src `a4387d5361a698272c43b8545a69048b13a14a55`. Relative to PR e711, only pause.rs and four semantic controls differ. Lua worker/queue are restored to PR. No H changes.
+- Default 268/268 and minimal 113/113 library tests passed. Atomic source model 24 cases/2,096 states passed with both negative controls failing. Full scope and non-proof limits: ADMISSION_REVIEW.md and admission-receipt.json.
+- Producer `49078800276` builds the actual default candidate; it was running at 06:56 UTC. Candidate CI `49078800271` was still queued then. Neither is counted as successful.
+- Freeze controller: 228 TCP + 144 command API, all six balanced rounds. Extra 48 TCP windows compare candidate/PR and same-ELF after PAUSE/UNPAUSE/EVAL and during active WRITE pause. Original main lacks these controls and is deliberately not an arm of those two cells. Preconditioning is after load-driver warmup, before measurement. All standard TCP main/PR/candidate and command-interface PR/candidate cells remain. Native timing is not repeated if the new default producer confirms exact Native ELF identity; otherwise preparation must fail and its plan must be revised before measurement. The old Native/main failure remains.
+- No new product timing has run yet. Local controller-only smoke uses the retained f182 product with its real identity; it is not assigned to the new candidate. Next read actual CI/product completion and then the frozen new panel. PR remains e711, global acceptance still fails.

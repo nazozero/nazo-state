@@ -1,4 +1,14 @@
 {
+  "candidate_sha": "15d4c566a302dc2d9bca11f08c1e67ed78d1d09b",
+  "default_producer": 49078800276,
+  "minimal_test": {
+    "command": "cargo test --offline -p nazo-state-server --no-default-features --lib -- --test-threads=1",
+    "failed": 0,
+    "final_line": "test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.91s",
+    "log_sha256": "5ee35ceb5e60f954b4c43ff75ddee487fbb0715d3f8ca68fd7dce7b614323a71",
+    "passed": 113,
+    "profile": "test (unoptimized + debuginfo)"
+  },
   "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
   "scope": "No H changes. Original PR reactor and Lua worker restored.",
   "source": {

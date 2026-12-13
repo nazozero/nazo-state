@@ -1,0 +1,86 @@
+{
+  "actual_source": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "f1820c609000e2338d21563efad39aacb31110ed",
+    "crates_tree": "0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+  },
+  "controller_sha256": "b4d0d0410b858070289f0cdfd856ff2e19cabd29e0b6dace072bccb514ca01fe",
+  "elf_sha256": "8da9b47ca2c7862882ceef75e50235e7be320a49d226443f1659480f72fc0de8",
+  "followup_commands": [
+    [
+      "SET",
+      "source-control",
+      "one"
+    ],
+    [
+      "GET",
+      "source-control"
+    ],
+    [
+      "GET",
+      "source-control"
+    ],
+    [
+      "CLIENT",
+      "UNPAUSE"
+    ],
+    [
+      "SET",
+      "source-control",
+      "two"
+    ],
+    [
+      "GET",
+      "source-control"
+    ]
+  ],
+  "histories": {
+    "after_control": [
+      {
+        "command": [
+          "CLIENT",
+          "PAUSE",
+          600000,
+          "WRITE"
+        ],
+        "reply": "+OK\r\n"
+      },
+      {
+        "command": [
+          "CLIENT",
+          "UNPAUSE"
+        ],
+        "reply": "+OK\r\n"
+      },
+      {
+        "command": [
+          "EVAL",
+          "return 17",
+          0
+        ],
+        "reply": 17
+      }
+    ],
+    "pause_write": [
+      {
+        "command": [
+          "CLIENT",
+          "PAUSE",
+          600000,
+          "WRITE"
+        ],
+        "reply": "+OK\r\n"
+      }
+    ]
+  },
+  "passed": true,
+  "scope": "controller protocol smoke only, not performance or new candidate qualification"
+}

@@ -66,7 +66,8 @@ Memory/PSS and exact generated code remain subject to actual-default evidence.
   Lua phases. No default-release performance conclusion follows from these tests.
 - The initial seven-test compile preceded the new test file and is only an
   intermediate result; final source identity uses the 268-test run.
-- Minimal-feature build, independent CI, actual O3/ThinLTO/CGU1/debug1 products,
+- Minimal-feature service library also passed 113/113 on the same frozen source.
+- Independent CI, actual O3/ThinLTO/CGU1/debug1 products,
   default TCP/API comparisons, active WRITE-pause reads and post-control idle
   behavior are pending. This candidate is not integrated into #158.
 

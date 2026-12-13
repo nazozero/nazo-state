@@ -1,0 +1,15 @@
+{
+  "frozen_candidate": "15d4c566a302dc2d9bca11f08c1e67ed78d1d09b",
+  "producer_run": 49078800276,
+  "counts": {
+    "tcp": 228,
+    "embedded": 144
+  },
+  "controller_only_validation": "syntax, complete unique six-round cells, balanced paired orders inherited, no historical/main control cells",
+  "additional_tcp_cases": [
+    "after PAUSE WRITE -> UNPAUSE -> EVAL; ordinary GET",
+    "while WRITE pause is active; permitted GET"
+  ],
+  "scope": "No data yet. Preconditioning occurs after driver warmup and before CPU/elapsed sampling; no controls removed from production.",
+  "native_policy": "No repeat Native timing: require exact Native parent/candidate ELF identity before the commands panel; retain previous Native/main failure, never pool host results."
+}
