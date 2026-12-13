@@ -1,7 +1,18 @@
 {
   "H_ELF_bytes_rehashed_by_A": false,
   "canonical_metric_cells_matching": 648,
-  "h25_embedded_alias": "explicit hash absent; existing mapping requested; no rerun",
+  "h25_embedded_alias": {
+    "cadence_sha256": {
+      "iqu": "79ea5c2aa907492ab4544da293f132433c5d699d02a699c89c7b407dc81ab2b4",
+      "pu5": "f4b57dcac7323b61e700733120d93e9901fd22cccfacdb2527c7e6006d18475a"
+    },
+    "comment": 7670225969,
+    "continuous_sha256": {
+      "iqu": "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69",
+      "pu5": "0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526"
+    },
+    "status": "H verified existing launcher self-to-anchor same-path/default-args mapping and hashes on both hosts; awaiting canonical file receipt"
+  },
   "local_combination_tests": {
     "core_access_age": 1,
     "cpu_window": 1,

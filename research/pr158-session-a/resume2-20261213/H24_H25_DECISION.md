@@ -20,8 +20,11 @@ the original compressed rows remain at the canonical H Git paths.
 Candidate src/crates identities and Cargo.lock agree with the independent
 source commits. H receipts name actual ELF hashes/Build IDs and same-file
 TCP anchor/self pairs. A has not rehashed H's large ELF bytes. H25 did not
-separately list an embedded self hash; the inherited alias mapping is being
-checked without rerunning it. A's upcoming combination requires its own
+separately list an embedded self hash. H's 7670225969 follow-up verified on
+both hosts that short/large and cadence launchers map self and anchor to the
+same actual path and default arguments, with saved script/ELF hashes matching.
+The file receipt is pending H's next evidence commit; no H25 rerun occurred.
+A's upcoming combination requires its own
 byte-verified products and exact same-file AA. Release profile verification
 will use A's actual rustc commands, not only a release build log heading.
 

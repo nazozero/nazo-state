@@ -1,4 +1,4 @@
-name: PR158 A unchanged ELF attribution follow-up
+name: PR158 A combined default ELF attribution
 on:
   push:
     branches: [research/pr158-a-resume-20261213]
@@ -14,26 +14,26 @@ concurrency:
 jobs:
   profile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Wait for the exact combined product
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run watch 49096232017 --interval 30 --exit-status > "$RUNNER_TEMP/combined-producer.log" 2>&1 || { tail -60 "$RUNNER_TEMP/combined-producer.log"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49060384983
-          run-id: 49060384983
+          name: a-default-candidate-49096232017
+          run-id: 49096232017
           github-token: ${{ github.token }}
           path: inputs/candidate
-      - uses: actions/download-artifact@v4
-        with:
-          name: a-default-main-49051992513
-          run-id: 49051992513
-          github-token: ${{ github.token }}
-          path: inputs/main
       - name: Prepare separate output without overwriting the initial failed profile
         run: |
-          for role in candidate main; do
+          for role in candidate; do
             mkdir -p "$RUNNER_TEMP/profile-$role"
             cp "inputs/$role/manifest.json" "inputs/$role/server" "inputs/$role/tcp-client" "$RUNNER_TEMP/profile-$role/"
             chmod +x "$RUNNER_TEMP/profile-$role/server" "$RUNNER_TEMP/profile-$role/tcp-client"
@@ -43,17 +43,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y linux-tools-generic
           sudo sysctl kernel.perf_event_paranoid=-1
-      - name: Complete candidate write and multi-read attribution with whole schedules
-        run: python3 -B research/pr158-session-a/resume-20261213/profile.py "$RUNNER_TEMP/profile-candidate" set mget mix
-      - name: Locate baseline GET costs using the retained main ELF
-        run: python3 -B research/pr158-session-a/resume-20261213/profile.py "$RUNNER_TEMP/profile-main" get
+      - name: Locate remaining ordinary-command costs in the new combined ELF
+        run: python3 -B research/pr158-session-a/resume-20261213/profile.py "$RUNNER_TEMP/profile-candidate" get set mget mix
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: a-frozen-profile-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/profile-candidate/profile
-            ${{ runner.temp }}/profile-main/profile
           if-no-files-found: error
           compression-level: 3
           retention-days: 30

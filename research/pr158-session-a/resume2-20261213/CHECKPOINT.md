@@ -27,13 +27,15 @@
 ## Active combination checkpoint
 
 - `H24_H25_DECISION.md`, `h24_h25_replay.py` and `h24-h25-evidence/` record A's byte-hash/row/work replay of 2,342 raw rows (H24 840 + H25 1,224 timing windows). All 648 independently recomputed metric-cell medians and AA absolute deviations agree with H's reporter. No rerun or access to H hosts.
-- This A research candidate combines the existing PR production trees with exactly H24's two and H25's three production files. No f075/e40 or held A experiment. Parent remains the independently verified bd4ea8b3 checkpoint; PR remains cfade0b1 until combination review.
-- Local directed checks: one CPU-window ownership/time/failure test, 23 tracking completion/lifecycle/Scope tests, one core access-age wrap/decay test, Rust formatting and diff whitespace check pass. Full candidate CI and real default product are next.
+- A source `6e3e7b702e1b67314ed31a56c7298ca3f620c8f1` combines the existing PR production trees with exactly H24's two and H25's three production files. No f075/e40 or held A experiment. Parent remains the independently verified bd4ea8b3 checkpoint; PR remains cfade0b1 until combination review.
+- Local directed checks: one CPU-window ownership/time/failure test, 23 tracking completion/lifecycle/Scope tests, one core access-age wrap/decay test, Rust formatting and diff whitespace check pass. Source CI `49096232016` passed 16 jobs with two conditional skips; exact default producer `49096232017` is running. Product/controller identities are frozen in this successor.
 - Frozen combination plan: 228 TCP + 354 embedded windows, same-file AA and same-host main/parent/candidate; include Native because core source changes. Parent producer 49089967796/source9366581f has exactly PR cfade0b1's production trees. `combined-report.py` additionally reports already captured P99.9 without changing sampling. Historical reporters remain unchanged.
 - Preserve H24 P64 P99.9 +8.66%, pu5 MGET/mix losses; H25 PSS/+32 B connection and sparse-call adverse CPU. No summed gains or blanket nonregression claim. Global ordinary TCP and Native variable-write acceptance still FAILS.
 
 ## Next
 
-1. Build this exact combined default release on A's existing Actions resource and verify actual compiler flags and product identities.
-2. Freeze the controller to the new source/producer IDs; run the already declared combined panel once, separately for TCP and embedded. Reuse all prior unchanged evidence.
+1. Finish exact combined default producer `49096232017` and verify its actual compiler flags and product identities.
+2. The new controller pins source6e3e7b70/producer49096232017 and current-PR parent9366581f/49089967796. Run the declared 582 windows once, separately for TCP and embedded. A separate diagnostic profile uses only the new combined ELF to locate remaining default TCP costs; its instrumented timings are not acceptance data.
 3. Review all combined metrics and correctness before selecting independent commits into #158. H continues J26 Native/observation work; A continues ordinary TCP root causes. No main merge, release, extra sessions or H-host use.
+
+A is separately examining inactive tracking Read ownership cleanup in the existing integration worktree. It is not in this frozen combination. Existing ELF shows out-of-line inactive read/finish/drop calls; parent ownership tests precede any patch. No admission ordering change is selected.

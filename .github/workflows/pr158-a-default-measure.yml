@@ -4,7 +4,7 @@ on:
     branches: [research/pr158-a-resume-20261213]
     paths:
       - .github/workflows/pr158-a-default-measure.yml
-      - research/pr158-session-a/resume2-20261213/tracking-drop-measure.py
+      - research/pr158-session-a/resume2-20261213/combined-measure.py
       - research/pr158-session-a/resume-20261213/stage_sampled.py
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for run in 49089967796 49061802480; do
+          for run in 49096232017 49089967796; do
             if ! gh run watch "$run" --interval 30 --exit-status > "$RUNNER_TEMP/producer-$run.log" 2>&1; then
               tail -60 "$RUNNER_TEMP/producer-$run.log"
               exit 1
@@ -50,20 +50,24 @@ jobs:
           path: inputs/main
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-parent-49061802480
-          run-id: 49061802480
+          name: a-default-candidate-49089967796
+          run-id: 49089967796
           github-token: ${{ github.token }}
           path: inputs/parent
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49089967796
-          run-id: 49089967796
+          name: a-default-candidate-49096232017
+          run-id: 49096232017
           github-token: ${{ github.token }}
           path: inputs/candidate
-      - name: Verify retained command drivers and unchanged Native ELF before measurement
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.surface == 'embedded'
+        with:
+          toolchain: '1.100.0'
+      - name: Verify retained drivers and link main Native before measuring the changed core
         if: matrix.surface == 'embedded'
         run: |
-          mkdir -p inputs/measured
+          python3 -B research/pr158-session-a/resume-20261213/link_sampled.py inputs main
           python3 -B research/pr158-session-a/resume-20261213/stage_sampled.py inputs
       - name: Freeze the new host plan and run all fixed windows
         shell: bash
@@ -72,10 +76,10 @@ jobs:
           chmod +x inputs/{main,parent,candidate}/{server,tcp-client}
           binaries=inputs
           if [[ '${{ matrix.surface }}' == embedded ]]; then binaries=inputs/measured; fi
-          python3 -B research/pr158-session-a/resume2-20261213/tracking-drop-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries "$binaries" --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/tracking-drop-measure.py smoke --binaries "$binaries" --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/tracking-drop-measure.py run --binaries "$binaries" --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/report.py evidence
+          python3 -B research/pr158-session-a/resume2-20261213/combined-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/combined-measure.py smoke --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/combined-measure.py run --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/combined-report.py evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
