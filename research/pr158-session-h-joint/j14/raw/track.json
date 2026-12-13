@@ -1,0 +1,560 @@
+{
+ "original": {
+  "screen.jsonl": {
+   "rows": 1248,
+   "sha256": "a37959d2376621ecfe2f8b393fc590f3f07a3fb179ab8cfec3288e1d84332bdd"
+  },
+  "watch.jsonl": {
+   "rows": 462,
+   "sha256": "649e132da29b96e0f7d3341691fba3568053b82519b80df7a2ad9fe18f5661bb"
+  }
+ },
+ "receipts": {
+  "base.tree": {
+   "sha256": "fd226120b9edfe1ecf7dbd4dc5bc535396f0f4560a0b73e355ed03b3874afff3",
+   "lines": [
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba"
+   ]
+  },
+  "check-exact.log": {
+   "sha256": "f80dc686286589be3c4d291eda0260e6d736053e9ee380d911748599ca13c0cf",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, and `is_locked_exclusive` are never used",
+    "warning: method `no_evict` is never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: `nazo-state` (lib) generated 4 warnings (2 duplicates)",
+    "warning: `nazo-state` (lib test) generated 6 warnings (run `cargo fix --lib -p nazo-state --tests` to apply 1 suggestion)",
+    "    Finished `test` profile [unoptimized] target(s) in 17.06s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "thread 'byte_memory::table::compact::tests::compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes' (220869) panicked at src/byte_memory/table/compact.rs:1342:41:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (220906) panicked at src/byte_memory/table/memory_tests.rs:82:9:",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (220906) panicked at src/byte_memory/table/memory_tests.rs:96:13:",
+    "thread 'byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback' (220914) panicked at src/byte_memory/tests.rs:290:13:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (220918) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (220918) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (220918) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (220918) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (220940) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (220940) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (220940) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (220940) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::usage::h_previous_footprint_and_layout' (220946) panicked at src/byte_memory/usage.rs:287:13:",
+    "thread 'engine::tests::a_conflicting_typed_open_preserves_the_original_collection' (220948) panicked at src/engine.rs:91:13:",
+    "assertion `left == right` failed: collection \"ids\" already has different key or value codecs",
+    "  left: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0xb7381ee5f3fdfc9d7fa709f37e151622))",
+    " right: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0x79f19461b401588885a89e43144b08f1))",
+    "thread 'native::list::tests::rejected_or_unwinding_journal_never_publishes_partial_ring' (221025) panicked at src/native/list/tests.rs:137:65:",
+    "test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "thread 'duplicates_cross_layout_atomicity_and_callback_unwind' (221136) panicked at tests/byte_memory.rs:81:35:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+    "     Running tests/compact_deadline.rs (target/debug/build/nazo-state/d017e29e2a8bd607/out/compact_deadline-d017e29e2a8bd607)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "thread 'atomic_expiration_borrows_existing_bytes_and_can_reject' (221160) panicked at tests/ttl.rs:33:76:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+   ]
+  },
+  "check-last.log": {
+   "sha256": "cbcda4f77b9a5e7f24a505449b336b149142661c4fe6a1d7582b6a02def5ab47",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, and `is_locked_exclusive` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 6 warnings (2 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 17.53s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "thread 'byte_memory::table::compact::tests::compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes' (220972) panicked at src/byte_memory/table/compact.rs:1342:41:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (220992) panicked at src/byte_memory/table/memory_tests.rs:82:9:",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (220992) panicked at src/byte_memory/table/memory_tests.rs:96:13:",
+    "thread 'byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback' (221002) panicked at src/byte_memory/tests.rs:290:13:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221006) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221006) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221006) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221006) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221033) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221033) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221033) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221033) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::usage::h_previous_footprint_and_layout' (221039) panicked at src/byte_memory/usage.rs:320:13:",
+    "thread 'engine::tests::a_conflicting_typed_open_preserves_the_original_collection' (221040) panicked at src/engine.rs:91:13:",
+    "assertion `left == right` failed: collection \"ids\" already has different key or value codecs",
+    "  left: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0xb7381ee5f3fdfc9d7fa709f37e151622))",
+    " right: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0x79f19461b401588885a89e43144b08f1))",
+    "thread 'native::list::tests::rejected_or_unwinding_journal_never_publishes_partial_ring' (221115) panicked at src/native/list/tests.rs:137:65:",
+    "test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "thread 'duplicates_cross_layout_atomicity_and_callback_unwind' (221211) panicked at tests/byte_memory.rs:81:35:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "     Running tests/compact_deadline.rs (target/debug/build/nazo-state/d017e29e2a8bd607/out/compact_deadline-d017e29e2a8bd607)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "thread 'atomic_expiration_borrows_existing_bytes_and_can_reject' (221224) panicked at tests/ttl.rs:33:76:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+   ]
+  },
+  "check-slot.log": {
+   "sha256": "85f8add44d7146d5dd1c031ef1ec657f3951fd0cfd47c3fab46dc9fe6868f9d5",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, and `is_locked_exclusive` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 6 warnings (2 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 19.45s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "thread 'byte_memory::table::compact::tests::compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes' (221285) panicked at src/byte_memory/table/compact.rs:1342:41:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (221302) panicked at src/byte_memory/table/memory_tests.rs:82:9:",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (221302) panicked at src/byte_memory/table/memory_tests.rs:96:13:",
+    "thread 'byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback' (221309) panicked at src/byte_memory/tests.rs:290:13:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221313) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221313) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221313) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221313) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221334) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221334) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221334) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221334) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::usage::h_previous_footprint_and_layout' (221340) panicked at src/byte_memory/usage.rs:449:13:",
+    "thread 'engine::tests::a_conflicting_typed_open_preserves_the_original_collection' (221341) panicked at src/engine.rs:91:13:",
+    "assertion `left == right` failed: collection \"ids\" already has different key or value codecs",
+    "  left: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0xb7381ee5f3fdfc9d7fa709f37e151622))",
+    " right: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0x79f19461b401588885a89e43144b08f1))",
+    "thread 'native::list::tests::rejected_or_unwinding_journal_never_publishes_partial_ring' (221452) panicked at src/native/list/tests.rs:137:65:",
+    "test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "thread 'duplicates_cross_layout_atomicity_and_callback_unwind' (221596) panicked at tests/byte_memory.rs:81:35:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+    "     Running tests/compact_deadline.rs (target/debug/build/nazo-state/d017e29e2a8bd607/out/compact_deadline-d017e29e2a8bd607)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "thread 'atomic_expiration_borrows_existing_bytes_and_can_reject' (221640) panicked at tests/ttl.rs:33:76:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s"
+   ]
+  },
+  "check-sum.log": {
+   "sha256": "951b5b6f797b0e22e80a12c9e53b5f4399e83cc9d61fb774cbd52564788151cd",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, and `is_locked_exclusive` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 6 warnings (2 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 20.03s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "thread 'byte_memory::table::compact::tests::compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes' (221470) panicked at src/byte_memory/table/compact.rs:1342:41:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (221488) panicked at src/byte_memory/table/memory_tests.rs:82:9:",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (221488) panicked at src/byte_memory/table/memory_tests.rs:96:13:",
+    "thread 'byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback' (221495) panicked at src/byte_memory/tests.rs:290:13:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221499) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221499) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221499) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221499) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221521) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221521) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221521) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221521) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::usage::h_previous_footprint_and_layout' (221527) panicked at src/byte_memory/usage.rs:287:13:",
+    "thread 'engine::tests::a_conflicting_typed_open_preserves_the_original_collection' (221528) panicked at src/engine.rs:91:13:",
+    "assertion `left == right` failed: collection \"ids\" already has different key or value codecs",
+    "  left: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0xb7381ee5f3fdfc9d7fa709f37e151622))",
+    " right: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0x79f19461b401588885a89e43144b08f1))",
+    "thread 'native::list::tests::rejected_or_unwinding_journal_never_publishes_partial_ring' (221601) panicked at src/native/list/tests.rs:137:65:",
+    "test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "thread 'duplicates_cross_layout_atomicity_and_callback_unwind' (221733) panicked at tests/byte_memory.rs:81:35:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+    "     Running tests/compact_deadline.rs (target/debug/build/nazo-state/d017e29e2a8bd607/out/compact_deadline-d017e29e2a8bd607)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "thread 'atomic_expiration_borrows_existing_bytes_and_can_reject' (221745) panicked at tests/ttl.rs:33:76:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s"
+   ]
+  },
+  "check-sumlast.log": {
+   "sha256": "d019c1e6b80f7c67501f13fe9acb9d403d19d8de1ac8e6c0f6fa68032008a186",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, and `is_locked_exclusive` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 6 warnings (2 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 19.71s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "thread 'byte_memory::table::compact::tests::compact_sweep_rebinds_exact_deadlines_and_preserves_keyed_escapes' (221380) panicked at src/byte_memory/table/compact.rs:1342:41:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (221399) panicked at src/byte_memory/table/memory_tests.rs:82:9:",
+    "thread 'byte_memory::table::memory_tests::publication_accounting_matches_physical_tables_after_guard_exits' (221399) panicked at src/byte_memory/table/memory_tests.rs:96:13:",
+    "thread 'byte_memory::tests::conditional_byte_changes_keep_expiry_and_publish_only_after_callback' (221406) panicked at src/byte_memory/tests.rs:290:13:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221410) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221410) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221410) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::failed_field_commit_restores_all_bytes_and_the_original_deadline' (221410) panicked at src/byte_memory/tests.rs:812:29:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221432) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221432) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221432) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::tests::validated_take_rejects_before_removal_and_moves_live_bytes' (221432) panicked at src/byte_memory/tests.rs:414:47:",
+    "thread 'byte_memory::usage::h_previous_footprint_and_layout' (221438) panicked at src/byte_memory/usage.rs:320:13:",
+    "thread 'engine::tests::a_conflicting_typed_open_preserves_the_original_collection' (221439) panicked at src/engine.rs:91:13:",
+    "assertion `left == right` failed: collection \"ids\" already has different key or value codecs",
+    "  left: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0xb7381ee5f3fdfc9d7fa709f37e151622))",
+    " right: (TypeId(0x9110c405939d5d41da31bd531a9a1255), TypeId(0x79f19461b401588885a89e43144b08f1))",
+    "thread 'native::list::tests::rejected_or_unwinding_journal_never_publishes_partial_ring' (221541) panicked at src/native/list/tests.rs:137:65:",
+    "test result: ok. 111 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s",
+    "     Running tests/byte_memory.rs (target/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "thread 'duplicates_cross_layout_atomicity_and_callback_unwind' (221684) panicked at tests/byte_memory.rs:81:35:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "     Running tests/compact_deadline.rs (target/debug/build/nazo-state/d017e29e2a8bd607/out/compact_deadline-d017e29e2a8bd607)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/compact_refill.rs (target/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/ttl.rs (target/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "thread 'atomic_expiration_borrows_existing_bytes_and_can_reject' (221702) panicked at tests/ttl.rs:33:76:",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+   ]
+  },
+  "exact.tree": {
+   "sha256": "f6456f2b8b9ac0c9d747d0d38756812aec92ce377b7fa0614b50187b4345e032",
+   "lines": [
+    "exact a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "gap.tree": {
+   "sha256": "c0ae4e8484b6195743805481c0c1ecc79f5bef54b6c74d93e21e47fa87cbbd40",
+   "lines": [
+    "gap 956db63a614287f1385022406514465ed2067282 ea96c0497741825d3cf4848406af08b954424ad0 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "ids.txt": {
+   "sha256": "ecfee5b4c935360ec952200483bb4a25cfaf9e43f2b43f0a9c372155149e750e",
+   "lines": [
+    "bin/base-direct",
+    "    Build ID: 436df3c10478549aa960da19879ef9fd24e91bc1",
+    "bin/exact-direct",
+    "    Build ID: 0a9b160e20c310a42e857c5853dbb992a5af284f",
+    "bin/gap-direct",
+    "    Build ID: 68c7fa05842cc1ef076b446e53d7b49e367ca41c",
+    "bin/last-direct",
+    "    Build ID: 49f8d56574a2ddf6356219ccbc3586f4f38a9aa3",
+    "bin/repeat-direct",
+    "    Build ID: 0a9b160e20c310a42e857c5853dbb992a5af284f",
+    "bin/slot-direct",
+    "    Build ID: 67762590b9d3f72d58717e948dd4808ca241bf13",
+    "bin/sum-direct",
+    "    Build ID: d55a7956e54c692b3d89c40ec27365c71410f17f",
+    "bin/sumlast-direct",
+    "    Build ID: ed97d828ebe5b0985e02903cd4dbe7f15f36caa7",
+    "bin/w8-exact",
+    "    Build ID: 68c1871026a9b877c44127e8ba2fe91083fa2bf0",
+    "bin/w8-gap",
+    "    Build ID: 88a53b59bef4efdce8d533a9f73c4eafca175f4c",
+    "bin/w8-last",
+    "    Build ID: d3aeee42bbd4fd7c06d575bf9fbf274b60c34af4",
+    "bin/w8-repeat",
+    "    Build ID: 68c1871026a9b877c44127e8ba2fe91083fa2bf0",
+    "bin/w8-slot",
+    "    Build ID: f692cc1a68605e07a4b8cd593dc3a416a6eae675",
+    "bin/w8-sum",
+    "    Build ID: 99a127bcb6a769229803412135bde18e813fb08d",
+    "bin/w8-sumlast",
+    "    Build ID: c98bb8888cb89f477268e524f5d35d0f9870fb23"
+   ]
+  },
+  "inputs.txt": {
+   "sha256": "c902c4a8e9ef207253cd2c2b835004793cd187bce9f3e3563c8f5ffc67f0840f",
+   "lines": [
+    "44bc599e8f5d1479ba7a9df1cc6fc4372cc49b7c2695334615fcb25e6d06082f  cases.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "78b0d3ffeab4c9c07ea38792ec7ee492d7aca6193ac729db9b78ffcfef20b241  run.py",
+    "647bf977cefa659c38d5d3567982e25801613c484219aeef64c38d8414a5c91f  shape.py",
+    "4760295f0d2122b7a6a3c4fdad7b9155691e9fc11b4d1477749381bcea920e35  driver.rs",
+    "e785c1e63483684be1092929b8912aedb77ff81c7fc5080ff8b5274c41d6710a  watch8.rs",
+    "f7d8eddf3e4e2f7d93d4d93044d2a82c90ae070a1c6d67fb75c5a84c3dce7978  link.sh",
+    "f4d03089974e4edfceb542b1ddfb06f8f6e72fb851911b8ea8096348641d2cd3  stage.sh",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  exact/Cargo.lock",
+    "Sun Dec 13 05:32:55 UTC 2026",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "Cpus_allowed_list:\t24-28,133-191"
+   ]
+  },
+  "last-source.txt": {
+   "sha256": "cffef0a4f20ea71917e1d5c8c6b539073fd8c2f92e3477e0dcf4686d94bf09fc",
+   "lines": [
+    "Files exact/src/byte_memory/usage.rs and last/src/byte_memory/usage.rs differ"
+   ]
+  },
+  "last.tree": {
+   "sha256": "38be57b634582f4de44a0a038ea49bc69a1fffeb8855e9923aee8bd0887747e5",
+   "lines": [
+    "last 531ec054cb25dca8cf47439a504054bd31e32a51 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "layout.txt": {
+   "sha256": "f08d08455063f2f3959f3b4f41f53f37dfe8995427136ece27b55e7fb97be1ce",
+   "lines": [
+    "H-sizes 384 448 48 48 32 1140",
+    "0000000000057d30 00000000000004a3 t <nazo_state::byte_memory::ByteStore>::store_bytes",
+    "0000000000058c60 0000000000002dc2 T <nazo_state::byte_memory::ByteStore>::take",
+    "0000000000073710 000000000000026a t <nazo_state::byte_memory::table::Table>::memory_usage",
+    "00000000000801f0 0000000000000114 T <nazo_state::byte_memory::usage::TableWrite as core::ops::drop::Drop>::drop",
+    "H-sizes 384 448 48 48 32 1140",
+    "0000000000057d00 00000000000004a3 t <nazo_state::byte_memory::ByteStore>::store_bytes",
+    "0000000000058c30 0000000000002dc2 T <nazo_state::byte_memory::ByteStore>::take",
+    "00000000000736e0 0000000000000223 t <nazo_state::byte_memory::table::Table>::memory_usage",
+    "0000000000080180 0000000000000114 T <nazo_state::byte_memory::usage::TableWrite as core::ops::drop::Drop>::drop",
+    "H-sizes 384 448 16 16 32 1140",
+    "0000000000057620 0000000000000424 t <nazo_state::byte_memory::ByteStore>::store_bytes",
+    "00000000000584d0 0000000000002dd8 T <nazo_state::byte_memory::ByteStore>::take",
+    "0000000000072f40 000000000000026d T <nazo_state::byte_memory::table::Table>::memory_usage",
+    "000000000007fa20 000000000000010a T <nazo_state::byte_memory::usage::TableWrite as core::ops::drop::Drop>::drop",
+    "H-sizes 384 448 16 16 32 1140",
+    "0000000000057600 0000000000000424 t <nazo_state::byte_memory::ByteStore>::store_bytes",
+    "00000000000584b0 0000000000002dd8 T <nazo_state::byte_memory::ByteStore>::take",
+    "0000000000072f20 0000000000000226 T <nazo_state::byte_memory::table::Table>::memory_usage",
+    "000000000007f9c0 000000000000010a T <nazo_state::byte_memory::usage::TableWrite as core::ops::drop::Drop>::drop",
+    "H-sizes 384 448 16 16 560 1668",
+    "0000000000057e60 00000000000003f2 t <nazo_state::byte_memory::ByteStore>::store_bytes",
+    "0000000000058ce0 0000000000002d25 T <nazo_state::byte_memory::ByteStore>::take",
+    "0000000000073800 000000000000026d T <nazo_state::byte_memory::table::Table>::memory_usage",
+    "0000000000080320 00000000000000bd T <nazo_state::byte_memory::usage::TableWrite as core::ops::drop::Drop>::drop"
+   ]
+  },
+  "links.txt": {
+   "sha256": "2769cb84cf22abd6d85c4574b35c8f741eb1b9290007751413d30c183c2b8184",
+   "lines": [
+    "f39441ef9114ec5104942b54a0dc7a3cb5c71b83c9be32e1158c3a3638112821  bin/base-direct",
+    "89aa1267335ec12ff2a73586189342eeff74f8dfb71a6b3d87321b821a07a053  bin/exact-direct",
+    "b349ece7e067110d8e22ee224bbf8c9acf83746fe57b94a57cd557b602f94c8b  bin/gap-direct",
+    "a981e77fdc8846e640a7d8de78e2feb5fbf78fb3bf0d9f42e19de1c150a640b0  bin/last-direct",
+    "89aa1267335ec12ff2a73586189342eeff74f8dfb71a6b3d87321b821a07a053  bin/repeat-direct",
+    "e920a04ab50d2d4ae58c14980b89db0d4a79345bf8aaab9cf0b422e195f69be6  bin/slot-direct",
+    "0c64ad8c5ca46a0312a3edcbb359880ae74c00963281cd25daf9c52a82e1bec0  bin/sum-direct",
+    "98812f0e75ebdbf3ddf786a9d2d2269448f3e40a261591dd0e648aa0dd0dde09  bin/sumlast-direct",
+    "c0fa9cce95808b99266e7fd9b3d7c14fb98789f5740dd64614851baa339f393c  bin/w8-exact",
+    "6f5b222e94d46da975efec886bae5b835aa7f9b4834df85121c296d773822aa8  bin/w8-gap",
+    "1852a4d2d7285a859537340de1e2050a3a719b6cfb307f9abb8bde16d1c6a63d  bin/w8-last",
+    "c0fa9cce95808b99266e7fd9b3d7c14fb98789f5740dd64614851baa339f393c  bin/w8-repeat",
+    "d6a23b52a8465ad1bbfa8fcf7278168b791e5877c7d75aca565d769faa5d843d  bin/w8-slot",
+    "5e4b5f3cde202e818740df55d88f3c1e443e40752a53c6b77dcbe24980985b5a  bin/w8-sum",
+    "513b89ea3170366a59ef010447330957193d16ef7a81822558f6be847cfc9a87  bin/w8-sumlast",
+    "44bc599e8f5d1479ba7a9df1cc6fc4372cc49b7c2695334615fcb25e6d06082f  cases.py",
+    "e785c1e63483684be1092929b8912aedb77ff81c7fc5080ff8b5274c41d6710a  watch8.rs",
+    "4760295f0d2122b7a6a3c4fdad7b9155691e9fc11b4d1477749381bcea920e35  driver.rs",
+    "78b0d3ffeab4c9c07ea38792ec7ee492d7aca6193ac729db9b78ffcfef20b241  run.py"
+   ]
+  },
+  "release-last.log": {
+   "sha256": "3fdb9373bae7d54f870a4deff36355a3dc9fa5979e029f29995a7bed56f5867b",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 35.59s",
+    "6b1e05348eb5569ec06d4e04e4d57184310c7414577837007790845872073fdb  last/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "a981e77fdc8846e640a7d8de78e2feb5fbf78fb3bf0d9f42e19de1c150a640b0  bin/last-direct",
+    "    Build ID: 49f8d56574a2ddf6356219ccbc3586f4f38a9aa3"
+   ]
+  },
+  "release-slot.log": {
+   "sha256": "f1d0ecfafc233183efecc6e90b2c2c63d5b3d6981f02f145c82c0530c7b36ea6",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 37.36s",
+    "a3542cd0289498e59ffa0085d2f15925f33431ce58f5d46ff6c820fa25b9c138  slot/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "e920a04ab50d2d4ae58c14980b89db0d4a79345bf8aaab9cf0b422e195f69be6  bin/slot-direct",
+    "    Build ID: 67762590b9d3f72d58717e948dd4808ca241bf13"
+   ]
+  },
+  "release-sum.log": {
+   "sha256": "b70ad5f2044c7574515f06654c830835cdf4799f79e3c4c85e07083a5cea2222",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 37.59s",
+    "3308860f58a285bf51ea90dbace0322dff3049170a1cf4cfe0e10200d83620cd  sum/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "0c64ad8c5ca46a0312a3edcbb359880ae74c00963281cd25daf9c52a82e1bec0  bin/sum-direct",
+    "    Build ID: d55a7956e54c692b3d89c40ec27365c71410f17f"
+   ]
+  },
+  "release-sumlast.log": {
+   "sha256": "a4972d95cd29cbe2c0e046a5f236b47b02bf3bd2b8d74d1d01e1932579699d57",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 37.95s",
+    "7169bb8977318d613d06a707152d018b65e209fccd5d5759de55d49cee4a4d33  sumlast/target-direct/release/build/nazo-state/dce50cfaa208744d/out/libnazo_state-dce50cfaa208744d.rlib",
+    "98812f0e75ebdbf3ddf786a9d2d2269448f3e40a261591dd0e648aa0dd0dde09  bin/sumlast-direct",
+    "    Build ID: ed97d828ebe5b0985e02903cd4dbe7f15f36caa7"
+   ]
+  },
+  "screen.after": {
+   "sha256": "ad738780bcffa9123a317746bf4fc600a4fd52db33f5769056f71404652d9ba9",
+   "lines": [
+    "nr_periods 57562",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=32.84 avg60=33.81 avg300=36.08 total=327731480442"
+   ]
+  },
+  "screen.before": {
+   "sha256": "51325dc844d1cf93eb4023b67eb6a36d0fbf063f636003cc90f4f75d66c87bec",
+   "lines": [
+    "nr_periods 56099",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=37.46 avg60=42.28 avg300=37.39 total=327680368626"
+   ]
+  },
+  "slot-source.txt": {
+   "sha256": "d5d4185fde0a3379306655d20994063069f9861941e8c0d3e804f869fc3000ad",
+   "lines": [
+    "Files gap/src/byte_memory/usage.rs and slot/src/byte_memory/usage.rs differ"
+   ]
+  },
+  "slot.tree": {
+   "sha256": "400242a5a15633b2c1f233051a0540845d17677117f11ec751511e4743e927af",
+   "lines": [
+    "slot 5b8d7eaaee26a98c5c9a6aceca3d132cd0c197f5 ea96c0497741825d3cf4848406af08b954424ad0 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "sum-source.txt": {
+   "sha256": "e36dec51842f671884712ccb707b453de1d1ccadea401da8c8494058335a23b3",
+   "lines": [
+    "Files exact/src/byte_memory/table/compact.rs and sum/src/byte_memory/table/compact.rs differ",
+    "Files exact/src/byte_memory/table.rs and sum/src/byte_memory/table.rs differ"
+   ]
+  },
+  "sum.tree": {
+   "sha256": "663b88a12440a500b3f9a6e0e2d9e3a90b0bb95191dea66360a2957fcf994725",
+   "lines": [
+    "sum 9567f5c68699a4b572e3e54a155cb117fb630370 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "sumlast-source.txt": {
+   "sha256": "1f4c24c30652e7ad64f6ef2e6ae4defefc512dce2d2cdd1ef31e0bb422a567fb",
+   "lines": [
+    "Files exact/src/byte_memory/table/compact.rs and sumlast/src/byte_memory/table/compact.rs differ",
+    "Files exact/src/byte_memory/table.rs and sumlast/src/byte_memory/table.rs differ",
+    "Files exact/src/byte_memory/usage.rs and sumlast/src/byte_memory/usage.rs differ"
+   ]
+  },
+  "sumlast.tree": {
+   "sha256": "bf9606085246d5f8d6d3daa182080132f8750436b58a18f66f4d327ec60e8e13",
+   "lines": [
+    "sumlast 808acb6f75a6de33197cb8544a985f964cd2ae2a a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "watch.after": {
+   "sha256": "5a8278231dccb882548b4af58f7d9648dab5cb4f3fdbcce163714a228a116708",
+   "lines": [
+    "nr_periods 56098",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=37.46 avg60=42.28 avg300=37.39 total=327680361918"
+   ]
+  },
+  "watch.before": {
+   "sha256": "10474af55fd8fabbb8ac521e13452b0f443366392bb608f9741a2f99cad283de",
+   "lines": [
+    "nr_periods 55901",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=42.23 avg60=44.16 avg300=37.37 total=327672833567"
+   ]
+  },
+  "../built": 0,
+  "../checked": 0,
+  "../done-screen": 0,
+  "../done-watch": 0,
+  "../ret": 0,
+  "../timed": 0,
+  "../serial.log": [
+   "Sun Dec 13 05:34:12 UTC 2026",
+   "Sun Dec 13 05:34:31 UTC 2026",
+   "Sun Dec 13 05:34:31 UTC 2026",
+   "Sun Dec 13 05:36:58 UTC 2026"
+  ]
+ }
+}

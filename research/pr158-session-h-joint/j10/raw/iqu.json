@@ -1,0 +1,415 @@
+{
+ "original": {
+  "calls.jsonl": {
+   "rows": 32,
+   "sha256": "f7f4354bc7bba5f56093c970192dc6f094c73f6cdd13e0a2f3b82055a395b813"
+  },
+  "client-view.jsonl": {
+   "rows": 6,
+   "sha256": "f8f7d7f547cf8d10e21f25360b55a3d991eda8f48498b9d34dac533c1f04a440"
+  },
+  "code.jsonl": {
+   "rows": 31,
+   "sha256": "0218c07b0fccad32f3a07aa87dc56385edf7d77021373362db4674ec2468bdcf"
+  },
+  "large.jsonl": {
+   "rows": 180,
+   "sha256": "160742252923da11acc1053e66c25328b76c5fa4a8dd9c531f22f02c68404be1"
+  },
+  "long.jsonl": {
+   "rows": 18,
+   "sha256": "d58b6ff0fbb7a18963c2f58f4597d8decffec6249bce8d9bdd58f97160a1e54f"
+  },
+  "oracle.jsonl": {
+   "rows": 4,
+   "sha256": "126d26a411aea0b8426ba7c19ea782ee40532b1e1aaf47d20c0c17deaa6e2d58"
+  },
+  "public.jsonl": {
+   "rows": 24,
+   "sha256": "329a2203aca718474dca848336848ad35c362e60f421d313ef92b8f02b2f1ad2"
+  },
+  "read-counter.jsonl": {
+   "rows": 3,
+   "sha256": "857a5dbd6e659618ed7ec791fcaeb34d429e21e3d68287c89090782d014ace37"
+  },
+  "sections.jsonl": {
+   "rows": 4,
+   "sha256": "f69314b27531c339e5d944fb64a4c809efdd59a05242ebae20381a1c85cbfdb7"
+  },
+  "service.jsonl": {
+   "rows": 288,
+   "sha256": "9f0e97d2669399593993252a348bd9e314b48585fdcea6f6ecccf317f1ef58b5"
+  },
+  "short.jsonl": {
+   "rows": 360,
+   "sha256": "45de406a0a80a887ef0fa91c2f13c9341f6a61ebaf2633cdbedf08260fd181d1"
+  },
+  "toggle.jsonl": {
+   "rows": 4,
+   "sha256": "9528f816cfb9685d326c6350491d92036354fceb665311dd2e9412c35bfd5e69"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "523219f2c20c64cac44bb1d3fe8662cf03f86036cd87812ee4514e9a549f3ce7",
+   "lines": [
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  anchor/Cargo.lock",
+    "    Build ID: 42ec4ad29c1021d73f12c8d240047fa83900e64c",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "    Build ID: 6fc11ef54b941e90bb60afd9e5df8f4ba8ec9ff9"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "23187a1c73174a965f736686e048a6b10e77329fdf932d7300a553909e65e307",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "base.id": {
+   "sha256": "89dce0a2d35105a541bca9deb19185255d69fb14a1bc276591c993dafa6d7c48",
+   "lines": [
+    "2dae1bbaf70ed652d4e4013d6a14201b0087f626438e7758cc0b622866463c17  tcp/bin/base",
+    "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  base/Cargo.lock",
+    "    Build ID: 09da986932d47f4115cdb9f909254d8a81b8c6fb"
+   ]
+  },
+  "base.tree": {
+   "sha256": "fd226120b9edfe1ecf7dbd4dc5bc535396f0f4560a0b73e355ed03b3874afff3",
+   "lines": [
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba"
+   ]
+  },
+  "carry.id": {
+   "sha256": "938cc4ae332f2cba98d2336bf5e9882a3ffa39538cc83652c01877441da1ac00",
+   "lines": [
+    "8dd67148e67aaf84ce767f53d946b20a75b360bde0cb0f116d2a6196d9555644  tcp/bin/carry",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  carry/Cargo.lock",
+    "    Build ID: 69311053bfe800302ac075bb1c9a1a7436c04055",
+    "7230b02992535aa76c09ed50933e80663bebf776eaf4f930a3d81eb1b9ae37e6  bin/sessions-carry-builtin",
+    "    Build ID: 2071e88222c9dee592977f4d0665c5d3d160e814"
+   ]
+  },
+  "carry.tree": {
+   "sha256": "a490b87dea0f572384b2f18283e6494847c2b9a2525603d00cf2fd29f9868751",
+   "lines": [
+    "carry a4387d5361a698272c43b8545a69048b13a14a55 2d2f29dc5afa4b429069a105f79f5ab531b3363e a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "catalog.tree": {
+   "sha256": "4787fb1abbb3105b2a41adc957492cdd708a4edd4484d336a368c9e52bb95b92",
+   "lines": [
+    "catalog a4387d5361a698272c43b8545a69048b13a14a55 f4fcd19ef67e0b8ca52f9de7ba49c5142a578fc1 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "count.id": {
+   "sha256": "38f5671c4d081b411c36e2e156c419d93701678aee759e70b8067d60c7a24b34",
+   "lines": [
+    "4927151526952000d12c9868989c78bda61c1cfb94c208218ea4de4e58269948  libhru.so",
+    "63ae950c48b2a967d34e22e4c415250173893c28696e18dff86bdfd517883d9e  hru.rs",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "084e30227019ea5ad87f085adf316fa94629626ca39bfe80115978773960f809  emb13.py",
+    "dff3845dd7fcb2f12f6eda17d8928162e6301a012021864c43d4fef719585143  reader.py"
+   ]
+  },
+  "env.txt": {
+   "sha256": "09eb3f6b156afd29adce9d866c85b31a3ff462224fc0d8127fff1403e3980548",
+   "lines": [
+    "Sun Dec 13 04:23:37 UTC 2026",
+    "Linux 5.4.241-1-tlinux4-0025.17 x86_64",
+    "ldd (Debian GLIBC 2.41-12+deb13u6) 2.41",
+    "Architecture:                    x86_64",
+    "CPU op-mode(s):                  32-bit, 64-bit",
+    "Address sizes:                   52 bits physical, 48 bits virtual",
+    "Byte Order:                      Little Endian",
+    "CPU(s):                          384",
+    "On-line CPU(s) list:             0-7",
+    "Off-line CPU(s) list:            8-383",
+    "Vendor ID:                       AuthenticAMD",
+    "Model name:                      AMD EPYC 9K65 192-Core Processor",
+    "CPU family:                      26",
+    "Model:                           0",
+    "Thread(s) per core:              2",
+    "Core(s) per socket:              192",
+    "Socket(s):                       1",
+    "Stepping:                        0",
+    "BogoMIPS:                        4500.08",
+    "Hypervisor vendor:               KVM",
+    "Virtualization type:             full",
+    "L1d cache:                       9 MiB (192 instances)",
+    "L1i cache:                       6 MiB (192 instances)",
+    "L2 cache:                        192 MiB (192 instances)",
+    "L3 cache:                        384 MiB (12 instances)",
+    "NUMA node(s):                    1",
+    "NUMA node0 CPU(s):               0-383",
+    "800000",
+    "100000",
+    "nr_periods 1321",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "143-150",
+    "17179869184",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "gcc (Debian 14.2.0-19) 14.2.0"
+   ]
+  },
+  "joined.id": {
+   "sha256": "868c438d1fdb0beaef7aa43da56eebf7cb008b14e7806feae7a5b1f943fd3c8f",
+   "lines": [
+    "917cea23ee99106ab50b300b13cebe1c2f7fcc03321670c4bbbbcfca9211b7d0  tcp/bin/joined",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joined/Cargo.lock",
+    "    Build ID: 4156df3b6cfdb29ecbca7a8d03d8f9e359f8949e",
+    "c79ac83f25d23700d449cbc67f81a7cd5df31ff548eeef394aaa520d8a6a364b  bin/sessions-joined-builtin",
+    "    Build ID: bbbfde869b78acb2b106395c4055f445eaea74a1"
+   ]
+  },
+  "joined.tree": {
+   "sha256": "2ec58b268ba43096a4cd20601751546a953d4253d35d6977cd584a19618bfa01",
+   "lines": [
+    "joined a4387d5361a698272c43b8545a69048b13a14a55 619c5258d41c69c043108741cfc3773a7d31f960 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "large.after": {
+   "sha256": "b9fcf49b8565dee7d6c8c879736131ecd4165baaf5de08a5acdfe5a1b0ec8610",
+   "lines": [
+    "nr_periods 39654",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.05 avg60=0.53 avg300=0.85 total=84567284194"
+   ]
+  },
+  "large.before": {
+   "sha256": "9a7ade996940211523ae3b12b24b1e326fe892569f20d8dd9b9bd9383dc35679",
+   "lines": [
+    "nr_periods 39421",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.44 avg60=0.76 avg300=0.92 total=84567265756"
+   ]
+  },
+  "links.txt": {
+   "sha256": "645114a65ef5591b5a9eb192d5686ba9c137500014a5b067cfd0a026395b8f0e",
+   "lines": [
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "2dae1bbaf70ed652d4e4013d6a14201b0087f626438e7758cc0b622866463c17  tcp/bin/base",
+    "8dd67148e67aaf84ce767f53d946b20a75b360bde0cb0f116d2a6196d9555644  tcp/bin/carry",
+    "917cea23ee99106ab50b300b13cebe1c2f7fcc03321670c4bbbbcfca9211b7d0  tcp/bin/joined",
+    "a4db29efc1793e2524937a41130c73d6594b3edd248c69f9d95e0b8d55d72342  tcp/bin/read",
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/self",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "7230b02992535aa76c09ed50933e80663bebf776eaf4f930a3d81eb1b9ae37e6  bin/sessions-carry-builtin",
+    "c79ac83f25d23700d449cbc67f81a7cd5df31ff548eeef394aaa520d8a6a364b  bin/sessions-joined-builtin",
+    "870884cb82c852c13c8038a956645db2eba2fd1b3092ac29f15c3b522d4dd9a0  bin/sessions-read-builtin",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-self-builtin",
+    "eadddf2fbb918739c2218763ee8c67eb4007aca788bf4ca3f21ea692732027c6  tcp/client",
+    "38fb4e1d9ce5e297014eb13ee711d7adfdc0d1fdf940c7ebaedeed205952bf25  tcp/run.py",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py"
+   ]
+  },
+  "local.tree": {
+   "sha256": "826393d4dbb49c2b45a6e47a24eca208e211fe55d49cdd80595ae2ecffd09a8e",
+   "lines": [
+    "local a4387d5361a698272c43b8545a69048b13a14a55 43035180eb9c5da6f47c73607ffa01b85a987a40 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "long.after": {
+   "sha256": "f240faad615e30b31d98eb23c2acbddafaf178257d8ce2247880ae97f65b4963",
+   "lines": [
+    "nr_periods 37708",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.06 avg60=0.18 avg300=0.79 total=84565269767"
+   ]
+  },
+  "long.before": {
+   "sha256": "dae4530988a42b1c28299b908b03e957ac06f90843b0486d567f34fa1e71b26a",
+   "lines": [
+    "nr_periods 37673",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.09 avg60=0.19 avg300=0.80 total=84565265552"
+   ]
+  },
+  "read.id": {
+   "sha256": "5bd435c37ff8d0850ed3aeb09afcefe9279c81d5ad75888144ee6666f4986d28",
+   "lines": [
+    "a4db29efc1793e2524937a41130c73d6594b3edd248c69f9d95e0b8d55d72342  tcp/bin/read",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  read/Cargo.lock",
+    "    Build ID: 335ecc29d2f57eb0b18984ba480f4bd643fcf47b",
+    "870884cb82c852c13c8038a956645db2eba2fd1b3092ac29f15c3b522d4dd9a0  bin/sessions-read-builtin",
+    "    Build ID: 4efca1c2f09f82dcaeaa7b6f0fb36ab3a7ea14f4"
+   ]
+  },
+  "read.tree": {
+   "sha256": "b279992bf676778a2206625155396560b404af3b5f9d5b3ed27a28027851079f",
+   "lines": [
+    "read a4387d5361a698272c43b8545a69048b13a14a55 b3c42dc58fcf33a9d18859c4237c501ba67a456b a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "release-anchor.log": {
+   "sha256": "bf22f6e07746c239bcfed77d7709919e4d9a2dc0a92adbfbf9235ff62f93b596",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 21s",
+    "built anchor Sun Dec 13 04:39:12 UTC 2026"
+   ]
+  },
+  "release-base.log": {
+   "sha256": "fd9b36a116e2551f4280eb038c3e4450a9eb4ed3a70febce20b5277a33065bc6",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 58.41s",
+    "built base Sun Dec 13 04:54:15 UTC 2026"
+   ]
+  },
+  "release-carry.log": {
+   "sha256": "24e875f9558e6355f9334876fc9a471be9add8efed6c3be7961a5b099f480d7c",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 28s",
+    "built carry Sun Dec 13 05:08:26 UTC 2026"
+   ]
+  },
+  "release-joined.log": {
+   "sha256": "78a548ac2d798fe56b5b491a58b7c674eeb14273cf409b2fe49f6ed9af9f9401",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 18s",
+    "built joined Sun Dec 13 05:22:29 UTC 2026"
+   ]
+  },
+  "release-read.log": {
+   "sha256": "ad4eec0c5296366af9c985915f03a6d11201c29295026f6b4c2096583a60ec29",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 21s",
+    "built read Sun Dec 13 04:53:16 UTC 2026"
+   ]
+  },
+  "service.after": {
+   "sha256": "9a7ade996940211523ae3b12b24b1e326fe892569f20d8dd9b9bd9383dc35679",
+   "lines": [
+    "nr_periods 39421",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.44 avg60=0.76 avg300=0.92 total=84567265756"
+   ]
+  },
+  "service.before": {
+   "sha256": "f240faad615e30b31d98eb23c2acbddafaf178257d8ce2247880ae97f65b4963",
+   "lines": [
+    "nr_periods 37708",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.06 avg60=0.18 avg300=0.79 total=84565269767"
+   ]
+  },
+  "short.after": {
+   "sha256": "dae4530988a42b1c28299b908b03e957ac06f90843b0486d567f34fa1e71b26a",
+   "lines": [
+    "nr_periods 37673",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.09 avg60=0.19 avg300=0.80 total=84565265552"
+   ]
+  },
+  "short.before": {
+   "sha256": "ddc4fc1286231a427c4c085ebb5b950e5c7f6e9ea18d52a3ef691da77586d051",
+   "lines": [
+    "nr_periods 36534",
+    "nr_throttled 43",
+    "throttled_time 44837005",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.03 avg60=0.92 avg300=1.17 total=84565055793"
+   ]
+  },
+  "stage.txt": {
+   "sha256": "5b1f64da3f1daf82884a2ef9a6c05750230b870d16f8c5f70a86ffc5c7824a2c",
+   "lines": [
+    "tcp/run.py 5b9af7a74d3f69e05e2132a3e011d2c175fc5fe5fbe8548f5a8c142e101bde25 a072616340ae2184a23752703f74958ef11741a2e1222ca8bad692e2ed9b667e",
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba",
+    "carry a4387d5361a698272c43b8545a69048b13a14a55 2d2f29dc5afa4b429069a105f79f5ab531b3363e a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "catalog a4387d5361a698272c43b8545a69048b13a14a55 f4fcd19ef67e0b8ca52f9de7ba49c5142a578fc1 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "joined a4387d5361a698272c43b8545a69048b13a14a55 619c5258d41c69c043108741cfc3773a7d31f960 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "local a4387d5361a698272c43b8545a69048b13a14a55 43035180eb9c5da6f47c73607ffa01b85a987a40 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "read a4387d5361a698272c43b8545a69048b13a14a55 b3c42dc58fcf33a9d18859c4237c501ba67a456b a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "tools.txt": {
+   "sha256": "21530780a0a89a0160ac7f5514ffafe1b549354f45e4216996543835455a52a0",
+   "lines": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "800000",
+    "100000",
+    "17179869184"
+   ]
+  },
+  "../built": 0,
+  "../checked": 0,
+  "../done-large": 0,
+  "../done-long": 0,
+  "../done-service": 0,
+  "../done-short": 0,
+  "../get.rc": 0,
+  "../timed": 0,
+  "../serial.log": [
+   "Sun Dec 13 05:22:36 UTC 2026",
+   "Sun Dec 13 05:22:45 UTC 2026",
+   "Sun Dec 13 05:22:47 UTC 2026",
+   "short 360 windows 60 medians 480 contrasts",
+   "Sun Dec 13 05:24:41 UTC 2026",
+   "Sun Dec 13 05:24:44 UTC 2026",
+   "out 288 windows 48 medians 440 contrasts",
+   "Sun Dec 13 05:27:36 UTC 2026",
+   "large 180 windows 30 medians 240 contrasts",
+   "Sun Dec 13 05:27:59 UTC 2026"
+  ]
+ }
+}

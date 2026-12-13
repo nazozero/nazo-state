@@ -35,3 +35,7 @@ J4 换到 A 的 H3 组合 f8528fa4f3557bde7b89352c5254baedbc622367（hbase），
 2026-12-13 UTC，sq6。接 [LFU](access-clock/README.md) 后，[LRU 受控反例](access-clock/LRU.md) 及 3384bffb 修复延迟读者撤销较新访问时间。H 独立分支增量，未进 PR。
 
 2026-12-13 UTC，H [sq6 全链路复验](j9/README.md)。A 已在 c4126070 整合 LRU 等选定增量。e7113e8e 作为后续对照，81ffdc2f 仅改 INFO 读侧。下一步在 pu5 与 iqu 分别核对默认版、命令会话交接、即时可见性及按需读取。严禁把跳过观测、CPU/错误事件异步丢失或不完整资源读数当作可交付收益。
+
+## H · 2026-12-13 UTC，pu5 与 iqu
+
+从 [J10 证据与主线实测](j10/README.md)、[复核步骤](j10/REPLAY.md)、[J11/J13 跨机组合](j11/README.md)、[J12/J14 资源读回](j12/README.md)、[J15 实际调用点](j15/README.md) 恢复。基线 main 6b95449d，#158 e7113e8e。H 工程分支 research/pr158-h-e711-observation-20261213。81ffdc2f 按需汇总 INFO，c9884d94 私有计数器字段顺序，f0755bc4 嵌入式作用域交接与永久测试。[工程 CI](https://github.com/nazozero/nazo-state/actions/runs/49073785717) 16 项成功、2 项条件跳过。仅 H 分支，A 决定最终集成。不得用功能测试或某一接口的收益豁免另一条实测退化。后续只在独立工作目录验证同一快照内取时和 TCP 入口的差异，分别见 J16、J17 的 SCOPE。

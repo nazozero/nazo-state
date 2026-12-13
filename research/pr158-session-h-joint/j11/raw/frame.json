@@ -1,0 +1,743 @@
+{
+ "original": {
+  "calls.jsonl": {
+   "rows": 40,
+   "sha256": "b707038593ee33415714c9e011f8e77953b380de8ef1d37e4befcec7410547e3"
+  },
+  "client-view.jsonl": {
+   "rows": 10,
+   "sha256": "ba4eb9be74a3cbb84409f77a66dcca8f048322067c708d36b7677d40b3ec95c1"
+  },
+  "code.jsonl": {
+   "rows": 60,
+   "sha256": "a050e4a2e88d79645bfe8c7ce9fb4fb636626fa652ae96bf89e2e51fe443a177"
+  },
+  "large.jsonl": {
+   "rows": 324,
+   "sha256": "329de9214027f5a67c29be0420013489f09377c2dbeb55da37d99a837e8020d6"
+  },
+  "long.jsonl": {
+   "rows": 36,
+   "sha256": "3710910811eae0faf4778a0337b9c759e9c90656045650bf4bb9a4b7b1aa90e1"
+  },
+  "oracle.jsonl": {
+   "rows": 5,
+   "sha256": "d44ea0c5c270eda3ea3d06c77bc13f89a4ae5630fc0bba73c960bda7f92acc48"
+  },
+  "positions.jsonl": {
+   "rows": 216,
+   "sha256": "620454e363cb0a2cbe649f4b8161d3c7708a0f5b662596488e8d3d12d2e5bea4"
+  },
+  "public.jsonl": {
+   "rows": 30,
+   "sha256": "5e180b581ce41ca2e958d21b082f865b705ec2c555f5ba66198518cb746d3694"
+  },
+  "sections.jsonl": {
+   "rows": 5,
+   "sha256": "429071d0bb950dc7904a7ed886acf13942510e54fe1d455679d4dad64b62ea41"
+  },
+  "service.jsonl": {
+   "rows": 480,
+   "sha256": "b35908f9b622f68434e895d14573d9646bb8f2e91aa668a7d304ed9cc601176f"
+  },
+  "short.jsonl": {
+   "rows": 648,
+   "sha256": "85a514bf686ceba3ce83334be95b23b99d635ef69ffc3a72586954d4a181e624"
+  },
+  "toggle.jsonl": {
+   "rows": 5,
+   "sha256": "d55cb714b88950dc60b84969d1fb32733574fdcf6145aaf3d4b712d737d8e022"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "ebfef809183a29050c9971dd3620df49fb3e6cb7a8d9b96aa931b899c12599e5",
+   "lines": [
+    "4f9d8679ff7c1fcd1a896fdd08dee9368f89613aaad21d989dfd75b82eb73cb5  tcp/bin/anchor",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  anchor/Cargo.lock",
+    "    Build ID: ef749cb8d60d865d9ebc020c38199c86279c18db",
+    "0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526  bin/sessions-anchor-builtin",
+    "    Build ID: 38908fd1e4d3f22ee0a7def200692708c9d4580a"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "23187a1c73174a965f736686e048a6b10e77329fdf932d7300a553909e65e307",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "base.id": {
+   "sha256": "66c6c9ea28ef91cc62b6e70137fde67080181f084aace313462537c930dede31",
+   "lines": [
+    "9d8e6e9f07d520c6466f7a8858eaa9f474dacb5aa2d0e3d99c5c738e65f42c67  tcp/bin/base",
+    "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  base/Cargo.lock",
+    "    Build ID: 2ebbb3037b77af62dab1091b67f5c6c4ef257c65"
+   ]
+  },
+  "base.tree": {
+   "sha256": "fd226120b9edfe1ecf7dbd4dc5bc535396f0f4560a0b73e355ed03b3874afff3",
+   "lines": [
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba"
+   ]
+  },
+  "check-positions.txt": {
+   "sha256": "8f1cbfcc87c72b2372ea9e146c7baf446dcb0d6e9c3ce9a5770003e056814d78",
+   "lines": [
+    "ready",
+    "11106612",
+    "10090 12630 14990 20360 0 0",
+    "ready",
+    "12251778",
+    "11130 13729 16350 39849 87090 7",
+    "ready",
+    "10759859",
+    "9749 12140 15520 25949 14170 3",
+    "ready",
+    "11959214",
+    "10820 11839 15849 27459 0 0",
+    "ready",
+    "12077592",
+    "9840 12289 15889 34409 1110149 15",
+    "ready",
+    "12234729",
+    "10970 13400 16729 24949 50269 8",
+    "ready",
+    "11233610",
+    "10140 13350 16039 22100 28433 14",
+    "ready",
+    "12310637",
+    "10770 13449 16419 25769 0 1"
+   ]
+  },
+  "entries-anchor.txt": {
+   "sha256": "37f588d76a5153f624746ce3de18ff85e65f053a8b5e778777c0649165a4dbc4",
+   "lines": [
+    "OBS-H Resp2 set [2, 1, 2, 1, 0, 1, 0, 1] [43, 79, 75, 13, 10]",
+    "OBS-H Resp2 get [2, 1, 2, 1, 0, 1, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 mget [2, 1, 2, 1, 0, 1, 0, 1] [42, 50, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10, 36, 45, 49, 13, 10]",
+    "OBS-H Resp2 bad [2, 1, 2, 1, 1, 2, 0, 1] [45, 69, 82, 82, 32, 119, 114, 111, 110, 103, 32, 110, 117, 109, 98, 101, 114, 32, 111, 102, 32, 97, 114, 103, 117, 109, 101, 110, 116, 115, 32, 102, 111, 114, 32, 39, 103, 101, 116, 39, 32, 99, 111, 109, 109, 97, 110, 100, 13, 10]",
+    "OBS-H Resp2 multi [1, 1, 1, 1, 0, 2, 0, 0] [43, 79, 75, 13, 10]",
+    "OBS-H Resp2 queued [1, 1, 0, 0, 0, 1, 1, 0] [43, 81, 85, 69, 85, 69, 68, 13, 10]",
+    "OBS-H Resp2 exec [2, 2, 2, 2, 0, 3, 0, 1] [42, 49, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 lua [2, 2, 2, 2, 0, 5, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 wrong [2, 1, 2, 1, 0, 2, 0, 1] [45, 69, 82, 82, 32, 118, 97, 108, 117, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 110, 32, 105, 110, 116, 101, 103, 101, 114, 32, 111, 114, 32, 111, 117, 116, 32, 111, 102, 32, 114, 97, 110, 103, 101, 13, 10]",
+    "OBS-H Resp2 absent [2, 1, 2, 1, 0, 3, 0, 1] [45, 69, 82, 82, 32, 117, 110, 107, 110, 111, 119, 110, 32, 99, 111, 109, 109, 97, 110, 100, 32, 39, 110, 111, 116, 97, 99, 111, 109, 109, 97, 110, 100, 39, 13, 10]",
+    "OBS-H Resp3 set [2, 1, 2, 1, 0, 1, 0, 1] [43, 79, 75, 13, 10]",
+    "OBS-H Resp3 get [2, 1, 2, 1, 0, 1, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 mget [2, 1, 2, 1, 0, 1, 0, 1] [42, 50, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10, 95, 13, 10]",
+    "OBS-H Resp3 bad [2, 1, 2, 1, 1, 2, 0, 1] [45, 69, 82, 82, 32, 119, 114, 111, 110, 103, 32, 110, 117, 109, 98, 101, 114, 32, 111, 102, 32, 97, 114, 103, 117, 109, 101, 110, 116, 115, 32, 102, 111, 114, 32, 39, 103, 101, 116, 39, 32, 99, 111, 109, 109, 97, 110, 100, 13, 10]",
+    "OBS-H Resp3 multi [1, 1, 1, 1, 0, 2, 0, 0] [43, 79, 75, 13, 10]",
+    "OBS-H Resp3 queued [1, 1, 0, 0, 0, 1, 1, 0] [43, 81, 85, 69, 85, 69, 68, 13, 10]",
+    "OBS-H Resp3 exec [2, 2, 2, 2, 0, 3, 0, 1] [42, 49, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 lua [2, 2, 2, 2, 0, 5, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 wrong [2, 1, 2, 1, 0, 2, 0, 1] [45, 69, 82, 82, 32, 118, 97, 108, 117, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 110, 32, 105, 110, 116, 101, 103, 101, 114, 32, 111, 114, 32, 111, 117, 116, 32, 111, 102, 32, 114, 97, 110, 103, 101, 13, 10]",
+    "OBS-H Resp3 absent [2, 1, 2, 1, 0, 3, 0, 1] [45, 69, 82, 82, 32, 117, 110, 107, 110, 111, 119, 110, 32, 99, 111, 109, 109, 97, 110, 100, 32, 39, 110, 111, 116, 97, 99, 111, 109, 109, 97, 110, 100, 39, 13, 10]",
+    "H-LAYOUT size=288 align=8 hist=0 calls=256 nanos=264 adjacent(64)=[8, 8, 8, 15, 7, 7, 7, 15]"
+   ]
+  },
+  "entries-inner.txt": {
+   "sha256": "a1707755b44f0dead604a24d5d7e3b47492318bed60f4b9143a0d89ac8d36d55",
+   "lines": [
+    "OBS-H Resp2 set [1, 1, 1, 1, 0, 1, 0, 1] [43, 79, 75, 13, 10]",
+    "OBS-H Resp2 get [1, 1, 1, 1, 0, 1, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 mget [1, 1, 1, 1, 0, 1, 0, 1] [42, 50, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10, 36, 45, 49, 13, 10]",
+    "OBS-H Resp2 bad [1, 1, 1, 1, 1, 2, 0, 1] [45, 69, 82, 82, 32, 119, 114, 111, 110, 103, 32, 110, 117, 109, 98, 101, 114, 32, 111, 102, 32, 97, 114, 103, 117, 109, 101, 110, 116, 115, 32, 102, 111, 114, 32, 39, 103, 101, 116, 39, 32, 99, 111, 109, 109, 97, 110, 100, 13, 10]",
+    "OBS-H Resp2 multi [1, 1, 1, 1, 0, 2, 0, 0] [43, 79, 75, 13, 10]",
+    "OBS-H Resp2 queued [1, 1, 0, 0, 0, 1, 1, 0] [43, 81, 85, 69, 85, 69, 68, 13, 10]",
+    "OBS-H Resp2 exec [2, 2, 2, 2, 0, 3, 0, 1] [42, 49, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 lua [2, 2, 2, 2, 0, 5, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 wrong [1, 1, 1, 1, 0, 2, 0, 1] [45, 69, 82, 82, 32, 118, 97, 108, 117, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 110, 32, 105, 110, 116, 101, 103, 101, 114, 32, 111, 114, 32, 111, 117, 116, 32, 111, 102, 32, 114, 97, 110, 103, 101, 13, 10]",
+    "OBS-H Resp2 absent [1, 1, 1, 1, 0, 3, 0, 1] [45, 69, 82, 82, 32, 117, 110, 107, 110, 111, 119, 110, 32, 99, 111, 109, 109, 97, 110, 100, 32, 39, 110, 111, 116, 97, 99, 111, 109, 109, 97, 110, 100, 39, 13, 10]",
+    "OBS-H Resp3 set [1, 1, 1, 1, 0, 1, 0, 1] [43, 79, 75, 13, 10]",
+    "OBS-H Resp3 get [1, 1, 1, 1, 0, 1, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 mget [1, 1, 1, 1, 0, 1, 0, 1] [42, 50, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10, 95, 13, 10]",
+    "OBS-H Resp3 bad [1, 1, 1, 1, 1, 2, 0, 1] [45, 69, 82, 82, 32, 119, 114, 111, 110, 103, 32, 110, 117, 109, 98, 101, 114, 32, 111, 102, 32, 97, 114, 103, 117, 109, 101, 110, 116, 115, 32, 102, 111, 114, 32, 39, 103, 101, 116, 39, 32, 99, 111, 109, 109, 97, 110, 100, 13, 10]",
+    "OBS-H Resp3 multi [1, 1, 1, 1, 0, 2, 0, 0] [43, 79, 75, 13, 10]",
+    "OBS-H Resp3 queued [1, 1, 0, 0, 0, 1, 1, 0] [43, 81, 85, 69, 85, 69, 68, 13, 10]",
+    "OBS-H Resp3 exec [2, 2, 2, 2, 0, 3, 0, 1] [42, 49, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 lua [2, 2, 2, 2, 0, 5, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 wrong [1, 1, 1, 1, 0, 2, 0, 1] [45, 69, 82, 82, 32, 118, 97, 108, 117, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 110, 32, 105, 110, 116, 101, 103, 101, 114, 32, 111, 114, 32, 111, 117, 116, 32, 111, 102, 32, 114, 97, 110, 103, 101, 13, 10]",
+    "OBS-H Resp3 absent [1, 1, 1, 1, 0, 3, 0, 1] [45, 69, 82, 82, 32, 117, 110, 107, 110, 111, 119, 110, 32, 99, 111, 109, 109, 97, 110, 100, 32, 39, 110, 111, 116, 97, 99, 111, 109, 109, 97, 110, 100, 39, 13, 10]",
+    "H-LAYOUT size=288 align=8 hist=32 calls=0 nanos=8 adjacent(64)=[0, 0, 0, 0, 0, 0, 0, 0]"
+   ]
+  },
+  "entries-order.txt": {
+   "sha256": "32ae1e1a2b2d83cf224131ba02e02047fa85b088e0d2a6c87140c0bfa08a9301",
+   "lines": [
+    "OBS-H Resp2 set [2, 1, 2, 1, 0, 1, 0, 1] [43, 79, 75, 13, 10]",
+    "OBS-H Resp2 get [2, 1, 2, 1, 0, 1, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 mget [2, 1, 2, 1, 0, 1, 0, 1] [42, 50, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10, 36, 45, 49, 13, 10]",
+    "OBS-H Resp2 bad [2, 1, 2, 1, 1, 2, 0, 1] [45, 69, 82, 82, 32, 119, 114, 111, 110, 103, 32, 110, 117, 109, 98, 101, 114, 32, 111, 102, 32, 97, 114, 103, 117, 109, 101, 110, 116, 115, 32, 102, 111, 114, 32, 39, 103, 101, 116, 39, 32, 99, 111, 109, 109, 97, 110, 100, 13, 10]",
+    "OBS-H Resp2 multi [1, 1, 1, 1, 0, 2, 0, 0] [43, 79, 75, 13, 10]",
+    "OBS-H Resp2 queued [1, 1, 0, 0, 0, 1, 1, 0] [43, 81, 85, 69, 85, 69, 68, 13, 10]",
+    "OBS-H Resp2 exec [2, 2, 2, 2, 0, 3, 0, 1] [42, 49, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 lua [2, 2, 2, 2, 0, 5, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp2 wrong [2, 1, 2, 1, 0, 2, 0, 1] [45, 69, 82, 82, 32, 118, 97, 108, 117, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 110, 32, 105, 110, 116, 101, 103, 101, 114, 32, 111, 114, 32, 111, 117, 116, 32, 111, 102, 32, 114, 97, 110, 103, 101, 13, 10]",
+    "OBS-H Resp2 absent [2, 1, 2, 1, 0, 3, 0, 1] [45, 69, 82, 82, 32, 117, 110, 107, 110, 111, 119, 110, 32, 99, 111, 109, 109, 97, 110, 100, 32, 39, 110, 111, 116, 97, 99, 111, 109, 109, 97, 110, 100, 39, 13, 10]",
+    "OBS-H Resp3 set [2, 1, 2, 1, 0, 1, 0, 1] [43, 79, 75, 13, 10]",
+    "OBS-H Resp3 get [2, 1, 2, 1, 0, 1, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 mget [2, 1, 2, 1, 0, 1, 0, 1] [42, 50, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10, 95, 13, 10]",
+    "OBS-H Resp3 bad [2, 1, 2, 1, 1, 2, 0, 1] [45, 69, 82, 82, 32, 119, 114, 111, 110, 103, 32, 110, 117, 109, 98, 101, 114, 32, 111, 102, 32, 97, 114, 103, 117, 109, 101, 110, 116, 115, 32, 102, 111, 114, 32, 39, 103, 101, 116, 39, 32, 99, 111, 109, 109, 97, 110, 100, 13, 10]",
+    "OBS-H Resp3 multi [1, 1, 1, 1, 0, 2, 0, 0] [43, 79, 75, 13, 10]",
+    "OBS-H Resp3 queued [1, 1, 0, 0, 0, 1, 1, 0] [43, 81, 85, 69, 85, 69, 68, 13, 10]",
+    "OBS-H Resp3 exec [2, 2, 2, 2, 0, 3, 0, 1] [42, 49, 13, 10, 36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 lua [2, 2, 2, 2, 0, 5, 0, 1] [36, 54, 13, 10, 114, 101, 115, 117, 108, 116, 13, 10]",
+    "OBS-H Resp3 wrong [2, 1, 2, 1, 0, 2, 0, 1] [45, 69, 82, 82, 32, 118, 97, 108, 117, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 110, 32, 105, 110, 116, 101, 103, 101, 114, 32, 111, 114, 32, 111, 117, 116, 32, 111, 102, 32, 114, 97, 110, 103, 101, 13, 10]",
+    "OBS-H Resp3 absent [2, 1, 2, 1, 0, 3, 0, 1] [45, 69, 82, 82, 32, 117, 110, 107, 110, 111, 119, 110, 32, 99, 111, 109, 109, 97, 110, 100, 32, 39, 110, 111, 116, 97, 99, 111, 109, 109, 97, 110, 100, 39, 13, 10]",
+    "H-LAYOUT size=288 align=8 hist=32 calls=0 nanos=8 adjacent(64)=[0, 0, 0, 0, 0, 0, 0, 0]"
+   ]
+  },
+  "entry-sites.txt": {
+   "sha256": "213bfcc8e1a40c168eb791e7d80052b2ee2ed6abf58342616922e98b9d7fcbfe",
+   "lines": [
+    "cpu168_cache_index0",
+    "64",
+    "c61474c322b051451c0cceeeda507803e44983dc1f9e45311d461f5733c07905  preflight.sh",
+    "4cdd4f31bd8e8f34a2823511250c464efbabfaed7138d3ae4aebc0aa829f5197  arm.sh",
+    "2f5051e6b434ae3874583ca2bb03b98f96bb9369a845bc28ffb5c95579d35a0a  serial.sh",
+    "a9604930fbe5dca169dd4e4def574c1e81751dbe48fb6b854662736039c87d43  positions.py",
+    "67a5e813d6826b0d8f3cc39899142ad43fce0d72c83c1cba940ca70e0c9be34f  correctness.sh",
+    "28d299de83bdc8777797a9d509dd197bf323bf3d93fa5de686e107af3ea66ab5  witness.rs",
+    "b310f4ee5fcdbc0b83861663eda33a6b393f13afa3bbca9d34603be8477e3fbb  make.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "Sun Dec 13 05:06:44 UTC 2026"
+   ]
+  },
+  "gate-inner.log": {
+   "sha256": "91cba296fe15a9701eff564cd365b1fc4445c5d6e1273b947660c80d3691f195",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 2m 14s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.12s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.09s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.25s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.91s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 1.27s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 1.26s",
+    "test result: ok. 264 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.01s",
+    "     Running tests/client_replies.rs (target/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/client_tracking.rs (target/debug/build/nazo-state-server/72990dbf09197d59/out/client_tracking-72990dbf09197d59)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s",
+    "     Running tests/command_routes.rs (target/debug/build/nazo-state-server/e495d48b55f2a26d/out/command_routes-e495d48b55f2a26d)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "     Running tests/embedded_commands.rs (target/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s",
+    "     Running tests/lua_runtime.rs (target/debug/build/nazo-state-server/ca547d9d910999cd/out/lua_runtime-ca547d9d910999cd)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+    "     Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/6d8830f52d8bad87/out/lua_trace_hooks-6d8830f52d8bad87)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+    "     Running tests/session_routes.rs (target/debug/build/nazo-state-server/3f05afac26effcdd/out/session_routes-3f05afac26effcdd)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "    Finished `test` profile [unoptimized] target(s) in 2.63s",
+    "     Running tests/tcp.rs (target/debug/build/nazo-state-server/2b112c167e0c350c/out/tcp-2b112c167e0c350c)",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.19s",
+    "    Finished `test` profile [unoptimized] target(s) in 26.72s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)",
+    "test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 1.09s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/c63bdb4a191abc1b/out/diagnostics_families-c63bdb4a191abc1b)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+    "    Finished `dev` profile [unoptimized] target(s) in 27.70s"
+   ]
+  },
+  "gate-joint.log": {
+   "sha256": "04ff6dc4136a75209f59c1f4c4ef9f51c8c672f9c1e926c3e387a2c332520b62",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 2m 09s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.09s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.09s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.18s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.03s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.91s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 1.26s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 1.26s",
+    "test result: ok. 264 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.97s",
+    "     Running tests/client_replies.rs (target/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/client_tracking.rs (target/debug/build/nazo-state-server/72990dbf09197d59/out/client_tracking-72990dbf09197d59)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+    "     Running tests/command_routes.rs (target/debug/build/nazo-state-server/e495d48b55f2a26d/out/command_routes-e495d48b55f2a26d)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+    "     Running tests/embedded_commands.rs (target/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+    "     Running tests/lua_runtime.rs (target/debug/build/nazo-state-server/ca547d9d910999cd/out/lua_runtime-ca547d9d910999cd)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+    "     Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/6d8830f52d8bad87/out/lua_trace_hooks-6d8830f52d8bad87)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+    "     Running tests/session_routes.rs (target/debug/build/nazo-state-server/3f05afac26effcdd/out/session_routes-3f05afac26effcdd)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "    Finished `test` profile [unoptimized] target(s) in 3.27s",
+    "     Running tests/tcp.rs (target/debug/build/nazo-state-server/2b112c167e0c350c/out/tcp-2b112c167e0c350c)",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.20s",
+    "    Finished `test` profile [unoptimized] target(s) in 26.00s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)",
+    "test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 1.08s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/c63bdb4a191abc1b/out/diagnostics_families-c63bdb4a191abc1b)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+    "    Finished `dev` profile [unoptimized] target(s) in 30.31s"
+   ]
+  },
+  "gate-order.log": {
+   "sha256": "985e363cd986dfa1a88450c33c9b0f4f9f408fd52a46259eb76075efb1c76645",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 2m 14s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.09s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.25s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.92s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 1.27s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 1.27s",
+    "test result: ok. 264 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.75s",
+    "     Running tests/client_replies.rs (target/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/client_tracking.rs (target/debug/build/nazo-state-server/72990dbf09197d59/out/client_tracking-72990dbf09197d59)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+    "     Running tests/command_routes.rs (target/debug/build/nazo-state-server/e495d48b55f2a26d/out/command_routes-e495d48b55f2a26d)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "     Running tests/embedded_commands.rs (target/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+    "     Running tests/lua_runtime.rs (target/debug/build/nazo-state-server/ca547d9d910999cd/out/lua_runtime-ca547d9d910999cd)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s",
+    "     Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/6d8830f52d8bad87/out/lua_trace_hooks-6d8830f52d8bad87)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "     Running tests/session_routes.rs (target/debug/build/nazo-state-server/3f05afac26effcdd/out/session_routes-3f05afac26effcdd)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "    Finished `test` profile [unoptimized] target(s) in 2.62s",
+    "     Running tests/tcp.rs (target/debug/build/nazo-state-server/2b112c167e0c350c/out/tcp-2b112c167e0c350c)",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.20s",
+    "    Finished `test` profile [unoptimized] target(s) in 26.83s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)",
+    "test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 1.08s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/c63bdb4a191abc1b/out/diagnostics_families-c63bdb4a191abc1b)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+    "    Finished `dev` profile [unoptimized] target(s) in 28.33s"
+   ]
+  },
+  "inner-diff.txt": {
+   "sha256": "1c2ee7c385843c1bea438b5c76c898876f25afe74856979a8f6084306451b04c",
+   "lines": [
+    "Files joined/crates/nazo-state-server/src/diagnostics.rs and inner/crates/nazo-state-server/src/diagnostics.rs differ",
+    "Files joined/crates/nazo-state-server/src/engine.rs and inner/crates/nazo-state-server/src/engine.rs differ"
+   ]
+  },
+  "inner.id": {
+   "sha256": "a02232c007763191d1771c88f12871da819cb209d16dfba332558b2507a548e5",
+   "lines": [
+    "ecb520e992a7b9f0c31512e872e99aa5eb34c8156c3383639264dd619fbb0757  tcp/bin/inner",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  inner/Cargo.lock",
+    "    Build ID: 01a414b0c6477347c6d502d984bb9953ecd0eec1",
+    "b1395f806b6ada859b16eef4e26fb8486d06c0971d1634f8d8744c2fabb1bb4b  bin/sessions-inner-builtin",
+    "    Build ID: a365bd540edbc158532527180b532e31d6297a65"
+   ]
+  },
+  "inner.tree": {
+   "sha256": "0b406ca3aab6fc41b11fa12f50c4efa9c5f4fbf393a5bd0232c16cc8a520dc8e",
+   "lines": [
+    "inner a4387d5361a698272c43b8545a69048b13a14a55 1e0dc3f6c1cbc1fa3b0496596771be3e51d4f370 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "joined.id": {
+   "sha256": "34c4cdb74f421e18311870dcf90a289c8e6508a707e1a7fdc46ef4f3a7e271de",
+   "lines": [
+    "ffe1212dc08ec6cfae6efec897d9f3423338d4c563e35502a2b3ed72d810514d  tcp/bin/joined",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joined/Cargo.lock",
+    "    Build ID: 4b7839c28b35886e2928dc7eb2b9a43a798ad0d5",
+    "1710f655b98f4f1e0e4f41ad8ac04e8a6f44438dc0edd2d7762f1eaa016a6d71  bin/sessions-joined-builtin",
+    "    Build ID: f9a07941de86a1a867681504d05358f751cb4f9e"
+   ]
+  },
+  "joined.tree": {
+   "sha256": "2ec58b268ba43096a4cd20601751546a953d4253d35d6977cd584a19618bfa01",
+   "lines": [
+    "joined a4387d5361a698272c43b8545a69048b13a14a55 619c5258d41c69c043108741cfc3773a7d31f960 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "joint-diff.txt": {
+   "sha256": "47a9b75ebeb6b0c6f9e8c3fd0db0a52207649504f02b4843db2c1f5bb947b6d6",
+   "lines": [
+    "Files joined/crates/nazo-state-server/src/diagnostics.rs and joint/crates/nazo-state-server/src/diagnostics.rs differ"
+   ]
+  },
+  "joint.id": {
+   "sha256": "f57792a6486be79edfefe52fc37654cfe08e7920548232a77bc2d0b1da072be9",
+   "lines": [
+    "e8cd72c80239e843c8521d97671706493dd0b38c5db71c61e2dd972e51eff74b  tcp/bin/joint",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joint/Cargo.lock",
+    "    Build ID: 9462e6129551e94c9592a933b97a40c5614f71c1",
+    "9477e4883fe034f60374467c24dafeef081722488a37a6d436145e624626a514  bin/sessions-joint-builtin",
+    "    Build ID: 9dc1486ce90bfac6e3c5087b5014d5d27c405464"
+   ]
+  },
+  "joint.tree": {
+   "sha256": "b65ea22db2ee19b4cc0a3622d379dc07565341bfbe273bbe5ddd4823be6a438c",
+   "lines": [
+    "joint a4387d5361a698272c43b8545a69048b13a14a55 86abdc0873a377ad993bb27d30fe9b2d61e31eaf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "large.after": {
+   "sha256": "6cef3bbb5769a4f871f6fb9d1c9d2eb4b8f264036aa4afc6a798beda029daab2",
+   "lines": [
+    "nr_periods 54126",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=35.16 avg60=35.62 avg300=21.82 total=327428461205"
+   ]
+  },
+  "large.before": {
+   "sha256": "9a41163bc427b9d4b9b9daea48635f4462d1c5ecf1c7d733295148902c892a24",
+   "lines": [
+    "nr_periods 53508",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=37.54 avg60=33.91 avg300=18.26 total=327405315399"
+   ]
+  },
+  "links.txt": {
+   "sha256": "73de3492a32c1cb03445e91ff237883e9e594526fb2d91633dc513680966d9a1",
+   "lines": [
+    "4f9d8679ff7c1fcd1a896fdd08dee9368f89613aaad21d989dfd75b82eb73cb5  tcp/bin/anchor",
+    "9d8e6e9f07d520c6466f7a8858eaa9f474dacb5aa2d0e3d99c5c738e65f42c67  tcp/bin/base",
+    "ecb520e992a7b9f0c31512e872e99aa5eb34c8156c3383639264dd619fbb0757  tcp/bin/inner",
+    "ffe1212dc08ec6cfae6efec897d9f3423338d4c563e35502a2b3ed72d810514d  tcp/bin/joined",
+    "e8cd72c80239e843c8521d97671706493dd0b38c5db71c61e2dd972e51eff74b  tcp/bin/joint",
+    "d01406f732fd8eb56a05f05dead50b5ee2933308fedbd1e8d0093d807ea0b2fe  tcp/bin/order",
+    "9043abc9957c02633c69174800183cb0b816c946c594853dd9d4a4cb9e8bb48f  tcp/bin/probe",
+    "86099fbdd4dd8b54259f1485eaac7fd7095a47f48bb9b20a886cf15518cdfb0c  tcp/bin/read",
+    "1de218523bc5f6f9ef65937c5f3618b188888511eb55cc66a19c81051cfdb430  tcp/bin/row",
+    "4f9d8679ff7c1fcd1a896fdd08dee9368f89613aaad21d989dfd75b82eb73cb5  tcp/bin/self",
+    "0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526  bin/sessions-anchor-builtin",
+    "b1395f806b6ada859b16eef4e26fb8486d06c0971d1634f8d8744c2fabb1bb4b  bin/sessions-inner-builtin",
+    "1710f655b98f4f1e0e4f41ad8ac04e8a6f44438dc0edd2d7762f1eaa016a6d71  bin/sessions-joined-builtin",
+    "9477e4883fe034f60374467c24dafeef081722488a37a6d436145e624626a514  bin/sessions-joint-builtin",
+    "618d79443c76b095c9e2df0b3bc052bc4f6a34edfec17f208ff5a4a009958835  bin/sessions-order-builtin",
+    "ca8e5c75ffbc8e4f338ba6e41faed4a2f03a9b4fceda65931680b14853efd1ae  bin/sessions-probe-builtin",
+    "cab08777a6308adff39fb781f5c2d23665796d13d957d91c0c801f029a741b97  bin/sessions-read-builtin",
+    "549513c136af7c270be1cece9656ff0bcb4b6ed530e924e79e0c47b9a864feb3  bin/sessions-row-builtin",
+    "0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526  bin/sessions-self-builtin",
+    "4d03958841cbaf736a592b84b2f7082c128f0703c5152476c91be643523b4fdc  tcp/client",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "918673d882a0c3db2841bdf5c62357374e04a04c980fd7ca281efa6b862ac334  tcp/run.py",
+    "e27ae5e4ea688bce1294815913830f275b2f469039071880f363481a2b714fc0  positions/sessions-anchor-builtin",
+    "7c04965e6864c1a5a55bd6f2600d581c31421e47d4552d49cf4b56c158286c27  positions/sessions-order-builtin",
+    "c293a90ebf14870590b86664db2fc6323e3560832e5064fa63f2802533ed7339  positions/panel.py",
+    "ca1c3d3b7c38fba19ae4eef9d857891f1cde6b476fd34eec60474026cde76130  sessions.rs",
+    "937fb3fe16267652a645dbb047b2f455083e0d78caf18a0f17979f986a11e915  positions.rs",
+    "cb8b7e9ea5c5fb6eb407299cca3ecf16da4b3c7546e6f6820b1a3a1700b4eec6  session_panel.py"
+   ]
+  },
+  "long-driver.txt": {
+   "sha256": "42ed8f71a5d4c9bf0697aa08d1920ad5cf9046e93a5121c500185d51d55460d3",
+   "lines": [
+    "26af1603289a4418afb3adf8e29b5f25833f8e97a2c8cd77f5941f51dcba1051  reader.j10",
+    "fd0b3022a4878cd466081218fc26cd97b9ce2699b58e99bd2c232caa1ad889f3  reader.template",
+    "90a34ab0e19bde803dcbde7f813606a793d54d592838c35ba202845b58f5bdf1  reader.control",
+    "Sun Dec 13 05:14:14 UTC 2026",
+    "driver only: population 6, choose all 6. corrected before long began. J10 restore scheduled.",
+    "restored",
+    "Sun Dec 13 05:21:54 UTC 2026"
+   ]
+  },
+  "long.after": {
+   "sha256": "c64ac9cb925f6230f116c7fa742d260c13fb99f18df3c4a1c0ad738202d44b9d",
+   "lines": [
+    "nr_periods 54241",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=26.74 avg60=33.52 avg300=21.83 total=327431071803"
+   ]
+  },
+  "long.before": {
+   "sha256": "fb97460eff4b5233cef0aa3eff55ca7f623935662b8021e7f867c177be69447b",
+   "lines": [
+    "nr_periods 54126",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=35.16 avg60=35.62 avg300=21.82 total=327428463209"
+   ]
+  },
+  "order-diff.txt": {
+   "sha256": "d8df056dd2f966896b46c8bc89b7e0ff844af1ce11001a946b4912eb90c1bdfb",
+   "lines": [
+    "Files anchor/crates/nazo-state-server/src/diagnostics.rs and order/crates/nazo-state-server/src/diagnostics.rs differ"
+   ]
+  },
+  "order.id": {
+   "sha256": "a654257f88d3116a892030c5898bf6489fa446ae537537c51657d99c7af2a93f",
+   "lines": [
+    "d01406f732fd8eb56a05f05dead50b5ee2933308fedbd1e8d0093d807ea0b2fe  tcp/bin/order",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  order/Cargo.lock",
+    "    Build ID: da10fe7c5fdaee59df47fb051c7a42e895bf9be0",
+    "618d79443c76b095c9e2df0b3bc052bc4f6a34edfec17f208ff5a4a009958835  bin/sessions-order-builtin",
+    "    Build ID: 8e68f2a4ffd1d2632f472f6a36844c2fe818f51f"
+   ]
+  },
+  "order.tree": {
+   "sha256": "8749b20ecf6dcf883f3beab1ff2c590fca3c349fd095826b5de172a7f33fe548",
+   "lines": [
+    "order a4387d5361a698272c43b8545a69048b13a14a55 583544334c2a2a8f8049df69b97ef182dc9fad80 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "pos-anchor.id": {
+   "sha256": "d048b817f90430f46e63274b7e98f4fbeaae710d1cf2cc3824c065cc8fba07e0",
+   "lines": [
+    "e27ae5e4ea688bce1294815913830f275b2f469039071880f363481a2b714fc0  positions/sessions-anchor-builtin",
+    "    Build ID: fd26bfd13b256c7df546e253eb1f0ae8d22602fd"
+   ]
+  },
+  "pos-order.id": {
+   "sha256": "f80c102d67498e35fbcf0d7cf9006aa0e88a3dbb91c4a9bd7fd41cd8d5c41788",
+   "lines": [
+    "7c04965e6864c1a5a55bd6f2600d581c31421e47d4552d49cf4b56c158286c27  positions/sessions-order-builtin",
+    "    Build ID: 2496857fd4a89b7548bcd991e7f5b168037609c0"
+   ]
+  },
+  "positions.after": {
+   "sha256": "e8980821462b96050a52b2419a763d87ff37f21cd538cf19c14cd932f6b3f9c1",
+   "lines": [
+    "nr_periods 48413",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.16 avg300=4.02 total=327328623336"
+   ]
+  },
+  "positions.before": {
+   "sha256": "4c79ed9d48d9e9665c644a2a71941e9b808884b2c83f9d009fb602438822c8a8",
+   "lines": [
+    "nr_periods 47764",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.02 avg60=0.51 avg300=5.05 total=327328540293"
+   ]
+  },
+  "probe-diff.txt": {
+   "sha256": "e9ce950e41a63bce057875f3f230d81f4f8ef7dccb888425072b7919e927a953",
+   "lines": [
+    "Files read/crates/nazo-state-server/src/diagnostics.rs and probe/crates/nazo-state-server/src/diagnostics.rs differ",
+    "Files read/crates/nazo-state-server/src/engine.rs and probe/crates/nazo-state-server/src/engine.rs differ"
+   ]
+  },
+  "probe.id": {
+   "sha256": "50e10e2f5f78fa536e308cb70fb38b9969eecf6162df91ca23a1790051f0c24f",
+   "lines": [
+    "9043abc9957c02633c69174800183cb0b816c946c594853dd9d4a4cb9e8bb48f  tcp/bin/probe",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  probe/Cargo.lock",
+    "    Build ID: 8abef64286ba765555a59f18cdcb3fee0e7fd816",
+    "ca8e5c75ffbc8e4f338ba6e41faed4a2f03a9b4fceda65931680b14853efd1ae  bin/sessions-probe-builtin",
+    "    Build ID: c4561f17f96f50cba2a9bdf32261bfc7f90d8d3c"
+   ]
+  },
+  "probe.tree": {
+   "sha256": "ea10ed87d84a609f1ab1e31610c885d323e1957a5072aad8000cf7c1226f2563",
+   "lines": [
+    "probe a4387d5361a698272c43b8545a69048b13a14a55 582e4285d670dc76b1213079e18a351f212f07c6 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "proof-anchor.log": {
+   "sha256": "c0d2b949e59413da8c77ef846f3dc8cfe426a357517ff977a2be8b6e0f609a9c",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 2m 04s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.04s"
+   ]
+  },
+  "proof-inner.log": {
+   "sha256": "bf2c8121bfc7b2105957e93275d5d28745d17d8fd09d98093f7c52f8002d8ec1",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 2m 05s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.04s"
+   ]
+  },
+  "proof-order.log": {
+   "sha256": "1234cc64396c0e9052a52761e8af55a66c77959a8a24cb245397c105d448f7a2",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 2m 05s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.04s"
+   ]
+  },
+  "read.id": {
+   "sha256": "3df8df0a2c49616ba0ee07cf93df7b2a5f1be5649cdb404ad4795c43842a6395",
+   "lines": [
+    "86099fbdd4dd8b54259f1485eaac7fd7095a47f48bb9b20a886cf15518cdfb0c  tcp/bin/read",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  read/Cargo.lock",
+    "    Build ID: f065f4fd037cd6f01178ae763e652d4d7cf445c5",
+    "cab08777a6308adff39fb781f5c2d23665796d13d957d91c0c801f029a741b97  bin/sessions-read-builtin",
+    "    Build ID: f26865b1c54cb81da0de56182a0181db49f9e315"
+   ]
+  },
+  "read.tree": {
+   "sha256": "b279992bf676778a2206625155396560b404af3b5f9d5b3ed27a28027851079f",
+   "lines": [
+    "read a4387d5361a698272c43b8545a69048b13a14a55 b3c42dc58fcf33a9d18859c4237c501ba67a456b a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "release-inner.log": {
+   "sha256": "58fa56d11f49cbd2a8d6efd176fa013fe14d9dfb783430181c0c3335221dd0ee",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 15m 14s",
+    "built inner Sun Dec 13 05:06:23 UTC 2026"
+   ]
+  },
+  "release-joint.log": {
+   "sha256": "081275817c6c83492e643a07adf68a15c9584beb6b1b91ecf9d4e3832c7b1705",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 15m 10s",
+    "built joint Sun Dec 13 05:06:12 UTC 2026"
+   ]
+  },
+  "release-order.log": {
+   "sha256": "e1b146e2b7c98668ca6d1c82d71ff818c782eaf2994a98937fd1f7404d6559fe",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 15m 35s",
+    "built order Sun Dec 13 05:06:33 UTC 2026"
+   ]
+  },
+  "release-probe.log": {
+   "sha256": "f1a3d118107c2379016588516a7ad3d94505ad5ca3eb77ea87a0b9ed5f5e17cf",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 15m 16s",
+    "built probe Sun Dec 13 05:06:33 UTC 2026"
+   ]
+  },
+  "release-row.log": {
+   "sha256": "67e650535ea4f6ff8c7fb1f8bbda8e6e952e29431c29ed9d781177f9676461b5",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 15m 19s",
+    "built row Sun Dec 13 05:06:29 UTC 2026"
+   ]
+  },
+  "row-diff.txt": {
+   "sha256": "13014b7c696d2ddad66568bf94d7aa57f11d085ef054949b0b305a82423e34ea",
+   "lines": [
+    "Files read/crates/nazo-state-server/src/diagnostics.rs and row/crates/nazo-state-server/src/diagnostics.rs differ"
+   ]
+  },
+  "row.id": {
+   "sha256": "71e10bd0dc1f27925c85e0dde3c73c658fe1fbd1f91f3e5eb8887275ae3877e0",
+   "lines": [
+    "1de218523bc5f6f9ef65937c5f3618b188888511eb55cc66a19c81051cfdb430  tcp/bin/row",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  row/Cargo.lock",
+    "    Build ID: b772467f5264eca70fbd7197996a102ff7a1913a",
+    "549513c136af7c270be1cece9656ff0bcb4b6ed530e924e79e0c47b9a864feb3  bin/sessions-row-builtin",
+    "    Build ID: a5a37a4199f8cf6c61702377361e7e67a8d10f35"
+   ]
+  },
+  "row.tree": {
+   "sha256": "ed8f8a36543972654523b99e6f9679e0bb0cdfe9355003ae275080e1300d55e0",
+   "lines": [
+    "row a4387d5361a698272c43b8545a69048b13a14a55 4e26656632d8adcb47bf1c8ea4ac55bd1d09d3fe a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "service.after": {
+   "sha256": "602c3c0643de2f474ed8a2cee069729185bc3f8cd769f67390f0aabbc9826ef8",
+   "lines": [
+    "nr_periods 50706",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=3.90 avg60=3.44 avg300=3.19 total=327334276215"
+   ]
+  },
+  "service.before": {
+   "sha256": "10e0a93645762e5f81f0a976502408e7e17a4d0100730ec88df71e25b8e0adaf",
+   "lines": [
+    "nr_periods 48413",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.16 avg300=4.02 total=327328623383"
+   ]
+  },
+  "short.after": {
+   "sha256": "3e31e8515180ce883baaf5d5037f59b9e122ccebdda613a6daf7851bd62c61e4",
+   "lines": [
+    "nr_periods 53507",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=37.54 avg60=33.91 avg300=18.26 total=327405306579"
+   ]
+  },
+  "short.before": {
+   "sha256": "ba34759245088e697f6fe5ba50d4d356baed4477d2c7eae458ec7d3331680b1a",
+   "lines": [
+    "nr_periods 50706",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=3.90 avg60=3.44 avg300=3.19 total=327334276553"
+   ]
+  },
+  "../build.rc": 0,
+  "../checked": 0,
+  "../done-large": 0,
+  "../done-long": 0,
+  "../done-positions": 0,
+  "../done-service": 0,
+  "../done-short": 0,
+  "../timed": 0,
+  "../serial.log": [
+   "Sun Dec 13 05:10:47 UTC 2026",
+   "Sun Dec 13 05:11:01 UTC 2026",
+   "Sun Dec 13 05:12:06 UTC 2026",
+   "Sun Dec 13 05:12:06 UTC 2026",
+   "Sun Dec 13 05:15:55 UTC 2026",
+   "Sun Dec 13 05:15:55 UTC 2026",
+   "Sun Dec 13 05:20:36 UTC 2026",
+   "Sun Dec 13 05:20:36 UTC 2026",
+   "Sun Dec 13 05:21:38 UTC 2026",
+   "Sun Dec 13 05:21:38 UTC 2026",
+   "Sun Dec 13 05:21:49 UTC 2026"
+  ]
+ }
+}

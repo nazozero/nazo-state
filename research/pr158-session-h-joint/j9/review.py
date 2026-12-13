@@ -24,6 +24,19 @@ def unpack(archive,out=None):
             dest.write_bytes(data)
     return {k:list(map(json.loads,v)) for k,v in paths.items()}
 def references(g):
+    if g in ('pu5','iqu'):return 'anchor self joined/read joined/carry local/carry read/base carry/base catalog/base anchor/base joined/base'.split()
+    if g=='access':return 'joint alias batch/view joint/anchor joint/base view/anchor batch/anchor view/base batch/base anchor/base'.split()
+    if g=='relay':return 'joint alias relay/seam joint/anchor joint/base seam/anchor relay/anchor relay/base seam/base anchor/base'.split()
+    if g=='track':return 'exact repeat sumlast/sum sumlast/last slot/last slot/gap exact/base sum/base last/base sumlast/base slot/base'.split()
+    if g=='usage':return 'exact repeat gap/pulse hint/pulse both/gap both/hint both/pulse exact/base both/base'.split()
+    if g=='line':return 'anchor self joint/joined joint/read joint/base anchor/base'.split()
+    if g=='frame':
+        return ('anchor self read/base joined/read row/order row/read joint/joined joint/row inner/joint '
+                'probe/read order/base joint/base inner/base anchor/base').split()
+    if g=='frame/by-order':return 'anchor_near anchor_same order_spread/anchor_spread'.split()
+    if g.startswith('frame/'):
+        source=g.split('/')[1]
+        return [source+'_near',source+'_same']
     if g=='r1':return 'fixed self head/base leaf/head leaf/base fixed/base fixed/head fixed/prior'.split()
     if g=='p/nat':return 'hbase same8 head/base hbase/base fold/base'.split()
     if g=='p/read':return ['leaf','self']
@@ -56,6 +69,7 @@ def measures(panel,rows):
             for k in ('server','client'):
                 d=v.get(k+'_sched')
                 if d:v[k+'_wait_per_op']=d['wait_ns']/v['work']
+            if 'runqueue_ns' in v:v['server_wait_per_op']=v['runqueue_ns']/v['work']
         cell=groups[key]
         assert (name,v['r']) not in cell
         cell[name,v['r']]=v
@@ -92,12 +106,17 @@ def run(raw,dest):
             timed=0
             for name,rows in checked.items():
                 panel=Path(name).stem
-                if panel not in ('watch','screen','short','large','service','slow','long','read'):continue
+                if panel not in ('watch','screen','short','large','service','slow','long','read','positions'):continue
                 g=(Path(f.stem)/Path(name).parent).as_posix()
                 for key,cell in sorted(measures(panel,rows).items()):
                     timed+=len(cell)
-                    for r in pair(g,panel,key,cell):
-                        writer.writerow([round(i,6) if isinstance(i,float) else i for i in r])
+                    tests=[(g,cell)]
+                    if panel=='positions':
+                        tests=[(g+'/'+a,{k:v for k,v in cell.items() if k[0].startswith(a+'_')}) for a in ('anchor','order')]
+                        tests.append((g+'/by-order',cell))
+                    for study,values in tests:
+                        for r in pair(study,panel,key,values):
+                            writer.writerow([round(i,6) if isinstance(i,float) else i for i in r])
             print(f.stem, 'verified',sum(map(len,checked.values())),'timed',timed)
 if __name__=='__main__':
     run(Path(sys.argv[2]) if len(sys.argv)>2 else ROOT/'raw',Path(sys.argv[1]))

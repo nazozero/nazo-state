@@ -1,0 +1,45 @@
+# 从一台干净的 Linux 主机复核
+
+报告所列的实测限于 CNB pu5、iqu。不采用早先在本机 Docker 中尝试的验证或任何本机性能数字。分支哈希、CI 和实际 CNB 运行记录分别标识。早期 sq6、655 和其他实现留在前序目录中，不合并它们的绝对值。
+
+## 只读出交付数据
+
+在含本目录的仓库根执行。下例不限 CPU 编号。对每份元数据和压缩行检查原始文件的 SHA-256 和行数、完整轮次与固定工作量，生成逐轮表。命令返回失败应中止解读。J15 的地址文件单独保存，无计时。
+
+```bash
+set -eu
+cd research/pr158-session-h-joint
+sha256sum --quiet -c SHA256SUMS
+root=$(mktemp -d)
+for x in j10 j11 j12 j13 j14 j16 j17; do
+    test -d "$x/raw" || continue
+    python3 -B j9/review.py "$root/$x" "$x/raw"
+done
+echo "$root"
+```
+
+- 每个 pairs.csv 中的 baseline、actual 各自独立取绝对中位。r1…r6 单位为 %，参考分母为对应轮的 reference。paired_pct 是这些变化的中位数。positive 数的是增大，CPU/延迟变大通常不利。aa_absdev 是本组固定对照及其同 ELF 别名逐轮比值变化的绝对值中位数，不是额外对照臂各自的误差界。screen 是启发式筛查，不能替代置信区间或完整资格。
+- original/ 对应保留的 JSONL。吞吐为完成命令或驱动定义的组/秒。TCP 的 p50、p95、p99、p999 是整批往返 ns，cli 按客户端进程计，cpu 为服务进程 CPU ns/命令。嵌入式计整个驱动进程的 CPU，命令接口延迟窗为 16 笔，原生直接操作为 64 组。rss、pss、anon 为 KiB。server_sched、client_sched 记录线程调度累计变化，不是物理机 steal。不能将并行线程累计等待量与延迟分位点相加。没有把不同配额、负载或两台机器的轮次互配。
+- *.json 清单的 receipts 中有发布产物 SHA-256、构建标识、实际 src/crates/Cargo.lock 三元组、编译与验证摘录。events 见 [J9](../j9/README.md)。计数和调用栈使用单独进程，不为这些进程签署性能资格。汇总仅选关键结果，所有不利轮次均可由原始数据恢复。
+
+## 复现实际构建
+
+需要 Git 完整克隆，先取 H 工程分支、证据分支、PR head、main 及脚本指定的历史提交，核对对象可读。Rust 1.100.0、Cargo、git、tar、binutils、Python 3、taskset、C 编译与链接工具、已有依赖缓存。按被测 Linux 的实际 CPU 拓扑调整亲和性，变更后须另记身份。不要在共享目标目录执行。两组步骤各自以独立空路径开始，后续复用同机的实物，不并发执行计时。
+
+```bash
+set -eu
+tools=research/pr158-session-h-joint
+p=$(mktemp -d)/pu5
+bash "$tools/j10/replay.sh" pu5 "$p"
+for x in j11 j12 j14 j15 j16; do bash "$tools/$x/replay.sh" "$p"; done
+```
+
+```bash
+set -eu
+tools=research/pr158-session-h-joint
+q=$(mktemp -d)/iqu
+bash "$tools/j10/replay.sh" iqu "$q"
+for x in j13 j17; do bash "$tools/$x/replay.sh" "$q"; done
+```
+
+J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J17 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。
