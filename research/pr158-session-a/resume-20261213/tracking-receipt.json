@@ -1,0 +1,88 @@
+{
+  "actual_utc": "2026-12-13 01:11:04 UTC",
+  "parent": "1f146de293fc478e190aad1dd33cf4fe2500e68b",
+  "product": {
+    "src": "99a570975d1a68f12e89142e4c4778037b8074ea",
+    "crates": "caa2806fc64961e76512351b531029ce76346627"
+  },
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "profile": "unmodified dev/test; not release performance evidence",
+  "results": [
+    {
+      "log": "tracking-parent-existing.log",
+      "sha256": "b0b77838a78ca21389c4fb3e4afe8899c89d25defcd40a64e4a4bb6b82192f7f",
+      "command": "cargo test --locked -p nazo-state-server --lib client::tracking:: -- --test-threads=1",
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "log": "tracking-parent-lifecycle-fixed.log",
+      "sha256": "b21af9f75ad1e551362a09c10f0fa53f63399a5f93d46fbf8e4ae0f8d19a06d0",
+      "command": "cargo test --locked -p nazo-state-server --lib client::tracking::lifecycle_tests:: -- --test-threads=1",
+      "passed": 2,
+      "failed": 4
+    },
+    {
+      "log": "tracking-candidate-tests.log",
+      "sha256": "da0c1d8c5cdc6bdca8fb4c344ec964a1c77a5d027b6ca668210939440e44ff07",
+      "command": "cargo test --locked -p nazo-state-server --lib client::tracking:: -- --test-threads=1",
+      "passed": 19,
+      "failed": 1
+    },
+    {
+      "log": "tracking-candidate-full-tests.log",
+      "sha256": "461f65d719e12483af3b125ea958ddcc49438be84d49f704e039172b2b4b4731",
+      "command": "cargo test --locked -p nazo-state-server --lib -- --test-threads=2",
+      "passed": 257,
+      "failed": 0
+    },
+    {
+      "log": "tracking-core-minimal.log",
+      "sha256": "b9142e07dee14fe8c7dffd1a9b91b944ee2004a6fb7068eaae53691705203454",
+      "command": "cargo test --locked -p nazo-state --no-default-features --features key-watch --lib byte_memory::watch::",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "log": "tracking-core-all.log",
+      "sha256": "c5d8473ee83807e50da3349207e1b67033a52df9907688f70cc77614106bc84e",
+      "command": "cargo test --locked -p nazo-state --all-features --lib byte_memory::watch::",
+      "passed": 7,
+      "failed": 0
+    }
+  ],
+  "adoption": "tracking lifecycle correct; global release/performance acceptance remains open",
+  "parent_failures": [
+    "unused OFF/close retained a strong observer",
+    "last invalidated retained key did not retire observer",
+    "dropping queued preparations retained observer",
+    "unwound preparation retained observer"
+  ],
+  "candidate_first_failure": {
+    "test": "completion_observes_only_published_atomic_configuration",
+    "reason": "test dropped new preparation before entering atomic scope; real Transaction retains it",
+    "resolution": "bind preparation through scope; parent return is unit so same binding does not change parent behavior; all publication assertions retained"
+  },
+  "reference": {
+    "version": "Redis 8.12.0",
+    "deb_sha256": "8fe6a672f56e07c69d56e32fe6f9e6c29cdbe69e19fd2583bec3c244ca1a3511",
+    "new_retirement_observations": 152,
+    "resp_versions": [
+      2,
+      3
+    ],
+    "sha256": "306531acc09d69a1e1960783a121cafec75f726960e80dd4b010771cd187fd2b",
+    "candidate_tcp_comparison": "pending actual integrated server ELF; not passed by reference alone"
+  },
+  "release_parent": {
+    "commit": "1f146de293fc478e190aad1dd33cf4fe2500e68b",
+    "command": "cargo build --locked --release -p nazo-state-server --bin nazo-state-server --message-format=json",
+    "jobs": 1,
+    "profile_overrides": [],
+    "exit": 101,
+    "failure": "rustc nazo_state_server lib received signal 9 SIGKILL; no server ELF",
+    "build_log_sha256": "3ec9cfcac9698b84554d80a05db0393f8deeb3aa8f02f4df80579a8bfb7c0565",
+    "concurrent_work": "separate default debug/test build also active; resource cause not independently established",
+    "decision": "retain failure, use separate frozen default release producer; no profile fallback"
+  }
+}

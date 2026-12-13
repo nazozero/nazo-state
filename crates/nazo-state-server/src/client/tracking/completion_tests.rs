@@ -145,7 +145,9 @@ fn completion_closed_flag_does_not_replace_registration_eligibility() {
 fn completion_observes_only_published_atomic_configuration() {
     let store = ByteStore::new(2);
     let hub = Arc::new(Hub::default());
-    hub.ensure(&store).unwrap();
+    // A queued transaction owns this preparation until its atomic history has
+    // either published or been discarded. Keep the same lifetime here.
+    let _prepared = hub.ensure(&store).unwrap();
     let record = Record::new(1);
     record.attach_tracking(&hub);
     let _scope = hub.enter(&record, true);

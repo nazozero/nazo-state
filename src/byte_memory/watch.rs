@@ -201,6 +201,19 @@ impl Watches {
         {
             Self::invalidate(registry, key);
         }
+        #[cfg(feature = "search")]
+        let indexed = tracking.epoch != 0;
+        #[cfg(not(feature = "search"))]
+        let indexed = false;
+        if !indexed
+            && tracking.observers.is_empty()
+            && tracking
+                .watches
+                .as_ref()
+                .is_none_or(|registry| !registry.nonempty.load(Ordering::Relaxed))
+        {
+            self.0 = None;
+        }
     }
 
     #[cold]
@@ -266,6 +279,45 @@ impl ByteStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn expired_observer_registration_releases_unused_tracking() {
+        let mut watches = Watches::default();
+        let observer: Arc<KeyObserver> = Arc::new(|_, _| {});
+        watches.observe(&observer);
+        assert!(watches.0.is_some());
+        drop(observer);
+        watches.touch(b"key");
+        assert!(watches.0.is_none());
+    }
+
+    #[test]
+    fn observer_retirement_preserves_live_watches() {
+        let mut watches = Watches::default();
+        let token = watches.register(b"watched", None).unwrap();
+        let observer: Arc<KeyObserver> = Arc::new(|_, _| {});
+        watches.observe(&observer);
+        drop(observer);
+        watches.touch(b"other");
+        assert!(token.unchanged_at(Instant::now()));
+        watches.touch(b"watched");
+        assert!(!token.unchanged_at(Instant::now()));
+        assert!(watches.0.is_none());
+    }
+
+    #[test]
+    #[cfg(feature = "search")]
+    fn observer_retirement_preserves_the_search_epoch() {
+        let mut watches = Watches::default();
+        watches.track_index();
+        let epoch = watches.index_epoch();
+        let observer: Arc<KeyObserver> = Arc::new(|_, _| {});
+        watches.observe(&observer);
+        drop(observer);
+        watches.touch(b"indexed");
+        assert!(watches.0.is_some());
+        assert_ne!(watches.index_epoch(), epoch);
+    }
 
     #[test]
     fn readiness_pulse_observes_late_attachment_and_is_one_shot() {

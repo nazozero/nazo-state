@@ -13,7 +13,7 @@ use std::{
     io,
     ops::Bound::{Included, Unbounded},
     sync::{
-        Arc, Mutex, OnceLock, Weak,
+        Arc, Mutex, Weak,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
@@ -435,6 +435,8 @@ struct State {
     keys: HashMap<Key, Slot>,
     prefixes: BTreeMap<Key, Prefix>,
     serial: u64,
+    observer: Option<Arc<KeyObserver>>,
+    preparations: usize,
 }
 impl State {
     fn serial(&mut self) -> u64 {
@@ -477,7 +479,7 @@ impl State {
 pub(crate) struct Hub {
     state: Mutex<State>,
     enabled: AtomicBool,
-    observer: OnceLock<Arc<KeyObserver>>,
+    registered: AtomicBool,
     initialize: Mutex<()>,
     max_keys: AtomicUsize,
 }
@@ -486,20 +488,38 @@ impl Default for Hub {
         Self {
             state: Mutex::default(),
             enabled: AtomicBool::new(false),
-            observer: OnceLock::new(),
+            registered: AtomicBool::new(false),
             initialize: Mutex::new(()),
             max_keys: AtomicUsize::new(1_000_000),
         }
     }
 }
+/// Keeps cold observer registration alive until direct configuration publishes,
+/// or an entire MULTI queue executes, aborts, is discarded or is dropped.
+pub(crate) struct Registration(Arc<Hub>);
+impl Drop for Registration {
+    fn drop(&mut self) {
+        let mut state = self.0.state.lock().unwrap();
+        state.preparations -= 1;
+        self.0.update_enabled(&mut state);
+    }
+}
 impl Hub {
-    pub(crate) fn ensure(self: &Arc<Self>, db: &impl Engine) -> io::Result<()> {
-        if self.observer.get().is_some() {
-            return Ok(());
+    pub(crate) fn ensure(self: &Arc<Self>, db: &impl Engine) -> io::Result<Registration> {
+        {
+            let mut state = self.state.lock().unwrap();
+            if state.observer.is_some() {
+                state.preparations += 1;
+                return Ok(Registration(self.clone()));
+            }
         }
         let _guard = self.initialize.lock().unwrap();
-        if self.observer.get().is_some() {
-            return Ok(());
+        {
+            let mut state = self.state.lock().unwrap();
+            if state.observer.is_some() {
+                state.preparations += 1;
+                return Ok(Registration(self.clone()));
+            }
         }
         let hub = Arc::downgrade(self);
         let observer: Arc<KeyObserver> = Arc::new(move |key, _kind: KeyPublication| {
@@ -507,13 +527,19 @@ impl Hub {
                 hub.observed(key);
             }
         });
+        // Registration acquires storage guards, whose callbacks acquire state.
+        // Never hold state across this call. Failed partial registration leaves
+        // only expired weak subscriptions in the already visited shards.
         db.observe_keys(&observer)?;
-        let _ = self.observer.set(observer);
-        Ok(())
+        let mut state = self.state.lock().unwrap();
+        state.observer = Some(observer);
+        state.preparations += 1;
+        self.registered.store(true, Ordering::Release);
+        Ok(Registration(self.clone()))
     }
     pub(crate) fn enter(self: &Arc<Self>, record: &Arc<Record>, transaction: bool) -> Scope {
-        let active =
-            self.enabled.load(Ordering::Acquire) || transaction && self.observer.get().is_some();
+        let active = self.enabled.load(Ordering::Acquire)
+            || transaction && self.registered.load(Ordering::Acquire);
         if !active {
             return Scope {
                 previous: None,
@@ -588,14 +614,18 @@ impl Hub {
             let mut state = self.state.lock().unwrap();
             record.tracking.store(next.is_some(), Ordering::Release);
             state.configure(record.id, next);
-            self.update_enabled(&state);
+            self.update_enabled(&mut state);
         }
     }
-    fn update_enabled(&self, state: &State) {
-        self.enabled.store(
-            !state.clients.is_empty() || !state.keys.is_empty(),
-            Ordering::Release,
-        );
+    fn update_enabled(&self, state: &mut State) {
+        let enabled = !state.clients.is_empty() || !state.keys.is_empty();
+        self.enabled.store(enabled, Ordering::Release);
+        if !enabled && state.preparations == 0 {
+            self.registered.store(false, Ordering::Release);
+            state.observer = None;
+            // Keep serial: an older Scope may still own a broadcast batch.
+            // Its prefix generation must never match a later registration.
+        }
     }
     fn begin_read(self: &Arc<Self>, client: i64, keys: Vec<Key>) -> Read {
         let mut state = self.state.lock().unwrap();
@@ -640,7 +670,7 @@ impl Hub {
                 }
             }
             self.evict(&mut state, &mut output);
-            self.update_enabled(&state);
+            self.update_enabled(&mut state);
         }
         deliver(output);
     }
@@ -677,7 +707,7 @@ impl Hub {
     pub(crate) fn disable(&self, client: i64) {
         let mut state = self.state.lock().unwrap();
         state.configure(client, None);
-        self.update_enabled(&state);
+        self.update_enabled(&mut state);
     }
     pub(crate) fn limit(&self) -> usize {
         self.max_keys.load(Ordering::Relaxed)
@@ -754,7 +784,7 @@ impl Hub {
             let mut state = self.state.lock().unwrap();
             Self::ordinary(&mut state, key, origin, None, &mut Vec::new(), &mut output);
             Self::collect_broadcast(&state, key, origin.last, broadcast);
-            self.update_enabled(&state);
+            self.update_enabled(&mut state);
         }
         deliver(output);
     }
@@ -848,7 +878,7 @@ impl Hub {
                 }
             }
             self.evict(&mut state, &mut output);
-            self.update_enabled(&state);
+            self.update_enabled(&mut state);
         }
         deliver(output);
     }
@@ -917,7 +947,7 @@ impl Hub {
                 }
             };
             if let Some(mut next) = options {
-                self.ensure(db)?;
+                let _registration = self.ensure(db)?;
                 let _ = record.tracker.set(Arc::downgrade(self));
                 next.record = Arc::downgrade(record);
                 if let Some(previous) = self.current_client(record.id) {
@@ -1317,3 +1347,5 @@ impl Record {
 
 #[cfg(test)]
 mod completion_tests;
+#[cfg(test)]
+mod lifecycle_tests;
