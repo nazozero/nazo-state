@@ -1,4 +1,5 @@
 name: PR158 A frozen default release integration
+# Product stage: cold worker and cold per-reactor completion queue.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]

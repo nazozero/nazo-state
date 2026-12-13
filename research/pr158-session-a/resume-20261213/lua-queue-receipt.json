@@ -1,0 +1,19 @@
+{
+  "actual_utc": "2026-12-13 04:28:16 UTC",
+  "decision": "Research only. Keep7abb exact default build as thread-only ablation; measure combined product against actualPR and main with all windows retained.",
+  "limits": "After first Lua use the same queue remains and retains original locking behavior. Deferred queue allocation occurs at the offload attempt, with no new recovery or ACK behavior.",
+  "mechanism": "Per-reactor completion queue is None until first offload. No queue allocation or empty Mutex lock before Lua use. First dispatch creates the same Arc queue; used queue completion/rejection/slot retirement follows the original path. No pending-count protocol, shared interface, background thread or global coordination added.",
+  "parent": "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+  "shared_pr": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "source": {
+    "file": "crates/nazo-state-server/src/reactor.rs",
+    "parent": "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+    "sha256": "1a07382eaf0a6636b1393c9d3bbc400157db06c067533dda58f5b1f562502e68"
+  },
+  "tests": {
+    "failed": 0,
+    "log_sha256": "58e3590a83aee4fe360ac78f07e37cfa4072c61c018b33727717955ecc9b32ac",
+    "service_lib_serial_passed": 271,
+    "test_elf_sha256": "1e2052b8827b8fa33a0120e013f19bda5a3e8f47060fd10252bd45c0e6a1e70b"
+  }
+}

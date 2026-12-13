@@ -1,6 +1,6 @@
 # A continuation — unfinished acceptance
 
-Actual update: 2026-12-13 04:18:26 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 04:28:16 UTC. No main merge, new PR or publication.
 
 ## Source / ownership
 
@@ -54,3 +54,8 @@ Actual update: 2026-12-13 04:18:26 UTC. No main merge, new PR or publication.
 - `lua-cold-receipt.json`: final production base e711;871 routing removed. Worker9/9, lifecycle3/3, final full service271/271; same original Source panic/task cleanup oracles retained. Only six Lua/lifecycle production/test files differ fromPR. Factory error timing and unchanged async started-worker drop are explicit in receipt.
 - New builder creates this candidate only with actual default O3/ThinLTO/CGU1/debug1. Parent e711 artifact16654503159 and main16648794602 remain immutable controls. No new profiling traffic. Next fixed panel will include actual ELF cold/warm thread+affinity+EVAL+shutdown resource oracle `lua-resource.py`; candidate not yet adopted.
 - Offline reports49065452953 artifact16655478725 decoded5 retained data files without traffic.0x99a maps to[vdso], exact symbol unassigned; kernel addresses unresolved offline, original host-symbol reports retained.
+
+## Per-reactor Lua queue increment
+
+- `lua-queue-receipt.json`:271/271 service tests pass with queue lazy allocation/polling. Production delta from7abb is onlyreactor.rs (three sites). Before firstLua, no Arc queue allocation or emptyMutex take; after use existingqueue lifecycle preserved.
+-7abb actualdefault producer49066136864 and correctness49066136889 retain thread-only evidence. New combined producer follows; final TCP plan will include main/e711/thread-only/combined plus sameELFAA, and unchanged354API windows. No ordinary-core/H ownership change. Latest coordination7665819054/7665849857.

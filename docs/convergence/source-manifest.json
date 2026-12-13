@@ -42,8 +42,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 1853,
-      "sha256": "fc14684f6f9b751144f741064d07b6ba0c716b05bb81e0ca6956f247a6c5f2b2"
+      "bytes": 1921,
+      "sha256": "68e09ed3e8191aa563ed555779e3ee6cf43649c19bae9d45400335b9eca26805"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1629,
@@ -1194,8 +1194,8 @@
       "sha256": "54190de8a06f6ae70742658f656a9eb6c4f77b5b82376f630a001b2d3238819d"
     },
     "crates/nazo-state-server/src/reactor.rs": {
-      "bytes": 16330,
-      "sha256": "e0f698886fdfec7666edc6817ab42526b5faa1a4b55d7911abb5d2ddac7efcf9"
+      "bytes": 16518,
+      "sha256": "1a07382eaf0a6636b1393c9d3bbc400157db06c067533dda58f5b1f562502e68"
     },
     "crates/nazo-state-server/src/replay.rs": {
       "bytes": 437,
@@ -8042,8 +8042,8 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 11071,
-      "sha256": "5f0ca481090fa1520df8687a92e9f90addb8e9d15392d66f67e681e695e26b36"
+      "bytes": 11673,
+      "sha256": "c97e1703134cdb1613c7f9b17f6ac6037093e5bf87418f416b66ad1d2fb1bf4b"
     },
     "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/SUMMARY.md": {
       "bytes": 4923,
@@ -8144,6 +8144,14 @@
     "research/pr158-session-a/resume-20261213/lua-cold-shutdown.log.summary.txt": {
       "bytes": 96,
       "sha256": "de92c277cc28c3cd70a864dd46c51793220d5444967492d44cadb0042f57b5df"
+    },
+    "research/pr158-session-a/resume-20261213/lua-queue-receipt.json": {
+      "bytes": 1322,
+      "sha256": "e46e078fac3e97198b86fbd10efcef2e7830530d396e1712464cd3d4bca25ebd"
+    },
+    "research/pr158-session-a/resume-20261213/lua-queue-tests.summary.txt": {
+      "bytes": 939,
+      "sha256": "10877a1e1107020524145b5a02a373d5e622314a4b15c7c2f3b37f6dc23cd151"
     },
     "research/pr158-session-a/resume-20261213/lua-resource.py": {
       "bytes": 5110,
