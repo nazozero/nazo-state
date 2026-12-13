@@ -1,0 +1,27 @@
+{
+  "pr_commit": "cfade0b16de1c2d3664c87a0bf37dd75e28e5fb7",
+  "pr_ci": 49094137701,
+  "pr_ci_status": "pending",
+  "source_identity_proof": {
+    "passed": true,
+    "method": "exact Git-tree delta against independently CI-validated parent manifest",
+    "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+    "parent_source_ci": 49061704261,
+    "new_source_ci": 49089967773,
+    "tree": "736baf87e7c4cc2771b13250ad0cfe48793f25a7",
+    "entries": 2836,
+    "changed_entries": [
+      "crates/nazo-state-server/src/client/tracking.rs",
+      "crates/nazo-state-server/src/client/tracking/scope_tests.rs"
+    ],
+    "product_src": "a4387d5361a698272c43b8545a69048b13a14a55",
+    "product_crates": "3167eee15ed0d6ed3a78ed712ff258c23b74dbab",
+    "source_tree_matches_measured_product": true,
+    "sparse_worktree_check": {
+      "passed": false,
+      "absent_paths": 1757,
+      "unrelated_old_blobs_unchanged": true
+    },
+    "additional_full_blob_stream": "stopped after Git-tree proof; unchanged parent files were already independently CI-verified"
+  }
+}

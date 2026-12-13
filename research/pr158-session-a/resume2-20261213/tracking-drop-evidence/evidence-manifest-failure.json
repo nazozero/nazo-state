@@ -1,0 +1,25 @@
+{
+  "commit": "1a01610c53c45ab8c76f268b78ec954f038e5df5",
+  "ci": 49093247199,
+  "job": 151014301524,
+  "conclusion": "failure",
+  "failed_step": "Check frozen source identity",
+  "paths": [
+    "research/pr158-session-a/resume2-20261213/CHECKPOINT.md",
+    "research/pr158-session-a/resume2-20261213/H25_REVIEW.md",
+    "research/pr158-session-a/resume2-20261213/TRACKING_DROP_DECISION.md",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/API.md",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/TCP.md",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/build-manifest.json.gz",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/codegen.json",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/commands.zip",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/product-receipt.json",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/receipt.json",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/scope-symbols.json",
+    "research/pr158-session-a/resume2-20261213/tracking-drop-evidence/tcp.zip"
+  ],
+  "cause": "evidence files added/changed without updating source manifest",
+  "production_files_changed": false,
+  "source_ci_49089967773": "16 success, 2 conditional skips",
+  "controller_ci_49091401128": "16 success, 2 conditional skips"
+}

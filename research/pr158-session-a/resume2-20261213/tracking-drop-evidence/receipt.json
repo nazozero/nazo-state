@@ -55,7 +55,13 @@
     "skipped": 2,
     "success": 16
   },
-  "decision": "QUALIFIED_LOCAL_INCREMENT; global acceptance FAIL; integration pending",
+  "decision": "ADOPTED_IN_PR_cfade0b1; global acceptance FAIL",
+  "evidence_commit_ci": {
+    "commit": "1a01610c",
+    "conclusion": "failure",
+    "reason": "unupdated evidence-file source manifest; corrected by this successor",
+    "run": 49093247199
+  },
   "files": {
     "API.md": {
       "bytes": 2251,
@@ -77,6 +83,14 @@
       "bytes": 90770,
       "sha256": "e1b9f7a82e4e765b6660d00a0f42d7be69d48fc54689dbf461cc27f61a4e1a0f"
     },
+    "evidence-manifest-failure.json": {
+      "bytes": 1410,
+      "sha256": "5360b4051ec6d5edf711a247ff5d86bf1dc4ad643d47321f317da7a96b9c66fe"
+    },
+    "pr-integration.json": {
+      "bytes": 1062,
+      "sha256": "822c07f62f94017b9f79fb845628efaba0461c7c2df9b4a62398267998b42e52"
+    },
     "product-receipt.json": {
       "bytes": 2078,
       "sha256": "21ffcf21811c564aa8c6b8fcbf897cc0502b4dd4fdfab8e5f2a51894141cc1a8"
@@ -93,6 +107,7 @@
   "measure_run": 49091401174,
   "native_exactly_equals_parent": true,
   "native_timing_repeated": false,
+  "pr_commit": "cfade0b16de1c2d3664c87a0bf37dd75e28e5fb7",
   "producer_run": 49089967796,
   "reports_reproduced_byte_for_byte": true,
   "source_ci": {
