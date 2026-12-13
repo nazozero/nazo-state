@@ -4,7 +4,7 @@ on:
     branches: [research/pr158-a-resume-20261213]
     paths:
       - .github/workflows/pr158-a-default-measure.yml
-      - research/pr158-session-a/resume2-20261213/tracking-measure.py
+      - research/pr158-session-a/resume2-20261213/tracking-drop-measure.py
       - research/pr158-session-a/resume-20261213/stage_sampled.py
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for run in 49085988940 49061802480; do
+          for run in 49089967796 49061802480; do
             if ! gh run watch "$run" --interval 30 --exit-status > "$RUNNER_TEMP/producer-$run.log" 2>&1; then
               tail -60 "$RUNNER_TEMP/producer-$run.log"
               exit 1
@@ -56,8 +56,8 @@ jobs:
           path: inputs/parent
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49085988940
-          run-id: 49085988940
+          name: a-default-candidate-49089967796
+          run-id: 49089967796
           github-token: ${{ github.token }}
           path: inputs/candidate
       - name: Verify retained command drivers and unchanged Native ELF before measurement
@@ -72,9 +72,9 @@ jobs:
           chmod +x inputs/{main,parent,candidate}/{server,tcp-client}
           binaries=inputs
           if [[ '${{ matrix.surface }}' == embedded ]]; then binaries=inputs/measured; fi
-          python3 -B research/pr158-session-a/resume2-20261213/tracking-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries "$binaries" --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/tracking-measure.py smoke --binaries "$binaries" --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/tracking-measure.py run --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/tracking-drop-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/tracking-drop-measure.py smoke --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/tracking-drop-measure.py run --binaries "$binaries" --output evidence
           python3 -B research/pr158-session-a/resume2-20261213/report.py evidence
       - uses: actions/upload-artifact@v4
         if: always()

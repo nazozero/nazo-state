@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-a-default-measure.yml": {
-      "bytes": 3283,
-      "sha256": "86ac7813b173295fb0a9f7f6dc1f348a072a5828b37ef9cd5be85367ed7f5454"
+      "bytes": 3303,
+      "sha256": "04f8d742422074a3f8e9a4e87e5898701f494952e597162faec6da307eb6deef"
     },
     ".github/workflows/pr158-a-lua-first-use.yml": {
       "bytes": 1619,
@@ -8514,8 +8514,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 12048,
-      "sha256": "a1a361bacf237f8c4d37da5327d12c47b9791a56fbb91f4257527992a3fe317f"
+      "bytes": 12585,
+      "sha256": "962665d151f7db82ec20e2b9e376eb25553d74d57e4add196cb9d1ae5290e8c5"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2151,
@@ -8680,6 +8680,14 @@
     "research/pr158-session-a/resume2-20261213/tracking-controller-smoke.json": {
       "bytes": 1321,
       "sha256": "021d0394d16360b32e028dea07b46584b4c985b093f69deded46097179c170d2"
+    },
+    "research/pr158-session-a/resume2-20261213/tracking-drop-measure.py": {
+      "bytes": 13168,
+      "sha256": "f19c720f6722c4b886fdff6aba48211469d240b4182f08f75e8d717c1a4555f9"
+    },
+    "research/pr158-session-a/resume2-20261213/tracking-drop-panel.json": {
+      "bytes": 914,
+      "sha256": "54ae61006c515ab27a558303ae49f686e5089da5534d951e9c73f01b8de524f8"
     },
     "research/pr158-session-a/resume2-20261213/tracking-drop-tests.json": {
       "bytes": 811,
