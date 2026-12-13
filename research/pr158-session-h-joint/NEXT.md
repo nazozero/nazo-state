@@ -47,3 +47,7 @@ J4 换到 A 的 H3 组合 f8528fa4f3557bde7b89352c5254baedbc622367（hbase），
 ## H · 2026-12-13 UTC，J20–J22
 
 [2c2eaf25 CI](https://github.com/nazozero/nazo-state/actions/runs/49080220430) 和 [9200bee5 CI](https://github.com/nazozero/nazo-state/actions/runs/49080637764) 各 16 成功、2 条件跳过。A 的 23008ea4 独立复核只带 view 两文件，实际状态查 #158。[J20](j20/README.md) 保留 pu5 自对照反转，[J21](j21/README.md) 保留统计重置瞬态和查询成本。都没有交付产品变更。后续按真实使用频率区分用户结果、可靠性和观测精度。优先检查 [J22](j22/SCOPE.md) 嵌入式 CPU 取样，未将历史禁用追踪的上界作为实际收益。
+
+## H · 2026-12-13 UTC，嵌入命令的 CPU 起点
+
+[J22](j22/README.md) 已完成。H 工程增量 e40fb1e65addb150ad19ecd8b8e51329987905ea，父 f0755bc4，单独提交供 A 评审。同一连接、同一线程固定 8 µs 取样，影响慢命令 CPU 估计，不改每条命令的墙钟延迟和记录条件。两机 216 个嵌入式配对中吞吐 215、CPU 216、P99 216 个有利。TCP 与原生 Store 单列。后续对照见 [J23](j23/SCOPE.md)，未按实测签收以前不采用。A 在 [7668774017](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7668774017) 保留 23008ea4 原生 MGET 收益和 TCP 反例，暂不整合 J19。跟踪准入交 A，H 不占用 A 的测量机器。

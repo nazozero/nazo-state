@@ -1,0 +1,310 @@
+{
+ "original": {
+  "blocked-burst.jsonl": {
+   "rows": 3,
+   "sha256": "a9e174330bd388967246f64bee766d8d87127bb7dcd11194a69872037b119bd1"
+  },
+  "blocked-joint.jsonl": {
+   "rows": 3,
+   "sha256": "893bdb114f997340b023353261fa743f23d4bc33a1a65e7c421995fa8b3e4f82"
+  },
+  "calls.jsonl": {
+   "rows": 16,
+   "sha256": "2025d5eeaef7fd7c9b032f2f816f5d8294ce5de8dd57799ab25969f66586ef06"
+  },
+  "client-view.jsonl": {
+   "rows": 2,
+   "sha256": "605ae103a99da7a1313bac37ea5d515d2b26f07a0b0895e4dab5592495b738ac"
+  },
+  "code.jsonl": {
+   "rows": 22,
+   "sha256": "54241101a987267c1dd30eae08e37f6b40081b35936763a1e961b2b4c721f3da"
+  },
+  "concurrent-shadow.jsonl": {
+   "rows": 6,
+   "sha256": "92a05fdeec19f728f709b48163bfb870da097749a17c856be6cd9aa72f5454e9"
+  },
+  "count.jsonl": {
+   "rows": 14,
+   "sha256": "a9f9347cd019bbfc4671650dedcf2604b909d71c3cf4877275abcb9ba5e4dc6d"
+  },
+  "edge.jsonl": {
+   "rows": 3,
+   "sha256": "2011b572b40d0ffbeee03993f51054555b61acb5d149332ad7bad3a03253dd06"
+  },
+  "large.jsonl": {
+   "rows": 144,
+   "sha256": "87497bc02d9cdcf78cde2811e0c4489e49cc4430d7d8572e788a22d730853971"
+  },
+  "loadcheck.jsonl": {
+   "rows": 4,
+   "sha256": "cfe062190da662a0364587b5fca52b6aab2875ba7c380eecc9f4c6b5c92f15cf"
+  },
+  "oracle.jsonl": {
+   "rows": 1,
+   "sha256": "6b45c8387a4bfe59ac0719dd70e330485d934dade40c6c711442899babef44af"
+  },
+  "public.jsonl": {
+   "rows": 6,
+   "sha256": "b1c88c618752e1dff2c3f051cdc597fe520e569fc39a972fece19c65d90c1785"
+  },
+  "sections.jsonl": {
+   "rows": 1,
+   "sha256": "7427b53524a790415d4c0258c1240d95a83e6d190f79f784670c97e7d805999a"
+  },
+  "shadow.jsonl": {
+   "rows": 6,
+   "sha256": "07bb4c5ca31961d47b15dbadd5d482f502bf6bfe77c73fb4329bfcc40a6311e0"
+  },
+  "short.jsonl": {
+   "rows": 288,
+   "sha256": "8234ff68d9abf0df3b11f309784ca3494cbc453b162aaf3dbd7bbb1d91a04e5b"
+  },
+  "tick.jsonl": {
+   "rows": 8,
+   "sha256": "256cb61d2d5c7b0d283dbf58ff4ccf31ce75d43140d4027d88699c6c519d7779"
+  },
+  "toggle.jsonl": {
+   "rows": 2,
+   "sha256": "460510e25746712ac5f1f0d1a94a9518e6d052a0802ea76775577e36ab37433f"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "ebfef809183a29050c9971dd3620df49fb3e6cb7a8d9b96aa931b899c12599e5",
+   "lines": [
+    "4f9d8679ff7c1fcd1a896fdd08dee9368f89613aaad21d989dfd75b82eb73cb5  tcp/bin/anchor",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  anchor/Cargo.lock",
+    "    Build ID: ef749cb8d60d865d9ebc020c38199c86279c18db",
+    "0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526  bin/sessions-anchor-builtin",
+    "    Build ID: 38908fd1e4d3f22ee0a7def200692708c9d4580a"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "23187a1c73174a965f736686e048a6b10e77329fdf932d7300a553909e65e307",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "blocked-burst.id": {
+   "sha256": "23b4e72202583424cfea8e7d27c9cb83328a827f8353550c1cbe8f86ba0da9be",
+   "lines": [
+    "9cb0aa3125a63984cb33279a7576eaf30df06d7e74e2ddaddce1c4e79a3551be  bin/blocked-burst-builtin",
+    "    Build ID: c203eaa5e938aaf8c280a0e82045db4d7b7ab76e"
+   ]
+  },
+  "blocked-joint.id": {
+   "sha256": "f9b99b87ce286b1e84da29d4a3233c2f6b2590688edfe4ff2e8335a65c575ea1",
+   "lines": [
+    "38b03b9e735d7504df60e3811c7b4a66618de6c5f5fb0609ee2af2f840e03e64  bin/blocked-joint-builtin",
+    "    Build ID: 1a2f64e5d5cf0f47a17a46a31e95f22233f01ae8"
+   ]
+  },
+  "burst.id": {
+   "sha256": "3b3ad03cb31037a607943e9c7fb121b13b5bb3dcce00dc83ec7d108312cdf9e9",
+   "lines": [
+    "8035bb17c0f536132dcff90b7b581cd03f02586c7c9a4af96818500abc23c264  tcp/bin/burst",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  burst/Cargo.lock",
+    "    Build ID: 6c0d4316b44ec0ca431ed935bd63497d44970e8f",
+    "c77fcca02a58a1840f670e09dc568926459a0377b2a04130f71893a2fc7335b5  bin/sessions-burst-builtin",
+    "    Build ID: f2f14f0e3f42675f95dc2b08ba5c8e699d469e02"
+   ]
+  },
+  "burst.tree": {
+   "sha256": "2b644fc30978908df4c236d38e6c4bb75c02b2849e79210a4e56da9491112082",
+   "lines": [
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 aa80e2d1902b2e3cd2605826d0d0871b08a28dbe a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "clock-before.id": {
+   "sha256": "4ee67c19145ef5d184c553adbe47c576c894152c91f3f630f826ffd6d23d6882",
+   "lines": [
+    "0a563effb22e03d8de0ce6d54d890c266c7658f92d1423d0d96e59aa21a07b9d  bin/tick-before",
+    "73eed8ada1bb7742fb34f24a08303240a4adef231d8a9c3d85d78eff73f29f2c  tick.rs"
+   ]
+  },
+  "diff.txt": {
+   "sha256": "6f663ca0ae5edd0831f15ccf5097473db01209a4a772cfee94108c8a23545efe",
+   "lines": [
+    "Files joint/crates/nazo-state-server/src/diagnostics/cpu.rs and burst/crates/nazo-state-server/src/diagnostics/cpu.rs differ",
+    "Files joint/crates/nazo-state-server/src/diagnostics.rs and burst/crates/nazo-state-server/src/diagnostics.rs differ",
+    "Files joint/crates/nazo-state-server/src/embedded.rs and burst/crates/nazo-state-server/src/embedded.rs differ"
+   ]
+  },
+  "inputs.txt": {
+   "sha256": "c37e601404791d94d163dcd627afde1056072fce91213e226a1577044a8d38ae",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 aa80e2d1902b2e3cd2605826d0d0871b08a28dbe a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "joint a4387d5361a698272c43b8545a69048b13a14a55 86abdc0873a377ad993bb27d30fe9b2d61e31eaf a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 b8fcd4d26f463b1cce90e3d3beb59b55e521d80c a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "fbea201f710a741bdd5b6d1bcf30ce2511d3175277b9496aac2531da3b26e539  counter.py",
+    "6bea8362a816b6c2dde43b3b6c9b808556aa27a9d74f8c82c1d81593f0575ea9  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "cb8b7e9ea5c5fb6eb407299cca3ecf16da4b3c7546e6f6820b1a3a1700b4eec6  session_panel.py",
+    "a99a3e2a192d047cb0e640389e1613b20fd2664f4f6d1e707141eb2043fe8d12  shape.py",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "ba078f928b134f263b84fbefa8f00e0c60c916ba7bcf3c6a5561cc039b85619f  stage.sh",
+    "64faf6b838d2cd3a4f5a945c2139fffb4dc902fb669221042802b259765c057f  clock.rs",
+    "ca1c3d3b7c38fba19ae4eef9d857891f1cde6b476fd34eec60474026cde76130  sessions.rs",
+    "4d03958841cbaf736a592b84b2f7082c128f0703c5152476c91be643523b4fdc  tcp/client",
+    "918673d882a0c3db2841bdf5c62357374e04a04c980fd7ca281efa6b862ac334  tcp/run.py",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "Sun Dec 13 07:35:29 UTC 2026"
+   ]
+  },
+  "joint.id": {
+   "sha256": "f57792a6486be79edfefe52fc37654cfe08e7920548232a77bc2d0b1da072be9",
+   "lines": [
+    "e8cd72c80239e843c8521d97671706493dd0b38c5db71c61e2dd972e51eff74b  tcp/bin/joint",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joint/Cargo.lock",
+    "    Build ID: 9462e6129551e94c9592a933b97a40c5614f71c1",
+    "9477e4883fe034f60374467c24dafeef081722488a37a6d436145e624626a514  bin/sessions-joint-builtin",
+    "    Build ID: 9dc1486ce90bfac6e3c5087b5014d5d27c405464"
+   ]
+  },
+  "joint.tree": {
+   "sha256": "b65ea22db2ee19b4cc0a3622d379dc07565341bfbe273bbe5ddd4823be6a438c",
+   "lines": [
+    "joint a4387d5361a698272c43b8545a69048b13a14a55 86abdc0873a377ad993bb27d30fe9b2d61e31eaf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "large.after": {
+   "sha256": "dad4156bb117bb3cebed6faa98dfc7e2f094338c42c41839914d8ae6bd496231",
+   "lines": [
+    "nr_periods 135415",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=54.53 avg60=56.72 avg300=55.16 total=332941729997"
+   ]
+  },
+  "large.before": {
+   "sha256": "87b39145fccca950cff135455c7a2bf87371fbd31c85ea8b29361beac6cf10b8",
+   "lines": [
+    "nr_periods 135120",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=54.67 avg60=57.41 avg300=55.08 total=332925105332"
+   ]
+  },
+  "links.txt": {
+   "sha256": "a409d8826a9c5eb84881443283f1a6e7221c8f47a074f5a58228806ea4d0fac3",
+   "lines": [
+    "86a78c22682aa726ffb54a787e69d5af2952b97c69fa8ff3cae4c15675d66b30  bin/tick",
+    "e8cd72c80239e843c8521d97671706493dd0b38c5db71c61e2dd972e51eff74b  tcp/bin/alias",
+    "4f9d8679ff7c1fcd1a896fdd08dee9368f89613aaad21d989dfd75b82eb73cb5  tcp/bin/anchor",
+    "8035bb17c0f536132dcff90b7b581cd03f02586c7c9a4af96818500abc23c264  tcp/bin/burst",
+    "e8cd72c80239e843c8521d97671706493dd0b38c5db71c61e2dd972e51eff74b  tcp/bin/joint",
+    "9477e4883fe034f60374467c24dafeef081722488a37a6d436145e624626a514  bin/sessions-alias-builtin",
+    "0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526  bin/sessions-anchor-builtin",
+    "c77fcca02a58a1840f670e09dc568926459a0377b2a04130f71893a2fc7335b5  bin/sessions-burst-builtin",
+    "9477e4883fe034f60374467c24dafeef081722488a37a6d436145e624626a514  bin/sessions-joint-builtin",
+    "4d03958841cbaf736a592b84b2f7082c128f0703c5152476c91be643523b4fdc  tcp/client",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "918673d882a0c3db2841bdf5c62357374e04a04c980fd7ca281efa6b862ac334  tcp/run.py",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "fbea201f710a741bdd5b6d1bcf30ce2511d3175277b9496aac2531da3b26e539  counter.py",
+    "6bea8362a816b6c2dde43b3b6c9b808556aa27a9d74f8c82c1d81593f0575ea9  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "6bd90031cdb06c1ead9db5b101c7c4f8cf21262da85ed32f45578437c252c6ff  observe_edge.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "cb8b7e9ea5c5fb6eb407299cca3ecf16da4b3c7546e6f6820b1a3a1700b4eec6  session_panel.py",
+    "a99a3e2a192d047cb0e640389e1613b20fd2664f4f6d1e707141eb2043fe8d12  shape.py",
+    "b6e2e6e3f55a41ba77f3cdd91b3766bcd3f070950bf8cec2705e5cd72ccddf1b  controls.sh",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "95bb0300f5c84746c6cd157396f82e270b057f41c6ea0a9636cda770393a21e7  link-control.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "ba078f928b134f263b84fbefa8f00e0c60c916ba7bcf3c6a5561cc039b85619f  stage.sh",
+    "2d870072a6a7c7e9809ba3f509339d5538d7498d0dbd47c581541b41ee8173e6  time.sh",
+    "3bce0291d24249a90111316dc79871ce916f2ed5b2de25bbace63fc4e339f8ad  blocked.rs",
+    "64faf6b838d2cd3a4f5a945c2139fffb4dc902fb669221042802b259765c057f  clock.rs",
+    "4b4b0557e2783dbcbefeaf022fbc2817d774beeb78e0a6e4f04bf2a844b48029  drift.rs",
+    "ca1c3d3b7c38fba19ae4eef9d857891f1cde6b476fd34eec60474026cde76130  sessions.rs",
+    "ae7f6a7ae085cd4fd2fdde40184ef5c81f4451ea290d9afd3154ecfac8a6e122  steps.rs",
+    "73eed8ada1bb7742fb34f24a08303240a4adef231d8a9c3d85d78eff73f29f2c  tick.rs"
+   ]
+  },
+  "pre.tree": {
+   "sha256": "b8ba661f807dd0bf4b621a2baebaeb982e6da932b19d4ce655ee87bd7931c04f",
+   "lines": [
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 b8fcd4d26f463b1cce90e3d3beb59b55e521d80c a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "release-burst.log": {
+   "sha256": "e723fe05ca43ec3305aaf1b1348cc2d974e43b92ab121033340673e0daf8aa45",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 19m 15s",
+    "built burst Sun Dec 13 07:59:07 UTC 2026"
+   ]
+  },
+  "shadow.id": {
+   "sha256": "1ac17ea4c69087f2791e3590811f806f175924bebf202bc87dcdc50969ff3430",
+   "lines": [
+    "4b4b0557e2783dbcbefeaf022fbc2817d774beeb78e0a6e4f04bf2a844b48029  drift.rs",
+    "ac98ce037855c29b117d9a65dfb86e379c3fde2c3103848c40ad5d358905ae0e  bin/drift"
+   ]
+  },
+  "short.after": {
+   "sha256": "c8ae247790b53c21958109c61d804d9e0f026ce37141caa27c15b3ccf68aa5e7",
+   "lines": [
+    "nr_periods 135119",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=54.67 avg60=57.41 avg300=55.08 total=332925093324"
+   ]
+  },
+  "short.before": {
+   "sha256": "63bb6c55bed04a2919e3877c70e0dc045dea3f59ad37dbbb6a7e6faf907764b9",
+   "lines": [
+    "nr_periods 133855",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=56.26 avg60=56.35 avg300=53.54 total=332851298106"
+   ]
+  },
+  "../build.rc": 0,
+  "../built": 0,
+  "../checked": 0,
+  "../done-large": 0,
+  "../done-short": 0,
+  "../first.rc": 0,
+  "../rc": 0,
+  "../timed": 0
+ }
+}

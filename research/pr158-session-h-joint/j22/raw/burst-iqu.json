@@ -1,0 +1,429 @@
+{
+ "original": {
+  "blocked-burst.jsonl": {
+   "rows": 3,
+   "sha256": "e10fa613bf82573176a0c4b3a67d9bb6abea3694c61995c3f5e21e799df31136"
+  },
+  "blocked-joint.jsonl": {
+   "rows": 3,
+   "sha256": "3b79187ad88df3084800883ee4f9cc03c9163d69ce81adb6152b65fa5c8af625"
+  },
+  "budget.jsonl": {
+   "rows": 120,
+   "sha256": "8d2282a05d47aed04a0d2a0868aae76bd4345127b236e309de0a2213d8fe32b6"
+  },
+  "calls.jsonl": {
+   "rows": 16,
+   "sha256": "34795cc5307b2bb961bee2419f852d5659fe6b627cf58a575baf722b8f3d09d6"
+  },
+  "client-view.jsonl": {
+   "rows": 2,
+   "sha256": "605ae103a99da7a1313bac37ea5d515d2b26f07a0b0895e4dab5592495b738ac"
+  },
+  "code.jsonl": {
+   "rows": 22,
+   "sha256": "fab877c78b0e0a5fdc3be84bb299f1291ad6916d7022c799e866d8399a4896c2"
+  },
+  "concurrent-shadow.jsonl": {
+   "rows": 6,
+   "sha256": "ebcad0b807e48a2173934323b4b1d3bc9da8c1fca7a09461520900908bfb15a9"
+  },
+  "config-calls.jsonl": {
+   "rows": 32,
+   "sha256": "9a24f652433b309934d94af496402b694f203e2c6ada1f947a4646a72b66bdea"
+  },
+  "count.jsonl": {
+   "rows": 14,
+   "sha256": "1c9457f7e0690f54de4d676b14d7c8ea56f3483a479acf74d0acce2487cdc21d"
+  },
+  "edge.jsonl": {
+   "rows": 3,
+   "sha256": "2011b572b40d0ffbeee03993f51054555b61acb5d149332ad7bad3a03253dd06"
+  },
+  "large.jsonl": {
+   "rows": 144,
+   "sha256": "c33b7f2ce9d9cdc8dfe235d9d51bb41bf922310b1698b022fd971fd0d17ae08c"
+  },
+  "loadcheck.jsonl": {
+   "rows": 4,
+   "sha256": "24039fc7760e92b37a0acd88d03fb1a25d3a16992becbe725d65668a462e9f6f"
+  },
+  "oracle.jsonl": {
+   "rows": 1,
+   "sha256": "6b45c8387a4bfe59ac0719dd70e330485d934dade40c6c711442899babef44af"
+  },
+  "public.jsonl": {
+   "rows": 6,
+   "sha256": "5fde2e80472d235d84ecd41337004bcb109336ebead8ca8f75f14270d334dfd9"
+  },
+  "sections.jsonl": {
+   "rows": 1,
+   "sha256": "7427b53524a790415d4c0258c1240d95a83e6d190f79f784670c97e7d805999a"
+  },
+  "service.jsonl": {
+   "rows": 192,
+   "sha256": "2a000b2fbc80f992dfa81eda2f0ebbed88b87db2313a25a639a1b90f84876595"
+  },
+  "shadow.jsonl": {
+   "rows": 6,
+   "sha256": "5ec6f5f43bed382c6a995a51ec17f3450418e3d5de15e3a204ef66c167df64d2"
+  },
+  "short.jsonl": {
+   "rows": 288,
+   "sha256": "e2c3b6e2375e1eda2c57508f3486d6c9f22be597ce6bdd8d8e8c3d353da0dcf2"
+  },
+  "tick.jsonl": {
+   "rows": 8,
+   "sha256": "3306c700040a3c805cde6a2ebe3289779dfe18bd429263f8ec03f613aa445761"
+  },
+  "toggle.jsonl": {
+   "rows": 2,
+   "sha256": "21cf07cae0c516c002edfc4054ae4f9724019fae00f3376ed2027b9ed71cae9b"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "523219f2c20c64cac44bb1d3fe8662cf03f86036cd87812ee4514e9a549f3ce7",
+   "lines": [
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  anchor/Cargo.lock",
+    "    Build ID: 42ec4ad29c1021d73f12c8d240047fa83900e64c",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "    Build ID: 6fc11ef54b941e90bb60afd9e5df8f4ba8ec9ff9"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "23187a1c73174a965f736686e048a6b10e77329fdf932d7300a553909e65e307",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "blocked-burst.id": {
+   "sha256": "0ea7f83c77399ff3cc750e8a83b80eb69525d37bb56a18db441521019bee9841",
+   "lines": [
+    "ac91394ace6cb4e22e70c314e5e2040412660412b07b5a5b13956e6dbd517850  bin/blocked-burst-builtin",
+    "    Build ID: 208cd7cf87e6201443e8c2f3a734681990c9c096"
+   ]
+  },
+  "blocked-joint.id": {
+   "sha256": "0410dd3d7d8a626dd0dd55432c881c794255d69288cc002c9ba66763ca66f3fc",
+   "lines": [
+    "ace18f2571f693ab51f10c88728551e3211fd3a256c72513e9d994fdb4e3819f  bin/blocked-joint-builtin",
+    "    Build ID: 48918f8634d5135e96858dbc18b98c75680a0c29"
+   ]
+  },
+  "budget.after": {
+   "sha256": "a71406a90cf84cfbb0ce07981801fee06a1761d79311abdc5884552c4e7248b4",
+   "lines": [
+    "nr_periods 121280",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.09 avg300=0.24 total=84651078202"
+   ]
+  },
+  "budget.before": {
+   "sha256": "563b843192fe250b8b3b3361a9fc51bab38bbc00a38b8a5958066af20cfe9052",
+   "lines": [
+    "nr_periods 120972",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.16 avg300=0.27 total=84651050005"
+   ]
+  },
+  "budget.id": {
+   "sha256": "13e1e6039fb1f32ecebe56faa7720f4dc4303a4c6b621bf398dd1a3305fab61f",
+   "lines": [
+    "03a8bfea59e87bf46f052f3e0b0cc3e96dec5e5385f08dd188dff249b4c99db0  meter.py",
+    "b3436feebcc342dd9e9f7199b57e37c78960e60ef9b25dfa7a7d9a53d69b2a1e  budget.sh",
+    "91f211dc094eecbf3d11c6df5b38a03d54a7a2b869c01ef5be592dac29210050  budget.md",
+    "7787734f134735eff7ae989790c50b61f7966cb662fcca91262c052e001c640f  bin/sessions-joint-builtin",
+    "9d47a6707f55c617ce74d948a2b94e5685522267fddaa8ba2f7f842ad218e8ad  bin/sessions-burst-builtin"
+   ]
+  },
+  "burst.id": {
+   "sha256": "7af9a27ae1d3e21114fdda9245facfc6fc4187006a518c429ab8e9f526b77573",
+   "lines": [
+    "b0a5a11d68fb4c0754570af7a092c5eb6788b3f05135bf085a9a14119866de47  tcp/bin/burst",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  burst/Cargo.lock",
+    "    Build ID: e403cd62f995a5918083f75ca8f2c2696ba663e7",
+    "9d47a6707f55c617ce74d948a2b94e5685522267fddaa8ba2f7f842ad218e8ad  bin/sessions-burst-builtin",
+    "    Build ID: 33f28701e3a3522a0db869ed960eef348321b825"
+   ]
+  },
+  "burst.tree": {
+   "sha256": "2b644fc30978908df4c236d38e6c4bb75c02b2849e79210a4e56da9491112082",
+   "lines": [
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 aa80e2d1902b2e3cd2605826d0d0871b08a28dbe a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "clock-before.id": {
+   "sha256": "bdb6a9fc25be42c032a6fe09c5693335bde2ed5d8f6967af1fe36ea2aecda87f",
+   "lines": [
+    "022a4b0b45143683cecf7068b5a498939071915b0c0898fff2749923af73a9af  bin/tick-before",
+    "73eed8ada1bb7742fb34f24a08303240a4adef231d8a9c3d85d78eff73f29f2c  tick.rs"
+   ]
+  },
+  "diff.txt": {
+   "sha256": "6f663ca0ae5edd0831f15ccf5097473db01209a4a772cfee94108c8a23545efe",
+   "lines": [
+    "Files joint/crates/nazo-state-server/src/diagnostics/cpu.rs and burst/crates/nazo-state-server/src/diagnostics/cpu.rs differ",
+    "Files joint/crates/nazo-state-server/src/diagnostics.rs and burst/crates/nazo-state-server/src/diagnostics.rs differ",
+    "Files joint/crates/nazo-state-server/src/embedded.rs and burst/crates/nazo-state-server/src/embedded.rs differ"
+   ]
+  },
+  "guard-burst.log": {
+   "sha256": "82f9a4a60805a70d8697f0f9838a51f6f224942090ccf3ddc6fe1c8067e046e2",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 1m 12s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.04s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.13s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.88s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.00s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 1.25s",
+    "test result: ok. 265 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.51s",
+    "     Running tests/client_replies.rs (target/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/client_tracking.rs (target/debug/build/nazo-state-server/72990dbf09197d59/out/client_tracking-72990dbf09197d59)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+    "     Running tests/command_routes.rs (target/debug/build/nazo-state-server/e495d48b55f2a26d/out/command_routes-e495d48b55f2a26d)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/embedded_commands.rs (target/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+    "     Running tests/lua_runtime.rs (target/debug/build/nazo-state-server/ca547d9d910999cd/out/lua_runtime-ca547d9d910999cd)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+    "     Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/6d8830f52d8bad87/out/lua_trace_hooks-6d8830f52d8bad87)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "     Running tests/session_routes.rs (target/debug/build/nazo-state-server/3f05afac26effcdd/out/session_routes-3f05afac26effcdd)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "    Finished `test` profile [unoptimized] target(s) in 1.72s",
+    "     Running tests/tcp.rs (target/debug/build/nazo-state-server/2b112c167e0c350c/out/tcp-2b112c167e0c350c)",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.21s",
+    "    Finished `test` profile [unoptimized] target(s) in 19.17s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)",
+    "test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 1.06s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/c63bdb4a191abc1b/out/diagnostics_families-c63bdb4a191abc1b)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s",
+    "    Finished `dev` profile [unoptimized] target(s) in 20.49s"
+   ]
+  },
+  "inputs.txt": {
+   "sha256": "76f021128daf131802f1e0706442a942618c757f7927198af92c778770c424c7",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 aa80e2d1902b2e3cd2605826d0d0871b08a28dbe a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "joint a4387d5361a698272c43b8545a69048b13a14a55 b8fcd4d26f463b1cce90e3d3beb59b55e521d80c a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 b8fcd4d26f463b1cce90e3d3beb59b55e521d80c a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "951b1402120c9c0cf10862f6c881a32902d18bbd6986cd0ffc77ec167ad9e231  counter.py",
+    "084e30227019ea5ad87f085adf316fa94629626ca39bfe80115978773960f809  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "a99a3e2a192d047cb0e640389e1613b20fd2664f4f6d1e707141eb2043fe8d12  shape.py",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "ba078f928b134f263b84fbefa8f00e0c60c916ba7bcf3c6a5561cc039b85619f  stage.sh",
+    "64faf6b838d2cd3a4f5a945c2139fffb4dc902fb669221042802b259765c057f  clock.rs",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "eadddf2fbb918739c2218763ee8c67eb4007aca788bf4ca3f21ea692732027c6  tcp/client",
+    "38fb4e1d9ce5e297014eb13ee711d7adfdc0d1fdf940c7ebaedeed205952bf25  tcp/run.py",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "Sun Dec 13 07:35:24 UTC 2026"
+   ]
+  },
+  "joint.id": {
+   "sha256": "646dd557d0260b374416dfc76b313db7ee539147b5dcc447f9000f83f04b63d9",
+   "lines": [
+    "fd64bc278a345b4b1e775c0c824de9736f8d1cf6305f86ef7f22064c9ba9f9ba  tcp/bin/joint",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  joint/Cargo.lock",
+    "    Build ID: af2cdbe43736a641e470089b827195ebcc05688f",
+    "7787734f134735eff7ae989790c50b61f7966cb662fcca91262c052e001c640f  bin/sessions-joint-builtin",
+    "    Build ID: 0402980ca1dd14e140cbcfc80771871243a49acb"
+   ]
+  },
+  "joint.tree": {
+   "sha256": "3cb2c849c7064b49ebfea33da7b22327399a56f8a58693cbb7b814b7a29b48d3",
+   "lines": [
+    "joint a4387d5361a698272c43b8545a69048b13a14a55 b8fcd4d26f463b1cce90e3d3beb59b55e521d80c a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "large.after": {
+   "sha256": "649a8ff846fe4427108fcf6d3525e64970b409b13fcb7fc1e7d64d834a332273",
+   "lines": [
+    "nr_periods 120938",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.17 avg300=0.27 total=84651045887"
+   ]
+  },
+  "large.before": {
+   "sha256": "d1c3f24a5d61859f73079214817d1dcd11d501ef7d0197aefc411c7e5b23966d",
+   "lines": [
+    "nr_periods 120761",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.23 avg300=0.29 total=84651010985"
+   ]
+  },
+  "links.txt": {
+   "sha256": "55f85f829b188b7c8ad6184c237de1f644fbe85b8b671d1e0bb9e51e706f9018",
+   "lines": [
+    "76069d160ec6db38f7bd99ab8ee807fa007f395a071b0916d02e22c9cc564fe3  bin/tick",
+    "fd64bc278a345b4b1e775c0c824de9736f8d1cf6305f86ef7f22064c9ba9f9ba  tcp/bin/alias",
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "b0a5a11d68fb4c0754570af7a092c5eb6788b3f05135bf085a9a14119866de47  tcp/bin/burst",
+    "fd64bc278a345b4b1e775c0c824de9736f8d1cf6305f86ef7f22064c9ba9f9ba  tcp/bin/joint",
+    "7787734f134735eff7ae989790c50b61f7966cb662fcca91262c052e001c640f  bin/sessions-alias-builtin",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "9d47a6707f55c617ce74d948a2b94e5685522267fddaa8ba2f7f842ad218e8ad  bin/sessions-burst-builtin",
+    "7787734f134735eff7ae989790c50b61f7966cb662fcca91262c052e001c640f  bin/sessions-joint-builtin",
+    "eadddf2fbb918739c2218763ee8c67eb4007aca788bf4ca3f21ea692732027c6  tcp/client",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "38fb4e1d9ce5e297014eb13ee711d7adfdc0d1fdf940c7ebaedeed205952bf25  tcp/run.py",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "951b1402120c9c0cf10862f6c881a32902d18bbd6986cd0ffc77ec167ad9e231  counter.py",
+    "084e30227019ea5ad87f085adf316fa94629626ca39bfe80115978773960f809  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "6bd90031cdb06c1ead9db5b101c7c4f8cf21262da85ed32f45578437c252c6ff  observe_edge.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "a99a3e2a192d047cb0e640389e1613b20fd2664f4f6d1e707141eb2043fe8d12  shape.py",
+    "b3436feebcc342dd9e9f7199b57e37c78960e60ef9b25dfa7a7d9a53d69b2a1e  budget.sh",
+    "b6e2e6e3f55a41ba77f3cdd91b3766bcd3f070950bf8cec2705e5cd72ccddf1b  controls.sh",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "95bb0300f5c84746c6cd157396f82e270b057f41c6ea0a9636cda770393a21e7  link-control.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "ba078f928b134f263b84fbefa8f00e0c60c916ba7bcf3c6a5561cc039b85619f  stage.sh",
+    "2d870072a6a7c7e9809ba3f509339d5538d7498d0dbd47c581541b41ee8173e6  time.sh",
+    "3bce0291d24249a90111316dc79871ce916f2ed5b2de25bbace63fc4e339f8ad  blocked.rs",
+    "64faf6b838d2cd3a4f5a945c2139fffb4dc902fb669221042802b259765c057f  clock.rs",
+    "4b4b0557e2783dbcbefeaf022fbc2817d774beeb78e0a6e4f04bf2a844b48029  drift.rs",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "ae7f6a7ae085cd4fd2fdde40184ef5c81f4451ea290d9afd3154ecfac8a6e122  steps.rs",
+    "73eed8ada1bb7742fb34f24a08303240a4adef231d8a9c3d85d78eff73f29f2c  tick.rs"
+   ]
+  },
+  "pre.tree": {
+   "sha256": "b8ba661f807dd0bf4b621a2baebaeb982e6da932b19d4ce655ee87bd7931c04f",
+   "lines": [
+    "burst a4387d5361a698272c43b8545a69048b13a14a55 b8fcd4d26f463b1cce90e3d3beb59b55e521d80c a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "release-burst.log": {
+   "sha256": "50e55199bbc94830b05e7481028e1c06c3c2ee9a01182f0140a10fe7620732b4",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 43s",
+    "built burst Sun Dec 13 07:49:50 UTC 2026"
+   ]
+  },
+  "service.after": {
+   "sha256": "085266759e06ec6c6744d9dff5f06c9d0cd41739b208f405c498a61b279f15c1",
+   "lines": [
+    "nr_periods 119925",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=1.73 avg60=0.77 avg300=0.36 total=84650714404"
+   ]
+  },
+  "service.before": {
+   "sha256": "677d2cc0029dd0fc5a139df540090cbae647f342fa0716ec4a0f678c259eb433",
+   "lines": [
+    "nr_periods 118680",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.14 avg60=0.06 avg300=0.13 total=84649856616"
+   ]
+  },
+  "shadow.id": {
+   "sha256": "a3ae0dbca7d6a0389e7978617918a0c5f32ce84afe63c2c3e2159a1e36fba280",
+   "lines": [
+    "4b4b0557e2783dbcbefeaf022fbc2817d774beeb78e0a6e4f04bf2a844b48029  drift.rs",
+    "4216bf5e9f558e20f94d90be2248d82852788668438fbeaacc65443721588b0f  bin/drift"
+   ]
+  },
+  "short.after": {
+   "sha256": "d1c3f24a5d61859f73079214817d1dcd11d501ef7d0197aefc411c7e5b23966d",
+   "lines": [
+    "nr_periods 120761",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.23 avg300=0.29 total=84651010985"
+   ]
+  },
+  "short.before": {
+   "sha256": "5a445584a80b34d1f6781a3684d424d3525aa91c6bbabf1df32c6f6a37b257d4",
+   "lines": [
+    "nr_periods 119925",
+    "nr_throttled 176",
+    "throttled_time 188531303",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=1.73 avg60=0.77 avg300=0.36 total=84650714483"
+   ]
+  },
+  "../budget.rc": 0,
+  "../build.rc": 0,
+  "../built": 0,
+  "../checked": 0,
+  "../done-budget": 0,
+  "../done-large": 0,
+  "../done-service": 0,
+  "../done-short": 0,
+  "../first.rc": 0,
+  "../rc": 0,
+  "../timed": 0
+ }
+}

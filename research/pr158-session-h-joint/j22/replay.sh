@@ -22,3 +22,9 @@ sha256sum bin/tick-before tick.rs >out/clock-before.id
 bin/tick-before >out/loadcheck.jsonl
 echo 0 >first.rc
 taskset -c "$cpus" bash time.sh "$vm"
+
+if [ "$vm" = iqu ];then
+    cp "$tools"/budget.{sh,md} .
+    echo 0 >rc
+    taskset -c "$cpus" bash budget.sh
+fi
