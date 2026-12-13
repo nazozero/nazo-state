@@ -1,0 +1,105 @@
+{
+  "artifacts": {
+    "commands": 16667290354,
+    "product": 16666417108,
+    "tcp": 16666249745
+  },
+  "binaries": {
+    "embedded-commands": {
+      "build_id": [
+        "f8a6cc22ac381cd36670ddfc18faa1dc7dbd1927"
+      ],
+      "bytes": 250416776,
+      "sha256": "31bf2f2074cde569878fcb10a638d6c082024c32a6285cfb9c2bdd2c1796ad6e"
+    },
+    "embedded-native": {
+      "build_id": [
+        "9ad1dfdd2a7ba66677e40e3d6dfe3e9253531e50"
+      ],
+      "bytes": 22347656,
+      "sha256": "4c3f1a53f09e810c1185bd00acd4696202125e5ce58f2b747a9e7d2dcc6141ad"
+    },
+    "server": {
+      "build_id": [
+        "620b4891bd99a22ab73958906a4b2cdbf5160c77"
+      ],
+      "bytes": 351916864,
+      "sha256": "0dbbb71857244a120b27d7323a6d23cc7db2135de62d0bc9a4a3d24126a50fcb"
+    },
+    "tcp-client": {
+      "build_id": [
+        "013c85e8c6655fd4a3f49e2a0a2e17c42376337a"
+      ],
+      "bytes": 2728040,
+      "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+    }
+  },
+  "candidate": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "9366581fa994ec0b170e3b9aa2c9562b579b85b3",
+    "crates_tree": "3167eee15ed0d6ed3a78ed712ff258c23b74dbab",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+  },
+  "command_windows": 144,
+  "complete_windows": 372,
+  "controller": "c80ded80acc44ad5b6272c1bed18372a65ff2486",
+  "controller_ci": {
+    "run": 49091401128,
+    "skipped": 2,
+    "success": 16
+  },
+  "decision": "QUALIFIED_LOCAL_INCREMENT; global acceptance FAIL; integration pending",
+  "files": {
+    "API.md": {
+      "bytes": 2251,
+      "sha256": "6b70bf7b48a85ea8f080819f2ea30f7a3f3a544b04322a1debc1bbe3d9634488"
+    },
+    "TCP.md": {
+      "bytes": 3984,
+      "sha256": "4f1f9fd50acfe921425a4ae5023a8af333c8e0ef19363956b36c480116a3408a"
+    },
+    "build-manifest.json.gz": {
+      "bytes": 17365,
+      "sha256": "e1b08c9822611d7f39d662c961e2ff3217213aa892e82e2a8e914a93bcb70fc3"
+    },
+    "codegen.json": {
+      "bytes": 6011,
+      "sha256": "43e40a38f0f73c234a41803afafbb235cd1a42723720c779ff7376fb1fe961d0"
+    },
+    "commands.zip": {
+      "bytes": 90770,
+      "sha256": "e1b9f7a82e4e765b6660d00a0f42d7be69d48fc54689dbf461cc27f61a4e1a0f"
+    },
+    "product-receipt.json": {
+      "bytes": 2078,
+      "sha256": "21ffcf21811c564aa8c6b8fcbf897cc0502b4dd4fdfab8e5f2a51894141cc1a8"
+    },
+    "scope-symbols.json": {
+      "bytes": 687,
+      "sha256": "98313b976e3c08dbfee78a42d768a530ffe2064b4b45e0e72640a591d84b1ab6"
+    },
+    "tcp.zip": {
+      "bytes": 151318,
+      "sha256": "1da1213538584873c26c0283f0ab1aef577c774cd7c932e04b386f8d08d8b62d"
+    }
+  },
+  "measure_run": 49091401174,
+  "native_exactly_equals_parent": true,
+  "native_timing_repeated": false,
+  "producer_run": 49089967796,
+  "reports_reproduced_byte_for_byte": true,
+  "source_ci": {
+    "run": 49089967773,
+    "skipped": 2,
+    "success": 16
+  },
+  "steal_ticks": 0,
+  "tcp_windows": 228
+}

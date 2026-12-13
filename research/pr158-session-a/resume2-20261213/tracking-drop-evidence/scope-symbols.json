@@ -1,0 +1,26 @@
+[
+  {
+    "address": "0000000000b26eb0",
+    "bytes": 18475,
+    "kind": "t",
+    "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>"
+  },
+  {
+    "address": "00000000019fa820",
+    "bytes": 3466,
+    "kind": "t",
+    "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>::{closure#6}"
+  },
+  {
+    "address": "0000000001f692e0",
+    "bytes": 350,
+    "kind": "T",
+    "symbol": "<nazo_state_server::client::tracking::Scope>::finish"
+  },
+  {
+    "address": "000000000205b6a0",
+    "bytes": 142,
+    "kind": "t",
+    "symbol": "<nazo_state_server::client::tracking::Hub>::enter_active"
+  }
+]

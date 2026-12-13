@@ -1,0 +1,57 @@
+[
+  {
+    "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>",
+    "bytes": 18475,
+    "calls": [
+      "b2915b:\te8 40 25 53 01       \tcall   205b6a0 <<nazo_state_server::client::tracking::Hub>::enter_active>",
+      "b2a8d8:\te8 b3 27 48 00       \tcall   fad090 <core::ptr::drop_glue::<nazo_state_server::diagnostics::Scope>>",
+      "b2b6ac:\te8 df 19 48 00       \tcall   fad090 <core::ptr::drop_glue::<nazo_state_server::diagnostics::Scope>>"
+    ],
+    "contexts": [
+      "  b29132:\t49 8b 86 88 00 00 00 \tmov    0x88(%r14),%rax\n  b29139:\t0f b6 80 a8 00 00 00 \tmovzbl 0xa8(%rax),%eax\n  b29140:\t84 c0                \ttest   %al,%al\n  b29142:\t74 1e                \tje     b29162 <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x22b2>\n  b29144:\t49 8b b6 88 00 00 00 \tmov    0x88(%r14),%rsi\n  b2914b:\t48 8d bc 24 30 03 00 \tlea    0x330(%rsp),%rdi\n  b29152:\t00 \n  b29153:\t48 8b 94 24 d8 01 00 \tmov    0x1d8(%rsp),%rdx\n  b2915a:\t00 \n  b2915b:\te8 40 25 53 01       \tcall   205b6a0 <<nazo_state_server::client::tracking::Hub>::enter_active>\n  b29160:\teb 3c                \tjmp    b2919e <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x22ee>\n  b29162:\t45 84 ed             \ttest   %r13b,%r13b\n  b29165:\t75 12                \tjne    b29179 <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x22c9>"
+    ],
+    "resolved_indirect_tracking_sites": [
+      {
+        "symbol": "<nazo_state_server::client::tracking::Scope>::finish",
+        "instruction": "b29778:\tff 15 52 5f 8b 01    \tcall   *0x18b5f52(%rip)        # 23df6d0 <_DYNAMIC+0x34f8>",
+        "context": "  b29763:\t75 19                \tjne    b2977e <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x28ce>\n  b29765:\tb3 01                \tmov    $0x1,%bl\n  b29767:\t45 31 f6             \txor    %r14d,%r14d\n  b2976a:\t40 b5 01             \tmov    $0x1,%bpl\n  b2976d:\t45 31 ed             \txor    %r13d,%r13d\n  b29770:\t48 8d bc 24 b0 00 00 \tlea    0xb0(%rsp),%rdi\n  b29777:\t00 \n  b29778:\tff 15 52 5f 8b 01    \tcall   *0x18b5f52(%rip)        # 23df6d0 <_DYNAMIC+0x34f8>\n  b2977e:\t49 8b 57 70          \tmov    0x70(%r15),%rdx\n  b29782:\t49 8b 4f 78          \tmov    0x78(%r15),%rcx"
+      },
+      {
+        "symbol": "<nazo_state_server::client::tracking::Scope>::finish",
+        "instruction": "b2abc4:\tff 15 06 4b 8b 01    \tcall   *0x18b4b06(%rip)        # 23df6d0 <_DYNAMIC+0x34f8>",
+        "context": "  b2aba8:\t0f b6 6c 24 78       \tmovzbl 0x78(%rsp),%ebp\n  b2abad:\t44 0f b6 74 24 20    \tmovzbl 0x20(%rsp),%r14d\n  b2abb3:\t75 75                \tjne    b2ac2a <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x3d7a>\n  b2abb5:\tb0 01                \tmov    $0x1,%al\n  b2abb7:\t48 89 44 24 60       \tmov    %rax,0x60(%rsp)\n  b2abbc:\t48 8d bc 24 30 03 00 \tlea    0x330(%rsp),%rdi\n  b2abc3:\t00 \n  b2abc4:\tff 15 06 4b 8b 01    \tcall   *0x18b4b06(%rip)        # 23df6d0 <_DYNAMIC+0x34f8>\n  b2abca:\t41 b4 01             \tmov    $0x1,%r12b\n  b2abcd:\tb3 01                \tmov    $0x1,%bl"
+      },
+      {
+        "symbol": "<nazo_state_server::client::tracking::Scope>::finish",
+        "instruction": "b2b425:\tff 15 a5 42 8b 01    \tcall   *0x18b42a5(%rip)        # 23df6d0 <_DYNAMIC+0x34f8>",
+        "context": "  b2b40e:\t45 84 ed             \ttest   %r13b,%r13b\n  b2b411:\t74 18                \tje     b2b42b <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x457b>\n  b2b413:\t80 bc 24 e8 03 00 00 \tcmpb   $0x1,0x3e8(%rsp)\n  b2b41a:\t01 \n  b2b41b:\t75 0e                \tjne    b2b42b <<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>+0x457b>\n  b2b41d:\t48 8d bc 24 30 03 00 \tlea    0x330(%rsp),%rdi\n  b2b424:\t00 \n  b2b425:\tff 15 a5 42 8b 01    \tcall   *0x18b42a5(%rip)        # 23df6d0 <_DYNAMIC+0x34f8>\n  b2b42b:\t83 bc 24 90 02 00 00 \tcmpl   $0x2,0x290(%rsp)\n  b2b432:\t02 "
+      }
+    ]
+  },
+  {
+    "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>::{closure#6}",
+    "bytes": 3466,
+    "calls": [],
+    "contexts": []
+  },
+  {
+    "symbol": "<nazo_state_server::client::tracking::Scope>::finish",
+    "bytes": 350,
+    "calls": [
+      "1f6931c:\te8 ff bb cd fe       \tcall   c44f20 <<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::with::<<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::replace::{closure#0}, core::option::Option<nazo_state_server::client::tracking::Changes>>>",
+      "1f69376:\te8 b5 8d 0f 00       \tcall   2062130 <<nazo_state_server::client::tracking::Hub>::broadcast>",
+      "1f693aa:\te8 81 01 02 ff       \tcall   f89530 <core::ptr::drop_glue::<core::option::Option<nazo_state_server::client::tracking::Log>>>",
+      "1f693f2:\te8 39 01 02 ff       \tcall   f89530 <core::ptr::drop_glue::<core::option::Option<nazo_state_server::client::tracking::Log>>>",
+      "1f6942b:\te8 00 01 02 ff       \tcall   f89530 <core::ptr::drop_glue::<core::option::Option<nazo_state_server::client::tracking::Log>>>"
+    ],
+    "contexts": []
+  },
+  {
+    "symbol": "<nazo_state_server::client::tracking::Hub>::enter_active",
+    "bytes": 142,
+    "calls": [
+      "205b6ef:\te8 2c 98 be fe       \tcall   c44f20 <<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::with::<<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::replace::{closure#0}, core::option::Option<nazo_state_server::client::tracking::Changes>>>"
+    ],
+    "contexts": []
+  }
+]
