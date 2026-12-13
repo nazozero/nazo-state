@@ -314,6 +314,9 @@ fn command_index(args: Args<'_>) -> Option<usize> {
     // subcommand is not a separately registered command identity.
     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
 }
+// Keep a stripe's counts next to its own low latency buckets. With the
+// array first, the next stripe's first bucket can neighbor these counts.
+#[repr(C)]
 struct Counter {
     calls: AtomicU64,
     nanos: AtomicU64,
