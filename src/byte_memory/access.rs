@@ -118,29 +118,28 @@ fn seconds() -> u32 {
     static ORIGIN: OnceLock<Instant> = OnceLock::new();
     ORIGIN.get_or_init(Instant::now).elapsed().as_secs() as u32 & 0x00ff_ffff
 }
-fn age(word: u32) -> u32 {
-    seconds().wrapping_sub(word >> 8) & 0x00ff_ffff
-}
-fn frequency(word: u32, decay: u32) -> u8 {
-    let periods = (age(word) / 60).checked_div(decay).unwrap_or(0);
-    (word as u8).saturating_sub(periods.min(255) as u8)
+// The age, decay and any replacement timestamp belong to a single observation.
+fn summary_at(word: u32, now: u32, decay: u32) -> (u64, u8) {
+    let idle = now.wrapping_sub(word >> 8) & 0x00ff_ffff;
+    let periods = (idle / 60).checked_div(decay).unwrap_or(0);
+    (
+        u64::from(idle),
+        (word as u8).saturating_sub(periods.min(255) as u8),
+    )
 }
 impl KeyMemory {
     /// Inspect an uncommitted transaction image without acquiring another row lock.
     pub fn from_entry(_key: &[u8], row: crate::EntryRef<'_, [u8]>, config: AccessConfig) -> Self {
-        let word = row.access.map_or(row.access_word, |access| access.word());
+        let (idle_seconds, frequency) = if config.mode == AccessMode::Disabled {
+            (0, 0)
+        } else {
+            let word = row.access.map_or(row.access_word, |access| access.word());
+            summary_at(word, seconds(), config.lfu_decay_minutes)
+        };
         Self {
             allocated_bytes: row.allocated_bytes,
-            idle_seconds: if config.mode == AccessMode::Disabled {
-                0
-            } else {
-                u64::from(age(word))
-            },
-            frequency: if config.mode == AccessMode::Disabled {
-                0
-            } else {
-                frequency(word, config.lfu_decay_minutes)
-            },
+            idle_seconds,
+            frequency,
             no_evict: row.no_evict,
             expires_at: row.expires_at,
             value_type: crate::native::value_type(row.value).unwrap_or("string"),
@@ -320,17 +319,8 @@ impl Settings {
             Ordering::Release,
         );
     }
-    fn seconds(&self) -> u32 {
-        seconds()
-    }
     fn initial(&self) -> u32 {
-        (self.seconds() << 8) | 5
-    }
-    fn age(&self, word: u32) -> u32 {
-        age(word)
-    }
-    fn frequency(&self, word: u32) -> u8 {
-        frequency(word, self.decay.load(Ordering::Relaxed))
+        (seconds() << 8) | 5
     }
 }
 pub(super) struct Access {
@@ -379,10 +369,10 @@ impl Access {
         self.settings.touch(&self.words[index], write);
     }
     pub(super) fn summary(&self, index: usize) -> (u64, u8) {
-        let word = self.word(index);
-        (
-            u64::from(self.settings.age(word)),
-            self.settings.frequency(word),
+        summary_at(
+            self.word(index),
+            seconds(),
+            self.settings.decay.load(Ordering::Relaxed),
         )
     }
 }
@@ -461,18 +451,21 @@ impl Settings {
         if mode == 0 || mode == 3 && !write {
             return;
         }
-        let previous = slot.load(Ordering::Relaxed);
-        let now = self.seconds();
         if mode == 1 || mode == 3 {
-            if previous >> 8 != now {
-                slot.store((now << 8) | (previous & 255), Ordering::Relaxed);
-            }
+            // Multiple live readers can touch the same record. A delayed
+            // reader must not overwrite a newer second, including at wrap.
+            let _ = slot.try_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
+                let now = seconds();
+                (old >> 8 != now).then_some((now << 8) | (old & 255))
+            });
             return;
         }
         let draw = random();
         let factor = self.factor.load(Ordering::Relaxed);
         let _ = slot.try_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
-            let mut frequency = self.frequency(old);
+            // Sample after loading the observed word, including on retries.
+            let now = seconds();
+            let (_, mut frequency) = summary_at(old, now, self.decay.load(Ordering::Relaxed));
             if frequency != 255 {
                 let denominator = u64::from(frequency.saturating_sub(5)) * u64::from(factor) + 1;
                 if draw.is_multiple_of(denominator) {
@@ -482,4 +475,14 @@ impl Settings {
             Some((now << 8) | u32::from(frequency))
         });
     }
+}
+
+#[test]
+fn idle_and_decay_use_the_same_24_bit_clock() {
+    let initial = ((0x00ff_ffff - 59) << 8) | 5;
+    assert_eq!(summary_at(initial, 0x00ff_ffff, 1), (59, 5));
+    assert_eq!(summary_at(initial, 0, 1), (60, 4));
+    assert_eq!(summary_at(initial, 0, 2), (60, 5));
+    assert_eq!(summary_at(initial, 0, 0), (60, 5));
+    assert_eq!(summary_at(initial, 240, 1), (300, 0));
 }

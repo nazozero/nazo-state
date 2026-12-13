@@ -525,11 +525,14 @@ impl Stats {
     }
     pub(crate) fn configure(&self, options: Options) {
         self.slow_us.store(options.slow_us, Relaxed);
-        self.slow_len.store(options.slow_len, Relaxed);
         self.latency_ms.store(options.latency_ms, Relaxed);
         self.tracking.store(options.tracking, Relaxed);
         self.cpu_tracking.store(options.off_cpu, Relaxed);
-        self.slow.lock().unwrap().truncate(options.slow_len);
+        {
+            let mut slow = self.slow.lock().unwrap();
+            self.slow_len.store(options.slow_len, Relaxed);
+            slow.truncate(options.slow_len);
+        }
         *self.options.lock().unwrap() = options;
     }
     #[allow(clippy::too_many_arguments)]
@@ -588,10 +591,10 @@ impl Stats {
             }
         });
         let threshold = self.slow_us.load(Relaxed);
-        if !names()[index].skip_slowlog
-            && threshold >= 0
+        if threshold >= 0
             && micros >= threshold as u64
             && self.slow_len.load(Relaxed) != 0
+            && !names()[index].skip_slowlog
         {
             self.slow_entry(client, args, micros, cpu_start);
         }
@@ -611,8 +614,10 @@ impl Stats {
         micros: u64,
         cpu_start: Option<cpu::Sample>,
     ) {
-        let options = self.options.lock().unwrap().clone();
-        let argc = args.len().min(options.slow_argc);
+        let (argc, max_bytes) = {
+            let options = self.options.lock().unwrap();
+            (args.len().min(options.slow_argc), options.slow_string)
+        };
         let retained = (0..argc)
             .map(|i| {
                 if i + 1 == argc && argc < args.len() {
@@ -623,10 +628,10 @@ impl Stats {
                 if redacted(args, i) {
                     return b"(redacted)".to_vec();
                 }
-                let mut bytes = raw[..raw.len().min(options.slow_string)].to_vec();
-                if raw.len() > options.slow_string {
+                let mut bytes = raw[..raw.len().min(max_bytes)].to_vec();
+                if raw.len() > max_bytes {
                     bytes.extend_from_slice(
-                        format!("... ({} more bytes)", raw.len() - options.slow_string).as_bytes(),
+                        format!("... ({} more bytes)", raw.len() - max_bytes).as_bytes(),
                     );
                 }
                 bytes
@@ -665,9 +670,26 @@ impl Stats {
         self.slow_count.fetch_add(1, Relaxed);
         self.slow_sum.fetch_add(micros, Relaxed);
         self.slow_max.fetch_max(micros, Relaxed);
+        self.retain_slow(entry);
+    }
+    fn retain_slow(&self, entry: Slow) {
+        // CONFIG may have shrunk or disabled the log while we copied the
+        // arguments. Use the capacity in effect at publication.
         let mut slow = self.slow.lock().unwrap();
+        let limit = self.slow_len.load(Relaxed);
+        if limit == 0 {
+            return;
+        }
+        // Make room without doubling a full deque. Release the old arguments
+        // outside the mutex, before returning from this command.
+        let retired = if slow.len() == limit {
+            slow.pop_back()
+        } else {
+            None
+        };
         slow.push_front(entry);
-        slow.truncate(options.slow_len);
+        drop(slow);
+        drop(retired);
     }
     fn reject(&self, args: Args<'_>, reply: &[u8]) {
         self.error(reply);
@@ -740,25 +762,35 @@ impl Stats {
             event.samples.pop_front();
         }
     }
-    fn totals(&self) -> Vec<(&'static str, Totals)> {
+    fn totals(
+        &self,
+        histogram: bool,
+        include: impl Fn(&str) -> bool,
+    ) -> Vec<(&'static str, Totals)> {
         let Some(all) = self.counters.get() else {
             return Vec::new();
         };
         let mut totals = Vec::new();
         for (index, slot) in all.iter().enumerate() {
             let Some(stripes) = slot.get() else { continue };
+            let name = names()[index].display;
+            if !include(name) {
+                continue;
+            }
             let mut t = Totals::default();
             for c in stripes.iter() {
                 t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
                 t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
-                for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
-                    *to = to.saturating_add(from.load(Relaxed));
+                if histogram {
+                    for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
+                        *to = to.saturating_add(from.load(Relaxed));
+                    }
                 }
             }
             if t.calls != 0 || t.rejected != 0 {
-                totals.push((names()[index].display, t));
+                totals.push((name, t));
             }
         }
         totals
@@ -790,7 +822,10 @@ impl Stats {
     }
     pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
         use std::fmt::Write;
-        let totals = self.totals();
+        if !commands && !latency && !stats {
+            return String::new();
+        }
+        let totals = self.totals(latency, |_| true);
         let mut text = String::new();
         if stats {
             let calls = totals.iter().map(|(_, t)| t.calls).sum::<u64>();
@@ -948,19 +983,15 @@ impl Stats {
         if sub.eq_ignore_ascii_case(b"HELP") && a.len() == 2 {
             help("latency", out);
         } else if sub.eq_ignore_ascii_case(b"HISTOGRAM") {
-            let totals = self.totals();
-            let rows = totals
-                .iter()
-                .filter(|(name, t)| {
-                    t.histogram.iter().any(|n| *n != 0)
-                        && (a.len() == 2
-                            || a.tail(2).any(|arg| {
-                                arg.eq_ignore_ascii_case(name.as_bytes())
-                                    || name.as_bytes().get(arg.len()) == Some(&b'|')
-                                        && name.as_bytes()[..arg.len()].eq_ignore_ascii_case(arg)
-                            }))
-                })
-                .collect::<Vec<_>>();
+            let mut rows = self.totals(true, |name| {
+                a.len() == 2
+                    || a.tail(2).any(|arg| {
+                        arg.eq_ignore_ascii_case(name.as_bytes())
+                            || name.as_bytes().get(arg.len()) == Some(&b'|')
+                                && name.as_bytes()[..arg.len()].eq_ignore_ascii_case(arg)
+                    })
+            });
+            rows.retain(|(_, t)| t.histogram.iter().any(|n| *n != 0));
             map(out, v, rows.len());
             for (name, t) in rows {
                 resp::bulk(out, Some(name.as_bytes()));
@@ -1171,4 +1202,49 @@ pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>, script: bool,
                 .feed(&context.record, args, database, script, early);
         }
     });
+}
+
+#[test]
+fn slow_log_uses_the_current_limit_at_publication() {
+    let stats = Stats::default();
+    let limit = |slow_len| {
+        stats.configure(Options {
+            slow_len,
+            ..Options::default()
+        })
+    };
+    let client = Record::new(1);
+    let log = || {
+        stats.slow_entry(
+            &client,
+            Args::from_spans(b"GETk", &[(0, 3), (3, 4)]),
+            1,
+            None,
+        )
+    };
+    limit(2);
+    log();
+    log();
+    let capacity = stats.slow.lock().unwrap().capacity();
+    limit(capacity);
+    for _ in 2..capacity {
+        log();
+    }
+    log();
+    let delayed = {
+        let mut entries = stats.slow.lock().unwrap();
+        assert_eq!(entries.len(), capacity);
+        assert_eq!(entries.capacity(), capacity);
+        assert!(entries.front().unwrap().id > entries.back().unwrap().id);
+        entries.pop_front().unwrap()
+    };
+    // An admitted command can reach publication after another client has
+    // changed the limit. The old entry must not repopulate a disabled log.
+    limit(0);
+    stats.retain_slow(delayed);
+    assert!(stats.slow.lock().unwrap().is_empty());
+    limit(1);
+    log();
+    log();
+    assert_eq!(stats.slow.lock().unwrap().len(), 1);
 }

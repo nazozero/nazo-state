@@ -47,7 +47,14 @@ impl Head {
         Ok(h)
     }
     pub fn position(self, n: usize) -> usize {
-        (self.head + n) % self.capacity
+        // A validated record, boundary or cursor lies within one turn.
+        debug_assert!(n <= self.capacity && self.head < self.capacity);
+        let at = self.head + n;
+        if at >= self.capacity {
+            at - self.capacity
+        } else {
+            at
+        }
     }
     pub fn bytes(self) -> [u8; HEADER] {
         let mut out = [0; HEADER];
@@ -119,9 +126,9 @@ impl<'a> View<'a> {
             .filter(|&n| n <= self.back - self.front)
             .ok_or_else(corrupt)?;
         let at = if left { self.front } else { self.back - total };
-        if length(self.raw, self.h.position(at)) != n
-            || length(self.raw, self.h.position(at + 4 + n)) != n
-        {
+        // The length was read from the near end. Validate the far end.
+        let other = if left { at + 4 + n } else { at };
+        if length(self.raw, self.h.position(other)) != n {
             return Err(corrupt());
         }
         let (a, b) = parts(self.raw, self.h.position(at + 4), n);
@@ -144,6 +151,20 @@ impl<'a> View<'a> {
         }
         Ok(value)
     }
+    pub(super) fn pop(
+        &mut self,
+        left: bool,
+        max: usize,
+        budget: &mut usize,
+    ) -> io::Result<Vec<u8>> {
+        let value = self.one(left)?;
+        *budget = budget
+            .checked_sub(value.len().saturating_add(32))
+            .filter(|_| value.len() <= max)
+            .ok_or_else(|| invalid("ERR response exceeds configured limit"))?;
+        Ok(value.into_owned())
+    }
+
     pub fn remaining_head(&self) -> Head {
         Head {
             head: if self.h.count == 0 {
@@ -164,13 +185,18 @@ impl<'a> View<'a> {
         Ok(out)
     }
 }
-fn record(out: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
-    let n = u32::try_from(value.len())
-        .map_err(|_| invalid("list element too large"))?
-        .to_le_bytes();
-    out.extend(n);
-    out.extend_from_slice(value);
-    out.extend(n);
+fn records<V: AsRef<[u8]>>(out: &mut [u8], values: impl IntoIterator<Item = V>) -> io::Result<()> {
+    let mut at = 0;
+    for value in values {
+        let value = value.as_ref();
+        let n = u32::try_from(value.len())
+            .map_err(|_| invalid("list element too large"))?
+            .to_le_bytes();
+        out[at..at + 4].copy_from_slice(&n);
+        out[at + 4..at + 4 + value.len()].copy_from_slice(value);
+        out[at + 4 + value.len()..at + 8 + value.len()].copy_from_slice(&n);
+        at += 8 + value.len();
+    }
     Ok(())
 }
 pub(crate) fn encode(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
@@ -188,17 +214,7 @@ pub(crate) fn encode(values: &[impl AsRef<[u8]>]) -> io::Result<Vec<u8>> {
         capacity: cap,
     };
     out[..HEADER].copy_from_slice(&h.bytes());
-    let mut at = HEADER;
-    for value in values {
-        let value = value.as_ref();
-        let n = u32::try_from(value.len())
-            .map_err(|_| invalid("list element too large"))?
-            .to_le_bytes();
-        out[at..at + 4].copy_from_slice(&n);
-        out[at + 4..at + 4 + value.len()].copy_from_slice(value);
-        out[at + 4 + value.len()..at + 8 + value.len()].copy_from_slice(&n);
-        at += 8 + value.len();
-    }
+    records(&mut out[HEADER..], values)?;
     Ok(out)
 }
 pub(super) fn push(
@@ -227,19 +243,13 @@ pub(super) fn push(
         .used
         .checked_add(needed)
         .ok_or_else(|| invalid("list too large"))?;
-    let mut inserted = Vec::new();
-    inserted
-        .try_reserve_exact(needed)
-        .map_err(|_| io::ErrorKind::OutOfMemory)?;
-    if left {
-        for v in values.iter().rev() {
-            record(&mut inserted, v)?;
+    let insert = |out: &mut [u8]| {
+        if left {
+            records(out, values.iter().rev())
+        } else {
+            records(out, values)
         }
-    } else {
-        for v in values {
-            record(&mut inserted, v)?;
-        }
-    }
+    };
     if used > h.capacity {
         let cap = capacity(used, h.capacity)?;
         let mut out = allocate(HEADER + cap)?;
@@ -250,7 +260,7 @@ pub(super) fn push(
             out[HEADER + old_at + a.len()..HEADER + old_at + h.used].copy_from_slice(b);
         }
         let at = if left { 0 } else { h.used };
-        out[HEADER + at..HEADER + at + needed].copy_from_slice(&inserted);
+        insert(&mut out[HEADER + at..HEADER + at + needed])?;
         h = Head {
             count,
             head: 0,
@@ -261,7 +271,7 @@ pub(super) fn push(
         return Ok((Change::set(out).into(), count));
     }
     let start = if left {
-        (h.head + h.capacity - needed) % h.capacity
+        h.position(h.capacity - needed)
     } else {
         h.position(h.used)
     };
@@ -270,11 +280,19 @@ pub(super) fn push(
     }
     h.count = count;
     h.used = used;
-    let mut patch = BytePatch::new(HEADER + h.capacity);
-    patch.replace(0, &h.bytes())?;
+    let mut bytes = allocate(HEADER + needed)?;
+    bytes[..HEADER].copy_from_slice(&h.bytes());
+    insert(&mut bytes[HEADER..])?;
     let first = needed.min(h.capacity - start);
-    patch.replace(HEADER + start, &inserted[..first])?;
-    patch.replace(HEADER, &inserted[first..])?;
+    let patch = BytePatch::from_buffer(
+        HEADER + h.capacity,
+        bytes,
+        &[
+            (0, HEADER),
+            (HEADER + start, first),
+            (HEADER, needed - first),
+        ],
+    )?;
     Ok((ByteEdit::Patch(patch), count))
 }
 pub(super) fn retain(raw: &[u8], mut h: Head) -> io::Result<ByteEdit> {
