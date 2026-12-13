@@ -80,3 +80,14 @@ python3 -B j33/levels.py checked-j33 >checked-j33/levels.csv
 ```
 
 J35 的增量构建及检测脚本预先固定，复用同一 J33，iqu 上的诊断还依赖 J27 的 libsample.so 和 samples.py，仅在该 CNB 内对试验进程采样。运行 bash "$tools/j35/replay.sh" "$q" iqu，另一环境传 pu5。实际性能和采用范围仅以后续有验证收据的记录为准。
+
+J35、J36、J37 各目录有原始凭据。无需重新计时即可复算。先回到 research/pr158-session-h-joint，Python 3.11+。
+
+```bash
+for n in 35 36 37; do
+  python3 -B j9/review.py "checked-j$n" "j$n/raw"
+  python3 -B "j$n/check.py" "checked-j$n"
+done
+```
+
+每个 checked-jN 中的 original 保留按输入文件名还原的数据，pairs.csv 给出六轮逐对变化、A/A 和筛查项。J35 的父环境准备见 J33。要重新执行 J36/J37，使用已经完成 J27、J33–J35 的 iqu 目录，依次运行 bash "$tools/j36/replay.sh" "$q" 和 bash "$tools/j37/replay.sh" "$q"。历史实际在同一 CNB 上分步执行，汇总脚本仅作重放入口，未把从空目录再跑一遍当作另一份计时证据。

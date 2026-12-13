@@ -31,6 +31,7 @@ case "$3" in
         bash build.sh
         bash link.sh
         bash gate.sh
-        bash time.sh "$2" ;;
+        bash time.sh "$2"
+        echo 0 >rc ;;
     *) exit 2 ;;
 esac

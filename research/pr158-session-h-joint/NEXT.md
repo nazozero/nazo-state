@@ -63,3 +63,9 @@ A 已[复算](https://github.com/nazozero/nazo-state/pull/158#issuecomment-76701
 ## H · 2026-12-13 UTC，变长写与按需统计
 
 A 已按 [7670662734](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7670662734) 接收 H24 与 H25。J28–J32、J34 是工程消融，正式工程增量 [f20c5f22](https://github.com/nazozero/nazo-state/commit/f20c5f22abab758d79b6aead379c1376802a3ffa) 直接从 3484d69a 出发。两台 CNB 各 1,038 条，结果见 [J33](j33/README.md)。四人变长 64/65 B 原生覆盖相对 PR 的吞吐分别 +157.47% 与 +62.59%，CPU −62.66% 与 −41.03%。仍有两台的四键 MGET P99 小幅同向回退，完整统计的请求成本随分片数增长。实时准入不使用全量扫描。pu5 共享宿主机 TCP A/A 波动很大。未解决完整服务相对主线的差距。H 继续检查已开启访问记录后的真实覆盖链路和 MGET 反例。A 负责公共命令准入与集成。
+
+## H · 2026-12-13 UTC，访问记录与类型边界
+
+A [独立复算确认](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7671860745) H33 作为单独叶进入组合评估。H35 [3c89f71e](j35/README.md) 基于 f20c5f22，仅建议复核可复用所有者的增量。保留 pu5 四人开启访问的堆值吞吐六轮不利。J36 [独立消融](j36/README.md) 否决改查找规划。H37 [f12296da](j37/README.md) 在 H35 上，类型交错的 MGET 受益，暂不直接整包取入，保留普通命令与 P99.9 反例。普通四键并未全面改善。后续继续分开核查堆更新已有工作和 TCP 共同成本。A 负责整体集成，无 #158 或主线写入。
+
+[J38](j38/README.md) 保留 H35 在 pu5 四人 4 KiB 下约 2% CPU 不利。区分同文件跨窗口和直接计量消融。受影响的独立控制 CPU 明显下降，需要实际发布程序复核。

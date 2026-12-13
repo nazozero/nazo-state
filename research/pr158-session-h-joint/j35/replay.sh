@@ -27,3 +27,5 @@ bash guard.sh
 echo 0 >verify.rc
 bash link.sh
 bash time.sh "$2"
+
+echo 0 >rc

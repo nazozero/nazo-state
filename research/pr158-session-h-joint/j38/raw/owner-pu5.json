@@ -1,0 +1,239 @@
+{
+ "original": {
+  "observed.jsonl": {
+   "rows": 240,
+   "sha256": "9838874bad04cba2bdaca0c99f921d53c029a096a33fe634d0a13c9551d8da83"
+  },
+  "short.jsonl": {
+   "rows": 240,
+   "sha256": "75ba3cab1f635bf3614296bce1f56b92103085ea771043cf844b0b7ad792b4f5"
+  }
+ },
+ "receipts": {
+  "check-local.log": {
+   "sha256": "c91f6b09f4c61d0e2f8d21c8d977e8fcfd94c0fab18e1d5bad6c969dd291fef0",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 52.29s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state/3998b21efb3f3a9a/out/nazo_state-3998b21efb3f3a9a)",
+    "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.06s",
+    "warning: unused import: `TableWrite`",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib test) generated 7 warnings (run `cargo fix --lib -p nazo-state --tests` to apply 1 suggestion)",
+    "    Finished `test` profile [unoptimized] target(s) in 11.31s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s",
+    "    Finished `dev` profile [unoptimized] target(s) in 18.23s"
+   ]
+  },
+  "check-local.tree": {
+   "sha256": "ebaa25f584513e9b769c033ef6f1b41f5d3ffe6679fc9b6cc6b2ed7763f9ea8b",
+   "lines": [
+    "check-local 8226ca479c23b8d1f332d5d7854a0571dc44c002 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "check-local.txt": {
+   "sha256": "cd7f125cc6de46e13be42afa458eb93885eb4a8a3449e3eb1868852c773f377e",
+   "lines": [
+    "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.06s",
+    "test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s"
+   ]
+  },
+  "check-same.log": {
+   "sha256": "f340db7c1f1d16df27f6f237482034613003f7c9265e74b03706941b395cb2d2",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 47.39s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state/3998b21efb3f3a9a/out/nazo_state-3998b21efb3f3a9a)",
+    "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.03s"
+   ]
+  },
+  "check-same.tree": {
+   "sha256": "165d0d3f6097d7b57c2bcc8f6452462860bab15882133e632cb4e1623892d6fa",
+   "lines": [
+    "check-same 25ae924158031e18f7d17bcbec4c3da44675caa3 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "check-same.txt": {
+   "sha256": "a4bc95da2de20ae8ed19b54e936aa38ab5831bab0011ad68f0fb4b5d3ad17d37",
+   "lines": [
+    "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.03s"
+   ]
+  },
+  "checked-reuse.tree": {
+   "sha256": "c37850613da2e4fe11a82ec6756e3a7fefe34592381329399db8e2b6261c2a80",
+   "lines": [
+    "check-reuse bb70494984e6cc426186efeeb2ee512b6a2a35db 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "links.txt": {
+   "sha256": "b0c980a224c0a9aae5c678ecf7e227e421e0dd11fe67140d876b580d1dc82993",
+   "lines": [
+    "2dd52d5dc1edb6f9aa6aaa1a642bb4a62a8b2c23bd43ae4332c951f66cc3b985  on/bin/anchor/embedded-native",
+    "2b952ee06deccf60542d3b3996b3194e9c15a2ce7e681318fa94a04a2ddea0ba  on/bin/local/embedded-native",
+    "2dd52d5dc1edb6f9aa6aaa1a642bb4a62a8b2c23bd43ae4332c951f66cc3b985  on/bin/parent/embedded-native",
+    "8048b4029b91592655df5c077358468802a0c6bf98aa2b5b2a7589ca39300215  on/bin/prior/embedded-native",
+    "27df432bf0437c8b35fa286c029bee4cf196a5658d7f86612c7feb7a75c953bc  on/bin/same/embedded-native",
+    "2dd52d5dc1edb6f9aa6aaa1a642bb4a62a8b2c23bd43ae4332c951f66cc3b985  on/bin/self/embedded-native",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/anchor/embedded-native",
+    "b109051bcdd30057789f2de6f9c1789914c3260af6e3833ac20983465fe8681f  off/bin/local/embedded-native",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/parent/embedded-native",
+    "8e69d58adaf31a98731c84f56516015317aada37824a3521bcb7af860cb59597  off/bin/prior/embedded-native",
+    "f8ea1de9268dc8226c8128c7ff95b98b64d52080dca7d120abc530f7a53bcdf1  off/bin/same/embedded-native",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/self/embedded-native"
+   ]
+  },
+  "local-config.txt": {
+   "sha256": "eb9e57913701c844850e7897485fe10d86c6bdf578042f2f86e93a109425dcd7",
+   "lines": [
+    "5e55abcc4dafa712 362712897849288015 [\"fixed-clock\", \"json\", \"key-watch\", \"persistence\", \"probabilistic\", \"replication\", \"search\", \"timeseries\", \"vector\"] []",
+    "03f9e72b7b5183a3 362712897849288015 [\"fixed-clock\", \"json\", \"key-watch\", \"persistence\", \"probabilistic\", \"replication\", \"search\", \"timeseries\", \"vector\"] []",
+    "same deps False"
+   ]
+  },
+  "local.id": {
+   "sha256": "1e0e8bc8e922420b3246d34078c87d6795d738080fa5f10226ba03bb7d53ad9c",
+   "lines": [
+    "985dbc29fca62b31ed80b610aaaae63dbec722a5d359d134c467783c582d3144  local/target/release/build/nazo-state/03f9e72b7b5183a3/out/libnazo_state-03f9e72b7b5183a3.rlib",
+    "2b952ee06deccf60542d3b3996b3194e9c15a2ce7e681318fa94a04a2ddea0ba  on/bin/local/embedded-native",
+    "b109051bcdd30057789f2de6f9c1789914c3260af6e3833ac20983465fe8681f  off/bin/local/embedded-native",
+    "    Build ID: d0da6e77d2dbcd07c982fecf2919330258db8b87",
+    "    Build ID: 4bf6ad557a0fa2596f657026c2c0c8a38956dcfd"
+   ]
+  },
+  "local.log": {
+   "sha256": "a9513656b30af27c207906989db694c0405462fc2cda10755bacbcca93aad207",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 1m 37s"
+   ]
+  },
+  "local.tree": {
+   "sha256": "0b65be0da11ee07a887293cf5e1fc20e4f62b2f50c56db0d3a36d827aace4d88",
+   "lines": [
+    "local 4f854dd98960298c5331ad3975b8829a70e1fccd 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "observed.after": {
+   "sha256": "c414e33dc603d80dfb609dd7a618cafd72cd49a452ae99686b43fec510ebcf9a",
+   "lines": [
+    "nr_periods 262280",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=44.91 avg60=46.63 avg300=32.05 total=340661071807"
+   ]
+  },
+  "observed.before": {
+   "sha256": "a0ed7687bfea6991493d5b41a4f8b6198ec7b29bff6139607f50e7c03a2f568a",
+   "lines": [
+    "nr_periods 261554",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=53.27 avg60=39.59 avg300=26.77 total=340623722370"
+   ]
+  },
+  "reuse.tree": {
+   "sha256": "9d1a1fb69db4ca2aa6e7fd4221c221b43b6dd0580ed15fd8db4106b59bbe5e38",
+   "lines": [
+    "reuse 0234aab5243fa112cf8b19355d7c490cd31093b4 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "same-config.txt": {
+   "sha256": "eb9e57913701c844850e7897485fe10d86c6bdf578042f2f86e93a109425dcd7",
+   "lines": [
+    "5e55abcc4dafa712 362712897849288015 [\"fixed-clock\", \"json\", \"key-watch\", \"persistence\", \"probabilistic\", \"replication\", \"search\", \"timeseries\", \"vector\"] []",
+    "03f9e72b7b5183a3 362712897849288015 [\"fixed-clock\", \"json\", \"key-watch\", \"persistence\", \"probabilistic\", \"replication\", \"search\", \"timeseries\", \"vector\"] []",
+    "same deps False"
+   ]
+  },
+  "same.id": {
+   "sha256": "910645d2b09f5d0093e1ef9109da3130f5db6a1fb038cf39cde2508b09ef9045",
+   "lines": [
+    "d506c3d8b35ea66135b438c8dbcdb28083a90255f23dcb92b96ba8a45f993543  same/target/release/build/nazo-state/03f9e72b7b5183a3/out/libnazo_state-03f9e72b7b5183a3.rlib",
+    "27df432bf0437c8b35fa286c029bee4cf196a5658d7f86612c7feb7a75c953bc  on/bin/same/embedded-native",
+    "f8ea1de9268dc8226c8128c7ff95b98b64d52080dca7d120abc530f7a53bcdf1  off/bin/same/embedded-native",
+    "    Build ID: fd0f52635611a21009cd72aece69911a3dd9d4bc",
+    "    Build ID: 9157806ae93dd0651f15fcab6fa97cff644ee7b4"
+   ]
+  },
+  "same.log": {
+   "sha256": "17900c83f43383606efa28d925e335e7a1d2f5c6532e8bbad0a98be0d13926da",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 1m 40s"
+   ]
+  },
+  "same.tree": {
+   "sha256": "b0ad9c936696bc34d28d2e0ae085a43eb19852a533dbc81aa238664bd5b5b51c",
+   "lines": [
+    "same 0234aab5243fa112cf8b19355d7c490cd31093b4 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "short.after": {
+   "sha256": "f7a0e07557c017925c81db7c8f1c9a775390333c9aedf9fd7ff299b72d1ed240",
+   "lines": [
+    "nr_periods 262742",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=50.85 avg60=46.70 avg300=34.13 total=340682256625"
+   ]
+  },
+  "short.before": {
+   "sha256": "8f636deada9acb5d324f89c4bfd7ff58940f76579936dc8d66e64702fcfb6030",
+   "lines": [
+    "nr_periods 262280",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=44.91 avg60=46.63 avg300=32.05 total=340661074904"
+   ]
+  },
+  "tools.txt": {
+   "sha256": "a41d58e03754029b4d8d63b3eaa723e2fc8c1cd9cc84593adee8a2bcaa0f3712",
+   "lines": [
+    "75f48cf9fd88210c6bebdd9eacb573cd8ae0bd60855d685d2b297d7560985ad5  change.py",
+    "6e0cd1171834f4d76aef80e5cdfcafa58036b2a42915a28e056e3cf9740de152  features.py",
+    "051ed63b8bcd2e2be68dc92ac93af4c8e2c56bbacb5ecbb2c2210b51a217fa30  plan.py",
+    "8c568568e287a94a43c6e2bdfb6544a6702d731c089beaa400b4b7680f150e45  build.sh",
+    "a4e3950767a5410cd8a1c39ac73ac90bcb931148baa2d675cf105dcaf74e2c5e  guard.sh",
+    "834b5e9abfb67629d45fd627088b47be0d26f5e3ec15494036f5cf432f12cddb  time.sh",
+    "bb945692aacf04bc3df796195b844c6b16ce51269788c25c1b9ae1fcd68491d3  SCOPE.md",
+    "85b1d46e10fc694ffa5391cf96c63fa7dfa012f361f8d79e6c0210601969a7da  extra.rs",
+    "2132db79b099a43a32e1c84906d0b5fed33a01808756876478b4f33c6e833131  on/out/plan.txt",
+    "9ac0042a7dfe60743d1d612dd333a5b7321a5cfea9298ab9da7e2b4670bb90e4  on/embedded.rs",
+    "226f6e5295f8497e89df17e4df776e4e36216f4e46587bae99bde194854bc2f4  on/cases.py",
+    "7d359992ca1a23a9e68908d363c20dcbf23493b52c560b31d7f45e205db3ec99  on/window.py",
+    "d4d60af191107fb4dfea1751c425490ce1a7bd6c6ca82361ef1cd4cdd4bd5296  off/out/plan.txt",
+    "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20  off/embedded.rs",
+    "226f6e5295f8497e89df17e4df776e4e36216f4e46587bae99bde194854bc2f4  off/cases.py",
+    "7d359992ca1a23a9e68908d363c20dcbf23493b52c560b31d7f45e205db3ec99  off/window.py"
+   ]
+  },
+  "../build.rc": 0,
+  "../built": 0,
+  "../checked": 0,
+  "../checked-local": 0,
+  "../checked-same": 0,
+  "../done-observed": 0,
+  "../done-short": 0,
+  "../guard.rc": 0,
+  "../rc": 0,
+  "../timed": 0
+ }
+}

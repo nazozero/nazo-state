@@ -31,6 +31,9 @@ def references(g):
     if g in ('solo-iqu','solo-pu5'):return ['anchor','self']
     if g in ('local-pu5','local-iqu','sample-pu5','sample-iqu','roll-pu5','roll-iqu'):return 'anchor self local/base anchor/base'.split()
     if g in ('reuse-iqu','reuse-pu5'):return 'anchor self local/pr local/base anchor/base pr/base'.split()
+    if g=='mget-iqu':return 'anchor self rank/pr decode/pr decode/release release/pr release/main pr/main'.split()
+    if g in ('owner-pu5','owner-iqu'):return 'anchor self local/same anchor/prior same/anchor local/prior'.split()
+    if g=='string-iqu':return 'anchor self local/pr local/base anchor/base pr/base'.split()
     if g=='lookup-iqu':return 'local self away/near book/near first/near away/base book/base first/base away/anchor book/anchor first/anchor local/base'.split()
     if g=='fields-iqu':return 'local self side/front near/front side/base near/base side/anchor near/anchor local/base'.split()
     if g=='owner-iqu':return 'local self front/back front/base back/base front/anchor back/anchor local/base'.split()
