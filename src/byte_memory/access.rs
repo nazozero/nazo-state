@@ -452,11 +452,12 @@ impl Settings {
             return;
         }
         if mode == 1 || mode == 3 {
-            let previous = slot.load(Ordering::Relaxed);
-            let now = seconds();
-            if previous >> 8 != now {
-                slot.store((now << 8) | (previous & 255), Ordering::Relaxed);
-            }
+            // Multiple live readers can touch the same record. A delayed
+            // reader must not overwrite a newer second, including at wrap.
+            let _ = slot.try_update(Ordering::Relaxed, Ordering::Relaxed, |old| {
+                let now = seconds();
+                (old >> 8 != now).then_some((now << 8) | (old & 255))
+            });
             return;
         }
         let draw = random();
