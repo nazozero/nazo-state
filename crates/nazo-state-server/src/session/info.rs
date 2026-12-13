@@ -9,7 +9,6 @@ pub(crate) fn run(
     version: RespVersion,
     out: &mut Vec<u8>,
 ) -> io::Result<()> {
-    let mut text = String::new();
     let section = |name: &[u8]| {
         a.len() == 1
             || a.tail(1).any(|s| {
@@ -18,11 +17,11 @@ pub(crate) fn run(
                     || s.eq_ignore_ascii_case(b"DEFAULT")
             })
     };
-    text.push_str(&shared.clients.diagnostics.info(
+    let mut text = shared.clients.diagnostics.info(
         section(b"COMMANDSTATS"),
         section(b"LATENCYSTATS"),
         section(b"STATS"),
-    ));
+    );
     if section(b"STATS") {
         text.push_str(&shared.memory.stats());
     }

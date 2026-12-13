@@ -762,17 +762,21 @@ impl Stats {
             event.samples.pop_front();
         }
     }
+    fn recorded(&self) -> impl Iterator<Item = (usize, &[Counter; STRIPES])> {
+        self.counters
+            .get()
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter_map(|(i, slot)| Some((i, slot.get()?.as_ref())))
+    }
     fn totals(
         &self,
         histogram: bool,
         include: impl Fn(&str) -> bool,
     ) -> Vec<(&'static str, Totals)> {
-        let Some(all) = self.counters.get() else {
-            return Vec::new();
-        };
         let mut totals = Vec::new();
-        for (index, slot) in all.iter().enumerate() {
-            let Some(stripes) = slot.get() else { continue };
+        for (index, stripes) in self.recorded() {
             let name = names()[index].display;
             if !include(name) {
                 continue;
@@ -796,18 +800,14 @@ impl Stats {
         totals
     }
     pub(crate) fn reset(&self) {
-        if let Some(all) = self.counters.get() {
-            for slot in all {
-                if let Some(stripes) = slot.get() {
-                    for c in stripes.iter() {
-                        c.calls.store(0, Relaxed);
-                        c.nanos.store(0, Relaxed);
-                        c.failures.store(0, Relaxed);
-                        c.rejected.store(0, Relaxed);
-                        for bucket in &c.histogram {
-                            bucket.store(0, Relaxed);
-                        }
-                    }
+        for (_, stripes) in self.recorded() {
+            for c in stripes {
+                c.calls.store(0, Relaxed);
+                c.nanos.store(0, Relaxed);
+                c.failures.store(0, Relaxed);
+                c.rejected.store(0, Relaxed);
+                for bucket in &c.histogram {
+                    bucket.store(0, Relaxed);
                 }
             }
         }
@@ -822,13 +822,28 @@ impl Stats {
     }
     pub(crate) fn info(&self, commands: bool, latency: bool, stats: bool) -> String {
         use std::fmt::Write;
-        if !commands && !latency && !stats {
-            return String::new();
-        }
-        let totals = self.totals(latency, |_| true);
+        let latency = latency && self.tracking.load(Relaxed);
+        let details = commands || latency;
+        let totals = if details {
+            self.totals(latency, |_| true)
+        } else {
+            Vec::new()
+        };
         let mut text = String::new();
         if stats {
-            let calls = totals.iter().map(|(_, t)| t.calls).sum::<u64>();
+            // INFO STATS alone needs neither command names nor a vector of
+            // per-command reports. Keep the same saturation within each command.
+            let calls: u64 = if details {
+                totals.iter().map(|(_, t)| t.calls).sum()
+            } else {
+                self.recorded()
+                    .map(|(_, stripes)| {
+                        stripes
+                            .iter()
+                            .fold(0u64, |n, c| n.saturating_add(c.calls.load(Relaxed)))
+                    })
+                    .sum()
+            };
             let failures = self.error_count.load(Relaxed);
             let _ = write!(
                 text,
@@ -861,7 +876,7 @@ impl Stats {
                 );
             }
         }
-        if latency && self.tracking.load(Relaxed) {
+        if latency {
             text.push_str("# Latencystats\r\n");
             let options = self.options();
             for (name, t) in &totals {

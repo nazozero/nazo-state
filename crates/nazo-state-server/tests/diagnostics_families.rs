@@ -6,6 +6,49 @@ fn ask(client: &mut EmbeddedConnection<'_, '_>, command: &[&[u8]]) -> Vec<u8> {
     client.command(command).unwrap()
 }
 
+#[test]
+fn stats_only_matches_detailed_calls_across_tracking_and_reset() {
+    fn total(info: &str) -> u64 {
+        info.lines()
+            .find_map(|line| line.strip_prefix("total_commands_processed:"))
+            .unwrap()
+            .parse()
+            .unwrap()
+    }
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut client = runtime.connect(version);
+        for tracking in [b"yes".as_slice(), b"no"] {
+            assert_eq!(
+                ask(
+                    &mut client,
+                    &[b"CONFIG", b"SET", b"latency-tracking", tracking]
+                ),
+                b"+OK\r\n"
+            );
+            assert_eq!(ask(&mut client, &[b"CONFIG", b"RESETSTAT"]), b"+OK\r\n");
+            let start = String::from_utf8(ask(&mut client, &[b"INFO", b"STATS"])).unwrap();
+            assert_eq!(ask(&mut client, &[b"SET", b"k", b"x"]), b"+OK\r\n");
+            assert!(ask(&mut client, &[b"INCR", b"k"]).starts_with(b"-ERR"));
+            assert!(ask(&mut client, &[b"GET"]).starts_with(b"-ERR"));
+            let summary = String::from_utf8(ask(&mut client, &[b"INFO", b"STATS"])).unwrap();
+            // Prior INFO, SET and a failed INCR ran. The malformed GET did not.
+            assert_eq!(total(&summary), total(&start) + 3);
+            assert!(!summary.contains("cmdstat_"));
+            let full = String::from_utf8(ask(
+                &mut client,
+                &[b"INFO", b"STATS", b"COMMANDSTATS", b"LATENCYSTATS"],
+            ))
+            .unwrap();
+            assert_eq!(total(&full), total(&summary) + 1);
+            assert!(full.contains("cmdstat_incr:calls=1,"));
+            assert!(full.contains("cmdstat_get:calls=0,"));
+            assert_eq!(full.contains("# Latencystats"), tracking == b"yes");
+        }
+    }
+}
+
 fn counters(
     client: &mut EmbeddedConnection<'_, '_>,
     families: &[&str],
