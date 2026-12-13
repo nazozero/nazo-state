@@ -65,6 +65,7 @@ pub(crate) fn enter(
         record.clone(),
         #[cfg(feature = "cluster")]
         cluster,
+        |enabled| enabled.then(cpu::sample).flatten(),
     )
 }
 
@@ -72,8 +73,9 @@ fn begin(
     stats: Arc<Stats>,
     record: Arc<Record>,
     #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
+    start: impl FnOnce(bool) -> Option<cpu::Sample>,
 ) -> Scope {
-    let cpu = stats.cpu_tracking.load(Relaxed).then(cpu::sample).flatten();
+    let cpu = start(stats.cpu_tracking.load(Relaxed));
     let next = Context {
         record,
         stats,
@@ -89,10 +91,10 @@ fn begin(
 }
 
 // An embedded connection stays on the same registry but may move between
-// threads. Hand back just the instance handle, never a clock sample or the
-// caller's command state. The inner Scope then restores the enclosing turn.
+// threads. The scope hands back the instance handle. The embedded CPU
+// estimate is confined to this connection and checked against its caller.
 #[derive(Default)]
-pub(super) struct Binding(Option<Arc<Stats>>);
+pub(super) struct Binding(Option<Arc<Stats>>, cpu::Window);
 impl Binding {
     pub(super) fn enter<'a>(
         &'a mut self,
@@ -117,6 +119,7 @@ impl Binding {
             record.clone(),
             #[cfg(feature = "cluster")]
             &waiters.cluster,
+            |enabled| self.1.start(enabled),
         );
         Turn {
             binding: self,

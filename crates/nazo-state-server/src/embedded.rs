@@ -66,6 +66,11 @@ impl<'a> EmbeddedCommands<'a> {
 
 /// An independent client with Redis connection state, including SELECT, WATCH,
 /// MULTI and negotiated RESP version. The host selects its own calling threads.
+///
+/// On Linux and Android the slow log can reuse a CPU start less than 8 µs old
+/// on this connection and calling thread. Prior work can count towards that
+/// estimate and affect off-CPU classification near the 10 ms boundary.
+/// Timing, slow-log admission and command totals remain per command.
 pub struct EmbeddedConnection<'runtime, 'store> {
     store: &'runtime Storage<'store>,
     delivery: Delivery<'runtime>,
