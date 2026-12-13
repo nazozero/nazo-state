@@ -204,14 +204,16 @@ impl<B: NativeBackend> Native<B> {
             }
             let decoded: smallvec::SmallVec<[_; 8]> = rows
                 .iter()
-                .map(|row| row.and_then(|s| decode_string(s).ok()))
+                .map(|row| row.and_then(super::stored_string))
                 .collect();
             read(&decoded)
         })
     }
     pub fn mget(&self, keys: &[&[u8]]) -> io::Result<Vec<Option<Vec<u8>>>> {
-        self.mread(keys, |rows| {
-            rows.iter().map(|v| v.map(<[u8]>::to_vec)).collect()
+        self.0.native_read_many(keys, |rows| {
+            rows.iter()
+                .map(|row| row.and_then(super::stored_string).map(<[u8]>::to_vec))
+                .collect()
         })
     }
     pub fn mset(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {

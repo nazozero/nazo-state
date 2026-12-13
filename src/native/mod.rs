@@ -1368,10 +1368,14 @@ pub fn encode_owned_string(mut value: Vec<u8>) -> Vec<u8> {
     value
 }
 pub fn decode_string(value: &[u8]) -> io::Result<&[u8]> {
+    stored_string(value).ok_or_else(wrong_type)
+}
+
+fn stored_string(value: &[u8]) -> Option<&[u8]> {
     match value {
-        [ESC, ESC, ..] => Ok(&value[1..]),
-        [ESC, ..] => Err(wrong_type()),
-        _ => Ok(value),
+        [ESC, ESC, ..] => Some(&value[1..]),
+        [ESC, ..] => None,
+        _ => Some(value),
     }
 }
 
