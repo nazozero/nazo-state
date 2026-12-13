@@ -144,9 +144,10 @@ fn search_capability_absence_rejects_public_private_and_atomic_routes() {
         for command in commands {
             let reply = request(&mut socket, version, command);
             assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
+            let unavailable = reply;
             expect(&mut socket, &[&[b"MULTI"]], b"+OK\r\n");
             let reply = request(&mut socket, version, command);
-            assert_eq!(reply, b"-ERR command not supported in MULTI\r\n");
+            assert_eq!(reply, unavailable);
             let reply = request(&mut socket, version, &[b"EXEC"]);
             assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
         }

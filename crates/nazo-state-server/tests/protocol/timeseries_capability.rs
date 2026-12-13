@@ -138,9 +138,10 @@ fn timeseries_capability_absence_rejects_every_execution_entry() {
         let reply = request(&mut socket, RespVersion::Resp2, command);
         assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
     }
+    let unavailable = request(&mut socket, RespVersion::Resp2, &[b"TS.CREATE", b"blocked"]);
     expect(&mut socket, &[&[b"MULTI"]], b"+OK\r\n");
     let reply = request(&mut socket, RespVersion::Resp2, &[b"TS.CREATE", b"blocked"]);
-    assert_eq!(reply, b"-ERR command not supported in MULTI\r\n");
+    assert_eq!(reply, unavailable);
     let reply = request(&mut socket, RespVersion::Resp2, &[b"EXEC"]);
     assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
     let reply = request(

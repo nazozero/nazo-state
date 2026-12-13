@@ -1,0 +1,180 @@
+{
+  "actual_utc": "2026-12-13 01:32:54 UTC",
+  "previous_candidate": "450bfe8f47dca2d3306b60608bffe0bcd700efcd",
+  "product": {
+    "src": "a4387d5361a698272c43b8545a69048b13a14a55",
+    "crates": "0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf"
+  },
+  "previous_default_tests": {
+    "server_library_passed": 260,
+    "embedded_commands_passed": 12,
+    "core_passed": 268,
+    "core_ignored_subprocess_entrypoints": 2
+  },
+  "wire_counterexample": {
+    "observations": 2940,
+    "failed": 6,
+    "raw_sha256": "40429277089be67f2ee464ab29a7f503e37066dbe913f816c31879b7c104d319",
+    "differences": [
+      {
+        "mode": "memory",
+        "resp": 2,
+        "case": 392,
+        "expected": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR unknown command 'RETIREMENT-UNKNOWN-COMMAND'"
+          ]
+        ],
+        "actual": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR command not supported in MULTI"
+          ]
+        ],
+        "equal": false
+      },
+      {
+        "mode": "memory",
+        "resp": 3,
+        "case": 392,
+        "expected": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR unknown command 'RETIREMENT-UNKNOWN-COMMAND'"
+          ]
+        ],
+        "actual": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR command not supported in MULTI"
+          ]
+        ],
+        "equal": false
+      },
+      {
+        "mode": "write-group",
+        "resp": 2,
+        "case": 392,
+        "expected": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR unknown command 'RETIREMENT-UNKNOWN-COMMAND'"
+          ]
+        ],
+        "actual": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR command not supported in MULTI"
+          ]
+        ],
+        "equal": false
+      },
+      {
+        "mode": "write-group",
+        "resp": 3,
+        "case": 392,
+        "expected": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR unknown command 'RETIREMENT-UNKNOWN-COMMAND'"
+          ]
+        ],
+        "actual": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR command not supported in MULTI"
+          ]
+        ],
+        "equal": false
+      },
+      {
+        "mode": "sync-group",
+        "resp": 2,
+        "case": 392,
+        "expected": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR unknown command 'RETIREMENT-UNKNOWN-COMMAND'"
+          ]
+        ],
+        "actual": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR command not supported in MULTI"
+          ]
+        ],
+        "equal": false
+      },
+      {
+        "mode": "sync-group",
+        "resp": 3,
+        "case": 392,
+        "expected": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR unknown command 'RETIREMENT-UNKNOWN-COMMAND'"
+          ]
+        ],
+        "actual": [
+          [
+            "RETIREMENT-UNKNOWN-COMMAND"
+          ],
+          [
+            "-",
+            "ERR command not supported in MULTI"
+          ]
+        ],
+        "equal": false
+      }
+    ]
+  },
+  "repair": "Reuse existing queue metadata. Unknown commands now get the same unknown-command response as direct calls, retaining poisoned EXECABORT. Reduced capabilities remain absent; their controls compare the full direct/MULTI error bytes. Known no_multi and supported-but-not-queueable commands retain prior rejection rules. No ordinary execution-path change.",
+  "h_lru": {
+    "source": "3384bffb31fb86287ab7ea3c2c0f0439bb8379df",
+    "evidence": "4146cfb216117643b62a1119c0948008d880d09a:research/pr158-session-h-joint/access-clock/LRU.md",
+    "scope": "access.rs parent delta only; late readers cannot overwrite a newer second; no performance qualification transferred"
+  },
+  "producer_failure": {
+    "run": 49050412607,
+    "main_audit_artifact": 16648429004,
+    "main_build_exit": 0,
+    "controller_error": "json.loads on non-JSON -vv build-script stdout; actual Cargo had 39 artifact records and 126 other lines; old collector copied no ELF before parsing",
+    "repair": "Retain server before parsing; preserve runtime rlib inputs before linking drivers; retain non-JSON stdout count and strip ANSI only while parsing rustc command records. Actual failed main receipts pass repaired parser/profile assertions.",
+    "products_or_perf_accepted": false
+  },
+  "new_verification": "default tracking test / binary build in progress; exact feature and wire checks still required"
+}

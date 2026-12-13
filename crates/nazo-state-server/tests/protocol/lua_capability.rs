@@ -165,6 +165,7 @@ fn lua_capability_public_dispatch_preserves_atomic_ordinary_commands() {
                     "{command:?}: {reply:?}"
                 );
             }
+            let unavailable = request(&mut peer, version, &[b"EVAL", b"return 13", b"0"]);
             expect(
                 &mut peer,
                 &[&[b"MULTI"], &[b"SET", b"never", b"value"]],
@@ -172,7 +173,7 @@ fn lua_capability_public_dispatch_preserves_atomic_ordinary_commands() {
             );
             assert_eq!(
                 request(&mut peer, version, &[b"EVAL", b"return 13", b"0"]),
-                b"-ERR command not supported in MULTI\r\n"
+                unavailable
             );
             assert!(request(&mut peer, version, &[b"EXEC"]).starts_with(b"-EXECABORT"));
             expect(&mut peer, &[&[b"EXISTS", b"never"]], b":0\r\n");

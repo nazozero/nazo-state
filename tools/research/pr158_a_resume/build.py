@@ -47,11 +47,31 @@ try:
     with (output / "cargo.jsonl").open("w") as out, (output / "build.log").open("w") as err:
         rc = sp.run(["/usr/bin/time", "-v", "-o", str(output / "build-resources.txt"), *cmd], cwd=source, env=env, stdout=out, stderr=err).returncode
     manifest["build_exit"] = rc
+    # Preserve real products before parsing receipts or compiling drivers.
+    # A controller failure must not throw away a successful default build.
+    server_path = target / "release/nazo-state-server"
+    if server_path.is_file(): binary("server", server_path)
     assert rc == 0, f"default release failed: {rc}"
     artifacts = []
+    other_lines = []
     for line in (output / "cargo.jsonl").read_text().splitlines():
-        row = json.loads(line)
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            # -vv also forwards build-script stdout. Retain it in cargo.jsonl.
+            other_lines.append(line)
+            continue
         if row.get("reason") == "compiler-artifact": artifacts.append(row)
+    manifest["non_json_stdout_lines"] = len(other_lines)
+    assert any(row.get("executable") == str(server_path) for row in artifacts)
+    inputs = output / "link-inputs"
+    inputs.mkdir()
+    for row in artifacts:
+        for path in row["filenames"]:
+            if path.endswith((".rlib", ".so")):
+                path = P(path)
+                shutil.copy2(path, inputs / path.name)
+    manifest["retained_link_inputs"] = {p.name: record(p) for p in inputs.iterdir()}
     libraries = {}
     for row in artifacts:
         name = row["target"]["name"]
@@ -63,7 +83,8 @@ try:
             assert row["profile"]["opt_level"] == "3" and not row["profile"]["test"]
             assert row["fresh"] is False
     commands = []
-    for line in (output / "build.log").read_text().splitlines():
+    log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", (output / "build.log").read_text())
+    for line in log.splitlines():
         if "Running `" in line and any(f"--crate-name {name} " in line for name in ("nazo_state", "nazo_state_server")):
             commands.append(line)
     manifest["actual_rustc_commands"] = commands

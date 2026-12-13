@@ -618,7 +618,8 @@ impl Transaction {
         self.poisoned = true;
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
-        if crate::commands::acl_metadata(args).is_some_and(|(_, row)| {
+        let metadata = crate::commands::acl_metadata(args);
+        if metadata.as_ref().is_some_and(|(_, row)| {
             row[2]
                 .as_array()
                 .is_some_and(|flags| flags.iter().any(|flag| flag == "no_multi"))
@@ -732,6 +733,8 @@ impl Transaction {
                 } else {
                     resp::wrong_arity(out, args.at(0));
                 }
+            } else if metadata.is_none() {
+                resp::unknown_command(out, args);
             } else {
                 out.extend_from_slice(b"-ERR ");
                 error(out, reason);

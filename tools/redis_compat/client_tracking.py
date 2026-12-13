@@ -239,7 +239,7 @@ def retirement(port, version):
             rows.append([list(args), result])
             return result
 
-        for terminal in ('EXEC', 'DISCARD', 'poison', 'watch-abort', 'close-peer'):
+        for terminal in ('EXEC', 'DISCARD', 'poison', 'watch-abort', 'close-peer', 'lua', 'lua-error'):
             key = 'retirement:' + terminal
             with closing(Connection(port, version)) as other:
                 query(reader, 'CLIENT', 'TRACKING', 'OFF')
@@ -249,6 +249,10 @@ def retirement(port, version):
                 query(reader, 'MULTI')
                 query(reader, 'CLIENT', 'TRACKING', 'ON')
                 query(reader, 'GET', key)
+                if terminal in ('lua', 'lua-error'):
+                    script = ("return redis.call('GET', KEYS[1])" if terminal == 'lua'
+                              else "return redis.error_reply('ERR retirement control')")
+                    query(reader, 'EVAL', script, 1, key)
                 if terminal == 'poison':
                     query(reader, 'RETIREMENT-UNKNOWN-COMMAND')
                 if terminal == 'watch-abort':
