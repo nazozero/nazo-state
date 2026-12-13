@@ -1,0 +1,140 @@
+{
+  "source": "6b432b0065d52438a7c7817c4109a61039243807",
+  "checked_at": "2026-12-13 16:52:37 UTC",
+  "engine": {
+    "id": 49134570794,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/49134570794",
+    "jobs": [
+      {
+        "id": 151145226360,
+        "name": "correctness",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226580,
+        "name": "Capability core-search-union",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226701,
+        "name": "Replication feature union and strict API absence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226731,
+        "name": "native-service (windows-latest)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226736,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226790,
+        "name": "release-correctness",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226801,
+        "name": "native-service (macos-latest)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226864,
+        "name": "Capability default",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226896,
+        "name": "Capability without-cluster",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226947,
+        "name": "Capability without-search",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226950,
+        "name": "Capability without-sentinel",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226983,
+        "name": "Capability minimal",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145226985,
+        "name": "Capability without-json",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145227013,
+        "name": "Capability without-timeseries",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145227027,
+        "name": "Capability without-json-and-search",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145227041,
+        "name": "Capability without-lua",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145227044,
+        "name": "Capability without-replication",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145227108,
+        "name": "Capability without-probabilistic",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 151145227240,
+        "name": "Capability without-vector",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "redis": {
+    "id": 49134570836,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/49134570836",
+    "jobs": [
+      {
+        "id": 151145226523,
+        "name": "compare",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "additional_successful_engine_runs": [
+    49132067515,
+    49134566276
+  ]
+}

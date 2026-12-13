@@ -7930,8 +7930,20 @@
       "sha256": "42bdfad8a4e747a455c170b591a0fd97f909cad3049cfed94a099eff9fa86872"
     },
     "research/pr158-session-a/final-embedded-20261213/CHECKPOINT.md": {
-      "bytes": 4731,
-      "sha256": "4fd6fdea165482b3e363fdf3a5051ce31cb520defbff7ac15c3dd854f3f5ca42"
+      "bytes": 8249,
+      "sha256": "07b48ee39b78424e0e1bdf71a6a2ef7883e9ab04d12cc5189f4d5912f8ea1825"
+    },
+    "research/pr158-session-a/final-embedded-20261213/analyze.py": {
+      "bytes": 9838,
+      "sha256": "ce73c534d336573e503595fde47a49227bc1d50bd21b6c082a5fc17ebef3ef7f"
+    },
+    "research/pr158-session-a/final-embedded-20261213/ci-receipt.json": {
+      "bytes": 3521,
+      "sha256": "50d1a187fd8949624e5046f7f56e1663e7fd8947d827e8e7102a6b3c11ca7d4d"
+    },
+    "research/pr158-session-a/final-embedded-20261213/evidence-controls.tar.gz": {
+      "bytes": 170638,
+      "sha256": "8dc3eac5b9923f676822a8507e289aaf45c0dc4ec782c51a3cb466cbcf531f06"
     },
     "research/pr158-session-a/h-pair-integration-20261212/CHECKPOINT.md": {
       "bytes": 2291,
