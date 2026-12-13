@@ -1,0 +1,63 @@
+{
+  "source": "6e3e7b702e1b67314ed31a56c7298ca3f620c8f1",
+  "controller": "362a4967c044617b01e4806dc28d9f74390b7e3f",
+  "producer": 49096232017,
+  "measure": 49097718397,
+  "source_ci": {
+    "run": 49096232016,
+    "success": 16,
+    "skipped": 2
+  },
+  "artifacts": {
+    "tcp": {
+      "id": 16669496875,
+      "bytes": 156826,
+      "sha256": "f56379692602c17d073f01a6b6ffcc419f6fe3ca581ab94c9aa56d9ab30825c9"
+    },
+    "embedded": {
+      "id": 16669596486,
+      "bytes": 223262,
+      "sha256": "3578a9cc8401d51b818b4a13710f229a9885c147643fcf26e78b674b084958f5"
+    }
+  },
+  "checks": {
+    "tcp": {
+      "complete_windows": 228,
+      "steal_ticks": 0,
+      "plan_sha256": "1620577886275728112fd8f10caa0a14098a08acb2bb154b05bc1e6599c32df7",
+      "windows_sha256": "4776ca7bc2209ee1d29c3d1a7d9949f94d9485403f6987f4a9c1619f0e2d3f08",
+      "reporter_sha256": "545d37af8a514ede3f16265e059127a2e0d93fdd6357ba2c5a26923613c86609",
+      "three_reports_byte_identical": true,
+      "work_arithmetic_quantiles_roles": true,
+      "candidate_ELFs_match_rehashed_full_product": true,
+      "fixed_work_per_pair": true
+    },
+    "embedded": {
+      "complete_windows": 354,
+      "steal_ticks": 0,
+      "plan_sha256": "875f6fba9de1cfe89f9578692800b758582755f00e382a00591bda59eea3c853",
+      "windows_sha256": "471edde1e3ac4129181694d8c3e787ea1d6ebc774348a20ebbd81478489388ae",
+      "reporter_sha256": "545d37af8a514ede3f16265e059127a2e0d93fdd6357ba2c5a26923613c86609",
+      "three_reports_byte_identical": true,
+      "work_arithmetic_quantiles_roles": true,
+      "candidate_ELFs_match_rehashed_full_product": true,
+      "fixed_work_per_pair": true
+    }
+  },
+  "limitations": [
+    "AA median offsets are exposed rather than subtracted; no single global environment pass claim.",
+    "Native and Commands are distinct APIs.",
+    "All ordinary rows remain even when signs or AA are unfavorable.",
+    "Source and commands use the actual default profile; no instrumentation in acceptance."
+  ],
+  "controller_ci": {
+    "run": 49097718351,
+    "success": 16,
+    "skipped": 2
+  },
+  "pr_integration": {
+    "h24": "b8b7a2e783505772427bbb672dd01f5ebadbce47",
+    "h25": "3484d69a4bc2d53e0fdf56dbe58892ff040b7309",
+    "production_tree_identity": true
+  }
+}

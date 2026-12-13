@@ -103,6 +103,55 @@ measurement. The unchanged TCP client/embedded sampling source is used in
 all arms. A successor reporter adds already recorded P99.9; historical
 reporter and outputs keep their identities. No leaf gains are added together.
 
-No PR integration of this combination is approved yet. Global acceptance
-still FAILS: previous tracking-only ordinary TCP/main QPS deficits were
-36.80/41.13/38.12/38.06%; Native variable-write failure remains with H J26.
+## Combined evidence and adoption
+
+Source `6e3e7b70`, controller `362a4967`, producer `49096232017`, measurement
+`49097718397`. Source/controller CI each completed 16 successes/2 conditional
+skips. All four full ELF hashes, Build IDs and actual rustc O3/ThinLTO/CGU1/
+debug1 commands were independently checked. All 582 windows completed with
+zero steal; work arithmetic, same-file self mapping, paired work and quantile
+ordering pass. The three report outputs for each surface replay byte-for-byte.
+`combined-evidence/` retains raw small artifacts, product and review receipts.
+
+Relative to the accepted tracking-only parent, ordinary TCP GET/SET/MGET/mix
+QPS changes are +2.336/+4.909/+9.849/+3.959%, CPU -4.012/-4.534/-8.604/-2.638%,
+P99 -4.088/-4.645/-8.106/-1.900%. Four-caller Commands QPS
++21.432/+31.824/+28.379/+23.432%, CPU -22.260/-23.562/-22.465/-21.216%.
+All 36 Commands QPS and CPU pairs favor the candidate. These are measured
+combination changes, not a sum of leaf gains.
+
+Limits and adverse outcomes remain part of the adoption decision:
+
+- Native four-caller MGET: QPS -1.324%, CPU +1.272%, P99 +1.816% (5/6 adverse
+  P99 signs; AA +1.252%). Native varset QPS -1.936%, CPU +1.707% with mixed
+  signs. No Native gain is claimed from H25.
+- Every Commands cell has higher median total PSS (+34.5 to +290 KiB), with
+  anonymous deltas 0 to +4 KiB. Single-caller GET PSS +3.678%, 4/6 adverse,
+  AA 0.189%; mixed four-caller +139.5 KiB, 5/6 adverse. TCP active-control
+  total PSS +94 KiB, 5/6 adverse; SET +85.5 KiB, 5/6. No memory saving claim.
+- TCP P1 QPS AA +14.343% and P99 -9.161%; Native four-caller GET QPS AA
+  +5.687% and single-caller SET -9.851%. These cells cannot confirm small
+  gains. Mixed TCP P99.9 AA -6.853% also limits tail interpretation. AA is
+  exposed, never subtracted or used to discard inconvenient windows.
+- Combination 4 KiB P64 P99.9 is -3.572% with 3/6 adverse signs and AA
+  -3.979%. This does not erase H24's separate +8.657% counterexample.
+
+A selected these two independent increments because the Commands improvement
+is broad, ordinary TCP improves in this combination, and the explicitly
+retained local regressions do not erase their general value. PR integration
+is H24 `b8b7a2e7` then H25 `3484d69a`; production trees exactly match measured
+source6e3: src75e65c80, cratesa932cbdc. Only the five production paths and their
+manifest entries changed. No f075 package or unrelated candidate was merged.
+Fresh PR CI is checked separately; product traffic is not rerun for identical
+production trees.
+
+Global acceptance still FAILS: this host's candidate/main ordinary TCP QPS
+-42.30/-48.17/-26.34/-47.10%, CPU +74.85/+94.76/+35.22/+99.64%. Native varset
+QPS -61.76%, CPU +164.53%, P99 +92.92%. Compare within this host only, not
+against earlier host absolute throughput. H J26 retains Native ownership.
+
+The separate diagnostic run49097718325 completed GET/SET/MGET/mix with the
+same combined server ELF and valid reply oracles; it is not acceptance data.
+Its raw artifact16670180451 hash and compact reports are retained. Sampling
+still shows Read cleanup and command wrappers. Percentages are attribution,
+not additive estimates of recoverable performance.

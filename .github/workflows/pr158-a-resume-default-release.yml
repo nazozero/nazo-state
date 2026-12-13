@@ -1,5 +1,5 @@
 name: PR158 A frozen default release integration
-# Product stage: accepted tracking Scope plus independent H24 access age and H25 embedded CPU window.
+# Product stage: isolated Read ownership candidate on the accepted H24/H25 combination.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]
@@ -8,6 +8,7 @@ on:
       - .github/workflows/pr158-a-resume-default-release.yml
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: pr158-a-resume-default-release-${{ github.sha }}
   cancel-in-progress: false
@@ -52,3 +53,57 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 3
+  read-guard-measure:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        surface: [tcp, embedded]
+    env:
+      A_READ_SOURCE_SHA: ${{ github.sha }}
+      A_TRACKED_CLIENT: ${{ runner.temp }}/tcp-tracked-client
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-main-49051992513
+          run-id: 49051992513
+          github-token: ${{ github.token }}
+          path: inputs/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-candidate-49096232017
+          run-id: 49096232017
+          github-token: ${{ github.token }}
+          path: inputs/parent
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-candidate-${{ github.run_id }}
+          path: inputs/candidate
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build one identical client for actual tracking reads in all arms
+        run: rustc --edition=2024 -C opt-level=3 -C codegen-units=1 -C lto=thin -C debuginfo=1 research/pr158-session-a/resume2-20261213/tcp-tracked-client.rs -o "$A_TRACKED_CLIENT"
+      - name: Freeze identities before running the declared Read guard panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x inputs/{main,parent,candidate}/{server,tcp-client}
+          chmod +x inputs/{parent,candidate}/{embedded-native,embedded-commands}
+          python3 -B research/pr158-session-a/resume2-20261213/read-guard-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries inputs --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/read-guard-measure.py smoke --binaries inputs --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/read-guard-measure.py run --binaries inputs --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/read-guard-report.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-read-guard-${{ matrix.surface }}-${{ github.run_id }}
+          path: evidence
+          if-no-files-found: error
+          compression-level: 3
+          retention-days: 30

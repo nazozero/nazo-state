@@ -46,8 +46,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 1955,
-      "sha256": "88e048d7369bb2495d13e4e914aeda2f78a52234685b7d3d65784c2a33351c1e"
+      "bytes": 4330,
+      "sha256": "3a20da5b287043b8917d8c858c30a9ed0c052a5145dbac196c25be662d31d261"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1629,
@@ -714,8 +714,8 @@
       "sha256": "81f03b31a8bce066298819a0e628c2b2d616d59d884a1e132448f3f38c4ea857"
     },
     "crates/nazo-state-server/src/client/tracking.rs": {
-      "bytes": 46874,
-      "sha256": "4460aa45b40e852327776ecd2c440f26a0c2636953a24a21c2ace8ceda66fe47"
+      "bytes": 47726,
+      "sha256": "6f345813e832ec3da0517c5a08865471df9d58efb0cc46be004e700391718e4a"
     },
     "crates/nazo-state-server/src/client/tracking/completion_tests.rs": {
       "bytes": 19673,
@@ -724,6 +724,10 @@
     "crates/nazo-state-server/src/client/tracking/lifecycle_tests.rs": {
       "bytes": 8959,
       "sha256": "294cd4f52833d6a124404cd5cbb66a4fcac757f6562fa978ed1bf9725fbbd6e0"
+    },
+    "crates/nazo-state-server/src/client/tracking/read_scope_tests.rs": {
+      "bytes": 4222,
+      "sha256": "b25a8aa4501bc67a3e8f266fa1286b9d647fe4a25f1a037c0ae1de0009c5dcfc"
     },
     "crates/nazo-state-server/src/client/tracking/scope_tests.rs": {
       "bytes": 2546,
@@ -8514,8 +8518,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 7639,
-      "sha256": "1b7ca74237577323ae4fbda8be2bd022606be8060f27d2811c4810a997a3d4db"
+      "bytes": 8866,
+      "sha256": "aac6e3fe12273db2bae2df41238a2bea13b54b26792944b9264834524f8e840b"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2151,
@@ -8526,8 +8530,8 @@
       "sha256": "cef72f50ab5b5741762695cfe76733be14806aadb2ac665d71b37db2b6c9c744"
     },
     "research/pr158-session-a/resume2-20261213/H24_H25_DECISION.md": {
-      "bytes": 6461,
-      "sha256": "a5833a679a2189eb83a589bb07412a64262dedab1e0a0ea460f9503696a67787"
+      "bytes": 9449,
+      "sha256": "4b2b3dacc5330b6e028de35120653b15e55be82497689933a924808605883dd3"
     },
     "research/pr158-session-a/resume2-20261213/H25_REVIEW.md": {
       "bytes": 2897,
@@ -8536,6 +8540,10 @@
     "research/pr158-session-a/resume2-20261213/READBACK.json": {
       "bytes": 2845,
       "sha256": "bba4f8b2c103e26b0f2ddec0f7d3ba414aa276e9f75bb915746dc0150974fcbd"
+    },
+    "research/pr158-session-a/resume2-20261213/READ_GUARD_PLAN.md": {
+      "bytes": 3556,
+      "sha256": "f098b437e8a11ed7c5575fe8c0b62b4f95815e1e4d724698d730002d65bc3c63"
     },
     "research/pr158-session-a/resume2-20261213/TRACKING_DECISION.md": {
       "bytes": 2307,
@@ -8600,6 +8608,38 @@
     "research/pr158-session-a/resume2-20261213/admission_model.py": {
       "bytes": 3794,
       "sha256": "cc54e17c4fd3f3550b4cee435b46802bfa03a7ed5d58a59366b88a999a9b1f1f"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/embedded.zip": {
+      "bytes": 223262,
+      "sha256": "3578a9cc8401d51b818b4a13710f229a9885c147643fcf26e78b674b084958f5"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/pr-integration.json": {
+      "bytes": 617,
+      "sha256": "46f50451913c0d7c3e1434b3111d852d23ccd2639051c68f57ff61b00b39e11e"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/product-manifest.json.gz": {
+      "bytes": 17365,
+      "sha256": "ed68e3a3701313f71acaf94cad700c9e55a91ebdb034eb4f61c5d61fa28434d4"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/product-receipt.json": {
+      "bytes": 2079,
+      "sha256": "52e2acd94d84e7a7267211e90413ad51acfb280f870df304dea186b9bad183bd"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/profile-artifact.json": {
+      "bytes": 399,
+      "sha256": "0d7f1441eeac02357ad303b8514f166d4fdb6512eb0ff5ec95928e494fd4847d"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/profile-reports.json.gz": {
+      "bytes": 24776,
+      "sha256": "099a053ece1ec49bd300d349e8b45fdf5fa9cc185af3cbf860c4b0b8d6cba259"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/review-receipt.json": {
+      "bytes": 2264,
+      "sha256": "41292b538140e88e09aca1c39a47add9f6273d258dead60d227dae695cbc59bd"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/tcp.zip": {
+      "bytes": 156826,
+      "sha256": "f56379692602c17d073f01a6b6ffcc419f6fe3ca581ab94c9aa56d9ab30825c9"
     },
     "research/pr158-session-a/resume2-20261213/combined-measure.py": {
       "bytes": 12644,
@@ -8705,6 +8745,18 @@
       "bytes": 100252,
       "sha256": "b6f995dfcc227f152c3d36ca6814e66b9969f03d42647f57639c6656f2f51720"
     },
+    "research/pr158-session-a/resume2-20261213/read-guard-local-control.json": {
+      "bytes": 1435,
+      "sha256": "d1a43b1e02e5a7b6577623b7b4e522517f60cc977712ccc8ae2e345461b7638b"
+    },
+    "research/pr158-session-a/resume2-20261213/read-guard-measure.py": {
+      "bytes": 14186,
+      "sha256": "ffa77f7293a69b5a27f27b1ddd9c2f44c24bd0888fe8e797134767a0deb0f10b"
+    },
+    "research/pr158-session-a/resume2-20261213/read-guard-report.py": {
+      "bytes": 7260,
+      "sha256": "a4d815ea056f7f2b032314e1497454fe62527e1406276b6719056ed556dd86f3"
+    },
     "research/pr158-session-a/resume2-20261213/recovery.json": {
       "bytes": 5687,
       "sha256": "de833ebff4477d264f587ddc5742d495f11d5acd22fa8cc1130dfb792102da25"
@@ -8712,6 +8764,10 @@
     "research/pr158-session-a/resume2-20261213/report.py": {
       "bytes": 7106,
       "sha256": "30dcad801ed37e04cc900d9b6ae19f46a0b311e9da8f63f752a5611afcb9cd29"
+    },
+    "research/pr158-session-a/resume2-20261213/tcp-tracked-client.rs": {
+      "bytes": 5939,
+      "sha256": "b2360d218ac8cebcc3a42fc370a7c5b34f7d31e89a2eb170d8e04bdf46cf968c"
     },
     "research/pr158-session-a/resume2-20261213/tracking-controller-smoke.json": {
       "bytes": 1321,

@@ -1,0 +1,16 @@
+{
+  "base": "cfade0b16de1c2d3664c87a0bf37dd75e28e5fb7",
+  "source": "6e3e7b702e1b67314ed31a56c7298ca3f620c8f1",
+  "source_src_tree": "75e65c80a9044fedb91ba505484113e3cbda616c",
+  "source_crates_tree": "a932cbdc066609414c5e3116e7e3748e481665fc",
+  "production_paths": [
+    "src/byte_memory/access.rs",
+    "crates/nazo-linux-io/src/lib.rs",
+    "crates/nazo-state-server/src/embedded.rs",
+    "crates/nazo-state-server/src/diagnostics.rs",
+    "crates/nazo-state-server/src/diagnostics/cpu.rs"
+  ],
+  "manifest_exact_tracked_path_set": true,
+  "source_tree_identity": true,
+  "created_only_immutable_objects": true
+}

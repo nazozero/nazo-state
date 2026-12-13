@@ -1,0 +1,15 @@
+{
+  "run": 49097718325,
+  "artifact": 16670180451,
+  "bytes": 5234129,
+  "sha256": "29b6634cf086e005b83e6690b7dbd8bb18b3b5eba04b9fcd825ac0e1284a788a",
+  "complete_operations": [
+    "get",
+    "set",
+    "mget",
+    "mix"
+  ],
+  "unmodified_server_sha256": "474571970c92b1c87b893361c18045030da034fd91d7cbc86138ffbeb7a05c23",
+  "diagnostic_only": true,
+  "raw_perf_data_in_original_artifact": true
+}
