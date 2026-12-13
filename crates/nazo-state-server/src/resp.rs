@@ -118,10 +118,7 @@ impl Decoder {
     }
 
     pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {
-        Args {
-            bytes,
-            spans: &self.spans[range],
-        }
+        Args::from_spans(bytes, &self.spans[range])
     }
 
     // A buffered group keeps the spans of complete commands until execution.
@@ -196,20 +193,28 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
 }
 
 #[derive(Clone, Copy)]
-pub struct Args<'a> {
-    bytes: &'a [u8],
-    spans: &'a [(usize, usize)],
+pub enum Args<'a> {
+    Spans {
+        bytes: &'a [u8],
+        spans: &'a [(usize, usize)],
+    },
+    Borrowed(&'a [&'a [u8]]),
 }
 
 impl<'a> Args<'a> {
     #[inline]
     pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
-        Self { bytes, spans }
+        Self::Spans { bytes, spans }
     }
     #[inline]
     pub fn get(self, index: usize) -> Option<&'a [u8]> {
-        let &(a, b) = self.spans.get(index)?;
-        Some(&self.bytes[a..b])
+        match self {
+            Self::Spans { bytes, spans } => {
+                let &(a, b) = spans.get(index)?;
+                Some(&bytes[a..b])
+            }
+            Self::Borrowed(argv) => argv.get(index).copied(),
+        }
     }
     #[inline]
     pub fn at(self, index: usize) -> &'a [u8] {
@@ -217,21 +222,22 @@ impl<'a> Args<'a> {
     }
     #[inline]
     pub fn len(self) -> usize {
-        self.spans.len()
+        match self {
+            Self::Spans { spans, .. } => spans.len(),
+            Self::Borrowed(argv) => argv.len(),
+        }
     }
-    #[cfg(all(feature = "search", feature = "cluster"))]
     #[inline]
     pub(crate) fn skip(self, count: usize) -> Self {
-        Self {
-            bytes: self.bytes,
-            spans: &self.spans[count..],
+        match self {
+            Self::Spans { bytes, spans } => Self::from_spans(bytes, &spans[count..]),
+            Self::Borrowed(argv) => Self::Borrowed(&argv[count..]),
         }
     }
     #[inline]
     pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
-        self.spans[start..]
-            .iter()
-            .map(move |&(a, b)| &self.bytes[a..b])
+        let rest = self.skip(start);
+        (0..rest.len()).map(move |i| rest.at(i))
     }
 }
 

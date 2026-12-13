@@ -442,7 +442,7 @@ pub(crate) enum Bucket {
 }
 /// All deployments use these physical banks. Long keys can share the WAL's
 /// existing owner when the snapshot contract requires one.
-#[repr(align(64))]
+#[repr(C)]
 pub(crate) struct Table<L: LongStorage = Packed> {
     short: Compact,
     heap: Rows<Heap>,
@@ -870,6 +870,14 @@ impl Table {
         Some((Bucket::Heap(i), prev))
     }
 
+    // No row, bucket or access directory can move during update_heap.
+    pub(super) fn heap_values(&self) -> super::MemoryUsage {
+        super::MemoryUsage {
+            allocated_bytes: self.heap.allocated.allocated,
+            payload_bytes: self.heap.allocated.payload,
+            ..Default::default()
+        }
+    }
     pub(super) fn update_heap(
         &mut self,
         i: usize,
@@ -981,6 +989,12 @@ impl Table {
                 .body
                 .set_no_evict(enabled),
         }
+    }
+    pub(super) fn reusable_compact(&self, i: usize, len: usize) -> bool {
+        self.short.reusable(i, len)
+    }
+    pub(super) fn resize_compact(&mut self, i: usize, old: usize, v: &[u8]) {
+        self.short.resize_resident(i, old, v);
     }
     pub(super) fn value_mut(&mut self, bucket: Bucket) -> &mut [u8] {
         match bucket {

@@ -30,10 +30,20 @@ thread_local! {
 }
 struct Context {
     record: Arc<Record>,
-    stats: Arc<Stats>,
+    // The active client already keeps its registration alive. Only a
+    // detached record or a different registry requires a separate owner.
+    separate: Option<Arc<Stats>>,
     #[cfg(feature = "cluster")]
     cluster: Option<Arc<crate::cluster::Cluster>>,
     cpu: Cell<Option<cpu::Sample>>,
+}
+impl Context {
+    fn stats(&self) -> &Stats {
+        self.separate
+            .as_ref()
+            .or_else(|| self.record.registered_stats())
+            .expect("observation has an owner")
+    }
 }
 #[derive(Clone, Copy)]
 struct Active {
@@ -86,7 +96,7 @@ impl Window {
     pub(super) fn cpu_at(&mut self, now: Instant) {
         CONTEXT.with_borrow(|context| {
             if let Some(context) = context {
-                let enabled = context.stats.cpu_tracking.load(Relaxed);
+                let enabled = context.stats().cpu_tracking.load(Relaxed);
                 context.cpu.set(self.start(enabled, now));
             }
         });
@@ -101,7 +111,10 @@ fn enter_with(
 ) -> Scope {
     let next = Context {
         record: record.clone(),
-        stats: registry.diagnostics.clone(),
+        separate: (!record
+            .registered_stats()
+            .is_some_and(|s| Arc::ptr_eq(s, &registry.diagnostics)))
+        .then(|| registry.diagnostics.clone()),
         #[cfg(feature = "cluster")]
         cluster: cluster.clone(),
         cpu: Cell::new(start(&registry.diagnostics)),
@@ -178,8 +191,8 @@ impl Probe {
         if !rejected {
             CONTEXT.with(|context| {
                 if let Some(context) = context.borrow().as_ref() {
-                    if context.stats.monitors.active() && !crate::client::monitor::owned(args) {
-                        context.stats.monitors.feed(
+                    if context.stats().monitors.active() && !crate::client::monitor::owned(args) {
+                        context.stats().monitors.feed(
                             &context.record,
                             args,
                             active.and_then(|active| active.database),
@@ -187,7 +200,7 @@ impl Probe {
                             false,
                         );
                     }
-                    context.stats.record(
+                    context.stats().record(
                         &context.record,
                         args,
                         duration,
@@ -244,7 +257,7 @@ pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -
     }
     CONTEXT.with_borrow(|context| {
         context.as_ref().is_some_and(|context| {
-            context.stats.command(
+            context.stats().command(
                 args,
                 version,
                 #[cfg(feature = "cluster")]
@@ -257,7 +270,7 @@ pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -
 pub(crate) fn rejected(args: Args<'_>, reply: &[u8]) {
     CONTEXT.with_borrow(|context| {
         if let Some(context) = context {
-            context.stats.reject(args, reply);
+            context.stats().reject(args, reply);
         }
     });
     if let Some(mut active) = ACTIVE.get()
@@ -276,7 +289,7 @@ pub(crate) fn reply_error(reply: &[u8], ignore_stats: bool) {
     if !ignore_stats {
         CONTEXT.with_borrow(|context| {
             if let Some(context) = context {
-                context.stats.error(reply);
+                context.stats().error(reply);
             }
         });
     }
@@ -1222,14 +1235,14 @@ pub(crate) fn monitored() -> bool {
     CONTEXT.with_borrow(|context| {
         context
             .as_ref()
-            .is_some_and(|context| context.stats.monitors.active())
+            .is_some_and(|context| context.stats().monitors.active())
     })
 }
 pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>, script: bool, early: bool) {
     CONTEXT.with_borrow(|context| {
         if let Some(context) = context {
             context
-                .stats
+                .stats()
                 .monitors
                 .feed(&context.record, args, database, script, early);
         }
@@ -1279,4 +1292,52 @@ fn slow_log_uses_the_current_limit_at_publication() {
     log();
     log();
     assert_eq!(stats.slow.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn registered_observation_restores_its_owner_and_releases_it_with_the_client() {
+    fn scope(registry: &Registry, record: &Arc<Record>) -> Scope {
+        enter(
+            registry,
+            record,
+            #[cfg(feature = "cluster")]
+            &None,
+        )
+    }
+    fn check(registry: &Registry) {
+        CONTEXT.with_borrow(|ctx| {
+            assert!(std::ptr::eq(
+                ctx.as_ref().unwrap().stats(),
+                registry.diagnostics.as_ref()
+            ));
+        });
+    }
+    let home = Registry::default();
+    let other = Registry::default();
+    let client = Record::new(123);
+    let weak = Arc::downgrade(&home.diagnostics);
+    {
+        let _guard = scope(&other, &client);
+        home.register(&client);
+        check(&other);
+    }
+    let owners = Arc::strong_count(&home.diagnostics);
+    {
+        let _guard = scope(&home, &client);
+        assert_eq!(Arc::strong_count(&home.diagnostics), owners);
+        let inspected = Cell::new(false);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _nested = scope(&other, &client);
+            check(&other);
+            inspected.set(true);
+            panic!("unwind nested observation");
+        }));
+        assert!(result.is_err() && inspected.get());
+        check(&home);
+    }
+    assert!(CONTEXT.with_borrow(Option::is_none));
+    drop(home);
+    assert!(weak.upgrade().is_some());
+    drop(client);
+    assert!(weak.upgrade().is_none());
 }

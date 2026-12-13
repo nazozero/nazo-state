@@ -203,6 +203,14 @@ struct Item<B> {
     body: B,
 }
 impl<B: Body> Item<B> {
+    // A wide row can use either its key tail or a fixed box. The bank's
+    // nominal width alone cannot prove that this specific owner fits.
+    fn resize_resident(&mut self, old: usize, v: &[u8], allocated: &mut super::Footprint) {
+        debug_assert!(self.body.reusable(v.len()));
+        debug_assert_eq!(self.body.value().len(), old);
+        self.body.overwrite(v);
+        allocated.payload = allocated.payload - old + v.len();
+    }
     fn allocated_bytes(&self) -> usize {
         std::mem::size_of_val(self)
             + self.body.allocated_bytes()
@@ -434,11 +442,14 @@ macro_rules! banks{
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
     W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
+// Group the mutable footprint with the shard counters and keep the lookup
+// table next to its optional access index. No row or wire format changes.
+#[repr(C)]
 struct Bank<B: Body> {
     allocated: super::Footprint,
-    access: Option<Box<Access>>,
-    rows: HashTable<Item<B>>,
     deadline_bucket: usize,
+    rows: HashTable<Item<B>>,
+    access: Option<Box<Access>>,
 }
 impl<B: Body> Default for Bank<B> {
     fn default() -> Self {
@@ -542,6 +553,9 @@ impl<B: Body> Bank<B> {
         }
         if old == v.len() {
             row.body.value_mut().copy_from_slice(v);
+        } else if REUSE {
+            // The owner already fits. Only the logical length can change.
+            row.resize_resident(old, v, &mut self.allocated);
         } else {
             let before = row.body.footprint();
             row.body.overwrite(v);
@@ -783,6 +797,7 @@ impl<B: Body> Bank<B> {
         }
     }
 }
+#[repr(C)]
 pub(super) struct Compact {
     width: Width,
     time: Deadlines,
@@ -954,6 +969,12 @@ impl Compact {
     }
     pub(super) fn set_no_evict(&mut self, index: usize, enabled: bool) {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.set_no_evict(enabled))
+    }
+    pub(super) fn reusable(&self, i: usize, len: usize) -> bool {
+        visit!(&self.width, b => b.rows.get_bucket(i).unwrap().body.reusable(len))
+    }
+    pub(super) fn resize_resident(&mut self, i: usize, old: usize, v: &[u8]) {
+        visit!(&mut self.width, b => b.rows.get_bucket_mut(i).unwrap().resize_resident(old, v, &mut b.allocated));
     }
     pub(super) fn value_mut(&mut self, index: usize) -> &mut [u8] {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.value_mut())

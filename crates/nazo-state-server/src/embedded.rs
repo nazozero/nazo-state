@@ -51,13 +51,14 @@ impl<'a> EmbeddedCommands<'a> {
     pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a> {
         let mut session = Session::default();
         session.bind_authority(&self.waiters.acl);
-        self.waiters.clients.register(&session.record);
+        let slot = self.waiters.clients.register_embedded(&session.record);
         session.record.attach_tracking(&self.waiters.tracking);
         session.version = version;
         EmbeddedConnection {
             store: &self.store,
             delivery: Delivery::new(&self.broker, &self.waiters),
             session,
+            _slot: slot,
             closed: false,
             cpu: Default::default(),
         }
@@ -75,11 +76,14 @@ pub struct EmbeddedConnection<'runtime, 'store> {
     store: &'runtime Storage<'store>,
     delivery: Delivery<'runtime>,
     session: Session,
+    // Drop after Session has released its tracking and transport.
+    _slot: crate::client::EmbeddedSlot,
     closed: bool,
     cpu: crate::diagnostics::Window,
 }
 impl EmbeddedConnection<'_, '_> {
-    /// Execute a command with binary-safe arguments. A protocol error is
+    /// Borrow binary-safe arguments for this call. Queued work owns its inputs.
+    /// A protocol error is
     /// returned as a RESP error frame. I/O and resource failures use io::Error.
     pub fn command(&mut self, argv: &[&[u8]]) -> io::Result<Vec<u8>> {
         if argv.is_empty() || argv.len() > crate::limits::MAX_COMMAND_ARGS {
@@ -89,23 +93,16 @@ impl EmbeddedConnection<'_, '_> {
             ));
         }
         let mut bytes = 0;
-        let mut spans = Vec::with_capacity(argv.len());
         for arg in argv {
-            let start = bytes;
-            if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - start {
+            if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - bytes {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "command too large",
                 ));
             }
             bytes += arg.len();
-            spans.push((start, bytes));
         }
-        let mut data = Vec::with_capacity(bytes);
-        for arg in argv {
-            data.extend_from_slice(arg);
-        }
-        self.execute(Args::from_spans(&data, &spans))
+        self.execute(Args::Borrowed(argv))
     }
 
     /// Execute exactly one borrowed RESP request without copying bulk arguments.

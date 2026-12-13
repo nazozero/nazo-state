@@ -151,10 +151,13 @@ fn publication_accounting_records_and_bounds_owner_layout() {
     use std::mem::{align_of, size_of};
     use std::sync::{Arc, atomic::AtomicU64};
 
-    // The reviewed publication owner before the candidate. This common oracle
-    // is present in both arms; a larger owner is a measured cost, not free padding.
+    // Model the original inner alignment even after moving it to the shard.
+    #[repr(align(64))]
+    struct PreviousTable {
+        _table: Table,
+    }
     struct PreviousTableLock {
-        _inner: parking_lot::RwLock<Table>,
+        _inner: parking_lot::RwLock<PreviousTable>,
         _totals: Arc<Totals>,
     }
     struct PreviousShard {
@@ -175,6 +178,7 @@ fn publication_accounting_records_and_bounds_owner_layout() {
         ByteStore::new(1).memory_usage().allocated_bytes,
         ByteStore::new(1024).memory_usage().allocated_bytes,
     );
+    assert_eq!(align_of::<Shard>(), align_of::<PreviousShard>());
     assert!(size_of::<TableLock>() <= size_of::<PreviousTableLock>());
     assert!(size_of::<Shard>() <= size_of::<PreviousShard>());
 }
@@ -534,5 +538,126 @@ fn stable_bucket_preserves_watch_word_and_post_callback_access() -> std::io::Res
         assert_eq!(store.get_owned(k), Some(vec![8; n]));
         check(&store);
     }
+    Ok(())
+}
+
+#[test]
+fn permanent_resize_observes_one_live_owner_and_can_still_promote() -> std::io::Result<()> {
+    use crate::native::Native;
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lfu))?;
+    let native = Native::new(&store);
+    // One wide bank, first using the key tail, then its box and finally a heap owner.
+    store.set(b"wide", &[1; 64]);
+    let key = b"k";
+    store.set(key, b"x");
+    native.set_no_evict(key, true)?;
+    let mut previous = 1;
+    for size in [15, 16, 64, 65, 2, 0, 66, 67, 107, 4096] {
+        let before = store.memory_usage();
+        #[cfg(feature = "key-watch")]
+        let watch = store.watch_keys(&[key])?;
+        stamp(&store, key, old_word());
+        let bytes = vec![9; size];
+        store.update_borrowed(key, |entry| {
+            let row = entry.unwrap();
+            assert_eq!(row.value.len(), previous);
+            assert!(row.no_evict);
+            assert_eq!(row.access.unwrap().observe() as u8, 44);
+            (Change::set(bytes.as_slice()), ())
+        })?;
+        #[cfg(feature = "key-watch")]
+        assert!(!watch[0].unchanged_at(Instant::now()));
+        let meta = store.key_memory(key).unwrap();
+        assert!(meta.no_evict);
+        assert_eq!(meta.frequency, 44);
+        assert_eq!(
+            store.memory_usage().payload_bytes,
+            before.payload_bytes - previous + size
+        );
+        assert_eq!(store.get_owned(key).unwrap(), bytes);
+        check(&store);
+        previous = size;
+    }
+    Ok(())
+}
+
+#[test]
+fn accounted_replacement_keeps_heap_ownership_and_totals() -> std::io::Result<()> {
+    use crate::native::Native;
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lfu))?;
+    let key = b"owner";
+    store.set(key, &[4; 4096]);
+    store.set(&[2; 64], &[5; 512]);
+    Native::new(&store).set_no_evict(key, true)?;
+    let mut len = 4096;
+    for (index, size) in [4097, 4096, 16384, 4096, 4095, 16385, 511, 4097]
+        .into_iter()
+        .enumerate()
+    {
+        let at = (index % 3 == 1).then(|| Instant::now() + Duration::from_secs(90));
+        let previous = store.memory_usage();
+        #[cfg(feature = "key-watch")]
+        let watch = store.watch_keys(&[key])?;
+        let bytes = vec![(index + 7) as u8; size];
+        let mut count = 0;
+        stamp(&store, key, old_word());
+        let mut visit = |e: Option<crate::EntryRef<'_, [u8]>>| {
+            count += 1;
+            let p = e.unwrap();
+            assert_eq!(p.value.len(), len);
+            assert!(p.no_evict);
+            assert_eq!(p.access.unwrap().observe() as u8, 44);
+        };
+        if index % 2 == 0 {
+            store.update_borrowed(key, |e| {
+                visit(e);
+                (
+                    Change::Put {
+                        value: bytes.as_slice(),
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?;
+        } else {
+            let mut v = Vec::with_capacity(size + 31);
+            v.extend_from_slice(&bytes);
+            store.update(key, |e| {
+                visit(e);
+                (
+                    Change::Put {
+                        value: v,
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?;
+        }
+        assert_eq!(count, 1);
+        check(&store);
+        let after = store.memory_usage();
+        assert_eq!(after.keys, previous.keys);
+        assert_eq!(after.payload_bytes, previous.payload_bytes - len + size);
+        assert!(after.peak_bytes >= previous.peak_bytes.max(after.allocated_bytes));
+        let meta = store.key_memory(key).unwrap();
+        assert_eq!(meta.expires_at, at);
+        assert!(meta.no_evict);
+        assert_eq!(meta.frequency, 44);
+        #[cfg(feature = "key-watch")]
+        assert!(!watch[0].unchanged_at(Instant::now()));
+        assert_eq!(store.get_owned(key).unwrap(), bytes);
+        len = size;
+    }
+    let before = store.memory_usage();
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = store.update(key, |_| -> (Change<Vec<u8>>, ()) {
+            panic!("before replacement")
+        });
+    }));
+    assert!(failure.is_err());
+    assert_eq!(before, store.memory_usage());
+    check(&store);
     Ok(())
 }

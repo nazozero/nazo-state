@@ -327,6 +327,10 @@ impl<const SYNC: bool> crate::MemoryIntrospection for PersistentStore<SYNC> {
         self.healthy()?;
         self.inner.configure_access(config)
     }
+    fn memory_allocated(&self) -> io::Result<usize> {
+        self.healthy()?;
+        crate::MemoryIntrospection::memory_allocated(&self.inner)
+    }
     fn memory_usage(&self) -> io::Result<crate::MemoryUsage> {
         self.healthy()?;
         Ok(self.inner.memory_usage())
