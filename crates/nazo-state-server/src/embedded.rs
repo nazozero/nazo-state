@@ -59,17 +59,24 @@ impl<'a> EmbeddedCommands<'a> {
             delivery: Delivery::new(&self.broker, &self.waiters),
             session,
             closed: false,
+            cpu: Default::default(),
         }
     }
 }
 
 /// An independent client with Redis connection state, including SELECT, WATCH,
 /// MULTI and negotiated RESP version. The host selects its own calling threads.
+///
+/// On Linux and Android the slow log can reuse a CPU start less than 8 µs old
+/// on this connection and calling thread. Prior work can count towards that
+/// estimate and affect off-CPU classification near the 10 ms boundary.
+/// Timing, slow-log admission and command totals remain per command.
 pub struct EmbeddedConnection<'runtime, 'store> {
     store: &'runtime Storage<'store>,
     delivery: Delivery<'runtime>,
     session: Session,
     closed: bool,
+    cpu: crate::diagnostics::Window,
 }
 impl EmbeddedConnection<'_, '_> {
     /// Execute a command with binary-safe arguments. A protocol error is
@@ -156,6 +163,7 @@ impl EmbeddedConnection<'_, '_> {
                 &mut self.session,
                 &mut self.delivery,
                 &mut self.closed,
+                &mut self.cpu,
             ),
             Storage::Sync(db) => dispatch(
                 db,
@@ -163,6 +171,7 @@ impl EmbeddedConnection<'_, '_> {
                 &mut self.session,
                 &mut self.delivery,
                 &mut self.closed,
+                &mut self.cpu,
             ),
             Storage::Write(db) => dispatch(
                 db,
@@ -170,6 +179,7 @@ impl EmbeddedConnection<'_, '_> {
                 &mut self.session,
                 &mut self.delivery,
                 &mut self.closed,
+                &mut self.cpu,
             ),
         }
     }
@@ -180,15 +190,11 @@ fn dispatch<E: Engine>(
     session: &mut Session,
     delivery: &mut Delivery<'_>,
     closed: &mut bool,
+    cpu: &mut crate::diagnostics::Window,
 ) -> io::Result<Vec<u8>> {
-    let _diagnostics = crate::diagnostics::enter(
-        &delivery.waiters.clients,
-        &session.record,
-        #[cfg(feature = "cluster")]
-        &delivery.waiters.cluster,
-    );
+    let _diagnostics = crate::diagnostics::enter_embedded(delivery.waiters, &session.record);
     delivery.waiters.memory.initialize(db)?;
-    let result = dispatch_inner(db, args, session, delivery, closed);
+    let result = dispatch_inner(db, args, session, delivery, closed, cpu);
     match result {
         Ok(mut out) => {
             session.finish_command(&mut out, 0);
@@ -206,6 +212,7 @@ fn dispatch_inner<E: Engine>(
     session: &mut Session,
     delivery: &mut Delivery<'_>,
     closed: &mut bool,
+    cpu: &mut crate::diagnostics::Window,
 ) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
     delivery.waiters.clients.observe(&session.record);
@@ -243,8 +250,10 @@ fn dispatch_inner<E: Engine>(
             admitted => break admitted,
         }
     });
+    let now = std::time::Instant::now();
+    cpu.cpu_at(now);
     if !waiters.clients.script_active() {
-        let elapsed = delivery.waiters.clients.tick(std::time::Instant::now());
+        let elapsed = delivery.waiters.clients.tick(now);
         // The embedded adapter owns no background thread. One connection performs
         // a bounded maintenance cycle on behalf of this runtime each second.
         let next = delivery

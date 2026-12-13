@@ -942,12 +942,12 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 44372,
-      "sha256": "3c909324cac7c9441cd56094a5685b4e08c2aa6ea5d127cd3b9da60e82215ff6"
+      "bytes": 45350,
+      "sha256": "2bfc511fa7ac57b03e918045869960a0ccc158a4b1a86be3eece0a3b3b5c1182"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
-      "bytes": 2406,
-      "sha256": "7735123e509dda87212b60962d580471ef46384f0f5568c5fd2742ac4679f257"
+      "bytes": 5151,
+      "sha256": "ecc6c14bf0628a90ae53df19ebfc0a512635be321bf108b139a354c1499b4822"
     },
     "crates/nazo-state-server/src/diagnostics/help.json": {
       "bytes": 4225,
@@ -958,8 +958,8 @@
       "sha256": "5aaccd0a641e17b9ed712ae50af04a66176b31aebbcd22fae769792ffad88653"
     },
     "crates/nazo-state-server/src/embedded.rs": {
-      "bytes": 14599,
-      "sha256": "9dc3c01223e5b34213207c7b416ab1210c7e954c5d115e36c8cd8d667ae94bc3"
+      "bytes": 15104,
+      "sha256": "515a761aacd87aad803c37adf2bfb9478bc2a1b6c995a29853bdd14659f22521"
     },
     "crates/nazo-state-server/src/embedded/memory_tests.rs": {
       "bytes": 13951,
