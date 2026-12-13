@@ -1,0 +1,18 @@
+{
+  "decision": "Reject Release-only exit. Keep existing SeqCst/park-unpark handshake; no product source changed.",
+  "original_seqcst": {
+    "counterexample": null,
+    "states": 13
+  },
+  "proposed_release": {
+    "counterexample": [
+      "reader: Release exit remains in its store buffer",
+      "reader: transition load=False; unpark=False",
+      "controller: publish transition with SeqCst store",
+      "controller: final executing load=True; park=True",
+      "reader store buffer drains after the final scan"
+    ],
+    "states": 22
+  },
+  "scope": "Bounded x86 store-buffer counterexample for a proposed Release-only exit.\n\nThis models the no-monitor Activity::drop and the controller's final scan.\nIt is not a complete Rust memory-model proof or a product performance test.\n"
+}

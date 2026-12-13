@@ -1,0 +1,50 @@
+{
+  "actual_utc": "2026-12-13 04:56:45 UTC",
+  "decision": "HOLD thread-only and combined Lua startup candidates. Small ordinary TCP changes, no main-gap closure; first-use and failure-point tradeoffs remain. Next isolate queue-only against unchanged e711 worker lifecycle.",
+  "run": 49067141812,
+  "controller": "52613ae366cd09bc9361280ee8340ab4704b59df",
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "thread_only": "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+  "candidate": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+  "complete_windows": 570,
+  "steal_ticks": {
+    "tcp": 0,
+    "embedded": 0
+  },
+  "artifacts": {
+    "tcp": {
+      "id": 16656828709,
+      "zip_sha256": "d7ae48f2edafd61abe96aba217d1d480677fd6cb86c55728473d33314706f32c",
+      "raw_sha256": "2b9c5f752166b9aaf5008bd4fab4c31096cd4b12d15a24f3b8162e6edd56fc85"
+    },
+    "embedded": {
+      "id": 16657222799,
+      "zip_sha256": "0a51234aa0966f0783dc715d1db45c7c4d9756793f5c24b77a838f82b8be75ea",
+      "raw_sha256": "72aa66ee32aa0ef2be1806b9aaa47f2e6771e97c4137251bd1d1a5a7b6045248"
+    },
+    "resource": {
+      "id": 16656932540,
+      "zip_sha256": "7a7f48e2d8a8f547b0187134e415fe5b582f6308402ac877287c3266472c5804"
+    },
+    "combined_product": {
+      "run": 49066864962,
+      "id": 16656484246,
+      "zip_sha256": "190eb152ee507ced75fdc1d21afbe8b81e1423894c3b68e6b97d103819c02fcd"
+    }
+  },
+  "ci": {
+    "run": 49067141806,
+    "selected_success": 16,
+    "conditional_skipped": 2
+  },
+  "validation": "All planned rows/identities/operation checks valid. Offline frozen reporter exactly reproduced both summary.json byte streams. No old run altered or rerun.",
+  "counterexamples": [
+    "TCP4KiB/P64 same-parent-ELF A/A P99 +94.5028% median: ratios 0.9656,2.5143,2.8315,0.9407,1.3758,2.8873. This tail cell is not qualified for adoption conclusions; no AA subtraction.",
+    "Native ELF identical to parent; Native4GET labelled candidate QPS+2.486% / CPU-1.657%, and Native4fixedSET P99+6.291%, are not Lua effects.",
+    "Thread-only TCP16/P16 SET QPS-2.55%, CPU+2.14%; retain all signs and memory results.",
+    "Combined TCP16/P16 SET QPS-0.116%, P99+0.359%; no claim of universal gain.",
+    "e711/main TCP16/P16 GET/SET/MGET/mix QPS-35.95/-39.53/-37.72/-36.36%; Native4varSET-40.56%, CPU+66.77%. Different hosts from old panels; no pooling."
+  ],
+  "resource": "Six actual default ELF processes complete. Cold parent4 threads vs candidate3; warm4 for all. Correct affinity/reuse/EVAL+mutation/GET/SHUTDOWN. Only approx10-18KiB cold anon reduction; total/file PSS varies. Not peak, not timing.",
+  "scope": "Only A Lua lifecycle/queue. H81ff INFO still held pending second-host pairing; first pu5 ordinary mix/PING regressions retained."
+}

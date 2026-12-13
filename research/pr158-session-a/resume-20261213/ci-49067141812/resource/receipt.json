@@ -1,0 +1,694 @@
+{
+  "complete": true,
+  "controller_sha256": "9b9cf59064c9015b3901e9a6baec8d87a88a06e9689c473ca7bfdde9d8cd49f5",
+  "expected_sources": {
+    "candidate": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+    "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+    "thread_only": "7abb5f7499ace1f050c42f455a6a92843bacb7c7"
+  },
+  "measurement_controller_sha256": "312c5b9cda8758a0bb1c934ddb402780556ef437eb3d5442fd74c04b6b097904",
+  "runs": [
+    {
+      "cold": {
+        "memory_kib": {
+          "Pss": 8050,
+          "Pss_Anon": 1144,
+          "Pss_File": 6906,
+          "Rss": 10088
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2249
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2250
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2251
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2252
+          }
+        ]
+      },
+      "complete": true,
+      "elf": {
+        "build_id": [
+          "d30de03600ffc02602b59a0a8ce55eec2e9debab"
+        ],
+        "bytes": 351920536,
+        "sha256": "1a645c94e1751b4eb99d3e64577080d5d468acf74eafea8dc3a798ba9108fba3"
+      },
+      "exit": 0,
+      "index": 0,
+      "reused": {
+        "memory_kib": {
+          "Pss": 15374,
+          "Pss_Anon": 4196,
+          "Pss_File": 11178,
+          "Rss": 17412
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2249
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2250
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2251
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2252
+          }
+        ]
+      },
+      "role": "parent",
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+        "crates_tree": "a173ab062fb6e169a6678993f2c1388a76a85377",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      },
+      "warm": {
+        "memory_kib": {
+          "Pss": 10834,
+          "Pss_Anon": 1440,
+          "Pss_File": 9394,
+          "Rss": 12872
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2249
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2250
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2251
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2252
+          }
+        ]
+      }
+    },
+    {
+      "cold": {
+        "memory_kib": {
+          "Pss": 8440,
+          "Pss_Anon": 1132,
+          "Pss_File": 7308,
+          "Rss": 10500
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2254
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2255
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2256
+          }
+        ]
+      },
+      "complete": true,
+      "elf": {
+        "build_id": [
+          "556cef0667fba7391d4250abfe9dc0dd874be923"
+        ],
+        "bytes": 352354896,
+        "sha256": "4010b432fa2e3f11db132bdcf6070eef2768e9cecd72b58e34a8767080de6722"
+      },
+      "exit": 0,
+      "index": 1,
+      "reused": {
+        "memory_kib": {
+          "Pss": 15920,
+          "Pss_Anon": 4196,
+          "Pss_File": 11724,
+          "Rss": 17980
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2254
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2255
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2256
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2257
+          }
+        ]
+      },
+      "role": "thread_only",
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+        "crates_tree": "2620676cfc914935040d32d274c6c23c8a626b79",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      },
+      "warm": {
+        "memory_kib": {
+          "Pss": 11404,
+          "Pss_Anon": 1444,
+          "Pss_File": 9960,
+          "Rss": 13464
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2254
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2255
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2256
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2257
+          }
+        ]
+      }
+    },
+    {
+      "cold": {
+        "memory_kib": {
+          "Pss": 8097,
+          "Pss_Anon": 1128,
+          "Pss_File": 6969,
+          "Rss": 10184
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2259
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2260
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2261
+          }
+        ]
+      },
+      "complete": true,
+      "elf": {
+        "build_id": [
+          "58e14c6fb694f08c6b38eaa39498c0b1962c947b"
+        ],
+        "bytes": 352370560,
+        "sha256": "08cc84cdba92954d151ddd796bdb8582d7989757c60126f9c38bbef0ecc48de7"
+      },
+      "exit": 0,
+      "index": 2,
+      "reused": {
+        "memory_kib": {
+          "Pss": 15965,
+          "Pss_Anon": 4196,
+          "Pss_File": 11769,
+          "Rss": 18052
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2259
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2260
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2261
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2262
+          }
+        ]
+      },
+      "role": "candidate",
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+        "crates_tree": "e7e4f3caa49de994c5eff293b97ad7d8689b276f",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      },
+      "warm": {
+        "memory_kib": {
+          "Pss": 11293,
+          "Pss_Anon": 1444,
+          "Pss_File": 9849,
+          "Rss": 13380
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2259
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2260
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2261
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2262
+          }
+        ]
+      }
+    },
+    {
+      "cold": {
+        "memory_kib": {
+          "Pss": 8041,
+          "Pss_Anon": 1124,
+          "Pss_File": 6917,
+          "Rss": 10120
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2264
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2265
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2266
+          }
+        ]
+      },
+      "complete": true,
+      "elf": {
+        "build_id": [
+          "58e14c6fb694f08c6b38eaa39498c0b1962c947b"
+        ],
+        "bytes": 352370560,
+        "sha256": "08cc84cdba92954d151ddd796bdb8582d7989757c60126f9c38bbef0ecc48de7"
+      },
+      "exit": 0,
+      "index": 3,
+      "reused": {
+        "memory_kib": {
+          "Pss": 15529,
+          "Pss_Anon": 4192,
+          "Pss_File": 11337,
+          "Rss": 17608
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2264
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2265
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2266
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2267
+          }
+        ]
+      },
+      "role": "candidate",
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+        "crates_tree": "e7e4f3caa49de994c5eff293b97ad7d8689b276f",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      },
+      "warm": {
+        "memory_kib": {
+          "Pss": 11081,
+          "Pss_Anon": 1440,
+          "Pss_File": 9641,
+          "Rss": 13160
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2264
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2265
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2266
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2267
+          }
+        ]
+      }
+    },
+    {
+      "cold": {
+        "memory_kib": {
+          "Pss": 8180,
+          "Pss_Anon": 1128,
+          "Pss_File": 7052,
+          "Rss": 10300
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2269
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2270
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2271
+          }
+        ]
+      },
+      "complete": true,
+      "elf": {
+        "build_id": [
+          "556cef0667fba7391d4250abfe9dc0dd874be923"
+        ],
+        "bytes": 352354896,
+        "sha256": "4010b432fa2e3f11db132bdcf6070eef2768e9cecd72b58e34a8767080de6722"
+      },
+      "exit": 0,
+      "index": 4,
+      "reused": {
+        "memory_kib": {
+          "Pss": 15776,
+          "Pss_Anon": 4192,
+          "Pss_File": 11584,
+          "Rss": 17896
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2269
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2270
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2271
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2272
+          }
+        ]
+      },
+      "role": "thread_only",
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+        "crates_tree": "2620676cfc914935040d32d274c6c23c8a626b79",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      },
+      "warm": {
+        "memory_kib": {
+          "Pss": 11244,
+          "Pss_Anon": 1440,
+          "Pss_File": 9804,
+          "Rss": 13364
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2269
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2270
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2271
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2272
+          }
+        ]
+      }
+    },
+    {
+      "cold": {
+        "memory_kib": {
+          "Pss": 8064,
+          "Pss_Anon": 1140,
+          "Pss_File": 6924,
+          "Rss": 10128
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2274
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2275
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2276
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2277
+          }
+        ]
+      },
+      "complete": true,
+      "elf": {
+        "build_id": [
+          "d30de03600ffc02602b59a0a8ce55eec2e9debab"
+        ],
+        "bytes": 351920536,
+        "sha256": "1a645c94e1751b4eb99d3e64577080d5d468acf74eafea8dc3a798ba9108fba3"
+      },
+      "exit": 0,
+      "index": 5,
+      "reused": {
+        "memory_kib": {
+          "Pss": 15676,
+          "Pss_Anon": 4188,
+          "Pss_File": 11488,
+          "Rss": 17740
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2274
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2275
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2276
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2277
+          }
+        ]
+      },
+      "role": "parent",
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+        "crates_tree": "a173ab062fb6e169a6678993f2c1388a76a85377",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      },
+      "warm": {
+        "memory_kib": {
+          "Pss": 11132,
+          "Pss_Anon": 1436,
+          "Pss_File": 9696,
+          "Rss": 13196
+        },
+        "threads": [
+          {
+            "cpus": "0-1",
+            "name": "server",
+            "tid": 2274
+          },
+          {
+            "cpus": "0-1",
+            "name": "nazo-lua",
+            "tid": 2275
+          },
+          {
+            "cpus": "0",
+            "name": "nazo-io-0",
+            "tid": 2276
+          },
+          {
+            "cpus": "1",
+            "name": "nazo-io-1",
+            "tid": 2277
+          }
+        ]
+      }
+    }
+  ],
+  "scope": "Resource/lifecycle observations only; no local throughput or latency inference.",
+  "server_cpus": [
+    0,
+    1
+  ]
+}

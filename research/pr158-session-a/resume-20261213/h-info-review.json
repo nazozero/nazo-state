@@ -1,0 +1,18 @@
+{
+  "ci": {
+    "conditional_skipped": 2,
+    "run": 49065284696,
+    "selected_success": 16
+  },
+  "decision": "Source/correctness review passed. Await H exact-source paired handoff before selective adoption. CurrentPR unchanged.",
+  "latest_h_comment": 7666187483,
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "performance": "H pu5 1158 windows retained: INFO STATS172552 to231691 ops/s, CPU3933 to2485ns, six paired improvements; ordinary mix/PING QPS-6.79/-6.20%, five adverse rounds each; combined4KiBP64 P99 up six rounds. Await iqu second-host evidence. A did not duplicate any H measurement.",
+  "production_manifest_changes": [
+    "crates/nazo-state-server/src/diagnostics.rs",
+    "crates/nazo-state-server/src/session/info.rs",
+    "crates/nazo-state-server/tests/diagnostics_families.rs"
+  ],
+  "source": "81ffdc2fd492cc5b351e2734ef755acc2ea099bc",
+  "source_review": "recorded enumerates before filtering missing slots; same per-command saturating folds, then same across-command sum; RESET clears identical fields/slots; disabled latency tracking omits histogram reads; String ownership reuse preserves response order."
+}
