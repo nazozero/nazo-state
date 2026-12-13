@@ -1,0 +1,393 @@
+{
+ "original": {
+  "blocked-anchor.jsonl": {
+   "rows": 3,
+   "sha256": "749dcb06ea39aa00add77bfc25d9aa1dba93a738e33f44b6095cddaa3f8a52b4"
+  },
+  "blocked-solo.jsonl": {
+   "rows": 3,
+   "sha256": "de3aac8a0a99070bc1040493037980a9b8c2dc81919b5c0034c7d68b12a8a522"
+  },
+  "cadence.jsonl": {
+   "rows": 144,
+   "sha256": "244522d6d94c26f16bf547861018194a63050ba36225d0bde5b8e784758d8104"
+  },
+  "calls.jsonl": {
+   "rows": 16,
+   "sha256": "902d30db844e3c7c027e951a5d8d9f19e1a8cb6766aeecdbfdc029753880c5e2"
+  },
+  "client-view.jsonl": {
+   "rows": 2,
+   "sha256": "8436203dcec9d6562802cbe5757299dcf7226a2716c9bda588cd9c4c617e7fa4"
+  },
+  "code.jsonl": {
+   "rows": 14,
+   "sha256": "3972a30aa9d674f1bb1bd6445a099d6a2d094fde2cf796532e02bb520fcb009f"
+  },
+  "edge.jsonl": {
+   "rows": 2,
+   "sha256": "7799494f32b5831c5cdfc195543883b49d3925cc530dd19493f3c3d467b4a822"
+  },
+  "intermittent-count.jsonl": {
+   "rows": 16,
+   "sha256": "daa1954f86a084e28774311da953b0175c984de2939924b3988eb7fb74c00300"
+  },
+  "large.jsonl": {
+   "rows": 108,
+   "sha256": "94ccb280a4215bffb5818f28ea9e82678b4dfb9130487d62dc48f4a2061ac154"
+  },
+  "oracle.jsonl": {
+   "rows": 1,
+   "sha256": "d55cd24ec9998389d4c512d28d85ecd2acaeb79aa132d173175c5902f551cf96"
+  },
+  "public.jsonl": {
+   "rows": 6,
+   "sha256": "0918c04934216cac305aa1827b41b84a5262a4c1f91a1e206b3abe1c48055028"
+  },
+  "sections.jsonl": {
+   "rows": 1,
+   "sha256": "eeb7aff3309ed9459b5f6415a047d3325b3554476ed7fd642962eface4bd7519"
+  },
+  "service.jsonl": {
+   "rows": 144,
+   "sha256": "2b3de8655e4edb039f46774232d3cb7f57dfaf3ba4129e6672743bcacddedcd4"
+  },
+  "short.jsonl": {
+   "rows": 216,
+   "sha256": "1de39705362b61562c69269ca9b6ac768682e4a620a95865ced175f985047f3c"
+  },
+  "toggle.jsonl": {
+   "rows": 1,
+   "sha256": "ca4e79b4aecfcee0f718bece13233d84987a8ad510d0f32ddc2bfcf61dfd78b6"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "523219f2c20c64cac44bb1d3fe8662cf03f86036cd87812ee4514e9a549f3ce7",
+   "lines": [
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  anchor/Cargo.lock",
+    "    Build ID: 42ec4ad29c1021d73f12c8d240047fa83900e64c",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "    Build ID: 6fc11ef54b941e90bb60afd9e5df8f4ba8ec9ff9"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "23187a1c73174a965f736686e048a6b10e77329fdf932d7300a553909e65e307",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "blocked-anchor.id": {
+   "sha256": "2e8c81b4de8880f2af30d281d5c26bf1df9e45b40f17953272c24ff1c78bbabb",
+   "lines": [
+    "dce4a09aa795b807e55f1f8432778b6d3ddf20c2ba756cf00d2bd000d078e267  bin/blocked-anchor-builtin",
+    "    Build ID: c07bd7065a8166eca9f722a0ef59d896a26d5e22"
+   ]
+  },
+  "blocked-solo.id": {
+   "sha256": "610928b1d276041a13b913caea5f2fbfa29a056fd672a0c3b2d7ce0f3ebfe180",
+   "lines": [
+    "39f4aa6188f3a610a82dd132dcb20c50876c1307c3a540252a85e8b8b3291f5a  bin/blocked-solo-builtin",
+    "    Build ID: c17fabfb4d271de7fc8695a452944e0dd3aef9fb"
+   ]
+  },
+  "cadence.after": {
+   "sha256": "a1caec2cb81d6d3c447e15ea2b33f3ec0c8bf5b8052df9b1fec9dc73f3438c17",
+   "lines": [
+    "nr_periods 163685",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=42.43 avg60=36.66 avg300=35.24 total=85216576905"
+   ]
+  },
+  "cadence.before": {
+   "sha256": "152a8364d6cf85dd7551f2c370ecc3a57b60fa5bdb25245a411133f2ac168cfe",
+   "lines": [
+    "nr_periods 163364",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=36.89 avg60=38.65 avg300=35.58 total=85206248589"
+   ]
+  },
+  "choice.txt": {
+   "sha256": "1c385d91019268c2cb6393725545d4eac3bf2659eb9742a5129ed23ec1712c95",
+   "lines": [
+    "stamp"
+   ]
+  },
+  "guard-solo.log": {
+   "sha256": "f0cfe8bd1a4987ca7842ed135e06a3264560efcf4b6997b4e7ec21b69c7f8b14",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 1m 21s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.04s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.11s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.89s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 1.26s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 1.25s",
+    "test result: ok. 265 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.23s",
+    "     Running tests/client_replies.rs (target/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "     Running tests/client_tracking.rs (target/debug/build/nazo-state-server/72990dbf09197d59/out/client_tracking-72990dbf09197d59)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+    "     Running tests/command_routes.rs (target/debug/build/nazo-state-server/e495d48b55f2a26d/out/command_routes-e495d48b55f2a26d)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "     Running tests/embedded_commands.rs (target/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s",
+    "     Running tests/lua_runtime.rs (target/debug/build/nazo-state-server/ca547d9d910999cd/out/lua_runtime-ca547d9d910999cd)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s",
+    "     Running tests/lua_trace_hooks.rs (target/debug/build/nazo-state-server/6d8830f52d8bad87/out/lua_trace_hooks-6d8830f52d8bad87)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "     Running tests/session_routes.rs (target/debug/build/nazo-state-server/3f05afac26effcdd/out/session_routes-3f05afac26effcdd)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "    Finished `test` profile [unoptimized] target(s) in 1.92s",
+    "     Running tests/tcp.rs (target/debug/build/nazo-state-server/2b112c167e0c350c/out/tcp-2b112c167e0c350c)",
+    "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 71 filtered out; finished in 0.37s",
+    "    Finished `test` profile [unoptimized] target(s) in 21.12s",
+    "     Running unittests src/lib.rs (target/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)",
+    "test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 1.06s",
+    "     Running tests/diagnostics_families.rs (target/debug/build/nazo-state-server/c63bdb4a191abc1b/out/diagnostics_families-c63bdb4a191abc1b)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+    "    Finished `dev` profile [unoptimized] target(s) in 21.58s"
+   ]
+  },
+  "inputs.txt": {
+   "sha256": "4ac810d4e741449e323ce2dca06fd48d2e60e285643ccd1de44a2bac6179096b",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "solo a4387d5361a698272c43b8545a69048b13a14a55 b0f3c896e7505aeb78104db0412096f85a4224fe a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "5669a3b0f5080cb54bae3921562650c28bc209099c8ebf8a85d9f495ca1c7020  cadence.py",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "951b1402120c9c0cf10862f6c881a32902d18bbd6986cd0ffc77ec167ad9e231  counter.py",
+    "084e30227019ea5ad87f085adf316fa94629626ca39bfe80115978773960f809  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "6bd90031cdb06c1ead9db5b101c7c4f8cf21262da85ed32f45578437c252c6ff  observe_edge.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "4cc04ec04a043da6e88f4d65074af121585bf5e76fe39074089e4e047c48e459  pace-panel.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "cb3ac7762eb16b4b6321cc3d6bf1ecaf0e8fc18ceb470b3555c9ab18f084c896  shape.py",
+    "3bce0291d24249a90111316dc79871ce916f2ed5b2de25bbace63fc4e339f8ad  blocked.rs",
+    "d65b2b81983d43834fdb70cf61050b96272538f2f0a6ee56b136b717d08ddecc  pace.rs",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "64faf6b838d2cd3a4f5a945c2139fffb4dc902fb669221042802b259765c057f  window.rs",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "95bb0300f5c84746c6cd157396f82e270b057f41c6ea0a9636cda770393a21e7  link-control.sh",
+    "f8222ede124f08624aba522a1ca9e9770e848348e18e89424d67735b9f33b81e  link-pace.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "336046789779ec5512d1803dce02ffd1b6639d3f9a464c3ea8cdba7f301eaeaf  stage.sh",
+    "172a2bb84053655c2b3d24c593d51ebca87bcf114f7c3ede0c6855367be6ec4f  time.sh",
+    "cc3dc5c8b9ac9c62af9736489d93f1e06c51172ac3cf8b4b31a2f89858001a48  CHOICE.md",
+    "fe269d0d1b4cacd2f1e2e958c2f7a5dd48e11328515b68173bdb65902700d944  SCOPE.md",
+    "eadddf2fbb918739c2218763ee8c67eb4007aca788bf4ca3f21ea692732027c6  tcp/client",
+    "38fb4e1d9ce5e297014eb13ee711d7adfdc0d1fdf940c7ebaedeed205952bf25  tcp/run.py",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "9419cb522cc8a428a2793c9cb8fc137ddb0a5df52210595e268b0090e0678ca7  direct.diff",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "Sun Dec 13 08:46:59 UTC 2026"
+   ]
+  },
+  "large.after": {
+   "sha256": "a27facb42a05abe81adf8e01986dd75a333723f0a690763c5064ce0d341042e3",
+   "lines": [
+    "nr_periods 163364",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=36.89 avg60=38.65 avg300=35.58 total=85206247687"
+   ]
+  },
+  "large.before": {
+   "sha256": "94c7a1a17e57672701433e1783a93c90422b3f13c35a83f8084f2f3c3d418236",
+   "lines": [
+    "nr_periods 163230",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=47.11 avg60=39.39 avg300=35.55 total=85201347635"
+   ]
+  },
+  "links.txt": {
+   "sha256": "d643e16fbb19130340a41e041fb3d2e34040cddedd18cd1507066d8a81610bb3",
+   "lines": [
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "8923db63c5bd9df547ee35ebd424d39c8366c88bc865f75689f68e2af60bab16  bin/sessions-solo-builtin",
+    "dce4a09aa795b807e55f1f8432778b6d3ddf20c2ba756cf00d2bd000d078e267  bin/blocked-anchor-builtin",
+    "39f4aa6188f3a610a82dd132dcb20c50876c1307c3a540252a85e8b8b3291f5a  bin/blocked-solo-builtin",
+    "79ea5c2aa907492ab4544da293f132433c5d699d02a699c89c7b407dc81ab2b4  bin/pace-anchor-builtin",
+    "3cffbd8cfcc0d9478a51fb3f443fb4a55cf6cc07e2d85557a99acf14ecc1fc18  bin/pace-solo-builtin",
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/self",
+    "383f372c3b8e6b59dfab6aaaad82c389f78f6cc974417bc296ae4484f953ea36  tcp/bin/solo",
+    "4927151526952000d12c9868989c78bda61c1cfb94c208218ea4de4e58269948  libhru.so",
+    "eadddf2fbb918739c2218763ee8c67eb4007aca788bf4ca3f21ea692732027c6  tcp/client",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "38fb4e1d9ce5e297014eb13ee711d7adfdc0d1fdf940c7ebaedeed205952bf25  tcp/run.py",
+    "5669a3b0f5080cb54bae3921562650c28bc209099c8ebf8a85d9f495ca1c7020  cadence.py",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "951b1402120c9c0cf10862f6c881a32902d18bbd6986cd0ffc77ec167ad9e231  counter.py",
+    "084e30227019ea5ad87f085adf316fa94629626ca39bfe80115978773960f809  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "6bd90031cdb06c1ead9db5b101c7c4f8cf21262da85ed32f45578437c252c6ff  observe_edge.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "4cc04ec04a043da6e88f4d65074af121585bf5e76fe39074089e4e047c48e459  pace-panel.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "cb3ac7762eb16b4b6321cc3d6bf1ecaf0e8fc18ceb470b3555c9ab18f084c896  shape.py",
+    "3bce0291d24249a90111316dc79871ce916f2ed5b2de25bbace63fc4e339f8ad  blocked.rs",
+    "d65b2b81983d43834fdb70cf61050b96272538f2f0a6ee56b136b717d08ddecc  pace.rs",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "64faf6b838d2cd3a4f5a945c2139fffb4dc902fb669221042802b259765c057f  window.rs",
+    "cc3dc5c8b9ac9c62af9736489d93f1e06c51172ac3cf8b4b31a2f89858001a48  CHOICE.md",
+    "fe269d0d1b4cacd2f1e2e958c2f7a5dd48e11328515b68173bdb65902700d944  SCOPE.md",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "95bb0300f5c84746c6cd157396f82e270b057f41c6ea0a9636cda770393a21e7  link-control.sh",
+    "f8222ede124f08624aba522a1ca9e9770e848348e18e89424d67735b9f33b81e  link-pace.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "336046789779ec5512d1803dce02ffd1b6639d3f9a464c3ea8cdba7f301eaeaf  stage.sh",
+    "172a2bb84053655c2b3d24c593d51ebca87bcf114f7c3ede0c6855367be6ec4f  time.sh",
+    "9419cb522cc8a428a2793c9cb8fc137ddb0a5df52210595e268b0090e0678ca7  direct.diff"
+   ]
+  },
+  "pace-anchor.id": {
+   "sha256": "c1daefd8af89b12ce14bac78629c156ec0fc3f922725b43a4d46d957ce70e75e",
+   "lines": [
+    "79ea5c2aa907492ab4544da293f132433c5d699d02a699c89c7b407dc81ab2b4  bin/pace-anchor-builtin",
+    "    Build ID: 2fcfdc75b7bde2211c7a5c115984ffff0a23ff9e"
+   ]
+  },
+  "pace-solo.id": {
+   "sha256": "62f35c4be75aa2f10de563297202bfe94453b3445320a717a8e6409e15e54f0b",
+   "lines": [
+    "3cffbd8cfcc0d9478a51fb3f443fb4a55cf6cc07e2d85557a99acf14ecc1fc18  bin/pace-solo-builtin",
+    "    Build ID: 80c3b1057f2852b088964c4164f7efa4176fa50b"
+   ]
+  },
+  "release-solo.log": {
+   "sha256": "095c5016986cd9be0cacfab13c2774b16cdaa8da59901c2fc12a1e78e609e415",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 12m 10s",
+    "built solo Sun Dec 13 09:02:03 UTC 2026"
+   ]
+  },
+  "service.after": {
+   "sha256": "fe816693e6c5bdb52ab319f5c01676f362b5eaa6fd0638a5024d6822148d823b",
+   "lines": [
+    "nr_periods 162577",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=39.42 avg60=31.95 avg300=33.79 total=85173751051"
+   ]
+  },
+  "service.before": {
+   "sha256": "9c2792f253041003cab28c8a4717c75eda36dd7497188b5929b6358d65e6642e",
+   "lines": [
+    "nr_periods 161624",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=41.90 avg60=39.61 avg300=35.92 total=85147348820"
+   ]
+  },
+  "short.after": {
+   "sha256": "ba3533667318e252f26d7cd5dc7e86480083a761023dfa24f66ef605c34b88c5",
+   "lines": [
+    "nr_periods 163230",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=47.11 avg60=39.39 avg300=35.55 total=85201345285"
+   ]
+  },
+  "short.before": {
+   "sha256": "27a8db0a377d3dc90cfd81c1719326fde0dcef779cd7977cac43a56e7e0cb69f",
+   "lines": [
+    "nr_periods 162577",
+    "nr_throttled 207",
+    "throttled_time 220809699",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=39.42 avg60=31.95 avg300=33.79 total=85173753834"
+   ]
+  },
+  "solo.id": {
+   "sha256": "c7306706fbfc118a0551f0e330d9210ca2e8bdcdf18cd520a59524fcfd6bc576",
+   "lines": [
+    "383f372c3b8e6b59dfab6aaaad82c389f78f6cc974417bc296ae4484f953ea36  tcp/bin/solo",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  solo/Cargo.lock",
+    "    Build ID: 2626cc29dd9b84aa4fd9768c72699511cd6e2df5",
+    "8923db63c5bd9df547ee35ebd424d39c8366c88bc865f75689f68e2af60bab16  bin/sessions-solo-builtin",
+    "    Build ID: 74d795f67cac9600d2c59050e35ad559ffea2bf5"
+   ]
+  },
+  "solo.tree": {
+   "sha256": "a2ee8cdf8c4b5cddf02dbe8343f4e4807a6316445480c0c40d05727e9ed24950",
+   "lines": [
+    "solo a4387d5361a698272c43b8545a69048b13a14a55 b0f3c896e7505aeb78104db0412096f85a4224fe a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "solo.txt": {
+   "sha256": "ab2563d6c546cea88e3b41fd8133467cc76d5e9fa246393dec2a6a17e5525779",
+   "lines": [
+    "Files anchor/crates/nazo-state-server/src/diagnostics/cpu.rs and solo/crates/nazo-state-server/src/diagnostics/cpu.rs differ",
+    "Files anchor/crates/nazo-state-server/src/diagnostics.rs and solo/crates/nazo-state-server/src/diagnostics.rs differ",
+    "Files anchor/crates/nazo-state-server/src/embedded.rs and solo/crates/nazo-state-server/src/embedded.rs differ"
+   ]
+  },
+  "../brc": 0,
+  "../built": 0,
+  "../checked": 0,
+  "../done-cadence": 0,
+  "../done-large": 0,
+  "../done-service": 0,
+  "../done-short": 0,
+  "../rc": 0,
+  "../timed": 0
+ }
+}

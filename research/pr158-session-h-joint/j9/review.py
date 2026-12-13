@@ -27,6 +27,10 @@ def references(g):
     if g in ('pu5','iqu'):return 'anchor self joined/read joined/carry local/carry read/base carry/base catalog/base anchor/base joined/base'.split()
     if g in ('access','visit'):return 'joint alias batch/view joint/anchor joint/base view/anchor batch/anchor view/base batch/base anchor/base'.split()
     if g in ('burst-iqu','burst-pu5'):return 'joint alias burst/anchor joint/anchor burst/burstOff joint/jointOff burstOff/jointOff'.split()
+    if g in ('age-pu5','age-iqu'):return 'anchor self stable/coarse'.split()
+    if g in ('solo-iqu','solo-pu5'):return ['anchor','self']
+    if g=='scan-pu5':return 'exact repeat scan/gap'.split()
+    if g=='parts-iqu':return 'full twin both/plain both/still anchor/base full/anchor'.split()
     if g=='clock23':return 'burst alias stamp/owner burst/burstOff stamp/stampOff stampOff/burstOff'.split()
     if g=='fold':return 'joint alias split/anchor joint/anchor'.split()
     if g=='layers':return 'anchor self both/span both/hint span/base hint/base both/base anchor/base'.split()
@@ -68,6 +72,9 @@ def measures(panel,rows):
             if 'Pss' in v:v.update(pss=v['Pss'],rss=v['Rss'])
             if 'initial' in v:assert v['final']-v['initial']==v['work']
             s=v.get('surface',v.get('layer','tcp'))
+            if panel=='cadence':
+                assert v['work']==v['batches']*v['burst']*v['n']
+                v.update(p=v['burst'],threshold=v['gap_us'])
             key=(s,v['op'],v.get('p',64 if 'layer' in v else 16),v['n'],v.get('size',0),v.get('keys',0),v.get('threshold','-'),v['work'])
             assert abs(v['qps']-v['work']*1e9/v['ns'])<1.01 and v['p99']>=v['p50']>0 and v['cpu']>0
             for k in ('server','client'):
@@ -110,7 +117,7 @@ def run(raw,dest):
             timed=0
             for name,rows in checked.items():
                 panel=Path(name).stem
-                if panel not in ('watch','screen','short','large','service','slow','long','read','positions','budget'):continue
+                if panel not in ('watch','screen','short','large','service','slow','long','read','positions','budget','cadence'):continue
                 g=(Path(f.stem)/Path(name).parent).as_posix()
                 for key,cell in sorted(measures(panel,rows).items()):
                     timed+=len(cell)
