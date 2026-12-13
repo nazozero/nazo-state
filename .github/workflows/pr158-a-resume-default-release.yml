@@ -1,5 +1,5 @@
 name: PR158 A frozen default release integration
-# Product stage: cold per-reactor completion queue only; original eager worker.
+# Product stage: resetting admission-source summary; original eager Lua worker/queue.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]

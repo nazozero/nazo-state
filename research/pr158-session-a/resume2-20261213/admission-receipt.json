@@ -1,0 +1,18 @@
+{
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "scope": "No H changes. Original PR reactor and Lua worker restored.",
+  "source": {
+    "crates/nazo-state-server/src/client/pause.rs": "9be6fe62c73a7b8f9f90b100ca7381db971bd3d0c21a0d2cc06d9db3d6663ae5",
+    "crates/nazo-state-server/src/client/pause/source_summary_tests.rs": "8ccbb97448b4d78e9f27da2b5965eb27e601c12ad4e0ab83256445707fc5af19",
+    "crates/nazo-state-server/src/reactor.rs": "e0f698886fdfec7666edc6817ab42526b5faa1a4b55d7911abb5d2ddac7efcf9"
+  },
+  "status": "CANDIDATE; actual default products and performance pending",
+  "test": {
+    "command": "cargo test --offline -p nazo-state-server --lib -- --test-threads=1",
+    "failed": 0,
+    "final_line": "test result: ok. 268 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.04s",
+    "log_sha256": "0e46df015bd37cc9a56115636f6092509f1d1342c0679ab0860de8a1b31c5a52",
+    "passed": 268,
+    "profile": "test (unoptimized + debuginfo)"
+  }
+}

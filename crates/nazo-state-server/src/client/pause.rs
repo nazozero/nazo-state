@@ -11,7 +11,7 @@ use std::io;
 use std::{
     sync::{
         Arc, Mutex, MutexGuard, TryLockError,
-        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering},
     },
     time::{Duration, Instant, UNIX_EPOCH},
 };
@@ -69,6 +69,10 @@ pub(crate) struct Classification {
 
 #[derive(Default)]
 pub(crate) struct Pause {
+    // Each nonzero admission source owns one reservation. Publishers reserve
+    // before replacing a source and retire only the value actually replaced.
+    // This can overestimate during a publication, but zero cannot hide a source.
+    sources: AtomicUsize,
     transition: AtomicBool,
     // Ownership and waiter notification share one atomic transition: an old
     // owner must never clear a newly admitted owner's contention bit.
@@ -198,7 +202,7 @@ pub(crate) struct ScriptRun<'a>(&'a Registry);
 #[cfg(feature = "lua")]
 impl Drop for ScriptRun<'_> {
     fn drop(&mut self) {
-        self.0.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
+        self.0.pause.set_script(SCRIPT_PENDING);
         // Commands admitted by ALLOW_BUSY must finish registering their
         // controls/WATCH tokens before the owner publishes the storage scope.
         self.0.await_activities();
@@ -213,6 +217,47 @@ fn millis(at: Instant) -> u64 {
 }
 
 impl Pause {
+    fn reserve(&self, active: bool) {
+        if active {
+            self.sources.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    fn retire(&self, active: bool) {
+        if active {
+            let previous = self.sources.fetch_sub(1, Ordering::SeqCst);
+            debug_assert!(previous > 0);
+        }
+    }
+
+    fn set_transition(&self, next: bool) {
+        self.reserve(next);
+        self.retire(self.transition.swap(next, Ordering::SeqCst));
+    }
+
+    #[cfg(feature = "lua")]
+    fn set_script(&self, next: u8) {
+        self.reserve(next != 0);
+        self.retire(self.script.swap(next, Ordering::SeqCst) != 0);
+    }
+
+    fn set_value(&self, field: &AtomicU64, next: u64) {
+        self.reserve(next != 0);
+        self.retire(field.swap(next, Ordering::SeqCst) != 0);
+    }
+
+    fn clear_value(&self, field: &AtomicU64, expected: u64) -> bool {
+        if field
+            .compare_exchange(expected, 0, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            self.retire(expected != 0);
+            true
+        } else {
+            false
+        }
+    }
+
     #[inline]
     fn script_phase(&self, ordering: Ordering) -> u8 {
         #[cfg(feature = "lua")]
@@ -271,9 +316,7 @@ impl Pause {
             return false;
         }
         if state & DEADLINE <= millis(Instant::now()) {
-            let _ = self
-                .state
-                .compare_exchange(state, 0, Ordering::AcqRel, Ordering::Acquire);
+            self.clear_value(&self.state, state);
             return false;
         }
         writes || state & ALL != 0
@@ -434,15 +477,12 @@ impl Drop for Activity<'_> {
 impl Drop for Exclusive<'_> {
     fn drop(&mut self) {
         #[cfg(feature = "lua")]
-        self.registry.pause.script.store(0, Ordering::SeqCst);
+        self.registry.pause.set_script(0);
         #[cfg(feature = "lua")]
         {
             *self.registry.pause.script_deadline.lock().unwrap() = None;
         }
-        self.registry
-            .pause
-            .transition
-            .store(false, Ordering::SeqCst);
+        self.registry.pause.set_transition(false);
         *self.registry.pause.controller.lock().unwrap() = None;
         drop(self.control.take());
         for client in self.registry.live() {
@@ -470,7 +510,7 @@ impl Registry {
             control: Some(control),
         };
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause.transition.store(true, Ordering::SeqCst);
+        self.pause.set_transition(true);
         self.await_activities();
         // Exclusive's existing Drop reopens the transient gate and wakes
         // waiters; CLIENT PAUSE and failover/shutdown generations stay intact.
@@ -479,14 +519,11 @@ impl Registry {
 
     #[cfg(feature = "replication")]
     pub(crate) fn failover_request(&self, generation: u64) {
-        self.pause.failover.store(generation, Ordering::SeqCst);
+        self.pause.set_value(&self.pause.failover, generation);
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_cancel(&self, generation: u64) {
-        let _ =
-            self.pause
-                .failover
-                .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst);
+        self.pause.clear_value(&self.pause.failover, generation);
         self.wake_waiting();
     }
     #[cfg(feature = "replication")]
@@ -498,22 +535,17 @@ impl Registry {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause.transition.store(true, Ordering::SeqCst);
+        self.pause.set_transition(true);
         self.await_activities();
         db.set_expiry_pause(DEADLINE);
-        self.pause.transition.store(false, Ordering::SeqCst);
+        self.pause.set_transition(false);
         *self.pause.controller.lock().unwrap() = None;
         self.wake_waiting();
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_resume(&self, db: &impl Engine, generation: u64) {
         let _control = self.pause.control.lock().unwrap();
-        if self
-            .pause
-            .failover
-            .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
-            .is_ok()
-        {
+        if self.pause.clear_value(&self.pause.failover, generation) {
             db.set_expiry_pause(if self.pause.lifecycle_pending() {
                 DEADLINE
             } else {
@@ -530,7 +562,7 @@ impl Registry {
         }
     }
     pub(crate) fn shutdown_request(&self, generation: u64) {
-        self.pause.shutdown.store(generation, Ordering::SeqCst);
+        self.pause.set_value(&self.pause.shutdown, generation);
     }
     pub(crate) fn shutdown_quiesce(&self, db: &impl Engine, generation: u64, finishing: bool) {
         let _control = self.pause.control.lock().unwrap();
@@ -538,11 +570,11 @@ impl Registry {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
-        self.pause.transition.store(true, Ordering::SeqCst);
+        self.pause.set_transition(true);
         self.await_activities();
         db.set_expiry_pause(DEADLINE);
         if !finishing {
-            self.pause.transition.store(false, Ordering::SeqCst);
+            self.pause.set_transition(false);
             *self.pause.controller.lock().unwrap() = None;
         }
         self.wake_waiting();
@@ -551,12 +583,7 @@ impl Registry {
         // An aborted grace period must leave a busy Lua loop running. That
         // loop owns control and no expiry deadline was changed on this path.
         let _control = quiesced.then(|| self.pause.control.lock().unwrap());
-        if self
-            .pause
-            .shutdown
-            .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
-            .is_ok()
-        {
+        if self.pause.clear_value(&self.pause.shutdown, generation) {
             if quiesced {
                 db.set_expiry_pause(if self.pause.lifecycle_pending() {
                     DEADLINE
@@ -565,7 +592,7 @@ impl Registry {
                 });
             }
             if quiesced {
-                self.pause.transition.store(false, Ordering::SeqCst);
+                self.pause.set_transition(false);
                 *self.pause.controller.lock().unwrap() = None;
             }
             self.wake_waiting();
@@ -712,7 +739,7 @@ impl Registry {
             EVAL_RUNNING
         };
         *self.pause.script_deadline.lock().unwrap() = deadline;
-        self.pause.script.store(phase, Ordering::SeqCst);
+        self.pause.set_script(phase);
         for client in self.live() {
             if client.waiting.load(Ordering::Acquire) {
                 client.wake();
@@ -795,6 +822,7 @@ impl Registry {
         )
     }
 
+    #[inline]
     pub(crate) fn admit_command<'a>(
         &'a self,
         record: &'a Record,
@@ -805,6 +833,7 @@ impl Registry {
         self.admit_inner(record, barrier, interrupt, true, classify)
     }
 
+    #[inline]
     fn admit_inner<'a>(
         &'a self,
         record: &'a Record,
@@ -814,11 +843,38 @@ impl Registry {
         classify: impl Fn() -> Option<Classification>,
     ) -> Admission<'a> {
         record.executing.store(true, Ordering::SeqCst);
-        let mut activity = Activity {
+        let activity = Activity {
             record,
             pause: &self.pause,
             monitor: None,
         };
+        // Keep this read after the original per-command announcement. A
+        // publisher reserves in the same SC order before closing its gate;
+        // it must either be observed here or await this announced activity.
+        // MONITOR remains independent, including after its last subscriber.
+        if barrier == Barrier::None
+            && self.pause.sources.load(Ordering::SeqCst) == 0
+            && !self.diagnostics.monitors.active()
+        {
+            return Admission::Active {
+                _activity: activity,
+                #[cfg(all(feature = "lua", feature = "replication"))]
+                during_script: false,
+            };
+        }
+        self.admit_controlled(activity, barrier, interrupt, command, classify)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn admit_controlled<'a>(
+        &'a self,
+        mut activity: Activity<'a>,
+        barrier: Barrier,
+        interrupt: bool,
+        command: bool,
+        classify: impl Fn() -> Option<Classification>,
+    ) -> Admission<'a> {
         // Classification is cold: no catalog lookup or command-clock sample
         // is needed while admission is open and no pause is configured.
         #[cfg(feature = "lua")]
@@ -932,9 +988,9 @@ impl Registry {
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
         #[cfg(feature = "lua")]
         if barrier == Barrier::Script {
-            self.pause.script.store(SCRIPT_PENDING, Ordering::SeqCst);
+            self.pause.set_script(SCRIPT_PENDING);
         }
-        self.pause.transition.store(true, Ordering::SeqCst);
+        self.pause.set_transition(true);
         #[cfg(test)]
         crate::turn_admission_tests::transition_published();
         self.await_activities();
@@ -978,7 +1034,7 @@ impl Registry {
             } else {
                 pending.state & DEADLINE
             });
-            self.pause.state.store(pending.state, Ordering::Release);
+            self.pause.set_value(&self.pause.state, pending.state);
         }
     }
 }
@@ -1084,6 +1140,9 @@ impl Pending {
 
 #[cfg(test)]
 mod finishing_tests;
+
+#[cfg(test)]
+mod source_summary_tests;
 
 #[cfg(test)]
 mod tests {

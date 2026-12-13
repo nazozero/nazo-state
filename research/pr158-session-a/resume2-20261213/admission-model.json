@@ -1,0 +1,709 @@
+{
+  "cases": [
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 4,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 104,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 1,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 64,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 1,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 64,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 1,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 64,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 4,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 104,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 1,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 64,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 1,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 64,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 1,
+      "first_counterexample": null,
+      "initial": [
+        0,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 64,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 4,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 112,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 6,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 128,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 4,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 112,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        0
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 4,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 112,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 6,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 128,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 4,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 112,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          0
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          1
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    },
+    {
+      "completed_states": 2,
+      "first_counterexample": null,
+      "initial": [
+        1,
+        1
+      ],
+      "programs": [
+        [
+          "set",
+          0,
+          2
+        ],
+        [
+          "set",
+          1,
+          2
+        ],
+        [
+          "cancel",
+          0,
+          1
+        ]
+      ],
+      "states": 80,
+      "violating_states": 0
+    }
+  ],
+  "cases_passed": 24,
+  "negative_controls": {
+    "clear_shared_marker": {
+      "completed_states": 3,
+      "first_counterexample": {
+        "count": 0,
+        "fields": [
+          2,
+          0
+        ],
+        "trace": [
+          [
+            0,
+            "reserve"
+          ],
+          [
+            0,
+            "replace"
+          ],
+          [
+            0,
+            "retire_replaced"
+          ]
+        ]
+      },
+      "states": 23,
+      "violating_states": 6
+    },
+    "reuse_old_reservation": {
+      "completed_states": 3,
+      "first_counterexample": {
+        "count": 0,
+        "fields": [
+          2,
+          0
+        ],
+        "trace": [
+          [
+            0,
+            "reserve"
+          ],
+          [
+            0,
+            "replace"
+          ],
+          [
+            0,
+            "retire_replaced"
+          ]
+        ]
+      },
+      "states": 26,
+      "violating_states": 6
+    }
+  },
+  "scope": "Enumerate reservation/publication/retirement interleavings, without traffic.\n\nAll modeled operations are SC, as in the candidate. This checks the aggregate\nsource invariant, not the complete Rust memory model or original park protocol.\n",
+  "states_checked": 2096
+}
