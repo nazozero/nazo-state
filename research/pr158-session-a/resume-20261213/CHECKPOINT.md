@@ -1,12 +1,12 @@
 # A continuation — unfinished acceptance
 
-Actual update: 2026-12-13 03:11:13 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 03:28:47 UTC. No main merge, new PR or publication.
 
 ## Source / ownership
 
-- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; PR `1f146de293fc478e190aad1dd33cf4fe2500e68b`, open/draft. Refresh before integrating.
+- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; original PR `1f146de293fc478e190aad1dd33cf4fe2500e68b`; selected prefix now integrated as PR `e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b`, open/draft. CI49061704261 is new and pending.
 - Stable measured product `f1820c609000e2338d21563efad39aacb31110ed`: src `a4387d5361a698272c43b8545a69048b13a14a55`, crates `0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf`.
-- A successor `24300c19aae86bea2a22c99fb9e723d884e3c7fd` is the finishing-admission repair. This commit adds a separately reviewed Memory Engine::put permanent-write delegation to H3 native_put; it is NOT yet performance-adopted. Neither successor is represented by the f182 measurements.
+- A successor `24300c19aae86bea2a22c99fb9e723d884e3c7fd` is the finishing-admission repair. Test-only fixture follow-up181377 has crates tree `a173ab062fb6e169a6678993f2c1388a76a85377` (b752e153 belongs to24300 before the fixture change). Native route871791 adds a separately reviewed Memory Engine::put permanent-write delegation to H3 native_put; it is NOT yet performance-adopted. Neither production successor is represented by the f182 measurements.
 - A owns shared architecture/tracking/admission/integration. H owns observation/access/usage and ordinary hot-path work on exclusive sq6. Never use sq6 or edit H branches. H7664565974 explicitly leaves Engine::put to A.
 - Startup ancestors and inherited negative ledger: `44720d51:research/pr158-session-a/continuation-20261212/CHECKPOINT.md`; detailed intermediate recovery at this path in f5b52fb1. Do not merge research histories wholesale.
 
@@ -18,14 +18,14 @@ Actual update: 2026-12-13 03:11:13 UTC. No main merge, new PR or publication.
 - `wire-verification.json`: f182 default-feature dev ELF2940/2940 real Redis8.12.0 observations, Memory/Write/Sync × RESP2/3. It is not a release timing claim or evidence for later untested products.
 - f182 correctness49051992517: all16 selected jobs passed,2 conditional skipped; cfa49055224873 passed. 450 core268passed/2 ignored subprocess entrypoints; service260/260; Commands12/12. Research-only2994 run49057720094 was superseded/cancelled, not failed.
 - Finishing guard24300c19: `finishing-receipt.json`. Original malformed PAUSE/UNPAUSE/REPLICAOF/EVAL4/4 clear the shutdown owner's transition; under-control recheck fixes all, service264/264 pass. No new ordinary-command check/latch. Failed SAVE can still resume; no broad R4 lifecycle graft. Branch CI49058227223:15 selected jobs passed; minimal failed because the test encoder was feature-gated. Test-only follow-up18137706cdd54e421bd93990824fe7fddc9f59ed uses universal RESP bulk encoding and minimal2/2 passes.
-- Native routing: `native-route-receipt.json`. Search-capable permanent Memory writes share NativeBackend::native_put; absent-service Search capability still uses catalog admission. Initial full lib263/264: Sentinel stable-readd connection count9 vs8, in a harness that never calls Memory::put. Same ELF targeted retry1/1 and serial full264/264; no assertion/source weakened. Exact reconnect cause remains unknown; preserve the failure and require independent CI. Performance HOLD.
+- Native routing: `native-route-receipt.json`. Search-capable permanent Memory writes share NativeBackend::native_put; absent-service Search capability still uses catalog admission. Initial full lib263/264: Sentinel stable-readd connection count9 vs8, in a harness that never calls Memory::put. Same ELF targeted retry1/1 and serial full264/264; no assertion/source weakened. Exact reconnect cause remains unknown; preserve the failure and require independent CI. Independent871 CI49060385003 finished16 selected successes,2 conditional skips. Performance HOLD.
 
 ## Actual default builds
 
 - Producer49051992513: unmodified O3/ThinLTO/CGU1/debug1, Rust1.100.0. Parent/candidate all nine service defaults; main its original defaults. Actual rustc/profile/feature/source/ELF receipts checked.
 - Immutable original artifacts: main16648794602, parent16650542721, candidate16650213751; local `/workspace/scratch/8f3173c757d2/default-release/{main,parent,candidate}`. Failed49050412607 collector and earlier local release SIGKILL remain separate failures, no fallback profile.
 - Correct per-call sampled driver source hash e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20. Relink49055224903 parent16650933322/candidate16650834383 verified against original manifests/rlibs. Local partial parent link retained as `parent-incomplete-local-link`; cause of vanished session9666 unknown.
-- New producer builds ONLY the next candidate and directly links that identical sampled driver. Its optional unchanged-ELF perf cpu-clock sampling is for attribution, never acceptance timing. A profiling failure cannot be called a successful profile; receipt/log must be read.
+- Candidate871 producer49060384983 directly links that identical sampled driver. New parent producer builds only the actual PR head e7113e8e, whose src/crates trees exactly match181377; the production difference to871 remains solely7 lines in Memory::put. Its optional unchanged-ELF perf cpu-clock sampling is for attribution, never acceptance timing. A profiling failure cannot be called a successful profile; receipt/log must be read.
 
 ## Completed integration measurements
 
@@ -39,5 +39,5 @@ Actual update: 2026-12-13 03:11:13 UTC. No main merge, new PR or publication.
 
 - H3481376b narrower CPU clock REJECT:72/72 CPU increases, twelve medians+5.6..8.7%; H old Probe/INFO evidence not automatically f182 gains. H new telemetry branch starts f182 and retains exact CPU origin, live counts, nesting/unwind and RESET.
 - R4/C wholesale, H4/H5/J6/J8/tally, NativeN and global3737 remain HOLD/rejected per original evidence. Old parser-boundary Activity retention is invalid. ad6860c3 sticky admission summary HOLD. New H3 route conditions do not erase old NativeN failures.
-- Finish new candidate actual release/CI; compare against f182 and main under new immutable plans, keep all AA/AB results. Use shared-path sampling to identify the residual TCP cost while H owns its diagnostic/usage experiments. Coordinate only qualified H leaves, then integrate accepted products into existing#158. Do not claim final acceptance yet.
-- Latest coordination7664423123/7664578155/7664709126/7664774290; inherited comments referenced by earlier checkpoints. Every new collaboration comment carries A identity and clock-tool actual UTC.
+- Finish871 candidate and e711 PR-parent actual release builds; compare their exact controlled production difference plus main under new immutable plans, keep all AA/AB results. Use shared-path sampling to identify the residual TCP cost while H owns its diagnostic/usage experiments. Qualified prefix is now in#158: tracking2aca278c, H3/H leaves c4126070, MULTI a66c997c, finishing e7113e8e. No research workflows/history or new routing candidate imported. Continue coordinating only qualified H leaves and further accepted products into#158. Do not claim final acceptance yet.
+- Latest coordination7664423123/7664578155/7664709126/7664774290/7665121609; inherited comments referenced by earlier checkpoints. Every new collaboration comment carries A identity and clock-tool actual UTC.

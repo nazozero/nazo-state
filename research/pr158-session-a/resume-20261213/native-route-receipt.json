@@ -1,6 +1,12 @@
 {
-  "adoption": "HOLD pending new actual default release A/B and branch CI; initial Sentinel failure remains retained. No source or assertion was changed to make its retry pass.",
+  "adoption": "HOLD pending actual default release pairing against the current PR head; independent branch CI16/16 selected passed, initial Sentinel failure remains retained.",
   "baseline": "18137706cdd54e421bd93990824fe7fddc9f59ed",
+  "branch_ci": {
+    "conditional_skipped": 2,
+    "run": 49060385003,
+    "selected_failed": 0,
+    "selected_passed": 16
+  },
   "build": "Rebuild only the new candidate with the original Cargo release settings. Main, original PR and f182 default ELFs remain immutable. Sampled complete-operation drivers now link directly; optional perf sampling is diagnostic only.",
   "change": "Service Search-capable Memory Engine::put without a deadline delegates to existing NativeBackend::native_put. No new core API. The absent-service-capability branch retains catalog admission even with Cargo core feature unification.",
   "initial_full_suite": {
@@ -21,6 +27,13 @@
       "path": "native-route-sentinel-targeted.log",
       "sha256": "802df697090c1af4e21b46a1921dc1648c5c7cddc1962761f83221a6a9292807"
     }
+  },
+  "paired_control": {
+    "commit": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+    "crates_tree": "a173ab062fb6e169a6678993f2c1388a76a85377",
+    "delta_to_candidate": "crates/nazo-state-server/src/memory.rs +7 lines only",
+    "production_equal_to": "18137706cdd54e421bd93990824fe7fddc9f59ed",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
   },
   "reason": "H3 now passes the original prepared guard into observed writes. Old H2 NativeN failure/double-lock evidence is retained and is not claimed as this combination.",
   "serial_same_elf": {

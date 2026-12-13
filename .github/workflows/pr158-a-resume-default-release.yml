@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pr158-a-resume-default-release
+  group: pr158-a-resume-default-release-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   build:
@@ -18,8 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - role: candidate
-            source: ''
+          - role: parent
+            source: e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +43,7 @@ jobs:
       - name: Build the exact default and link its public API drivers
         run: python3 -B controller/tools/research/pr158_a_resume/build.py product "$RUNNER_TEMP/a-${{ matrix.role }}" "$RUNNER_TEMP/target-${{ matrix.role }}" '${{ matrix.role }}'
       - name: Sample the unchanged product for shared-path attribution
+        if: matrix.role == 'candidate'
         continue-on-error: true
         run: |
           sudo apt-get update -qq
