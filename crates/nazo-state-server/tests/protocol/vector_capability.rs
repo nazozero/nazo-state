@@ -203,9 +203,10 @@ fn vector_capability_absence_rejects_direct_transaction_and_lua_entry() {
     let add: &[&[u8]] = &[b"VADD", b"blocked", b"VALUES", b"2", b"1", b"0", b"m"];
     let reply = request(&mut socket, RespVersion::Resp2, add);
     assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
+    let unavailable = reply;
     expect(&mut socket, &[&[b"MULTI"]], b"+OK\r\n");
     let reply = request(&mut socket, RespVersion::Resp2, add);
-    assert_eq!(reply, b"-ERR command not supported in MULTI\r\n");
+    assert_eq!(reply, unavailable);
     let reply = request(&mut socket, RespVersion::Resp2, &[b"EXEC"]);
     assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
     let reply = request(

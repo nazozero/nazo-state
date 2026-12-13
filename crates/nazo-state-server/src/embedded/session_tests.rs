@@ -118,13 +118,14 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     ] {
         let reply = c.command(command).unwrap();
         assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
+        let unavailable = reply;
         ask(&mut c, &[b"MULTI"], b"+OK\r\n");
         ask(
             &mut c,
             &[b"SET", b"must-not-commit", b"value"],
             b"+QUEUED\r\n",
         );
-        ask(&mut c, command, b"-ERR command not supported in MULTI\r\n");
+        ask(&mut c, command, &unavailable);
         let reply = c.command(&[b"EXEC"]).unwrap();
         assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
         ask(&mut c, &[b"GET", b"must-not-commit"], b"$-1\r\n");

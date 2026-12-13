@@ -90,9 +90,10 @@ fn replication_absence_rejects_controls_in_direct_exec_and_lua() {
     for &command in controls {
         let reply = request(&mut socket, RespVersion::Resp2, command);
         assert!(reply.starts_with(b"-ERR unknown command"), "{reply:?}");
+        let unavailable = reply;
         expect(&mut socket, &[&[b"PING"], &[b"MULTI"]], b"+PONG\r\n+OK\r\n");
         let reply = request(&mut socket, RespVersion::Resp2, command);
-        assert_eq!(reply, b"-ERR command not supported in MULTI\r\n");
+        assert_eq!(reply, unavailable);
         let reply = request(&mut socket, RespVersion::Resp2, &[b"EXEC"]);
         assert!(reply.starts_with(b"-EXECABORT"), "{reply:?}");
         let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
