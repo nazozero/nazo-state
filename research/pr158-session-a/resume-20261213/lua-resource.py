@@ -57,7 +57,7 @@ def snapshot(pid):
 
 signal.signal(signal.SIGALRM, expire)
 try:
-    for index, role in enumerate(['parent', 'thread_only', 'candidate', 'candidate', 'thread_only', 'parent']):
+    for index, role in enumerate(['parent', 'candidate', 'candidate', 'parent']):
         product = inputs/role
         manifest = json.loads((product/'manifest.json').read_text())
         assert manifest['complete']
@@ -79,7 +79,7 @@ try:
                         assert request(sock, stream, 'PING') == b'+PONG\r\n'
                         row['cold'] = snapshot(process.pid)
                         cold = [t for t in row['cold']['threads'] if t['name'] == 'nazo-lua']
-                        assert len(cold) == (1 if role == 'parent' else 0), cold
+                        assert len(cold) == 1, cold
                         assert request(sock, stream, 'EVAL', 'return 13', 0) == 13
                         row['warm'] = snapshot(process.pid)
                         lua = [t for t in row['warm']['threads'] if t['name'] == 'nazo-lua']

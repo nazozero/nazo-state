@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-a-default-measure.yml": {
-      "bytes": 5084,
-      "sha256": "063299de4409441b99fb8202c673b9de08582fde92dd5ef7fd17045e2c73562c"
+      "bytes": 4488,
+      "sha256": "c1360c8bbfac84cb70208a547546cc7e7d0fe97db3159afd803014996437fbf8"
     },
     ".github/workflows/pr158-a-lua-first-use.yml": {
       "bytes": 1619,
@@ -8034,8 +8034,8 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 8228,
-      "sha256": "39f7379154ea027190cf8994a8e3e32c68eaeb41bc59a8c56a0c0ed4457d2d67"
+      "bytes": 8695,
+      "sha256": "a41d58f1d472951e36da6433fb6be386e7518e5bbe6fbbb7f06e8e70b070161c"
     },
     "research/pr158-session-a/resume-20261213/admission-exit-model.json": {
       "bytes": 795,
@@ -8217,9 +8217,17 @@
       "bytes": 9506,
       "sha256": "9083c3de85172e2be09d95eb4207811dee3254b4d95baf060651185061b3acda"
     },
+    "research/pr158-session-a/resume-20261213/lua-queue-only-panel.json": {
+      "bytes": 1217,
+      "sha256": "92ab18331b59f6bc65ee3fc67ba84dea2f2af867e907242e602f8223c43d3f21"
+    },
     "research/pr158-session-a/resume-20261213/lua-queue-only-receipt.json": {
       "bytes": 1588,
       "sha256": "f2e97502b3d991ec8be707b4697b74e44e3a4ec879adad7243505d166251af6e"
+    },
+    "research/pr158-session-a/resume-20261213/lua-queue-panel-controller.json": {
+      "bytes": 572,
+      "sha256": "df97e65ce93e0898cfa3d55d3b8d821a729a87e1f45d58261d7b86bb369f3b53"
     },
     "research/pr158-session-a/resume-20261213/lua-queue-receipt.json": {
       "bytes": 1322,
@@ -8230,16 +8238,16 @@
       "sha256": "10877a1e1107020524145b5a02a373d5e622314a4b15c7c2f3b37f6dc23cd151"
     },
     "research/pr158-session-a/resume-20261213/lua-resource.py": {
-      "bytes": 5238,
-      "sha256": "9b9cf59064c9015b3901e9a6baec8d87a88a06e9689c473ca7bfdde9d8cd49f5"
+      "bytes": 5179,
+      "sha256": "36b14fd210dc173546a84f812f5184c34a9a7691cee3f7526c14cbd27c17c295"
     },
     "research/pr158-session-a/resume-20261213/lua-thread-only-product.json": {
       "bytes": 45265,
       "sha256": "fb463fffa8b227b0dcb40ab329861ec9fe8a396552156cdd0c6d7d5321594772"
     },
     "research/pr158-session-a/resume-20261213/measure.py": {
-      "bytes": 10801,
-      "sha256": "312c5b9cda8758a0bb1c934ddb402780556ef437eb3d5442fd74c04b6b097904"
+      "bytes": 10633,
+      "sha256": "9d71d3ff228448657d76e636df8b76d1ec423aab0ad95c453b70e9781a4c03e3"
     },
     "research/pr158-session-a/resume-20261213/native-route-decision.json": {
       "bytes": 1738,

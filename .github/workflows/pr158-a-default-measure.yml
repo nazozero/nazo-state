@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for run in 49066864962 49066136864 49061802480; do
+          for run in 49069652649 49061802480; do
             if ! gh run watch "$run" --interval 30 --exit-status > "$RUNNER_TEMP/producer-$run.log" 2>&1; then
               tail -60 "$RUNNER_TEMP/producer-$run.log"
               exit 1
@@ -56,17 +56,10 @@ jobs:
           path: inputs/parent
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49066864962
-          run-id: 49066864962
+          name: a-default-candidate-49069652649
+          run-id: 49069652649
           github-token: ${{ github.token }}
           path: inputs/candidate
-      - uses: actions/download-artifact@v4
-        if: matrix.surface == 'tcp'
-        with:
-          name: a-default-candidate-49066136864
-          run-id: 49066136864
-          github-token: ${{ github.token }}
-          path: inputs/thread_only
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.surface == 'embedded'
         with:
@@ -81,7 +74,6 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x inputs/{main,parent,candidate}/{server,tcp-client}
-          if [[ '${{ matrix.surface }}' == tcp ]]; then chmod +x inputs/thread_only/{server,tcp-client}; fi
           binaries=inputs
           if [[ '${{ matrix.surface }}' == embedded ]]; then binaries=inputs/measured; fi
           python3 -B research/pr158-session-a/resume-20261213/measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries "$binaries" --output evidence
@@ -112,19 +104,13 @@ jobs:
           path: inputs/parent
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49066136864
-          run-id: 49066136864
-          github-token: ${{ github.token }}
-          path: inputs/thread_only
-      - uses: actions/download-artifact@v4
-        with:
-          name: a-default-candidate-49066864962
-          run-id: 49066864962
+          name: a-default-candidate-49069652649
+          run-id: 49069652649
           github-token: ${{ github.token }}
           path: inputs/candidate
       - name: Observe cold and warm resources and verify Lua execution and shutdown
         run: |
-          chmod +x inputs/{parent,thread_only,candidate}/server
+          chmod +x inputs/{parent,candidate}/server
           python3 -B research/pr158-session-a/resume-20261213/lua-resource.py inputs resource
       - uses: actions/upload-artifact@v4
         if: always()

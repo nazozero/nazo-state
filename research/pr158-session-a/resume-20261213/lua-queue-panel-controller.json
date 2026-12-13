@@ -1,0 +1,16 @@
+{
+  "embedded": {
+    "all_equal_oracle": "pass",
+    "balanced_order": "pass",
+    "comparisons": 40,
+    "windows": 354
+  },
+  "initial_failure": "First unpushed draft retained thread_only in TCP arm list after removing its product.180-window assertion failed (actual216); no traffic or CI started on that draft. Fixed explicit three-arm list before publication.",
+  "scope": "Synthetic controller shape only, no product/ELF/performance executed.",
+  "tcp": {
+    "all_equal_oracle": "pass",
+    "balanced_order": "pass",
+    "comparisons": 24,
+    "windows": 180
+  }
+}

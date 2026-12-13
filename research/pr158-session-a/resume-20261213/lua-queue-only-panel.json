@@ -1,0 +1,13 @@
+{
+  "candidate": "b868dd3341b27f4a7a4d7bd33501121ed4aacfbd",
+  "change_to_work": "4KiBP64 blocks5 to20 for every AA/AB arm, frozen before new product/measurement. Old sameELF P99+94.5% uncertainty retained, not overwritten. Other cells unchanged.",
+  "crates_tree": "eaa4f68f280b2ad932971e1bfd3d16dd813e6c03",
+  "decision": "Not yet run/adopted. Main gap remains unmet; full raw rows/AA/negative results retained.",
+  "first_use": "Independent retained old products only; run49069652692. No source recreation or H pairing.",
+  "panel": "180TCP+354API, same frozen balanced/randomized6round scheme. Main/e711/queue candidate with sameparent AA.",
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "producer": 49069652649,
+  "reason_for_API": "Service-only source can change embedded codegen/layout; old thread-only/combined Commands allocated ELF sections differ from e711. Retain full API control rather than assume dead-code identity; Native byte-identical movements are not product effects.",
+  "resource": "Four fresh actualELF processes: parent/queue/queue/parent. Both cold workers eager, thread/mask/reuse/EVAL/mutation/GET/shutdown checked.",
+  "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+}

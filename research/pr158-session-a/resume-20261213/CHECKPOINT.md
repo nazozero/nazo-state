@@ -52,3 +52,5 @@ Keep PR e711 until minimal leaves qualify. Persist phase evidence, then queue-on
 ## Queue-only source follow-up
 
 - Original e711 work.rs/work_tests.rs/shutdown.rs restored byte-for-byte; three cold-start-only files removed. Production now differs from e711 only in reactor.rs (8 insertions/3 deletions), preserving original eager worker and fault timing. Local264/264 service tests pass; lua-queue-only-receipt.json. New producer follows this exact source. First-use controller independently pins old e711/7abb/f781 products and freezes240 starts; no new product or ordinary H pairing in that control.
+
+- Queue-only source b868dd3341b27f4a7a4d7bd33501121ed4aacfbd, crateseaa4f68f280b2ad932971e1bfd3d16dd813e6c03; producer49069652649. First-use retained-products run49069652692. New panel180TCP+354API, 4KiBP64 work4× for all arms to resolve previous tail instability; no old record changed. API retained because Commands source/layout coupling is real in old Lua products. Controller is about to freeze; never assume passing CI or performance from an in-progress run.

@@ -6,12 +6,11 @@ P = pathlib.Path
 SEED = 15820261213
 EXPECTED = {"main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
             "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
-            "candidate": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
-            "thread_only": "7abb5f7499ace1f050c42f455a6a92843bacb7c7"}
+            "candidate": "b868dd3341b27f4a7a4d7bd33501121ed4aacfbd"}
 CELLS = ([dict(surface="tcp", op=op, n=16, p=16, size=64, blocks=blocks)
           for op, blocks in [("get",80),("set",80),("mget",50),("mix",100)]] +
          [dict(surface="tcp",op="get",n=4,p=1,size=64,blocks=4),
-          dict(surface="tcp",op="get",n=16,p=64,size=4096,blocks=5)] +
+          dict(surface="tcp",op="get",n=16,p=64,size=4096,blocks=20)] +
          [dict(surface="native",op=op,n=4,size=64,batches=262144)
           for op in ("get","set","mget","mix","varset")] +
          [dict(surface="native",op=op,n=1,size=64,batches=262144) for op in ("get","set")] +
@@ -69,7 +68,6 @@ def prepare(root, out, surface, tcp_width):
                 for phase in ('aa','ab'):
                     arms=(['parent','self'] if phase=='aa' else
                           ['parent','candidate'] if c['surface']=='commands' else
-                          ['main','parent','thread_only','candidate'] if c['surface']=='tcp' else
                           ['main','parent','candidate'])
                     orders[phase,i]=rng.sample(arms,len(arms))
         for i in rng.sample(list(cells),len(cells)):
