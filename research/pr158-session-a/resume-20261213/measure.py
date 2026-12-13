@@ -6,7 +6,8 @@ P = pathlib.Path
 SEED = 15820261213
 EXPECTED = {"main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
             "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
-            "candidate": "8717916322f0ca2ccafd86ce6734635bdac8ad38"}
+            "candidate": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+            "thread_only": "7abb5f7499ace1f050c42f455a6a92843bacb7c7"}
 CELLS = ([dict(surface="tcp", op=op, n=16, p=16, size=64, blocks=blocks)
           for op, blocks in [("get",80),("set",80),("mget",50),("mix",100)]] +
          [dict(surface="tcp",op="get",n=4,p=1,size=64,blocks=4),
@@ -41,6 +42,8 @@ def prepare(root, out, surface, tcp_width):
     assert len(cpus)>=required, 'panel requires disjoint server/client CPU sets and four embedded CPUs'
     info={}
     for role, sha in EXPECTED.items():
+        if surface=='embedded' and role=='thread_only':
+            continue
         manifest=json.loads((root/role/'manifest.json').read_text())
         assert manifest['complete'] and manifest['source']['commit']==sha, (role,manifest)
         assert 'rustc 1.100.0 ' in manifest['rustc']
@@ -66,6 +69,7 @@ def prepare(root, out, surface, tcp_width):
                 for phase in ('aa','ab'):
                     arms=(['parent','self'] if phase=='aa' else
                           ['parent','candidate'] if c['surface']=='commands' else
+                          ['main','parent','thread_only','candidate'] if c['surface']=='tcp' else
                           ['main','parent','candidate'])
                     orders[phase,i]=rng.sample(arms,len(arms))
         for i in rng.sample(list(cells),len(cells)):

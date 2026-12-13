@@ -8,13 +8,16 @@ import signal
 import socket
 import subprocess as sp
 import sys
+from measure import EXPECTED
 
 P = pathlib.Path
 inputs, output = map(lambda x: P(x).resolve(), sys.argv[1:])
 output.mkdir(exist_ok=False)
 digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 receipt = {'scope': 'Resource/lifecycle observations only; no local throughput or latency inference.',
-           'controller_sha256': digest(P(__file__)), 'server_cpus': [0, 1], 'runs': []}
+           'controller_sha256': digest(P(__file__)),
+           'measurement_controller_sha256': digest(P(__file__).with_name('measure.py')),
+           'expected_sources': EXPECTED, 'server_cpus': [0, 1], 'runs': []}
 
 def expire(*_):
     raise TimeoutError('resource oracle exceeded 55 seconds')
@@ -54,14 +57,13 @@ def snapshot(pid):
 
 signal.signal(signal.SIGALRM, expire)
 try:
-    for index, role in enumerate(['parent', 'candidate', 'candidate', 'parent']):
+    for index, role in enumerate(['parent', 'thread_only', 'candidate', 'candidate', 'thread_only', 'parent']):
         product = inputs/role
         manifest = json.loads((product/'manifest.json').read_text())
         assert manifest['complete']
         elf = manifest['binaries']['server']
         assert digest(product/'server') == elf['sha256']
-        if role == 'parent':
-            assert manifest['source']['commit'] == 'e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b'
+        assert manifest['source']['commit'] == EXPECTED[role]
         row = {'index': index, 'role': role, 'source': manifest['source'], 'elf': elf, 'complete': False}
         receipt['runs'].append(row)
         process = None

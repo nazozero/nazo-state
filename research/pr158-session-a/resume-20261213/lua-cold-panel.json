@@ -1,0 +1,43 @@
+{
+  "actual_utc": "2026-12-13 04:31:15 UTC",
+  "candidate": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+  "candidate_crates_tree": "e7e4f3caa49de994c5eff293b97ad7d8689b276f",
+  "candidate_src_tree": "a4387d5361a698272c43b8545a69048b13a14a55",
+  "controller_validation": {
+    "embedded": {
+      "all_equal_synthetic_ratios_checked": true,
+      "comparisons": 40,
+      "reverse_balance_checked": true,
+      "windows": 354
+    },
+    "scope": "Synthetic controller invariants only; no product or performance was executed.",
+    "tcp": {
+      "all_equal_synthetic_ratios_checked": true,
+      "comparisons": 36,
+      "reverse_balance_checked": true,
+      "windows": 216
+    }
+  },
+  "cpu_scopes": {
+    "embedded": "4 target CPUs; steal sampled on all4",
+    "tcp": "2 server +2 disjoint client CPUs"
+  },
+  "decision": "Not run at freeze. All products must finish before hosts are allocated. No performance/resource adoption yet.",
+  "driver_sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20",
+  "frozen_windows": {
+    "embedded": 354,
+    "tcp": 216
+  },
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "order": "Six fixed balanced randomized rounds; every adjacent pair of rounds reverses phase/arm order. TCP adds thread_only to AB; AA is unchanged parent ELF under self/parent labels. No dropped windows or AA subtraction.",
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "producers": {
+    "candidate": 49066864962,
+    "main": 49051992513,
+    "parent": 49061802480,
+    "thread_only": 49066136864
+  },
+  "resource_oracle": "Six standalone starts: parent/thread_only/combined then reverse. Exact source+ELF checks; PING; cold Lua worker count1/0/0; first EVAL; worker binding CPU mask0-1; second mutating EVAL and GET; same worker reused; SHUTDOWN NOSAVE closes and exits0. Memory samples are descriptive, not peak or a confidence claim.",
+  "scope": "A Lua cold initialization only. Parent actualPR, thread-only ablation and combined thread+queue are directly compared on the same TCP host; main remains the external target. No H independent candidates or871 native routing.",
+  "thread_only": "7abb5f7499ace1f050c42f455a6a92843bacb7c7"
+}

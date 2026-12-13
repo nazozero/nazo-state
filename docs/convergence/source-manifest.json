@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-a-default-measure.yml": {
-      "bytes": 3426,
-      "sha256": "f1e95882798f48ceeab4c4f31679211ff2e0810098bb874de023efa3d408fa1f"
+      "bytes": 5084,
+      "sha256": "063299de4409441b99fb8202c673b9de08582fde92dd5ef7fd17045e2c73562c"
     },
     ".github/workflows/pr158-a-profile-frozen.yml": {
       "bytes": 2312,
@@ -8042,8 +8042,8 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 11673,
-      "sha256": "c97e1703134cdb1613c7f9b17f6ac6037093e5bf87418f416b66ad1d2fb1bf4b"
+      "bytes": 12601,
+      "sha256": "6d71beca59addab01475afa92cdd5988b00f6bc085ef270a25691a1c758a163f"
     },
     "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/SUMMARY.md": {
       "bytes": 4923,
@@ -8133,6 +8133,10 @@
       "bytes": 939,
       "sha256": "181f6eb7810fdf6a842ac3c8d43009849a29ac54deb094bdc6a2344194f07352"
     },
+    "research/pr158-session-a/resume-20261213/lua-cold-panel.json": {
+      "bytes": 2196,
+      "sha256": "96bbd9f1fc93d9db30a5913d055845284777c2c746353d895c7773f143499ade"
+    },
     "research/pr158-session-a/resume-20261213/lua-cold-parent.log.summary.txt": {
       "bytes": 324,
       "sha256": "2d3b977287436810e3c58444cb4c6e4856bd8111ff0b18df78e586970e67692c"
@@ -8154,12 +8158,12 @@
       "sha256": "10877a1e1107020524145b5a02a373d5e622314a4b15c7c2f3b37f6dc23cd151"
     },
     "research/pr158-session-a/resume-20261213/lua-resource.py": {
-      "bytes": 5110,
-      "sha256": "1782caeb4f99cfd3a36f249272f0e36810d079f262662ac7433e58edbefcf26f"
+      "bytes": 5238,
+      "sha256": "9b9cf59064c9015b3901e9a6baec8d87a88a06e9689c473ca7bfdde9d8cd49f5"
     },
     "research/pr158-session-a/resume-20261213/measure.py": {
-      "bytes": 10555,
-      "sha256": "2ab8aa4ba460aa91a1359ff4851455bba40f399e7c7eb276a7b18b8887065999"
+      "bytes": 10801,
+      "sha256": "312c5b9cda8758a0bb1c934ddb402780556ef437eb3d5442fd74c04b6b097904"
     },
     "research/pr158-session-a/resume-20261213/native-route-decision.json": {
       "bytes": 1738,
@@ -8378,8 +8382,8 @@
       "sha256": "9bc80c1971238d5ea1630cbade78d839f61c96ce26b4bddeb105d63da1ca1b25"
     },
     "research/pr158-session-a/resume-20261213/report.py": {
-      "bytes": 6820,
-      "sha256": "f94b23bcefc8968b13a07b7932821f46fd4a4df30c3947a90cd49662ea55c5a5"
+      "bytes": 7003,
+      "sha256": "b994a3e52b02e2da3a3e129b0ffc72a5678bf963a14b39afc73ff79822d85211"
     },
     "research/pr158-session-a/resume-20261213/stage_sampled.py": {
       "bytes": 1599,

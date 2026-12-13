@@ -1,6 +1,6 @@
 # A continuation — unfinished acceptance
 
-Actual update: 2026-12-13 04:28:16 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 04:31:15 UTC. No main merge, new PR or publication.
 
 ## Source / ownership
 
@@ -59,3 +59,9 @@ Actual update: 2026-12-13 04:28:16 UTC. No main merge, new PR or publication.
 
 - `lua-queue-receipt.json`:271/271 service tests pass with queue lazy allocation/polling. Production delta from7abb is onlyreactor.rs (three sites). Before firstLua, no Arc queue allocation or emptyMutex take; after use existingqueue lifecycle preserved.
 -7abb actualdefault producer49066136864 and correctness49066136889 retain thread-only evidence. New combined producer follows; final TCP plan will include main/e711/thread-only/combined plus sameELFAA, and unchanged354API windows. No ordinary-core/H ownership change. Latest coordination7665819054/7665849857.
+
+## Frozen combined Lua acceptance plan
+
+- Combined candidate f7818ce4bdb453eb0a7aa0576880b8e099680a49, srca438/cratese7e4f3caa49de994c5eff293b97ad7d8689b276f; producer49066864962 and source correctness49066864977. Thread-only7abb producer49066136864 remains separate; PR e711 unchanged.
+- `lua-cold-panel.json`:216TCP+354API, six balanced rounds with same-parent-ELFAA. TCP includes exact7abb ablation in the same windows, never adds independent gains. Added six-process actualELF resource/lifecycle oracle (parent/thread-only/combined, then reverse), no throughput claim from resource samples. Controller synthetic shape/order/all-equal comparison checks passed separately; these are not product results.
+- Next collect all producer manifests/ELFs, correctness and570 actual windows plus resource receipt. Keep all signs/AA/PSS and startup-failure timing tradeoffs before deciding PR adoption. No H source changes or sq6 use.

@@ -39,7 +39,7 @@ def main():
     plan = json.loads((root/'plan.json').read_text())
     raw = [json.loads(s) for s in (root/'windows.jsonl').read_text().splitlines()]
     assert len(raw) == len(plan['windows'])
-    assert len(raw) in (180, 354, 534)
+    assert len(raw) in (180, 216, 354, 534, 570)
     assert plan['rounds'] == 6
     rows = {}
     for i, (r, expected) in enumerate(zip(raw, plan['windows'])):
@@ -55,6 +55,8 @@ def main():
         comparisons = [('aa', 'self', 'parent'), ('ab', 'candidate', 'parent')]
         if cell['surface'] != 'commands':
             comparisons.extend([('ab', 'parent', 'main'), ('ab', 'candidate', 'main')])
+        if cell['surface']=='tcp' and 'thread_only' in plan['builds']:
+            comparisons.extend([('ab', 'thread_only', 'parent'), ('ab', 'candidate', 'thread_only')])
         for phase, arm, base in comparisons:
             metrics = {}
             for name, (_, direction) in METRICS.items():
