@@ -1,5 +1,8 @@
 # Independent H value-view leaf
 
+Completed independent-default stage: HOLD. See `VIEW_DECISION.md`; the text below
+preserves the source review preceding measurement.
+
 Reviewed 2026-12-13 UTC. H source `2c2eaf25245aeaa310aa83761969fe78c0f154d5`,
 evidence `9200bee5ef8a0bca813f12e09b23d2f9ad835487`, J19. Only its changes to
 `src/byte_memory/table.rs` and `src/byte_memory/table/compact.rs` are candidates.

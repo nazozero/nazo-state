@@ -1,0 +1,36 @@
+{
+  "main": [
+    {
+      "address": "00000000000cf6f0",
+      "bytes": 3497,
+      "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>"
+    }
+  ],
+  "candidate": [
+    {
+      "address": "000000000205e990",
+      "bytes": 223,
+      "symbol": "<nazo_state_server::client::tracking::Hub>::enter"
+    },
+    {
+      "address": "0000000002182c50",
+      "bytes": 363,
+      "symbol": "<nazo_state_server::client::tracking::Scope as core::ops::drop::Drop>::drop"
+    },
+    {
+      "address": "000000000202ce90",
+      "bytes": 914,
+      "symbol": "<nazo_state_server::diagnostics::Probe>::start"
+    },
+    {
+      "address": "000000000202d2e0",
+      "bytes": 3899,
+      "symbol": "<nazo_state_server::diagnostics::Probe>::report"
+    },
+    {
+      "address": "0000000000b26d50",
+      "bytes": 18324,
+      "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>"
+    }
+  ]
+}

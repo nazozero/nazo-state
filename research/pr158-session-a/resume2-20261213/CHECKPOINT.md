@@ -1,6 +1,13 @@
 # A continuation 2 — acceptance remains open
 
-Actual update: 2026-12-13 07:20:22 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+Actual update: 2026-12-13 08:03:10 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+
+## Latest completed stage
+
+- H19 standalone `23008ea4` is HOLD. Actual-default producer `49081813945` and source/controller CI `49081813961`/`49083231433` completed; both CI have 16 successes/2 skips. Measurement `49083231456`: 180 TCP + 354 API, all correct, steal zero, both reports replayed byte-for-byte. Original small ZIPs, build manifest and exact hashes are in `view-evidence/`. `VIEW_DECISION.md` retains native MGET +5.33% QPS/-4.96% CPU and TCP GET -2.95%, 4 KiB/P64 -4.00%, plus failed global main comparisons. No H bundle adopted; no re-run of this isolated leaf.
+- Next isolated local candidate: tracking Hub empty Scope entry/exit, original e711 base, 21 existing tests passed. `TRACKING_SCOPE_REVIEW.md`, patch and source/log receipt persist it. No default product or timing yet. Restore PR table files for this candidate; do not combine it with held H19 or admission changes.
+- Referenced side-observation discussion was recovered: preserve accurate counts, RESET and default observable behavior; distinguish sampling/precision changes rather than silently approving them. H `e40fb1e6` is a separate pending CPU-start estimation increment with a disclosed 8 us/near-10 ms tradeoff; source/second-host evidence and adoption remain to be reviewed, no default precision change inferred.
+- PR remains e711. A progress comment https://github.com/nazozero/nazo-state/pull/158#issuecomment-7668448397. Older sections below preserve the stage history.
 
 ## Latest decision
 

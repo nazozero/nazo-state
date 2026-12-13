@@ -1,0 +1,57 @@
+diff --git a/crates/nazo-state-server/src/client/tracking.rs b/crates/nazo-state-server/src/client/tracking.rs
+index 986ce7b..c8fd863 100644
+--- a/crates/nazo-state-server/src/client/tracking.rs
++++ b/crates/nazo-state-server/src/client/tracking.rs
+@@ -87,14 +87,21 @@ impl Drop for OriginScope {
+     }
+ }
+ impl Drop for Scope {
++    #[inline]
+     fn drop(&mut self) {
+         if self.active {
+-            let changes = CURRENT.replace(self.previous.take()).unwrap();
+-            ORIGIN.set(self.origin);
+-            changes.hub.broadcast(changes.broadcast);
++            self.finish();
+         }
+     }
+ }
++impl Scope {
++    #[inline(never)]
++    fn finish(&mut self) {
++        let changes = CURRENT.replace(self.previous.take()).unwrap();
++        ORIGIN.set(self.origin);
++        changes.hub.broadcast(changes.broadcast);
++    }
++}
+ /// An atomic command's logical history is published by the storage hook. Drop
+ /// discards a rejected history, including its speculative tracking settings.
+ pub(crate) fn atomic() -> Atomic {
+@@ -537,6 +544,7 @@ impl Hub {
+         self.registered.store(true, Ordering::Release);
+         Ok(Registration(self.clone()))
+     }
++    #[inline]
+     pub(crate) fn enter(self: &Arc<Self>, record: &Arc<Record>, transaction: bool) -> Scope {
+         let active = self.enabled.load(Ordering::Acquire)
+             || transaction && self.registered.load(Ordering::Acquire);
+@@ -547,6 +555,10 @@ impl Hub {
+                 active,
+             };
+         }
++        self.enter_active(record)
++    }
++    #[inline(never)]
++    fn enter_active(self: &Arc<Self>, record: &Arc<Record>) -> Scope {
+         let previous = CURRENT.replace(Some(Changes {
+             hub: self.clone(),
+             record: record.clone(),
+@@ -560,7 +572,7 @@ impl Hub {
+         Scope {
+             previous,
+             origin,
+-            active,
++            active: true,
+         }
+     }
+     fn observed(self: &Arc<Self>, physical: &[u8]) {

@@ -1,0 +1,23 @@
+{
+  "base": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "source_path": "crates/nazo-state-server/src/client/tracking.rs",
+  "source_sha256": "df949177b167fb5d80eed08ebd3f625566d612788553e4b6fae25704ecb64d46",
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "nazo-state-server",
+    "--lib",
+    "client::tracking",
+    "--",
+    "--test-threads=1"
+  ],
+  "exit": 0,
+  "result": [
+    "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 243 filtered out; finished in 1.06s"
+  ],
+  "log_sha256": "620a2a7898467a5cad08dddabe2efbe9e5a643ee9127821893f079d4b7598eda",
+  "status": "local candidate only; no default release product or timing"
+}

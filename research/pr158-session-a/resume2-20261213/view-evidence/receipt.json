@@ -1,0 +1,72 @@
+{
+  "artifacts": {
+    "api.zip": 16663397219,
+    "tcp.zip": 16662793979
+  },
+  "binaries": {
+    "embedded-commands": {
+      "bytes": 250344384,
+      "sha256": "808b81a5316d89f6ec76f6cce5ab2a3dff34eb514d5897d3f69f47b762a12fed"
+    },
+    "embedded-native": {
+      "bytes": 22265360,
+      "sha256": "f4076b8415614f24ac768f531af7bcdadb0fb344c60f9736ecf784e7c28fbe91"
+    },
+    "server": {
+      "bytes": 351856024,
+      "sha256": "d09a2351fbe38f0bc6fd6136ab8483fb401759cdd68df1783ff15e1e8751d3ce"
+    },
+    "tcp-client": {
+      "bytes": 2728040,
+      "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+    }
+  },
+  "candidate": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "23008ea40d92060cb1240becbd1f6affa2c995b3",
+    "crates_tree": "a173ab062fb6e169a6678993f2c1388a76a85377",
+    "src_tree": "775fec05dacf165689eb3c7a6b83e94d8e5f3a9f"
+  },
+  "ci_results": "both 16 successes and 2 conditional skips",
+  "complete_windows": 534,
+  "controller": "28317b28a30a81eacec89b84dfdc992624322824",
+  "controller_ci": 49083231433,
+  "decision": "HOLD for production; standalone TCP recovery evidence insufficient; native MGET benefit and all adverse results retained",
+  "files": {
+    "API.md": {
+      "bytes": 4862,
+      "sha256": "7b1ff670d6fe3d111582982b1822de14914126a76c900f2aa88771bd5932fc6d"
+    },
+    "TCP.md": {
+      "bytes": 3543,
+      "sha256": "703d705fef27ec9b626d4410b3e9d21a20167db56e3da348b7728e5967ce231b"
+    },
+    "api.zip": {
+      "bytes": 216805,
+      "sha256": "9a3788fb3deabc34745cc841127017b5ada81aa8ea5477b0551886c4abc6dc4c"
+    },
+    "build-manifest.json.gz": {
+      "bytes": 17368,
+      "sha256": "9e62b7bb3ec941d5f9886f497b16d4f9424d3ab889cc21b082fdf96bdf9f7577"
+    },
+    "tcp.zip": {
+      "bytes": 124310,
+      "sha256": "95c86abbb1de6fd29e719e730ab999d25c8b2ff148d1daba4ca0e4e3113be22d"
+    }
+  },
+  "measurement_run": 49083231456,
+  "producer_artifact": 16663630196,
+  "producer_run": 49081813945,
+  "producer_zip_sha256": "840e9f982c33dc8aff05e9e46184781ef66b2a83b15d51bb766745001bda2a4f",
+  "report_replays": "both three-file reports reproduced byte-for-byte",
+  "source_ci": 49081813961,
+  "steal_ticks": 0,
+  "updated_utc": "2026-12-13 08:03:10 UTC"
+}
