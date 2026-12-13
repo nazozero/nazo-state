@@ -1,0 +1,6 @@
+{
+  "source": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "request": "SHUTDOWN NOSAVE",
+  "reply": "-ERR unknown command\r\n",
+  "process_still_running": true
+}

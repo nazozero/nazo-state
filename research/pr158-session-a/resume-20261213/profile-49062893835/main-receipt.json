@@ -1,0 +1,54 @@
+{
+  "client": {
+    "bytes": 2728040,
+    "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+  },
+  "client_cpus": [
+    2,
+    3
+  ],
+  "complete": false,
+  "controller_sha256": "babc03df1b325037aa89ab49eb31bca0e9da6f3b263f242ec7d2cb934118b57d",
+  "error": "TimeoutError('timed out')",
+  "event": "cpu-clock",
+  "frequency": 199,
+  "perf_version": "perf version 7.0.14",
+  "runs": [
+    {
+      "batches": 51200,
+      "checked_reply_quantiles": "45640 92598 109720 313298",
+      "client_exit": 0,
+      "complete": false,
+      "connections": 16,
+      "instrumented_elapsed_ns": 2903629445,
+      "op": "get",
+      "pipeline": 16,
+      "size": 64
+    }
+  ],
+  "scope": "Diagnostic sampling only; no instrumented QPS or latency is an acceptance result.",
+  "server": {
+    "build_id": [
+      "297d9d8dcb44db2707a9722138eb198e1cb2563b"
+    ],
+    "bytes": 24297944,
+    "sha256": "441c4fe64dbb0edd3961c50b543a5076a018ae9bba2ce3916546059fad5428af"
+  },
+  "server_cpus": [
+    0,
+    1
+  ],
+  "source": {
+    "cargo_lock": {
+      "bytes": 11617,
+      "sha256": "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530"
+    },
+    "cargo_toml": {
+      "bytes": 1427,
+      "sha256": "3f6f9f20d2e0fa9d37c8b31e3857fa21ba9b665583eff8717289ce4f38d7e565"
+    },
+    "commit": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+    "crates_tree": "50d81476243430e229c3883ef38b343a6c2ff914",
+    "src_tree": "d28657aba0933adfd52340c779aad594d3a1e389"
+  }
+}

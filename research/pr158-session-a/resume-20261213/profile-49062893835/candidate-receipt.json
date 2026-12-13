@@ -1,0 +1,144 @@
+{
+  "client": {
+    "bytes": 2728040,
+    "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+  },
+  "client_cpus": [
+    2,
+    3
+  ],
+  "complete": true,
+  "controller_sha256": "babc03df1b325037aa89ab49eb31bca0e9da6f3b263f242ec7d2cb934118b57d",
+  "event": "cpu-clock",
+  "frequency": 199,
+  "perf_version": "perf version 7.0.14",
+  "runs": [
+    {
+      "batches": 51200,
+      "checked_reply_quantiles": "107178 225990 267728 358173",
+      "client_exit": 0,
+      "command": [
+        "sudo",
+        "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+        "record",
+        "-q",
+        "-e",
+        "cpu-clock",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,8192",
+        "-o",
+        "/home/runner/work/_temp/profile-candidate/profile/set.data",
+        "--",
+        "taskset",
+        "-c",
+        "0,1",
+        "/home/runner/work/_temp/profile-candidate/server",
+        "127.0.0.1:0",
+        "128"
+      ],
+      "complete": true,
+      "connections": 16,
+      "instrumented_elapsed_ns": 6585854934,
+      "op": "set",
+      "pipeline": 16,
+      "server_exit": 0,
+      "size": 64,
+      "wall_seconds": 7.931522016999992
+    },
+    {
+      "batches": 51200,
+      "checked_reply_quantiles": "139930 281443 325731 348165",
+      "client_exit": 0,
+      "command": [
+        "sudo",
+        "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+        "record",
+        "-q",
+        "-e",
+        "cpu-clock",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,8192",
+        "-o",
+        "/home/runner/work/_temp/profile-candidate/profile/mget.data",
+        "--",
+        "taskset",
+        "-c",
+        "0,1",
+        "/home/runner/work/_temp/profile-candidate/server",
+        "127.0.0.1:0",
+        "128"
+      ],
+      "complete": true,
+      "connections": 16,
+      "instrumented_elapsed_ns": 8542057025,
+      "op": "mget",
+      "pipeline": 16,
+      "server_exit": 0,
+      "size": 64,
+      "wall_seconds": 9.230632596999953
+    },
+    {
+      "batches": 51200,
+      "checked_reply_quantiles": "106634 217746 236584 265224",
+      "client_exit": 0,
+      "command": [
+        "sudo",
+        "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+        "record",
+        "-q",
+        "-e",
+        "cpu-clock",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,8192",
+        "-o",
+        "/home/runner/work/_temp/profile-candidate/profile/mix.data",
+        "--",
+        "taskset",
+        "-c",
+        "0,1",
+        "/home/runner/work/_temp/profile-candidate/server",
+        "127.0.0.1:0",
+        "128"
+      ],
+      "complete": true,
+      "connections": 16,
+      "instrumented_elapsed_ns": 6233789792,
+      "op": "mix",
+      "pipeline": 16,
+      "server_exit": 0,
+      "size": 64,
+      "wall_seconds": 7.235976239000024
+    }
+  ],
+  "scope": "Diagnostic sampling only; no instrumented QPS or latency is an acceptance result.",
+  "server": {
+    "build_id": [
+      "dc38ad118b727c5952aca67137e26319cbd63b08"
+    ],
+    "bytes": 352293512,
+    "sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab"
+  },
+  "server_cpus": [
+    0,
+    1
+  ],
+  "source": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "8717916322f0ca2ccafd86ce6734635bdac8ad38",
+    "crates_tree": "b9baa963cf9a29f49ce8ea3d0b44c822e2ba0b06",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+  }
+}

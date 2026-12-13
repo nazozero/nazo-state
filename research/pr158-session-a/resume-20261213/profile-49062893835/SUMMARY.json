@@ -1,0 +1,20 @@
+{
+  "artifact": 16654862755,
+  "candidate": "SET/MGET/mix complete; each client final-state check and server shutdown passed. Original GET retained separately.",
+  "decision": "Decode retained data offline; no rerun of traffic or acceptance pairing. Profiles are attribution only.",
+  "main": "GET timed replies and final-state client oracle passed, controller SHUTDOWN NOSAVE unsupported by old main: -ERR unknown command; timed out waiting for close. Original incomplete receipt retained.",
+  "original_text_sha256": {
+    "candidate-mget-inclusive.txt": "395bb70dc494b2f8f3668a914271469bbd72e9ed476b9b2ddac43cf0e2974a0b",
+    "candidate-mget-perf.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate-mget-self.txt": "af7da6053bde65ca690e0cd88a021167da864a05e89f2bfc8f0053d95b4bcd3f",
+    "candidate-mix-inclusive.txt": "0b2e9220d36a2b6a7b427a2d1b079c20fdf0afd2950427fd87c5b77f2b715cf7",
+    "candidate-mix-perf.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate-mix-self.txt": "038f6eedf637928f38049afda51122e2874f4b369abb85c262f84b284546bae5",
+    "candidate-set-inclusive.txt": "e8004214afa7920a264912de1c96a1b505351f001937d1c4d1af581873786d48",
+    "candidate-set-perf.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "candidate-set-self.txt": "5a076f245f8a58ec454251c386bd7290f267c9e3d70c8cd4c52e90d8d914dfec",
+    "main-get-perf.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "run": 49062893835,
+  "zip_sha256": "2906e81880927673acc43f2daa845ea24da398fcfdba4fb1f5b6d02ca518ab13"
+}

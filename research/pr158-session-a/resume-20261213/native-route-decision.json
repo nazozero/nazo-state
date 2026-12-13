@@ -1,0 +1,42 @@
+{
+  "api_steal_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "artifacts": {
+    "embedded": {
+      "id": 16654507948,
+      "raw_sha256": "b57a8ab994f1276da882ca470fe91189c32280acd99ed3463ef27db9b832a66b",
+      "zip_sha256": "ff85f1bbda97eba03f0efce85e94cae32d50ea7a7cc5ae612d1692c76b6f6203"
+    },
+    "tcp": {
+      "id": 16654513019,
+      "raw_sha256": "bc8c436a34be8c7fffe2fc303c2f390622649af21b2c5472af0b577c1cd51139",
+      "zip_sha256": "25d03082e1b86962a279f97229a41587e3b5bab86f90d658fbf6f450f1e89d7d"
+    }
+  },
+  "candidate": "8717916322f0ca2ccafd86ce6734635bdac8ad38",
+  "complete_windows": 534,
+  "counterexamples": [
+    "Native parent and candidate ELF byte-identical (4c3f1a53f09e810c1185bd00acd4696202125e5ce58f2b747a9e7d2dcc6141ad); nevertheless 1-caller SET candidate-labelled windows QPS -5.56%, CPU +5.88%. Not a product effect.",
+    "Commands 1-caller SET P99 +9.73%; no claimed Pareto improvement.",
+    "PR e711 vs main TCP16/P16 GET/SET/MGET/mix QPS -36.87/-41.02/-38.93/-39.41%; target still unmet.",
+    "Native4 variable-size SET e711/main QPS -50.89%, CPU +109.28%; no cross-host pooling with earlier f182 panel."
+  ],
+  "decision": "HOLD native routing; no meaningful TCP or Commands gain. Do not integrate these seven lines. Keep PR e711.",
+  "default_build_runs": {
+    "candidate": 49060384983,
+    "main": 49051992513,
+    "parent": 49061802480
+  },
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "run": 49062177284,
+  "steal_ticks": {
+    "embedded": 0,
+    "tcp": 0
+  },
+  "validation": "Frozen report.py rerun exactly reproduced both summary.json bytes; all planned windows complete, exact checked identities; all outputs retained."
+}

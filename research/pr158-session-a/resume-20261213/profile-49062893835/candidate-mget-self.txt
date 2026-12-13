@@ -1,0 +1,50 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 3K of event 'cpu-clock'
+# Event count (approx.): 15587937750
+#
+# Overhead Symbol IPC [IPC Coverage]
+# ........ .............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................. ....................
+#
+10.28% [.] <nazo_state::byte_memory::ByteStore>::lock_snapshot_shards - -
+9.64% [.] 0x000000000000099a - -
+4.96% [.] <hashbrown::table::HashTable<nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<50>>>>::find_bucket_index::<<nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<50>>>::find::{closure#0}> - -
+4.87% [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore> - -
+4.71% [.] nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+3.22% [.] <nazo_state_server::resp::Decoder>::parse - -
+2.51% [.] <nazo_state_server::diagnostics::Probe>::report - -
+2.19% [.] <nazo_state::byte_memory::table::Table>::read_at::<&mut nazo_state::byte_memory::clock::cached::{closure#0}> - -
+2.00% [.] core::ptr::drop_glue::<[core::option::Option<lock_api::rwlock::RwLockReadGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::byte_memory::table::Table>>; 8]> - -
+1.84% [.] <std::sys::pal::unix::time::Timespec>::sub_timespec - -
+1.84% [k] _raw_spin_unlock_irqrestore - -
+1.77% [.] <nazo_state_server::commands::Adapter<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>> as nazo_state::native::NativeBackend>::native_read_many::<(), <nazo_state::native::Native<nazo_state_server::commands::Adapter<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>>>>::mread<(), nazo_state_server::engine::execute_inner<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}>::{closure#11}>::{closure#0}>::{closure#0} - -
+1.77% [.] 0x00000000001a1679 - -
+1.68% [.] <nazo_state::byte_memory::access::Settings>::touch - -
+1.58% [.] nazo_state_server::commands::metadata::find::<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>> - -
+1.52% [.] <nazo_state_server::diagnostics::Probe>::start - -
+1.29% [.] <nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<66>>>::entry::<&mut nazo_state::byte_memory::clock::cached::{closure#0}> - -
+1.23% [.] nazo_state_server::engine::execute_with_reply::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+0.93% [k] do_syscall_64 - -
+0.87% [.] <core::iter::adapters::zip::Zip<core::slice::iter::IterMut<&[u8]>, core::iter::adapters::map::Map<core::slice::iter::Iter<(usize, usize)>, <nazo_state_server::resp::Args>::tail::{closure#0}>> as core::iter::adapters::zip::ZipImpl<core::slice::iter::IterMut<&[u8]>, core::iter::adapters::map::Map<core::slice::iter::Iter<(usize, usize)>, <nazo_state_server::resp::Args>::tail::{closure#0}>>>::next - -
+0.87% [.] <nazo_state_server::client::Record>::note_command - -
+0.87% [k] rep_movs_alternative - -
+0.84% [.] <nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop - -
+0.81% [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>::{closure#6} - -
+0.77% [.] <nazo_state_server::client::tracking::Read as core::ops::drop::Drop>::drop - -
+0.74% [.] 0x00000000001a1653 - -
+0.71% [.] nazo_state_server::session::route::classify - -
+0.68% [.] nazo_state_server::resp::numeric_line - -
+0.61% [.] <nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<66>>>::entry::<&mut nazo_state::byte_memory::clock::cached::{closure#0}> - -
+0.58% [.] <ahash::random_state::RandomState as nazo_state::byte_memory::HashBytes>::hash_bytes - -
+0.55% [.] <nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore> as nazo_state_server::engine::Engine>::read_many_dyn::<(), &mut dyn for<'a, 'b> core::ops::function::FnMut<(&'a [core::option::Option<&'b [u8]>],), Output = ()>>::{closure#0} - -
+0.55% [.] <nazo_state_server::session::Session>::pause_barrier - -
+0.55% [k] kernel_init_pages - -
+0.55% [k] tcp_sendmsg_locked - -
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

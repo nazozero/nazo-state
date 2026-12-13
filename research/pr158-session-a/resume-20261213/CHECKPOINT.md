@@ -1,10 +1,10 @@
 # A continuation — unfinished acceptance
 
-Actual update: 2026-12-13 03:40:02 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 04:09:48 UTC. No main merge, new PR or publication.
 
 ## Source / ownership
 
-- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; original PR `1f146de293fc478e190aad1dd33cf4fe2500e68b`; selected prefix now integrated as PR `e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b`, open/draft. CI49061704261 is new and pending.
+- main `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`; original PR `1f146de293fc478e190aad1dd33cf4fe2500e68b`; selected prefix now integrated as PR `e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b`, open/draft. CI49061704261 completed16 selected jobs successfully,2 conditional skipped.
 - Stable measured product `f1820c609000e2338d21563efad39aacb31110ed`: src `a4387d5361a698272c43b8545a69048b13a14a55`, crates `0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf`.
 - A successor `24300c19aae86bea2a22c99fb9e723d884e3c7fd` is the finishing-admission repair. Test-only fixture follow-up181377 has crates tree `a173ab062fb6e169a6678993f2c1388a76a85377` (b752e153 belongs to24300 before the fixture change). Native route871791 adds a separately reviewed Memory Engine::put permanent-write delegation to H3 native_put; it is NOT yet performance-adopted. Neither production successor is represented by the f182 measurements.
 - A owns shared architecture/tracking/admission/integration. H owns observation/access/usage and ordinary hot-path work on exclusive sq6. Never use sq6 or edit H branches. H7664565974 explicitly leaves Engine::put to A.
@@ -41,3 +41,10 @@ Actual update: 2026-12-13 03:40:02 UTC. No main merge, new PR or publication.
 - R4/C wholesale, H4/H5/J6/J8/tally, NativeN and global3737 remain HOLD/rejected per original evidence. Old parser-boundary Activity retention is invalid. ad6860c3 sticky admission summary HOLD. New H3 route conditions do not erase old NativeN failures.
 - Finish871 candidate and e711 PR-parent actual release builds; next measurement workflow waits for both before allocating fresh hosts. native-route-panel.json fixes the three sources and unchanged 180TCP+354API panel. Keep all AA/AB results. Use shared-path sampling to identify the residual TCP cost while H owns its diagnostic/usage experiments. Qualified prefix is now in#158: tracking2aca278c, H3/H leaves c4126070, MULTI a66c997c, finishing e7113e8e. No research workflows/history or new routing candidate imported. Continue coordinating only qualified H leaves and further accepted products into#158. Do not claim final acceptance yet.
 - Latest coordination7664423123/7664578155/7664709126/7664774290/7665121609; inherited comments referenced by earlier checkpoints. Every new collaboration comment carries A identity and clock-tool actual UTC.
+
+## Latest decision / recoverable next step
+
+- `native-route-decision.json` and `ci-49062177284/`:180TCP+354API verified, no meaningful871 routing benefit; HOLD, do not integrate. Actual PR e711 remains. Native unchanged ELF nevertheless flagged1-caller SET−5.56%/CPU+5.88%; retain as measurement counterexample. Both hosts steal0, API full4CPU scope. e711/main TCP16/P16 still−36.87..−41.02%; final acceptance fails.
+- `profile-49062893835/`:candidateSET/MGET/mix all complete; mainGET data retained but shutdown controller failed because oldmain does not support SHUTDOWN. Independent unchangedELF returned-ERR unknown command. Offline report workflow decodes retained samples, never reruns traffic.
+- A uncommitted Lua cold factory experiment preserves existing Source/task worker body and bindingCPU mask, serializes only first thread creation with existing Shutdown.active. No terminal script state imported fromR4; failedSAVE remains resumable. New lifecycle/affinity/failure/view-lock oracles compiling locally; NOT adopted, no timing claim. Before freezing it, remove871 routing so its production parent is e711. H7665577951 remains independent; no use ofsq6.
+- Latest collaboration7665633785 (A04:06:51UTC). Continue Lua targeted verification, inspect qualified H leaves, reduce remaining shared-path costs and run integrated actual-default acceptance. Do not stop at this checkpoint.
