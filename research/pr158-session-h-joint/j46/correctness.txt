@@ -1,0 +1,79 @@
+## guard.rc
+0
+## probe.rc
+0
+## saw-anchor
+0
+## saw-bound
+0
+## saw-retired
+0
+## checked
+0
+## out/pre-anchor.tree
+probe 75e65c80a9044fedb91ba505484113e3cbda616c b4ecf83f82b5321e2a76736a40d360cfa51e3c0d a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/pre-bound.tree
+probe 75e65c80a9044fedb91ba505484113e3cbda616c c2a7d5404948fd212b568f3c05fa52ba804c327b a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/pre-retired.tree
+probe 75e65c80a9044fedb91ba505484113e3cbda616c 2bd674fca36e9d64799d0799785a3e24259f2c1e a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/inspected-anchor.tree
+probe 75e65c80a9044fedb91ba505484113e3cbda616c 9ebaaab3bfed7c6b315f28ee6b9be11866719748 a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/inspected-bound.tree
+probe 75e65c80a9044fedb91ba505484113e3cbda616c 9fdc6c1f79ccb467e1520eec8c6634806b30db5e a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/inspected-retired.tree
+probe 75e65c80a9044fedb91ba505484113e3cbda616c c9892f56f799224f67fdf27b58c8962c8a17e36c a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/retired.tree
+retired 75e65c80a9044fedb91ba505484113e3cbda616c 2bd674fca36e9d64799d0799785a3e24259f2c1e a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/bound.tree
+bound 75e65c80a9044fedb91ba505484113e3cbda616c c2a7d5404948fd212b568f3c05fa52ba804c327b a11a71c3ba44b6b0da5b1b14b336c277360ac038
+## out/probe-anchor.id
+335bb1c1fb0788317ac57ea06acbdc20ef347fd23b49026211e329642f06b34a  target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95
+## out/probe-bound.id
+84caa617ef5aa3c43576a92620066bf1d8e33ba101d3f588a25e56e80a126420  target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95
+## out/probe-retired.id
+a1c2191702f558574f5d0417150ff698c6faf606b8bc8ef048c8f1dbe05c7379  target-probe/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c
+74b5445fa899ce45ef2189cfb131176f2e71e74373c8bc9b27be6a66218fdc2f  target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95
+## out/guard.id
+a1c2191702f558574f5d0417150ff698c6faf606b8bc8ef048c8f1dbe05c7379  target-probe/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c
+9261bf2de7414300144799da9cc02e4a44021cb13f2c3334b013440c2fa56e6b  target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95
+## out/seen-anchor.txt
+test embedded::session_tests::h46_slot_lifetime_anchor ... H46 anchor before=(8193, 1) after=(1, 1) monitor=true closed=(2, 0)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 270 filtered out; finished in 0.07s
+## out/seen-bound.txt
+test embedded::session_tests::h46_slot_lifetime_bound ... H46 bound before=(8193, 1) after=(1, 1) monitor=true closed=(2, 0)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 271 filtered out; finished in 0.04s
+## out/seen-retired.txt
+test embedded::session_tests::h46_slot_lifetime_retired ... H46 retired before=(1, 1) after=(1, 1) monitor=false closed=(0, 0)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 273 filtered out; finished in 0.06s
+## out/guards.txt
+test embedded::session_tests::an_idle_handle_does_not_extend_the_runtime_borrow ... ok
+test embedded::session_tests::closed_embedded_clients_release_registration_without_listing ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.06s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.87s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 272 filtered out; finished in 1.26s
+test result: ok. 273 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test embedded::session_tests::an_idle_handle_does_not_extend_the_runtime_borrow ... ok
+test embedded::session_tests::closed_embedded_clients_release_registration_without_listing ... ok
+test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+    Finished `test` profile [unoptimized] target(s) in 50.23s
+     Running unittests src/lib.rs (target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)
+     Running tests/client_replies.rs (target-probe/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)
+     Running tests/diagnostics_families.rs (target-probe/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)
+     Running tests/embedded_commands.rs (target-probe/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)
+    Finished `test` profile [unoptimized] target(s) in 25.69s
+     Running unittests src/lib.rs (target-probe/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)
+    Finished `dev` profile [unoptimized] target(s) in 31.07s
+    Finished `test` profile [unoptimized] target(s) in 1m 24s
+     Running unittests src/lib.rs (target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)
+    Finished `test` profile [unoptimized] target(s) in 43.61s
+     Running unittests src/lib.rs (target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)
+    Finished `test` profile [unoptimized] target(s) in 42.94s
+     Running unittests src/lib.rs (target-probe/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)

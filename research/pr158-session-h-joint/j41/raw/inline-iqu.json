@@ -1,0 +1,277 @@
+{
+ "original": {
+  "client-view.jsonl": {
+   "rows": 4,
+   "sha256": "7bfbe3c94910c71ad70912565b69f0b523aeafc2d3ea086eaf03ba2192d889a3"
+  },
+  "edge.jsonl": {
+   "rows": 2,
+   "sha256": "6fdbcf06348e667b86c585bb9b72b6e4a1d938d3433aeb73175304640b7000d8"
+  },
+  "elves.jsonl": {
+   "rows": 4,
+   "sha256": "3edb26da08487baa1e4e5c284ac670c3ec10f94c15df65e5e7d49e7661599d51"
+  },
+  "large.jsonl": {
+   "rows": 108,
+   "sha256": "d34ba9f8640935fe6efa4f776e6e11f956a9efbb2a9eb51c28ac588186abd37e"
+  },
+  "service.jsonl": {
+   "rows": 162,
+   "sha256": "194dbade4bdcfc31f100a350baaf7327515d79ca42bf445269488e39ade09bca"
+  },
+  "short.jsonl": {
+   "rows": 216,
+   "sha256": "2cac0dfa7f244608b696a5b460cd89199531e9b2a3e3ebca8b9b00909a8de79b"
+  },
+  "wire.jsonl": {
+   "rows": 2,
+   "sha256": "ac99b15bda72b55754689d1bf425a9cbd478cf5d3542590e8c2518442986a97f"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "06952d2f28a3c512de4da566d3d982bf90578358686621829a5979e23fecbb13",
+   "lines": [
+    "6100cb0d9296b3ada70f7534d37e38711fbf98751299f709af1d1e6b80e0389f  anchor/target-builtin/release/nazo-state-server",
+    "    Build ID: 0b195e7b99f2538a05f4cb1987c9b7e2f41dae82"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "d8f1cfe7209c938f4083f343cb18e3274819d5931a47fda4147bd84f911a6da1",
+   "lines": [
+    "anchor 75e65c80a9044fedb91ba505484113e3cbda616c b4ecf83f82b5321e2a76736a40d360cfa51e3c0d a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "base.id": {
+   "sha256": "cffc72a9a0ca2fcfa63d7e3e40d4676dfa58f0416e4aec836ad0fbe67206da67",
+   "lines": [
+    "35ee49da69424aacd45ee0a9da2c5b2d7619744b5cbd3c2e04d31956a9ea373c  base/target-builtin/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib",
+    "893d8ae90e4e7380b3e89e1cb252992fb59f816f8545301ceeed6687bd34b38a  bin/base/embedded-native",
+    "    Build ID: dcf8bd498cfe0685af12e8cb308894a457bc45e6"
+   ]
+  },
+  "base.tree": {
+   "sha256": "fd226120b9edfe1ecf7dbd4dc5bc535396f0f4560a0b73e355ed03b3874afff3",
+   "lines": [
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba"
+   ]
+  },
+  "check-focus.log": {
+   "sha256": "2c3f6128fcfe5e2f3fcccb3cc12633ab7a24cf836492188759c858555184fed4",
+   "lines": [
+    "    Finished `test` profile [unoptimized] target(s) in 1m 11s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.05s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.12s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.88s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.00s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 1.25s",
+    "test result: ok. 270 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.18s",
+    "     Running tests/client_replies.rs (target-guards/debug/build/nazo-state-server/c00b7488a87a8f1d/out/client_replies-c00b7488a87a8f1d)",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "     Running tests/diagnostics_families.rs (target-guards/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "     Running tests/embedded_commands.rs (target-guards/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+    "     Running tests/tcp.rs (target-guards/debug/build/nazo-state-server/2b112c167e0c350c/out/tcp-2b112c167e0c350c)",
+    "test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s",
+    "    Finished `test` profile [unoptimized] target(s) in 15.85s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state-server/a726317ba6ce162c/out/nazo_state_server-a726317ba6ce162c)",
+    "test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s",
+    "    Finished `dev` profile [unoptimized] target(s) in 20.38s"
+   ]
+  },
+  "check-focus.txt": {
+   "sha256": "5c2fd2fb09a8e8e7168c63f8d954a9df62789b1b4f2a632c3d9bf8051ce44e55",
+   "lines": [
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.05s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.12s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.88s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 0.00s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 269 filtered out; finished in 1.25s",
+    "test result: ok. 270 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.18s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+    "test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s",
+    "test result: ok. 117 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s"
+   ]
+  },
+  "embedded-anchor.id": {
+   "sha256": "af8707e162fa77aff5344eba8e5d7e272825bccd101c50a5e401d53e89a8e2f2",
+   "lines": [
+    "cb8c1a18cb2f580aa9b110aa10feb3f60d540ed7243b60d34b54fef014885a4c  bin/sessions-anchor-builtin",
+    "    Build ID: 23fc211088c4d94f93a759a5e82aa95ba16083d0"
+   ]
+  },
+  "embedded-focus.id": {
+   "sha256": "cfa4a0fd50fa13fc21344186eb2e7e87cce8e52cac904e9c258a60b0efa34f4c",
+   "lines": [
+    "b2bc3c7707b36e2482b06cc2af45bb2c279d20179e2c728889407661d31cf516  bin/sessions-focus-builtin",
+    "    Build ID: 3773dafaa191c51c180f719ce8875ade463474fa"
+   ]
+  },
+  "first.id": {
+   "sha256": "a1055c0172159febf1e1bdefbef09ca35d41d1ac4039e88781d5bd49a7443c75",
+   "lines": [
+    "e1d1c7f5d76fbc5d7a0ef5ae23b4049d31256fa23446afa2182f996f83f56877  first/target-builtin/release/nazo-state-server",
+    "    Build ID: eeca60c616a0c5897b69ea051c1decc7189bfcad"
+   ]
+  },
+  "first.tree": {
+   "sha256": "dae2b014b369d9ab3addfc1a873e34ba331c15aced99617978dd211c1ec50a1c",
+   "lines": [
+    "first 75e65c80a9044fedb91ba505484113e3cbda616c 3c75d90060861aa7733ce1af2c1cd2b3bf30b59a a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "focus-changes.txt": {
+   "sha256": "117508a1c12491430c000dbd25daf8182e262c8ffd2779b8581b2d263ee5c40b",
+   "lines": [
+    "Files anchor/crates/nazo-state-server/src/resp.rs and focus/crates/nazo-state-server/src/resp.rs differ"
+   ]
+  },
+  "focus-release.log": {
+   "sha256": "ee83427dddecf17a08d97360601411bd829baaf75f0d5c794f3366c4c1ebb871",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 44s"
+   ]
+  },
+  "focus.id": {
+   "sha256": "ed1030a228ac99e8dcfe97bc63075e4f576a3a025563d426384b2d2b5267a877",
+   "lines": [
+    "e222ba16835b91c667aceb470d4a47c257644454b733e568115d147bc9c8f44e  focus/target-builtin/release/nazo-state-server",
+    "    Build ID: b600b29c147e45ac9eb1979f2ab2b8fb0faffb96"
+   ]
+  },
+  "focus.tree": {
+   "sha256": "01570b653bfe17a598692e1fb4ef31c70a1ca07e379dd38bee1e01d6782678fd",
+   "lines": [
+    "focus 75e65c80a9044fedb91ba505484113e3cbda616c 997ccb573a364e90e33d119a0ca14f6ab6255f36 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "large.after": {
+   "sha256": "ad777f303798dd573e0c7841029b35d8e4eac73701ba96418419bbb8f7014930",
+   "lines": [
+    "nr_periods 285846",
+    "nr_throttled 410",
+    "throttled_time 444489792",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=2.28 avg60=2.66 avg300=2.30 total=85479483170"
+   ]
+  },
+  "large.before": {
+   "sha256": "cd55d4252a834ec4347bb9282c4189a64d1d24b75cacb308e63c24e58a790f85",
+   "lines": [
+    "nr_periods 285741",
+    "nr_throttled 410",
+    "throttled_time 444489792",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=2.76 avg60=2.78 avg300=2.31 total=85479229924"
+   ]
+  },
+  "links41.txt": {
+   "sha256": "82a971f290a60e40de60706d6ab9ba4df9aa6fb60b9ccb47f386cb8d57f448d7",
+   "lines": [
+    "62f7c8dfa13470ae369ad66ed5fa3e8886273eaafc06df9be627b8759d2ecec3  build.sh",
+    "d4d50be1f25cbae4084b56124ac026701c88e46acb5a3a707a72497c72791763  drive.sh",
+    "6858c45e50e150998e6f6c7c848afb50a63b1467e597b669d9b71c9682c39abc  link.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "993a4dc8cf1ddc7d0f25380f4af4017db8bcc6a65d8b501957c0526c2cd39519  time.sh",
+    "c018c6ac85f8d9782f89a49fc8db375cfeaf4a94ff2da0d571c586a637ba1693  cases.py",
+    "7d278232c4227c21ea6eeec8e0a77e0ceebb26d7c7d11a90e6f189294b3789d1  change.py",
+    "658a41ffba50282d950de566e2a8b449b731d8fc8d53bce6479feeb6546fa63e  checkcode.py",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "6bd90031cdb06c1ead9db5b101c7c4f8cf21262da85ed32f45578437c252c6ff  observe_edge.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "7b12163eb5d006c42f255bd94cb34d48f8153d6f39e0fc898154bb31ad8800e3  SCOPE.md",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "c018c6ac85f8d9782f89a49fc8db375cfeaf4a94ff2da0d571c586a637ba1693  tcp/cases.py",
+    "23b845510dacaf4aad8ecefa12e06a8efdb447034b00e67ad6b80f11f54aedc5  tcp/turn.py",
+    "6100cb0d9296b3ada70f7534d37e38711fbf98751299f709af1d1e6b80e0389f  tcp/bin/anchor",
+    "e222ba16835b91c667aceb470d4a47c257644454b733e568115d147bc9c8f44e  tcp/bin/focus",
+    "6100cb0d9296b3ada70f7534d37e38711fbf98751299f709af1d1e6b80e0389f  tcp/bin/self",
+    "a341090e8b02f70d4e3fe76fd96ba2b2837046c3d18e0bfc69ed1b677786a2ef  tcp/client",
+    "4ba7499626b07cf248ff350c73bf40ca46bf26d0746fd7ad3b1a2c9db2d9a4d7  tcp/rotate",
+    "cb8c1a18cb2f580aa9b110aa10feb3f60d540ed7243b60d34b54fef014885a4c  bin/sessions-anchor-builtin",
+    "b2bc3c7707b36e2482b06cc2af45bb2c279d20179e2c728889407661d31cf516  bin/sessions-focus-builtin"
+   ]
+  },
+  "service.after": {
+   "sha256": "d3ef4df90433b6ba58f1e6c423334257e63d22f306c84c967a5fdf3246c26f07",
+   "lines": [
+    "nr_periods 286840",
+    "nr_throttled 410",
+    "throttled_time 444489792",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=4.70 avg60=4.03 avg300=2.78 total=85483888759"
+   ]
+  },
+  "service.before": {
+   "sha256": "81b27b08a0104c98511844da41f55faa98907113e812bf00ddf49109c2eafef1",
+   "lines": [
+    "nr_periods 285846",
+    "nr_throttled 410",
+    "throttled_time 444489792",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=2.28 avg60=2.66 avg300=2.30 total=85479483330"
+   ]
+  },
+  "short.after": {
+   "sha256": "cd55d4252a834ec4347bb9282c4189a64d1d24b75cacb308e63c24e58a790f85",
+   "lines": [
+    "nr_periods 285741",
+    "nr_throttled 410",
+    "throttled_time 444489792",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=2.76 avg60=2.78 avg300=2.31 total=85479229924"
+   ]
+  },
+  "short.before": {
+   "sha256": "83e748c2fea2dfe73d77670d619af7e102557f7a68e03b81802db4c912414c34",
+   "lines": [
+    "nr_periods 285264",
+    "nr_throttled 410",
+    "throttled_time 444489792",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=2.72 avg60=3.02 avg300=2.27 total=85477784919"
+   ]
+  },
+  "../build.rc": 0,
+  "../built-focus": 0,
+  "../checked-focus": 0,
+  "../done-large": 0,
+  "../done-service": 0,
+  "../done-short": 0,
+  "../drive.rc": 0,
+  "../guard.rc": 0,
+  "../linked": 0,
+  "../timed": 0
+ }
+}

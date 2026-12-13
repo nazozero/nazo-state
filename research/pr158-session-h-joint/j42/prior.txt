@@ -1,0 +1,19 @@
+direct 75e65c80a9044fedb91ba505484113e3cbda616c 1996dabe9af40ebef54dc8a3763101055d5ed7eb a11a71c3ba44b6b0da5b1b14b336c277360ac038
+ee55518f7e1826ff4da8a54ae9202e2cef74d566
+ARGV_LAYOUT {"kind":"spans","pointer_bits":64,"args_bytes":32,"args_align":8,"option_bytes":40,"iterator_bytes":48,"iterator_align":8}
+ARGV_LAYOUT {"kind":"borrowed","pointer_bits":64,"args_bytes":32,"args_align":8,"option_bytes":40,"iterator_bytes":48,"iterator_align":8}
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 270 filtered out; finished in 2.59s
+4ead740494f7aad18d5f46ed1be3ed595b2c113f1415273f8f6175d63517f180  prior.tar
+2b3ac0cad2e046c73ca8c39e5752ccf36458b45949f80d030210589fe8398f9e  out/extra-argv.log
+test embedded::argv_tests::argument_count_and_closed_connection_error_order_are_preserved
+test embedded::argv_tests::command_and_request_preserve_binary_empty_and_session_state
+test embedded::argv_tests::inline_and_typed_requests_preserve_negotiated_protocol_semantics
+test embedded::argv_tests::lua_nested_calls_and_queued_scripts_preserve_owned_state
+test embedded::argv_tests::payload_and_wire_limits_keep_their_distinct_exact_boundaries
+test embedded::argv_tests::transaction_owns_arguments_after_the_caller_reuses_and_frees_buffers
+test resp::args_contract_tests::decoder_and_inline_arguments_preserve_the_same_view
+test resp::args_contract_tests::invalid_spans_keep_lazy_access_and_consumption_order
+test resp::args_contract_tests::record_real_args_and_iterator_layout
+test resp::args_contract_tests::spans_preserve_binary_empty_and_iterator_contract
+test resp::borrowed_args_tests::borrowed_search_envelopes_preserve_skip_views
+test resp::borrowed_args_tests::borrowed_view_obeys_the_common_contract_and_records_real_layout

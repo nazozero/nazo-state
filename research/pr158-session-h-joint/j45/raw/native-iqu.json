@@ -1,0 +1,179 @@
+{
+ "original": {
+  "short.jsonl": {
+   "rows": 576,
+   "sha256": "9e8a48f8844110290479367bee9e4444935b2f05f5ca5065f33659ced7eb9ead"
+  }
+ },
+ "receipts": {
+  "base.tree": {
+   "sha256": "fd226120b9edfe1ecf7dbd4dc5bc535396f0f4560a0b73e355ed03b3874afff3",
+   "lines": [
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba"
+   ]
+  },
+  "host.txt": {
+   "sha256": "c923dbd19ba8612439713726989162d1a3f3c75d762cad44cf48e377b5773f6d",
+   "lines": [
+    "Sun Dec 13 13:48:02 UTC 2026",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "5.4.241-1-tlinux4-0025.17",
+    "Cpus_allowed_list:\t143-150",
+    "model name\t: AMD EPYC 9K65 192-Core Processor",
+    "800000",
+    "100000",
+    "17179869184",
+    "some avg10=0.44 avg60=0.53 avg300=0.36 total=85580873928"
+   ]
+  },
+  "links45.txt": {
+   "sha256": "c70805397a5b9b85645f6f258a3f05f6d0763024ad522f7b706660730905ddc0",
+   "lines": [
+    "893d8ae90e4e7380b3e89e1cb252992fb59f816f8545301ceeed6687bd34b38a  bin/base/embedded-native",
+    "096a24d4e8f6db670d590b306f022ce3ea788a4c999c45e3efbcedb1fe8915b8  bin/local/embedded-native",
+    "893d8ae90e4e7380b3e89e1cb252992fb59f816f8545301ceeed6687bd34b38a  bin/parent/embedded-native",
+    "bb49d00ef204bf38caf671c600737f5b9b0a7bad703088cd354b6dc2d3ce8da4  bin/pr/embedded-native",
+    "3bb8f809cc91bf21f8ae6051b1a9080411f7e0b2e8e9249c189980b1445fd8fb  bin/reuse/embedded-native",
+    "2fa9451b8fc512d4108ac09f423c5395f238fa5a7de56e2d1ca4e61efb890203  bin/roll/embedded-native",
+    "893d8ae90e4e7380b3e89e1cb252992fb59f816f8545301ceeed6687bd34b38a  bin/self/embedded-native",
+    "226f6e5295f8497e89df17e4df776e4e36216f4e46587bae99bde194854bc2f4  cases.py",
+    "6c33c7dfd18cbe7119666501422e53521f11cd645b7301e11d0ffe9d22df3bd4  plan.py",
+    "7d359992ca1a23a9e68908d363c20dcbf23493b52c560b31d7f45e205db3ec99  window.py",
+    "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20  embedded.rs",
+    "469709765af3629566a0132e2ce0ebccfe5f23729e115e3d6e0e14c95ffc05ed  link.sh",
+    "b31b67e6d71708f3c4c1e9b86ca385e057a61e06490f5e7df13d07ed99eca0b7  time.sh",
+    "ae70394112318193e2084450093f217f76c37e8883cc8c61f9500cb3938cec35  SCOPE.md",
+    "bef9a16eb5effb216495cb7dec76130656fcb5fcada513af04335a0d10fc2fab  out/plan.txt",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  ../identity.py"
+   ]
+  },
+  "local.tree": {
+   "sha256": "2a6f947583ac597f3113f23495c759c287cf52db90e88c187a93ae8f9c2ee0d2",
+   "lines": [
+    "delta 62b78a87102668922caa8931913a56c25dae72ac 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "measured-base.id": {
+   "sha256": "b076615c371b4bd186a53f8eea8d63e1f84d11c19048b79748e93716bb8fedef",
+   "lines": [
+    "35ee49da69424aacd45ee0a9da2c5b2d7619744b5cbd3c2e04d31956a9ea373c  ../joint33/base/target-builtin/release/build/nazo-state/238f4f72e65df1e6/out/libnazo_state-238f4f72e65df1e6.rlib",
+    "2dae1bbaf70ed652d4e4013d6a14201b0087f626438e7758cc0b622866463c17  ../joint33/base/target-builtin/release/nazo-state-server",
+    "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  ../joint33/base/Cargo.lock",
+    "893d8ae90e4e7380b3e89e1cb252992fb59f816f8545301ceeed6687bd34b38a  bin/base/embedded-native",
+    "    Build ID: dcf8bd498cfe0685af12e8cb308894a457bc45e6"
+   ]
+  },
+  "measured-local.id": {
+   "sha256": "fa133d5ca30a23888f4402b7dab0e377ea4720cff1925c08b94e13df17bc517c",
+   "lines": [
+    "b212464c417c1fb22d51329ce1783dbea545465225cfa51608bed3fb176972f0  ../delta40/delta/target-builtin/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+    "d381adf22a5bf0dbbb5824a6e111f3b749f883a3fe87b41009d03f8fa2d02806  ../delta40/delta/target-builtin/release/nazo-state-server",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  ../delta40/delta/Cargo.lock",
+    "096a24d4e8f6db670d590b306f022ce3ea788a4c999c45e3efbcedb1fe8915b8  bin/local/embedded-native",
+    "    Build ID: a6dad71a88b9790ac800fd9b1bafb958b32b8741"
+   ]
+  },
+  "measured-pr.id": {
+   "sha256": "5a34f9b55a243b40020750c40ec97af40a62d2bde049c5b6c0c9cb1100dafcb8",
+   "lines": [
+    "f6581b395ef9f033b58ff69b0cb1998554db52d280009a1320ace858d19a06ed  ../load39/anchor/target-builtin/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+    "6100cb0d9296b3ada70f7534d37e38711fbf98751299f709af1d1e6b80e0389f  ../load39/anchor/target-builtin/release/nazo-state-server",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  ../load39/anchor/Cargo.lock",
+    "bb49d00ef204bf38caf671c600737f5b9b0a7bad703088cd354b6dc2d3ce8da4  bin/pr/embedded-native",
+    "    Build ID: 3d5e687bd5cd7a66c1cfa387b0534eec7084ad40"
+   ]
+  },
+  "measured-reuse.id": {
+   "sha256": "65af2b175eb5b65835a69e2f94fdf12eccff7a5671fa4763233984340520b893",
+   "lines": [
+    "3aa024674b090ad956b4c83373ca5b2a6f9ee7fc1737c1cf381bc9965b8f3013  ../hold35/reuse/target-builtin/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+    "a34babdd8efce612837772e10dc7f14ab6211f0f95648a174978ce534cf55261  ../hold35/reuse/target-builtin/release/nazo-state-server",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  ../hold35/reuse/Cargo.lock",
+    "3bb8f809cc91bf21f8ae6051b1a9080411f7e0b2e8e9249c189980b1445fd8fb  bin/reuse/embedded-native",
+    "    Build ID: 6be0c1168db05306beed4cc5f924567e3d7f26cf"
+   ]
+  },
+  "measured-roll.id": {
+   "sha256": "17a0d0803761bcc9c947dbfdf45a7e65f0c41c8eb93cabccc37c192ff57fac55",
+   "lines": [
+    "67fcbc4f955175b2d732312ad47e778a04e22290c8ad534e75be1565463102e6  ../joint33/local/target-builtin/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+    "9e5ec99d2f7d81f1cd9735a2d7de4741688be6f09988d63ec8c8ed3e10c2195f  ../joint33/local/target-builtin/release/nazo-state-server",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  ../joint33/local/Cargo.lock",
+    "2fa9451b8fc512d4108ac09f423c5395f238fa5a7de56e2d1ca4e61efb890203  bin/roll/embedded-native",
+    "    Build ID: f50fd7b3889f60117631f5a590487b7dc64e2c90"
+   ]
+  },
+  "plan-receipt.txt": {
+   "sha256": "018071cca8f28e622581ecc41f33bb2927bacafe6bd6c88ad1b2c02518c85195",
+   "lines": [
+    "plan.txt 576 bef9a16eb5effb216495cb7dec76130656fcb5fcada513af04335a0d10fc2fab"
+   ]
+  },
+  "pr.id": {
+   "sha256": "06952d2f28a3c512de4da566d3d982bf90578358686621829a5979e23fecbb13",
+   "lines": [
+    "6100cb0d9296b3ada70f7534d37e38711fbf98751299f709af1d1e6b80e0389f  anchor/target-builtin/release/nazo-state-server",
+    "    Build ID: 0b195e7b99f2538a05f4cb1987c9b7e2f41dae82"
+   ]
+  },
+  "pr.tree": {
+   "sha256": "d8f1cfe7209c938f4083f343cb18e3274819d5931a47fda4147bd84f911a6da1",
+   "lines": [
+    "anchor 75e65c80a9044fedb91ba505484113e3cbda616c b4ecf83f82b5321e2a76736a40d360cfa51e3c0d a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "reuse.tree": {
+   "sha256": "9d1a1fb69db4ca2aa6e7fd4221c221b43b6dd0580ed15fd8db4106b59bbe5e38",
+   "lines": [
+    "reuse 0234aab5243fa112cf8b19355d7c490cd31093b4 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "roll.tree": {
+   "sha256": "b9fb575d303e6f7fc37429d82d29b28f842a541435d922730ed61b622f854ebb",
+   "lines": [
+    "local ad08cee719f5b43a877e66db6b7111cb8e0f1fe5 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "short.after": {
+   "sha256": "9b8f04731a3e5caf2d809eaf190bff7f7ce6ed77325eed666a65a9f37de91a83",
+   "lines": [
+    "nr_periods 313740",
+    "nr_throttled 428",
+    "throttled_time 464521127",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=1.08 avg60=0.96 avg300=0.47 total=85582021304"
+   ]
+  },
+  "short.before": {
+   "sha256": "f0858355b41cf5ec03879fb934d1c6dc2484e4280c955728e23f08a4c45ab526",
+   "lines": [
+    "nr_periods 312695",
+    "nr_throttled 428",
+    "throttled_time 464521127",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.44 avg60=0.53 avg300=0.36 total=85580874199"
+   ]
+  },
+  "../done-short": 0,
+  "../linked": 0,
+  "../rc": 0,
+  "../timed": 0,
+  "../run.log": [
+   "Sun Dec 13 13:48:02 UTC 2026",
+   "Sun Dec 13 13:49:47 UTC 2026"
+  ]
+ }
+}

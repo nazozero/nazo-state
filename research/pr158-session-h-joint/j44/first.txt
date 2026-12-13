@@ -1,0 +1,15 @@
+pu5 preflight before generating any variant or timing window, totals44/first
+8b3a6cbea4530ec1bb3f845ed1d7259527f6dd83e29c422263fcb53b03b4554e  first/change.py
+7d89a9d0d3ffdaf4bb50bbbc95211529d662b88c1e39067d2558cf214d94bc62  change.py
+Traceback (most recent call last):
+  File "/root/h158/pu5/totals44/change.py", line 34, in <module>
+    edit('        let start = Totals::collect(&db.shards);\n','')
+  File "/root/h158/pu5/totals44/change.py", line 7, in edit
+    assert s.count(a)==1,a
+           ^^^^^^^^^^^^^
+AssertionError:         let start = Totals::collect(&db.shards);
+
+Nonunique test setup guard triggered before publication of the experimental source copy.
+Limit the test edit to the first such setup and remove its unused import.
+Both old gate wrappers stopped before any timings. The subsequent main comparison used
+the original J45 scripts and had no dependency on the tested J44 build other than isolation.

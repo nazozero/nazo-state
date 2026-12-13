@@ -91,3 +91,29 @@ done
 ```
 
 每个 checked-jN 中的 original 保留按输入文件名还原的数据，pairs.csv 给出六轮逐对变化、A/A 和筛查项。J35 的父环境准备见 J33。要重新执行 J36/J37，使用已经完成 J27、J33–J35 的 iqu 目录，依次运行 bash "$tools/j36/replay.sh" "$q" 和 bash "$tools/j37/replay.sh" "$q"。历史实际在同一 CNB 上分步执行，汇总脚本仅作重放入口，未把从空目录再跑一遍当作另一份计时证据。
+
+## J39–J46 复算
+
+使用同一目录，原始压缩包只包含测量行和程序收据，SHA-256 不依赖大 ELF 随包传输。先核对文件，解封时会再次核对每组计数与记录摘要。Python 3.11+。命令写入当前目录的 checked-jN，建议在干净的临时副本执行。
+
+```bash
+set -euo pipefail
+sha256sum --quiet -c SHA256SUMS
+for n in 39 40 41 42 43 44 45 46;do
+    python3 -B j9/review.py "checked-j$n" "j$n/raw"
+    python3 -B "j$n/check.py" "checked-j$n"
+done
+python3 -B j44/view.py checked-j44
+python3 -B j45/export.py checked-j45
+python3 -B j45/leaves.py checked-j45
+cp checked-j44/reading.csv checked-j45/
+python3 -B j45/view.py checked-j45
+```
+
+checked-j44/reading.csv 计入观测者与停写后首个查询。checked-j45 含 absolute.csv、by-round.csv、versus-main.csv 与 leaves.csv。各表百分比保留原方向，负数表示该项实际下降。P99 的时间单位随驱动不同，按表头与面板口径区分，不把 16 笔总时间换算成单命令分位数。J43 和 J46 长面板按完整连接计，J44 长面板按一次插入和一次移出计。对照表中的组号与真实哈希在各节列明。
+
+重新计时需要先按 J33、J35 构建各主机的前置目录及依赖，严格隔离同机编译和测量。对照脚本使用旧名称，父目录变量与已注明的 `pu5` / `iqu` 不是通用 CPU 配置。J39–J43 用各自 replay.sh 和说明，J43 的 iqu 复核只复制 build.sh、change.py、limits.rs、traits.sh、churn.py、iq.md、confirm.sh 到原 J39 同级新目录 bind43 并执行 `bash confirm.sh && echo 0 >rc`。J44 只在 pu5 执行 `bash j44/replay.sh "$root"`。J45 依次对两个各自的原目录执行 `bash j45/replay.sh "$root" "$host"`，依赖 J40 和各自已核对的 PR 默认 release。J46 在相应 J43 目录就绪后先在 pu5 运行 `bash j46/replay.sh "$root" pu5`，控制通过再于 iqu 执行 `bash j46/replay.sh "$root" iqu`。分别保留功能与计时证据。不同机器间不要套用 ELF 或相对主线的绝对值。
+
+J31 旧组 owner-iqu 在增加 J38 时被误归入新组，已将 J38 限定为实际存在的 owner-pu5，并重新按 J31 的 local/self 实物复核。J43 另用 binding 前缀，避免名称重合。原始窗口未重采。
+
+J46 的 anchor / self 是同一个 H43 可执行文件，pr 是 J43 的原 PR 文件，local 为冷关闭候选。leaves.csv 同时保留 local 对 H43、local 对 PR。两者的面板噪声都取自 H43 的别名配对，没有给原 PR 冒认 A/A。index.html 提供吞吐、进程 CPU、P99、PSS 和匿名 PSS 五种视图，网络旧数据与新增嵌入式命令不计入主线原生面板。

@@ -1,0 +1,294 @@
+{
+ "original": {
+  "capacity.jsonl": {
+   "rows": 2,
+   "sha256": "4bed17fe2209dc380d7448fc7572512af52b7902c426c66da97277e0c65dbd2c"
+  },
+  "levels.jsonl": {
+   "rows": 180,
+   "sha256": "3c417684acac26c8dc206f99b8ac9f15d2b0d0ee64fd5d1d2cc23cec70156d1e"
+  },
+  "long.jsonl": {
+   "rows": 144,
+   "sha256": "5c05705510a6c5fe7068d6ac7190f357a764189612703c83348a682637905776"
+  },
+  "proof.jsonl": {
+   "rows": 12,
+   "sha256": "f0fed42e469e56642d8b41b0ec51b68f6af0bf7450f6bab3713dd50628b3fde7"
+  },
+  "short.jsonl": {
+   "rows": 180,
+   "sha256": "4427824e76bc133177ddac07152d24915180d1080432ba91859ea11d20737c70"
+  },
+  "wire.jsonl": {
+   "rows": 2,
+   "sha256": "0f3c97a771335ec01d13cb9a018aff5e26482b8c9db5cf74cde8c3a9377190c8"
+  }
+ },
+ "receipts": {
+  "arm-anchor.id": {
+   "sha256": "f9f6a0ff9be7ae5d14001afaa3d8b4ffd42172b1a429ffd118288eb5c2673f67",
+   "lines": [
+    "e41356d10ff4c3af26c29d917ce6c7eaab94154416d15dec246b11dfe7b4fcc9  bench/anchor/target-builtin/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+    "fd5c4441114e9de315be9b0e0eb2ff2dacb2ccd26cd62dc54c9deca209304843  bench/tcp/bin/anchor",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/anchor/embedded-native",
+    "ae9fa0d21c37061c912a1f98c7b6fade60a115779e13c0f30d0e0dd8ae21d9aa  bin/motion-anchor",
+    "ce71b7b8a3a6ad178801580ccadc78307d44d87fadfdba3cbf3ebb4901285f3c  bin/levels-anchor",
+    "    Build ID: 694ef20b7a4b2104a1cc72a6fb7b6c806e9244bd",
+    "    Build ID: 1f9c7c5f287c77d76c43fdd448f52ac8cbb2d47c",
+    "    Build ID: 5d3b51f4e5baa8d544d82cfb42090efdc1c7a027",
+    "    Build ID: a243003f322f3ffcbd52afc490a7d4ee79f41fd6"
+   ]
+  },
+  "arm-local.id": {
+   "sha256": "7c50dc99f9384e2f3786dd3fadcfafbc6ecdcc540f6d2314daca7f9d78329f75",
+   "lines": [
+    "328b05a1dcd9e46fe3681f37cb61d5bea56531bc0e0a6da5540178e600ff3e6f  bench/local/target-builtin/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+    "8cf8191ff3fbd0f7f7e69d2756edd7590b3d6ce11ef16a01b959fe2db9820625  bench/tcp/bin/local",
+    "3fe16ff50c267b609958b69d78fd47cd804073dda0259378c55cb39428e63d63  off/bin/local/embedded-native",
+    "34dfb0ab4c6a0eba859a96cc4302f1f7c6e5546025316b0b3cd48310ae41a7ab  bin/motion-local",
+    "02d2da48d159216df358e59492eb8807addb3769c62833f319ce44e3f617be6f  bin/levels-local",
+    "    Build ID: a6f1af3dbb2f90ad2cf4ed68011dd64a4996e593",
+    "    Build ID: 04d173762166052d7deb693b2e4d58ef406a9e92",
+    "    Build ID: 52103f0c12adf7d9eb419a19864d6d8d7f640649",
+    "    Build ID: 19be315550ef1090c66d6ee471569778cb3a9e2a"
+   ]
+  },
+  "changes.txt": {
+   "sha256": "b397f7ff52eb740e2c71b505c04f5ae8fbe28d5bb9e030c93a35a3d03720c7bb",
+   "lines": [
+    "Files ../hold35/check-reuse/src/byte_memory/mod.rs and delta/src/byte_memory/mod.rs differ",
+    "Files ../hold35/check-reuse/src/byte_memory/usage.rs and delta/src/byte_memory/usage.rs differ"
+   ]
+  },
+  "checked-reuse.tree": {
+   "sha256": "c37850613da2e4fe11a82ec6756e3a7fefe34592381329399db8e2b6261c2a80",
+   "lines": [
+    "check-reuse bb70494984e6cc426186efeeb2ee512b6a2a35db 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "delta.id": {
+   "sha256": "74029df23ed4c55165226b07ee8c315376848073e4edd30b5e8fb19268607e3c",
+   "lines": [
+    "8cf8191ff3fbd0f7f7e69d2756edd7590b3d6ce11ef16a01b959fe2db9820625  delta/target-builtin/release/nazo-state-server",
+    "    Build ID: a6f1af3dbb2f90ad2cf4ed68011dd64a4996e593"
+   ]
+  },
+  "delta.tree": {
+   "sha256": "ebf1fd6a509051b270789d8de3604b756f1672af8e1f69e56c5b4df890b86b44",
+   "lines": [
+    "delta 43b8cd36f254f54fa4cbefea819f73d9b148031a 288b569737445fdf697870a2c7f6d49bfc8633cf a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "guard.id": {
+   "sha256": "6fb9e16cd372b10d3122861402164d69b4d8a2299fc3a7cd7b60b6da2d779a53",
+   "lines": [
+    "7a7fbe5ace5a5c82d2d4f9fe7b930ab3b7abb85c8e20ba7c2f06c046a902b29a  delta/target-guards/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077",
+    "e3bdff3f242a919d29c091ec118c6da106b1a3151eafd306850a9c6dea000ba9  delta/target-guards/debug/build/nazo-state/3998b21efb3f3a9a/out/nazo_state-3998b21efb3f3a9a"
+   ]
+  },
+  "guard.log": {
+   "sha256": "6b007ce96299407f587813c04eb1d8237ade80d3ffbc924c8ea1b0b1c149cb6e",
+   "lines": [
+    "warning: unused import: `TableWrite`",
+    "warning: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: struct `TableEdit` is never constructed",
+    "warning: method `no_evict` is never used",
+    "warning: methods `try_upgradable_read`, `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used",
+    "warning: variants `Queued` and `BeforeAppend` are never constructed",
+    "warning: function `due_idmp` is never used",
+    "warning: function `with` is never used",
+    "warning: `nazo-state` (lib) generated 4 warnings (run `cargo fix --lib -p nazo-state` to apply 1 suggestion)",
+    "warning: `nazo-state` (lib test) generated 7 warnings (3 duplicates)",
+    "    Finished `test` profile [unoptimized] target(s) in 23.90s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state/14758c20a97af077/out/nazo_state-14758c20a97af077)",
+    "test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s",
+    "     Running tests/byte_memory.rs (target-guards/debug/build/nazo-state/3803292b5dd9093f/out/byte_memory-3803292b5dd9093f)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+    "     Running tests/compact_deadline.rs (target-guards/debug/build/nazo-state/d017e29e2a8bd607/out/compact_deadline-d017e29e2a8bd607)",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/compact_refill.rs (target-guards/debug/build/nazo-state/06cdab529f6b1478/out/compact_refill-06cdab529f6b1478)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "     Running tests/ttl.rs (target-guards/debug/build/nazo-state/19a8cee4d9750576/out/ttl-19a8cee4d9750576)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+    "    Finished `test` profile [unoptimized] target(s) in 1m 06s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state/3998b21efb3f3a9a/out/nazo_state-3998b21efb3f3a9a)",
+    "test result: ok. 271 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 6.83s",
+    "     Running tests/byte_memory.rs (target-guards/debug/build/nazo-state/199b088f2fc54066/out/byte_memory-199b088f2fc54066)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+    "     Running tests/compact_deadline.rs (target-guards/debug/build/nazo-state/8ef1eedd80f4ec84/out/compact_deadline-8ef1eedd80f4ec84)",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "     Running tests/compact_refill.rs (target-guards/debug/build/nazo-state/650f32afd5f03926/out/compact_refill-650f32afd5f03926)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "     Running tests/storage_capacity.rs (target-guards/debug/build/nazo-state/8c7f1cb2c55b0472/out/storage_capacity-8c7f1cb2c55b0472)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s",
+    "     Running tests/ttl.rs (target-guards/debug/build/nazo-state/47108677528cef02/out/ttl-47108677528cef02)",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "     Running tests/ttl_durable.rs (target-guards/debug/build/nazo-state/c0094be48bc194f6/out/ttl_durable-c0094be48bc194f6)",
+    "test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.20s",
+    "    Finished `dev` profile [unoptimized] target(s) in 43.71s",
+    "    Finished `test` profile [unoptimized] target(s) in 1m 21s",
+    "     Running unittests src/lib.rs (target-guards/debug/build/nazo-state-server/da54aa53080bfb95/out/nazo_state_server-da54aa53080bfb95)",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.09s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.26s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.03s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 1.00s",
+    "test result: ok. 267 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.49s",
+    "     Running tests/diagnostics_families.rs (target-guards/debug/build/nazo-state-server/41f08075003ad513/out/diagnostics_families-41f08075003ad513)",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "     Running tests/embedded_commands.rs (target-guards/debug/build/nazo-state-server/1593cbf1c1b2206a/out/embedded_commands-1593cbf1c1b2206a)",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s"
+   ]
+  },
+  "guard.txt": {
+   "sha256": "142ff13de5c0a5470646a146bfbc8c5e25c93866af20e7437d0ca4769c93f928",
+   "lines": [
+    "test byte_memory::table::memory_tests::permanent_resize_observes_one_live_owner_and_can_still_promote ... ok",
+    "test byte_memory::usage::tests::reports_follow_each_shard_until_clear ... ok",
+    "test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+    "test byte_memory::table::memory_tests::permanent_resize_observes_one_live_owner_and_can_still_promote ... ok",
+    "test byte_memory::usage::tests::reports_follow_each_shard_until_clear ... ok",
+    "test result: ok. 271 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 6.83s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.20s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.07s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.09s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.26s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.03s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.02s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 0.01s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 266 filtered out; finished in 1.00s",
+    "test result: ok. 267 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.49s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s"
+   ]
+  },
+  "links44.txt": {
+   "sha256": "f847634e4187cce956b17a749e50f336c6174fe344f49e0b99487931af60dd90",
+   "lines": [
+    "fd5c4441114e9de315be9b0e0eb2ff2dacb2ccd26cd62dc54c9deca209304843  bench/tcp/bin/anchor",
+    "8cf8191ff3fbd0f7f7e69d2756edd7590b3d6ce11ef16a01b959fe2db9820625  bench/tcp/bin/local",
+    "fd5c4441114e9de315be9b0e0eb2ff2dacb2ccd26cd62dc54c9deca209304843  bench/tcp/bin/self",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/anchor/embedded-native",
+    "3fe16ff50c267b609958b69d78fd47cd804073dda0259378c55cb39428e63d63  off/bin/local/embedded-native",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/parent/embedded-native",
+    "8cf75bfef5428228dde48e01427ed2341269a9af81587d6a2fb17af99f1f2937  off/bin/self/embedded-native",
+    "1f43acd98cfcd04970b4e13eb3bfe4953ab04a16f0166b7fa0bad5702ffe88ff  off/out/plan.txt",
+    "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20  off/embedded.rs",
+    "226f6e5295f8497e89df17e4df776e4e36216f4e46587bae99bde194854bc2f4  off/cases.py",
+    "7d359992ca1a23a9e68908d363c20dcbf23493b52c560b31d7f45e205db3ec99  off/window.py",
+    "7fb00070176755968190e696d0b0c51f97eee1d97bbd0b6fdef3fa6291ffdcfe  bench/tcp/client",
+    "918673d882a0c3db2841bdf5c62357374e04a04c980fd7ca281efa6b862ac334  bench/tcp/run.py",
+    "75ff54d60986b69ba408cb1bc212878adc251497a14d06ea24f1a2a559a65a5e  bench/capacity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  bench/memory_wire.py",
+    "3299023bfe0293ccec14e2594b13a208c00a0abe8315145de80cb64524900c55  bench/wire.py",
+    "7d89a9d0d3ffdaf4bb50bbbc95211529d662b88c1e39067d2558cf214d94bc62  change.py",
+    "f8efd9c13790c2cbb96fc00795ce386e7ca408eb1cd18cb13fea37914fc1bab8  motion.py",
+    "115d7686b0b23292f6ba5049c1d0604043fe02c4948d272594f36754dc9acdb1  plan.py",
+    "3299023bfe0293ccec14e2594b13a208c00a0abe8315145de80cb64524900c55  wire.py",
+    "7b58aaffb8961491df21ab05b3af0012a360ebb2f122af2da1cb075c9fd93402  after.sh",
+    "8ee57591737ab323d72630707e5a2feef6035cfe90c2565fcfca5c99a57a1b4a  build.sh",
+    "54a402bd258284ca771bcacdfc78624daee763aa4448a85514c5deb839ae250c  compile.sh",
+    "420f52e09709290cf7d73d61d6d62ff1c49d4c0c57acc821e69e7e8824b18ae8  guard.sh",
+    "8a58d3fcfa3faa4d782e1986b942b50f5f9c13fd3bba266269f72ad0d5ed730f  link.sh",
+    "c6c8a7ec28425654d4f6087297f920024cd9b5b17f1f24032109c180d69cde99  time.sh",
+    "aa270ec5a1c26487c2f2b8d6056afe95d87c8ba6899c772edba0846146aad27d  SCOPE.md",
+    "1714339f2d60cdcce0f476ca59fa14a4d9caa2c2c1eac40b60a145ef06b2a03a  levels.rs",
+    "be898fdb16592c96e33f03155b5a8baf9c96d19962affb25dd366f7e2146358f  motion.rs",
+    "ce71b7b8a3a6ad178801580ccadc78307d44d87fadfdba3cbf3ebb4901285f3c  bin/levels-anchor",
+    "02d2da48d159216df358e59492eb8807addb3769c62833f319ce44e3f617be6f  bin/levels-local",
+    "ce71b7b8a3a6ad178801580ccadc78307d44d87fadfdba3cbf3ebb4901285f3c  bin/levels-self",
+    "ae9fa0d21c37061c912a1f98c7b6fade60a115779e13c0f30d0e0dd8ae21d9aa  bin/motion-anchor",
+    "34dfb0ab4c6a0eba859a96cc4302f1f7c6e5546025316b0b3cd48310ae41a7ab  bin/motion-local",
+    "ae9fa0d21c37061c912a1f98c7b6fade60a115779e13c0f30d0e0dd8ae21d9aa  bin/motion-self"
+   ]
+  },
+  "long.after": {
+   "sha256": "bbdb9a0d19d71addd4985757ee8c24869ed8bc7b6d36ac5764d514e8b27d296e",
+   "lines": [
+    "nr_periods 325026",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=16.19 avg60=29.49 avg300=35.09 total=343258424131"
+   ]
+  },
+  "long.before": {
+   "sha256": "49a91078533e007515ad179fc371dd2da8710098c0705bd1a8f5cae522a7076b",
+   "lines": [
+    "nr_periods 324866",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=16.91 avg60=33.57 avg300=36.16 total=343255758082"
+   ]
+  },
+  "release.log": {
+   "sha256": "4482c953aa57e6868baa1015c155fe5c63bcb712a09011d0c77e1b2553450ea0",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 18m 45s"
+   ]
+  },
+  "short.after": {
+   "sha256": "c8f97d35c51f07c353520471b6110106fb184317d4a0e7729d3109502a86020e",
+   "lines": [
+    "nr_periods 325540",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=34.16 avg60=32.60 avg300=34.95 total=343276354545"
+   ]
+  },
+  "short.before": {
+   "sha256": "88b2fb9fc6accd6fd74033365ab73bcb9d97e54713673c82e0075d382cd19e57",
+   "lines": [
+    "nr_periods 325026",
+    "nr_throttled 0",
+    "throttled_time 0",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=16.19 avg60=29.49 avg300=35.09 total=343258426665"
+   ]
+  },
+  "../build.rc": 0,
+  "../built": 0,
+  "../checked": 0,
+  "../compile.rc": 0,
+  "../done-long": 0,
+  "../done-short": 0,
+  "../guard.rc": 0,
+  "../passed": 0,
+  "../run.rc": 0,
+  "../timed": 0,
+  "../run.log": [
+   "Sun Dec 13 14:04:18 UTC 2026",
+   "Sun Dec 13 14:04:24 UTC 2026",
+   "Sun Dec 13 14:04:40 UTC 2026",
+   "Sun Dec 13 14:05:31 UTC 2026"
+  ]
+ }
+}

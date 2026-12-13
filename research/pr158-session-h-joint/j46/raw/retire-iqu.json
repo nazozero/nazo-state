@@ -1,0 +1,179 @@
+{
+ "original": {
+  "long.jsonl": {
+   "rows": 144,
+   "sha256": "ba821389005346766e364aea1a4374a23bef33d505279d31ba568610bacf9d5a"
+  },
+  "short.jsonl": {
+   "rows": 288,
+   "sha256": "1d73d18dc67724f7ddc6d95a3300e15c78781aeb1fcfea2e55eeb07688dca24a"
+  }
+ },
+ "receipts": {
+  "bound.tree": {
+   "sha256": "fa32b81ebbd825dcb33fc5f5a6f8a790b096d85a028d0567119096b95b6dda7d",
+   "lines": [
+    "bound 75e65c80a9044fedb91ba505484113e3cbda616c c2a7d5404948fd212b568f3c05fa52ba804c327b a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "changes.txt": {
+   "sha256": "2290e04b9141673ebedf1a4518a74450d9e61b791aff4b9e91bec6b75bc5e671",
+   "lines": [
+    "Files ../bind43/bound/crates/nazo-state-server/src/client.rs and retired/crates/nazo-state-server/src/client.rs differ",
+    "Files ../bind43/bound/crates/nazo-state-server/src/embedded/session_tests.rs and retired/crates/nazo-state-server/src/embedded/session_tests.rs differ",
+    "Files ../bind43/bound/crates/nazo-state-server/src/embedded.rs and retired/crates/nazo-state-server/src/embedded.rs differ"
+   ]
+  },
+  "host.txt": {
+   "sha256": "9791bdaefcc02e8b38b659607bc062c1c9c44ff255e281ab08dc6c45529f84df",
+   "lines": [
+    "Sun Dec 13 14:26:56 UTC 2026",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "Cpus_allowed_list:\t143-150",
+    "5.4.241-1-tlinux4-0025.17",
+    "800000",
+    "some avg10=0.00 avg60=0.37 avg300=0.64 total=85603695354"
+   ]
+  },
+  "life.id": {
+   "sha256": "3521681e259ddf18d2a26e1bab87b96f0bbe9f9552aa5df38d6554586f57145f",
+   "lines": [
+    "64ca607e7ce7fe5c1c1c018208c76bdc9df302d1bdf61a16e6e362d9f209a8fa  bin/life-local-builtin",
+    "    Build ID: 4e80d8f8ad230169dfd5854c671e920134ee322c"
+   ]
+  },
+  "links46.txt": {
+   "sha256": "028d07544a45a76c80647644305af14be8b1da1269be74f18b5fda7ed0869136",
+   "lines": [
+    "21b91fed28202e06b8af9efecd7e938058ee6eb303c4d8925957aebdd97f7378  life_link.sh",
+    "6a55d376e93914138b792e827f07b416a0358046dcff289145e15ab81946bb44  link.sh",
+    "6e35c6222eb63f36b028a3f0c99b5d9b4eff8ea4d32479c00f415da6e6e2ad95  prepare.sh",
+    "4ed5ad5f7507b3353ea1ad62d4b468b957aeae3a3083c3f875c9f6230c73a093  release.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "a1611638a5dd591a5110f9d4b190e256d212e9aabbec1b414e16c1e8e0c1c29a  time.sh",
+    "b42246fbf056380e0b260b0d39fb6bf572905a9c9ce796c00fb62e25e9534525  traits.sh",
+    "32214de20131355e5d0d92e9dbaa3dc3fd2bf954bd7dbe9575038e906a18d3fe  change.py",
+    "6f7e7cfae8fc8fecb41d8fd289aec4a9000c1f22af13696782f361a9d83d7ff2  life.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "6915e5c708fea1ea8842d9ecc2d94fc8417425dc02e752602f12923c43895793  SCOPE.md",
+    "e8429954209afc84faa82349f414289d7daa0e75ac7a79e0915e99bb34b0486f  plan.md",
+    "f7930f365cd3c81a6830ab4c8e1e639bca8832af3ba9c98e3e859c1927b42916  life.rs",
+    "c8d3c01005a5eafbb842f82507070df9c4cb5c349c3a4cf2e24fa6ce722e995e  retirement.rs",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "555944ea37037b6713e7d1ba1c18cb0d389df7b9bad144863287c357d7765934  bin/life-anchor-builtin",
+    "64ca607e7ce7fe5c1c1c018208c76bdc9df302d1bdf61a16e6e362d9f209a8fa  bin/life-local-builtin",
+    "90e50da9240164c8a302a215eb9380f97572e616a1d1c4efbecf8696ecb0545d  bin/life-pr-builtin",
+    "555944ea37037b6713e7d1ba1c18cb0d389df7b9bad144863287c357d7765934  bin/life-self-builtin",
+    "832a824f2041c36c18e5c5b1029d2a5b7dd91bcc6efffa64ebd564fb8e423e71  bin/sessions-anchor-builtin",
+    "48ab4d43074fb51073d03adafca3734a7e27e5b7596f4232dbfb4bd91ae5828b  bin/sessions-local-builtin",
+    "cb8c1a18cb2f580aa9b110aa10feb3f60d540ed7243b60d34b54fef014885a4c  bin/sessions-pr-builtin",
+    "832a824f2041c36c18e5c5b1029d2a5b7dd91bcc6efffa64ebd564fb8e423e71  bin/sessions-self-builtin",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  ../identity.py",
+    "e792bb89c99e8a4f760a68657c9e0c9572c3f8b651579284e1d0140e1c280b28  retired/target-builtin/release/nazo-state-server"
+   ]
+  },
+  "long.after": {
+   "sha256": "8ef685ea68d985701d386d19a0b51fe3e51ce316c6978e0068c1799bfaf5aca1",
+   "lines": [
+    "nr_periods 335168",
+    "nr_throttled 494",
+    "throttled_time 537811476",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.30 avg300=0.61 total=85603715567"
+   ]
+  },
+  "long.before": {
+   "sha256": "0a59c6e318a6759f1f08fb11b195ebd59cdfd59a62cec5d9207ac98222a6fa03",
+   "lines": [
+    "nr_periods 335093",
+    "nr_throttled 494",
+    "throttled_time 537811476",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.34 avg300=0.63 total=85603701806"
+   ]
+  },
+  "release.log": {
+   "sha256": "f4021b3de9157dd51aa0d1cdfe76356b4914642b3d392bed80411b62660336c5",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 20s"
+   ]
+  },
+  "retired.id": {
+   "sha256": "5d63ece2ad664214f097b0bdc41d6e7cbfa2a263642a30e1342bd591640aeca7",
+   "lines": [
+    "e792bb89c99e8a4f760a68657c9e0c9572c3f8b651579284e1d0140e1c280b28  retired/target-builtin/release/nazo-state-server",
+    "    Build ID: 0ca70d30dc600bc4fdf38cda5cebd37e5d53adcd"
+   ]
+  },
+  "retired.tree": {
+   "sha256": "9d95b051d3686f1c76456af18e93ca8cc858f876a80778f55d93d321630bff63",
+   "lines": [
+    "retired 75e65c80a9044fedb91ba505484113e3cbda616c 2bd674fca36e9d64799d0799785a3e24259f2c1e a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "sessions.id": {
+   "sha256": "b64f11ddf2ac665f8025c0688d59afb8d73fe31dd9bb3524f64127f484b405ce",
+   "lines": [
+    "48ab4d43074fb51073d03adafca3734a7e27e5b7596f4232dbfb4bd91ae5828b  bin/sessions-local-builtin",
+    "    Build ID: f5aca44c9d30d7026ebdde6f64d8a889a18b8ceb"
+   ]
+  },
+  "short.after": {
+   "sha256": "9537e7a45705726dc5f0fa79fecd7cad2f6c8eae39d8d6652f72232f04b57473",
+   "lines": [
+    "nr_periods 335735",
+    "nr_throttled 494",
+    "throttled_time 537811476",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.11 avg300=0.50 total=85603766894"
+   ]
+  },
+  "short.before": {
+   "sha256": "5719da6d7c703a932ecd1919025399a9ae529743fbcbd54283021c698ade92f0",
+   "lines": [
+    "nr_periods 335168",
+    "nr_throttled 494",
+    "throttled_time 537811476",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.00 avg60=0.30 avg300=0.61 total=85603715705"
+   ]
+  },
+  "traits.txt": {
+   "sha256": "f0f92a8452153019a03b3e287c1fd6c64e41873ead2980f727188f05d53054f4",
+   "lines": [
+    "local Send+Sync"
+   ]
+  },
+  "../build.rc": 0,
+  "../built": 0,
+  "../done-long": 0,
+  "../done-short": 0,
+  "../linked": 0,
+  "../rc": 0,
+  "../timed": 0,
+  "../run.log": [
+   "Sun Dec 13 14:26:59 UTC 2026",
+   "Sun Dec 13 14:27:07 UTC 2026",
+   "Sun Dec 13 14:28:03 UTC 2026"
+  ]
+ }
+}
