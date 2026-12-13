@@ -158,8 +158,8 @@
       "sha256": "5599546d2e2491ee00ac339a6fd59a9737ddddd6fb8be35428561f051f318773"
     },
     "crates/nazo-linux-io/src/lib.rs": {
-      "bytes": 3742,
-      "sha256": "3e9f530a5dc45f98cbdb78cd1691aa73fcbf48c588e9dafa742b91d32cc70bfe"
+      "bytes": 4733,
+      "sha256": "7eb5a8e07478c33cdcec27f6b12efbce8b2b60c3983cbc1bd079cbdf1d43f8a1"
     },
     "crates/nazo-lua-gc/Cargo.toml": {
       "bytes": 1055,
@@ -9554,8 +9554,8 @@
       "sha256": "982268b62d498a6a3d7a4faff280f04888dd1e25a75270a7ead2974ecbbe39ee"
     },
     "src/byte_memory/access.rs": {
-      "bytes": 15627,
-      "sha256": "cd63018ffd980d8ba9b3851c563d636a46d7e17c1aafd80a174a425a2c737c78"
+      "bytes": 16025,
+      "sha256": "8dbc9227e26b16e3490ce241fc203d6ddd2dfd0ceab3c748ea6998c6009caf5b"
     },
     "src/byte_memory/clock.rs": {
       "bytes": 2786,
