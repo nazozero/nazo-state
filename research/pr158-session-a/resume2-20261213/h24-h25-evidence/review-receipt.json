@@ -1,0 +1,40 @@
+{
+  "H_ELF_bytes_rehashed_by_A": false,
+  "canonical_metric_cells_matching": 648,
+  "h25_embedded_alias": "explicit hash absent; existing mapping requested; no rerun",
+  "local_combination_tests": {
+    "core_access_age": 1,
+    "cpu_window": 1,
+    "diff_check": "pass",
+    "fmt": "pass",
+    "tracking": 23
+  },
+  "next": "exact default combined product and 582 paired windows; global acceptance still fails",
+  "refs": {
+    "evidence": "f46e52b70f42342ce9692362e62e5feb3ac2c781",
+    "h24": "484175370e2d6a975fd2cde19459634916284b0e",
+    "h25": "85f0e73ca8d2d9b8517109306fc73fd0652ac825"
+  },
+  "replay.json.gz": {
+    "bytes": 101150,
+    "sha256": "bb4af5fe58fa599dcc6c6fece5c8e8d62a6fa24f701645de238ef2fa0cc61e69"
+  },
+  "same_file_tcp_aa_hashes_checked": true,
+  "source_ci": {
+    "h24": {
+      "conditional_skip": 2,
+      "run": 49093231108,
+      "success": 16
+    },
+    "h25": {
+      "conditional_skip": 2,
+      "run": 49091616118,
+      "success": 16
+    }
+  },
+  "timed_windows": {
+    "h24": 840,
+    "h25": 1224
+  },
+  "verified_original_rows": 2342
+}

@@ -41,7 +41,8 @@ are unchanged. H reports +32 B per embedded connection, no Native Store field.
 
 Source contract review is acceptable as a conservative estimate, not as exact
 CPU measurement. This does not approve a blanket precision reduction or loss
-of exact counts. Source CI 49091616118 passed 16 jobs with 2 conditional skips. H's two-host
-raw evidence handoff is still pending; actual products and
-independent integration review remain required. Do not rerun J22/J23 or use
-their f075-based gains as H25's independent results. Do not access H's hosts.
+of exact counts. Source CI 49091616118 passed 16 jobs with 2 conditional skips.
+A has now independently replayed H25's 1,224 timing windows and recorded
+adverse results, controls and product-receipt limits in H24_H25_DECISION.md.
+The independent increment is qualified for a combined default-product check;
+no f075-based gain or earlier experiment is substituted for it.

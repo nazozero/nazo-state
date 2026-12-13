@@ -2,6 +2,7 @@
 //! one thread-selected counter stripe; slow-log arguments are copied only after
 //! the configured duration is reached. No process-global allocator is changed.
 mod cpu;
+pub(super) use cpu::Window;
 mod hotkeys;
 
 use crate::{
@@ -60,19 +61,50 @@ pub(crate) fn enter(
     record: &Arc<Record>,
     #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
 ) -> Scope {
+    enter_with(
+        registry,
+        record,
+        #[cfg(feature = "cluster")]
+        cluster,
+        |stats| stats.cpu_tracking.load(Relaxed).then(cpu::sample).flatten(),
+    )
+}
+
+pub(super) fn enter_embedded(waiters: &crate::session::Waiters, record: &Arc<Record>) -> Scope {
+    enter_with(
+        &waiters.clients,
+        record,
+        #[cfg(feature = "cluster")]
+        &waiters.cluster,
+        |_| None,
+    )
+}
+
+impl Window {
+    // Use the maintenance timestamp after admission. Keep the slow-command
+    // latency interval separate from this thread CPU estimate.
+    pub(super) fn cpu_at(&mut self, now: Instant) {
+        CONTEXT.with_borrow(|context| {
+            if let Some(context) = context {
+                let enabled = context.stats.cpu_tracking.load(Relaxed);
+                context.cpu.set(self.start(enabled, now));
+            }
+        });
+    }
+}
+
+fn enter_with(
+    registry: &Registry,
+    record: &Arc<Record>,
+    #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
+    start: impl FnOnce(&Stats) -> Option<cpu::Sample>,
+) -> Scope {
     let next = Context {
         record: record.clone(),
         stats: registry.diagnostics.clone(),
         #[cfg(feature = "cluster")]
         cluster: cluster.clone(),
-        cpu: Cell::new(
-            registry
-                .diagnostics
-                .cpu_tracking
-                .load(Relaxed)
-                .then(cpu::sample)
-                .flatten(),
-        ),
+        cpu: Cell::new(start(&registry.diagnostics)),
     };
     Scope {
         previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),

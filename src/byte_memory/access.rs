@@ -115,8 +115,19 @@ impl MemoryIntrospection for super::ByteStore {
     }
 }
 fn seconds() -> u32 {
-    static ORIGIN: OnceLock<Instant> = OnceLock::new();
-    ORIGIN.get_or_init(Instant::now).elapsed().as_secs() as u32 & 0x00ff_ffff
+    // Only access age is stored in whole seconds. TTL keeps its own clock.
+    #[cfg(target_os = "linux")]
+    let elapsed = {
+        static ORIGIN: OnceLock<std::time::Duration> = OnceLock::new();
+        let now = nazo_linux_io::monotonic_tick();
+        now.saturating_sub(*ORIGIN.get_or_init(|| now))
+    };
+    #[cfg(not(target_os = "linux"))]
+    let elapsed = {
+        static ORIGIN: OnceLock<Instant> = OnceLock::new();
+        ORIGIN.get_or_init(Instant::now).elapsed()
+    };
+    elapsed.as_secs() as u32 & 0x00ff_ffff
 }
 // The age, decay and any replacement timestamp belong to a single observation.
 fn summary_at(word: u32, now: u32, decay: u32) -> (u64, u8) {

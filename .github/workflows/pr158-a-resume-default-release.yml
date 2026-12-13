@@ -1,5 +1,5 @@
 name: PR158 A frozen default release integration
-# Product stage: tracking Scope ownership cleanup; original PR storage, admission and diagnostics.
+# Product stage: accepted tracking Scope plus independent H24 access age and H25 embedded CPU window.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]

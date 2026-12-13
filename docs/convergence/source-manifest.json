@@ -46,8 +46,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 1952,
-      "sha256": "cb658053b7c34ccbfc6a8522449bde7dde625172f4283c36b4f898bdac2d107a"
+      "bytes": 1955,
+      "sha256": "88e048d7369bb2495d13e4e914aeda2f78a52234685b7d3d65784c2a33351c1e"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1629,
@@ -182,8 +182,8 @@
       "sha256": "5599546d2e2491ee00ac339a6fd59a9737ddddd6fb8be35428561f051f318773"
     },
     "crates/nazo-linux-io/src/lib.rs": {
-      "bytes": 3742,
-      "sha256": "3e9f530a5dc45f98cbdb78cd1691aa73fcbf48c588e9dafa742b91d32cc70bfe"
+      "bytes": 4733,
+      "sha256": "7eb5a8e07478c33cdcec27f6b12efbce8b2b60c3983cbc1bd079cbdf1d43f8a1"
     },
     "crates/nazo-lua-gc/Cargo.toml": {
       "bytes": 1055,
@@ -966,12 +966,12 @@
       "sha256": "ac35c2445c9f01074e186969b6b673dc80fe835bbac1d4820151eff8ff2b5b64"
     },
     "crates/nazo-state-server/src/diagnostics.rs": {
-      "bytes": 44372,
-      "sha256": "3c909324cac7c9441cd56094a5685b4e08c2aa6ea5d127cd3b9da60e82215ff6"
+      "bytes": 45350,
+      "sha256": "2bfc511fa7ac57b03e918045869960a0ccc158a4b1a86be3eece0a3b3b5c1182"
     },
     "crates/nazo-state-server/src/diagnostics/cpu.rs": {
-      "bytes": 2406,
-      "sha256": "7735123e509dda87212b60962d580471ef46384f0f5568c5fd2742ac4679f257"
+      "bytes": 5151,
+      "sha256": "ecc6c14bf0628a90ae53df19ebfc0a512635be321bf108b139a354c1499b4822"
     },
     "crates/nazo-state-server/src/diagnostics/help.json": {
       "bytes": 4225,
@@ -982,8 +982,8 @@
       "sha256": "5aaccd0a641e17b9ed712ae50af04a66176b31aebbcd22fae769792ffad88653"
     },
     "crates/nazo-state-server/src/embedded.rs": {
-      "bytes": 14599,
-      "sha256": "9dc3c01223e5b34213207c7b416ab1210c7e954c5d115e36c8cd8d667ae94bc3"
+      "bytes": 15104,
+      "sha256": "515a761aacd87aad803c37adf2bfb9478bc2a1b6c995a29853bdd14659f22521"
     },
     "crates/nazo-state-server/src/embedded/memory_tests.rs": {
       "bytes": 13951,
@@ -8514,8 +8514,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 5332,
-      "sha256": "d8ba2754ce65343740170734f106e398464e38a921168134b33a83c54eb03135"
+      "bytes": 7065,
+      "sha256": "4756ef29b194b5a6b4110c816341ec49f09c17c7a14eca40213ed7b28294e15c"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2151,
@@ -8525,9 +8525,13 @@
       "bytes": 2596,
       "sha256": "cef72f50ab5b5741762695cfe76733be14806aadb2ac665d71b37db2b6c9c744"
     },
+    "research/pr158-session-a/resume2-20261213/H24_H25_DECISION.md": {
+      "bytes": 6258,
+      "sha256": "822cebd7b2083ebdf45d34b5763efb95401610619d42841ec0284c577ea032c1"
+    },
     "research/pr158-session-a/resume2-20261213/H25_REVIEW.md": {
-      "bytes": 2832,
-      "sha256": "6e857a141f551f3b06791e5745f0f95fd3b11bcf6de713d4acb8db7d3feff647"
+      "bytes": 2897,
+      "sha256": "2f3a54841a55a01a3b0e4bf654a6ba671519e35bf63827c8dec793bb8fdc1593"
     },
     "research/pr158-session-a/resume2-20261213/READBACK.json": {
       "bytes": 2845,
@@ -8597,9 +8601,25 @@
       "bytes": 3794,
       "sha256": "cc54e17c4fd3f3550b4cee435b46802bfa03a7ed5d58a59366b88a999a9b1f1f"
     },
+    "research/pr158-session-a/resume2-20261213/combined-report.py": {
+      "bytes": 7182,
+      "sha256": "545d37af8a514ede3f16265e059127a2e0d93fdd6357ba2c5a26923613c86609"
+    },
     "research/pr158-session-a/resume2-20261213/h19-view-tests.json": {
       "bytes": 872,
       "sha256": "2013ef4d0be30a5e1f053550434f3f5c4cda6f0eea0ab83bff3f74b9807698f6"
+    },
+    "research/pr158-session-a/resume2-20261213/h24-h25-evidence/replay.json.gz": {
+      "bytes": 101150,
+      "sha256": "bb4af5fe58fa599dcc6c6fece5c8e8d62a6fa24f701645de238ef2fa0cc61e69"
+    },
+    "research/pr158-session-a/resume2-20261213/h24-h25-evidence/review-receipt.json": {
+      "bytes": 1075,
+      "sha256": "8a1335eb807694d307428e15b7eb7000a1eff12a5abfaed8337b086b4f5e4f88"
+    },
+    "research/pr158-session-a/resume2-20261213/h24_h25_replay.py": {
+      "bytes": 5932,
+      "sha256": "b71cbeabdfba2bc96a353132d67d741b32df0cba2dbb5567691de776720b65c5"
     },
     "research/pr158-session-a/resume2-20261213/lua-first-use/SUMMARY.md": {
       "bytes": 3442,
@@ -10378,8 +10398,8 @@
       "sha256": "982268b62d498a6a3d7a4faff280f04888dd1e25a75270a7ead2974ecbbe39ee"
     },
     "src/byte_memory/access.rs": {
-      "bytes": 15627,
-      "sha256": "cd63018ffd980d8ba9b3851c563d636a46d7e17c1aafd80a174a425a2c737c78"
+      "bytes": 16025,
+      "sha256": "8dbc9227e26b16e3490ce241fc203d6ddd2dfd0ceab3c748ea6998c6009caf5b"
     },
     "src/byte_memory/clock.rs": {
       "bytes": 2786,
