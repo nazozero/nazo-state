@@ -1,0 +1,157 @@
+{
+  "candidate": "23008ea40d92060cb1240becbd1f6affa2c995b3",
+  "cells": [
+    {
+      "blocks": 80,
+      "n": 16,
+      "op": "get",
+      "p": 16,
+      "size": 64,
+      "surface": "tcp"
+    },
+    {
+      "blocks": 80,
+      "n": 16,
+      "op": "set",
+      "p": 16,
+      "size": 64,
+      "surface": "tcp"
+    },
+    {
+      "blocks": 50,
+      "n": 16,
+      "op": "mget",
+      "p": 16,
+      "size": 64,
+      "surface": "tcp"
+    },
+    {
+      "blocks": 100,
+      "n": 16,
+      "op": "mix",
+      "p": 16,
+      "size": 64,
+      "surface": "tcp"
+    },
+    {
+      "blocks": 4,
+      "n": 4,
+      "op": "get",
+      "p": 1,
+      "size": 64,
+      "surface": "tcp"
+    },
+    {
+      "blocks": 20,
+      "n": 16,
+      "op": "get",
+      "p": 64,
+      "size": 4096,
+      "surface": "tcp"
+    },
+    {
+      "batches": 262144,
+      "n": 4,
+      "op": "get",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 262144,
+      "n": 4,
+      "op": "set",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 262144,
+      "n": 4,
+      "op": "mget",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 262144,
+      "n": 4,
+      "op": "mix",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 262144,
+      "n": 4,
+      "op": "varset",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 262144,
+      "n": 1,
+      "op": "get",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 262144,
+      "n": 1,
+      "op": "set",
+      "size": 64,
+      "surface": "native"
+    },
+    {
+      "batches": 32768,
+      "n": 4,
+      "op": "get",
+      "size": 64,
+      "surface": "commands"
+    },
+    {
+      "batches": 32768,
+      "n": 4,
+      "op": "set",
+      "size": 64,
+      "surface": "commands"
+    },
+    {
+      "batches": 32768,
+      "n": 4,
+      "op": "mget",
+      "size": 64,
+      "surface": "commands"
+    },
+    {
+      "batches": 32768,
+      "n": 4,
+      "op": "mix",
+      "size": 64,
+      "surface": "commands"
+    },
+    {
+      "batches": 131072,
+      "n": 1,
+      "op": "get",
+      "size": 64,
+      "surface": "commands"
+    },
+    {
+      "batches": 131072,
+      "n": 1,
+      "op": "set",
+      "size": 64,
+      "surface": "commands"
+    }
+  ],
+  "changes_from_previous_complete_controller": [
+    "candidate identity",
+    "location of unchanged sampled API driver"
+  ],
+  "counts": {
+    "embedded": 354,
+    "tcp": 180
+  },
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "measure_sha256": "7d359992ca1a23a9e68908d363c20dcbf23493b52c560b31d7f45e205db3ec99",
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "rounds": 6,
+  "scope": "H19 two-file live-value view only; exact default production; full native and command APIs separate; all windows and unfavorable signs retained; no additive or cross-host gain; only Memory timing"
+}

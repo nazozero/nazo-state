@@ -44,3 +44,5 @@ Previous complete ledger: `../resume-20261213/CHECKPOINT.md`. Takeover comment: 
 ## Independent H19 product stage
 
 Original e711 admission restored; held source-summary test module removed from the product. Only the two H19 table files differ from e711 under src/crates, and match the 64-test frozen receipt. Original eager Lua worker, queue, observation counters and storage accounting remain e711. This commit triggers a new actual-default producer on A's existing Actions lane. No measurements have been launched for this isolated composition; do not reuse H's f075 composite percentages as its result.
+
+Product `23008ea4` started default producer `49081813945` and CI `49081813961`. Controller freezes 180 TCP + 354 API windows from the prior complete panel, replacing only candidate identity and driver path. Core source now changes, so Native is included; original main sampled driver is linked from the retained default libraries with the identical driver source/flags before timing. No new workload window has run. Do not repeat the unchanged Lua worker/resource experiment. Wait for source CI before advancing the A controller ref.

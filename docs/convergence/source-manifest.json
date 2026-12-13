@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-a-default-measure.yml": {
-      "bytes": 4311,
-      "sha256": "b80796117206210038471a5678b80bdd4c999c4f3ca1df59380370cc56efcb7c"
+      "bytes": 3444,
+      "sha256": "76d81841f1284fc5466efe069670f5de1db17848f4e77b5dd94f2589ae4d70ec"
     },
     ".github/workflows/pr158-a-lua-first-use.yml": {
       "bytes": 1619,
@@ -8510,8 +8510,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 7368,
-      "sha256": "28b8f18617b37a407daecf3bed15f4a24480d9e9a778c7ccadc653e404f43c95"
+      "bytes": 7903,
+      "sha256": "04288b3fac8bb518c4e1bedfe32b53ab745c2fa38fec239856444dd158b74dc5"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2017,
@@ -8660,6 +8660,14 @@
     "research/pr158-session-a/resume2-20261213/verify_admission.py": {
       "bytes": 2537,
       "sha256": "ec7512629f1de9e7d14c7c77be0b3912695c652ae53680d2ab8f024ee725f2e0"
+    },
+    "research/pr158-session-a/resume2-20261213/view-measure.py": {
+      "bytes": 10663,
+      "sha256": "7d359992ca1a23a9e68908d363c20dcbf23493b52c560b31d7f45e205db3ec99"
+    },
+    "research/pr158-session-a/resume2-20261213/view-panel.json": {
+      "bytes": 2930,
+      "sha256": "9ba7aa43970b3cd478aefec52c283dde4e88bf3723dd36915f6277db00d18abb"
     },
     "research/pr158-session-a/shared-owner-20261211/01-snapshot-static.json": {
       "bytes": 18432,
