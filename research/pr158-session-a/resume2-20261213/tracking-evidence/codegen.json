@@ -1,0 +1,40 @@
+[
+  {
+    "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>",
+    "bytes": 18350,
+    "calls": [
+      "b2933e:\te8 dd 5c 53 01       \tcall   205f020 <<nazo_state_server::client::tracking::Hub>::enter>",
+      "b29911:\te8 ba b0 48 00       \tcall   fb49d0 <core::ptr::drop_glue::<nazo_state_server::client::tracking::Scope>>",
+      "b2ad46:\te8 85 9c 48 00       \tcall   fb49d0 <core::ptr::drop_glue::<nazo_state_server::client::tracking::Scope>>",
+      "b2b5da:\te8 f1 93 48 00       \tcall   fb49d0 <core::ptr::drop_glue::<nazo_state_server::client::tracking::Scope>>"
+    ]
+  },
+  {
+    "symbol": "<nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>::{closure#6}",
+    "bytes": 3466,
+    "calls": []
+  },
+  {
+    "symbol": "<nazo_state_server::client::tracking::Scope>::finish",
+    "bytes": 350,
+    "calls": [
+      "1f6962c:\te8 5f ba cd fe       \tcall   c45090 <<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::with::<<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::replace::{closure#0}, core::option::Option<nazo_state_server::client::tracking::Changes>>>",
+      "1f69686:\te8 f5 8d 0f 00       \tcall   2062480 <<nazo_state_server::client::tracking::Hub>::broadcast>",
+      "1f696ba:\te8 71 00 02 ff       \tcall   f89730 <core::ptr::drop_glue::<core::option::Option<nazo_state_server::client::tracking::Log>>>",
+      "1f69702:\te8 29 00 02 ff       \tcall   f89730 <core::ptr::drop_glue::<core::option::Option<nazo_state_server::client::tracking::Log>>>",
+      "1f6973b:\te8 f0 ff 01 ff       \tcall   f89730 <core::ptr::drop_glue::<core::option::Option<nazo_state_server::client::tracking::Log>>>"
+    ]
+  },
+  {
+    "symbol": "<nazo_state_server::client::tracking::Hub>::enter_active",
+    "bytes": 142,
+    "calls": [
+      "205b9ff:\te8 8c 96 be fe       \tcall   c45090 <<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::with::<<std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::client::tracking::Changes>>>>::replace::{closure#0}, core::option::Option<nazo_state_server::client::tracking::Changes>>>"
+    ]
+  },
+  {
+    "symbol": "<nazo_state_server::client::tracking::Hub>::enter",
+    "bytes": 62,
+    "calls": []
+  }
+]

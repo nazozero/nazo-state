@@ -1,0 +1,165 @@
+diff --git a/crates/nazo-state-server/src/client/tracking.rs b/crates/nazo-state-server/src/client/tracking.rs
+index 986ce7b..692434c 100644
+--- a/crates/nazo-state-server/src/client/tracking.rs
++++ b/crates/nazo-state-server/src/client/tracking.rs
+@@ -11,6 +11,7 @@ use std::{
+     cell::{Cell, RefCell},
+     collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+     io,
++    mem::ManuallyDrop,
+     ops::Bound::{Included, Unbounded},
+     sync::{
+         Arc, Mutex, Weak,
+@@ -55,7 +56,10 @@ enum Event {
+     Ignored(Key),
+ }
+ pub(crate) struct Scope {
+-    previous: Option<Changes>,
++    // Active scopes take this owner back into CURRENT before broadcasting;
++    // inactive scopes never own a predecessor. Every exit therefore leaves
++    // None, including an unwind from broadcast. Avoid redundant field glue.
++    previous: ManuallyDrop<Option<Changes>>,
+     origin: Origin,
+     active: bool,
+ }
+@@ -87,14 +91,21 @@ impl Drop for OriginScope {
+     }
+ }
+ impl Drop for Scope {
++    #[inline(always)]
+     fn drop(&mut self) {
+         if self.active {
+-            let changes = CURRENT.replace(self.previous.take()).unwrap();
+-            ORIGIN.set(self.origin);
+-            changes.hub.broadcast(changes.broadcast);
++            self.finish();
+         }
+     }
+ }
++impl Scope {
++    #[inline(never)]
++    fn finish(&mut self) {
++        let changes = CURRENT.replace(self.previous.take()).unwrap();
++        ORIGIN.set(self.origin);
++        changes.hub.broadcast(changes.broadcast);
++    }
++}
+ /// An atomic command's logical history is published by the storage hook. Drop
+ /// discards a rejected history, including its speculative tracking settings.
+ pub(crate) fn atomic() -> Atomic {
+@@ -537,16 +548,21 @@ impl Hub {
+         self.registered.store(true, Ordering::Release);
+         Ok(Registration(self.clone()))
+     }
++    #[inline(always)]
+     pub(crate) fn enter(self: &Arc<Self>, record: &Arc<Record>, transaction: bool) -> Scope {
+         let active = self.enabled.load(Ordering::Acquire)
+             || transaction && self.registered.load(Ordering::Acquire);
+         if !active {
+             return Scope {
+-                previous: None,
++                previous: ManuallyDrop::new(None),
+                 origin: Origin::default(),
+                 active,
+             };
+         }
++        self.enter_active(record)
++    }
++    #[inline(never)]
++    fn enter_active(self: &Arc<Self>, record: &Arc<Record>) -> Scope {
+         let previous = CURRENT.replace(Some(Changes {
+             hub: self.clone(),
+             record: record.clone(),
+@@ -558,9 +574,9 @@ impl Hub {
+             last: record.id,
+         });
+         Scope {
+-            previous,
++            previous: ManuallyDrop::new(previous),
+             origin,
+-            active,
++            active: true,
+         }
+     }
+     fn observed(self: &Arc<Self>, physical: &[u8]) {
+@@ -1349,3 +1365,6 @@ impl Record {
+ mod completion_tests;
+ #[cfg(test)]
+ mod lifecycle_tests;
++
++#[cfg(test)]
++mod scope_tests;
+diff --git a/crates/nazo-state-server/src/client/tracking/scope_tests.rs b/crates/nazo-state-server/src/client/tracking/scope_tests.rs
+new file mode 100644
+index 0000000..4e39b80
+--- /dev/null
++++ b/crates/nazo-state-server/src/client/tracking/scope_tests.rs
+@@ -0,0 +1,68 @@
++//! Scope ownership is exercised through nesting, retirement and real unwind.
++use super::*;
++
++fn current_is(record: &Arc<Record>) {
++    CURRENT.with_borrow(|current| {
++        assert!(Arc::ptr_eq(&current.as_ref().unwrap().record, record));
++    });
++    let origin = ORIGIN.get();
++    assert_eq!((origin.first, origin.last), (record.id, record.id));
++}
++
++#[test]
++fn nested_scope_restores_owners_and_origin_on_return_or_unwind() {
++    for transaction in [false, true] {
++        for unwind in [false, true] {
++            assert!(CURRENT.with_borrow(Option::is_none));
++            let original = ORIGIN.get();
++            let outer = Arc::new(Hub::default());
++            let inner = Arc::new(Hub::default());
++            for hub in [&outer, &inner] {
++                hub.enabled.store(!transaction, Ordering::Release);
++                hub.registered.store(transaction, Ordering::Release);
++            }
++            let first = Record::new(11);
++            let second = Record::new(22);
++            let outside = outer.enter(&first, transaction);
++            current_is(&first);
++            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++                let _inside = inner.enter(&second, transaction);
++                current_is(&second);
++                if unwind {
++                    panic!("scope body unwind");
++                }
++            }));
++            assert_eq!(result.is_err(), unwind);
++            current_is(&first);
++            assert_eq!(Arc::strong_count(&inner), 1);
++            assert_eq!(Arc::strong_count(&second), 1);
++            drop(outside);
++            assert!(CURRENT.with_borrow(Option::is_none));
++            let restored = ORIGIN.get();
++            assert_eq!(
++                (restored.first, restored.last),
++                (original.first, original.last)
++            );
++            assert_eq!(Arc::strong_count(&outer), 1);
++            assert_eq!(Arc::strong_count(&first), 1);
++        }
++    }
++}
++
++#[test]
++fn inactive_scope_preserves_an_enclosing_active_owner() {
++    let active = Arc::new(Hub::default());
++    active.enabled.store(true, Ordering::Release);
++    let idle = Arc::new(Hub::default());
++    let first = Record::new(31);
++    let second = Record::new(32);
++    let _outside = active.enter(&first, false);
++    for transaction in [false, true] {
++        let inside = idle.enter(&second, transaction);
++        current_is(&first);
++        assert_eq!(Arc::strong_count(&idle), 1);
++        assert_eq!(Arc::strong_count(&second), 1);
++        drop(inside);
++        current_is(&first);
++    }
++}

@@ -1,0 +1,47 @@
+{
+  "source": "598e95e3a19bf002d25a04c7069f3dd8e317ac88",
+  "controller": "1a6dadc99a66415b6bbef4d06e71cc6fb360d535",
+  "producer_run": 49085988940,
+  "source_ci": 49085988951,
+  "controller_ci": 49087428227,
+  "ci_results": "both 16 success and 2 conditional skips",
+  "measurement_run": 49087428205,
+  "complete_windows": 372,
+  "steal_ticks": 0,
+  "report_replays": "both three-file reports reproduced byte-for-byte",
+  "artifacts": {
+    "tcp.zip": 16665077839,
+    "api.zip": 16664859119
+  },
+  "decision": "HOLD v1; valid partial isolation, modest TCP gains and commands GET regression; next iteration targets remaining entry/drop glue calls, no repeat of this product",
+  "files": {
+    "API.md": {
+      "bytes": 2254,
+      "sha256": "57bef9cb20455715a49d8d29780a7df194e40044e1db430bc977abac006c97d0"
+    },
+    "TCP.md": {
+      "bytes": 3987,
+      "sha256": "f4ce94a1172713fb3282dcd700a862e2153bea960cf0fcf183049c73c84f5c97"
+    },
+    "api.zip": {
+      "bytes": 90625,
+      "sha256": "59565c5b3eb6c03d867882310b8e63f4cadbdee681209c1fc22521f3ade52a0d"
+    },
+    "build-manifest.json.gz": {
+      "bytes": 17352,
+      "sha256": "3fe0b1caf5e0368a5fa135f50d4d5528a0840c8a5b10fb262d86b4988c0fd84e"
+    },
+    "codegen.json": {
+      "bytes": 2490,
+      "sha256": "a4e2909cf6916b9b8f3c1ca7fcc7249ad9a7d420dceb86785cdf673495ffa761"
+    },
+    "product-receipt.json": {
+      "bytes": 2078,
+      "sha256": "a5b7500122858f1c1008a09f94b3fbb1035652e9773295767f42d5c333da5a9a"
+    },
+    "tcp.zip": {
+      "bytes": 151255,
+      "sha256": "29d2552afc6b377f2a6b4314882a800f524a4b366e7f26abc361681482c1e983"
+    }
+  }
+}

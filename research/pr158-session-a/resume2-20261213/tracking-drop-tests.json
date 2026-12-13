@@ -1,0 +1,16 @@
+{
+  "base": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "status": "candidate local 23 pass; original-parent ownership oracle pending",
+  "files": {
+    "crates/nazo-state-server/src/client/tracking.rs": {
+      "sha256": "4460aa45b40e852327776ecd2c440f26a0c2636953a24a21c2ace8ceda66fe47",
+      "bytes": 46874
+    },
+    "crates/nazo-state-server/src/client/tracking/scope_tests.rs": {
+      "sha256": "30d0a160acd693c3003965e16339ee80cba9cb3c9d12bc1fa07cf5721784877d",
+      "bytes": 2546
+    }
+  },
+  "log_sha256": "66a25762d8f24e6e20b22bfc39c7bf82c33c481d6ab5d39a378c23e86ca442ad",
+  "new_release_measurements": 0
+}
