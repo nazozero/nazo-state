@@ -206,12 +206,12 @@ impl<'a> Args<'a> {
     pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
         Self { bytes, spans }
     }
-    #[inline]
+    #[inline(always)]
     pub fn get(self, index: usize) -> Option<&'a [u8]> {
         let &(a, b) = self.spans.get(index)?;
         Some(&self.bytes[a..b])
     }
-    #[inline]
+    #[inline(always)]
     pub fn at(self, index: usize) -> &'a [u8] {
         self.get(index).expect("command arity checked")
     }
