@@ -25,7 +25,9 @@ def unpack(archive,out=None):
     return {k:list(map(json.loads,v)) for k,v in paths.items()}
 def references(g):
     if g in ('pu5','iqu'):return 'anchor self joined/read joined/carry local/carry read/base carry/base catalog/base anchor/base joined/base'.split()
-    if g=='access':return 'joint alias batch/view joint/anchor joint/base view/anchor batch/anchor view/base batch/base anchor/base'.split()
+    if g in ('access','visit'):return 'joint alias batch/view joint/anchor joint/base view/anchor batch/anchor view/base batch/base anchor/base'.split()
+    if g=='fold':return 'joint alias split/anchor joint/anchor'.split()
+    if g=='layers':return 'anchor self both/span both/hint span/base hint/base both/base anchor/base'.split()
     if g=='relay':return 'joint alias relay/seam joint/anchor joint/base seam/anchor relay/anchor relay/base seam/base anchor/base'.split()
     if g=='track':return 'exact repeat sumlast/sum sumlast/last slot/last slot/gap exact/base sum/base last/base sumlast/base slot/base'.split()
     if g=='usage':return 'exact repeat gap/pulse hint/pulse both/gap both/hint both/pulse exact/base both/base'.split()

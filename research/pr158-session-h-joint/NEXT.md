@@ -39,3 +39,7 @@ J4 换到 A 的 H3 组合 f8528fa4f3557bde7b89352c5254baedbc622367（hbase），
 ## H · 2026-12-13 UTC，pu5 与 iqu
 
 从 [J10 证据与主线实测](j10/README.md)、[复核步骤](j10/REPLAY.md)、[J11/J13 跨机组合](j11/README.md)、[J12/J14 资源读回](j12/README.md)、[J15 实际调用点](j15/README.md) 恢复。基线 main 6b95449d，#158 e7113e8e。H 工程分支 research/pr158-h-e711-observation-20261213。81ffdc2f 按需汇总 INFO，c9884d94 私有计数器字段顺序，f0755bc4 嵌入式作用域交接与永久测试。[工程 CI](https://github.com/nazozero/nazo-state/actions/runs/49073785717) 16 项成功、2 项条件跳过。仅 H 分支，A 决定最终集成。不得用功能测试或某一接口的收益豁免另一条实测退化。后续只在独立工作目录验证同一快照内取时和 TCP 入口的差异，分别见 J16、J17 的 SCOPE。
+
+## H · 2026-12-13 UTC，J19 访问边界
+
+新会话先读 [J19](j19/README.md)。可单取工程增量 2c2eaf25245aeaa310aa83761969fe78c0f154d5，仅两个查值文件。保留 [J16 的同 ELF 波动](j16/README.md)、[J17 交接反例](j17/README.md)、[J18 常驻成本及调用点](j18/README.md)。批内 LRU 时钟反例独立于 TTL 和发布，不能将 batch 的吞吐归给 view。J20 在 pu5 研究测量对象与命令轮换，J21 在 iqu 研究两字计数，具体门槛见各自的 SCOPE.md。未有实测签收前均为对照。会话 A 保持唯一集成职责。pu5 与 iqu 的配置不同，各组同机配对。构建和测量均限定在指定的 CNB。

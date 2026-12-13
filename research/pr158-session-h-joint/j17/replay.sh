@@ -11,3 +11,4 @@ grep -q '2>\&1$' serial.sh
 taskset -c 143-150 bash serial.sh
 echo 0 >ret
 taskset -c 143-150 bash time.sh
+echo 0 >timed

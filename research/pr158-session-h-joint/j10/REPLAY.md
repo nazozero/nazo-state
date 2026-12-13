@@ -4,17 +4,18 @@
 
 ## 只读出交付数据
 
-在含本目录的仓库根执行。下例不限 CPU 编号。对每份元数据和压缩行检查原始文件的 SHA-256 和行数、完整轮次与固定工作量，生成逐轮表。命令返回失败应中止解读。J15 的地址文件单独保存，无计时。
+在含本目录的仓库根执行。下例不限 CPU 编号。对每份元数据和压缩行检查原始文件的 SHA-256 和行数、完整轮次与固定工作量，生成逐轮表。命令返回失败应中止解读。J15 保留时钟地址，J18 保留内存映射与采样汇总，两者无计时。
 
 ```bash
 set -eu
 cd research/pr158-session-h-joint
 sha256sum --quiet -c SHA256SUMS
 root=$(mktemp -d)
-for x in j10 j11 j12 j13 j14 j16 j17; do
+for x in j10 j11 j12 j13 j14 j16 j17 j19 j20 j21; do
     test -d "$x/raw" || continue
     python3 -B j9/review.py "$root/$x" "$x/raw"
 done
+(cd j18/raw && tail -1 identity.txt | sha256sum --quiet -c -)
 echo "$root"
 ```
 
@@ -31,7 +32,7 @@ set -eu
 tools=research/pr158-session-h-joint
 p=$(mktemp -d)/pu5
 bash "$tools/j10/replay.sh" pu5 "$p"
-for x in j11 j12 j14 j15 j16; do bash "$tools/$x/replay.sh" "$p"; done
+for x in j11 j12 j14 j15 j16 j20; do bash "$tools/$x/replay.sh" "$p"; done
 ```
 
 ```bash
@@ -39,7 +40,9 @@ set -eu
 tools=research/pr158-session-h-joint
 q=$(mktemp -d)/iqu
 bash "$tools/j10/replay.sh" iqu "$q"
-for x in j13 j17; do bash "$tools/$x/replay.sh" "$q"; done
+for x in j13 j17 j18 j19 j21; do bash "$tools/$x/replay.sh" "$q"; done
 ```
 
-J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J17 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。
+J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J21 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。
+
+J20 的 queue-before.json 是开始前的 CPU 排队控制，在另外的部署上先核对 stage.sh 中的亲和性。J19 沿用 J16 的生成器，在 iqu 上只运行 TCP 面板。保存的窗口无需重新构建或重新压测即可检查。
