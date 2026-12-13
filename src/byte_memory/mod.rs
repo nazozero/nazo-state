@@ -857,6 +857,10 @@ impl ByteStore {
         let prev = located.and_then(|(_, entry)| entry);
         let protected = prev.is_some_and(|row| row.no_evict);
         let (change, out) = f(prev, index.is_some() && prev.is_none());
+        let finish = |table: &Table, at| {
+            self.note_search_post_image(table, h, key);
+            self.note(s, key, at);
+        };
         let (t, at, retired) = match change {
             Change::Keep => return out,
             Change::Delete => {
@@ -886,26 +890,29 @@ impl ByteStore {
                     guard.replace_compact(i, key, value.as_ref(), old, word);
                     return out;
                 }
-                let mut t = guard.track();
-                let (at, retired) = if let Some(table::Bucket::Heap(i)) = index
-                    && t.heap_only()
+                if let Some(table::Bucket::Heap(i)) = index
+                    && guard.heap_only()
                 {
-                    t.update_heap(i, key, protected, expires_at, |row| {
-                        replace_heap(row, value)
-                    })
-                } else {
-                    let retired = put(&mut t, &self.hash, h, index, key, value, expires_at);
-                    if protected {
-                        let bucket = t.find(h, key).unwrap();
-                        t.set_no_evict(bucket, true);
-                    }
-                    (expires_at, retired)
-                };
-                (t, at, retired)
+                    drop(guard.replace_heap(
+                        i,
+                        key,
+                        protected,
+                        expires_at,
+                        |row| replace_heap(row, value),
+                        finish,
+                    ));
+                    return out;
+                }
+                let mut t = guard.track();
+                let retired = put(&mut t, &self.hash, h, index, key, value, expires_at);
+                if protected {
+                    let bucket = t.find(h, key).unwrap();
+                    t.set_no_evict(bucket, true);
+                }
+                (t, expires_at, retired)
             }
         };
-        self.note_search_post_image(&t, h, key);
-        self.note(s, key, at);
+        finish(&t, at);
         drop(t);
         drop(retired);
         out

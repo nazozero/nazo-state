@@ -870,6 +870,14 @@ impl Table {
         Some((Bucket::Heap(i), prev))
     }
 
+    // No row, bucket or access directory can move during update_heap.
+    pub(super) fn heap_values(&self) -> super::MemoryUsage {
+        super::MemoryUsage {
+            allocated_bytes: self.heap.allocated.allocated,
+            payload_bytes: self.heap.allocated.payload,
+            ..Default::default()
+        }
+    }
     pub(super) fn update_heap(
         &mut self,
         i: usize,

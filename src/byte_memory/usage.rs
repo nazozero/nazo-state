@@ -220,6 +220,28 @@ impl<'a> Prepared<'a> {
             before,
         }
     }
+    // Only update_heap has mutable access. Retain drop accounting across
+    // notification, the sealed replacement and the catalog publication.
+    pub(super) fn replace_heap(
+        self,
+        i: usize,
+        key: &[u8],
+        protected: bool,
+        expires_at: Option<std::time::Instant>,
+        replace: impl FnOnce(&mut super::table::Heap) -> Option<Vec<u8>>,
+        finish: impl FnOnce(&Table, Option<std::time::Instant>),
+    ) -> Option<Vec<u8>> {
+        let mut row = TableWrite::<true> {
+            before: self.guard.heap_values(),
+            guard: self.guard,
+            totals: self.totals,
+        };
+        let (at, retired) = row
+            .guard
+            .update_heap(i, key, protected, expires_at, replace);
+        finish(&row.guard, at);
+        retired
+    }
     pub(super) fn replace_compact(
         mut self,
         i: usize,
@@ -315,7 +337,7 @@ impl super::ByteStore {
         true
     }
 }
-pub(crate) struct TableWrite<'a> {
+pub(crate) struct TableWrite<'a, const HEAP_ONLY: bool = false> {
     guard: RwLockWriteGuard<'a, Table>,
     totals: &'a Account,
     before: MemoryUsage,
@@ -331,9 +353,14 @@ impl DerefMut for TableWrite<'_> {
         &mut self.guard
     }
 }
-impl Drop for TableWrite<'_> {
+impl<const HEAP_ONLY: bool> Drop for TableWrite<'_, HEAP_ONLY> {
     fn drop(&mut self) {
-        self.totals.publish(self.before, self.guard.memory_usage());
+        let now = if HEAP_ONLY {
+            self.guard.heap_values()
+        } else {
+            self.guard.memory_usage()
+        };
+        self.totals.publish(self.before, now);
     }
 }
 pub(super) struct TableEdit<'a> {
