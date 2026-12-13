@@ -1,0 +1,69 @@
+2026-12-13 UTC, sq6. Access-clock controls, Rust 1.100.0.
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+pr original 94648d162cc929097e3476b440739d0de5684acb
+pr access.rs 0d8bb29fb348b5e08a0c80952ffe20f45c4abd2a046ccbc3282894269a1c2389
+pr clock_control.rs 0bc3c63f6debdc420c25df609005a8822b3f5d1be99f667a43222aad58515474
+pr Cargo.lock fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f
+pr test byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch ... LRU birth=0 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+pr LRU birth=0 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+pr LRU birth=16777156 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+pr LRU birth=16777156 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+pr   left: [(Some(0), 1), (Some(0), 1), (Some(0), 1), (Some(0), 1)]
+pr  right: [(Some(0), 0), (Some(0), 0), (Some(0), 0), (Some(0), 0)]
+pr test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 108 filtered out; finished in 0.00s
+pr nazo_state-14758c20a97af077 56175b5f2803f3d731d3253b98f1ee3a97eecc3f7ae47caafb9683ad8aa67789
+h original 5371284be68f0c96de430ce7c4c087b4638ba565
+h access.rs b70ed28a765f38c4195a332361ab5b4942dde2afc3e9f1ab04d85597eabac761
+h clock_control.rs 0bc3c63f6debdc420c25df609005a8822b3f5d1be99f667a43222aad58515474
+h Cargo.lock fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f
+h test byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch ... LRU birth=0 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+h LRU birth=0 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+h LRU birth=16777156 bytes=31 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+h LRU birth=16777156 bytes=4096 idle_before_resume=Some(0) idle_after=1 clocks=(1, 1)
+h   left: [(Some(0), 1), (Some(0), 1), (Some(0), 1), (Some(0), 1)]
+h  right: [(Some(0), 0), (Some(0), 0), (Some(0), 0), (Some(0), 0)]
+h test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 109 filtered out; finished in 0.00s
+h nazo_state-14758c20a97af077 dcf196811d7208d1f6b082863d23bb82f238f12957befd2f13ff35a4618b0f8c
+corrected original c3be2ecc293f61365661bdd61f89857fd20e2019
+corrected access.rs 3abcc4e9c359f4f50b565d20c476ee0e9779f589f34a7e33a7e23e6478f9ddc8
+corrected clock_control.rs 0bc3c63f6debdc420c25df609005a8822b3f5d1be99f667a43222aad58515474
+corrected Cargo.lock fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f
+corrected test byte_memory::access::clock_control::lru_readers_never_undo_a_newer_touch ... LRU birth=0 bytes=31 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)
+corrected LRU birth=0 bytes=4096 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)
+corrected LRU birth=16777156 bytes=31 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)
+corrected LRU birth=16777156 bytes=4096 idle_before_resume=Some(0) idle_after=0 clocks=(2, 1)
+corrected mode=Lru size=31 get64=64 inspect=1 no_touch=0 idle=0 freq=5
+corrected mode=Lru size=4096 get64=64 inspect=1 no_touch=0 idle=0 freq=5
+corrected test byte_memory::access::clock_control::overlapping_readers ... overlap at119 idle=59 frequency=6 access_clock_calls=(2, 1)
+corrected test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.00s
+corrected nazo_state-14758c20a97af077 68369db935a0d7a26a911e5776a720e56c5e102c35d99d9b0df76e38d6939457
+
+Default root library tests, no instrumentation
+out/memory.log:test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+out/memory.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+out/exact.log:test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+out/exact.log:test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+workspace clippy, --all-features --all-targets --locked -- -D warnings status 0
+Additional -p nazo-state --lib default-features Clippy -D warnings on parent and fix, identical diagnostics
+error: unused import: `TableWrite`
+  --> src/byte_memory/mod.rs:40:35
+--
+error: methods `upgradable_read`, `is_locked_exclusive`, and `get_mut` are never used
+   --> src/byte_memory/usage.rs:93:19
+--
+error: struct `TableEdit` is never constructed
+   --> src/byte_memory/usage.rs:254:19
+--
+error: method `no_evict` is never used
+   --> src/byte_memory/table/compact.rs:952:19
+--
+error: unneeded `return` statement
+   --> src/native/mod.rs:939:13
+--
+error: could not compile `nazo-state` (lib) due to 5 previous errors

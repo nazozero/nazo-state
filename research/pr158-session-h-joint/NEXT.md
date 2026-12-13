@@ -31,3 +31,5 @@ J4 换到 A 的 H3 组合 f8528fa4f3557bde7b89352c5254baedbc622367（hbase），
 [慢日志容量反例及普通命令控制](slowcap/README.md) 基于 PR `1f146de2` 做三臂差分。修复 `bff10726` 和条件调序 `a27a8ce1` 分开给 A，单取 diagnostics.rs 并在实际组合上再生成清单。655 关闭后只做正确性及调用计数。待 Linux 可用时按 J7 的命令与全记录、读回控制配对，继续保留 J5–J8 的反例。
 
 [LFU 跨秒反例与可单取增量](access-clock/README.md) · `e139d8c6` 只在同一访问字的一次原子更新尝试内共用时间。对照 PR `1f146de2`，原版两次 GET 发生重复衰减，两读者交错回写陈旧时间戳。定向测试通过，保留默认 LRU 每次独立访问及此前跨键共享时间的否决。没有新增吞吐数据。
+
+2026-12-13 UTC，sq6。接 [LFU](access-clock/README.md) 后，[LRU 受控反例](access-clock/LRU.md) 及 3384bffb 修复延迟读者撤销较新访问时间。H 独立分支增量，未进 PR。
