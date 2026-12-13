@@ -345,11 +345,11 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
         true
     }
     fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
-        if let Some(access) = &self.access {
-            let i = self.find(h, k)?;
-            let row = self.rows.get_bucket(i).unwrap().entry(now)?;
-            access.observe(i);
-            return Some(row.value);
+        if self.access.is_some() {
+            return self
+                .find(h, k)
+                .and_then(|i| self.entry(i, now))
+                .map(|row| row.value);
         }
         self.rows
             .find(h, |r| r.body.matches_key(k))

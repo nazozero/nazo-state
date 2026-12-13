@@ -681,11 +681,11 @@ impl<B: Body> Bank<B> {
         time: &Deadlines,
         now: impl FnOnce() -> Instant,
     ) -> Option<&[u8]> {
-        if let Some(access) = &self.access {
-            let i = self.find(h, k)?;
-            let row = self.rows.get_bucket(i).unwrap().entry(time, now)?;
-            access.observe(i);
-            return Some(row.value);
+        if self.access.is_some() {
+            return self
+                .find(h, k)
+                .and_then(|i| self.entry(i, time, now))
+                .map(|row| row.value);
         }
         let row = self.rows.find(h, |r| r.body.matches(k))?;
 

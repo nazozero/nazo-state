@@ -1,6 +1,10 @@
 # A continuation 2 — acceptance remains open
 
-Actual update: 2026-12-13 08:03:10 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+Actual update: 2026-12-13 08:13:32 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+
+## Current product stage
+
+H19 hold and all 534-window evidence are persisted at `ded943d4`; coordination comment is https://github.com/nazozero/nazo-state/pull/158#issuecomment-7668774017. Original e711 table files are restored. The only production change is the already tested tracking Scope entry/exit patch (`df949177` SHA256). Original admission, Lua lifecycle and H-owned diagnostics/observation remain e711. This commit requests an actual-default producer and source CI; no new candidate timing has run. Verify generated code and exact Native identity before freezing its controller.
 
 ## Latest completed stage
 
