@@ -11,6 +11,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     io,
+    mem::ManuallyDrop,
     ops::Bound::{Included, Unbounded},
     sync::{
         Arc, Mutex, Weak,
@@ -55,7 +56,10 @@ enum Event {
     Ignored(Key),
 }
 pub(crate) struct Scope {
-    previous: Option<Changes>,
+    // Active scopes take this owner back into CURRENT before broadcasting;
+    // inactive scopes never own a predecessor. Every exit therefore leaves
+    // None, including an unwind from broadcast. Avoid redundant field glue.
+    previous: ManuallyDrop<Option<Changes>>,
     origin: Origin,
     active: bool,
 }
@@ -87,12 +91,19 @@ impl Drop for OriginScope {
     }
 }
 impl Drop for Scope {
+    #[inline(always)]
     fn drop(&mut self) {
         if self.active {
-            let changes = CURRENT.replace(self.previous.take()).unwrap();
-            ORIGIN.set(self.origin);
-            changes.hub.broadcast(changes.broadcast);
+            self.finish();
         }
+    }
+}
+impl Scope {
+    #[inline(never)]
+    fn finish(&mut self) {
+        let changes = CURRENT.replace(self.previous.take()).unwrap();
+        ORIGIN.set(self.origin);
+        changes.hub.broadcast(changes.broadcast);
     }
 }
 /// An atomic command's logical history is published by the storage hook. Drop
@@ -537,16 +548,21 @@ impl Hub {
         self.registered.store(true, Ordering::Release);
         Ok(Registration(self.clone()))
     }
+    #[inline(always)]
     pub(crate) fn enter(self: &Arc<Self>, record: &Arc<Record>, transaction: bool) -> Scope {
         let active = self.enabled.load(Ordering::Acquire)
             || transaction && self.registered.load(Ordering::Acquire);
         if !active {
             return Scope {
-                previous: None,
+                previous: ManuallyDrop::new(None),
                 origin: Origin::default(),
                 active,
             };
         }
+        self.enter_active(record)
+    }
+    #[inline(never)]
+    fn enter_active(self: &Arc<Self>, record: &Arc<Record>) -> Scope {
         let previous = CURRENT.replace(Some(Changes {
             hub: self.clone(),
             record: record.clone(),
@@ -558,9 +574,9 @@ impl Hub {
             last: record.id,
         });
         Scope {
-            previous,
+            previous: ManuallyDrop::new(previous),
             origin,
-            active,
+            active: true,
         }
     }
     fn observed(self: &Arc<Self>, physical: &[u8]) {
@@ -1349,3 +1365,6 @@ impl Record {
 mod completion_tests;
 #[cfg(test)]
 mod lifecycle_tests;
+
+#[cfg(test)]
+mod scope_tests;
