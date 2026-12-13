@@ -1,6 +1,8 @@
 {
   "candidate_sha": "15d4c566a302dc2d9bca11f08c1e67ed78d1d09b",
+  "decision": "ADMISSION_DECISION.md",
   "default_producer": 49078800276,
+  "measurement_run": 49080185347,
   "minimal_test": {
     "command": "cargo test --offline -p nazo-state-server --no-default-features --lib -- --test-threads=1",
     "failed": 0,
@@ -16,7 +18,7 @@
     "crates/nazo-state-server/src/client/pause/source_summary_tests.rs": "8ccbb97448b4d78e9f27da2b5965eb27e601c12ad4e0ab83256445707fc5af19",
     "crates/nazo-state-server/src/reactor.rs": "e0f698886fdfec7666edc6817ab42526b5faa1a4b55d7911abb5d2ddac7efcf9"
   },
-  "status": "CANDIDATE; actual default products and performance pending",
+  "status": "HOLD; actual-default panel completed, not integrated",
   "test": {
     "command": "cargo test --offline -p nazo-state-server --lib -- --test-threads=1",
     "failed": 0,

@@ -1,0 +1,71 @@
+{
+  "artifacts": {
+    "commands.zip": 16661976207,
+    "resource.zip": 16662275710,
+    "tcp.zip": 16662021694
+  },
+  "binaries": {
+    "embedded-commands": {
+      "bytes": 250418040,
+      "sha256": "c89016476bca585f20ac65758e32e9aa563c7da59ec0982378c0470e125261b5"
+    },
+    "embedded-native": {
+      "bytes": 22347656,
+      "sha256": "4c3f1a53f09e810c1185bd00acd4696202125e5ce58f2b747a9e7d2dcc6141ad"
+    },
+    "server": {
+      "build_id": [
+        "6a57196c27d30afa0d0870d112dad22374e11a03"
+      ],
+      "bytes": 351861032,
+      "sha256": "20c56ff5cd4e975719c8b88ac45664f2b911745eb62468c6c03c2bb307aa601b"
+    },
+    "tcp-client": {
+      "bytes": 2728040,
+      "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b"
+    }
+  },
+  "candidate": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "15d4c566a302dc2d9bca11f08c1e67ed78d1d09b",
+    "crates_tree": "6cfe7d2b37906e1def67dda3ab55fcdb302ac47a",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+  },
+  "candidate_ci": 49078800271,
+  "complete_windows": 372,
+  "controller": "ca35a1e1d14dd54e3ca7071707f15e7430ff23fe",
+  "decision": "HOLD; no production adoption; global acceptance remains failed",
+  "files": {
+    "build-manifest.json.gz": {
+      "bytes": 17363,
+      "sha256": "5c191561a9a009ebcf409be65f34947074384ee302a6fa866650700837b867c0"
+    },
+    "commands.zip": {
+      "bytes": 90363,
+      "sha256": "c052ee73686b7fb4603f59fb14e3a1fc427970b3bbfa0175db8675c75cfc7229"
+    },
+    "resource.zip": {
+      "bytes": 1957,
+      "sha256": "b7d3c921f9caaaa8d2b33eebc6216f4410131ed6c4d4911df4272322a04d3500"
+    },
+    "tcp.zip": {
+      "bytes": 152022,
+      "sha256": "807dd404fa24b19e929f3fde0b9d5b99e83fec9b542537a26f4f23b4db90060d"
+    }
+  },
+  "measurement_run": 49080185347,
+  "native_parent_identical": true,
+  "producer_artifact": 16662160901,
+  "producer_run": 49078800276,
+  "producer_zip_sha256": "ebbb277751d5004eedc521c8828e38f388272cceb015437b710e6bf1f234d78b",
+  "repeated_native_windows": 0,
+  "report_replays": "TCP and command SUMMARY.md, summary.json and paired.csv byte-identical",
+  "updated_utc": "2026-12-13 07:20:22 UTC"
+}

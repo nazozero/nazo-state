@@ -8505,13 +8505,21 @@
       "bytes": 54,
       "sha256": "4e3c12a802d7d5154ca752b942d40e38d50a24f61b34fd1d9008f29205378fbe"
     },
+    "research/pr158-session-a/resume2-20261213/ADMISSION_DECISION.md": {
+      "bytes": 2598,
+      "sha256": "01d710d388517ff104d600fe5ddd34b198a82d1825484fecf83fcdc9993005fb"
+    },
     "research/pr158-session-a/resume2-20261213/ADMISSION_REVIEW.md": {
-      "bytes": 4758,
-      "sha256": "9d26638da7163ebfda9f5c932c4f3350fdcca223a5679f59bdd5ceadb053e1f6"
+      "bytes": 4920,
+      "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 5431,
-      "sha256": "28dcc43a2df180fc31a780c256dc20dc1e6689e41abc057d1180518ac436c08c"
+      "bytes": 6842,
+      "sha256": "f4a69fbb1a40a49a6ee4e2bad5955da22cf4f94316935d12e93aa4cf20836f52"
+    },
+    "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
+      "bytes": 2017,
+      "sha256": "b0ca9f09edf5d97bb6dab97a793f0c1227bb505ea4d2159c28df1919dbbc6d39"
     },
     "research/pr158-session-a/resume2-20261213/READBACK.json": {
       "bytes": 2845,
@@ -8520,6 +8528,34 @@
     "research/pr158-session-a/resume2-20261213/admission-controller-smoke.json": {
       "bytes": 1720,
       "sha256": "56e539593dc9053ff3641c2a6b065eb4b15abd9ff5fd9265bb38c61108853beb"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/COMMANDS.md": {
+      "bytes": 2252,
+      "sha256": "5254f12ffef96989f4f71cd3bd829e3a6b3aefe1cbb283a0032e6d473f07edfe"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/TCP.md": {
+      "bytes": 3980,
+      "sha256": "4d7ad928239877b7bc371fa34a43228534bb063067db0078b5698766b5f7f682"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/build-manifest.json.gz": {
+      "bytes": 17363,
+      "sha256": "5c191561a9a009ebcf409be65f34947074384ee302a6fa866650700837b867c0"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/commands.zip": {
+      "bytes": 90363,
+      "sha256": "c052ee73686b7fb4603f59fb14e3a1fc427970b3bbfa0175db8675c75cfc7229"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/receipt.json": {
+      "bytes": 2387,
+      "sha256": "a7bbbc3469c302b1ac327e1c387e971bf8020891c31a09d5f27906d19ceaeeea"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/resource.zip": {
+      "bytes": 1957,
+      "sha256": "b7d3c921f9caaaa8d2b33eebc6216f4410131ed6c4d4911df4272322a04d3500"
+    },
+    "research/pr158-session-a/resume2-20261213/admission-evidence/tcp.zip": {
+      "bytes": 152022,
+      "sha256": "807dd404fa24b19e929f3fde0b9d5b99e83fec9b542537a26f4f23b4db90060d"
     },
     "research/pr158-session-a/resume2-20261213/admission-model.json": {
       "bytes": 10746,
@@ -8530,12 +8566,16 @@
       "sha256": "d9e1d8e82ef74a8568545cbfad2f0ae007f6ce1842766f10988664137796fea3"
     },
     "research/pr158-session-a/resume2-20261213/admission-receipt.json": {
-      "bytes": 1509,
-      "sha256": "caee4909c71a1b2f06e503d11044be80d42ef9f6164fa0cc900088809dd1618f"
+      "bytes": 1576,
+      "sha256": "381a4936ba7f160d47f696f21accf677a08c0680c86fb80cc126bc128addd175"
     },
     "research/pr158-session-a/resume2-20261213/admission_model.py": {
       "bytes": 3794,
       "sha256": "cc54e17c4fd3f3550b4cee435b46802bfa03a7ed5d58a59366b88a999a9b1f1f"
+    },
+    "research/pr158-session-a/resume2-20261213/h19-view-tests.json": {
+      "bytes": 872,
+      "sha256": "2013ef4d0be30a5e1f053550434f3f5c4cda6f0eea0ab83bff3f74b9807698f6"
     },
     "research/pr158-session-a/resume2-20261213/lua-first-use/SUMMARY.md": {
       "bytes": 3442,
@@ -8620,6 +8660,10 @@
     "research/pr158-session-a/resume2-20261213/report.py": {
       "bytes": 7106,
       "sha256": "30dcad801ed37e04cc900d9b6ae19f46a0b311e9da8f63f752a5611afcb9cd29"
+    },
+    "research/pr158-session-a/resume2-20261213/verify_admission.py": {
+      "bytes": 2537,
+      "sha256": "ec7512629f1de9e7d14c7c77be0b3912695c652ae53680d2ab8f024ee725f2e0"
     },
     "research/pr158-session-a/shared-owner-20261211/01-snapshot-static.json": {
       "bytes": 18432,

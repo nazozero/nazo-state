@@ -1,0 +1,28 @@
+{
+  "base": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "leaf": "2c2eaf25245aeaa310aa83761969fe78c0f154d5",
+  "paths": {
+    "src/byte_memory/table.rs": "b65aeaaadcdc8d69b7a2e04a28d4422417788254644ccddb442ada5340a5755f",
+    "src/byte_memory/table/compact.rs": "83782c16f815fd2d4ea4261abde81371b18a94ca43fc291280bd5d992af7ab67"
+  },
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "nazo-state",
+    "--lib",
+    "--no-default-features",
+    "--features",
+    "fixed-clock,json,key-watch,persistence,probabilistic,replication,search,timeseries,vector",
+    "byte_memory::",
+    "--",
+    "--test-threads=1"
+  ],
+  "exit": 0,
+  "result": [
+    "test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.30s"
+  ],
+  "log_sha256": "8a3fbe6a9c7107dbde5730544786184e060899502088e4ed8badef0473d8e095"
+}

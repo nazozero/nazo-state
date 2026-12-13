@@ -1,5 +1,8 @@
 # Resetting admission source summary — candidate only
 
+Final stage: HOLD. Actual-default and independent CI evidence is now complete;
+see `ADMISSION_DECISION.md`. This review preserves the pre-measurement reasoning.
+
 Parent production is PR `e7113e8e`. The held Lua queue change has been removed
 from this candidate: its reactor and Lua worker are the original PR bytes.
 Only `client/pause.rs` and its new tests change production behavior. No H

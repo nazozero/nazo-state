@@ -1,6 +1,13 @@
 # A continuation 2 — acceptance remains open
 
-Actual update: 2026-12-13 06:36:28 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+Actual update: 2026-12-13 07:20:22 UTC. Scope remains PR #158 related branches only; no new session, main merge, publication, H host use, or H branch writes.
+
+## Latest decision
+
+- Admission `15d4c566` is HOLD, not integrated. Producer `49078800276` succeeded; source, real default flags, upstream ZIP and four ELF hashes verified. Native ELF is byte-identical to e711, no Native timing repeated. Candidate CI `49078800271` completed 16 successes/2 skips.
+- Measurement `49080185347` completed 228 TCP + 144 command API windows, all correct, steal=0. Both reports replayed byte-for-byte; exact small upstream ZIPs and build manifest retained under `admission-evidence/`. See `ADMISSION_DECISION.md`: mixed/no reliable TCP gain, post-control GET -2.93%, 4 KiB/P64 P99 +7.23% with AA +5.93%; no production adoption. Global main regression remains failed. Controller CI `49080185350` still finishing at this checkpoint.
+- H J19 `2c2eaf25` is a new two-file value-view candidate. Both parent file blobs equal e711; A's isolated e711 application passed 64 byte_memory tests. `H19_REVIEW.md` records scope and adverse evidence. H `9200bee5` proves batch cross-key time reuse changes access ages: rejected, no new A batch timing. Next restore original PR admission and build/test only the independent value-view leaf on A's branch. Do not import f0755bc4.
+- PR still e711; only A and H continue. Last coordination: https://github.com/nazozero/nazo-state/pull/158#issuecomment-7668058543. Earlier sections below are the historical stage record, not the current pending status.
 
 ## Frozen recovery
 
