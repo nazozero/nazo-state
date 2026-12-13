@@ -1193,7 +1193,7 @@ impl Session {
                     .iter()
                     .any(|name| sub.eq_ignore_ascii_case(name))
                 })
-                && let Err(error) = waiters.tracking.ensure(db)
+                && let Err(error) = transaction.prepare_tracking(&waiters.tracking, db)
             {
                 return Some(Err(error));
             }

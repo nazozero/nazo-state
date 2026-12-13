@@ -230,8 +230,62 @@ def ordered(port, version):
     return rows
 
 
+def retirement(port, version):
+    """Queued configuration outlives the last active subscriber; OFF is lazy."""
+    rows = []
+    with closing(Connection(port, version)) as reader, closing(Connection(port, version)) as writer:
+        def query(client, *args):
+            result = client.request(*args)
+            rows.append([list(args), result])
+            return result
+
+        for terminal in ('EXEC', 'DISCARD', 'poison', 'watch-abort', 'close-peer'):
+            key = 'retirement:' + terminal
+            with closing(Connection(port, version)) as other:
+                query(reader, 'CLIENT', 'TRACKING', 'OFF')
+                query(other, 'CLIENT', 'TRACKING', 'ON')
+                if terminal == 'watch-abort':
+                    query(reader, 'WATCH', key + ':watch')
+                query(reader, 'MULTI')
+                query(reader, 'CLIENT', 'TRACKING', 'ON')
+                query(reader, 'GET', key)
+                if terminal == 'poison':
+                    query(reader, 'RETIREMENT-UNKNOWN-COMMAND')
+                if terminal == 'watch-abort':
+                    query(writer, 'SET', key + ':watch', 'changed')
+                if terminal == 'close-peer':
+                    # QUIT is acknowledged by the owning connection before the
+                    # queued reader proceeds. No scheduling sleep is used.
+                    query(other, 'QUIT')
+                else:
+                    query(other, 'CLIENT', 'TRACKING', 'OFF')
+                query(writer, 'SET', key, 'before')
+                query(reader, 'DISCARD' if terminal == 'DISCARD' else 'EXEC')
+                query(reader, 'CLIENT', 'TRACKINGINFO')
+                query(writer, 'SET', key, 'after')
+                rows.append(['queued configuration invalidations', terminal, barrier(reader)])
+                query(reader, 'CLIENT', 'TRACKING', 'OFF')
+
+        # OFF keeps old key registrations. Re-enabling the same live client
+        # before a write must retain that inherited observable behaviour.
+        query(reader, 'CLIENT', 'TRACKING', 'ON')
+        query(reader, 'GET', 'retirement:old-read')
+        query(reader, 'CLIENT', 'TRACKING', 'OFF')
+        query(reader, 'CLIENT', 'TRACKING', 'ON')
+        query(writer, 'SET', 'retirement:old-read', 'changed')
+        rows.append(['old read survives OFF/ON', barrier(reader)])
+        query(reader, 'GET', 'retirement:old-read')
+        query(reader, 'CLIENT', 'TRACKING', 'OFF')
+        query(writer, 'SET', 'retirement:old-read', 'while-off')
+        query(reader, 'CLIENT', 'TRACKING', 'ON')
+        query(writer, 'SET', 'retirement:old-read', 'after-on')
+        rows.append(['write while OFF retires old read', barrier(reader)])
+        query(reader, 'CLIENT', 'TRACKING', 'OFF')
+    return rows
+
+
 def suite(port, version):
-    rows = settings(port, version) + invalidations(port, version) + ordered(port, version)
+    rows = settings(port, version) + invalidations(port, version) + ordered(port, version) + retirement(port, version)
     for receiver in (2, 3):
         rows += redirects(port, version, receiver)
     return rows

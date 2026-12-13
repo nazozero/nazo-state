@@ -23,6 +23,7 @@ pub(super) struct Transaction {
     bytes: usize,
     poisoned: bool,
     client: Option<std::sync::Arc<crate::client::Record>>,
+    tracking: Option<crate::client::tracking::Registration>,
     #[cfg(feature = "replication")]
     write_offset: i64,
 }
@@ -558,6 +559,17 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
 }
 
 impl Transaction {
+    pub(super) fn prepare_tracking(
+        &mut self,
+        hub: &std::sync::Arc<crate::client::tracking::Hub>,
+        db: &impl Engine,
+    ) -> io::Result<()> {
+        if self.tracking.is_none() {
+            self.tracking = Some(hub.ensure(db)?);
+        }
+        Ok(())
+    }
+
     pub(super) fn set_client(
         &mut self,
         client: std::sync::Arc<crate::client::Record>,
