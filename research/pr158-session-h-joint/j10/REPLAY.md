@@ -11,7 +11,7 @@ set -eu
 cd research/pr158-session-h-joint
 sha256sum --quiet -c SHA256SUMS
 root=$(mktemp -d)
-for x in j10 j11 j12 j13 j14 j16 j17 j19 j20 j21; do
+for x in j10 j11 j12 j13 j14 j16 j17 j19 j20 j21 j22; do
     test -d "$x/raw" || continue
     python3 -B j9/review.py "$root/$x" "$x/raw"
 done
@@ -33,6 +33,7 @@ tools=research/pr158-session-h-joint
 p=$(mktemp -d)/pu5
 bash "$tools/j10/replay.sh" pu5 "$p"
 for x in j11 j12 j14 j15 j16 j20; do bash "$tools/$x/replay.sh" "$p"; done
+bash "$tools/j22/replay.sh" "$p" pu5
 ```
 
 ```bash
@@ -41,8 +42,12 @@ tools=research/pr158-session-h-joint
 q=$(mktemp -d)/iqu
 bash "$tools/j10/replay.sh" iqu "$q"
 for x in j13 j17 j18 j19 j21; do bash "$tools/$x/replay.sh" "$q"; done
+(cd "$q/fold" && bash "$OLDPWD/$tools/j21/interleave.sh")
+bash "$tools/j22/replay.sh" "$q" iqu
 ```
 
-J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J21 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。
+J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J22 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。
 
 J20 的 queue-before.json 是开始前的 CPU 排队控制，在另外的部署上先核对 stage.sh 中的亲和性。J19 沿用 J16 的生成器，在 iqu 上只运行 TCP 面板。保存的窗口无需重新构建或重新压测即可检查。
+
+J22 的诊断脚本和被测二进制分别构建。原始 shadow 首轮及 loadcheck 与编译重叠，concurrent-shadow 和 loadcheck 只供交叉核对。最终 shadow 与分开读时钟的 tick 在计时窗外单独运行。测试副本、时序脚本和原始发布二进制分开标识。

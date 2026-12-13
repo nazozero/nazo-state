@@ -26,6 +26,7 @@ def unpack(archive,out=None):
 def references(g):
     if g in ('pu5','iqu'):return 'anchor self joined/read joined/carry local/carry read/base carry/base catalog/base anchor/base joined/base'.split()
     if g in ('access','visit'):return 'joint alias batch/view joint/anchor joint/base view/anchor batch/anchor view/base batch/base anchor/base'.split()
+    if g in ('burst-iqu','burst-pu5'):return 'joint alias burst/anchor joint/anchor'.split()
     if g=='fold':return 'joint alias split/anchor joint/anchor'.split()
     if g=='layers':return 'anchor self both/span both/hint span/base hint/base both/base anchor/base'.split()
     if g=='relay':return 'joint alias relay/seam joint/anchor joint/base seam/anchor relay/anchor relay/base seam/base anchor/base'.split()
