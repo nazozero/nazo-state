@@ -1,0 +1,83 @@
+{
+  "complete_api": 354,
+  "complete_first_use_processes": 240,
+  "complete_tcp": 180,
+  "files": {
+    "lua-first-use/SUMMARY.md": {
+      "bytes": 3442,
+      "sha256": "1bd07a0e7f854090887861cb66e6eb7212bfec9e229022ff9bbd4190dceeece0"
+    },
+    "lua-first-use/plan.json": {
+      "bytes": 36896,
+      "sha256": "6f31679440ba7539f66a77e604863f60f8af27eba333a8b51e659114f738c316"
+    },
+    "lua-first-use/rows.jsonl": {
+      "bytes": 210706,
+      "sha256": "2402ba5c8dccffb2c73256efcce8e7e4b00b22afe908f15a63b088942dd1009c"
+    },
+    "lua-first-use/summary.json": {
+      "bytes": 30455,
+      "sha256": "5c03f2b700989c8cfa21525aa35c9f9422971aaeb8347ce79891185e3e765ed2"
+    },
+    "queue-api/SUMMARY.md": {
+      "bytes": 4873,
+      "sha256": "88d0405a94cd7af39778e054981fa9223b27287e2ee22fefe1ad6826a9286b2a"
+    },
+    "queue-api/paired.csv": {
+      "bytes": 67183,
+      "sha256": "0b2ab619b244d20fb4ff9b30e9d28f89824b02bc06976f5397ce89b6a8d23230"
+    },
+    "queue-api/plan.json": {
+      "bytes": 183995,
+      "sha256": "9a0348c2806e0e22d1194c3249678d357e22d690a8751efe2e42799555ebce67"
+    },
+    "queue-api/smoke.jsonl": {
+      "bytes": 7349,
+      "sha256": "21c05eb1295a4886e1287053b3009e467b06e9024c4d54503c19ab943f658a0e"
+    },
+    "queue-api/summary.json": {
+      "bytes": 253680,
+      "sha256": "10216fec9e36246870fe16e554455f09e964dead687cbed8653709e1fb254624"
+    },
+    "queue-api/windows.jsonl": {
+      "bytes": 208423,
+      "sha256": "4fe5940b3e054c710a0237cc6c7098220074190a51d62d389d8a8245616b6db6"
+    },
+    "queue-resource/receipt.json": {
+      "bytes": 11361,
+      "sha256": "d0024c57d7baf97bdf2319ff8ba5d047bf26a61a6472e9baee45d25de46879d9"
+    },
+    "queue-tcp/SUMMARY.md": {
+      "bytes": 3536,
+      "sha256": "53df0eb80dd9064ba7e63954e607e232721f8258b58ae7af3977fb63d0ff7b7f"
+    },
+    "queue-tcp/paired.csv": {
+      "bytes": 40972,
+      "sha256": "ea71a7c80574e7a3ceedc858d80f458ebcc9131725f32648f5f11cbd3eb3ddca"
+    },
+    "queue-tcp/plan.json": {
+      "bytes": 142903,
+      "sha256": "415436e2c1979af7bad7c949acbf325c0ad8e7efacd9a2c90c06b0ebcf9ef7b9"
+    },
+    "queue-tcp/smoke.jsonl": {
+      "bytes": 3345,
+      "sha256": "68bb569996b1afadef4c0f4889b31ea1fc3f5cf75ef33ae019651542cab5dd81"
+    },
+    "queue-tcp/summary.json": {
+      "bytes": 154691,
+      "sha256": "8cb4a90cbd25b3a0f22c5f51d4b40d845cca99524b962b4c7c04b09bf8cecedf"
+    },
+    "queue-tcp/windows.jsonl": {
+      "bytes": 100252,
+      "sha256": "b6f995dfcc227f152c3d36ca6814e66b9969f03d42647f57639c6656f2f51720"
+    },
+    "recovery.json": {
+      "bytes": 5687,
+      "sha256": "de833ebff4477d264f587ddc5742d495f11d5acd22fa8cc1130dfb792102da25"
+    }
+  },
+  "first_use_arm_rounds": 30,
+  "reporters_reproduce_exactly": true,
+  "source": "original completed CI artifacts, no new measurement",
+  "verified": true
+}

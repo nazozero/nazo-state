@@ -1,0 +1,1769 @@
+{
+  "builds": {
+    "candidate": {
+      "server": {
+        "build_id": [
+          "58e14c6fb694f08c6b38eaa39498c0b1962c947b"
+        ],
+        "bytes": 352370560,
+        "sha256": "08cc84cdba92954d151ddd796bdb8582d7989757c60126f9c38bbef0ecc48de7"
+      },
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "f7818ce4bdb453eb0a7aa0576880b8e099680a49",
+        "crates_tree": "e7e4f3caa49de994c5eff293b97ad7d8689b276f",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      }
+    },
+    "parent": {
+      "server": {
+        "build_id": [
+          "d30de03600ffc02602b59a0a8ce55eec2e9debab"
+        ],
+        "bytes": 351920536,
+        "sha256": "1a645c94e1751b4eb99d3e64577080d5d468acf74eafea8dc3a798ba9108fba3"
+      },
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+        "crates_tree": "a173ab062fb6e169a6678993f2c1388a76a85377",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      }
+    },
+    "thread_only": {
+      "server": {
+        "build_id": [
+          "556cef0667fba7391d4250abfe9dc0dd874be923"
+        ],
+        "bytes": 352354896,
+        "sha256": "4010b432fa2e3f11db132bdcf6070eef2768e9cecd72b58e34a8767080de6722"
+      },
+      "source": {
+        "cargo_lock": {
+          "bytes": 37011,
+          "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+        },
+        "cargo_toml": {
+          "bytes": 3586,
+          "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+        },
+        "commit": "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+        "crates_tree": "2620676cfc914935040d32d274c6c23c8a626b79",
+        "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+      }
+    }
+  },
+  "client_cpus": [
+    2,
+    3
+  ],
+  "controller_sha256": "9083c3de85172e2be09d95eb4207811dee3254b4d95baf060651185061b3acda",
+  "cpuinfo": "processor\t: 0\nvendor_id\t: AuthenticAMD\ncpu family\t: 25\nmodel\t\t: 1\nmodel name\t: AMD EPYC 7763 64-Core Processor\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 2578.441\ncache size\t: 512 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm\nbugs\t\t: sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass srso spectre_v2_user tsa\nbogomips\t: 4890.85\nTLB size\t: 2560 4K pages\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 1\nvendor_id\t: AuthenticAMD\ncpu family\t: 25\nmodel\t\t: 1\nmodel name\t: AMD EPYC 7763 64-Core Processor\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 2718.648\ncache size\t: 512 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 0\ncpu cores\t: 2\napicid\t\t: 1\ninitial apicid\t: 1\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm\nbugs\t\t: sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass srso spectre_v2_user tsa\nbogomips\t: 4890.85\nTLB size\t: 2560 4K pages\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 2\nvendor_id\t: AuthenticAMD\ncpu family\t: 25\nmodel\t\t: 1\nmodel name\t: AMD EPYC 7763 64-Core Processor\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 3245.066\ncache size\t: 512 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 2\ninitial apicid\t: 2\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm\nbugs\t\t: sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass srso spectre_v2_user tsa\nbogomips\t: 4890.85\nTLB size\t: 2560 4K pages\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\nprocessor\t: 3\nvendor_id\t: AuthenticAMD\ncpu family\t: 25\nmodel\t\t: 1\nmodel name\t: AMD EPYC 7763 64-Core Processor\nstepping\t: 1\nmicrocode\t: 0xffffffff\ncpu MHz\t\t: 3241.376\ncache size\t: 512 KB\nphysical id\t: 0\nsiblings\t: 4\ncore id\t\t: 1\ncpu cores\t: 2\napicid\t\t: 3\ninitial apicid\t: 3\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 13\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm\nbugs\t\t: sysret_ss_attrs null_seg spectre_v1 spectre_v2 spec_store_bypass srso spectre_v2_user tsa\nbogomips\t: 4890.85\nTLB size\t: 2560 4K pages\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 48 bits physical, 48 bits virtual\npower management:\n\n",
+  "host": [
+    "Linux",
+    "runnervmdxvd2",
+    "7.0.0-1020-azure",
+    "#21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026",
+    "x86_64"
+  ],
+  "rows": [
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "candidate",
+      "round": 0
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "thread_only",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 0
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "parent",
+      "round": 1
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "thread_only",
+      "round": 1
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "candidate",
+      "round": 1
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "candidate",
+      "round": 2
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "parent",
+      "round": 2
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "thread_only",
+      "round": 2
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "thread_only",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "candidate",
+      "round": 3
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 3
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "candidate",
+      "round": 4
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "thread_only",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 4
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 0,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 0,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 4,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 4,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 7,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 7,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 1,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 1,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 5,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 5,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 2,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 2,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "thread_only",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 3,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 3,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "self",
+      "phase": "aa",
+      "repeat": 6,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "candidate",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "candidate",
+      "round": 5
+    },
+    {
+      "arm": "parent",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "parent",
+      "round": 5
+    },
+    {
+      "arm": "thread_only",
+      "phase": "ab",
+      "repeat": 6,
+      "role": "thread_only",
+      "round": 5
+    }
+  ],
+  "server_cpus": [
+    0,
+    1
+  ]
+}

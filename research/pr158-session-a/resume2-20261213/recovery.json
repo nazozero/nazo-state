@@ -1,0 +1,198 @@
+{
+  "updated_utc": "2026-12-13 06:36:28 UTC",
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "pr": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "controller": "6f8fe0abe93ca27db917d6b95541ac215e05cc23",
+  "same_tree_local": "f345f5ebc955648ef8f34af14d976420498301ac",
+  "jobs": {
+    "49069943487": [
+      {
+        "id": 150941011421,
+        "name": "correctness",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011602,
+        "name": "Capability without-json-and-search",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011608,
+        "name": "Replication feature union and strict API absence",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011616,
+        "name": "Capability without-vector",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011623,
+        "name": "Capability without-replication",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011630,
+        "name": "Capability without-search",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011648,
+        "name": "Capability minimal",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011655,
+        "name": "Capability without-cluster",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011670,
+        "name": "release-correctness",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011691,
+        "name": "Capability without-lua",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011696,
+        "name": "Capability without-json",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011716,
+        "name": "Capability without-sentinel",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011727,
+        "name": "Capability without-probabilistic",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011748,
+        "name": "Capability without-timeseries",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011756,
+        "name": "Capability core-search-union",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941011760,
+        "name": "Capability default",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150941012343,
+        "name": "optimized-correctness",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 150941048389,
+        "name": "native-service",
+        "status": "completed",
+        "conclusion": "skipped"
+      }
+    ],
+    "49069943476": [
+      {
+        "id": 150940920124,
+        "name": "producers",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150945814581,
+        "name": "measure (tcp)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150945814595,
+        "name": "lua-resource",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 150945814680,
+        "name": "measure (embedded)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "49069652649": [
+      {
+        "id": 150939989476,
+        "name": "build (candidate)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "49069652692": [
+      {
+        "id": 150939989766,
+        "name": "first-use",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 16657927384,
+      "name": "a-lua-resource-49069943476",
+      "size": 1940,
+      "digest": "sha256:acf6159ab707aee1b69c592d48cb5b7bff1c0109178cf355bc120ca2974751a1",
+      "run": 49069943476
+    },
+    {
+      "id": 16657833089,
+      "name": "a-default-measure-embedded-49069943476",
+      "size": 216142,
+      "digest": "sha256:4e22558b329706edcb1ef0bacd7c550480184d7c0a59e70ecee6a35a70aa5f5c",
+      "run": 49069943476
+    },
+    {
+      "id": 16657479615,
+      "name": "a-default-measure-tcp-49069943476",
+      "size": 124207,
+      "digest": "sha256:9787cf15b33960d6e93a6830f65a1f31768ebf8d32267d1fdc3c7fea96203df8",
+      "run": 49069943476
+    },
+    {
+      "id": 16657681009,
+      "name": "a-lua-first-use-49069652692",
+      "size": 100982,
+      "digest": "sha256:6e226307e8377991ea270498df28d35cc678432e1df41e31fa31a0a80ade6b54",
+      "run": 49069652692
+    }
+  ],
+  "decisions": {
+    "thread_and_combined": "HOLD: first EVAL +9.60%/+9.17% wall time; entire start-through-first +2.37%/+2.18%; failure point still moves. No cost-free claim.",
+    "queue_only": "HOLD: all 534 windows correct and no large new TCP AA instability; no consistent throughput/CPU benefit. New explicit 4x large-reply work does not erase old failed AA.",
+    "native": "Parent/candidate exact same native ELF; do not ascribe fluctuations to queue source. Parent/main variable SET still -65.32% QPS in this panel.",
+    "global": "FAIL: current PR/main TCP16/P16 GET SET MGET mix -39.27/-42.61/-37.26/-41.13% QPS on this host.",
+    "h": "Review standalone 81ffdc2f only; f0755bc4 composite and experiment branches not adopted. No H resource usage."
+  }
+}
