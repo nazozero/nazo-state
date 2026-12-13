@@ -1,6 +1,6 @@
 # A continuation — current gate
 
-Actual update: 2026-12-13 02:40:16 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 02:47:42 UTC. No main merge, new PR or publication.
 
 ## Source and ownership
 
@@ -34,8 +34,8 @@ Actual update: 2026-12-13 02:40:16 UTC. No main merge, new PR or publication.
 ## Holds / next
 
 - R4/C wholesale, H4/H5/J6/J8/tally, NativeN and old global3737 remain HOLD or rejected per inherited evidence. Do not transfer standalone gains to this integration. Parser-boundary Activity retention counterexamples remain valid. ad6860c3 monotonic admission summary remains HOLD (fresh5→1loads, but permanent extra load after a control; two SC activity stores unchanged).
-- The old R4 finishing/terminal control boundary needs a minimal independent decision: an unclassified exclusive control can bypass the original classification gate. New local common oracles are uncommitted and have not run; no production fix is in f182. Preserve failed-SAVE restoration; do not take the full R4 lifecycle tree.
-- Local pending embedded354 is not run on the host that failed AA. New `pr158-a-default-measure.yml` uses independent GitHub runner jobs and unchanged original ELFs. TCP explicitly2server+2client CPUs; embedded4 CPUs. It freezes new plans and all180/354 windows; no compiler during measurements, no pooling hosts. Full sampled-main link happens before its job measures. A owns these integration panels; no sq6 use.
-- Verify the finishing-control oracle, then decide minimal guard. Separately review Memory Engine::put permanent writes sharing H3 native_put: old NativeN's H2 failed-path/double-lock precondition has changed, but old negatives stay valid. Keep absent service Search capability admission even with a unified core feature. No routing change is adopted yet.
+- The old R4 finishing/terminal control boundary needs a minimal independent decision: an unclassified exclusive control can bypass the original classification gate. `finishing-receipt.json`: original4/4 fail with actual transition cleared; minimal under-control guard yields service264/264 pass, including all four restoration oracles. This fix follows f182 and remains a separate increment; do not take the full R4 lifecycle tree.
+- Local pending embedded354 is not run on the host that failed AA. Run49057720154 (`pr158-a-default-measure.yml`) uses independent GitHub runner jobs and unchanged original ELFs. TCP explicitly2server+2client CPUs; embedded4 CPUs. It freezes new plans and all180/354 windows; no compiler during measurements, no pooling hosts. Full sampled-main link happens before its job measures. A owns these integration panels; no sq6 use.
+- Finishing-control repair is locally verified; branch CI and final integrated release remain pending. Separately review Memory Engine::put permanent writes sharing H3 native_put: old NativeN's H2 failed-path/double-lock precondition has changed, but old negatives stay valid. Keep absent service Search capability admission even with a unified core feature. No routing change is adopted yet.
 - H7664390067: narrower CPU clock3481376b increases CPU in72/72 paired short-command cases,12cell medians+5.6–8.7%; reject that leaf. H Probe/INFO new branch starts f182; await exact qualified increments. Existing PR integration and final acceptance remain unfinished.
 - Coordination comments7662917815/7663006236/7663459885/7663528832/7663767019/7663870179/7664072009/7664423123. H boundary7663607939/7663813369. Every new comment must carry A identity and actual UTC from clock tool.

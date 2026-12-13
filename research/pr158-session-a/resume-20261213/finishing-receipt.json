@@ -1,0 +1,25 @@
+{
+  "baseline_product": "f1820c609000e2338d21563efad39aacb31110ed",
+  "research_parent": "2994c8a3a69531bb384bbe59de0c65f09c89522c",
+  "parent_result": {
+    "passed": 0,
+    "failed": 4,
+    "log_sha256": "98d4cc1b7e5bc68e1c8543da4d04e6427ba072a232737021349eea1a64af6fb7"
+  },
+  "candidate_result": {
+    "service_lib_passed": 264,
+    "failed": 0,
+    "log_sha256": "af56720bfbd51c7d5a282b05cd3c797ed2927836b70b3af3d35f58b5835b9541"
+  },
+  "oracles": [
+    "malformed_pause_cannot_reopen_finishing_shutdown",
+    "malformed_unpause_cannot_reopen_finishing_shutdown",
+    "malformed_role_change_cannot_reopen_finishing_shutdown",
+    "malformed_script_cannot_reopen_finishing_shutdown"
+  ],
+  "failure": "All four baseline cases observed transition cleared by the wrongly admitted Exclusive destructor.",
+  "repair": "Under the existing control mutex, preserve a retained transition even if command classification is absent. No extra ordinary-command check, new latch, or broad R4 integration.",
+  "recovery": "Each oracle verifies the shutdown owner can resume after failed SAVE, then invalid controls reach their ordinary error handler and reads/writes are admitted. Existing UNPAUSE, parser-boundary, Lua and native lifetime tests also pass in the 264-test suite.",
+  "note": "The four behavioral assertions are unchanged; rustfmt also normalized the oracle formatting after the baseline run. Performance remains unqualified.",
+  "oracle_sha256": "402a6f2dcbb11a2d4ab6ba58a8decd49c87a8e6af49e7ac028e882d048c56d95"
+}
