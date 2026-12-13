@@ -1,0 +1,40 @@
+{
+  "source": "16899d982fa335e58a92044f9fd979abae4b8ff7",
+  "run": 49101156789,
+  "panels": {
+    "tcp": {
+      "windows": 276,
+      "operations": 593510400,
+      "steal_ticks": 0,
+      "plan_sha256": "b40454a96861cb16bad976308b5b2515d989a5948dd9df4e800fbc50a8d99bca",
+      "raw_sha256": "f6388669fe5b3b4be119a3445308527fdaf08392528c6088b4ad9fde12d4a537",
+      "zip_sha256": "b09788125d026abe2788e4e193bbecb66216b54bb500937edde21267a5838dfe",
+      "reports_replayed_byte_identically": [
+        "summary.json",
+        "paired.csv",
+        "SUMMARY.md"
+      ],
+      "independent_arithmetic_checks": 256,
+      "actual_product_identities_match": true,
+      "aa_role_mapping": "self and parent invoke same parent path",
+      "candidate_parent_flags": 0
+    },
+    "embedded": {
+      "windows": 144,
+      "operations": 301989888,
+      "steal_ticks": 0,
+      "plan_sha256": "257a6d1ab8ade9d91bcd5355e0566109bce70e7074b1eb3885658c50de7dd7eb",
+      "raw_sha256": "7111eb9150048530417103b2e5124a436ffff1bba03136245fb735172002c17d",
+      "zip_sha256": "7ef54703bb88b03809a830874fb9d5e30ddd0b6630f9b6c62aa4e0cd6a22c188",
+      "reports_replayed_byte_identically": [
+        "summary.json",
+        "paired.csv",
+        "SUMMARY.md"
+      ],
+      "independent_arithmetic_checks": 96,
+      "actual_product_identities_match": true,
+      "aa_role_mapping": "self and parent invoke same parent path",
+      "candidate_parent_flags": 0
+    }
+  }
+}

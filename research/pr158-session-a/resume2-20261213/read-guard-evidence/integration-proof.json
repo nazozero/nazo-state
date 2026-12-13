@@ -1,0 +1,20 @@
+{
+  "parent": "3484d69a4bc2d53e0fdf56dbe58892ff040b7309",
+  "measured_source": "16899d982fa335e58a92044f9fd979abae4b8ff7",
+  "prepared_commit": "42ef666f2392c1ed19677fb82765c1cb2d8e0636",
+  "tree": "b49a2a5f8c1685c3abe00b55ec6afdaf91edc95b",
+  "changed_paths": [
+    "crates/nazo-state-server/src/client/tracking.rs",
+    "crates/nazo-state-server/src/client/tracking/read_scope_tests.rs",
+    "docs/convergence/source-manifest.json"
+  ],
+  "production_tree_matches": {
+    "src": "75e65c80a9044fedb91ba505484113e3cbda616c",
+    "crates": "b4ecf83f82b5321e2a76736a40d360cfa51e3c0d",
+    "Cargo.lock": "a11a71c3ba44b6b0da5b1b14b336c277360ac038",
+    "Cargo.toml": "e520fb3f8c7aa26b5ba14d95e4ea94a5f96111c7"
+  },
+  "manifest_path_set_complete": true,
+  "default_run": 49101156789,
+  "integrated_commit": "a5f8038553784ae8402971987a9822de40fb2562"
+}

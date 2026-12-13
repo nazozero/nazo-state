@@ -1,0 +1,75 @@
+{
+  "source": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "16899d982fa335e58a92044f9fd979abae4b8ff7",
+    "crates_tree": "b4ecf83f82b5321e2a76736a40d360cfa51e3c0d",
+    "src_tree": "75e65c80a9044fedb91ba505484113e3cbda616c"
+  },
+  "binaries": {
+    "embedded-commands": {
+      "bytes": 250424880,
+      "sha256": "176d8cd3cc132f80009d732a5850f58df9f7014e1b3bfc2f7143677c7722e210",
+      "build_id": [
+        "c5c9dbe08ec4b8a371045093c6d432050bb68743"
+      ]
+    },
+    "embedded-native": {
+      "bytes": 22337488,
+      "sha256": "3fd7e6589b9a2073f5e4e81b334e53a2d8a40914bb1fe30a0b08a015f6221bea",
+      "build_id": [
+        "1b1e98b52558baf16b7496d53e2779c7dac0f79e"
+      ]
+    },
+    "server": {
+      "bytes": 351931664,
+      "sha256": "3ed3ec6860e2cddb4ab4e27004aa505d9ad367e96f9082da942745b901d40876",
+      "build_id": [
+        "96808b0406af29dfbd303b8c5ea405107093fd69"
+      ]
+    },
+    "tcp-client": {
+      "bytes": 2728040,
+      "sha256": "15ab69717948f5eb0a4fcf89a7784e57f19da69ea303596c843c50c6d68fdf9b",
+      "build_id": [
+        "013c85e8c6655fd4a3f49e2a0a2e17c42376337a"
+      ]
+    }
+  },
+  "actual_flags": [
+    {
+      "crate": "nazo_state",
+      "opt_level": 3,
+      "codegen_units": 1,
+      "debug": 1,
+      "thin_lto": false,
+      "linker_plugin_lto": true
+    },
+    {
+      "crate": "nazo_state_server",
+      "opt_level": 3,
+      "codegen_units": 1,
+      "debug": 1,
+      "thin_lto": false,
+      "linker_plugin_lto": true
+    },
+    {
+      "crate": "nazo_state_server",
+      "opt_level": 3,
+      "codegen_units": 1,
+      "debug": 1,
+      "thin_lto": true,
+      "linker_plugin_lto": false
+    }
+  ],
+  "producer_run": 49101156789,
+  "artifact": 16671562070,
+  "producer_zip_sha256": "40de5a40838d91884552a6d13041dfe013f49e3ba0122e7779151b643fc76646",
+  "native_exactly_equals_parent": true
+}

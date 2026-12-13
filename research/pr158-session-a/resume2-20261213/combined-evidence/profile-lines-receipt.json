@@ -1,0 +1,16 @@
+{
+  "run": 49101156793,
+  "artifact": 16671320107,
+  "sha256": "35fcb1218d627dc4c1555d01f4b2ff533dc5a55b86c6692844a5a38c5658d940",
+  "bytes": 23175,
+  "original_samples_run": 49097718325,
+  "original_product_source": "6e3e7b702e1b67314ed31a56c7298ca3f620c8f1",
+  "same_samples_verified": true,
+  "all_four_operations_decoded": true,
+  "new_traffic": false,
+  "limitations": [
+    "cpu-clock samples are not cache-miss or lock-wait events.",
+    "Offline kernel/vdso symbols remain unresolved.",
+    "Inclusive wrapper shares must not be treated as removable dispatch overhead."
+  ]
+}

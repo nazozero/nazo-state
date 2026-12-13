@@ -1,0 +1,30 @@
+{
+  "source": "16899d982fa335e58a92044f9fd979abae4b8ff7",
+  "server_sha256": "3ed3ec6860e2cddb4ab4e27004aa505d9ad367e96f9082da942745b901d40876",
+  "symbols": [
+    {
+      "address": "0000000001fba9d0",
+      "size": 1781,
+      "kind": "T",
+      "symbol": "<nazo_state_server::client::tracking::Read>::finish_active"
+    },
+    {
+      "address": "0000000001ff4610",
+      "size": 173,
+      "kind": "T",
+      "symbol": "<nazo_state_server::client::tracking::Read>::cancel_active"
+    },
+    {
+      "address": "00000000020f2650",
+      "size": 6180,
+      "kind": "T",
+      "symbol": "nazo_state_server::client::tracking::read_active"
+    }
+  ],
+  "absent_out_of_line": [
+    "tracking::read",
+    "Read::finish",
+    "Read::drop"
+  ],
+  "scope": "Static symbols only; no performance or active-path benefit implied."
+}
