@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-a-relink-sampled.yml": {
+      "bytes": 1794,
+      "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
+    },
     ".github/workflows/pr158-a-resume-default-release.yml": {
       "bytes": 2005,
       "sha256": "6191a0d5f4e1b8925528852a5ad558a9eddbebb65e4f7fe33755716fe9f0d84a"
@@ -8010,8 +8014,8 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 9874,
-      "sha256": "62c0932da83736259cd697f2cd80d457f58c0358bd840687ca1c33192695dab1"
+      "bytes": 6264,
+      "sha256": "7a6c934bfea5109d2ae4e73c2228e81fac6abb76a3f740bee5abfaa5f9e80ef7"
     },
     "research/pr158-session-a/resume-20261213/embedded-sampled.rs": {
       "bytes": 10300,
@@ -8026,16 +8030,20 @@
       "sha256": "1ccff330b8869acfb1a48fbe7b953fe467a8fb75e5829ec6085b7f24f038c9ec"
     },
     "research/pr158-session-a/resume-20261213/measure.py": {
-      "bytes": 9796,
-      "sha256": "9470ed767735459df562a8675d9eab2acb7acc1084b121da3da5fccbccb9866c"
+      "bytes": 10234,
+      "sha256": "6d089a49bd1aa21c05347cf5cb721dafeb6080cee4fe38d465284070699b919c"
     },
     "research/pr158-session-a/resume-20261213/refinement-receipt.json": {
       "bytes": 4995,
       "sha256": "6cca49e2472d98895749970d44d7f70aa531ac0e850e2f4e3b4c86f1fd5dde46"
     },
     "research/pr158-session-a/resume-20261213/report.py": {
-      "bytes": 6788,
-      "sha256": "62945081960dd36a9e0bcc0f0f30081dbc0afe477150b691bfcdcfb13c29e928"
+      "bytes": 6820,
+      "sha256": "f94b23bcefc8968b13a07b7932821f46fd4a4df30c3947a90cd49662ea55c5a5"
+    },
+    "research/pr158-session-a/resume-20261213/tcp-plan.json": {
+      "bytes": 62962,
+      "sha256": "4faf7334b5cc05040f763e813d5c4614863f7b2ce0574dfbfcbedfefb0534420"
     },
     "research/pr158-session-a/resume-20261213/tracking-receipt.json": {
       "bytes": 3873,

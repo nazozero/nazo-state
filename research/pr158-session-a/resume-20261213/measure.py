@@ -34,7 +34,7 @@ def cleanup(p):
         try: p.wait(timeout=5)
         except sp.TimeoutExpired: p.kill(); p.wait(timeout=5)
 
-def prepare(root, out):
+def prepare(root, out, surface):
     assert not os.environ.get('LD_PRELOAD'), 'unexpected process instrumentation'
     cpus=sorted(os.sched_getaffinity(0))
     assert len(cpus)>=8, 'panel requires separate four-CPU server and client sets'
@@ -43,29 +43,34 @@ def prepare(root, out):
         manifest=json.loads((root/role/'manifest.json').read_text())
         assert manifest['complete'] and manifest['source']['commit']==sha, (role,manifest)
         assert 'rustc 1.100.0 ' in manifest['rustc']
-        assert manifest['measurement_driver_relink']['source_sha256']==digest(P(__file__).with_name('embedded-sampled.rs'))
-        for name, item in manifest['binaries'].items():
+        if surface!='tcp':
+            assert manifest['measurement_driver_relink']['source_sha256']==digest(P(__file__).with_name('embedded-sampled.rs'))
+        binaries={name:item for name,item in manifest['binaries'].items()
+                  if surface!='tcp' or name in ('server','tcp-client')}
+        for name, item in binaries.items():
             assert digest(root/role/name)==item['sha256'], (role,name)
-        info[role]={'manifest_sha256':digest(root/role/'manifest.json'), 'source':manifest['source'], 'binaries':manifest['binaries'],
-                    'measurement_driver_relink':manifest['measurement_driver_relink']}
+        info[role]={'manifest_sha256':digest(root/role/'manifest.json'), 'source':manifest['source'], 'binaries':binaries,
+                    'measurement_driver_relink':manifest.get('measurement_driver_relink')}
     # All launches use the parent copy of the load generator, including main.
     rng=random.Random(SEED)
+    cells={i:c for i,c in enumerate(CELLS)
+           if surface=='all' or (c['surface']=='tcp')==(surface=='tcp')}
     windows=[]
     for r in range(6):
         if r%2==0:
             orders={}
-            phase_orders={i:rng.sample(['aa','ab'],2) for i in range(len(CELLS))}
-            for i,c in enumerate(CELLS):
+            phase_orders={i:rng.sample(['aa','ab'],2) for i in cells}
+            for i,c in cells.items():
                 for phase in ('aa','ab'):
                     arms=(['parent','self'] if phase=='aa' else
                           ['parent','candidate'] if c['surface']=='commands' else
                           ['main','parent','candidate'])
                     orders[phase,i]=rng.sample(arms,len(arms))
-        for i in rng.sample(range(len(CELLS)),len(CELLS)):
+        for i in rng.sample(list(cells),len(cells)):
             for phase in (phase_orders[i] if r%2==0 else phase_orders[i][::-1]):
                 for arm in (orders[phase,i] if r%2==0 else orders[phase,i][::-1]):
                     windows.append({'phase':phase,'round':r,'cell_id':i,'arm':arm,'cell':CELLS[i]})
-    plan={'seed':SEED,'rounds':6,'windows':windows,'builds':info,'server_cpus':cpus[:4],'client_cpus':cpus[4:8],
+    plan={'seed':SEED,'rounds':6,'surface_panel':surface,'windows':windows,'builds':info,'server_cpus':cpus[:4],'client_cpus':cpus[4:8],
           'embedded_cpus':cpus[:4],'server_maxclients':128,'server_shards':'unmodified default; 256 with >1 available CPU',
           'embedded_shards':256,'latency_units':'ns per full TCP pipeline; embedded samples one complete API operation per 16, rotating the selected position every four batches; no division by 16',
           'selection':'retain all windows; paired median and signs; adverse flag requires >max(5%, absolute AA median offset) with >=5/6 adverse pairs; report all other results too',
@@ -133,9 +138,10 @@ def main():
     p.add_argument('action',choices=['prepare','run','smoke'])
     p.add_argument('--binaries',type=P,required=True)
     p.add_argument('--output',type=P,required=True)
+    p.add_argument('--surface',choices=['all','tcp','embedded'],default='all')
     args=p.parse_args(); root=args.binaries.resolve(); out=args.output.resolve()
     if args.action=='prepare':
-        plan=prepare(root,out)
+        plan=prepare(root,out,args.surface)
         print(json.dumps({'plan_sha256':digest(out/'plan.json'),'windows':len(plan['windows'])}))
         return
     plan=json.loads((out/'plan.json').read_text())
@@ -144,8 +150,9 @@ def main():
     windows=plan['windows']
     if args.action=='smoke':
         # Independent output, never appended to or used to select measured windows.
+        cells={r['cell_id']:r['cell'] for r in windows}
         windows=[{'phase':'smoke','round':0,'cell_id':i,'arm':'candidate','cell':dict(c,**({'blocks':1} if c['surface']=='tcp' else {'batches':32}))}
-                 for i,c in enumerate(CELLS)]
+                 for i,c in sorted(cells.items())]
     file=out/('smoke.jsonl' if args.action=='smoke' else 'windows.jsonl')
     with file.open('x') as evidence:
         for i,row in enumerate(windows):

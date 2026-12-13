@@ -1,0 +1,52 @@
+name: PR158 A sampled public call drivers
+on:
+  push:
+    branches: [research/pr158-a-resume-20261213]
+    paths: [.github/workflows/pr158-a-relink-sampled.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-a-relink-sampled
+  cancel-in-progress: false
+jobs:
+  link:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [parent, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-${{ matrix.role }}-49051992513
+          run-id: 49051992513
+          github-token: ${{ github.token }}
+          path: inputs/${{ matrix.role }}
+      - name: Provide build-only swap
+        run: |
+          sudo fallocate -l 12G "$RUNNER_TEMP/a-link.swap"
+          sudo chmod 600 "$RUNNER_TEMP/a-link.swap"
+          sudo mkswap "$RUNNER_TEMP/a-link.swap"
+          sudo swapon "$RUNNER_TEMP/a-link.swap"
+      - name: Link unchanged product libraries to sampled public call driver
+        run: python3 -B research/pr158-session-a/resume-20261213/link_sampled.py inputs '${{ matrix.role }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-sampled-${{ matrix.role }}-${{ github.run_id }}
+          path: |
+            inputs/measured/${{ matrix.role }}/manifest.json
+            inputs/measured/${{ matrix.role }}/embedded-native
+            inputs/measured/${{ matrix.role }}/embedded-commands
+            inputs/measured/${{ matrix.role }}/*-link.log
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 3

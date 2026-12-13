@@ -38,7 +38,8 @@ def main():
     root = args.directory
     plan = json.loads((root/'plan.json').read_text())
     raw = [json.loads(s) for s in (root/'windows.jsonl').read_text().splitlines()]
-    assert len(raw) == len(plan['windows']) == 534
+    assert len(raw) == len(plan['windows'])
+    assert len(raw) in (180, 354, 534)
     assert plan['rounds'] == 6
     rows = {}
     for i, (r, expected) in enumerate(zip(raw, plan['windows'])):
