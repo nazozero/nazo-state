@@ -982,6 +982,12 @@ impl Table {
                 .set_no_evict(enabled),
         }
     }
+    pub(super) fn reusable_compact(&self, i: usize, len: usize) -> bool {
+        self.short.reusable(i, len)
+    }
+    pub(super) fn resize_compact(&mut self, i: usize, old: usize, v: &[u8]) {
+        self.short.resize_resident(i, old, v);
+    }
     pub(super) fn value_mut(&mut self, bucket: Bucket) -> &mut [u8] {
         match bucket {
             Bucket::Short(i) => self.short.value_mut(i),

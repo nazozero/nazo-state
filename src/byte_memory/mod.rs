@@ -873,14 +873,17 @@ impl ByteStore {
                 if let Some(table::Bucket::Short(i)) = index
                     && let Some(row) = prev
                     && row.expires_at == expires_at
-                    && row.value.len() == value.as_ref().len()
                     && (expires_at.is_none() || row.access.is_none())
                     && !Self::search_metadata_key(key)
+                    && (row.value.len() == value.as_ref().len()
+                        || (expires_at.is_none()
+                            && guard.reusable_compact(i, value.as_ref().len())))
                 {
                     // Observe the word after the callback. A tracked finite
                     // predecessor can expire during it and needs recapture.
                     let word = row.access.map(|access| access.word());
-                    guard.replace_compact(i, key, value.as_ref(), word);
+                    let old = row.value.len();
+                    guard.replace_compact(i, key, value.as_ref(), old, word);
                     return out;
                 }
                 let mut t = guard.track();

@@ -203,6 +203,14 @@ struct Item<B> {
     body: B,
 }
 impl<B: Body> Item<B> {
+    // A wide row can use either its key tail or a fixed box. The bank's
+    // nominal width alone cannot prove that this specific owner fits.
+    fn resize_resident(&mut self, old: usize, v: &[u8], allocated: &mut super::Footprint) {
+        debug_assert!(self.body.reusable(v.len()));
+        debug_assert_eq!(self.body.value().len(), old);
+        self.body.overwrite(v);
+        allocated.payload = allocated.payload - old + v.len();
+    }
     fn allocated_bytes(&self) -> usize {
         std::mem::size_of_val(self)
             + self.body.allocated_bytes()
@@ -547,8 +555,7 @@ impl<B: Body> Bank<B> {
             row.body.value_mut().copy_from_slice(v);
         } else if REUSE {
             // The owner already fits. Only the logical length can change.
-            row.body.overwrite(v);
-            self.allocated.payload = self.allocated.payload - old + v.len();
+            row.resize_resident(old, v, &mut self.allocated);
         } else {
             let before = row.body.footprint();
             row.body.overwrite(v);
@@ -962,6 +969,12 @@ impl Compact {
     }
     pub(super) fn set_no_evict(&mut self, index: usize, enabled: bool) {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.set_no_evict(enabled))
+    }
+    pub(super) fn reusable(&self, i: usize, len: usize) -> bool {
+        visit!(&self.width, b => b.rows.get_bucket(i).unwrap().body.reusable(len))
+    }
+    pub(super) fn resize_resident(&mut self, i: usize, old: usize, v: &[u8]) {
+        visit!(&mut self.width, b => b.rows.get_bucket_mut(i).unwrap().resize_resident(old, v, &mut b.allocated));
     }
     pub(super) fn value_mut(&mut self, index: usize) -> &mut [u8] {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.value_mut())

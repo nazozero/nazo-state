@@ -220,12 +220,24 @@ impl<'a> Prepared<'a> {
             before,
         }
     }
-    pub(super) fn replace_compact(mut self, i: usize, key: &[u8], value: &[u8], word: Option<u32>) {
+    pub(super) fn replace_compact(
+        mut self,
+        i: usize,
+        key: &[u8],
+        value: &[u8],
+        old: usize,
+        word: Option<u32>,
+    ) {
         // A stable owner can't move. Keep the same pre-write notification
         // and post-write access semantics without rediscovering the bucket.
         let bucket = super::table::Bucket::Short(i);
         self.guard.touch(key);
-        self.guard.value_mut(bucket).copy_from_slice(value);
+        if value.len() == old {
+            self.guard.value_mut(bucket).copy_from_slice(value);
+        } else {
+            self.guard.resize_compact(i, old, value);
+            self.totals.resize(old, value.len());
+        }
         if let Some(word) = word {
             self.guard.finish_access_at(bucket, word, true);
         }
