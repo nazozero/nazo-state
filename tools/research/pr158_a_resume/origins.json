@@ -1,0 +1,12 @@
+{
+  "tcp_client.rs": {
+    "commit": "160a78cd3ae315b29d0d04588828d63d54a99965",
+    "path": "research/pr158-session-h-joint/j1/tcp/client.rs",
+    "sha256": "6f01fb8a4487d7bf7ec5d0314c51066c5e1e7ce2e60f8057f7a3cf10beb80f4f"
+  },
+  "sessions_original.rs": {
+    "commit": "160a78cd3ae315b29d0d04588828d63d54a99965",
+    "path": "research/pr158-session-h-joint/controls/sessions.rs",
+    "sha256": "ca1c3d3b7c38fba19ae4eef9d857891f1cde6b476fd34eec60474026cde76130"
+  }
+}

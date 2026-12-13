@@ -35,6 +35,10 @@ impl ChangeSignal {
 pub(super) struct Signals(Option<Box<SignalMap>>);
 
 impl Signals {
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_none()
+    }
+
     pub(super) fn register(&mut self, key: Arc<[u8]>) -> Arc<ChangeSignal> {
         let signal = Arc::new(ChangeSignal::default());
         self.0

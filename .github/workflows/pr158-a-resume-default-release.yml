@@ -1,0 +1,57 @@
+name: PR158 A frozen default release integration
+on:
+  push:
+    branches: [research/pr158-a-resume-20261213]
+    paths:
+      - tools/research/pr158_a_resume/**
+      - .github/workflows/pr158-a-resume-default-release.yml
+permissions:
+  contents: read
+concurrency:
+  group: pr158-a-resume-default-release
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: main
+            source: 6b95449d493b72690265a5ec23ec0c7dcad1bf8e
+          - role: parent
+            source: 1f146de293fc478e190aad1dd33cf4fe2500e68b
+          - role: candidate
+            source: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: controller
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.source || github.sha }}
+          path: product
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Provide build-only swap without changing product flags
+        run: |
+          df -h "$RUNNER_TEMP"
+          sudo fallocate -l 12G "$RUNNER_TEMP/a-build.swap"
+          sudo chmod 600 "$RUNNER_TEMP/a-build.swap"
+          sudo mkswap "$RUNNER_TEMP/a-build.swap"
+          sudo swapon "$RUNNER_TEMP/a-build.swap"
+      - name: Build the exact default and link its public API drivers
+        run: python3 -B controller/tools/research/pr158_a_resume/build.py product "$RUNNER_TEMP/a-${{ matrix.role }}" "$RUNNER_TEMP/target-${{ matrix.role }}" '${{ matrix.role }}'
+      - name: Retain products, identities and unsuccessful build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a-default-${{ matrix.role }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/a-${{ matrix.role }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 3

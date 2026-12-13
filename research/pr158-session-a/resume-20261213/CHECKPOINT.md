@@ -24,7 +24,15 @@ H #7659556349 permits incremental original-dispatch combination: diagnostics del
 
 ## Next
 
-1. Commit/push the verified tracking increment; complete actual protocol comparison on the integrated server.
+1. Tracking increment is remotely committed as `a2fd93cd8cb0e84a09381c19412167f0fda20ded` (tree `a9e1d24a1ba8b48bf32e25749ec6a12347dd3851`). Complete actual protocol comparison on the integrated server.
 2. Reconstruct only accepted H file deltas on the PR product, review cumulative H3 separately. Refresh the manifest from exact changed Git files without dropping sparse unrelated evidence.
 3. Build/freeze the actual default integration and main; perform new same-host, balanced randomized comparisons and same-ELF controls. Ordinary GET/SET/MGET/pipeline/mixed, Native and Commands remain distinct; no inherited independent gains substitute for this integration.
 4. Push verified increments and final integration to existing #158 only. Preserve all adverse results. Global acceptance remains unfinished.
+
+## Minimal integration freeze
+
+`integration-freeze.json` records the actual src/crates trees and selected per-file H increments. The independent core H3 part is `493ae07..5049a249 -- src`; R4/C service routing and H4/H5/J6/J8/tally remain excluded. Core all-features: 268 passed, 2 existing ignored, 0 failed. Service library and embedded command suite are running. This is a research freeze, not adoption.
+
+The default producer `.github/workflows/pr158-a-resume-default-release.yml` builds frozen main, parent and this commit on independent runners with the untouched release profile. It discloses build-only swap, saves actual compiler commands, feature/profile receipts, ELF identities and separately linked public Native/Commands drivers. Build and measurement are separate. No source or timed output from sq6 is used.
+
+Local Git has no write credential. The authenticated connector transferred UTF-8 Git blobs and verified the complete Git tree exactly, then created the A branch; no Base64 or force push. Future ref updates must use an expected-parent lease and preserve the exact local/remote tree.

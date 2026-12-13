@@ -528,40 +528,43 @@ impl ByteStore {
         self.store_bytes(key, val, at);
         Ok(())
     }
-    fn store_bytes(&self, key: &[u8], val: &[u8], at: Option<Instant>) {
-        let h = self.hash.hash_bytes(key);
-        let s = &self.shards[self.shard_id(h)];
-        let retired = {
-            let mut t = s.table.write();
-            let old = t.upsert(&self.hash, h, key, val, at);
-            self.note_search_catalog(key, Some(val));
-            self.note(s, key, at);
-            old
-        };
-        drop(retired);
+    #[inline]
+    fn prepare_write(&self, key: &[u8]) -> (u64, usage::Prepared<'_>) {
+        let (h, id) = self.write_route(key);
+        (h, self.shards[id].table.prepare())
     }
 
-    /// The no-catalog shortcut is valid only under the source write guard.
-    /// A snapshot importer owns every guard when it publishes the catalog.
-    /// A negative result retains Native's existing guarded cold path.
-    #[cfg(not(feature = "search"))]
+    fn store_bytes(&self, key: &[u8], val: &[u8], at: Option<Instant>) {
+        self.store_bytes_if::<false>(key, val, at);
+    }
+
     pub(crate) fn try_native_put(&self, key: &[u8], val: &[u8]) -> bool {
-        let subexpiry = crate::native::has_subexpiry(val);
-        let h = self.hash.hash_bytes(key);
-        let s = &self.shards[self.shard_id(h)];
-        let mut table = s.table.write();
-        if self.opaque_search_catalog() {
+        #[cfg(feature = "search")]
+        if self.search.generation() != 0 {
             return false;
         }
-        if subexpiry {
-            self.note_subexpiry(key);
-        }
-        let old = table.upsert(&self.hash, h, key, val, None);
-        self.note_search_catalog(key, Some(val));
-        self.note(s, key, None);
-        drop(table);
-        drop(old);
-        true
+        self.store_bytes_if::<true>(key, val, None)
+    }
+    // Keep observed mutation and callback state out of the unobserved frame.
+    // Paused expiration can resume when the predecessor is observed expired.
+    #[cfg(feature = "search")]
+    #[inline(never)]
+    fn put_observed(&self, pending: (u64, usage::Prepared<'_>), key: &[u8], val: &[u8]) {
+        self.update_prepared(
+            pending,
+            key,
+            |_, expired| {
+                if expired {
+                    let _ = self.lazy_expiry_enabled();
+                }
+                if crate::native::has_subexpiry(val) {
+                    self.note_subexpiry(key)
+                }
+                (Change::set(val), ())
+            },
+            table::Heap::replace_value,
+            Table::put,
+        );
     }
     /// Replay a validated operation while the opener still owns every shard exclusively.
     #[cfg(feature = "persistence")]
@@ -740,7 +743,13 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<&'a [u8]>, R),
     ) -> io::Result<R> {
-        self.update_observed_using(key, f, table::Heap::replace_value, Table::put)
+        Ok(self.update_prepared(
+            self.prepare_write(key),
+            key,
+            f,
+            table::Heap::replace_value,
+            Table::put,
+        ))
     }
     pub(crate) fn update_encoded<R, V: crate::OwnedBytes>(
         &self,
@@ -775,7 +784,8 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
     ) -> io::Result<R> {
-        self.update_observed_using(
+        Ok(self.update_prepared(
+            self.prepare_write(key),
             key,
             f,
             |heap, v| {
@@ -795,7 +805,7 @@ impl ByteStore {
                     table.put(hash, h, bucket, key, v.as_ref(), at)
                 }
             },
-        )
+        ))
     }
 
     fn update_using<R, V: AsRef<[u8]>>(
@@ -813,11 +823,18 @@ impl ByteStore {
             Option<Instant>,
         ) -> Option<Vec<u8>>,
     ) -> io::Result<R> {
-        self.update_observed_using(key, |entry, _| f(entry), replace_heap, put)
+        Ok(self.update_prepared(
+            self.prepare_write(key),
+            key,
+            |entry, _| f(entry),
+            replace_heap,
+            put,
+        ))
     }
 
-    fn update_observed_using<R, V: AsRef<[u8]>>(
+    fn update_prepared<R, V: AsRef<[u8]>>(
         &self,
+        (h, guard): (u64, usage::Prepared<'_>),
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
         replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
@@ -830,35 +847,62 @@ impl ByteStore {
             V,
             Option<Instant>,
         ) -> Option<Vec<u8>>,
-    ) -> io::Result<R> {
-        let h = self.hash.hash_bytes(key);
+    ) -> R {
         let s = &self.shards[self.shard_id(h)];
-        let mut t = s.table.write();
-        let (out, at, retired) = if Self::search_metadata_key(key) {
-            let mut changed = false;
-            let result = t.update(
-                &self.hash,
-                h,
-                key,
-                |entry, expired| {
-                    let (change, out) = f(entry, expired);
-                    changed = !matches!(change, Change::Keep);
-                    (change, out)
-                },
-                replace_heap,
-                put,
-            );
-            if changed {
-                self.note_search_post_image(&t, h, key);
+        let located = guard.locate_update(h, key);
+        let index = located.map(|(bucket, _)| bucket);
+        let prev = located.and_then(|(_, entry)| entry);
+        let protected = prev.is_some_and(|row| row.no_evict);
+        let (change, out) = f(prev, index.is_some() && prev.is_none());
+        let (t, at, retired) = match change {
+            Change::Keep => return out,
+            Change::Delete => {
+                let mut t = guard.track();
+                if index.is_some() {
+                    t.touch(key);
+                }
+                let retired = index.and_then(|i| t.remove(i));
+                (t, None, retired)
             }
-            result
-        } else {
-            t.update(&self.hash, h, key, f, replace_heap, put)
+            Change::Put { value, expires_at } => {
+                // An inline or fixed-size compact predecessor keeps its owner.
+                // A heap replacement must still transfer an owned buffer.
+                if let Some(table::Bucket::Short(i)) = index
+                    && let Some(row) = prev
+                    && row.expires_at == expires_at
+                    && row.value.len() == value.as_ref().len()
+                    && (expires_at.is_none() || row.access.is_none())
+                    && !Self::search_metadata_key(key)
+                {
+                    // Observe the word after the callback. A tracked finite
+                    // predecessor can expire during it and needs recapture.
+                    let word = row.access.map(|access| access.word());
+                    guard.replace_compact(i, key, value.as_ref(), word);
+                    return out;
+                }
+                let mut t = guard.track();
+                let (at, retired) = if let Some(table::Bucket::Heap(i)) = index
+                    && t.heap_only()
+                {
+                    t.update_heap(i, key, protected, expires_at, |row| {
+                        replace_heap(row, value)
+                    })
+                } else {
+                    let retired = put(&mut t, &self.hash, h, index, key, value, expires_at);
+                    if protected {
+                        let bucket = t.find(h, key).unwrap();
+                        t.set_no_evict(bucket, true);
+                    }
+                    (expires_at, retired)
+                };
+                (t, at, retired)
+            }
         };
+        self.note_search_post_image(&t, h, key);
         self.note(s, key, at);
         drop(t);
         drop(retired);
-        Ok(out)
+        out
     }
     pub(crate) fn edit_field<const N: usize>(
         &self,

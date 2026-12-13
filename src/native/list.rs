@@ -84,10 +84,16 @@ impl<B: NativeBackend> Native<B> {
         self.rpop_bounded(key, usize::MAX)
     }
     pub fn lpop_bounded(&self, key: &[u8], max: usize) -> io::Result<Option<Vec<u8>>> {
-        Ok(self.lmpop_bounded(key, true, 1, max, usize::MAX)?.pop())
+        self.pop_one(key, true, max)
     }
     pub fn rpop_bounded(&self, key: &[u8], max: usize) -> io::Result<Option<Vec<u8>>> {
-        Ok(self.lmpop_bounded(key, false, 1, max, usize::MAX)?.pop())
+        self.pop_one(key, false, max)
+    }
+    fn pop_one(&self, key: &[u8], left: bool, max: usize) -> io::Result<Option<Vec<u8>>> {
+        self.pop_list(key, 1, |view, _| {
+            let mut budget = usize::MAX;
+            view.pop(left, max, &mut budget).map(Some)
+        })
     }
     pub fn lmpop_bounded(
         &self,
@@ -97,22 +103,28 @@ impl<B: NativeBackend> Native<B> {
         item_max: usize,
         mut reply_budget: usize,
     ) -> io::Result<Vec<Vec<u8>>> {
+        self.pop_list(key, count, |view, count| {
+            let mut values = Vec::with_capacity(count);
+            for _ in 0..count {
+                values.push(view.pop(left, item_max, &mut reply_budget)?);
+            }
+            Ok(values)
+        })
+    }
+    fn pop_list<R: Default>(
+        &self,
+        key: &[u8],
+        count: usize,
+        take: impl FnOnce(&mut ListView<'_>, usize) -> io::Result<R>,
+    ) -> io::Result<R> {
         self.edit_list_bytes(key, |raw| {
             let mut view = ListView::open(raw)?;
             let count = count.min(view.h.count);
             if count == 0 {
-                return Ok((Change::Keep.into(), Vec::new()));
+                return Ok((Change::Keep.into(), R::default()));
             }
-            let mut values = Vec::with_capacity(count);
-            for _ in 0..count {
-                let value = view.one(left)?;
-                reply_budget = reply_budget
-                    .checked_sub(value.len().saturating_add(32))
-                    .filter(|_| value.len() <= item_max)
-                    .ok_or_else(|| invalid("ERR response exceeds configured limit"))?;
-                values.push(value.into_owned());
-            }
-            Ok((ring::retain(raw.unwrap(), view.remaining_head())?, values))
+            let value = take(&mut view, count)?;
+            Ok((ring::retain(raw.unwrap(), view.remaining_head())?, value))
         })
     }
     pub fn ltrim(&self, key: &[u8], first: i64, last: i64) -> io::Result<()> {

@@ -1,0 +1,60 @@
+{
+  "actual_utc": "2026-12-13 01:16:42 UTC",
+  "parent": "a2fd93cd8cb0e84a09381c19412167f0fda20ded",
+  "product": {
+    "src": "54281aa62e84add8d37301c684b2bfc173038427",
+    "crates": "1049f41d1d62586e2fe9e158858e01c012508ad5"
+  },
+  "core_h3": {
+    "base": "493ae079bae68d83fcee81c67a25ab261b977554",
+    "tip": "5049a249a37efcae02f5d4d4566426cd0dcf0b4b",
+    "scope": "src only; cumulative H2/H3, not service architecture"
+  },
+  "h_deltas": [
+    {
+      "commit": "e86b85c3",
+      "files": "diagnostics.rs"
+    },
+    {
+      "commit": "bff10726",
+      "files": "diagnostics.rs"
+    },
+    {
+      "commit": "a27a8ce1",
+      "files": "diagnostics.rs"
+    },
+    {
+      "commit": "e139d8c6",
+      "files": "src/byte_memory/access.rs"
+    },
+    {
+      "commit": "734efbe8",
+      "files": "embedded.rs"
+    },
+    {
+      "commit": "82ad8287",
+      "files": "client.rs and client/clock_tests.rs only"
+    }
+  ],
+  "excluded": [
+    "R4",
+    "C D1/D2 service dispatch",
+    "H4",
+    "H5",
+    "J6",
+    "J8",
+    "tally",
+    "82ad8287 probe and service dispatch changes"
+  ],
+  "core_tests": {
+    "command": "cargo test --locked -p nazo-state --all-features --lib",
+    "passed": 268,
+    "failed": 0,
+    "ignored": 2,
+    "log_sha256": "ebc018e6892586d7e6362d6ceb8d7b18d8eff4a49494db279e4a44a243f3f213"
+  },
+  "service_and_embedded_tests": "running at freeze; not qualified",
+  "release_build": "new three-source exact default producer; no profile changes; build-only swap disclosed in each manifest",
+  "performance_accepted": false,
+  "integration_into_pr": false
+}

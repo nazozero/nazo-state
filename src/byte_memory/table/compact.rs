@@ -185,6 +185,7 @@ impl Deadlines {
 }
 trait Body: Sized + Storage {
     const DEADLINE_LIMIT: u32 = BY_KEY;
+    fn reusable(&self, n: usize) -> bool;
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
@@ -245,6 +246,9 @@ impl<B: Body> Item<B> {
 }
 impl<const N: usize> Body for Short<N> {
     const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
+    fn reusable(&self, n: usize) -> bool {
+        n <= N - self.key_end()
+    }
     #[inline]
     fn matches(&self, k: &[u8]) -> bool {
         if let Ok(word) = <&[u8; 8]>::try_from(k) {
@@ -356,6 +360,13 @@ impl<const N: usize> Storage for Wide<N> {
 }
 impl<const N: usize> Body for Wide<N> {
     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
+    fn reusable(&self, n: usize) -> bool {
+        if self.data.is_some() {
+            n <= N
+        } else {
+            n <= self.key.len() - self.key().len()
+        }
+    }
     fn overwrite(&mut self, v: &[u8]) {
         let start = (self.header & 31) as usize;
         if let Some(bytes) = &mut self.data {
@@ -502,31 +513,48 @@ impl<B: Body> Bank<B> {
         }
         self.deadline_bucket = bucket;
     }
-    fn overwrite(
+    // In-place publication cannot grow the owner or change the deadline
+    // directory's charge. Return the located bucket for a structural write.
+    #[inline]
+    fn overwrite<const REUSE: bool>(
         &mut self,
         h: u64,
-        key: &[u8],
-        value: &[u8],
+        k: &[u8],
+        v: &[u8],
         at: Option<Instant>,
         time: &mut Deadlines,
-    ) -> bool {
-        let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(key)) else {
-            return false;
+    ) -> Result<usize, Option<usize>> {
+        let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(k)) else {
+            return Err(None);
         };
-
         let row = entry.get_mut();
-        if row.body.no_evict() && row.expiry(time).is_some_and(|at| at <= Instant::now()) {
+        let old = row.body.value().len();
+        let deadline = row.body.stored_deadline();
+        if REUSE
+            && (!row.body.reusable(v.len())
+                || (deadline == PERMANENT && at.is_some())
+                || (deadline == BY_KEY && at.is_none()))
+        {
+            return Err(Some(entry.bucket_index()));
+        }
+        if row.body.no_evict() && row.expiry(time).is_some_and(|t| t <= Instant::now()) {
             row.body.set_no_evict(false);
         }
-        let before = row.body.footprint();
-        row.body.overwrite(value);
-        self.allocated = self.allocated - before + row.body.footprint();
-        row.assign(time, at);
-        if let Some(at) = at {
-            let bucket = entry.bucket_index();
-            self.remember_deadline(bucket, at, time);
+        if old == v.len() {
+            row.body.value_mut().copy_from_slice(v);
+        } else {
+            let before = row.body.footprint();
+            row.body.overwrite(v);
+            self.allocated = self.allocated - before + row.body.footprint();
         }
-        true
+        if deadline != PERMANENT || at.is_some() {
+            row.assign(time, at);
+            if let Some(at) = at {
+                let i = entry.bucket_index();
+                self.remember_deadline(i, at, time);
+            }
+        }
+        Ok(old)
     }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
         self.allocated = super::Footprint::default();
@@ -955,8 +983,15 @@ impl Compact {
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
         v.len() <= self.width.room(k.len())
     }
-    pub(super) fn overwrite(&mut self, h: u64, k: &[u8], v: &[u8], at: Option<Instant>) -> bool {
-        visit!(&mut self.width, bank => bank.overwrite(h, k, v, at, &mut self.time))
+    #[inline]
+    pub(super) fn overwrite<const REUSE: bool>(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+        at: Option<Instant>,
+    ) -> Result<usize, Option<usize>> {
+        visit!(&mut self.width, bank => bank.overwrite::<REUSE>(h, k, v, at, &mut self.time))
     }
     pub(super) fn admit(&mut self, h: &RandomState, k: &[u8], v: &[u8], can_widen: bool) -> bool {
         let room = self.width.room(k.len());
