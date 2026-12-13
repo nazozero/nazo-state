@@ -1,0 +1,17 @@
+{
+  "frozen_candidate": "598e95e3a19bf002d25a04c7069f3dd8e317ac88",
+  "producer_run": 49085988940,
+  "source_ci": 49085988951,
+  "counts": {
+    "tcp": 228,
+    "embedded": 144
+  },
+  "controller_sha256": "0bf3c75e70b19e9bfccf6a5db4580ff1a94d55c2b8ffd0872e03f10c0ce890ad",
+  "controller_validation": "syntax, unique six-round windows, balanced paired orders; control connection is retained by the window ExitStack",
+  "additional_tcp_cases": [
+    "after CLIENT TRACKING ON OPTIN -> OFF; ordinary GET",
+    "while another connection keeps CLIENT TRACKING ON OPTIN; ordinary GET"
+  ],
+  "scope": "Preconditioning after warmup and before measured CPU/elapsed. Original controls/costs remain in production. No results yet.",
+  "native_policy": "Require exact parent/candidate Native ELF equality; retain existing Native/main failure, no new Native timing or cross-host pooling."
+}

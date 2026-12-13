@@ -1,0 +1,52 @@
+{
+  "purpose": "controller behavior only; retained f182 product is not the new candidate and its timings are not production evidence",
+  "controller_sha256": "0bf3c75e70b19e9bfccf6a5db4580ff1a94d55c2b8ffd0872e03f10c0ce890ad",
+  "actual_product": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "f1820c609000e2338d21563efad39aacb31110ed",
+    "crates_tree": "0e2f5a79d792839ac2d9ed0a2ff3c9a352840adf",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+  },
+  "server_sha256": "8da9b47ca2c7862882ceef75e50235e7be320a49d226443f1659480f72fc0de8",
+  "complete": true,
+  "controls": [
+    [
+      {
+        "command": [
+          "CLIENT",
+          "TRACKING",
+          "ON",
+          "OPTIN"
+        ],
+        "reply": "+OK\r\n"
+      },
+      {
+        "command": [
+          "CLIENT",
+          "TRACKING",
+          "OFF"
+        ],
+        "reply": "+OK\r\n"
+      }
+    ],
+    [
+      {
+        "command": [
+          "CLIENT",
+          "TRACKING",
+          "ON",
+          "OPTIN"
+        ],
+        "reply": "+OK\r\n"
+      }
+    ]
+  ],
+  "new_candidate_measurements": 0
+}

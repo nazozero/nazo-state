@@ -1,0 +1,81 @@
+{
+  "source": "e40fb1e65addb150ad19ecd8b8e51329987905ea",
+  "evidence": "40b96b7b68a1bdc8f8dfca74882884680d186bac",
+  "parent": "f0755bc4464d5bcf6252ee8f89e1affa078cc9fc",
+  "status": "pending diagnostic precision contract and independent e711 composition",
+  "default_windows": 1056,
+  "independent_replay": {
+    "iqu": {
+      "compressed_raw_sha256": "1eca7557aa4d8a780fd5d7648bd22ab9d7562ec6e795b89ca7df0b435e0c6f1a",
+      "counts": {
+        "blocked-burst.jsonl": 3,
+        "blocked-joint.jsonl": 3,
+        "budget.jsonl": 120,
+        "calls.jsonl": 16,
+        "client-view.jsonl": 2,
+        "code.jsonl": 22,
+        "concurrent-shadow.jsonl": 6,
+        "config-calls.jsonl": 32,
+        "count.jsonl": 14,
+        "edge.jsonl": 3,
+        "large.jsonl": 144,
+        "loadcheck.jsonl": 4,
+        "oracle.jsonl": 1,
+        "public.jsonl": 6,
+        "sections.jsonl": 1,
+        "service.jsonl": 192,
+        "shadow.jsonl": 6,
+        "short.jsonl": 288,
+        "tick.jsonl": 8,
+        "toggle.jsonl": 2
+      },
+      "paired_outcomes": {
+        "pairs": 108,
+        "qps_favorable": 108,
+        "cpu_favorable": 108,
+        "p99_favorable": 108,
+        "p999_favorable": 103
+      },
+      "short_qps_median_range": [
+        22.063,
+        31.511
+      ]
+    },
+    "pu5": {
+      "compressed_raw_sha256": "1a2f8ac41e8da8722298178c33ba0f03059556555131913a72cc125c540c3548",
+      "counts": {
+        "blocked-burst.jsonl": 3,
+        "blocked-joint.jsonl": 3,
+        "calls.jsonl": 16,
+        "client-view.jsonl": 2,
+        "code.jsonl": 22,
+        "concurrent-shadow.jsonl": 6,
+        "count.jsonl": 14,
+        "edge.jsonl": 3,
+        "large.jsonl": 144,
+        "loadcheck.jsonl": 4,
+        "oracle.jsonl": 1,
+        "public.jsonl": 6,
+        "sections.jsonl": 1,
+        "shadow.jsonl": 6,
+        "short.jsonl": 288,
+        "tick.jsonl": 8,
+        "toggle.jsonl": 2
+      },
+      "paired_outcomes": {
+        "pairs": 108,
+        "qps_favorable": 107,
+        "cpu_favorable": 108,
+        "p99_favorable": 108,
+        "p999_favorable": 89
+      },
+      "short_qps_median_range": [
+        23.538,
+        33.19
+      ]
+    }
+  },
+  "precision": "8us fixed reuse admission is not a CPU error bound; H observes up to 1003us start difference and threshold classification can change",
+  "dependencies": "Binding/begin from f075 are absent in e711; do not import INFO/counter/carry ancestors as a bundle",
+  "limits": "A replayed recorded windows; H retains build receipts and products. These are not new A workload windows or a bare Store result."
+}
