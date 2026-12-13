@@ -1,0 +1,50 @@
+name: PR158 A retained Lua first-use control
+on:
+  push:
+    branches: [research/pr158-a-resume-20261213]
+    paths:
+      - .github/workflows/pr158-a-lua-first-use.yml
+      - research/pr158-session-a/resume-20261213/lua-first-use.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-a-lua-first-use
+  cancel-in-progress: false
+jobs:
+  first-use:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-parent-49061802480
+          run-id: 49061802480
+          github-token: ${{ github.token }}
+          path: inputs/parent
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-candidate-49066136864
+          run-id: 49066136864
+          github-token: ${{ github.token }}
+          path: inputs/thread_only
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-candidate-49066864962
+          run-id: 49066864962
+          github-token: ${{ github.token }}
+          path: inputs/candidate
+      - name: Compare startup and complete first EVAL calls on retained ELFs
+        run: |
+          chmod +x inputs/{parent,thread_only,candidate}/server
+          python3 -B research/pr158-session-a/resume-20261213/lua-first-use.py inputs evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-lua-first-use-${{ github.run_id }}
+          path: evidence
+          if-no-files-found: error
+          retention-days: 30

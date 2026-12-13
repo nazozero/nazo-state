@@ -4,9 +4,6 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
-#[path = "work_cold_tests.rs"]
-mod cold;
-
 thread_local! {
     static PANIC_NEXT_WORKER: RefCell<Option<WorkerPanic>> = const { RefCell::new(None) };
 }

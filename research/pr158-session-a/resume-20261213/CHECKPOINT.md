@@ -48,3 +48,7 @@ Actual update: 2026-12-13 04:56:45 UTC. No main merge/new PR/publication. Only A
 ## Next
 
 Keep PR e711 until minimal leaves qualify. Persist phase evidence, then queue-only source/correctness/default-build ablation and first-call Lua cost control. Coordinate any shared interface first in#158; lastA7666289113. Continue toward integrated actual-default acceptance; do not stop at this checkpoint.
+
+## Queue-only source follow-up
+
+- Original e711 work.rs/work_tests.rs/shutdown.rs restored byte-for-byte; three cold-start-only files removed. Production now differs from e711 only in reactor.rs (8 insertions/3 deletions), preserving original eager worker and fault timing. Local264/264 service tests pass; lua-queue-only-receipt.json. New producer follows this exact source. First-use controller independently pins old e711/7abb/f781 products and freezes240 starts; no new product or ordinary H pairing in that control.

@@ -33,6 +33,10 @@
       "bytes": 5084,
       "sha256": "063299de4409441b99fb8202c673b9de08582fde92dd5ef7fd17045e2c73562c"
     },
+    ".github/workflows/pr158-a-lua-first-use.yml": {
+      "bytes": 1619,
+      "sha256": "992a14344acf035a094ac1814095cacc00e9b63e88eb251f1d5a235f80d39790"
+    },
     ".github/workflows/pr158-a-profile-frozen.yml": {
       "bytes": 2312,
       "sha256": "9e17d900fc7b3d26a2c51fca2990cb4fc99ff3aa8f955a1b7173a2d1eba1f225"
@@ -42,8 +46,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 1921,
-      "sha256": "68e09ed3e8191aa563ed555779e3ee6cf43649c19bae9d45400335b9eca26805"
+      "bytes": 1933,
+      "sha256": "a4a4fbca36023c9a52029e33fd490aed995bca285c0e33c9b8387cdf73031d1b"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1629,
@@ -1302,20 +1306,12 @@
       "sha256": "4d8ea8c94d345b8b97573796a881d49cbe4810c4ed63640dd40fcf9fc3a1acab"
     },
     "crates/nazo-state-server/src/script/work.rs": {
-      "bytes": 12381,
-      "sha256": "2102cba4e1c68eee6a6a10732f05d42c7dc4a18efed96baf289277ecbbec3aa5"
-    },
-    "crates/nazo-state-server/src/script/work_affinity.rs": {
-      "bytes": 1437,
-      "sha256": "a8dc0087aefdb4a7efdc1d23346f018ab58e7e6619e97deb6c1eaefb0755c1b2"
-    },
-    "crates/nazo-state-server/src/script/work_cold_tests.rs": {
-      "bytes": 8138,
-      "sha256": "21211a2f586a3850f2a55489e811d91e3702392c0ddc5cc0b22942e27abbf4c0"
+      "bytes": 8341,
+      "sha256": "bcbe239ef3e0a0856b9544b3c8effa946e881e34cb23cb075bebc7f2a23c4355"
     },
     "crates/nazo-state-server/src/script/work_tests.rs": {
-      "bytes": 21926,
-      "sha256": "957da1cdb0d6feefa3bf3b70a9d38acfe7b60a81407638b93068481d51d7cb0e"
+      "bytes": 21884,
+      "sha256": "1caf3de56166e490837d479228fca2a8f762707afec2670d5ed74282094f966c"
     },
     "crates/nazo-state-server/src/search.rs": {
       "bytes": 34383,
@@ -1490,12 +1486,8 @@
       "sha256": "f7df97c7097d64037d95fa1d519c682dbec3823f657286cb97163861c5562333"
     },
     "crates/nazo-state-server/src/shutdown.rs": {
-      "bytes": 10861,
-      "sha256": "2ea2642518cb179bda487d9e106ed0b63a6f02eae3b693c374eba1961ac64194"
-    },
-    "crates/nazo-state-server/src/shutdown_start_tests.rs": {
-      "bytes": 2498,
-      "sha256": "db55a482d8f1b3d9822221549f0b1c1f48d88d07a17fadf416a45d86727f919d"
+      "bytes": 9841,
+      "sha256": "f16e3879ef73bc43a5e2ffbdb343398280293598c78417f3394197818cb48637"
     },
     "crates/nazo-state-server/src/sync_group.rs": {
       "bytes": 6814,
@@ -8042,8 +8034,16 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 12601,
-      "sha256": "6d71beca59addab01475afa92cdd5988b00f6bc085ef270a25691a1c758a163f"
+      "bytes": 8228,
+      "sha256": "39f7379154ea027190cf8994a8e3e32c68eaeb41bc59a8c56a0c0ed4457d2d67"
+    },
+    "research/pr158-session-a/resume-20261213/admission-exit-model.json": {
+      "bytes": 795,
+      "sha256": "ecce277fa106cfdfc9716c08b770f91052e82f2a0db5188bd25e7a53cebd84a8"
+    },
+    "research/pr158-session-a/resume-20261213/admission-exit-model.py": {
+      "bytes": 2665,
+      "sha256": "c293447d4e233f7a6aee41ee34779e127dda32d6a37fca50237c31e742c21807"
     },
     "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/SUMMARY.md": {
       "bytes": 4923,
@@ -8109,6 +8109,58 @@
       "bytes": 100112,
       "sha256": "bc8c436a34be8c7fffe2fc303c2f390622649af21b2c5472af0b577c1cd51139"
     },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/embedded/SUMMARY.md": {
+      "bytes": 4840,
+      "sha256": "b4b9744c5e4cf2965caf0cc0ce5f7940f49b70f0d9c4035caed2e0f1745ee19c"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/embedded/paired.csv": {
+      "bytes": 66419,
+      "sha256": "1176a8d3606006788e87655a61e749ac58fd966deeceeea7d10142ae75593e44"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/embedded/plan.json": {
+      "bytes": 182977,
+      "sha256": "fe043260015d1f9a719ff1b2ddb886da88f4deb73655b91de102d6d92bbfa4a0"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/embedded/smoke.jsonl": {
+      "bytes": 7372,
+      "sha256": "2a9904e0cad2c491101310b010f87b1f3883220abee8d2c146a1531516b1ce72"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/embedded/summary.json": {
+      "bytes": 253162,
+      "sha256": "f3e920d4486ebbff6432db9535c074f14fa40a1fcf89451de780c034047e2ed9"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/embedded/windows.jsonl": {
+      "bytes": 208806,
+      "sha256": "72aa66ee32aa0ef2be1806b9aaa47f2e6771e97c4137251bd1d1a5a7b6045248"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/resource/receipt.json": {
+      "bytes": 16396,
+      "sha256": "6b3afade238ca07e6458232d83409b4f20d84811efdfb8e3892c31807617baad"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/tcp/SUMMARY.md": {
+      "bytes": 4740,
+      "sha256": "791fad9ae1a53ce1fc5d30a57509fcc06d62286b52312d4ddc2065d131ded5a3"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/tcp/paired.csv": {
+      "bytes": 62116,
+      "sha256": "50ebddcec517e927accd42112a8110b0fcbebbce51ecfe4af2dd93e500b8dffe"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/tcp/plan.json": {
+      "bytes": 196510,
+      "sha256": "a21b525b0e92225d75b334a0d2e50fc3d89409b49299106fbab4bd31b4a7cbcd"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/tcp/smoke.jsonl": {
+      "bytes": 3339,
+      "sha256": "92a7d4ddf4e8b4aca911a84dba9e2d6d341c37891e0411da5010f8539b34b5e5"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/tcp/summary.json": {
+      "bytes": 231984,
+      "sha256": "c638aaf17f3c869c24e93466703783b996bf0b498571ca4d6f0373bd9b5b7081"
+    },
+    "research/pr158-session-a/resume-20261213/ci-49067141812/tcp/windows.jsonl": {
+      "bytes": 120447,
+      "sha256": "2b9c5f752166b9aaf5008bd4fab4c31096cd4b12d15a24f3b8162e6edd56fc85"
+    },
     "research/pr158-session-a/resume-20261213/embedded-sampled.rs": {
       "bytes": 10300,
       "sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20"
@@ -8116,6 +8168,10 @@
     "research/pr158-session-a/resume-20261213/finishing-receipt.json": {
       "bytes": 2189,
       "sha256": "05a14d4cd4a15fb2628bd634d9dd9c1231d5b0db5c7066c59c11ca87f8356a5b"
+    },
+    "research/pr158-session-a/resume-20261213/h-info-review.json": {
+      "bytes": 1150,
+      "sha256": "97618f019b10c156f970ee06f541ef98ac06540b9c50ea6029de910a9a213f1c"
     },
     "research/pr158-session-a/resume-20261213/integration-freeze.json": {
       "bytes": 1585,
@@ -8128,6 +8184,10 @@
     "research/pr158-session-a/resume-20261213/lua-cold-candidate.log.summary.txt": {
       "bytes": 602,
       "sha256": "e1fc5aaec1516f89430d2bb432a07e87ce39ed6d97921c452cc3f8ae4ec96c4f"
+    },
+    "research/pr158-session-a/resume-20261213/lua-cold-decision.json": {
+      "bytes": 2746,
+      "sha256": "3bbfe5d94be7f922c461f372a7195b0d837db16dae70c2e2e6ed73fe9b57363b"
     },
     "research/pr158-session-a/resume-20261213/lua-cold-final-lib.log.summary.txt": {
       "bytes": 939,
@@ -8149,6 +8209,18 @@
       "bytes": 96,
       "sha256": "de92c277cc28c3cd70a864dd46c51793220d5444967492d44cadb0042f57b5df"
     },
+    "research/pr158-session-a/resume-20261213/lua-combined-product.json": {
+      "bytes": 45267,
+      "sha256": "9d12f9841476978c5f7e3a2af28742fdeddb0b7b43b51ae2db3cbeecc78b1bbe"
+    },
+    "research/pr158-session-a/resume-20261213/lua-first-use.py": {
+      "bytes": 9506,
+      "sha256": "9083c3de85172e2be09d95eb4207811dee3254b4d95baf060651185061b3acda"
+    },
+    "research/pr158-session-a/resume-20261213/lua-queue-only-receipt.json": {
+      "bytes": 1588,
+      "sha256": "f2e97502b3d991ec8be707b4697b74e44e3a4ec879adad7243505d166251af6e"
+    },
     "research/pr158-session-a/resume-20261213/lua-queue-receipt.json": {
       "bytes": 1322,
       "sha256": "e46e078fac3e97198b86fbd10efcef2e7830530d396e1712464cd3d4bca25ebd"
@@ -8160,6 +8232,10 @@
     "research/pr158-session-a/resume-20261213/lua-resource.py": {
       "bytes": 5238,
       "sha256": "9b9cf59064c9015b3901e9a6baec8d87a88a06e9689c473ca7bfdde9d8cd49f5"
+    },
+    "research/pr158-session-a/resume-20261213/lua-thread-only-product.json": {
+      "bytes": 45265,
+      "sha256": "fb463fffa8b227b0dcb40ab329861ec9fe8a396552156cdd0c6d7d5321594772"
     },
     "research/pr158-session-a/resume-20261213/measure.py": {
       "bytes": 10801,

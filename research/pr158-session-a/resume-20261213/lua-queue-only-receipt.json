@@ -1,0 +1,30 @@
+{
+  "decision": "Research only. Restore original eager Lua worker; keep only reactor queue laziness. Await actual default release ablation, no first-thread failure-point change.",
+  "first_use_control": {
+    "controller": "lua-first-use.py",
+    "controller_only_checks": "syntax/240 rows/8 per arm-round/reversed paired orders passed; no product timing yet.",
+    "design": "6balanced rounds\u00d78fresh processes per arm. AA same parent, AB parent/thread/combined; whole startup-to-PING, first EVAL, through-first, second EVAL, warm64, first mutation and shutdown. Startup+first combined prevents hiding deferred cost. No first-call P99 confidence claim.",
+    "processes": 240,
+    "sources": [
+      "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+      "7abb5f7499ace1f050c42f455a6a92843bacb7c7",
+      "f7818ce4bdb453eb0a7aa0576880b8e099680a49"
+    ]
+  },
+  "production_delta": [
+    "crates/nazo-state-server/src/reactor.rs"
+  ],
+  "production_parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "retained_counterexamples": [
+    "Original full combined/thread-only results in lua-cold-decision.json and ci-49067141812, including unstable4KiBP64 P99 AA.",
+    "Old R4 lifecycle/memory/codegen negatives are not erased; no full R4 transplant."
+  ],
+  "source_sha256": "1a07382eaf0a6636b1393c9d3bbc400157db06c067533dda58f5b1f562502e68",
+  "test": {
+    "command": "cargo test --offline -p nazo-state-server --lib -- --test-threads=1",
+    "failed": 0,
+    "log_sha256": "a332d47b68c18330caa6419bbe8f2a6fd0e74c131fdcefa06b14cc6cfb7b84af",
+    "passed": 264,
+    "seconds": 24.0
+  }
+}
