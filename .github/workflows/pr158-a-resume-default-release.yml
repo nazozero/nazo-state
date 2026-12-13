@@ -1,5 +1,5 @@
 name: PR158 A frozen default release integration
-# Product stage: isolated Read ownership candidate on the accepted H24/H25 combination.
+# Product stage: isolated command-clock scope on the accepted Read combination.
 on:
   push:
     branches: [research/pr158-a-resume-20261213]
@@ -53,7 +53,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 3
-  read-guard-measure:
+  clock-scope-measure:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 150
@@ -62,7 +62,7 @@ jobs:
       matrix:
         surface: [tcp, embedded]
     env:
-      A_READ_SOURCE_SHA: ${{ github.sha }}
+      A_CLOCK_SOURCE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,8 +75,8 @@ jobs:
           path: inputs/main
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49096232017
-          run-id: 49096232017
+          name: a-default-candidate-49101156789
+          run-id: 49101156789
           github-token: ${{ github.token }}
           path: inputs/parent
       - uses: actions/download-artifact@v4
@@ -86,26 +86,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
-      - name: Build one identical client for actual tracking reads in all arms
+      - name: Build one identical GETEX clock client for all arms
         env:
-          A_TRACKED_CLIENT: ${{ runner.temp }}/tcp-tracked-client
-        run: rustc --edition=2024 -C opt-level=3 -C codegen-units=1 -C lto=thin -C debuginfo=1 research/pr158-session-a/resume2-20261213/tcp-tracked-client.rs -o "$A_TRACKED_CLIENT"
-      - name: Freeze identities before running the declared Read guard panel
+          A_CLOCK_CLIENT: ${{ runner.temp }}/tcp-clock-client
+        run: rustc --edition=2024 -C opt-level=3 -C codegen-units=1 -C lto=thin -C debuginfo=1 research/pr158-session-a/resume2-20261213/tcp-clock-client.rs -o "$A_CLOCK_CLIENT"
+      - name: Freeze identities before running the declared command-clock panel
         env:
-          A_TRACKED_CLIENT: ${{ runner.temp }}/tcp-tracked-client
+          A_CLOCK_CLIENT: ${{ runner.temp }}/tcp-clock-client
         shell: bash
         run: |
           set -euo pipefail
           chmod +x inputs/{main,parent,candidate}/{server,tcp-client}
           chmod +x inputs/{parent,candidate}/{embedded-native,embedded-commands}
-          python3 -B research/pr158-session-a/resume2-20261213/read-guard-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries inputs --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/read-guard-measure.py smoke --binaries inputs --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/read-guard-measure.py run --binaries inputs --output evidence
-          python3 -B research/pr158-session-a/resume2-20261213/read-guard-report.py evidence
+          python3 -B research/pr158-session-a/resume2-20261213/clock-scope-measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries inputs --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/clock-scope-measure.py smoke --binaries inputs --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/clock-scope-measure.py run --binaries inputs --output evidence
+          python3 -B research/pr158-session-a/resume2-20261213/clock-scope-report.py evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: a-read-guard-${{ matrix.surface }}-${{ github.run_id }}
+          name: a-clock-scope-${{ matrix.surface }}-${{ github.run_id }}
           path: evidence
           if-no-files-found: error
           compression-level: 3

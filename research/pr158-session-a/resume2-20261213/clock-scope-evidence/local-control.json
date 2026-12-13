@@ -1,0 +1,22 @@
+{
+  "parent_source": "16899d982fa335e58a92044f9fd979abae4b8ff7",
+  "parent_pr": "a5f8038553784ae8402971987a9822de40fb2562",
+  "parent_default_artifact": 16671562070,
+  "parent_server_sha256": "3ed3ec6860e2cddb4ab4e27004aa505d9ad367e96f9082da942745b901d40876",
+  "controls": {
+    "unchanged_parent": 3,
+    "first_candidate": 3,
+    "second_candidate": 3
+  },
+  "candidate": "Saved::Inactive or Saved::Active(parent_sample); x86_64 guard16B instead of24B",
+  "rejected_first_candidate": "Option<State> kept the redundant parent active flag and padding; standalone compiler screening retained copies/spills. No timing or release build qualified it.",
+  "standalone_codegen_only": true,
+  "full_default_release_pending": true,
+  "native_exact_identity_required": "3fd7e6589b9a2073f5e4e81b334e53a2d8a40914bb1fe30a0b08a015f6221bea",
+  "panel_windows": {
+    "tcp": 258,
+    "commands": 144
+  },
+  "sampled_clock_control": "GETEX PX3600000; main and parent exact responses, final values and live PTTL verified; local timings discarded",
+  "source_sha256": "3a6a5ccdc2e006102dd3e11f923f1d31fb65aa455dd68fd6109df4b9e043f8be"
+}

@@ -1,0 +1,233 @@
+{
+  "recorded_utc": "2026-12-13 11:57:07 UTC",
+  "runs": {
+    "49103863766": {
+      "jobs": [
+        {
+          "name": "correctness",
+          "id": 151047889941,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Replication feature union and strict API absence",
+          "id": 151047890136,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "release-correctness",
+          "id": 151047890153,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability default",
+          "id": 151047890218,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-search",
+          "id": 151047890220,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-json-and-search",
+          "id": 151047890228,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-lua",
+          "id": 151047890248,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability core-search-union",
+          "id": 151047890255,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-probabilistic",
+          "id": 151047890274,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-vector",
+          "id": 151047890286,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-replication",
+          "id": 151047890290,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-cluster",
+          "id": 151047890291,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-sentinel",
+          "id": 151047890306,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-json",
+          "id": 151047890356,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-timeseries",
+          "id": 151047890366,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability minimal",
+          "id": 151047890393,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "optimized-correctness",
+          "id": 151047891059,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "native-service",
+          "id": 151047891426,
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      "passed": 16,
+      "skipped": 2
+    },
+    "49104304741": {
+      "jobs": [
+        {
+          "name": "Capability minimal",
+          "id": 151049269612,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-search",
+          "id": 151049269618,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Replication feature union and strict API absence",
+          "id": 151049269649,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability core-search-union",
+          "id": 151049269650,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-timeseries",
+          "id": 151049269695,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-vector",
+          "id": 151049269697,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-json",
+          "id": 151049269706,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-sentinel",
+          "id": 151049269711,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "correctness",
+          "id": 151049269718,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-probabilistic",
+          "id": 151049269720,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-json-and-search",
+          "id": 151049269738,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability default",
+          "id": 151049269751,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-replication",
+          "id": 151049269767,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-lua",
+          "id": 151049269788,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "release-correctness",
+          "id": 151049269834,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Capability without-cluster",
+          "id": 151049269911,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "optimized-correctness",
+          "id": 151049270367,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "native-service",
+          "id": 151049270579,
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ],
+      "passed": 16,
+      "skipped": 2
+    }
+  }
+}

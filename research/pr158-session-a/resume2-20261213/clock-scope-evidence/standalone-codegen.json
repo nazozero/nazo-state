@@ -1,0 +1,55 @@
+{
+  "scope": "Compiler screening only; not actual server codegen or timing evidence. Callback remains opaque and may call clock_sample.",
+  "rows": {
+    "parent": {
+      "source_sha256": "816d28217a09937dbedee0401a26ed9f7ea56e06e90c1ec1b15286a03ede3ce2",
+      "assembly_sha256": "6dd2ca4ccad509f0d3407def57e0e7c34d97a73f39e5361cf1332a008c86fd8f",
+      "command": [
+        "rustc",
+        "--edition=2024",
+        "--crate-name",
+        "scope_parent",
+        "--crate-type=lib",
+        "--emit=asm",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "codegen-units=1",
+        "-C",
+        "lto=thin",
+        "-C",
+        "debuginfo=1",
+        "-A",
+        "dead_code",
+        "/workspace/scratch/c432c793a47b/clock-scope/parent-codegen.rs",
+        "-o",
+        "/workspace/scratch/c432c793a47b/clock-scope/parent.s"
+      ]
+    },
+    "candidate": {
+      "source_sha256": "4187b101d25a22bba1988ebf1b153382c8088ed4db34e4e79aea697ed0820e5a",
+      "assembly_sha256": "d6c918e924a390f19ce54503dadf8e23dde21ec03ed837f15c2c2b75b1c37fd1",
+      "command": [
+        "rustc",
+        "--edition=2024",
+        "--crate-name",
+        "scope_candidate",
+        "--crate-type=lib",
+        "--emit=asm",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "codegen-units=1",
+        "-C",
+        "lto=thin",
+        "-C",
+        "debuginfo=1",
+        "-A",
+        "dead_code",
+        "/workspace/scratch/c432c793a47b/clock-scope/candidate-codegen.rs",
+        "-o",
+        "/workspace/scratch/c432c793a47b/clock-scope/candidate.s"
+      ]
+    }
+  }
+}

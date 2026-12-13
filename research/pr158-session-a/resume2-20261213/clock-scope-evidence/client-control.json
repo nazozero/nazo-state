@@ -1,0 +1,19 @@
+{
+  "scope": "Protocol oracle only; no performance acceptance or repeated timed panel.",
+  "client_sha256": "04207a8bd05cd0bb13365eecfd74acea704034a2d58c8a8f04ed4e45a7983787",
+  "client_source_sha256": "b090c576c786bd1260dbda4f6fa6c56e3e991c7576c3ad8f8cabef9b68a707f1",
+  "rows": [
+    {
+      "role": "main",
+      "elapsed_and_quantiles_discarded": true,
+      "full_reply_final_value_and_deadline_oracles": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "parent",
+      "elapsed_and_quantiles_discarded": true,
+      "full_reply_final_value_and_deadline_oracles": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

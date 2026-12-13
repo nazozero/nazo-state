@@ -46,8 +46,8 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 4426,
-      "sha256": "67ab28d16b8b042a2d156659d462e0d267d87f2f3f7d5eadb4666b7cd82afeaf"
+      "bytes": 4403,
+      "sha256": "6fe8a47f273111202cd19fb6fd9bb5765f18eb3911f173d70e0f1ad24ba4a6d5"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
       "bytes": 1457,
@@ -798,8 +798,12 @@
       "sha256": "fc45c0e4de4b3d0eb9384052a696834c25c295fc44f9c9b5efbb478235e653ef"
     },
     "crates/nazo-state-server/src/command_clock.rs": {
-      "bytes": 1197,
-      "sha256": "816d28217a09937dbedee0401a26ed9f7ea56e06e90c1ec1b15286a03ede3ce2"
+      "bytes": 1959,
+      "sha256": "3a6a5ccdc2e006102dd3e11f923f1d31fb65aa455dd68fd6109df4b9e043f8be"
+    },
+    "crates/nazo-state-server/src/command_clock/tests.rs": {
+      "bytes": 2909,
+      "sha256": "bd2dcbe88901a83c25424cd2b14e1a7f5bf661dec176ebbac59fb443d47674a7"
     },
     "crates/nazo-state-server/src/commands.rs": {
       "bytes": 44057,
@@ -8518,8 +8522,12 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 7623,
-      "sha256": "342281f740016a0058d55a9f7e693bc49c8b315c948845befc1a88d3b7b55c23"
+      "bytes": 8692,
+      "sha256": "8743ac15434456d73bfb9193e86b70aca0e88794baa4b067b4d025b54f309d7c"
+    },
+    "research/pr158-session-a/resume2-20261213/CLOCK_SCOPE_PLAN.md": {
+      "bytes": 3261,
+      "sha256": "de3b58a522e7f65c88e80f27c3c8dc7ea4cd73b5c22914ccb56a20593eca29b8"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2151,
@@ -8612,6 +8620,70 @@
     "research/pr158-session-a/resume2-20261213/admission_model.py": {
       "bytes": 3794,
       "sha256": "cc54e17c4fd3f3550b4cee435b46802bfa03a7ed5d58a59366b88a999a9b1f1f"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/candidate-scope.s.gz": {
+      "bytes": 1001,
+      "sha256": "bd05f2d6e6b0d8518fd9a6e8ece444e1fffba6bd4559f0b01a7f8ff90fb88664"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/candidate-v1-tests.log.gz": {
+      "bytes": 409,
+      "sha256": "cbdac0812b1c75438c16a4accfedf53470bdc59241d15de8499a659a64c3bc32"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/candidate-v2-scope.s.gz": {
+      "bytes": 697,
+      "sha256": "f947c94d11c0fdf388f8fffa7759dd3748bc0f8c1d78d95ecd9b9442dc243fa7"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/candidate-v2-tests.log.gz": {
+      "bytes": 409,
+      "sha256": "bc863756472bd5094425c834b76e666c113e6fef86e1892015e3443a71ef2fef"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/candidate-v2.rs.gz": {
+      "bytes": 747,
+      "sha256": "cc0f24c7deb4bd3fa5f71a0651337b3c78a030fb4435d651dddaf520394cb9a6"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/candidate.rs.gz": {
+      "bytes": 700,
+      "sha256": "048dee2b709690cc9ee49f45a0a63e333bd19709703efca8804e19be0e3aa325"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/client-control.json": {
+      "bytes": 751,
+      "sha256": "d46b7cff2b35a086bc8adee207c946ddc62d85456ade6fd173160e391283db6e"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/local-control.json": {
+      "bytes": 1120,
+      "sha256": "3493323c750886bacd8815de7df1c31fe9ee3c80a6df8e5bbf5f8dc3c339a63f"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/parent-enter.asm.gz": {
+      "bytes": 692,
+      "sha256": "52ed0645ca2c7456deb409cfec8968a64f34c38250be4ea36f327c12925af984"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/parent-final-ci.json": {
+      "bytes": 6186,
+      "sha256": "bceea85b52366027a5963a848d3a7c025937c3a18b17a8b87be800e85ee266a7"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/parent-scope.s.gz": {
+      "bytes": 819,
+      "sha256": "4200da330f72431eb0811f5e4a56c7c814e0cb31dda4a2ce35eda224c8285fb6"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/parent-tests.log.gz": {
+      "bytes": 409,
+      "sha256": "73c06728fdc3694cef0071657204ab388928bfae93a720c78c6f2a1ea9c0c6d1"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/parent.rs.gz": {
+      "bytes": 515,
+      "sha256": "2d7b9d1d8d827c222b319a99aa6c39ed0d03bbe1912182e497e528e5251da433"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-evidence/standalone-codegen.json": {
+      "bytes": 1585,
+      "sha256": "8aa840a26112234f114fa24049cdf4bef15c4afbe16c94aa280cca889a4b306d"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-measure.py": {
+      "bytes": 14166,
+      "sha256": "bb979577f104e3aa9db9f55ec31a7d2715bf07e72cb16bd31a833b4724f71cf6"
+    },
+    "research/pr158-session-a/resume2-20261213/clock-scope-report.py": {
+      "bytes": 7223,
+      "sha256": "54298825af2ad5d4ece34644dfd210955025211ad45c1dc100c1c76acb65665b"
     },
     "research/pr158-session-a/resume2-20261213/combined-evidence/dependency-feature-audit.json": {
       "bytes": 3932,
@@ -8856,6 +8928,10 @@
     "research/pr158-session-a/resume2-20261213/report.py": {
       "bytes": 7106,
       "sha256": "30dcad801ed37e04cc900d9b6ae19f46a0b311e9da8f63f752a5611afcb9cd29"
+    },
+    "research/pr158-session-a/resume2-20261213/tcp-clock-client.rs": {
+      "bytes": 6624,
+      "sha256": "b090c576c786bd1260dbda4f6fa6c56e3e991c7576c3ad8f8cabef9b68a707f1"
     },
     "research/pr158-session-a/resume2-20261213/tcp-tracked-client.rs": {
       "bytes": 5939,

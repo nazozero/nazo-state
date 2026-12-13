@@ -8,20 +8,44 @@ struct State {
 }
 thread_local! { static CLOCK: Cell<State> = const { Cell::new(State { active: false, sampled: None }) }; }
 
-pub(crate) struct CommandClock(State);
+// Only a nested command owns an enclosing clock that needs restoration.
+// An inactive clock's cached sample is unobservable and is cleared on entry.
+pub(crate) struct CommandClock(Saved);
+enum Saved {
+    Inactive,
+    Active(Option<Instant>),
+}
 impl CommandClock {
+    #[inline(always)]
     pub(crate) fn enter() -> Self {
         Self(CLOCK.with(|clock| {
-            clock.replace(State {
+            let previous = clock.get();
+            let saved = if previous.active {
+                Saved::Active(previous.sampled)
+            } else {
+                Saved::Inactive
+            };
+            clock.set(State {
                 active: true,
                 sampled: None,
-            })
+            });
+            saved
         }))
     }
 }
 impl Drop for CommandClock {
+    #[inline(always)]
     fn drop(&mut self) {
-        CLOCK.with(|clock| clock.set(self.0));
+        CLOCK.with(|clock| match self.0 {
+            Saved::Active(sampled) => clock.set(State {
+                active: true,
+                sampled,
+            }),
+            Saved::Inactive => clock.update(|mut state| {
+                state.active = false;
+                state
+            }),
+        });
     }
 }
 pub(crate) fn now() -> Instant {
@@ -45,3 +69,6 @@ pub(crate) fn now() -> Instant {
 pub(crate) fn ensure() -> Option<CommandClock> {
     CLOCK.with(|clock| (!clock.get().active).then(CommandClock::enter))
 }
+
+#[cfg(test)]
+mod tests;
