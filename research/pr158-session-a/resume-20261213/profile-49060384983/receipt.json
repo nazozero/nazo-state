@@ -1,0 +1,65 @@
+{
+  "client_cpus": [
+    2,
+    3
+  ],
+  "complete": false,
+  "error": "AssertionError()",
+  "event": "cpu-clock",
+  "frequency": 199,
+  "perf_version": "perf version 7.0.14",
+  "runs": [
+    {
+      "checked_reply_quantiles": "101342 206645 226258 293448",
+      "command": [
+        "sudo",
+        "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+        "record",
+        "-q",
+        "-e",
+        "cpu-clock",
+        "-F",
+        "199",
+        "--call-graph",
+        "dwarf,8192",
+        "-o",
+        "/home/runner/work/_temp/a-candidate/profile/get.data",
+        "--",
+        "taskset",
+        "-c",
+        "0,1",
+        "/home/runner/work/_temp/a-candidate/server",
+        "127.0.0.1:0",
+        "128"
+      ],
+      "instrumented_elapsed_ns": 5888034538,
+      "op": "get",
+      "wall_seconds": 8.030918880000172
+    }
+  ],
+  "scope": "Diagnostic sampling only; no instrumented QPS or latency is an acceptance result.",
+  "server": {
+    "build_id": [
+      "dc38ad118b727c5952aca67137e26319cbd63b08"
+    ],
+    "bytes": 352293512,
+    "sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab"
+  },
+  "server_cpus": [
+    0,
+    1
+  ],
+  "source": {
+    "cargo_lock": {
+      "bytes": 37011,
+      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+    },
+    "cargo_toml": {
+      "bytes": 3586,
+      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+    },
+    "commit": "8717916322f0ca2ccafd86ce6734635bdac8ad38",
+    "crates_tree": "b9baa963cf9a29f49ce8ea3d0b44c822e2ba0b06",
+    "src_tree": "a4387d5361a698272c43b8545a69048b13a14a55"
+  }
+}

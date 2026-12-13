@@ -1,0 +1,59 @@
+name: PR158 A unchanged ELF attribution follow-up
+on:
+  push:
+    branches: [research/pr158-a-resume-20261213]
+    paths:
+      - .github/workflows/pr158-a-profile-frozen.yml
+      - research/pr158-session-a/resume-20261213/profile.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-a-frozen-profile-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-candidate-49060384983
+          run-id: 49060384983
+          github-token: ${{ github.token }}
+          path: inputs/candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-main-49051992513
+          run-id: 49051992513
+          github-token: ${{ github.token }}
+          path: inputs/main
+      - name: Prepare separate output without overwriting the initial failed profile
+        run: |
+          for role in candidate main; do
+            mkdir -p "$RUNNER_TEMP/profile-$role"
+            cp "inputs/$role/manifest.json" "inputs/$role/server" "inputs/$role/tcp-client" "$RUNNER_TEMP/profile-$role/"
+            chmod +x "$RUNNER_TEMP/profile-$role/server" "$RUNNER_TEMP/profile-$role/tcp-client"
+          done
+      - name: Provide diagnostic CPU sampling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y linux-tools-generic
+          sudo sysctl kernel.perf_event_paranoid=-1
+      - name: Complete candidate write and multi-read attribution with whole schedules
+        run: python3 -B research/pr158-session-a/resume-20261213/profile.py "$RUNNER_TEMP/profile-candidate" set mget mix
+      - name: Locate baseline GET costs using the retained main ELF
+        run: python3 -B research/pr158-session-a/resume-20261213/profile.py "$RUNNER_TEMP/profile-main" get
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-frozen-profile-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/profile-candidate/profile
+            ${{ runner.temp }}/profile-main/profile
+          if-no-files-found: error
+          compression-level: 3
+          retention-days: 30

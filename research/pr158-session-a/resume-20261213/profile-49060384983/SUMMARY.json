@@ -1,0 +1,28 @@
+{
+  "artifact_id": 16653974491,
+  "build": "Actual O3 ThinLTO CGU1 debug1 default feature release; all retained ELF hashes verified",
+  "build_id": "dc38ad118b727c5952aca67137e26319cbd63b08",
+  "correction": "Profile only: count=320*(2560/pipeline)=51200. The acceptance panel already used whole schedules and is unaffected. Follow-up reuses unchanged ELFs for remaining candidate operations plus baseline GET.",
+  "get_inclusive_percent": {
+    "Connection.flush": 30.92,
+    "clock_gettime": 8.69,
+    "do_syscall_64": 39.93
+  },
+  "get_self_percent": {
+    "Activity.drop": 1.16,
+    "Hub.enter": 0.84,
+    "Probe.report": 8.83,
+    "Probe.start": 1.95,
+    "TrackingScope.drop": 0.74,
+    "metadata.find": 1.95
+  },
+  "limits": "Approximately2K samples, zero lost; inclusive percentages overlap and must not be added. Diagnostic attribution, never an acceptance timing gain. 6.83% unknown0x99a is not assigned to a function without mapping evidence.",
+  "original_report_sha256": {
+    "get-inclusive.txt": "26004f6429796b72fca7cafb2e8c31732b63ebf1041e2d26c38404dce880dce8",
+    "get-self.txt": "0b7114892d69ecf4e345b6d2734d96213dddb87b2ad30f94084576872e87bfb4"
+  },
+  "profile_status": "GET complete. Initial profile failed at SET final-state client oracle; MGET/mix did not run. Optional CI step conclusion was success due to continue-on-error, not complete sampling.",
+  "root_cause": "Profile count50000 ends80 batches into a160-batch schedule. Exact retained client expects final state after whole schedules. Both original PR and candidate deterministic controls fail at80 and pass at160; timed replies complete before final verification. No product change, oracle weakening or deletion of the failed run.",
+  "server_sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab",
+  "zip_sha256": "449926ebc1a6aff2abaedadfce1f14b16a62ba219dcf49a93bc7b7a6cb3e4ba1"
+}

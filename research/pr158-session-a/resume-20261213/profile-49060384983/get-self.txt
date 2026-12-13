@@ -1,0 +1,43 @@
+8.83% [.] <nazo_state_server::diagnostics::Probe>::report - -
+6.83% [.] 0x000000000000099a - -
+6.74% [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore> - -
+6.18% [.] <nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore> as nazo_state_server::engine::Engine>::get::<bool, nazo_state_server::engine::execute_inner<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}>::{closure#3}>::{closure#0} - -
+5.30% [k] _raw_spin_unlock_irqrestore - -
+2.14% [.] <nazo_state_server::resp::Decoder>::parse - -
+1.95% [.] <nazo_state_server::diagnostics::Probe>::start - -
+1.95% [.] nazo_state_server::commands::metadata::find::<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>> - -
+1.49% [k] tcp_sendmsg_locked - -
+1.21% [.] <hashbrown::table::HashTable<nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<50>>>>::find_bucket_index::<<nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<50>>>::find::{closure#0}> - -
+1.21% [k] tcp_rcv_established - -
+1.16% [.] <nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop - -
+1.16% [.] nazo_state_server::engine::execute_with_reply::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+1.02% [k] skb_attempt_defer_free - -
+0.93% [.] <std::sys::pal::unix::time::Timespec>::sub_timespec - -
+0.93% [.] nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}>::{closure#3} - -
+0.88% [k] __nf_conntrack_find_get - -
+0.88% [k] rep_movs_alternative - -
+0.88% [k] tcp_clean_rtx_queue - -
+0.84% [.] <nazo_state_server::client::tracking::Hub>::enter - -
+0.84% [.] <nazo_state_server::session::Session>::pause_barrier - -
+0.84% [k] __skb_datagram_iter - -
+0.79% [.] <nazo_state_server::client::Record>::note_command - -
+0.79% [k] skb_defer_free_flush - -
+0.79% [k] skb_release_data - -
+0.74% [.] <nazo_state_server::client::tracking::Scope as core::ops::drop::Drop>::drop - -
+0.74% [k] do_syscall_64 - -
+0.74% [k] get_task_mm - -
+0.74% [k] tcp_current_mss - -
+0.70% [k] tcp_ack_update_rtt - -
+0.65% [k] kernel_init_pages - -
+0.60% [.] nazo_state_server::resp::bulk - -
+0.56% [.] <nazo_state_server::acl::Auth>::authorize - -
+0.56% [k] __inet_lookup_established - -
+0.56% [k] mod_memcg_state - -
+0.56% [.] nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+0.56% [.] 0x00000000001a1653 - -
+0.51% [.] <nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<66>>>::entry::<<std::time::Instant>::now> - -
+0.51% [.] <nazo_state_server::client::tracking::Read as core::ops::drop::Drop>::drop - -
+0.51% [.] <nazo_state_server::diagnostics::Probe>::finish - -
+0.51% [.] <std::sys::pal::unix::time::Timespec>::now - -
+0.51% [k] ep_deliver_event - -
+0.51% [.] 0x00000000000986c1 - -

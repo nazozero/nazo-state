@@ -1,0 +1,52 @@
+
+thread '<unnamed>' (5341) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (5348) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5347) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5342) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5337) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5350) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5351) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5346) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5352) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5343) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5344) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5338) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5340) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5349) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5339) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread '<unnamed>' (5345) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:17:5:
+RESP mismatch
+
+thread 'main' (5336) panicked at /home/runner/work/nazo-state/nazo-state/controller/tools/research/pr158_a_resume/tcp_client.rs:134:27:
+called `Result::unwrap()` on an `Err` value: Any { .. }

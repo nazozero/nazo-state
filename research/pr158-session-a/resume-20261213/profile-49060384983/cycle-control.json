@@ -1,0 +1,47 @@
+{
+  "purpose": "Deterministic final-state oracle control; no performance inference",
+  "profile_count": 50000,
+  "profile_remainder": 80,
+  "rows": [
+    {
+      "role": "original_pr",
+      "count": 80,
+      "cycle_batches": 160,
+      "suffix_batches": 80,
+      "client_exit": 101,
+      "stdout": "ready\n21886309\n",
+      "stderr_sha256": "3e0eb9e6e3ae6cc31c6b3b1cd6734041884710f2a9760832760e4b034372e413",
+      "final_verification_failed": true
+    },
+    {
+      "role": "original_pr",
+      "count": 160,
+      "cycle_batches": 160,
+      "suffix_batches": 0,
+      "client_exit": 0,
+      "stdout": "ready\n13539112\n38177 252442 1053574 1505543 \n",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "final_verification_failed": false
+    },
+    {
+      "role": "candidate",
+      "count": 80,
+      "cycle_batches": 160,
+      "suffix_batches": 80,
+      "client_exit": 101,
+      "stdout": "ready\n11707952\n",
+      "stderr_sha256": "98149632fccfc0c6a1dbf04b635dbd929bcf9d1105f1fcae5cdf168e853da640",
+      "final_verification_failed": true
+    },
+    {
+      "role": "candidate",
+      "count": 160,
+      "cycle_batches": 160,
+      "suffix_batches": 0,
+      "client_exit": 0,
+      "stdout": "ready\n26994993\n52699 452915 2236153 2425961 \n",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "final_verification_failed": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # A continuation — unfinished acceptance
 
-Actual update: 2026-12-13 03:33:03 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 03:40:02 UTC. No main merge, new PR or publication.
 
 ## Source / ownership
 
@@ -25,7 +25,7 @@ Actual update: 2026-12-13 03:33:03 UTC. No main merge, new PR or publication.
 - Producer49051992513: unmodified O3/ThinLTO/CGU1/debug1, Rust1.100.0. Parent/candidate all nine service defaults; main its original defaults. Actual rustc/profile/feature/source/ELF receipts checked.
 - Immutable original artifacts: main16648794602, parent16650542721, candidate16650213751; local `/workspace/scratch/8f3173c757d2/default-release/{main,parent,candidate}`. Failed49050412607 collector and earlier local release SIGKILL remain separate failures, no fallback profile.
 - Correct per-call sampled driver source hash e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20. Relink49055224903 parent16650933322/candidate16650834383 verified against original manifests/rlibs. Local partial parent link retained as `parent-incomplete-local-link`; cause of vanished session9666 unknown.
-- Candidate871 producer49060384983 directly links that identical sampled driver; parent e711 producer49061802480 uses the same builder. New parent producer builds only the actual PR head e7113e8e, whose src/crates trees exactly match181377; the production difference to871 remains solely7 lines in Memory::put. Its optional unchanged-ELF perf cpu-clock sampling is for attribution, never acceptance timing. A profiling failure cannot be called a successful profile; receipt/log must be read.
+- Candidate871 producer49060384983 directly links that identical sampled driver; parent e711 producer49061802480 uses the same builder. New parent producer builds only the actual PR head e7113e8e, whose src/crates trees exactly match181377; the production difference to871 remains solely7 lines in Memory::put. Candidate actual release completed; artifact16653974491, server5a92af1f, BuildIDdc38ad11. Initial optional profile completed GET only and failed SET final-state validation because count50000 was a half schedule; deterministic original/candidate controls80fail/160pass confirm the driver oracle cause. profile-49060384983 retains original failure and normalized reports. Follow-up fixes count51200 and reuses the ELF; formal acceptance already uses whole schedules. Profile figures are never acceptance timing.
 
 ## Completed integration measurements
 
