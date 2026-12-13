@@ -29,6 +29,7 @@ def references(g):
     if g in ('burst-iqu','burst-pu5'):return 'joint alias burst/anchor joint/anchor burst/burstOff joint/jointOff burstOff/jointOff'.split()
     if g in ('age-pu5','age-iqu'):return 'anchor self stable/coarse'.split()
     if g in ('solo-iqu','solo-pu5'):return ['anchor','self']
+    if g in ('local-pu5','local-iqu'):return 'anchor self local/base anchor/base'.split()
     if g=='scan-pu5':return 'exact repeat scan/gap'.split()
     if g=='parts-iqu':return 'full twin both/plain both/still anchor/base full/anchor'.split()
     if g=='clock23':return 'burst alias stamp/owner burst/burstOff stamp/stampOff stampOff/burstOff'.split()

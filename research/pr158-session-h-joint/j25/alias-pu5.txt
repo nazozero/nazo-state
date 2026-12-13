@@ -1,0 +1,19 @@
+session_panel.py cb8b7e9ea5c5fb6eb407299cca3ecf16da4b3c7546e6f6820b1a3a1700b4eec6
+9 opt = {'cpuOff': 'off-cpu-tracking=no', 'histOff': 'latency-tracking=no', 'defaultOn': 'off-cpu-tracking=yes'}
+10 binary = 'anchor' if arm in (*opt, 'self') else arm
+11 copt = opt.get(arm, 'default')
+12 b = 'bin/sessions-' + binary + '-builtin'
+19 sp.Popen([b, surface, op, copt, str(n), str(size), str(batches)]
+anchor bin/sessions-anchor-builtin default 0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526
+self bin/sessions-anchor-builtin default 0d4b59eafbfd92aa5c73088b4fd332b1b50dfe8ea12c90daa2168c6c8dbc8526
+solo bin/sessions-solo-builtin default 389db381ee09bb23b2caa9678a461c10e8f0a3ba9edac9a82ecf7b83fc196673
+pace-panel.py d8c537251656e67539764234fa63efaade1682be8fe03dedac130634e233c739
+9 opt = {'cpuOff': 'off-cpu-tracking=no', 'histOff': 'latency-tracking=no', 'defaultOn': 'off-cpu-tracking=yes'}
+10 binary = 'anchor' if arm in (*opt, 'self') else arm
+11 copt = opt.get(arm, 'default')
+12 b = 'bin/pace-' + binary + '-builtin'
+19 sp.Popen([b, surface, op, copt, str(n), str(size), str(batches), str(width), str(gap)]
+anchor bin/pace-anchor-builtin default f4b57dcac7323b61e700733120d93e9901fd22cccfacdb2527c7e6006d18475a
+self bin/pace-anchor-builtin default f4b57dcac7323b61e700733120d93e9901fd22cccfacdb2527c7e6006d18475a
+solo bin/pace-solo-builtin default a2dbcdf93757055f09e97de0598ef77086c8e1222eed91287876ad9761be5ef4
+verified, no processes launched

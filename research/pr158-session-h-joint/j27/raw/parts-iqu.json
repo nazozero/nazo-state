@@ -1,0 +1,183 @@
+{
+ "original": {
+  "code.jsonl": {
+   "rows": 14,
+   "sha256": "158cfad4c3d743fac31e26ac63a113fab557269fea7da65e1d8783f2d5f0dc8f"
+  },
+  "current.jsonl": {
+   "rows": 7,
+   "sha256": "9a47915277de20fdfd576863f96d641e8af29218ee19788efba20c3536c92644"
+  },
+  "measure.jsonl": {
+   "rows": 42,
+   "sha256": "078b46cd406462f46cbf962acaa9d623adaa2ac79e38d80a3b5547c7b7d3d0c8"
+  },
+  "memo.jsonl": {
+   "rows": 1,
+   "sha256": "6ce16797139b0a124ade25bc2437c388821e8c293fe1c8f28e3f8a88683d29b8"
+  },
+  "samples.jsonl": {
+   "rows": 8,
+   "sha256": "7c688a32bb155bcf6a5cbae092f02353ffdd12735871475910cb366526061bb9"
+  },
+  "service.jsonl": {
+   "rows": 240,
+   "sha256": "8df3cf855986765425892b2edcf3c50369130a5402901e8a172031b2d3aefcdf"
+  }
+ },
+ "receipts": {
+  "anchor.id": {
+   "sha256": "523219f2c20c64cac44bb1d3fe8662cf03f86036cd87812ee4514e9a549f3ce7",
+   "lines": [
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  anchor/Cargo.lock",
+    "    Build ID: 42ec4ad29c1021d73f12c8d240047fa83900e64c",
+    "1fb38faaa9c92584c3958706edb123f6fe7561256d6226c95941cff99fa49f69  bin/sessions-anchor-builtin",
+    "    Build ID: 6fc11ef54b941e90bb60afd9e5df8f4ba8ec9ff9"
+   ]
+  },
+  "anchor.tree": {
+   "sha256": "23187a1c73174a965f736686e048a6b10e77329fdf932d7300a553909e65e307",
+   "lines": [
+    "anchor a4387d5361a698272c43b8545a69048b13a14a55 a173ab062fb6e169a6678993f2c1388a76a85377 a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "base.id": {
+   "sha256": "89dce0a2d35105a541bca9deb19185255d69fb14a1bc276591c993dafa6d7c48",
+   "lines": [
+    "2dae1bbaf70ed652d4e4013d6a14201b0087f626438e7758cc0b622866463c17  tcp/bin/base",
+    "ff48017770f762fcb311a7eae4e587373de7a13182af0471ded30aa032580530  base/Cargo.lock",
+    "    Build ID: 09da986932d47f4115cdb9f909254d8a81b8c6fb"
+   ]
+  },
+  "base.tree": {
+   "sha256": "fd226120b9edfe1ecf7dbd4dc5bc535396f0f4560a0b73e355ed03b3874afff3",
+   "lines": [
+    "base d28657aba0933adfd52340c779aad594d3a1e389 50d81476243430e229c3883ef38b343a6c2ff914 dbb09d76649d6fc1d619ac6e51c3f5b3e93823ba"
+   ]
+  },
+  "build.txt": {
+   "sha256": "8cd83ff56264deb9a432ab430957cd84600f60d1703c95f5160ad44b6183991e",
+   "lines": [
+    "Sun Dec 13 09:24:57 UTC 2026",
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "GNU addr2line (GNU Binutils for Debian) 2.44",
+    "Cpus_allowed_list:\t143-150",
+    "2",
+    "800000"
+   ]
+  },
+  "diff.txt": {
+   "sha256": "3918e09d008a55e3f18535dd5c409c7bb976b867625d9c785f1d23d2bfcc2dfa",
+   "lines": [
+    "Files anchor/crates/nazo-state-server/src/diagnostics.rs and full/crates/nazo-state-server/src/diagnostics.rs differ",
+    "Files anchor/crates/nazo-state-server/src/lib.rs and full/crates/nazo-state-server/src/lib.rs differ"
+   ]
+  },
+  "full.id": {
+   "sha256": "cef9b90f323709661f82e39eda52b8b0c171a5048029c041efe4548d0ce01697",
+   "lines": [
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/full",
+    "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f  full/Cargo.lock",
+    "    Build ID: 33da2c2ee9cfd026f2d67c9705e36494bc115ba0",
+    "2709d562d8b989f1c4093e8c112497e4596da4eb929f8b2b54c36034a2b78664  bin/sessions-full-builtin",
+    "    Build ID: ebd53b96d52a2f222dd099344efaef91595effab"
+   ]
+  },
+  "full.tree": {
+   "sha256": "05524cac0900e75d1e34edc57ba990c5d2277d90925f0c4445371e1053d97cbb",
+   "lines": [
+    "full a4387d5361a698272c43b8545a69048b13a14a55 b5f4751f515f09d04bebcdae3eebc4d10a901fbc a11a71c3ba44b6b0da5b1b14b336c277360ac038"
+   ]
+  },
+  "links.txt": {
+   "sha256": "6e8845e0ac554d39eab652114927c93a6b7e3fb3bc666eb4ee7cd7e6ad0dd2ea",
+   "lines": [
+    "55fafc3d63fa97a849ee59310851c074277ab374e1797e9118710926e96d03df  anchor.sh",
+    "2eab71162a9d088bc04a9e90002a71257e1bfa5c61522e78a63bdd2ffdc3b4d8  function.sh",
+    "1908540c9e6f6e0188ccf91dcd58cd0e0494944ced46fcbad15b83ce73cd3689  run.sh",
+    "00b66a64b25b02223ac2895343ef9c655ab93ec7be4e16c94a846892144946fc  sessions_link.sh",
+    "fa3a13fab2fb913f28dd1d027e69c6953b507861c2e31613239c9927f312422c  stage.sh",
+    "689b01b8f0488a7bb456bbb4f09862781d7a630834d0b0f118a63d428d36207d  sample.rs",
+    "8640b210ca6ec8bd74b29f9933268cfaee272f92219503a61971d8ecc6fcfad4  sessions.rs",
+    "cb1fee7d00cfefdecd045479900fde6145f951a33f05558b089a62c8b249011b  client-view.py",
+    "18683f8fb3f0b1fdf503cc17d1418e046f49b899fe33e99818d6fa0722213205  code.py",
+    "951b1402120c9c0cf10862f6c881a32902d18bbd6986cd0ffc77ec167ad9e231  counter.py",
+    "084e30227019ea5ad87f085adf316fa94629626ca39bfe80115978773960f809  emb13.py",
+    "5e4293aa83a1d187675b224cb97b1dfe9a399750f8ae6225f486d71649460744  identity.py",
+    "308ea545cf635c42f0a1d775a71e3e67866e7bb6e0308fdc4c98f18fe0fee1ed  memory_wire.py",
+    "6bd90031cdb06c1ead9db5b101c7c4f8cf21262da85ed32f45578437c252c6ff  observe_edge.py",
+    "738cb98e3005baf93f9532574aefab5cbc20d925f7902cd85e7711276254bf88  observe_wire.py",
+    "8e902f53d2743feb4688a9d0504d26eb57d5ba62957db48866d744801e96d825  public.py",
+    "aee60befa7a3b4826326e593da2ff557347954d2ef244cbdde2e54312ad6b5ff  ru13.py",
+    "9a35d2dcf11da2d328e642797379b442e36552eeca9e402864dc5fb92e632b40  samples.py",
+    "0b24cda2dc9370b7b152cc0e6c4b2e93b1dad9011d9c439fc2d7b52e62010216  sections.py",
+    "17bdf38a7816857308512f5daded1dba4cd9fb97859833e495756c30a902f12f  session_panel.py",
+    "77fddbbc2d1a3b98f9e5c5976b66641f95d0586934ae7c41d9024132a24ce3f2  shape.py",
+    "22df3d97f73d851471da3f7c64027f8b192d1cc4546a2c425781096919d494da  wire.py",
+    "288a5a7df90e76a66ccbe442399ef1a63f0c89eb1ac6346430604f20ccd29245  SCOPE.md",
+    "4927151526952000d12c9868989c78bda61c1cfb94c208218ea4de4e58269948  libhru.so",
+    "fb442d710fe2a38f0512963d13068226cdc5919de8719afb1150f95e20996e4d  libsample.so",
+    "e911ea406b4bf7f8a86d0c1563a8249f653447e980c5ccbc3a5c6a22c5e28291  tcp/panel2.py",
+    "f2324b12445564d24247f7c2e1baa356139fd43d70d9dc5a24598f19fb89e2c4  tcp/run.py",
+    "eadddf2fbb918739c2218763ee8c67eb4007aca788bf4ca3f21ea692732027c6  tcp/client",
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/anchor",
+    "2dae1bbaf70ed652d4e4013d6a14201b0087f626438e7758cc0b622866463c17  tcp/bin/base",
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/both",
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/full",
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/memo",
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/plain",
+    "909973932b3539a7a71fc106291576bf4b75d6fddf8067b13e38cecfd9a13649  tcp/bin/self",
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/still",
+    "2dfb053eb6cc4ae1198a5857f55d3cbd41581256eafd2af353db2a7dd9dcbeed  tcp/bin/twin"
+   ]
+  },
+  "release-full.log": {
+   "sha256": "93b9bc3c5fa1abec0eaa6452c56cd05eaf984becc40e772cfb499b620ebcf3d8",
+   "lines": [
+    "    Finished `release` profile [optimized + debuginfo] target(s) in 11m 23s",
+    "built full Sun Dec 13 09:46:31 UTC 2026"
+   ]
+  },
+  "service.after": {
+   "sha256": "10f826a8af21946630972ad640779e4e2c2f62edeceb5ef251fda589bfb677c4",
+   "lines": [
+    "nr_periods 185045",
+    "nr_throttled 234",
+    "throttled_time 257365061",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.16 avg60=0.19 avg300=0.85 total=85355024663"
+   ]
+  },
+  "service.before": {
+   "sha256": "383ff77fdcd7736ec6ac2066f1f9a07109b9d30fd0b11d20dac049d6443d4e81",
+   "lines": [
+    "nr_periods 183326",
+    "nr_throttled 234",
+    "throttled_time 257365061",
+    "nr_burst 0",
+    "burst_time 0",
+    "nr_throttled_bt 0",
+    "throttled_time_bt 0",
+    "some avg10=0.69 avg60=0.94 avg300=1.44 total=85353987478"
+   ]
+  },
+  "../build.rc": 0,
+  "../built": 0,
+  "../checked": 0,
+  "../done-service": 0,
+  "../gated": 0,
+  "../guard.rc": 0,
+  "../rc": 0,
+  "../timed": 0
+ }
+}
