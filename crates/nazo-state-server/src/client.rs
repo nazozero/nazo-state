@@ -22,11 +22,40 @@ use std::{
     time::Instant,
 };
 
+type Clients = Arc<Mutex<BTreeMap<i64, Weak<Record>>>>;
+
+// Only the cold index and the record survive until deregistration. Neither
+// the backing store nor the borrowed runtime needs to outlive the last call.
+pub(super) struct EmbeddedSlot {
+    clients: Clients,
+    record: Arc<Record>,
+}
+
+impl Drop for EmbeddedSlot {
+    fn drop(&mut self) {
+        let record = &self.record;
+        if record.monitor.load(Ordering::Acquire)
+            && let Some(stats) = record.registered_stats()
+        {
+            stats.monitors.disable(record);
+        }
+        // Session teardown has already disconnected this client. A concurrent
+        // management scan may have removed the entry first.
+        if let Ok(mut clients) = self.clients.lock()
+            && let std::collections::btree_map::Entry::Occupied(entry) = clients.entry(record.id)
+            && std::ptr::eq(entry.get().as_ptr(), Arc::as_ptr(record))
+            && !record.executing.load(Ordering::SeqCst)
+        {
+            entry.remove();
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct Registry {
     pub(crate) diagnostics: Arc<crate::diagnostics::Stats>,
     pub(crate) active: Arc<AtomicUsize>,
-    clients: Mutex<BTreeMap<i64, Weak<Record>>>,
+    clients: Clients,
     origin: OnceLock<Instant>,
     tick: AtomicU64,
     pause: Arc<pause::Pause>,
@@ -426,6 +455,13 @@ impl Record {
     }
 }
 impl Registry {
+    pub(super) fn register_embedded(&self, record: &Arc<Record>) -> EmbeddedSlot {
+        self.register(record);
+        EmbeddedSlot {
+            clients: self.clients.clone(),
+            record: record.clone(),
+        }
+    }
     pub(crate) fn register(&self, record: &Arc<Record>) {
         let origin = *self.origin.get_or_init(Instant::now);
         let _ = record.registration.set(Registration {

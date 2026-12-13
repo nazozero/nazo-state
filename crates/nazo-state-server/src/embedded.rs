@@ -51,13 +51,14 @@ impl<'a> EmbeddedCommands<'a> {
     pub fn connect(&self, version: RespVersion) -> EmbeddedConnection<'_, 'a> {
         let mut session = Session::default();
         session.bind_authority(&self.waiters.acl);
-        self.waiters.clients.register(&session.record);
+        let slot = self.waiters.clients.register_embedded(&session.record);
         session.record.attach_tracking(&self.waiters.tracking);
         session.version = version;
         EmbeddedConnection {
             store: &self.store,
             delivery: Delivery::new(&self.broker, &self.waiters),
             session,
+            _slot: slot,
             closed: false,
             cpu: Default::default(),
         }
@@ -75,6 +76,8 @@ pub struct EmbeddedConnection<'runtime, 'store> {
     store: &'runtime Storage<'store>,
     delivery: Delivery<'runtime>,
     session: Session,
+    // Drop after Session has released its tracking and transport.
+    _slot: crate::client::EmbeddedSlot,
     closed: bool,
     cpu: crate::diagnostics::Window,
 }
