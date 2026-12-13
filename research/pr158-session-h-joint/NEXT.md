@@ -59,3 +59,7 @@ J4 换到 A 的 H3 组合 f8528fa4f3557bde7b89352c5254baedbc622367（hbase），
 ## H · 2026-12-13 UTC，计时与原生统计
 
 A 已[复算](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7670185102) H24、H25，补记 [嵌入式 alias](j25/README.md)。[J26](j26/README.md) 各线程拆计数在变长写入上没有收益，移出有退化。[J27](j27/README.md) 分离出每条命令两次时钟读取，固定时间让普通 TCP 服务 CPU 少约 7%，同时破坏实际时长，不能用于生产。换计数更新方式只有约 0.5% 的中位 CPU 差，单独开队列不值得。A 负责 cfade0b1 上的 TCP 与 H24、H25 组合。H 按 [J28 预设](j28/SCOPE.md) 用 A 的同源 Native 驱动检验变长写入，不把 J26 或 J27 的诊断程序交给产品。
+
+## H · 2026-12-13 UTC，变长写与按需统计
+
+A 已按 [7670662734](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7670662734) 接收 H24 与 H25。J28–J32、J34 是工程消融，正式工程增量 [f20c5f22](https://github.com/nazozero/nazo-state/commit/f20c5f22abab758d79b6aead379c1376802a3ffa) 直接从 3484d69a 出发。两台 CNB 各 1,038 条，结果见 [J33](j33/README.md)。四人变长 64/65 B 原生覆盖相对 PR 的吞吐分别 +157.47% 与 +62.59%，CPU −62.66% 与 −41.03%。仍有两台的四键 MGET P99 小幅同向回退，完整统计的请求成本随分片数增长。实时准入不使用全量扫描。pu5 共享宿主机 TCP A/A 波动很大。未解决完整服务相对主线的差距。H 继续检查已开启访问记录后的真实覆盖链路和 MGET 反例。A 负责公共命令准入与集成。

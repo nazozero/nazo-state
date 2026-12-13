@@ -11,10 +11,12 @@ set -eu
 cd research/pr158-session-h-joint
 sha256sum --quiet -c SHA256SUMS
 root=$(mktemp -d)
-for x in j10 j11 j12 j13 j14 j16 j17 j19 j20 j21 j22 j23 j24 j25 j26 j27 j28; do
+for x in j10 j11 j12 j13 j14 j16 j17 j19 j20 j21 j22 j23 j24 j25 j26 j27 j28 j29 j30 j31 j32 j33 j34; do
     test -d "$x/raw" || continue
     python3 -B j9/review.py "$root/$x" "$x/raw"
 done
+python3 -B j33/check.py "$root/j33"
+python3 -B j33/levels.py "$root/j33" >"$root/j33/levels.csv"
 (cd j18/raw && tail -1 identity.txt | sha256sum --quiet -c -)
 echo "$root"
 ```
@@ -37,6 +39,10 @@ bash "$tools/j22/replay.sh" "$p" pu5
 bash "$tools/j24/replay.sh" "$p"
 bash "$tools/j25/replay.sh" "$p" pu5
 bash "$tools/j26/replay.sh" "$p"
+bash "$tools/j28/replay.sh" "$p" pu5
+bash "$tools/j29/replay.sh" "$p" pu5
+bash "$tools/j33/replay.sh" "$p" pu5 anchor
+bash "$tools/j33/replay.sh" "$p" pu5 local
 ```
 
 ```bash
@@ -52,10 +58,25 @@ bash "$tools/j25/replay.sh" "$q" iqu
 bash "$tools/j24/replay-iqu.sh" "$q"
 bash "$tools/j27/replay.sh" "$q"
 bash "$tools/j28/replay.sh" "$q" iqu
+bash "$tools/j29/replay.sh" "$q" iqu
+for n in 30 31 32; do bash "$tools/j$n/replay.sh" "$q"; done
+bash "$tools/j33/replay.sh" "$q" iqu anchor
+bash "$tools/j34/replay.sh" "$q"
+bash "$tools/j33/replay.sh" "$q" iqu local
 ```
 
-J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J28 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。
+J17 将两个大型构建串行，实测时在依赖构建后暂停了其中一路 Cargo，到前一服务产物就绪时再继续。没有在编译期间测量。J10–J34 的重放脚本用于按原步骤生成新样本。保留的原始数据校验与重新构建是两项不同的验证。不要把历史 ELF 身份赋给新输出。J29–J34 的 short 改为按固定间隔抽样单笔公开 API。读取各组脚本的实际计时边界。J33 的 levels 单独生成 levels.csv，比较 100 个常驻键、不同分片数的总量与单字段查询。对应实际程序 f20c5f22 从 3484d69a 开始构建。实测使用相同 Git 子树按路径传输，重放重新生成压缩包，封装字节可能不同，校验解包后的 Git 子树。
 
 J20 的 queue-before.json 是开始前的 CPU 排队控制，在另外的部署上先核对 stage.sh 中的亲和性。J19 沿用 J16 的生成器，在 iqu 上只运行 TCP 面板。保存的窗口无需重新构建或重新压测即可检查。
 
 J22 的诊断脚本和被测二进制分别构建。原始 shadow 首轮及 loadcheck 与编译重叠，concurrent-shadow 和 loadcheck 只供交叉核对。最终 shadow 与分开读时钟的 tick 在计时窗外单独运行。测试副本、时序脚本和原始发布二进制分开标识。
+
+J33 在各自的原目录重用已核验的程序，按 Git 子树和实际文件 SHA-256 对照。重算时在 H 证据目录执行以下命令。J33 的汇总读取 J33 自己的 raw，不需要重新运行计时。
+
+```bash
+python3 -B j9/review.py checked-j33 j33/raw
+python3 -B j33/check.py checked-j33
+python3 -B j33/levels.py checked-j33 >checked-j33/levels.csv
+```
+
+J35 的增量构建及检测脚本预先固定，复用同一 J33，iqu 上的诊断还依赖 J27 的 libsample.so 和 samples.py，仅在该 CNB 内对试验进程采样。运行 bash "$tools/j35/replay.sh" "$q" iqu，另一环境传 pu5。实际性能和采用范围仅以后续有验证收据的记录为准。

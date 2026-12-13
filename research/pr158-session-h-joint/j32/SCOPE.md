@@ -1,0 +1,1 @@
+J32 · 固定 J31 的统计和业务逻辑。local 和 self 复用 cost30/slim，front 复用 owner31/front，anchor 与 base 是完整 PR 和 main 对照。side 和 near 从 front 导出。side 用保护字后面的空间放写入观察及堆期限状态。near 让紧凑表长度计数靠近发布计数。检查位置、实际 API、CPU、P99 与反例，在固定普通读写和混合面板上再与原对齐对比。不把布局干预解释为特定硬件事件。仅在变长写有实质收益且无普通并发退化时考虑整合。

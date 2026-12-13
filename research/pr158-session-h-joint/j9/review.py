@@ -29,7 +29,12 @@ def references(g):
     if g in ('burst-iqu','burst-pu5'):return 'joint alias burst/anchor joint/anchor burst/burstOff joint/jointOff burstOff/jointOff'.split()
     if g in ('age-pu5','age-iqu'):return 'anchor self stable/coarse'.split()
     if g in ('solo-iqu','solo-pu5'):return ['anchor','self']
-    if g in ('local-pu5','local-iqu'):return 'anchor self local/base anchor/base'.split()
+    if g in ('local-pu5','local-iqu','sample-pu5','sample-iqu','roll-pu5','roll-iqu'):return 'anchor self local/base anchor/base'.split()
+    if g in ('reuse-iqu','reuse-pu5'):return 'anchor self local/pr local/base anchor/base pr/base'.split()
+    if g=='lookup-iqu':return 'local self away/near book/near first/near away/base book/base first/base away/anchor book/anchor first/anchor local/base'.split()
+    if g=='fields-iqu':return 'local self side/front near/front side/base near/base side/anchor near/anchor local/base'.split()
+    if g=='owner-iqu':return 'local self front/back front/base back/base front/anchor back/anchor local/base'.split()
+    if g=='cost-iqu':return 'local self slim/orig skip/slim bare/skip local/base slim/base skip/base bare/base'.split()
     if g=='scan-pu5':return 'exact repeat scan/gap'.split()
     if g=='parts-iqu':return 'full twin both/plain both/still anchor/base full/anchor'.split()
     if g=='clock23':return 'burst alias stamp/owner burst/burstOff stamp/stampOff stampOff/burstOff'.split()
@@ -118,7 +123,7 @@ def run(raw,dest):
             timed=0
             for name,rows in checked.items():
                 panel=Path(name).stem
-                if panel not in ('watch','screen','short','large','service','slow','long','read','positions','budget','cadence'):continue
+                if panel not in ('watch','screen','short','large','service','slow','long','read','positions','budget','cadence','observed'):continue
                 g=(Path(f.stem)/Path(name).parent).as_posix()
                 for key,cell in sorted(measures(panel,rows).items()):
                     timed+=len(cell)
