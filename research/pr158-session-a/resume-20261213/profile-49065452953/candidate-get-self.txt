@@ -1,0 +1,53 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cpu-clock'
+# Event count (approx.): 10809043875
+#
+# Overhead Samples Shared Object Symbol IPC [IPC Coverage]
+# ........ ............ ................. ..................................................................................................................................................................................................................................................................................................................................................................................... ....................
+#
+8.83% 190 server [.] <nazo_state_server::diagnostics::Probe>::report - -
+6.83% 147 [vdso] [.] 0x000000000000099a - -
+6.74% 145 server [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore> - -
+6.18% 133 server [.] <nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore> as nazo_state_server::engine::Engine>::get::<bool, nazo_state_server::engine::execute_inner<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}>::{closure#3}>::{closure#0} - -
+5.25% 113 [kernel.kallsyms] [k] 0xffffffffa2aa97b1 - -
+2.14% 46 server [.] <nazo_state_server::resp::Decoder>::parse - -
+1.95% 42 server [.] <nazo_state_server::diagnostics::Probe>::start - -
+1.95% 42 server [.] nazo_state_server::commands::metadata::find::<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>> - -
+1.21% 26 server [.] <hashbrown::table::HashTable<nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<50>>>>::find_bucket_index::<<nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<50>>>::find::{closure#0}> - -
+1.16% 25 server [.] <nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop - -
+1.16% 25 server [.] nazo_state_server::engine::execute_with_reply::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+1.12% 24 [kernel.kallsyms] [k] 0xffffffffa288b8cd - -
+0.93% 20 server [.] <std::sys::pal::unix::time::Timespec>::sub_timespec - -
+0.93% 20 server [.] nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}>::{closure#3} - -
+0.88% 19 [kernel.kallsyms] [k] 0xffffffffa27711c0 - -
+0.84% 18 [kernel.kallsyms] [k] 0xffffffffa2a8b4ca - -
+0.84% 18 server [.] <nazo_state_server::client::tracking::Hub>::enter - -
+0.84% 18 server [.] <nazo_state_server::session::Session>::pause_barrier - -
+0.79% 17 server [.] <nazo_state_server::client::Record>::note_command - -
+0.74% 16 [kernel.kallsyms] [k] 0xffffffffa1788f9e - -
+0.74% 16 [kernel.kallsyms] [k] 0xffffffffa2a90ab2 - -
+0.74% 16 server [.] <nazo_state_server::client::tracking::Scope as core::ops::drop::Drop>::drop - -
+0.70% 15 [kernel.kallsyms] [k] 0xffffffffa27716dc - -
+0.60% 13 [kernel.kallsyms] [k] 0xffffffffa1b7e46e - -
+0.60% 13 [kernel.kallsyms] [k] 0xffffffffa2896175 - -
+0.60% 13 [nf_conntrack] [k] 0x0000000000001dbc - -
+0.60% 13 server [.] nazo_state_server::resp::bulk - -
+0.56% 12 libc.so.6 [.] 0x00000000001a1653 - -
+0.56% 12 server [.] <nazo_state_server::acl::Auth>::authorize - -
+0.56% 12 server [.] nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+0.51% 11 [kernel.kallsyms] [k] 0xffffffffa2767339 - -
+0.51% 11 [kernel.kallsyms] [k] 0xffffffffa289ff3c - -
+0.51% 11 libc.so.6 [.] 0x00000000000986c1 - -
+0.51% 11 server [.] <nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<66>>>::entry::<<std::time::Instant>::now> - -
+0.51% 11 server [.] <nazo_state_server::client::tracking::Read as core::ops::drop::Drop>::drop - -
+0.51% 11 server [.] <nazo_state_server::diagnostics::Probe>::finish - -
+0.51% 11 server [.] <std::sys::pal::unix::time::Timespec>::now - -
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

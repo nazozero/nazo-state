@@ -1,0 +1,6 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 13s
+SOURCE_PRELUDE_TERMINAL finished=1 busy=false active=1 ready=[2, 19] callback_dropped=true source_owners=1 waiters_owners=1
+HEALTHY_TASK_BOUNDARY waiters=1 completions=1 wake=2 response=true permit_retired=true natural_shutdown=true
+HEALTHY_TASK_AFTER_EXTERNAL_DROP waiters=0 completions=0 wake=0
+HEALTHY_TASK_TERMINAL source_owners=1 runtime_owners=0 completions_owners=0 wake_owners=0 natural_shutdown=true forced_loop_exit=false
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.06s

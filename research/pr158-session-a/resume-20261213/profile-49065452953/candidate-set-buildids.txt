@@ -1,0 +1,7 @@
+dc38ad118b727c5952aca67137e26319cbd63b08 /home/runner/work/_temp/profile-candidate/server
+ac20a5a3eb2a3bf7fce01b4345588cbc91630465 /tmp/perf-vdso.so-LOwjo0
+8cebda42d140fc2b09639f8b13a5d5f2e617ef09 /usr/lib/x86_64-linux-gnu/libc.so.6
+7c30dc1042238ba3a801efb66320760615c932b4 [kernel.kallsyms]
+4af7b2d3b708834fc30213cba3983d28d4d865af [nf_conntrack]
+786fd2a02e8c3040bbba66d1fd5e85b6185a2efe [nf_defrag_ipv4]
+a857e7d7438dd7e9cfd4b68135eaa47247c4e088 [nf_nat]

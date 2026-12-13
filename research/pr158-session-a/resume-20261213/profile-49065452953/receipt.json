@@ -1,0 +1,268 @@
+{
+  "complete": true,
+  "controller_sha256": "9bc80c1971238d5ea1630cbade78d839f61c96ce26b4bddeb105d63da1ca1b25",
+  "perf_version": "perf version 7.0.14",
+  "reports": [
+    {
+      "elf": {
+        "build_id": [
+          "297d9d8dcb44db2707a9722138eb198e1cb2563b"
+        ],
+        "bytes": 24297944,
+        "sha256": "441c4fe64dbb0edd3961c50b543a5076a018ae9bba2ce3916546059fad5428af"
+      },
+      "name": "main-get",
+      "original_receipt_complete": false,
+      "original_receipt_sha256": "bdb116a769dd7701962285a39387c0d468252c7b3e56b71ac83f0e3ac49706ba",
+      "reports": {
+        "inclusive": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-main/profile/get.data"
+          ],
+          "sha256": "a077b7ac3a45ff37854517545e4c7860d8c5d054620010db75480647cb72c725"
+        },
+        "self": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--no-children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-main/profile/get.data"
+          ],
+          "sha256": "6e1d47c36a62e39f5031a227388e58aad852596223cb6176c251250898ded720"
+        }
+      },
+      "sample_sha256": "5b2db5cd0ea044a5f416c21c0da455ec09b98c782176c1826fb6cd5ded2adc61",
+      "source": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e"
+    },
+    {
+      "elf": {
+        "build_id": [
+          "dc38ad118b727c5952aca67137e26319cbd63b08"
+        ],
+        "bytes": 352293512,
+        "sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab"
+      },
+      "name": "candidate-get",
+      "original_receipt_complete": false,
+      "original_receipt_sha256": "16b873acfa80c7dcfc5f3a0b7a12c5b822518a3a8ad31c6a591424180b9f0032",
+      "reports": {
+        "inclusive": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/inputs/candidate/profile/get.data"
+          ],
+          "sha256": "c238fc0d124dee6d423eaaf8d96df5670df53a9787808f4d70d3fed70db5b8a0"
+        },
+        "self": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--no-children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/inputs/candidate/profile/get.data"
+          ],
+          "sha256": "e12b2c432235da1c5fa7d844e6759473a50ea09d2fdb779408a94660920362a1"
+        }
+      },
+      "sample_sha256": "90ead76800e967aafb8fcd6d99f7bfc76ac1545536d6f305cf70d75bccc7e795",
+      "source": "8717916322f0ca2ccafd86ce6734635bdac8ad38"
+    },
+    {
+      "elf": {
+        "build_id": [
+          "dc38ad118b727c5952aca67137e26319cbd63b08"
+        ],
+        "bytes": 352293512,
+        "sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab"
+      },
+      "name": "candidate-set",
+      "original_receipt_complete": true,
+      "original_receipt_sha256": "2b2f7a03ccbe0fd188e3617820a6936352a84caeeb7b2e9f309ccbe54c6974da",
+      "reports": {
+        "inclusive": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-candidate/profile/set.data"
+          ],
+          "sha256": "e5aba5768f6815d00c13cd446015ef1a805e13cd60580be7b45cacf1a6c46b30"
+        },
+        "self": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--no-children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-candidate/profile/set.data"
+          ],
+          "sha256": "61432fb0e9b73093548c1378d4e60f1ee10f9414554b58c453f7ffc2caaaeeb8"
+        }
+      },
+      "sample_sha256": "5bbcf1d0b09a0f87a836e06f445160232738cca47a44d92dc16cae42484a8f87",
+      "source": "8717916322f0ca2ccafd86ce6734635bdac8ad38"
+    },
+    {
+      "elf": {
+        "build_id": [
+          "dc38ad118b727c5952aca67137e26319cbd63b08"
+        ],
+        "bytes": 352293512,
+        "sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab"
+      },
+      "name": "candidate-mget",
+      "original_receipt_complete": true,
+      "original_receipt_sha256": "2b2f7a03ccbe0fd188e3617820a6936352a84caeeb7b2e9f309ccbe54c6974da",
+      "reports": {
+        "inclusive": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-candidate/profile/mget.data"
+          ],
+          "sha256": "6dbef59977e31a54ee9e8577f196a94920c2c226349ebeb0299518bc6d0a122c"
+        },
+        "self": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--no-children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-candidate/profile/mget.data"
+          ],
+          "sha256": "9db9b274642c30a9483d1eaa6d8d07d1d5145cd7cfc277e27eccf663d0dc5647"
+        }
+      },
+      "sample_sha256": "361b49819fc1c37f93f46b621df93ab2e77380ccd1aefc01d341952f027f95b8",
+      "source": "8717916322f0ca2ccafd86ce6734635bdac8ad38"
+    },
+    {
+      "elf": {
+        "build_id": [
+          "dc38ad118b727c5952aca67137e26319cbd63b08"
+        ],
+        "bytes": 352293512,
+        "sha256": "5a92af1f5b27b9bf4472c92be73a0a2cef20ab1a4ba1f8f728d22cca9cab25ab"
+      },
+      "name": "candidate-mix",
+      "original_receipt_complete": true,
+      "original_receipt_sha256": "2b2f7a03ccbe0fd188e3617820a6936352a84caeeb7b2e9f309ccbe54c6974da",
+      "reports": {
+        "inclusive": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-candidate/profile/mix.data"
+          ],
+          "sha256": "ded21b6d65c4ab69923b9a6eafdaa72649b6a770693c035813c2bf38c648e5d4"
+        },
+        "self": {
+          "command": [
+            "/usr/lib/linux-tools/7.0.0-1018-aws/perf",
+            "report",
+            "--stdio",
+            "--no-children",
+            "--show-nr-samples",
+            "--percent-limit",
+            "0.5",
+            "--sort",
+            "dso,symbol",
+            "--call-graph",
+            "none",
+            "-i",
+            "/home/runner/work/nazo-state/nazo-state/retained/profile-candidate/profile/mix.data"
+          ],
+          "sha256": "b515cae8229af4850ab4de1ae359e561bb43e46a48cff2e1fe5fe605486a1813"
+        }
+      },
+      "sample_sha256": "9dd5fb7f9262169b449d71a48796db7a3756088f9ca3966bd32d3ffcb344dff9",
+      "source": "8717916322f0ca2ccafd86ce6734635bdac8ad38"
+    }
+  ],
+  "scope": "Offline decoding only. Original failed receipts remain authoritative; no traffic rerun or timing claim."
+}

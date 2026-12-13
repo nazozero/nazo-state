@@ -1,0 +1,4 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 07s
+an unused Lua capability already created its worker mailbox
+test script::work::tests::cold::unused_runtime_keeps_its_lua_mailbox_uncreated ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.00s

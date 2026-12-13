@@ -1,0 +1,232 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cpu-clock'
+# Event count (approx.): 12211053750
+#
+# Children Self Samples Shared Object Symbol IPC [IPC Coverage]
+# ........ ........ ............ ................. ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................... ....................
+#
+34.03% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b40012b - -
+32.43% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8ca90b39 - -
+26.30% 0.08% 2 server [.] <nazo_state_server::Connection>::flush - -
+26.26% 0.00% 0 server [.] <std::net::tcp::TcpStream as core::io::write::Write>::write (inlined) - -
+26.26% 0.00% 0 server [.] <std::sys::net::connection::socket::TcpStream>::write (inlined) - -
+26.21% 0.41% 10 libc.so.6 [.] __send - -
+25.14% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b68ed28 - -
+25.14% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c752c94 - -
+24.57% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c752c46 - -
+24.53% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8dd382 - -
+24.28% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88bc6c - -
+20.70% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88a1f4 - -
+20.70% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88b6ad - -
+20.70% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8aa119 - -
+19.79% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8a9a85 - -
+19.01% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c879395 - -
+19.01% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8a7840 - -
+18.77% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c879019 - -
+16.50% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878e71 - -
+15.80% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c87898b - -
+15.80% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878b13 - -
+15.76% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878886 - -
+15.51% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878525 - -
+15.47% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8757f5 - -
+14.32% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c78fa5e - -
+14.24% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b79a09e - -
+14.20% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b79958f - -
+14.20% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8caab3a0 - -
+14.16% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b799c65 - -
+12.92% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c792d26 - -
+12.88% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c792942 - -
+12.76% 0.58% 14 server [.] <std::sys::pal::unix::time::Timespec>::now - -
+12.67% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c792163 - -
+12.63% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c791eb5 - -
+12.47% 0.08% 2 [kernel.kallsyms] [.] 0xffffffff8c791e2f - -
+12.18% 0.62% 15 libc.so.6 [.] clock_gettime - -
+11.65% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c872525 - -
+11.48% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c871e5b - -
+11.32% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c871d4c - -
+11.11% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c871acc - -
+9.75% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8b4e2f - -
+9.75% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8b7161 - -
+9.47% 3.37% 82 server [.] <nazo_state::byte_memory::access::Settings>::touch - -
+9.18% 0.00% 0 server [.] <core::sync::atomic::Atomic<u32>>::try_update::<<nazo_state::byte_memory::access::Settings>::touch::{closure#0}> (inlined) - -
+8.35% 8.35% 203 [vdso] [.] 0x000000000000099a - -
+8.35% 0.00% 0 [vdso] [.] 0x00007f8a7b14b99a - -
+7.37% 6.42% 156 server [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore> - -
+6.42% 0.08% 2 server [.] nazo_state_server::reactor::run::<nazo_state::byte_memory::ByteStore, nazo_state_server::admission::serve<nazo_state::byte_memory::ByteStore>::{closure#0}::{closure#0}::{closure#0}::{closure#0}> - -
+6.38% 0.00% 0 server [.] <nazo_state::byte_memory::access::Settings>::touch::{closure#0} (inlined) - -
+6.38% 0.00% 0 server [.] nazo_state::byte_memory::access::seconds (inlined) - -
+6.34% 0.00% 0 server [.] <nazo_state::byte_memory::ByteStore as nazo_state_server::engine::EngineSource>::with_engine::<core::result::Result<(), core::io::error::Error>, nazo_state_server::admission::serve<nazo_state::byte_memory::ByteStore>::{closure#0}::{closure#0}::{closure#0}> (inlined) - -
+6.34% 0.00% 0 server [.] nazo_state_server::admission::serve::<nazo_state::byte_memory::ByteStore>::{closure#0}::{closure#0} (inlined) - -
+6.34% 0.00% 0 server [.] nazo_state_server::admission::serve::<nazo_state::byte_memory::ByteStore>::{closure#0}::{closure#0}::{closure#0} (inlined) - -
+6.34% 0.00% 0 server [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_server::admission::serve<nazo_state::byte_memory::ByteStore>::{closure#0}::{closure#0}, core::result::Result<(), core::io::error::Error>> - -
+6.30% 0.00% 0 server [.] <std::time::Instant>::elapsed (inlined) - -
+5.97% 5.97% 145 [kernel.kallsyms] [k] 0xffffffff8caa97b1 - -
+5.97% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c89ff8e - -
+5.93% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c89eaf8 - -
+5.72% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c757cc6 - -
+5.68% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b83d5c9 - -
+5.56% 0.33% 8 libc.so.6 [.] recv - -
+5.56% 0.00% 0 server [.] <nazo_state_server::Connection>::read_available - -
+5.56% 0.00% 0 server [.] <std::sys::time::unix::Instant>::now (inlined) - -
+5.56% 0.00% 0 server [.] <std::time::Instant>::now (inlined) - -
+5.56% 0.00% 0 server [.] nazo_state_server::native_io::unix::recv (inlined) - -
+5.19% 1.56% 38 server [.] <nazo_state_server::diagnostics::Probe>::start - -
+5.10% 5.10% 124 server [.] <nazo_state::byte_memory::ByteStore as nazo_state::native::NativeBackend>::native_put - -
+5.02% 0.00% 0 server [.] <nazo_state::byte_memory::ByteStore>::store_bytes_if::<true> (inlined) - -
+5.02% 0.00% 0 server [.] <nazo_state::byte_memory::ByteStore>::try_native_put (inlined) - -
+4.77% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b68f1c0 - -
+4.77% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c752f44 - -
+4.61% 0.00% 0 server [.] <nazo_state::byte_memory::usage::TableLock>::prepare (inlined) - -
+4.44% 0.00% 0 server [.] <core::sync::atomic::Atomic<usize>>::compare_exchange_weak (inlined) - -
+4.44% 0.00% 0 server [.] <lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::byte_memory::table::Table>>::write (inlined) - -
+4.44% 0.00% 0 server [.] <parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_exclusive (inlined) - -
+4.44% 0.00% 0 server [.] core::sync::atomic::atomic_compare_exchange_weak::<usize> (inlined) - -
+4.28% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c752e7b - -
+4.24% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c750226 - -
+4.24% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8dd3fd - -
+3.91% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88e843 - -
+3.74% 0.16% 4 server [.] <nazo_state_server::diagnostics::Probe>::finish - -
+3.62% 0.00% 0 server [.] <<std::time::Instant>::now as core::ops::function::FnOnce<()>>::call_once (inlined) - -
+3.62% 0.00% 0 server [.] <bool>::then::<std::time::Instant, <std::time::Instant>::now> (inlined) - -
+3.62% 0.00% 0 server [.] <std::sys::time::unix::Instant>::now (inlined) - -
+3.62% 0.00% 0 server [.] <std::time::Instant>::elapsed (inlined) - -
+3.62% 0.00% 0 server [.] <std::time::Instant>::now (inlined) - -
+3.46% 3.46% 84 server [.] <nazo_state_server::diagnostics::Probe>::report - -
+3.37% 3.37% 82 server [.] <nazo_state_server::resp::Decoder>::parse - -
+3.17% 0.00% 0 server [.] <std::sys::time::unix::Instant>::now (inlined) - -
+3.17% 0.00% 0 server [.] <std::time::Instant>::now (inlined) - -
+3.05% 0.00% 0 server [.] <nazo_state_server::diagnostics::Probe>::report::{closure#1} (inlined) - -
+3.05% 0.00% 0 server [.] <std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::diagnostics::Context>>>>::try_with::<<nazo_state_server::diagnostics::Probe>::report::{closure#1}, ()> (inlined) - -
+3.05% 0.00% 0 server [.] <std::thread::local::LocalKey<core::cell::RefCell<core::option::Option<nazo_state_server::diagnostics::Context>>>>::with::<<nazo_state_server::diagnostics::Probe>::report::{closure#1}, ()> (inlined) - -
+2.84% 0.00% 0 server [.] <core::sync::atomic::Atomic<u32>>::load (inlined) - -
+2.84% 0.00% 0 server [.] <nazo_state_server::diagnostics::Stats>::record (inlined) - -
+2.84% 0.00% 0 server [.] core::sync::atomic::atomic_load::<u32, false> (inlined) - -
+2.26% 1.81% 44 server [.] <hashbrown::table::HashTable<nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<106>>>>::find_bucket_index::<<nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<106>>>::find::{closure#0}> - -
+2.26% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878e2c - -
+2.26% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c89fefd - -
+2.22% 2.22% 54 server [.] nazo_state_server::commands::metadata::find::<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>> - -
+2.22% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878d67 - -
+2.22% 0.00% 0 server [.] <hashbrown::raw::RawTable<nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<50>>>>::find::<<nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<50>>>::find::{closure#0}> (inlined) - -
+2.22% 0.00% 0 server [.] <hashbrown::raw::RawTableInner>::find_inner (inlined) - -
+2.14% 0.16% 4 server [.] nazo_state_server::diagnostics::enter - -
+2.10% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88d414 - -
+2.06% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c7719b9 - -
+2.06% 0.00% 0 server [.] nazo_state_server::commands::metadata::find_in::<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>> (inlined) - -
+2.02% 0.00% 0 server [.] <bool>::then::<core::option::Option<nazo_state_server::diagnostics::cpu::Sample>, nazo_state_server::diagnostics::cpu::sample> (inlined) - -
+2.02% 0.00% 0 server [.] <nazo_state_server::diagnostics::cpu::sample as core::ops::function::FnOnce<()>>::call_once (inlined) - -
+2.02% 0.00% 0 server [.] nazo_state_server::diagnostics::cpu::sample (inlined) - -
+2.02% 0.00% 0 [unknown] [.] 0x0000000000000009 - -
+1.98% 0.16% 4 libc.so.6 [.] getrusage - -
+1.98% 0.00% 0 [unknown] [.] 0x000000000000009f - -
+1.93% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c863a66 - -
+1.73% 1.44% 35 server [.] <nazo_state::byte_memory::usage::Prepared>::replace_compact - -
+1.69% 0.00% 0 server [.] <hashbrown::raw::RawTable<nazo_state::byte_memory::table::compact::Item<nazo_state::byte_memory::table::compact::Wide<50>>>>::find::<<nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<50>>>::find::{closure#0}>::{closure#0} (inlined) - -
+1.65% 0.00% 0 server [.] <nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<50>>>::find::{closure#0} (inlined) - -
+1.65% 0.00% 0 server [.] <nazo_state::byte_memory::table::compact::Wide<50> as nazo_state::byte_memory::table::compact::Body>::matches (inlined) - -
+1.60% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c7717c4 - -
+1.48% 1.36% 33 server [.] nazo_state_server::engine::execute_with_reply::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+1.48% 0.08% 2 libc.so.6 [.] epoll_wait - -
+1.48% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c89cf64 - -
+1.48% 0.00% 0 server [.] <nazo_state_server::native_io::linux::Epoll>::wait (inlined) - -
+1.40% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88af4d - -
+1.40% 0.00% 0 server [.] nazo_state_server::resp::header (inlined) - -
+1.36% 1.32% 32 server [.] <nazo_state::byte_memory::ByteStore>::put_observed - -
+1.36% 0.00% 0 server [.] <nazo_state_server::client::Registry>::admit_command::<<nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#0}> (inlined) - -
+1.36% 0.00% 0 server [.] <nazo_state_server::client::Registry>::admit_inner::<<nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#0}> (inlined) - -
+1.32% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b68f11b - -
+1.32% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c7715ba - -
+1.32% 0.00% 0 [nf_conntrack] [.] 0xffffffffc08096e8 - -
+1.28% 1.28% 31 server [.] <nazo_state_server::client::Record>::note_command - -
+1.23% 0.04% 1 [kernel.kallsyms] [.] 0xffffffff8bcc205e - -
+1.19% 1.15% 28 server [.] nazo_state_server::engine::execute_inner::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#6}> - -
+1.19% 0.12% 3 server [.] <nazo_state_server::session::Session>::authorize - -
+1.19% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b68f661 - -
+1.19% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b7b5fa5 - -
+1.19% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8bcc16b7 - -
+1.19% 0.00% 0 [unknown] [.] 0x0000000000000006 - -
+1.19% 0.00% 0 [unknown] [.] 0x00000000fffffffe - -
+1.19% 0.00% 0 [unknown] [.] 0x00007f8afffffffe - -
+1.15% 1.15% 28 server [.] <std::sys::pal::unix::time::Timespec>::sub_timespec - -
+1.15% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c792c90 - -
+1.15% 0.00% 0 server [.] <nazo_state::byte_memory::ByteStore>::update_prepared::<(), &[u8], <nazo_state::byte_memory::ByteStore>::put_observed::{closure#0}, <nazo_state::byte_memory::table::Heap>::replace_value, <nazo_state::byte_memory::table::Table>::put> (inlined) - -
+1.11% 1.11% 27 [kernel.kallsyms] [k] 0xffffffff8ca8b4ca - -
+1.11% 1.11% 27 server [.] <nazo_state_server::resp::Args>::at - -
+1.11% 0.00% 0 [unknown] [.] 0x000000000000069f - -
+0.95% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b7b5f2a - -
+0.91% 0.91% 22 server [.] <nazo_state::byte_memory::table::Table>::locate::<<std::time::Instant>::now> - -
+0.91% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8bcc1346 - -
+0.91% 0.00% 0 [nf_conntrack] [.] 0xffffffffc08035d2 - -
+0.86% 0.86% 21 [kernel.kallsyms] [k] 0xffffffff8ca90ab2 - -
+0.86% 0.86% 21 server [.] <nazo_state::byte_memory::signals::Signals>::touch - -
+0.86% 0.37% 9 server [.] <nazo_state_server::session::Session>::pause_barrier - -
+0.82% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c8b6b0b - -
+0.78% 0.78% 19 server [.] <nazo_state::byte_memory::table::compact::Bank<nazo_state::byte_memory::table::compact::Wide<66>>>::entry::<<std::time::Instant>::now> - -
+0.78% 0.78% 19 server [.] <nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop - -
+0.78% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8bcc1040 - -
+0.74% 0.00% 0 [unknown] [.] 0x000000000000000e - -
+0.70% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88a43a - -
+0.70% 0.00% 0 server [.] <core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>> as core::iter::traits::iterator::Iterator>::fold::<u64, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#0}> (inlined) - -
+0.70% 0.00% 0 server [.] <core::slice::iter::Iter<u8> as core::iter::traits::iterator::Iterator>::fold::<u64, core::iter::adapters::copied::copy_fold<u8, u64, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#0}>::{closure#0}> (inlined) - -
+0.70% 0.00% 0 server [.] <std::thread::local::LocalKey<usize>>::try_with::<<nazo_state_server::diagnostics::Stats>::record::{closure#3}, ()> (inlined) - -
+0.70% 0.00% 0 server [.] <std::thread::local::LocalKey<usize>>::with::<<nazo_state_server::diagnostics::Stats>::record::{closure#3}, ()> (inlined) - -
+0.70% 0.00% 0 server [.] <std::time::Instant as core::ops::arith::Sub>::sub (inlined) - -
+0.70% 0.00% 0 server [.] <std::time::Instant>::duration_since (inlined) - -
+0.66% 0.66% 16 server [.] <nazo_state_server::client::tracking::Hub>::enter - -
+0.66% 0.66% 16 server [.] <nazo_state_server::client::tracking::Read as core::ops::drop::Drop>::drop - -
+0.66% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88a3a8 - -
+0.66% 0.00% 0 server [.] <[std::sync::once_lock::OnceLock<alloc::boxed::Box<[nazo_state_server::diagnostics::Counter; 16]>>] as core::ops::index::Index<usize>>::index (inlined) - -
+0.66% 0.00% 0 server [.] <[u8]>::first (inlined) - -
+0.66% 0.00% 0 server [.] <alloc::vec::Vec<std::sync::once_lock::OnceLock<alloc::boxed::Box<[nazo_state_server::diagnostics::Counter; 16]>>> as core::ops::index::Index<usize>>::index (inlined) - -
+0.66% 0.00% 0 server [.] <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq::<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>> (inlined) - -
+0.66% 0.00% 0 server [.] <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq_by::<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>, <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>::{closure#0}> (inlined) - -
+0.66% 0.00% 0 server [.] <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::try_fold::<(), core::iter::traits::iterator::Iterator::try_for_each::call<u8, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(), core::cmp::Ordering>>, core::iter::traits::iterator::iter_compare::compare<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>, u8, (), core::iter::traits::iterator::Iterator::eq_by::compare<u8, u8, <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>::{closure#0}>::{closure#0}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(), core::cmp::Ordering>>> (inlined) - -
+0.66% 0.00% 0 server [.] <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::try_for_each::<core::iter::traits::iterator::iter_compare::compare<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>, u8, (), core::iter::traits::iterator::Iterator::eq_by::compare<u8, u8, <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>::{closure#0}>::{closure#0}>::{closure#0}, core::ops::control_flow::ControlFlow<core::ops::control_flow::ControlFlow<(), core::cmp::Ordering>>> (inlined) - -
+0.66% 0.00% 0 server [.] <core::str::iter::Bytes as core::iter::traits::iterator::SpecIterEq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>>::spec_iter_eq::<core::iter::traits::iterator::Iterator::eq_by::compare<u8, u8, <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>::{closure#0}>::{closure#0}> (inlined) - -
+0.66% 0.00% 0 server [.] <nazo_state_server::diagnostics::Stats>::record::{closure#3} (inlined) - -
+0.66% 0.00% 0 server [.] <usize as core::slice::index::SliceIndex<[std::sync::once_lock::OnceLock<alloc::boxed::Box<[nazo_state_server::diagnostics::Counter; 16]>>]>>::index (inlined) - -
+0.66% 0.00% 0 server [.] core::iter::traits::iterator::iter_compare::<core::str::iter::Bytes, core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>, core::iter::traits::iterator::Iterator::eq_by::compare<u8, u8, <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>::{closure#0}>::{closure#0}, ()> (inlined) - -
+0.66% 0.00% 0 server [.] core::iter::traits::iterator::iter_eq::<core::str::iter::Bytes, core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>, core::iter::traits::iterator::Iterator::eq_by::compare<u8, u8, <core::str::iter::Bytes as core::iter::traits::iterator::Iterator>::eq<core::iter::adapters::map::Map<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>, nazo_state_server::commands::metadata::find_in<core::iter::adapters::copied::Copied<core::slice::iter::Iter<u8>>>::{closure#1}>>::{closure#0}>::{closure#0}> (inlined) - -
+0.62% 0.62% 15 server [.] <nazo_state_server::client::tracking::Scope as core::ops::drop::Drop>::drop - -
+0.62% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8b7b5b71 - -
+0.62% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c78471e - -
+0.62% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c88a313 - -
+0.62% 0.00% 0 server [.] <alloc::sync::Arc<nazo_state_server::client::pause::Pause> as core::ops::deref::Deref>::deref (inlined) - -
+0.62% 0.00% 0 server [.] <alloc::sync::Arc<nazo_state_server::client::pause::Pause>>::inner (inlined) - -
+0.62% 0.00% 0 server [.] <core::ptr::non_null::NonNull<alloc::sync::ArcInner<nazo_state_server::client::pause::Pause>>>::as_ref (inlined) - -
+0.62% 0.00% 0 server [.] core::mem::replace::<nazo_state_server::client::tracking::Reading> (inlined) - -
+0.58% 0.58% 14 [kernel.kallsyms] [k] 0xffffffff8b788f9e - -
+0.58% 0.58% 14 [vdso] [.] 0x00000000000009bd - -
+0.58% 0.29% 7 server [.] <alloc::vec::Vec<u8>>::append_elements - -
+0.58% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c878ba6 - -
+0.58% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8ca90e9c - -
+0.58% 0.00% 0 [vdso] [.] 0x00007f8a7b14b9bd - -
+0.58% 0.00% 0 server [.] <core::sync::atomic::Atomic<u64>>::fetch_add (inlined) - -
+0.58% 0.00% 0 server [.] core::sync::atomic::atomic_add::<u64, u64> (inlined) - -
+0.58% 0.00% 0 [unknown] [.] 0xfffffffffffffc57 - -
+0.58% 0.00% 0 [unknown] [.] 0x0000000000000001 - -
+0.53% 0.00% 0 [kernel.kallsyms] [.] 0xffffffff8c771418 - -
+0.53% 0.00% 0 server [.] <[u8]>::eq_ignore_ascii_case (inlined) - -
+0.53% 0.00% 0 server [.] <[u8]>::eq_ignore_ascii_case_simple (inlined) - -
+0.53% 0.00% 0 server [.] <core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>::replace (inlined) - -
+0.53% 0.00% 0 server [.] <core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>::set (inlined) - -
+0.53% 0.00% 0 server [.] <core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>::update::<<nazo_state_server::diagnostics::Probe>::location::{closure#0}> (inlined) - -
+0.53% 0.00% 0 server [.] <core::ptr::non_null::NonNull<u8> as core::cmp::PartialEq>::eq (inlined) - -
+0.53% 0.00% 0 server [.] <nazo_state_server::diagnostics::Probe>::location (inlined) - -
+0.53% 0.00% 0 server [.] <nazo_state_server::resp::Args>::at (inlined) - -
+0.53% 0.00% 0 server [.] <nazo_state_server::resp::Args>::get (inlined) - -
+0.53% 0.00% 0 server [.] <std::sys::time::unix::Instant>::checked_sub_instant (inlined) - -
+0.53% 0.00% 0 server [.] <std::thread::local::LocalKey<core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>>::try_with::<<std::thread::local::LocalKey<core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>>::update<<nazo_state_server::diagnostics::Probe>::location::{closure#0}>::{closure#0}, ()> (inlined) - -
+0.53% 0.00% 0 server [.] <std::thread::local::LocalKey<core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>>::update::<<nazo_state_server::diagnostics::Probe>::location::{closure#0}> (inlined) - -
+0.53% 0.00% 0 server [.] <std::thread::local::LocalKey<core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>>::update::<<nazo_state_server::diagnostics::Probe>::location::{closure#0}>::{closure#0} (inlined) - -
+0.53% 0.00% 0 server [.] <std::thread::local::LocalKey<core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>>::with::<<std::thread::local::LocalKey<core::cell::Cell<core::option::Option<nazo_state_server::diagnostics::Active>>>>::update<<nazo_state_server::diagnostics::Probe>::location::{closure#0}>::{closure#0}, ()> (inlined) - -
+0.53% 0.00% 0 server [.] <std::time::Instant>::checked_duration_since (inlined) - -
+0.53% 0.00% 0 server [.] core::mem::replace::<core::option::Option<nazo_state_server::diagnostics::Active>> (inlined) - -
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

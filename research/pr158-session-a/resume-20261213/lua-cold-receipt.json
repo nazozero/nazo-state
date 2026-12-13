@@ -1,0 +1,71 @@
+{
+  "actual_utc": "2026-12-13 04:18:26 UTC",
+  "decision": "Research candidate only; do not integrate until default release/resource/correctness gates and tradeoffs are reviewed.",
+  "design": [
+    "One cold FnOnce factory; task channel and worker only on first admitted offload attempt. Warm worker/task/source body unchanged apart from rustfmt whitespace/trailing commas.",
+    "Binding-thread CPU mask captured before reactors pin themselves; new worker applies it before readiness. Capture failure preserves eager kernel inheritance. No wait for EngineSource view under the first-dispatch handshake.",
+    "Existing shutdown.active serializes thread readiness against terminal STOPPED. FINISHING and failed SAVE remain resumable. Startup unwind releases lifecycle mutex before resuming panic.",
+    "Startup error/panic consumes the factory, drops socket and Permit before releasing claim/waking waiters, and never fabricates a completion or ACK. Original Source-prelude and command-panic lifecycle tests remain."
+  ],
+  "fault_point": "Thread creation errors are deferred from runtime bind to first Lua dispatch; that request uses the existing failed-dispatch connection-close path. Server binding no longer reserves the unused worker. No success is acknowledged on startup failure; retry does not resurrect a terminal failed owner.",
+  "limits": [
+    "No adopted performance claim. R4 PSS/codegen and native lifecycle counterexamples remain applicable.",
+    "The factory retains one Arc to the source until use/drop; unused runtime drop releases it synchronously. Existing started worker natural shutdown remains asynchronous; no join guarantee added.",
+    "Actual default release build and cold/warm thread/affinity/resource oracle still required, followed by fixed full TCP/API panel."
+  ],
+  "parent_oracle": {
+    "elf_sha256": "541067755bf2248751cf024962ec1922d6f435bf83b5ff230c70dc56c8f8a5c7",
+    "log_sha256": "88528b5bf1fad22dd0d53175cb2e9402d6e53e18931cb9cd3034f7b56e3cbc70",
+    "oracle_sha256": "b65329f2e400674afd7a523f165b275f1bd471b1875b338af11a1f2a085a5a31",
+    "production_source": "8717916322f0ca2ccafd86ce6734635bdac8ad38",
+    "result": "0 passed / 1 failed: eager install created the Lua mailbox before any task"
+  },
+  "production_delta_to_e711": [
+    "crates/nazo-state-server/src/script/work.rs",
+    "crates/nazo-state-server/src/script/work_affinity.rs",
+    "crates/nazo-state-server/src/script/work_cold_tests.rs",
+    "crates/nazo-state-server/src/script/work_tests.rs",
+    "crates/nazo-state-server/src/shutdown.rs",
+    "crates/nazo-state-server/src/shutdown_start_tests.rs"
+  ],
+  "production_parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "production_trees": {
+    "crates": "2620676cfc914935040d32d274c6c23c8a626b79",
+    "src": "a4387d5361a698272c43b8545a69048b13a14a55"
+  },
+  "routing_871": "Removed; e711 Memory::put restored byte-for-byte. Only Lua startup/lifecycle source differs from PR.",
+  "source": {
+    "files": {
+      "crates/nazo-state-server/src/memory.rs": "d3837644e77d0876ab4e47d722c3840c2cf38051b2c95ae4a2cd8ae1c7a03d7a",
+      "crates/nazo-state-server/src/script/work.rs": "2102cba4e1c68eee6a6a10732f05d42c7dc4a18efed96baf289277ecbbec3aa5",
+      "crates/nazo-state-server/src/script/work_affinity.rs": "a8dc0087aefdb4a7efdc1d23346f018ab58e7e6619e97deb6c1eaefb0755c1b2",
+      "crates/nazo-state-server/src/script/work_cold_tests.rs": "21211a2f586a3850f2a55489e811d91e3702392c0ddc5cc0b22942e27abbf4c0",
+      "crates/nazo-state-server/src/script/work_tests.rs": "957da1cdb0d6feefa3bf3b70a9d38acfe7b60a81407638b93068481d51d7cb0e",
+      "crates/nazo-state-server/src/shutdown.rs": "2ea2642518cb179bda487d9e106ed0b63a6f02eae3b693c374eba1961ac64194",
+      "crates/nazo-state-server/src/shutdown_start_tests.rs": "db55a482d8f1b3d9822221549f0b1c1f48d88d07a17fadf416a45d86727f919d"
+    },
+    "production_parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+    "research_parent": "5e83541e3978ae92286fbae70ab141d4b24e4b5c"
+  },
+  "verification": {
+    "final_service_lib_serial": {
+      "failed": 0,
+      "passed": 271
+    },
+    "final_test_elf_sha256": "e8969a21144b3f99c64c8740399b23d7255869e780915feec4997ffaf664c6cf",
+    "logs_sha256": {
+      "lua-cold-candidate.log": "333aed6396362966dc279b55097cea8a2dedaba8d42edd5f7871e9e9e0bcd5ad",
+      "lua-cold-final-lib.log": "1f08e9379536ffb8b72ebef88382247b6ca644e4f82bcbae0dee5a2dcc094b93",
+      "lua-cold-parent.log": "88528b5bf1fad22dd0d53175cb2e9402d6e53e18931cb9cd3034f7b56e3cbc70",
+      "lua-cold-shutdown.log": "52fba32e109d44e9d73de4a55a97f373a10f01f58619b32e3e791a91a31ee3cf"
+    },
+    "shutdown_start_tests": {
+      "failed": 0,
+      "passed": 3
+    },
+    "worker_tests": {
+      "failed": 0,
+      "passed": 9
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # A continuation — unfinished acceptance
 
-Actual update: 2026-12-13 04:09:48 UTC. No main merge, new PR or publication.
+Actual update: 2026-12-13 04:18:26 UTC. No main merge, new PR or publication.
 
 ## Source / ownership
 
@@ -48,3 +48,9 @@ Actual update: 2026-12-13 04:09:48 UTC. No main merge, new PR or publication.
 - `profile-49062893835/`:candidateSET/MGET/mix all complete; mainGET data retained but shutdown controller failed because oldmain does not support SHUTDOWN. Independent unchangedELF returned-ERR unknown command. Offline report workflow decodes retained samples, never reruns traffic.
 - A uncommitted Lua cold factory experiment preserves existing Source/task worker body and bindingCPU mask, serializes only first thread creation with existing Shutdown.active. No terminal script state imported fromR4; failedSAVE remains resumable. New lifecycle/affinity/failure/view-lock oracles compiling locally; NOT adopted, no timing claim. Before freezing it, remove871 routing so its production parent is e711. H7665577951 remains independent; no use ofsq6.
 - Latest collaboration7665633785 (A04:06:51UTC). Continue Lua targeted verification, inspect qualified H leaves, reduce remaining shared-path costs and run integrated actual-default acceptance. Do not stop at this checkpoint.
+
+## Lua candidate freeze
+
+- `lua-cold-receipt.json`: final production base e711;871 routing removed. Worker9/9, lifecycle3/3, final full service271/271; same original Source panic/task cleanup oracles retained. Only six Lua/lifecycle production/test files differ fromPR. Factory error timing and unchanged async started-worker drop are explicit in receipt.
+- New builder creates this candidate only with actual default O3/ThinLTO/CGU1/debug1. Parent e711 artifact16654503159 and main16648794602 remain immutable controls. No new profiling traffic. Next fixed panel will include actual ELF cold/warm thread+affinity+EVAL+shutdown resource oracle `lua-resource.py`; candidate not yet adopted.
+- Offline reports49065452953 artifact16655478725 decoded5 retained data files without traffic.0x99a maps to[vdso], exact symbol unassigned; kernel addresses unresolved offline, original host-symbol reports retained.

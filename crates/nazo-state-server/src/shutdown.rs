@@ -61,6 +61,27 @@ impl Shutdown {
     pub(crate) fn stopped(&self) -> bool {
         self.stopped.load(Ordering::Acquire)
     }
+    /// Cold worker creation must finish before a terminal stop is published.
+    /// A pending or failed SAVE remains resumable, so it does not close this
+    /// gate. The callback must not enter an EngineSource view or run a command.
+    #[cfg(feature = "lua")]
+    #[cold]
+    pub(crate) fn while_running<T>(&self, start: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
+        let active = self
+            .active
+            .lock()
+            .map_err(|_| io::Error::other("shutdown state is poisoned"))?;
+        if self.stopped() {
+            return Err(io::ErrorKind::NotConnected.into());
+        }
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(start));
+        // A failed cold initialization must not poison the live lifecycle.
+        drop(active);
+        match result {
+            Ok(result) => result,
+            Err(panic) => std::panic::resume_unwind(panic),
+        }
+    }
     pub(crate) fn finishing(&self) -> bool {
         self.active.lock().unwrap().as_ref().is_some_and(|attempt| {
             matches!(attempt.phase.load(Ordering::Acquire), FINISHING | STOPPED)
@@ -266,3 +287,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
         .map_err(|_| io::Error::other("shutdown already bound"))?;
     Ok(())
 }
+
+#[cfg(all(test, feature = "lua"))]
+#[path = "shutdown_start_tests.rs"]
+mod start_tests;

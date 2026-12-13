@@ -1,0 +1,35 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock'
+# Event count (approx.): 5180903875
+#
+# Overhead Samples Shared Object Symbol IPC [IPC Coverage]
+# ........ ............ ................. ..................................................................................................................................................................................................................................................................................................................................................................................... ....................
+#
+15.91% 164 server [.] <nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore> as nazo_state_server::engine::Engine>::get::<bool, nazo_state_server::engine::execute_inner<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#0}>::{closure#2}>::{closure#0} - -
+9.70% 100 [kernel.kallsyms] [k] 0xffffffff8caa97b1 - -
+4.75% 49 server [.] nazo_state_server::engine::execute_with_reply::<nazo_state_server::database::Database<nazo_state::byte_memory::ByteStore>, <nazo_state_server::Connection>::step_with_session<nazo_state::byte_memory::ByteStore>::{closure#0}> - -
+3.78% 39 server [.] <nazo_state_server::resp::Decoder>::parse - -
+2.81% 29 server [.] <nazo_state::byte_memory::table::Table>::read - -
+1.94% 20 server [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore> - -
+1.65% 17 [kernel.kallsyms] [k] 0xffffffff8ca90ab2 - -
+1.36% 14 libc.so.6 [.] 0x00000000001a1679 - -
+1.16% 12 [kernel.kallsyms] [k] 0xffffffff8b6f6ca3 - -
+0.87% 9 [kernel.kallsyms] [k] 0xffffffff8bb7e46e - -
+0.87% 9 [kernel.kallsyms] [k] 0xffffffff8caa9f2b - -
+0.87% 9 server [.] <ahash::random_state::RandomState as nazo_state::byte_memory::HashBytes>::hash_bytes - -
+0.78% 8 libc.so.6 [.] __send - -
+0.68% 7 server [.] <nazo_state_server::session::Session>::command - -
+0.58% 6 [kernel.kallsyms] [k] 0xffffffff8c767357 - -
+0.58% 6 [kernel.kallsyms] [k] 0xffffffff8ca8b4ca - -
+0.58% 6 libc.so.6 [.] 0x00000000001986a5 - -
+0.58% 6 server [.] <nazo_state_server::Connection>::step_with_session::<nazo_state::byte_memory::ByteStore>::{closure#0} - -
+0.58% 6 server [.] nazo_state_server::resp::append_bulk - -
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#
