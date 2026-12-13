@@ -269,7 +269,9 @@ fn logical(physical: &[u8]) -> Option<&[u8]> {
 /// A pending read is registered before taking data locks. Own lazy expiry can
 /// invalidate an older cache entry but does not invalidate the unfinished read.
 /// A concurrent writer retires that read and queues a push after its response.
-pub(crate) struct Read(Reading);
+// Every active exit takes the state before callbacks. None has no owners, and
+// requires neither the active helpers nor a second generated field drop.
+pub(crate) struct Read(ManuallyDrop<Reading>);
 enum Reading {
     None,
     Staged(Vec<Key>, LuaBudget),
@@ -280,6 +282,7 @@ enum Reading {
         keys: Vec<Key>,
     },
 }
+#[inline(always)]
 pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
     let eligible = CURRENT.with_borrow(|current| {
         current.as_ref().is_some_and(|c| {
@@ -291,23 +294,27 @@ pub(crate) fn read(args: Args<'_>, staged: bool) -> Read {
         })
     });
     if !eligible {
-        return Read(Reading::None);
+        return Read::new(Reading::None);
     }
+    read_active(args, staged)
+}
+#[inline(never)]
+fn read_active(args: Args<'_>, staged: bool) -> Read {
     let Some((keys, _budget)) = command_keys(args) else {
-        return Read(Reading::None);
+        return Read::new(Reading::None);
     };
     CURRENT.with_borrow(|current| {
         let Some(current) = current else {
-            return Read(Reading::None);
+            return Read::new(Reading::None);
         };
         if staged && current.atomic.is_some() {
             #[cfg(feature = "lua")]
             {
-                return Read(Reading::Staged(keys, _budget));
+                return Read::new(Reading::Staged(keys, _budget));
             }
             #[cfg(not(feature = "lua"))]
             {
-                return Read(Reading::Staged(keys, ()));
+                return Read::new(Reading::Staged(keys, ()));
             }
         }
         current.hub.begin_read(current.record.id, keys)
@@ -355,8 +362,19 @@ fn command_keys(args: Args<'_>) -> Option<(Vec<Key>, LuaBudget)> {
     }
 }
 impl Read {
+    #[inline(always)]
+    fn new(state: Reading) -> Self {
+        Self(ManuallyDrop::new(state))
+    }
+    #[inline(always)]
     pub(crate) fn finish(mut self, success: bool) {
-        match std::mem::replace(&mut self.0, Reading::None) {
+        if !matches!(&*self.0, Reading::None) {
+            self.finish_active(success);
+        }
+    }
+    #[inline(never)]
+    fn finish_active(&mut self, success: bool) {
+        match std::mem::replace(&mut *self.0, Reading::None) {
             Reading::None => {}
             Reading::Staged(keys, _budget) => {
                 if success {
@@ -391,13 +409,22 @@ impl Read {
     }
 }
 impl Drop for Read {
+    #[inline(always)]
     fn drop(&mut self) {
+        if !matches!(&*self.0, Reading::None) {
+            self.cancel_active();
+        }
+    }
+}
+impl Read {
+    #[inline(never)]
+    fn cancel_active(&mut self) {
         if let Reading::Pending {
             hub,
             client,
             ticket,
             keys,
-        } = std::mem::replace(&mut self.0, Reading::None)
+        } = std::mem::replace(&mut *self.0, Reading::None)
         {
             hub.end_read(client, ticket, keys, false);
         }
@@ -646,7 +673,7 @@ impl Hub {
     fn begin_read(self: &Arc<Self>, client: i64, keys: Vec<Key>) -> Read {
         let mut state = self.state.lock().unwrap();
         if !state.clients.get(&client).is_some_and(Client::remembers) {
-            return Read(Reading::None);
+            return Read::new(Reading::None);
         }
         let ticket = state.serial();
         for key in &keys {
@@ -657,7 +684,7 @@ impl Hub {
                 .pending
                 .insert(client, (ticket, true));
         }
-        Read(Reading::Pending {
+        Read::new(Reading::Pending {
             hub: self.clone(),
             client,
             ticket,
@@ -1368,3 +1395,6 @@ mod lifecycle_tests;
 
 #[cfg(test)]
 mod scope_tests;
+
+#[cfg(test)]
+mod read_scope_tests;
