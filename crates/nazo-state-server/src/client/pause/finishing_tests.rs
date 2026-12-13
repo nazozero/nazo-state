@@ -3,8 +3,10 @@ use super::*;
 use crate::{memory::Memory, session::Session};
 
 fn args<R>(parts: &[&[u8]], run: impl FnOnce(Args<'_>) -> R) -> R {
-    let mut wire = Vec::new();
-    resp::command(&mut wire, parts);
+    let mut wire = format!("*{}\r\n", parts.len()).into_bytes();
+    for part in parts {
+        resp::bulk(&mut wire, Some(part));
+    }
     let mut decoder = resp::Decoder::default();
     assert!(matches!(
         decoder.parse(&wire).unwrap(),

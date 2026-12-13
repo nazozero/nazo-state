@@ -694,8 +694,8 @@
       "sha256": "3a58a77fb07042f8409ccf244ce757a390413e22e128276253fd1045b510fb66"
     },
     "crates/nazo-state-server/src/client/pause/finishing_tests.rs": {
-      "bytes": 2970,
-      "sha256": "402a6f2dcbb11a2d4ab6ba58a8decd49c87a8e6af49e7ac028e882d048c56d95"
+      "bytes": 3040,
+      "sha256": "00ed9d5d0c96c06c2477afecba00019cbca6fc3041f4beb4efdb77f41d35c099"
     },
     "crates/nazo-state-server/src/client/replies.rs": {
       "bytes": 1684,
@@ -8030,8 +8030,8 @@
       "sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20"
     },
     "research/pr158-session-a/resume-20261213/finishing-receipt.json": {
-      "bytes": 1520,
-      "sha256": "f5a918dc7ab887a664401d4a194281d59184c2a5fae492e7e2318263a7ace54b"
+      "bytes": 2189,
+      "sha256": "05a14d4cd4a15fb2628bd634d9dd9c1231d5b0db5c7066c59c11ca87f8356a5b"
     },
     "research/pr158-session-a/resume-20261213/integration-freeze.json": {
       "bytes": 1585,
