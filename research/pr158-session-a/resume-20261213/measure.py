@@ -34,10 +34,11 @@ def cleanup(p):
         try: p.wait(timeout=5)
         except sp.TimeoutExpired: p.kill(); p.wait(timeout=5)
 
-def prepare(root, out, surface):
+def prepare(root, out, surface, tcp_width):
     assert not os.environ.get('LD_PRELOAD'), 'unexpected process instrumentation'
     cpus=sorted(os.sched_getaffinity(0))
-    assert len(cpus)>=8, 'panel requires separate four-CPU server and client sets'
+    required = 4 if surface == 'embedded' else 2*tcp_width
+    assert len(cpus)>=required, 'panel requires disjoint server/client CPU sets and four embedded CPUs'
     info={}
     for role, sha in EXPECTED.items():
         manifest=json.loads((root/role/'manifest.json').read_text())
@@ -70,7 +71,7 @@ def prepare(root, out, surface):
             for phase in (phase_orders[i] if r%2==0 else phase_orders[i][::-1]):
                 for arm in (orders[phase,i] if r%2==0 else orders[phase,i][::-1]):
                     windows.append({'phase':phase,'round':r,'cell_id':i,'arm':arm,'cell':CELLS[i]})
-    plan={'seed':SEED,'rounds':6,'surface_panel':surface,'windows':windows,'builds':info,'server_cpus':cpus[:4],'client_cpus':cpus[4:8],
+    plan={'seed':SEED,'rounds':6,'surface_panel':surface,'windows':windows,'builds':info,'server_cpus':cpus[:tcp_width],'client_cpus':cpus[tcp_width:2*tcp_width],
           'embedded_cpus':cpus[:4],'server_maxclients':128,'server_shards':'unmodified default; 256 with >1 available CPU',
           'embedded_shards':256,'latency_units':'ns per full TCP pipeline; embedded samples one complete API operation per 16, rotating the selected position every four batches; no division by 16',
           'selection':'retain all windows; paired median and signs; adverse flag requires >max(5%, absolute AA median offset) with >=5/6 adverse pairs; report all other results too',
@@ -139,9 +140,10 @@ def main():
     p.add_argument('--binaries',type=P,required=True)
     p.add_argument('--output',type=P,required=True)
     p.add_argument('--surface',choices=['all','tcp','embedded'],default='all')
+    p.add_argument('--tcp-width',type=int,choices=[2,4],default=4)
     args=p.parse_args(); root=args.binaries.resolve(); out=args.output.resolve()
     if args.action=='prepare':
-        plan=prepare(root,out,args.surface)
+        plan=prepare(root,out,args.surface,args.tcp_width)
         print(json.dumps({'plan_sha256':digest(out/'plan.json'),'windows':len(plan['windows'])}))
         return
     plan=json.loads((out/'plan.json').read_text())

@@ -29,6 +29,10 @@
       "bytes": 1416,
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
+    ".github/workflows/pr158-a-default-measure.yml": {
+      "bytes": 3334,
+      "sha256": "b3efaa691d4cc96df20ac3bb8f1142f5694a45223c52ac1a2d7d555c6cd42cf7"
+    },
     ".github/workflows/pr158-a-relink-sampled.yml": {
       "bytes": 1794,
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
@@ -8014,8 +8018,8 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 6264,
-      "sha256": "7a6c934bfea5109d2ae4e73c2228e81fac6abb76a3f740bee5abfaa5f9e80ef7"
+      "bytes": 7451,
+      "sha256": "7236f767b7786eb5afefe8cb73d1fdc0d9e7f3ff7e84768ea636c875bca7f528"
     },
     "research/pr158-session-a/resume-20261213/embedded-sampled.rs": {
       "bytes": 10300,
@@ -8030,8 +8034,8 @@
       "sha256": "1ccff330b8869acfb1a48fbe7b953fe467a8fb75e5829ec6085b7f24f038c9ec"
     },
     "research/pr158-session-a/resume-20261213/measure.py": {
-      "bytes": 10234,
-      "sha256": "6d089a49bd1aa21c05347cf5cb721dafeb6080cee4fe38d465284070699b919c"
+      "bytes": 10433,
+      "sha256": "c114268c288dcff78ed790e5746714582b8659e5bdb923372c06e8f7a09575df"
     },
     "research/pr158-session-a/resume-20261213/refinement-receipt.json": {
       "bytes": 4995,
@@ -8041,9 +8045,25 @@
       "bytes": 6820,
       "sha256": "f94b23bcefc8968b13a07b7932821f46fd4a4df30c3947a90cd49662ea55c5a5"
     },
+    "research/pr158-session-a/resume-20261213/stage_sampled.py": {
+      "bytes": 984,
+      "sha256": "bc1b3b512b648613cebf87b194cd4a784402b69e170e6e619781b1a4fe99a92b"
+    },
     "research/pr158-session-a/resume-20261213/tcp-plan.json": {
       "bytes": 62962,
       "sha256": "4faf7334b5cc05040f763e813d5c4614863f7b2ce0574dfbfcbedfefb0534420"
+    },
+    "research/pr158-session-a/resume-20261213/tcp-unstable/SUMMARY.md": {
+      "bytes": 3511,
+      "sha256": "6f85befefe0728b1da498dfa125e41835af5c93e9b68c728637cb6a7a46e5a6b"
+    },
+    "research/pr158-session-a/resume-20261213/tcp-unstable/receipt.json": {
+      "bytes": 1018,
+      "sha256": "260e45979d8fb3f60eddd6918e30b038953e084a0ffd9c2ed0a20f636d5d550a"
+    },
+    "research/pr158-session-a/resume-20261213/tcp-unstable/windows.jsonl": {
+      "bytes": 98301,
+      "sha256": "5cadfb78d24cb469a2c9e6ae21d5b72a32bc63e606c2d61bf46807e3ecbd57dc"
     },
     "research/pr158-session-a/resume-20261213/tracking-receipt.json": {
       "bytes": 3873,

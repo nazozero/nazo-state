@@ -1,0 +1,20 @@
+{
+  "decision": "NOT QUALIFIED: same-ELF AA was unstable; retain every measurement and adverse result. No integration benefit inferred.",
+  "source_candidate": "f1820c609000e2338d21563efad39aacb31110ed",
+  "plan_file": "../tcp-plan.json",
+  "plan_sha256": "4faf7334b5cc05040f763e813d5c4614863f7b2ce0574dfbfcbedfefb0534420",
+  "windows": 180,
+  "windows_sha256": "5cadfb78d24cb469a2c9e6ae21d5b72a32bc63e606c2d61bf46807e3ecbd57dc",
+  "steal_ticks": 258185,
+  "clock_ticks_per_second": 100,
+  "AA_qps_paired_medians_percent": [
+    8.48,
+    4.04,
+    15.71,
+    2.51,
+    15.86,
+    46.08
+  ],
+  "scope": "All 180 TCP windows completed, no reply/state errors. Only this scratch host and CPU allocation. Steal counters are CPU-wide context, not task-attributed stolen time.",
+  "next": "Independent GitHub-hosted jobs, same actual product ELF artifacts. TCP two server and two client CPUs; embedded four CPUs. New plans, no pooling with this host. Pending 354-window local embedded plan is not run on the failed host."
+}

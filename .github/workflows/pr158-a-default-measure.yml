@@ -1,0 +1,86 @@
+name: PR158 A actual default release measurements
+on:
+  push:
+    branches: [research/pr158-a-resume-20261213]
+    paths:
+      - .github/workflows/pr158-a-default-measure.yml
+      - research/pr158-session-a/resume-20261213/measure.py
+      - research/pr158-session-a/resume-20261213/stage_sampled.py
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pr158-a-default-measure
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        surface: [tcp, embedded]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-main-49051992513
+          run-id: 49051992513
+          github-token: ${{ github.token }}
+          path: inputs/main
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-parent-49051992513
+          run-id: 49051992513
+          github-token: ${{ github.token }}
+          path: inputs/parent
+      - uses: actions/download-artifact@v4
+        with:
+          name: a-default-candidate-49051992513
+          run-id: 49051992513
+          github-token: ${{ github.token }}
+          path: inputs/candidate
+      - uses: actions/download-artifact@v4
+        if: matrix.surface == 'embedded'
+        with:
+          name: a-sampled-parent-49055224903
+          run-id: 49055224903
+          github-token: ${{ github.token }}
+          path: inputs/measured/parent
+      - uses: actions/download-artifact@v4
+        if: matrix.surface == 'embedded'
+        with:
+          name: a-sampled-candidate-49055224903
+          run-id: 49055224903
+          github-token: ${{ github.token }}
+          path: inputs/measured/candidate
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.surface == 'embedded'
+        with:
+          toolchain: '1.100.0'
+      - name: Verify retained drivers and link the small main driver before measurement
+        if: matrix.surface == 'embedded'
+        run: |
+          python3 -B research/pr158-session-a/resume-20261213/link_sampled.py inputs main
+          python3 -B research/pr158-session-a/resume-20261213/stage_sampled.py inputs
+      - name: Freeze the new host plan and run all fixed windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x inputs/{main,parent,candidate}/{server,tcp-client}
+          binaries=inputs
+          if [[ '${{ matrix.surface }}' == embedded ]]; then binaries=inputs/measured; fi
+          python3 -B research/pr158-session-a/resume-20261213/measure.py prepare --surface '${{ matrix.surface }}' --tcp-width 2 --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume-20261213/measure.py smoke --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume-20261213/measure.py run --binaries "$binaries" --output evidence
+          python3 -B research/pr158-session-a/resume-20261213/report.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a-default-measure-${{ matrix.surface }}-${{ github.run_id }}
+          path: evidence
+          if-no-files-found: error
+          compression-level: 3
+          retention-days: 30
