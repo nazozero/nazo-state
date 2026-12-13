@@ -55,3 +55,7 @@ and >=5/6 rule flags review risks; it does not erase smaller regressions or
 turn a noisy cell into a pass. No candidate adoption before source CI, exact
 product review, active controls and the complete panel. Global TCP/main and
 Native varset failures remain open.
+
+Initial frozen-source workflow49099693341 failed before any jobs because its job env used runner context. The successor only relocates A_TRACKED_CLIENT to consuming step env. No product or timed window was produced or replaced. See read-guard-workflow-failure.json.
+
+Source f173986e CI49099694549 completed16 successes/2 conditional skips before the workflow-only correction. The next product has exactly the same src/crates/Cargo.lock trees. PR3484d69a CI49099055521 independently completed16/2.

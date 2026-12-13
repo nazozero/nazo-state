@@ -1,0 +1,27 @@
+{
+  "source": "6e3e7b702e1b67314ed31a56c7298ca3f620c8f1",
+  "server_sha256": "474571970c92b1c87b893361c18045030da034fd91d7cbc86138ffbeb7a05c23",
+  "symbols": [
+    {
+      "symbol": "<nazo_state_server::client::tracking::Read>::finish",
+      "address": "0x1fb8b50",
+      "bytes": 1974
+    },
+    {
+      "symbol": "nazo_state_server::client::tracking::read",
+      "address": "0x20f1640",
+      "bytes": 6361
+    },
+    {
+      "symbol": "<nazo_state_server::client::pause::Activity as core::ops::drop::Drop>::drop",
+      "address": "0x21b5a00",
+      "bytes": 389
+    },
+    {
+      "symbol": "<nazo_state_server::client::tracking::Read as core::ops::drop::Drop>::drop",
+      "address": "0x21b8a70",
+      "bytes": 173
+    }
+  ],
+  "scope": "Baseline static code sizes only, no performance conclusion."
+}

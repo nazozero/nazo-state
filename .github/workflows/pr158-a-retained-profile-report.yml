@@ -4,7 +4,7 @@ on:
     branches: [research/pr158-a-resume-20261213]
     paths:
       - .github/workflows/pr158-a-retained-profile-report.yml
-      - research/pr158-session-a/resume-20261213/report-profile.py
+      - research/pr158-session-a/resume2-20261213/report-combined-profile.py
 permissions:
   contents: read
   actions: read
@@ -18,20 +18,14 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: a-frozen-profile-49062893835
-          run-id: 49062893835
+          name: a-frozen-profile-49097718325
+          run-id: 49097718325
           github-token: ${{ github.token }}
           path: retained
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-main-49051992513
-          run-id: 49051992513
-          github-token: ${{ github.token }}
-          path: inputs/main
-      - uses: actions/download-artifact@v4
-        with:
-          name: a-default-candidate-49060384983
-          run-id: 49060384983
+          name: a-default-candidate-49096232017
+          run-id: 49096232017
           github-token: ${{ github.token }}
           path: inputs/candidate
       - name: Provide offline decoder
@@ -39,7 +33,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y linux-tools-generic
       - name: Decode retained samples against their exact ELFs without running traffic
-        run: python3 -B research/pr158-session-a/resume-20261213/report-profile.py inputs retained reports
+        run: python3 -B research/pr158-session-a/resume2-20261213/report-combined-profile.py inputs/candidate retained reports
       - uses: actions/upload-artifact@v4
         if: always()
         with:

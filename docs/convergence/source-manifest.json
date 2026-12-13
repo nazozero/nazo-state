@@ -46,12 +46,12 @@
       "sha256": "00bb5a6fc1f93f0ffbfcdd310c3c611453b17b575e6d9afc1b33d70319a77293"
     },
     ".github/workflows/pr158-a-resume-default-release.yml": {
-      "bytes": 4330,
-      "sha256": "3a20da5b287043b8917d8c858c30a9ed0c052a5145dbac196c25be662d31d261"
+      "bytes": 4426,
+      "sha256": "67ab28d16b8b042a2d156659d462e0d267d87f2f3f7d5eadb4666b7cd82afeaf"
     },
     ".github/workflows/pr158-a-retained-profile-report.yml": {
-      "bytes": 1629,
-      "sha256": "7f14b0aab2371ca87f4b3b8c5c1acfa823ae9592605dcdc6582f14c011ddd296"
+      "bytes": 1457,
+      "sha256": "a60ef3eb41f8acae286e3246d4d6068c65060d4cbe81fc4e507e841877bc4b9d"
     },
     ".github/workflows/pr158-session-f-capabilities.yml": {
       "bytes": 3040,
@@ -8518,8 +8518,8 @@
       "sha256": "abe88f35e168d671394e6dc26140af2b69ccea6cedbc0cf7c740880337ae03bb"
     },
     "research/pr158-session-a/resume2-20261213/CHECKPOINT.md": {
-      "bytes": 8866,
-      "sha256": "aac6e3fe12273db2bae2df41238a2bea13b54b26792944b9264834524f8e840b"
+      "bytes": 9610,
+      "sha256": "1b7d55a9e2d05dc745a08b3d901dfbd68e5a5b183e561a624a6630b3fdb19d10"
     },
     "research/pr158-session-a/resume2-20261213/H19_REVIEW.md": {
       "bytes": 2151,
@@ -8542,8 +8542,8 @@
       "sha256": "bba4f8b2c103e26b0f2ddec0f7d3ba414aa276e9f75bb915746dc0150974fcbd"
     },
     "research/pr158-session-a/resume2-20261213/READ_GUARD_PLAN.md": {
-      "bytes": 3556,
-      "sha256": "f098b437e8a11ed7c5575fe8c0b62b4f95815e1e4d724698d730002d65bc3c63"
+      "bytes": 4054,
+      "sha256": "6d1bf4056ef3aa8987768d0324b4168991f4030cff8c7674ca74b70a213b09b4"
     },
     "research/pr158-session-a/resume2-20261213/TRACKING_DECISION.md": {
       "bytes": 2307,
@@ -8632,6 +8632,14 @@
     "research/pr158-session-a/resume2-20261213/combined-evidence/profile-reports.json.gz": {
       "bytes": 24776,
       "sha256": "099a053ece1ec49bd300d349e8b45fdf5fa9cc185af3cbf860c4b0b8d6cba259"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/read-codegen-baseline.asm.gz": {
+      "bytes": 24548,
+      "sha256": "24c537b7f736a3c46ed8e1b633f77bfaf04a84c64e9f4c130371a589020f1a3c"
+    },
+    "research/pr158-session-a/resume2-20261213/combined-evidence/read-codegen-baseline.json": {
+      "bytes": 810,
+      "sha256": "cd2559cf9749c252c4a72439299a5d268b82fe321ee013390ee4ccbb3fa469e6"
     },
     "research/pr158-session-a/resume2-20261213/combined-evidence/review-receipt.json": {
       "bytes": 2264,
@@ -8757,9 +8765,17 @@
       "bytes": 7260,
       "sha256": "a4d815ea056f7f2b032314e1497454fe62527e1406276b6719056ed556dd86f3"
     },
+    "research/pr158-session-a/resume2-20261213/read-guard-workflow-failure.json": {
+      "bytes": 784,
+      "sha256": "5578d7ac29ddb273620fbf11c5f6c61edd56b291516b5d417f3a19f3e39eae25"
+    },
     "research/pr158-session-a/resume2-20261213/recovery.json": {
       "bytes": 5687,
       "sha256": "de833ebff4477d264f587ddc5742d495f11d5acd22fa8cc1130dfb792102da25"
+    },
+    "research/pr158-session-a/resume2-20261213/report-combined-profile.py": {
+      "bytes": 3065,
+      "sha256": "bc83fdd464ec73196606707731a7a0a7804bbbdb74e59c8811d466ade20ff4de"
     },
     "research/pr158-session-a/resume2-20261213/report.py": {
       "bytes": 7106,

@@ -63,7 +63,6 @@ jobs:
         surface: [tcp, embedded]
     env:
       A_READ_SOURCE_SHA: ${{ github.sha }}
-      A_TRACKED_CLIENT: ${{ runner.temp }}/tcp-tracked-client
     steps:
       - uses: actions/checkout@v4
         with:
@@ -88,8 +87,12 @@ jobs:
         with:
           toolchain: '1.100.0'
       - name: Build one identical client for actual tracking reads in all arms
+        env:
+          A_TRACKED_CLIENT: ${{ runner.temp }}/tcp-tracked-client
         run: rustc --edition=2024 -C opt-level=3 -C codegen-units=1 -C lto=thin -C debuginfo=1 research/pr158-session-a/resume2-20261213/tcp-tracked-client.rs -o "$A_TRACKED_CLIENT"
       - name: Freeze identities before running the declared Read guard panel
+        env:
+          A_TRACKED_CLIENT: ${{ runner.temp }}/tcp-tracked-client
         shell: bash
         run: |
           set -euo pipefail

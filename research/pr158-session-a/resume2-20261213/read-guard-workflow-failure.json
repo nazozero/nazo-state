@@ -1,0 +1,17 @@
+{
+  "commit": "f173986e28ff7b2015065a9e3028cd93bdf9a33c",
+  "workflow_run": 49099693341,
+  "observed_conclusion": "failure",
+  "jobs": 0,
+  "product_builds": 0,
+  "measurement_windows": 0,
+  "source_ci_run": 49099694549,
+  "cause_review": "runner context is unavailable at jobs.<job_id>.env; valid at jobs.<job_id>.steps.env. Identified from the workflow and official context table; detailed service annotation endpoint unavailable in this connector.",
+  "reference": "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability",
+  "fix": "Move A_TRACKED_CLIENT to the two consuming step env mappings; source, panel and product flags unchanged.",
+  "source_ci_result": {
+    "run": 49099694549,
+    "success": 16,
+    "conditional_skip": 2
+  }
+}
