@@ -1767,6 +1767,10 @@ impl<L: LongStorage> Table<L> {
             }
         }
     }
+    pub(super) fn remove_permanent(&mut self, i: usize) -> (usize, usize) {
+        let removed = self.short.remove_permanent(i);
+        (removed.allocated, removed.payload)
+    }
     pub(super) fn remove(&mut self, b: Bucket) -> Option<Vec<u8>> {
         match b {
             Bucket::Short(i) => {

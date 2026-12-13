@@ -864,6 +864,13 @@ impl ByteStore {
         let (t, at, retired) = match change {
             Change::Keep => return out,
             Change::Delete => {
+                if let Some(table::Bucket::Short(i)) = index
+                    && prev.is_some_and(|row| row.expires_at.is_none())
+                    && !Self::search_metadata_key(key)
+                {
+                    guard.remove_compact(i, key);
+                    return out;
+                }
                 let mut t = guard.track();
                 if index.is_some() {
                     t.touch(key);

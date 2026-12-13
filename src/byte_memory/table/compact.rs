@@ -1104,6 +1104,13 @@ impl Compact {
     pub(super) fn take(&mut self, i: usize) -> Option<Vec<u8>> {
         visit!(&mut self.width,b=>b.take(i,&mut self.time))
     }
+    pub(super) fn remove_permanent(&mut self, i: usize) -> super::Footprint {
+        visit!(&mut self.width, bank => {
+            let before = bank.allocated;
+            bank.remove(i, &mut self.time);
+            before - bank.allocated
+        })
+    }
     pub(super) fn remove(&mut self, i: usize) {
         visit!(&mut self.width, bank => bank.remove(i,&mut self.time))
     }

@@ -5,7 +5,7 @@ use std::{
     ops::{Deref, DerefMut},
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicU32, AtomicUsize, Ordering},
     },
 };
 
@@ -64,16 +64,17 @@ impl Totals {
     // Equal sums in both directions imply that no cell moved between
     // passes. Comparing only their difference would miss cancelling writes.
     // Each sum contains at most 65,536 non-wrapping usize counters.
-    fn collect(shards: &[super::Shard]) -> (u128, u128, u128) {
-        let mut added = 0;
+    fn collect(shards: &[super::Shard]) -> (u128, u128, u64, u64) {
+        let (mut added, mut removed) = (0, 0);
         let (mut plus, mut minus) = (0, 0);
         for s in shards {
             let a = &s.table.totals;
-            added += a.inserted.load(Ordering::Acquire) as u128;
+            added += a.inserted.load(Ordering::Acquire) as u64;
+            removed += a.removed.load(Ordering::Acquire) as u64;
             plus += a.plus.load(Ordering::Acquire) as u128;
             minus += a.minus.load(Ordering::Acquire) as u128;
         }
-        (plus, minus, added)
+        (plus, minus, added, removed)
     }
     fn counts(&self, shards: &[super::Shard]) -> (usize, usize) {
         let mut before = Self::collect(shards);
@@ -90,7 +91,8 @@ impl Totals {
                     common
                         .wrapping_add(after.0 as usize)
                         .wrapping_sub(after.1 as usize),
-                    keys.wrapping_add(after.2 as usize),
+                    keys.wrapping_add(after.2 as usize)
+                        .wrapping_sub(after.3 as usize),
                 );
             }
             if !announced {
@@ -127,18 +129,21 @@ struct Account {
     all: Arc<Totals>,
     plus: AtomicUsize,
     minus: AtomicUsize,
-    inserted: AtomicUsize,
+    inserted: AtomicU32,
+    removed: AtomicU32,
 }
 impl Account {
     // The shard writer owns this monotone contribution. It is collected
     // alongside the existing payload counters, never while taking a lock.
-    fn add_keys(&self, n: usize) {
-        if let Some(next) = self.inserted.load(Ordering::Relaxed).checked_add(n)
-            && self.all.collecting.load(Ordering::SeqCst) == 0
-        {
-            self.inserted.store(next, Ordering::Release);
+    fn change_keys<const ADD: bool>(&self, n: usize) {
+        let dst = if ADD { &self.inserted } else { &self.removed };
+        let current = dst.load(Ordering::Relaxed);
+        if n <= (u32::MAX - current) as usize && self.all.collecting.load(Ordering::SeqCst) == 0 {
+            dst.store(current + n as u32, Ordering::Release);
         } else {
-            self.all.keys.fetch_add(n, Ordering::SeqCst);
+            self.all
+                .keys
+                .fetch_add(if ADD { n } else { n.wrapping_neg() }, Ordering::SeqCst);
         }
     }
     fn resize(&self, before: usize, after: usize) {
@@ -173,11 +178,9 @@ impl Account {
             self.resize(before.payload_bytes, after.payload_bytes);
         }
         if after.keys > before.keys {
-            self.add_keys(after.keys - before.keys);
+            self.change_keys::<true>(after.keys - before.keys);
         } else if after.keys < before.keys {
-            self.all
-                .keys
-                .fetch_sub(before.keys - after.keys, Ordering::SeqCst);
+            self.change_keys::<false>(before.keys - after.keys);
         }
     }
 }
@@ -189,7 +192,8 @@ impl TableLock {
                 all: totals,
                 plus: AtomicUsize::new(0),
                 minus: AtomicUsize::new(0),
-                inserted: AtomicUsize::new(0),
+                inserted: AtomicU32::new(0),
+                removed: AtomicU32::new(0),
             },
         }
     }
@@ -282,6 +286,21 @@ impl<'a> Prepared<'a> {
             .update_heap(i, key, protected, expires_at, replace);
         finish(&row.guard, at);
         retired
+    }
+    // Removing an undated compact owner does not resize the table or
+    // release expiry storage. Only the row contributes to the delta.
+    pub(super) fn remove_compact(mut self, i: usize, key: &[u8]) {
+        self.guard.touch(key);
+        let (allocated_bytes, payload_bytes) = self.guard.remove_permanent(i);
+        self.totals.publish(
+            MemoryUsage {
+                allocated_bytes,
+                payload_bytes,
+                keys: 1,
+                peak_bytes: 0,
+            },
+            MemoryUsage::default(),
+        );
     }
     pub(super) fn replace_compact(
         mut self,
@@ -395,7 +414,7 @@ impl super::ByteStore {
                     .fetch_add(bytes, Ordering::Relaxed);
             }
             pending.totals.resize(0, key.len() + val.len());
-            pending.totals.add_keys(1);
+            pending.totals.change_keys::<true>(1);
             return;
         }
         self.install_tracked((h, pending), found, key, val, at);
@@ -480,12 +499,12 @@ mod tests {
         let db = ByteStore::new(1);
         let totals = &db.totals;
         let a = &db.shards[0].table.totals;
-        a.inserted.store(usize::MAX - 1, Ordering::Relaxed);
-        totals.keys.store(2, Ordering::Relaxed);
+        a.inserted.store(u32::MAX - 1, Ordering::Relaxed);
+        a.removed.store(u32::MAX - 1, Ordering::Relaxed);
         for i in 0u32..256 {
             db.set(&i.to_le_bytes(), &[9; 64]);
         }
-        assert_eq!(a.inserted.load(Ordering::Relaxed), usize::MAX);
+        assert_eq!(a.inserted.load(Ordering::Relaxed), u32::MAX);
         let top = db.memory_allocated().unwrap();
         for i in 0u32..256 {
             assert_eq!(db.take(&i.to_le_bytes()).unwrap(), [9; 64]);
@@ -515,7 +534,7 @@ mod tests {
         assert_eq!(db.take(b"k").unwrap(), [1; 64]);
         assert_eq!(
             Totals::collect(&db.shards),
-            (start.0 + 65, start.1 + 65, start.2 + 1)
+            (start.0 + 65, start.1 + 65, start.2 + 1, start.3 + 1)
         );
         assert_eq!(db.memory_usage().payload_bytes, 0);
     }
