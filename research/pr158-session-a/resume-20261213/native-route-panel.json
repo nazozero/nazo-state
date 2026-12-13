@@ -1,0 +1,18 @@
+{
+  "attribution": "src tree unchanged; service production delta is Memory::put +7 lines. Repeated native cells also expose changed link/layout/environment effects, not a claim of new native-core logic.",
+  "candidate": "8717916322f0ca2ccafd86ce6734635bdac8ad38",
+  "expected_driver_sha256": "e12e52a57dfc48ad547f6d8f49fc9c5a9fb596045ff6b0bc8cc4913a9cabbc20",
+  "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+  "operations": "Same 180 TCP and 354 API fixed windows as previous integrated panel; six balanced randomized rounds with parent same-ELF AA. All windows retained, never pool hosts.",
+  "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+  "parent_product_equal_to": "18137706cdd54e421bd93990824fe7fddc9f59ed",
+  "producers": {
+    "candidate": 49060384983,
+    "main": 49051992513,
+    "parent": 49061802480
+  },
+  "result": "Not run at freeze; product readiness gate first. No performance adoption.",
+  "scope": "Native service-routing delta only; no independent H candidates",
+  "source_control": "prepare rejects source or ELF hash mismatch; all API drivers must match the sampled source; unchanged main driver relink occurs before measuring",
+  "steal_scope_correction": "The old controller sampled only plan.server_cpus even for embedded work: previous API steal1 covered two of its four CPUs. New windows explicitly record steal_cpus and cover all four embedded CPUs. Old windows, ratios, AA and adverse results are retained; the previous field never proved zero steal on unobserved CPUs."
+}

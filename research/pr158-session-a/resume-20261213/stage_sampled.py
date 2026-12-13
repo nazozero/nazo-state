@@ -15,6 +15,18 @@ def digest(path):
 for role in ('parent', 'candidate'):
     original = root/role
     target = root/'measured'/role
+    direct = json.loads((original/'manifest.json').read_text())
+    if 'measurement_driver' in direct:
+        assert direct['complete']
+        assert direct['measurement_driver']['source_sha256'] == digest(harness/'embedded-sampled.rs')
+        target.mkdir()
+        (target/'manifest.json').symlink_to(original/'manifest.json')
+        for name, item in direct['binaries'].items():
+            assert digest(original/name) == item['sha256'], (role, name)
+            (target/name).symlink_to(original/name)
+            (target/name).chmod(0o755)
+        print(role, direct['source']['commit'])
+        continue
     manifest = json.loads((target/'manifest.json').read_text())
     receipt = manifest['measurement_driver_relink']
     assert receipt['original_manifest_sha256'] == digest(original/'manifest.json')

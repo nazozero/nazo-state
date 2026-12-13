@@ -5,8 +5,8 @@ import argparse, contextlib, hashlib, json, os, pathlib, random, signal, subproc
 P = pathlib.Path
 SEED = 15820261213
 EXPECTED = {"main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
-            "parent": "1f146de293fc478e190aad1dd33cf4fe2500e68b",
-            "candidate": "f1820c609000e2338d21563efad39aacb31110ed"}
+            "parent": "e7113e8e0fff408132b3a7f42cb4c810bd3e5b3b",
+            "candidate": "8717916322f0ca2ccafd86ce6734635bdac8ad38"}
 CELLS = ([dict(surface="tcp", op=op, n=16, p=16, size=64, blocks=blocks)
           for op, blocks in [("get",80),("set",80),("mget",50),("mix",100)]] +
          [dict(surface="tcp",op="get",n=4,p=1,size=64,blocks=4),
@@ -44,14 +44,15 @@ def prepare(root, out, surface, tcp_width):
         manifest=json.loads((root/role/'manifest.json').read_text())
         assert manifest['complete'] and manifest['source']['commit']==sha, (role,manifest)
         assert 'rustc 1.100.0 ' in manifest['rustc']
+        driver = manifest.get('measurement_driver') or manifest.get('measurement_driver_relink')
         if surface!='tcp':
-            assert manifest['measurement_driver_relink']['source_sha256']==digest(P(__file__).with_name('embedded-sampled.rs'))
+            assert driver['source_sha256']==digest(P(__file__).with_name('embedded-sampled.rs'))
         binaries={name:item for name,item in manifest['binaries'].items()
                   if surface!='tcp' or name in ('server','tcp-client')}
         for name, item in binaries.items():
             assert digest(root/role/name)==item['sha256'], (role,name)
         info[role]={'manifest_sha256':digest(root/role/'manifest.json'), 'source':manifest['source'], 'binaries':binaries,
-                    'measurement_driver_relink':manifest.get('measurement_driver_relink')}
+                    'measurement_driver':driver}
     # All launches use the parent copy of the load generator, including main.
     rng=random.Random(SEED)
     cells={i:c for i,c in enumerate(CELLS)
@@ -111,7 +112,8 @@ def window(root,out,plan,row,index,scale=1):
             processes.append(client)
             assert client.stdout.readline().strip()=='ready'
             warm=memory(target.pid)
-            before_steal=steal(plan['server_cpus'])
+            target_cpus = plan['server_cpus'] if surface=='tcp' else plan['embedded_cpus']
+            before_steal=steal(target_cpus)
             client_cpu=cpu(client.pid)
             target_cpu=cpu(target.pid)
             client.stdin.write('go\n');client.stdin.flush()
@@ -119,7 +121,7 @@ def window(root,out,plan,row,index,scale=1):
             target_cpu=cpu(target.pid)-target_cpu
             client_cpu=cpu(client.pid)-client_cpu
             after=memory(target.pid)
-            stolen=steal(plan['server_cpus'])-before_steal
+            stolen=steal(target_cpus)-before_steal
             tail=client.communicate('check\n' if surface=='tcp' else 'verify\n',timeout=20)[0]
             assert client.returncode==0
             if surface=='tcp':assert server.poll() is None
@@ -129,7 +131,7 @@ def window(root,out,plan,row,index,scale=1):
             return dict(row,index=index,complete=True,role=role,work=work,elapsed_ns=ns,qps=work*1e9/ns,
                 cpu_ns=target_cpu,cpu_ns_per_op=target_cpu/work,client_cpu_ns=client_cpu,
                 p50_ns=quantiles[0],p95_ns=quantiles[1],p99_ns=quantiles[2],p999_ns=quantiles[3],
-                memory_kib=after,warm_memory_kib=warm,steal_ticks=stolen,
+                memory_kib=after,warm_memory_kib=warm,steal_ticks=stolen,steal_cpus=target_cpus,
                 **({'runqueue_ns':quantiles[4],'timeslices':quantiles[5]} if surface!='tcp' else {}))
         finally:
             for p in reversed(processes):cleanup(p)

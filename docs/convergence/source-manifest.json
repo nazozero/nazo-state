@@ -30,8 +30,8 @@
       "sha256": "d755893b0281baf879f72937d661911a6a15ada05ad30c3fd1ffaa7055562da6"
     },
     ".github/workflows/pr158-a-default-measure.yml": {
-      "bytes": 3334,
-      "sha256": "b3efaa691d4cc96df20ac3bb8f1142f5694a45223c52ac1a2d7d555c6cd42cf7"
+      "bytes": 3426,
+      "sha256": "f1e95882798f48ceeab4c4f31679211ff2e0810098bb874de023efa3d408fa1f"
     },
     ".github/workflows/pr158-a-relink-sampled.yml": {
       "bytes": 1794,
@@ -8022,8 +8022,8 @@
       "sha256": "daaed16ad293b178c4644a27248880494ac25973cc66dfe214c9a192b6bf02b7"
     },
     "research/pr158-session-a/resume-20261213/CHECKPOINT.md": {
-      "bytes": 8114,
-      "sha256": "64644e8241eb893c3ff0cf7cb5e26cc5d1204d42eedeb40a5455d7e5920be48d"
+      "bytes": 8393,
+      "sha256": "b2bc5f10374681869b4945e1649dd160f7e8ae0a288e70d3fbfae303e49f934d"
     },
     "research/pr158-session-a/resume-20261213/ci-49057720154/embedded/SUMMARY.md": {
       "bytes": 4923,
@@ -8066,12 +8066,16 @@
       "sha256": "1ccff330b8869acfb1a48fbe7b953fe467a8fb75e5829ec6085b7f24f038c9ec"
     },
     "research/pr158-session-a/resume-20261213/measure.py": {
-      "bytes": 10433,
-      "sha256": "c114268c288dcff78ed790e5746714582b8659e5bdb923372c06e8f7a09575df"
+      "bytes": 10555,
+      "sha256": "2ab8aa4ba460aa91a1359ff4851455bba40f399e7c7eb276a7b18b8887065999"
     },
     "research/pr158-session-a/resume-20261213/native-route-first-failure.txt": {
       "bytes": 1627,
       "sha256": "9b0e9831ff2016335c271f88a8e1096a6cfe4e698e6eb7730c1c37e643a6cc48"
+    },
+    "research/pr158-session-a/resume-20261213/native-route-panel.json": {
+      "bytes": 1515,
+      "sha256": "8820e4f42836bc6a2e14fac880723ebdb4b332150327708234f70113b34e5956"
     },
     "research/pr158-session-a/resume-20261213/native-route-receipt.json": {
       "bytes": 2533,
@@ -8090,8 +8094,8 @@
       "sha256": "f94b23bcefc8968b13a07b7932821f46fd4a4df30c3947a90cd49662ea55c5a5"
     },
     "research/pr158-session-a/resume-20261213/stage_sampled.py": {
-      "bytes": 984,
-      "sha256": "bc1b3b512b648613cebf87b194cd4a784402b69e170e6e619781b1a4fe99a92b"
+      "bytes": 1599,
+      "sha256": "903d7400324578ba26e6db21bd6f7072b0426b57e21b390944c3f03067ea266e"
     },
     "research/pr158-session-a/resume-20261213/tcp-plan.json": {
       "bytes": 62962,

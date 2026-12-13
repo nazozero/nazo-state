@@ -13,7 +13,25 @@ concurrency:
   group: pr158-a-default-measure
   cancel-in-progress: false
 jobs:
+  producers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Require both frozen default products before allocating measurement hosts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in 49060384983 49061802480; do
+            if ! gh run watch "$run" --interval 30 --exit-status > "$RUNNER_TEMP/producer-$run.log" 2>&1; then
+              tail -60 "$RUNNER_TEMP/producer-$run.log"
+              exit 1
+            fi
+          done
   measure:
+    needs: producers
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -32,30 +50,16 @@ jobs:
           path: inputs/main
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-parent-49051992513
-          run-id: 49051992513
+          name: a-default-parent-49061802480
+          run-id: 49061802480
           github-token: ${{ github.token }}
           path: inputs/parent
       - uses: actions/download-artifact@v4
         with:
-          name: a-default-candidate-49051992513
-          run-id: 49051992513
+          name: a-default-candidate-49060384983
+          run-id: 49060384983
           github-token: ${{ github.token }}
           path: inputs/candidate
-      - uses: actions/download-artifact@v4
-        if: matrix.surface == 'embedded'
-        with:
-          name: a-sampled-parent-49055224903
-          run-id: 49055224903
-          github-token: ${{ github.token }}
-          path: inputs/measured/parent
-      - uses: actions/download-artifact@v4
-        if: matrix.surface == 'embedded'
-        with:
-          name: a-sampled-candidate-49055224903
-          run-id: 49055224903
-          github-token: ${{ github.token }}
-          path: inputs/measured/candidate
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.surface == 'embedded'
         with:
