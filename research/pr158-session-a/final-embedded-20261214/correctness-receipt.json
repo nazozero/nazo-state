@@ -1,5 +1,5 @@
 {
-  "head": "5e28b7b9680d5e3575ee08f8d9ac342bcaf06f7b",
+  "head": "4ab8844f63080921cc07bcda36015f730e0e8563",
   "scope": "embedded only",
   "h53": "43a87f8bd2de606fafb4aedf7dcdf909d2ee2f7a",
   "h54": "6ae59a02cf52faf9a8b3e85d34f27c78c1c45dc9",
@@ -14,18 +14,24 @@
     "h54_repeats_pass": 60,
     "h56_lib_pass": 282,
     "h56_lib_ignored": 2,
-    "h56_repeats_pass": 72
+    "h56_repeats_pass": 72,
+    "h57_lib_pass": 283,
+    "h57_lib_ignored": 2,
+    "corrected_physical_oracle_process_repeats": 24
   },
   "compiler": "Rust 1.100.0",
   "exceptions": [
     "opaque initial debug2 build intentionally canceled before tests",
     "H54 first build canceled before tests to free compiler memory; subsequent completed test log retained",
-    "two default-release oldPR server compilers SIGKILL on 9.7GiB executor; no windows measured"
+    "two default-release oldPR server compilers SIGKILL on 9.7GiB executor; no windows measured",
+    "5e28 macOS failed only because new test assumed fixed hash-table capacity; actual physical reconciliation passed. Corrected test passed on 07d macOS/Windows CI; logs preserved."
   ],
-  "pending": "5e28b7b9 exact-head CI; default release build, 912 panel and 144 full-cycle windows on hap",
+  "pending": "final 4ab default full release build, 912 original +144 cycle +48 direct MGET windows; exact head CI",
   "latency_unit_correction": "Native/owners full-call sampling; commands/request 16-command batch; life 16-connection batch. Never divide batch quantiles or call them per-call.",
   "prior_h54_head": "62f751a0c3bbca8807f9d4c4b2b2712fbf61aff2",
   "h55": "1534e0a16823b15a5f16a4c5b8743409063f2194",
   "h56": "4d0aafa5c7d9a08722b344a039d89c840d07c764",
-  "h54_performance": "912 windows verified; visible-process isolation passed; archive and all adverse cells preserved"
+  "h54_performance": "912 windows verified; visible-process isolation passed; archive and all adverse cells preserved",
+  "h57": "7ec9c834d0d814f32e02d3e3ce5fe411d06ae5cb",
+  "h56_performance": "912+144 verified windows; exact 07d server/core identity passed; local recomputation matches; adverse evidence retained"
 }

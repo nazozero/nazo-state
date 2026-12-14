@@ -1,0 +1,159 @@
+{
+  "head": "07d4099eb56a0d6db61341f688e6f6c80d63d55b",
+  "measured_commit": "5e28b7b9680d5e3575ee08f8d9ac342bcaf06f7b",
+  "changed_files": [
+    "docs/convergence/source-manifest.json",
+    "research/pr158-session-a/h48-53-integration-20261214/CHECKPOINT.md",
+    "src/byte_memory/table/memory_tests.rs"
+  ],
+  "artifacts": [
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///root/a158-hap/repo#nazo-state@0.1.0",
+      "manifest_path": "/root/a158-hap/repo/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "nazo_state",
+        "src_path": "/root/a158-hap/repo/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 1,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "fixed-clock",
+        "json",
+        "key-watch",
+        "persistence",
+        "probabilistic",
+        "replication",
+        "search",
+        "timeseries",
+        "vector"
+      ],
+      "filenames": [
+        "/root/a158-hap/target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rlib",
+        "/root/a158-hap/target/release/build/nazo-state/5e55abcc4dafa712/out/libnazo_state-5e55abcc4dafa712.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///root/a158-hap/repo/crates/nazo-state-server#0.1.0",
+      "manifest_path": "/root/a158-hap/repo/crates/nazo-state-server/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "nazo_state_server",
+        "src_path": "/root/a158-hap/repo/crates/nazo-state-server/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 1,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "filenames": [
+        "/root/a158-hap/target/release/build/nazo-state-server/f373eaeb59a97d08/out/libnazo_state_server-f373eaeb59a97d08.rlib",
+        "/root/a158-hap/target/release/build/nazo-state-server/f373eaeb59a97d08/out/libnazo_state_server-f373eaeb59a97d08.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///root/a158-hap/repo/crates/nazo-state-server#0.1.0",
+      "manifest_path": "/root/a158-hap/repo/crates/nazo-state-server/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "nazo-state-server",
+        "src_path": "/root/a158-hap/repo/crates/nazo-state-server/src/main.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "3",
+        "debuginfo": 1,
+        "debug_assertions": false,
+        "overflow_checks": false,
+        "test": false
+      },
+      "features": [
+        "cluster",
+        "default",
+        "json",
+        "lua",
+        "probabilistic",
+        "replication",
+        "search",
+        "sentinel",
+        "timeseries",
+        "vector"
+      ],
+      "filenames": [
+        "/root/a158-hap/target/release/nazo-state-server"
+      ],
+      "executable": "/root/a158-hap/target/release/nazo-state-server",
+      "fresh": true
+    }
+  ],
+  "observed_sha256": {
+    "server": "b4503f03b74094ecc91cee3f54fe50aed05681ddfa60f5385544c01c18fc5c61",
+    "core_rlib": "f91d27310c8dd6e88838ed0c136524f4e95020c3d1b9bfc813284604d9c7dd48"
+  },
+  "expected_sha256": {
+    "server": "b4503f03b74094ecc91cee3f54fe50aed05681ddfa60f5385544c01c18fc5c61",
+    "core_rlib": "f91d27310c8dd6e88838ed0c136524f4e95020c3d1b9bfc813284604d9c7dd48"
+  },
+  "drivers": {
+    "native": "72b92962cd6d55fea37487b25284b941cb347427dac30cca551f88352b0c167f",
+    "owners": "ae983fbfca3748fa6d71927e19b9188757cb0a1895e6bde6b82eaa4413b7f484",
+    "sessions": "20fec904d9beb80e146ffce1bc07ce6bae09fd5fe4f551fd2d8859d34b994f41",
+    "life": "ee3547ee547d2ab05708b2fc755073aa9d0fadb39a7e6dbd9fa7b1dd3ff6e39f"
+  },
+  "cycle_driver_sha256": "7cbf49f7c1112706a51eb6b2a95bb92aecad3b7b323aa6895788ae9f15a2e511",
+  "original_receipt_sha256": "bef288191449a0bf6462dad4540879bd4c7c4230ca5e07f5938dae16c1e43883",
+  "cycle_receipt_sha256": "59f2168c59fafcb17957a2e47878f5ef2db5161c58c43b99c59285d3a70f45f5",
+  "passed": true
+}
