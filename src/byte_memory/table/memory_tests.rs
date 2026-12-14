@@ -772,6 +772,76 @@ fn overlapping_count_queries_never_invent_an_empty_store() {
 }
 
 #[test]
+fn alternating_getdel_owners_preserve_physical_peak_with_shared_lanes() {
+    use std::sync::{
+        Barrier,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    // Warm both physical owners at their maximum resident population. Each
+    // worker later transfers, validates and drops its own returned owner
+    // before inserting the opposite size. More workers than accounting lanes
+    // exercise shared release balances, with and without concurrent queries.
+    for observe in [false, true] {
+        let store = ByteStore::new(32);
+        for size in [64, 4096] {
+            for worker in 0u32..16 {
+                for item in 0u32..32 {
+                    let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                    store.set(&key, &vec![7; size]);
+                }
+            }
+        }
+        check(&store);
+        let high = store.memory_usage();
+        let gate = Barrier::new(17);
+        let completed = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for worker in 0u32..16 {
+                let (store, gate, completed) = (&store, &gate, &completed);
+                scope.spawn(move || {
+                    let native = crate::native::Native::new(store);
+                    gate.wait();
+                    for round in 0..128 {
+                        let (old, new) = if round % 2 == 0 {
+                            (4096, 64)
+                        } else {
+                            (64, 4096)
+                        };
+                        for item in 0u32..32 {
+                            let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                            let value = native.getdel(&key).unwrap().unwrap();
+                            assert_eq!(value.len(), old);
+                            assert!(value.iter().all(|&b| b == 7));
+                            drop(value);
+                            native.set(&key, &vec![7; new]).unwrap();
+                        }
+                    }
+                    completed.fetch_add(1, Ordering::Release);
+                });
+            }
+            gate.wait();
+            if observe {
+                while completed.load(Ordering::Acquire) != 16 {
+                    let view = store.memory_usage();
+                    assert!(view.allocated_bytes <= high.allocated_bytes, "{view:?}");
+                    assert_eq!(view.peak_bytes, high.peak_bytes);
+                }
+            }
+        });
+        check(&store);
+        let final_usage = store.memory_usage();
+        assert_eq!(final_usage, high);
+        for worker in 0u32..16 {
+            for item in 0u32..32 {
+                let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                assert_eq!(store.get_owned(&key).unwrap(), vec![7; 4096]);
+            }
+        }
+    }
+}
+
+#[test]
 fn widening_preserves_rows_across_target_growth() -> std::io::Result<()> {
     let store = ByteStore::new(1);
     store.configure_access(config(AccessMode::Lrm))?;

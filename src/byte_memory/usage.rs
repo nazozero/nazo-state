@@ -31,11 +31,10 @@ pub(super) struct Totals {
     phase: parking_lot::Mutex<()>,
     lanes: [Lane; LANES],
 }
-// During a one-way run, the total changes monotonically. Closing the
-// lanes therefore determines both the exact total and the high-water mark.
-// A store cannot own half of a 64-bit address space. Only the high
-// bit is used for coordination. The scalar carries ACTIVE during a
-// phase, a lane carries it for decreases, and CLOSED accepts no CAS.
+// Growth lanes are monotone. A release lane may also spend bytes
+// already released in that lane: the total cannot exceed the peak
+// recorded when the phase opened. Only the low bits carry the balance.
+// CLOSED accepts no CAS. A store owns less than half the address space.
 const LANES: usize = 8;
 const ACTIVE: usize = 1 << (usize::BITS - 1);
 const CLOSED: usize = usize::MAX;
@@ -54,7 +53,8 @@ thread_local! {
         static ID: AtomicUsize = AtomicUsize::new(0);
         ID.fetch_add(1, Ordering::Relaxed) % LANES
     };
-    static HISTORY: std::cell::Cell<i32> = const {std::cell::Cell::new(0)};
+    static GROW: std::cell::Cell<u8> = const {std::cell::Cell::new(0)};
+    static FREE: std::cell::Cell<u8> = const {std::cell::Cell::new(0)};
 }
 impl Totals {
     pub(super) fn add_base(&self, bytes: usize) {
@@ -68,36 +68,45 @@ impl Totals {
     }
     #[inline]
     fn adjust<const ADD: bool>(&self, n: usize) {
-        // Amortize the phase transition. Alternating growth and release
-        // stay on the scalar path. No row lock is taken by open or close.
-        const LIMIT: i32 = 64;
+        const LIMIT: u8 = 64;
         let lane = &self.lanes[SLOT.with(|x| *x)].0;
         let tag = if ADD { 0 } else { ACTIVE };
         loop {
             let v = lane.load(Ordering::Relaxed);
             if v != CLOSED {
-                if v & ACTIVE != tag {
+                let next = if v & ACTIVE == tag {
+                    v + n
+                } else if ADD && v - ACTIVE >= n {
+                    // A successful CAS spends only existing credit. A
+                    // concurrent fold either includes it or forces retry.
+                    v - n
+                } else if ADD && self.cover(lane, v, n) {
+                    return;
+                } else {
                     self.close();
-                } else if lane
-                    .compare_exchange_weak(v, v + n, Ordering::Release, Ordering::Relaxed)
+                    continue;
+                };
+                if lane
+                    .compare_exchange_weak(v, next, Ordering::Release, Ordering::Relaxed)
                     .is_ok()
                 {
                     return;
                 }
                 continue;
             }
-            let streak = HISTORY.get();
-            let next = if ADD {
-                streak.max(0) + 1
+            let count = if ADD {
+                &GROW
             } else {
-                streak.min(0) - 1
+                GROW.set(0);
+                &FREE
             };
-            if next.abs() >= LIMIT {
-                HISTORY.set(0);
+            let next = count.get() + 1;
+            if next == LIMIT {
+                count.set(0);
                 self.open(tag);
                 continue;
             }
-            HISTORY.set(next);
+            count.set(next);
             if ADD {
                 // Growth racing a phase change belongs after the buffered
                 // deltas. Complete the fold before releasing the row guard.
@@ -121,6 +130,44 @@ impl Totals {
             }
             self.close();
         }
+    }
+    // A release phase may raise its reference total as far as a
+    // previously reached peak. Exclude folds while consuming the lane
+    // balance and transferring just its shortfall to the reference.
+    #[cold]
+    fn cover(&self, lane: &AtomicUsize, observed: usize, bytes: usize) -> bool {
+        let extra = bytes - (observed - ACTIVE);
+        let _phase = self.phase.lock();
+        if lane.load(Ordering::Relaxed) != observed {
+            return false;
+        }
+        let bound = self.peak.load(Ordering::Relaxed);
+        let mut total = self.allocated.load(Ordering::Relaxed) & !ACTIVE;
+        if total + extra > bound {
+            // Only on shortage, fold other release balances into the
+            // reference until the pending growth fits under the peak.
+            for other in &self.lanes {
+                if std::ptr::eq(&other.0, lane) || other.0.load(Ordering::Relaxed) == ACTIVE {
+                    continue;
+                }
+                let released = other.0.swap(ACTIVE, Ordering::AcqRel) - ACTIVE;
+                total -= released;
+                self.allocated.fetch_sub(released, Ordering::Relaxed);
+                if total + extra <= bound {
+                    break;
+                }
+            }
+        }
+        if total + extra > bound
+            || lane
+                .compare_exchange(observed, ACTIVE, Ordering::Release, Ordering::Relaxed)
+                .is_err()
+        {
+            return false;
+        }
+        // A concurrent scalar addition is ordered after the fold.
+        self.allocated.fetch_add(extra, Ordering::Relaxed);
+        true
     }
     #[cold]
     fn open(&self, tag: usize) {
@@ -684,6 +731,135 @@ mod tests {
         assert_eq!(db.memory_usage().payload_bytes, 0);
         assert_eq!(a.plus.load(Ordering::Relaxed), usize::MAX);
         assert_eq!(a.minus.load(Ordering::Relaxed), usize::MAX);
+    }
+    #[test]
+    fn release_shortfall_uses_only_observed_headroom() {
+        let t = Totals::default();
+        t.add_base(180);
+        t.adjust::<false>(80);
+        t.open(ACTIVE);
+        let lane = &t.lanes[SLOT.with(|x| *x)].0;
+        t.adjust::<false>(12);
+        t.adjust::<true>(90);
+        assert_eq!(lane.load(Ordering::Acquire), ACTIVE);
+        assert_eq!(t.allocated.load(Ordering::Acquire), ACTIVE + 178);
+        t.adjust::<true>(2);
+        assert_eq!(lane.load(Ordering::Acquire), ACTIVE);
+        assert_eq!(t.allocated.load(Ordering::Acquire), ACTIVE + 180);
+        t.adjust::<true>(1);
+        t.adjust::<false>(18);
+        let view = t.read(&[]);
+        assert_eq!((view.allocated_bytes, view.peak_bytes), (163, 181));
+    }
+
+    #[test]
+    fn variable_replacements_preserve_concurrent_totals() {
+        let t = Totals::default();
+        let n = LANES * 2;
+        let bound = 4096 * n;
+        t.add_base(bound);
+        t.adjust::<false>(bound - 64 * n);
+        t.open(ACTIVE);
+        let start = std::sync::Barrier::new(n + 1);
+        std::thread::scope(|scope| {
+            for _ in 0..n {
+                scope.spawn(|| {
+                    start.wait();
+                    for _ in 0..1024 {
+                        t.adjust::<false>(64);
+                        t.adjust::<true>(4096);
+                        t.adjust::<false>(4096);
+                        t.adjust::<true>(64);
+                    }
+                });
+            }
+            start.wait();
+            for _ in 0..2048 {
+                let view = t.read(&[]);
+                assert!(view.allocated_bytes <= bound);
+                assert_eq!(view.peak_bytes, bound);
+            }
+        });
+        assert_eq!(t.allocated(), n * 64);
+        assert_eq!(t.read(&[]).peak_bytes, bound);
+    }
+
+    #[test]
+    fn mixed_owners_charge_only_committed_removals() {
+        let db = ByteStore::new(1);
+        db.set(b"wide", &[5; 64]);
+        db.set(b"heap", &[8; 4096]);
+        let before = db.memory_usage();
+        let rejected = db.try_take(b"heap", |_| Err(()));
+        assert_eq!(rejected, Err(()));
+        assert_eq!(db.memory_usage(), before);
+        let taken = db
+            .try_take(b"heap", |v| {
+                assert_eq!(v, &[8; 4096]);
+                Ok::<_, ()>(())
+            })
+            .unwrap()
+            .unwrap();
+        let after = db.memory_usage();
+        assert_eq!(
+            before.allocated_bytes - after.allocated_bytes,
+            taken.capacity()
+        );
+        assert_eq!(after.payload_bytes, 68);
+        assert_eq!(after.keys, 1);
+        assert_eq!(after.peak_bytes, before.peak_bytes);
+        db.set(b"heap", &[9; 4096]);
+        assert_eq!(
+            db.try_take(b"wide", |_| Ok::<_, ()>(())).unwrap().unwrap(),
+            [5; 64]
+        );
+        assert_eq!(db.memory_usage().payload_bytes, 4100);
+        db.put(b"heap", &[9; 4096], Some(std::time::Instant::now()))
+            .unwrap();
+        assert_eq!(db.try_take(b"heap", |_| Err(())).unwrap(), None);
+    }
+
+    #[test]
+    fn release_credit_is_local_bounded_and_preserves_the_peak() {
+        let t = Totals::default();
+        t.add_base(100);
+        t.open(ACTIVE);
+        t.adjust::<false>(24);
+        t.adjust::<true>(17);
+        let slot = SLOT.with(|x| *x);
+        assert_eq!(t.lanes[slot].0.load(Ordering::Acquire), ACTIVE + 7);
+        t.adjust::<true>(7);
+        assert_eq!(t.lanes[slot].0.load(Ordering::Acquire), ACTIVE);
+        t.adjust::<false>(10);
+        t.adjust::<true>(11);
+        assert_eq!(t.allocated(), 101);
+        t.adjust::<false>(2);
+        assert_eq!(t.read(&[]).peak_bytes, 101);
+        assert_eq!(t.allocated(), 99);
+    }
+    #[test]
+    fn credit_survives_lane_sharing_and_concurrent_observation() {
+        let t = Totals::default();
+        t.add_base(1024);
+        t.open(ACTIVE);
+        std::thread::scope(|scope| {
+            for i in 1..=LANES * 2 {
+                let totals = &t;
+                scope.spawn(move || {
+                    for _ in 0..4096 {
+                        totals.adjust::<false>(i);
+                        totals.adjust::<true>(i);
+                    }
+                });
+            }
+            for _ in 0..1024 {
+                let view = t.read(&[]);
+                assert!((888..=1024).contains(&view.allocated_bytes));
+                assert_eq!(view.peak_bytes, 1024);
+            }
+        });
+        assert_eq!(t.allocated(), 1024);
+        assert_eq!(t.read(&[]).peak_bytes, 1024);
     }
     #[test]
     fn allocation_phases_keep_unobserved_peaks_and_balance_under_races() {
