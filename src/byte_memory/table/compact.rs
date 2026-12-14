@@ -1090,6 +1090,27 @@ impl Compact {
             previous
         })
     }
+    pub(super) fn permanent(&self) -> bool {
+        self.time.live == 0 && !self.time.has_excess()
+    }
+
+    pub(super) fn take_checked<E>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<super::Taken>, E> {
+        visit!(&mut self.width, bank => {
+            let Ok(entry) = bank.rows.find_entry(h, |r| r.body.matches(key)) else {
+                return Ok(None);
+            };
+            validate(entry.get().body.value())?;
+            let body = entry.remove().0.body;
+            let charge = body.footprint();
+            bank.allocated -= charge;
+            Ok(Some((body.into_value(), charge)))
+        })
+    }
     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
         visit!(&mut self.width, bank => {
             let mut row=bank.rows.get_bucket_entry(i).unwrap_or_else(|_| unreachable!("occupied bucket")).remove().0;

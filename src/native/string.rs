@@ -11,6 +11,11 @@ impl<B: NativeBackend> Native<B> {
     }
 
     pub fn getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        self.0.native_getdel(key)
+    }
+
+    #[inline(never)]
+    pub(super) fn getdel_indexed(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
         self.edit(key, |old| match old {
             None => Ok((Change::Keep, None)),
             Some(value) => Ok((Change::Delete, Some(decode_string(value)?.to_vec()))),

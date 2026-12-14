@@ -500,13 +500,42 @@ impl ByteStore {
         key: &[u8],
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
-        let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
-        let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
+        self.take_prepared(self.prepare_write(key), key, validate)
+    }
+
+    pub(crate) fn try_take_string(&self, key: &[u8]) -> Option<io::Result<Option<Vec<u8>>>> {
+        let pending = self.prepare_write(key);
+        // Check catalog ownership inside the same guard as the removal.
+        #[cfg(feature = "search")]
+        let indexed = self.search.generation() != 0;
+        #[cfg(not(feature = "search"))]
+        let indexed = self.opaque_search_catalog();
+        if indexed || Self::search_metadata_key(key) {
+            return None;
+        }
+        Some(self.take_prepared(pending, key, |bytes| {
+            crate::native::decode_string(bytes).map(|_| ())
+        }))
+    }
+
+    fn take_prepared<E>(
+        &self,
+        (h, guard): (u64, usage::Prepared<'_>),
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<Vec<u8>>, E> {
+        if !guard.needs_write_observation()
+            && guard.plain_compact(key)
+            && !Self::search_metadata_key(key)
+        {
+            return guard.take_checked(h, key, validate);
+        }
+        let Some((bucket, entry)) = guard.locate(h, key, Instant::now) else {
             return Ok(None);
         };
         if let Some(entry) = entry {
             validate(entry.value)?;
+            let mut table = guard.track();
             table.touch(key);
             let value = table.take_live_at(bucket);
             self.note_search_catalog(key, None);
@@ -516,6 +545,7 @@ impl ByteStore {
         if !self.lazy_expiry_enabled() {
             return Ok(None);
         }
+        let mut table = guard.track();
         table.touch(key);
         let expired = table.remove(bucket);
         self.note_search_catalog(key, None);
