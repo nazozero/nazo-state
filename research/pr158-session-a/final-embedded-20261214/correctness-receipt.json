@@ -26,12 +26,19 @@
     "two default-release oldPR server compilers SIGKILL on 9.7GiB executor; no windows measured",
     "5e28 macOS failed only because new test assumed fixed hash-table capacity; actual physical reconciliation passed. Corrected test passed on 07d macOS/Windows CI; logs preserved."
   ],
-  "pending": "final 4ab default full release build, 912 original +144 cycle +48 direct MGET windows; exact head CI",
+  "pending": null,
   "latency_unit_correction": "Native/owners full-call sampling; commands/request 16-command batch; life 16-connection batch. Never divide batch quantiles or call them per-call.",
   "prior_h54_head": "62f751a0c3bbca8807f9d4c4b2b2712fbf61aff2",
   "h55": "1534e0a16823b15a5f16a4c5b8743409063f2194",
   "h56": "4d0aafa5c7d9a08722b344a039d89c840d07c764",
   "h54_performance": "912 windows verified; visible-process isolation passed; archive and all adverse cells preserved",
   "h57": "7ec9c834d0d814f32e02d3e3ce5fe411d06ae5cb",
-  "h56_performance": "912+144 verified windows; exact 07d server/core identity passed; local recomputation matches; adverse evidence retained"
+  "h56_performance": "912+144 verified windows; exact 07d server/core identity passed; local recomputation matches; adverse evidence retained",
+  "completed": true,
+  "final_ci": {
+    "engine": 49201649353,
+    "redis": 49201649408,
+    "status": "success;19 Engine jobs and Redis; exact4ab head"
+  },
+  "final_performance": "1104 formal windows+15 smoke verified; all artifacts/index hashes and local statistics reproduced; adverse results retained"
 }

@@ -1,67 +1,118 @@
-# Session A — embedded integration and acceptance, 2026-12-14
+# Session A — final embedded integration and acceptance
 
-## Current recoverable state
+2026-12-14. Integration, correctness gates and the frozen performance measurements are complete. The integrated mechanisms materially improve several paths, but the results do **not** establish global Pareto dominance or eliminate every embedded performance regression. The remaining differences below are retained as unresolved, not marked passed.
 
-- Product head: `4ab8844f63080921cc07bcda36015f730e0e8563`, tree `e0695906686b3a4843bc5e0ef6bbafac50957b7a`, on the existing PR #158 branch `feat/redis-capability-modules`. Main remains `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`. The original PR reference is `6b432b0065d52438a7c7817c4109a61039243807`.
-- Five ordinary commits: H48/H51/H52/H53 `e8708cc5`; H54 `62f751a0`; H55/H56 `5e28b7b9`; test-only physical oracle portability correction `07d4099e`; H57 owned MGET simplification `4ab8844f`. Only effective core/test deltas were integrated; A's newer service changes were preserved. Source manifest: 2846 entries, checked.
-- H57 independent integrated fixed-clock/search library: **283 passed, 2 pre-existing ignored**. Earlier H56 six concurrency controls ×12: **72/72**. Corrected physical oracle in search/non-search builds ×12: **24/24**. The final exact-head CI is Engine `49201649353`, Redis `49201649408`; currently pending. Prior `07d4099e` passed all 19 Engine jobs and Redis; that is prior-head evidence only.
-- Final H57 default full release is running on independent CNB hap (8 logical CPUs /16GiB), controller PID125904, `/root/a158-hap/h57/run.py`, status `/root/a158-hap/h57/status.json`, started 02:56:08 UTC. Browser code-server tab1267789128 (`aNewEnv`). Controller SHA256 `b95d577d2bc3c20af3b17971b801822fdd102f844e12b41cd0135378656819b1`. It checks H56 evidence completion and 07d artifact identity, fetches/checks the exact final source tree/manifest, builds the unchanged default full product and links every driver before measuring. Then 15 smoke +912 original +144 cycle +48 direct-parent MGET windows, serially.
-- Workers use CPUs183–186, controller190. CPUs184/185 share one physical core (SMT siblings); four callers do not mean four independent physical cores. All arms use identical affinity. Isolation checks cover the visible process namespace, not exclusive host ownership.
-- H57 `7ec9c834` is a completed direct-owned-MGET increment and was separated from the later H58 lock research after reviewing the actual diff. H58 has explicit hot-key/writer counterexamples and is **not adopted**. A neither launched new research nor copied H's performance numbers to the integration head.
-- No new researcher, PR, force push, merge, main/H-branch modification, rus/hpi use, user-machine Docker, or TCP investigation. This pre-existing A evidence branch is for receipts/checkpoints only; its older product tree must not be copied into the PR.
+## Final source and gates
 
-## Measurement contracts
+- PR #158 head: `4ab8844f63080921cc07bcda36015f730e0e8563`; tree: `e0695906686b3a4843bc5e0ef6bbafac50957b7a`; branch: `feat/redis-capability-modules`. Main remains `6b95449d493b72690265a5ec23ec0c7dcad1bf8e`. Original PR reference: `6b432b0065d52438a7c7817c4109a61039243807`.
+- All changes are ordinary single-parent fast-forwards. PR remains open/draft and unmerged. No main/H-branch modification, new PR/researcher, force push, rus/hpi use, user-machine Docker or TCP investigation.
+- Final exact-head [Engine CI](https://github.com/nazozero/nazo-state/actions/runs/49201649353): **19/19 jobs succeeded**. [Redis 8.12.0 behavior](https://github.com/nazozero/nazo-state/actions/runs/49201649408): **succeeded**. Both workflow records are completed/success and identify the exact final head; includes Windows, macOS, optimized correctness and all capability combinations. See `final-ci-receipt.json`.
+- Independent integrated fixed-clock/search library: **283 passed, 2 pre-existing ignored**. H56 six accounting/ownership concurrency controls ×12: **72/72**. Corrected physical oracle, search and non-search configurations ×12: **24/24**. Prior byte-memory/database/storage-capacity integration controls:12 passed; opaque-catalog GETDEL:2 passed. Logs and unsuccessful setup attempts are in `local-correctness-evidence.tar.gz`.
+- Final product source manifest:2846 entries, checked before compilation and by CI. This existing A evidence branch has an older product tree; it is an evidence/checkpoint destination, **not** a branch to merge back into the product.
 
-- Linux, Rust1.100.0, full default product built by `cargo build --release --locked -j1 -p nazo-state-server --bin nazo-state-server --message-format=json`. Unmodified O3, ThinLTO, cgu1, debuginfo1; no RUSTFLAGS/profile overrides. Serial Cargo and disabled build pipelining change scheduling only. Every owned compiler/linker finishes before timing.
-- Actual default feature sets are preserved: original/current PR uses the full default service capability union; main keeps its smaller historical default. These are default-product costs. All performance drivers here use **Memory mode**, not WAL Write/Sync. Persistent correctness remains covered by tests/CI; this turn does not claim new durable-throughput measurements.
-- Original panel: 44 cells ×6 randomized/reversed rounds =912 windows, seed15853142026. Native/ownership arms main/originalPR/originalPR-self/final; commands/request/lifecycle omit main because main lacks that interface. Native hot set:64 keys per caller, 256 shards; MGET returns four values per call. Ownership insertion/prefilled GETDEL:262144 keys/calls per caller. One/four callers; values64B,4KiB,16KiB; variable SET alternates size and size+1.
-- Cycles:6 cells ×6 rounds ×4 arms =144 windows. Each caller has1024 keys and executes1048576 complete GETDEL → full-byte validation → returned-owner destruction → SET pairs after8192 warm-up pairs. Equal64B, alternating64B/4KiB and initially skewed64B/4KiB, one/four callers. Its `pr` means H54 `62f751a0`, **not** originalPR. Its A/A is the exact same H54 executable.
-- Direct H57 MGET:2 cells ×6 rounds ×4 arms =48 windows, one/four callers; `pr` means measured H56 `5e28b7b9` (byte-identical runtime accepted at07d). The other arms are main and final, with H56 exact-executable A/A. This bounds the attribution question for the final MGET increment.
-- Throughput is whole calls/s, except cycle pairs/s and lifecycle connections/s. Native/ownership P99 samples a complete call per16 calls, cycling sampled positions. Cycle P99 samples a full pair. Commands/request P99 is a16-command batch; lifecycle P99 is a16-complete-connection batch (retain runs32PING commands per connection). No batch percentile is divided or relabeled as per-call latency.
-- CPU is process CPU time per completed unit, not CPU-percent. Memory is post-window process PSS/RSS, including values, measurement arrays, allocator state and mapped code; not solely engine allocation and not process peak RSS. All returned values/end states are verified. All windows/adverse pairs/A-A are retained; medians are of within-round ratios and never corrected by subtracting A/A.
+## Effective adoption
 
-## H56 completed acceptance and identity
+| Integrated commit | Source work | Effective changes and review boundary |
+|---|---|---|
+| `e8708cc5b0f88b129fca03f1e0c6f8d15989710c` | H48/H51/H52/H53, through `43a87f8b` | Keep guards/lookups through installation; proven-vacancy insertion; separate key directions; bounded allocation phases; validated GETDEL ownership transfer. H49/H50 diagnostics are not separate production patches. |
+| `62f751a0c3bbca8807f9d4c4b2b2712fbf61aff2` | H54 `6ae59a02` | Table/Rows grouping and lookup order; actual destination bucket restores deadline/access/no-evict metadata after widening/growth. No extra state or deferred release. |
+| `5e28b7b9680d5e3575ee08f8d9ac342bcaf06f7b` | H55 `1534e0a1`, H56 `4d0aafa5` | Spend real released-byte credit; redistribute released balances under the existing phase lock within an already observed peak; take the actual mixed compact/heap owner. Added full physical-cycle control. |
+| `07d4099eb56a0d6db61341f688e6f6c80d63d55b` | A test portability correction | Permit legitimate hash-table capacity changes in the physical oracle; still reconcile physical allocation/payload/keys and the independently established peak. No runtime change. |
+| `4ab8844f63080921cc07bcda36015f730e0e8563` | H57 `7ec9c834` | Owned MGET decodes directly into the final Vec within the same native_read_many snapshot; removes pre-scan/intermediate decoded views. Borrowed mread retains its required view. |
 
-- `h56-default-release-evidence.tar.gz`:289826 bytes, SHA256 `b8c5349548c3229c0557cefbc8759800129c3a93d1102f238ec50e9f47050c2a`. All1128 indexed members checked; local recomputation exactly matched all four output files for both panels. Raw original-panel SHA256 `958b3fd2e42b234e4fb07ff5679d9a23bc677177b9c4e8c45ad3248aebefbee7`; cycle raw SHA256 `2d22d2fcc3532f42b204e23e5c3396bb4c2d475f5c638f25aa664a15e96b76fb`.
-- Both panels passed all912+144 return/state checks and recorded no foreign named compiler/benchmark. Original matrix220.97seconds; cycles40.98seconds. A/A and runqueue variation remain even when visible-process isolation passes; no exclusive-host claim.
-- `h56-release-identity.tar.gz`:15395 bytes, SHA256 `7605bdfa197d4bea2b8b6cc2b9c53c7f0fc01d42cac72e07ea8e2c2e9a941231`. Actual default Cargo build/check at07d succeeded (fresh artifacts) and server/core were byte-identical to5e28 inputs; all copied drivers also matched. Server SHA256 `b4503f03b74094ecc91cee3f54fe50aed05681ddfa60f5385544c01c18fc5c61`, core rlib `f91d27310c8dd6e88838ed0c136524f4e95020c3d1b9bfc813284604d9c7dd48`.
-- H56 versus originalPR, four callers: insertion throughput+40.33%,CPU−30.41%; prefilled GETDEL+34.06%,CPU−22.58%;4KiB variable SET+1.59%,CPU−2.72%. Versus main:64B variable SET−7.90% throughput,CPU+8.03%,P99+7.14%; MGET single/four−3.65%/−3.93%. Retained command connection/four versus originalPR−6.23%,CPU+4.53%,batchP99+6.26%. These are not globally regression-free results.
-- Complete equal64B cycle/four versus H54: throughput+48.13%,CPU/pair−31.70%,P99−42.38%; same-H54 A/A throughput−0.79%. Yet versus main, equal cycle remains−19.06% single and−8.41% four callers; CPU+23.55%/+11.95%. Preserve that important distinction between prefilled GETDEL and complete removal/reinsertion.
-- Variable cycle/four versus H54+10.94% throughput, but same-H54 A/A is itself+8.47%; observed runqueue waits vary by about25ms. Retain all samples and do not attribute the full10.94% to H56. Final H57 panels are an additional complete-product measurement, not a reason to discard these controls.
-- The preserved H56 cycle Markdown heading incorrectly says44cells; its plan, summary and actual six rows correctly identify6cells. The final analyzer fixes this heading only. No original archive or metric was rewritten.
-- Initial H56 setup02:08 failed E0463 while linking the added H54 cycle driver against transitive artifacts replaced by main; **no measurement window ran**. Corrected controller restarted02:13:43, linked main, rebuilt H54 default release, linked its cycle, built5e28 and linked final drivers before measuring. `setup-attempt1` retains the failure.
+Only effective core/test deltas were applied. The H branch's older server tree was not copied over A's newer service/tracking/admission/teardown changes. The changes remain Rust and preserve unified storage and the existing durability contracts. H58 lock experiments and H59 GET-length prediction have explicit hot-key/mixed-workload counterexamples and are not adopted. H59 confirmed no new production patch was awaiting integration.
 
-## Completed H54 full default release evidence
+## Independent correctness reasoning
 
-- Main `6b95449d`, original PR `6b432b00`, H54 integration `62f751a0` all built on the same hap checkout/toolchain with `cargo build --release --locked -j1 -p nazo-state-server --bin nazo-state-server --message-format=json`. Rust 1.100.0, unchanged O3/ThinLTO/cgu=1/debug=1. No inherited RUSTFLAGS/profile overrides. Serial Cargo and disabled build pipelining affect scheduling only.
-- Default original/current products include core fixed-clock/json/key-watch/persistence/probabilistic/replication/search/timeseries/vector and all default service capability features. Main retains its actual smaller default feature set. This is the requested default-product comparison, not an artificially feature-equalized core build.
-- `h54-default-release-evidence.tar.gz`: 237647 bytes, SHA256 `2428e1c222fd159737b3f9d20b0f2d42cc9e1210ed4594996eac625da26bb442`. Contains exact drivers/controller, plans, compiler/build/link receipts, all raw data, errors, process isolation evidence and results. Raw 912-window SHA256 `4ea2bc5bc35b322ba7c7f4cf6dd157faa36d9f098811a3ef85c809609128f5cf`. Local analyzer recomputation exactly reproduces the remote CSV/JSON/Markdown files.
-- 44 cells × six randomized/reversed rounds, 912 windows, all returned-value/end-state checks passed. The 0.2-second observer recorded no foreign named compiler or benchmark in the visible process namespace. All owned builds and linkers completed before timing. This does not claim exclusive physical-host ownership.
-- `h54-RESULTS.md`, `h54-paired.csv`, `h54-absolute.csv` retain every cell, including A/A and adverse observations. Ratios are medians of within-round ratios; no A/A subtraction or speed-based sample removal.
+- Key insertions and removals accumulate separately with saturation/overflow correction; an observation does not infer stability from a cancelling net count.
+- During a release phase the represented allocation is `B - sum(r_i)`, where release balances are nonnegative. Folding another lane's balance r decreases both B and that balance by r, preserving the total. Growth n exceeding local credit r_k consumes r_k and increases B by `n - r_k`, so the represented total rises by exactly n. This is allowed only inside an already observed peak; otherwise normal closure handles growth. Partial redistribution remains conserved if the final lane CAS loses.
+- Phase open/close serialize without taking row locks. Sealing a lane precedes folding it. Scalar additions racing the transition are incorporated by the final RMW before their publisher returns; they are not overwritten. Thread-local hints and lane sharing never establish object ownership. Usage/admission reads close the active phase; decreasing phases preserve the prior high point.
+- GETDEL validates and removes under the same exclusive guard. Wrong type, rejection or unwind precedes removal. The actual compact/heap allocation is charged. Deadline/access/watch/catalog/indexed/persistent paths retain their required tracked/journaled fallback. Returned-owner destruction is included in the complete-cycle measurement, not deferred off the measured path.
+- H57 still invokes native_read_many once and copies all returned strings while that snapshot is held. Empty/missing/non-string/escaped values and duplicate keys preserve ordering and semantics; duplicate returned values have independent ownership. Backend errors propagate unchanged. No lock, publication or TTL contract changed.
+- Complexity cost remains explicit: eight padded allocation lanes, one phase mutex and thread-local hints; about520 bytes fixed overhead per instance versus H52, not the total change versus main. Closing/querying phases has bounded eight-lane work and can contend. H54–H57 add no further allocation fields or background workers.
 
-| H54 versus original PR, 4 callers | Throughput | CPU/call | P99 |
+### Retained failure and corrected oracle
+
+The first H56 macOS CI failed a newly added test assumption that hash-table capacity could not change during repeated removal/reinsertion. Physical reconciliation had already passed; allocated/peak legitimately rose by2080 bytes while keys/payload stayed equal. The corrected test first establishes a real four-times-larger high-water population, removes extras, permits legal table-capacity changes, and still verifies exact physical allocation/payload/key accounting plus the preserved real peak. Both the failing log and subsequent actual macOS success are retained. The final CI is green; the earlier failure was not relabeled.
+
+Two unchanged original-PR default-release builds on the smaller9.7GiB executor were SIGKILLed; no performance windows were measured there. Independent hap with16GiB resolved the build-resource issue without modifying release settings. The first added H54 cycle-driver link failed E0463 after main replaced shared dependency artifacts; no measurement ran. H54 was rebuilt before linking that control. These failures and earlier canceled test builds remain in the evidence. Former A's816-window panels remain disqualified because of foreign compilation/benchmark interference and are not reused.
+
+## Final default release evidence
+
+`final-default-release-evidence.tar.gz`: **300727 bytes**, SHA256:
+
+`33593c0f0dbe106255f5310129ec76af9e6a72866b430e9868667ce1a2dab1ad`
+
+All **1182 indexed members** were checked. Local recomputation exactly reproduced every CSV, summary JSON and Markdown output for all three panels. All **1104 formal windows +15 smoke windows** passed returned-value/end-state checks and the visible-process isolation check. There is no claim of exclusive physical-host ownership. All samples, including adverse results and A/A variation, are retained. See `final-verification.json`.
+
+Final executable identities:
+
+- Full server: `947d81d116acbbc8f496a04fcae38598f436d809b59c7c65b75d4360991b9cd5`.
+- Core rlib: `c38596decacd5d7d2081a88282d16f691d8f5bf0bf41cb823aa8aff386857813`.
+- All native/ownership/commands/lifecycle/cycle driver hashes, compiler features and link commands are in the archive receipts. The measured candidate is the exact final4ab commit, not H's independent build.
+
+### Build and measurement contracts
+
+- Independent CNB hap, Linux, Rust1.100.0, full default product: `cargo build --release --locked -j1 -p nazo-state-server --bin nazo-state-server --message-format=json`. Unmodified O3/ThinLTO/cgu1/debuginfo1, no inherited RUSTFLAGS/profile overrides. Serial Cargo and disabled build pipelining change scheduling only. Final build754.48s, driver links344.46s, cycle link9.77s; every owned compiler/linker completed before timing.
+- Actual default feature sets are preserved. Original/current PR uses the full default service capability union; main retains its smaller historical default. This measures default-product cost. Performance drivers use **Memory mode**. Persistent correctness is covered by tests/CI; this turn does not add WAL Write/Sync throughput measurements.
+- Worker CPUs183–186, controller190. CPUs184/185 are SMT siblings, so four callers are four logical threads, not four independent physical cores. Every arm uses the same affinity.
+- Six deterministic randomized/reversed rounds, seed15853142026. Statistics are medians of within-round ratios; absolute medians use a different calculation and their quotient need not equal the paired ratio. There is no A/A subtraction or speed-based filtering.
+- Native/ownership P99 samples one full validated call per16 calls, rotating the sampled position. Cycle P99 samples one entire GETDEL/validate/drop/SET pair. Commands/request P99 measures a16-command batch; lifecycle P99 measures16 complete connections, with32PING commands per retained connection. No batch percentile is divided or relabeled as per-call latency.
+- CPU is process CPU time per completed unit. PSS/RSS is post-window whole-process memory including values, sample arrays, allocator state and mapped code; it is neither solely engine-owned allocation nor process peak RSS.
+
+| Panel | Cells/windows | References and workload |
+|---|---:|---|
+| `final-RESULTS.md` |44 /912 | Main6b95449d, original PR6b432b00, exact original-PR A/A, final4ab. Native/ownership have all four arms; commands/request/lifecycle omit main because it lacks that API. Native uses64 keys/caller and256 shards; MGET returns4 values/call. Insertion/prefilled GETDEL uses262144 keys/calls per caller. One/four callers;64B/4KiB/16KiB; variable SET alternates size and size+1. |
+| `final-cycles-RESULTS.md` |6 /144 | Main, **H54 integration62f751a0** and its exact A/A, final. Each caller has1024 keys,8192 warm-up and1048576 measured pairs. Equal64B, alternating64B/4KiB, or initially skewed64B/4KiB, one/four callers. Throughput counts complete pairs. |
+| `final-mget-RESULTS.md` |2 /48 | Main, **H56 runtime5e28b7b9** and its exact A/A, final. One/four callers, four64B values per call. The actual07d default build previously proved byte-identical to the H56 measured inputs. |
+
+Raw SHA256: original `d5c4dc9633a981de38b504f496a83d21e3e1fe7296762ef4509adcf8b1dd7d51`; cycles `88f8837c6b34ac350b44df2164ac311080561d6981ea1c745543aa25e998d647`; direct MGET `b21a617597a454a42f50b9d5d90082a3cea41830def52f13b367f9b73ff082ef`.
+
+## Final measured changes
+
+Four callers; comparison is final versus **original PR6b432b00**, except the explicitly labeled last column.
+
+| Operation | Throughput | CPU/call | P99 | Throughput vs main |
+|---|---:|---:|---:|---:|
+| New-key insertion64B |+43.97% |−31.65% |−6.23% |−6.15% |
+| Prefilled GETDEL64B |+36.42% |−22.00% |−15.31% |+0.96% |
+| Native SET64B |+4.64% |−1.98% |−0.45% |+9.20% |
+| Native SET4KiB |+1.81% |−1.60% |+0.24% |+5.07% |
+| Variable SET4096/4097B |+2.67% |−3.19% |−2.08% |−1.26% |
+| Native GET4KiB |+1.14% |−0.77% |−1.73% |−0.67% |
+| MGET, four64B values |+1.42% |−0.47% |−3.33% |−4.14% |
+
+Complete equal64B cycle/four versus **H54**: throughput+49.58%, CPU/pair−32.30%, P99−42.42%, all six throughput pairs improved. Exact-H54 A/A throughput−1.87%. Initially skewed mixed-size cycle/four versus H54: throughput+21.39%, CPU/pair−17.73%, P99−19.49%, all six throughput pairs improved. These are measured combination results, not sums of H's separate gains.
+
+Direct H57 versus **H56** MGET: throughput+2.70% single /+1.52% four callers; CPU/call−2.62%/−1.39%; five of six throughput pairs improved for each. Observed P99−11.69%/−1.84%, but the single-caller A/A P99 itself changed−9.31%; do not attribute the full tail difference to H57. Its fixed-state complexity did not increase; the intermediate decoded view was removed.
+
+### Remaining adverse results — not marked passed
+
+- Native64/65B variable SET versus main: throughput−4.55% single and−7.80% four callers. Four-caller CPU/call+9.24%, P99+7.14%, P99.9+13.64%; all six throughput pairs adverse.
+- Complete equal64B cycle versus main: throughput−18.15% single and−7.31% four callers, CPU/pair+22.18%/+11.37%. Four-caller P99+28.06%. The strong H54-to-final gain does not eliminate this remaining main gap. Initially skewed single cycle also remains−7.29% versus main.
+- New-key insertion versus main remains−4.95% single /−6.15% four callers. Four-caller CPU/call+5.10%; every four-caller throughput pair is adverse, despite the large recovery versus original PR. Single-caller P99.9+40.63% is retained; A/A also shows substantial tail variation.
+- MGET/four versus main is−4.14% in the original panel and−2.89% in the direct-parent panel. H57 improves over its parent but does not establish main parity. Single-caller Native GET/mix also retain−2.39%/−3.73% throughput differences.
+- The **in-process RESP request API** is part of embedded acceptance, not TCP: four-caller GET versus original PR is−6.09% at64B and−5.01% at4KiB, CPU+4.63%/+3.69%,16-command-batch P99+6.07%/+3.94%. All six throughput pairs are adverse. Single request GET4KiB is−3.94% with batch P99+8.97%. Do not hide these under the deferred TCP scope.
+- Command API single mixed20 has16-command-batch P99+14.02% versus original PR despite throughput+1.40%. Four-caller command SET16KiB throughput−3.22%; command GET/mixed20 also have adverse cells. Every cell is in the full CSV/Markdown reports.
+- Alternating64B/4KiB cycle/four versus H54: throughput+9.71%, CPU/pair−14.23%, P99−10.52%, but **P99.9+37.25%** (absolute median16.635µs versus12.055µs). Exact-H54 A/A P99.9 is itself+20.64%; preserve this uncertainty and do not certify no tail regression. Against main this cell has improved tails, which does not erase the H54 comparison.
+- Visible-process isolation does not remove scheduler/allocator variation. Maximum aggregate thread runqueue waits were135.47ms original,37.81ms cycles,34.20ms direct MGET. Original-PR A/A single prefilled GETDEL throughput is−5.07%;16KiB GET/four A/A P99.9 is+45.27%. All windows remain; these controls limit attribution rather than justify deleting adverse results.
+
+### Memory and complexity
+
+For single-caller Native GET64B, process medians are:
+
+| Version | PSS KiB | Anonymous PSS KiB | File-backed PSS KiB |
 |---|---:|---:|---:|
-| New-key insertion, 64B | +44.80% | -31.76% | -2.39% |
-| Prefilled GETDEL, 64B | +33.89% | -22.04% | -16.36% |
-| SET, 64B | +10.15% | -3.30% | 0.00% |
-| Variable SET, 4KiB/4KiB+1 | +2.57% | -3.48% | 0.00% |
+| Main |2931 |2360 |573 |
+| Original PR |4126.5 |2524 |1603 |
+| Final |4098 |2528 |1570 |
 
-### Adverse evidence retained
+The final case is about1.14MiB above main and about29KiB below original PR. Most of the main difference is file-backed mappings; anonymous memory also increases. Component medians need not add exactly to the median total. Larger ownership panels retain allocator/driver effects; they are not pure database-footprint measurements. The approximately520-byte H53 instance cost and phase-lock/query contention remain real tradeoffs. No whole-engine memory reduction or all-metric dominance is claimed.
 
-- Against main, small variable SET remains -4.71% single and -7.49% four-caller throughput; CPU +4.93%/+6.45%. Four-caller P99 +7.14%, P99.9 +13.96%.
-- Against main, MGET (four keys per call) remains -6.44% single and -4.43% four-caller throughput, CPU +6.91%/+5.89%. Single-caller MGET is also -3.05% versus original PR (six adverse throughput pairs); this is not dismissed as noise.
-- Native four-caller GET throughput versus main: 64B +0.43%, 4KiB -0.83%, 16KiB +0.81%. 4KiB P99 +1.72%. These results do not establish global dominance.
-- Commands GET/four callers versus original PR: throughput -2.08%, CPU +1.29%, 16-command-batch P99 +3.14%, six adverse throughput pairs. Short-lived PING/single: connections/s -3.09%, CPU/connection +3.18%; retained/four: -2.97% throughput. Preserve the complete batch latency units.
-- Single insertion versus main is -7.66% median paired throughput, but original-PR A/A is itself -5.86%; all observations remain. Prefilled GETDEL/four has one H54 window with 24.82ms aggregate runqueue wait; main has one with 29.68ms. Those samples were not removed. A/A and runqueue context limit causal attribution; they do not cancel regressions.
-- Small Native process PSS is roughly 1.1MiB higher than main. For single 64B GET: medians main 2927KiB, H54 4066.5KiB. Most of the difference is file-backed mapped code; anonymous memory also rises. Four-caller prefilled GETDEL PSS paired delta +3965KiB versus main and +2104KiB versus original PR includes larger allocator/measurement state. These are process measurements, not engine-owned-allocation figures and not peak RSS.
-- H55/H56's full-cycle counterexamples were handed off after the frozen H54 matrix. Therefore H54's one-direction gains do not imply alternating-cycle performance; current-head acceptance remains pending above.
+## Evidence and completion boundary
 
-## Review and boundaries
-
-- Allocation lanes are bounded; full usage queries close active phases. H55 permits only consumption of actual nonnegative local released bytes. H56 uses the existing phase lock to redistribute other released balances and only previously observed peak headroom; shortages that would raise the peak close normally. Partial redistribution remains conserved if the final lane CAS loses. Scalar transition additions are preserved by RMW folding before the publishing guard exits.
-- Conservation check: in a release phase, the represented total is `B - sum(r_i)`, with nonnegative release balances. Folding another lane's `r` into `B` changes both by `-r` and preserves the total. To publish growth `n` larger than the selected lane's balance `r_k`, H56 consumes `r_k` and raises `B` by `n - r_k`; the represented total therefore increases by exactly `n`. This is allowed only within the already observed peak. Transitional scalar additions are included by the final RMW fold before their publisher releases its guard, rather than overwritten. No delayed destructor or background reclamation was added; the cycle panel includes returned-owner destruction.
-- Mixed owner take validates under the same exclusive guard, locates the real heap/compact owner, and charges that owner's footprint. Deadline metadata, access/watch state and catalog/indexed/persistent paths retain the tracked fallback. No WAL, atomicity, acknowledgement, return-value or reliability contract was weakened.
-- H53 added eight 64-byte lanes and a mutex, about 520B per instance versus H52 (not a claim about total PR memory delta). H55/H56 add no further allocation fields; query/phase-lock contention and complexity are real costs. The final report must not claim Pareto dominance on every metric.
-- Two unchanged original-PR full-release builds on the 9.7GiB local cloud executor were SIGKILLed, including a serial attempt. No windows were measured there. The larger independent hap environment resolved the build-resource blocker without changing the release profile. Initial canceled debug test builds and successful retries are preserved in `local-correctness-evidence.tar.gz`.
-- The former A's 816-window panels remain disqualified by recorded foreign compilation/benchmark interference. They are not reused as isolated acceptance. Existing checkpoint `80e46718` retains them.
-- Final work: finish the exact current-head CI/default-release panels, retrieve and verify archive/index hashes, retain the complete results and counterexamples here, and post a concise final #158 comment. Do not merge, update main, start TCP experiments, create a new PR/researcher, or commandeer H's machines.
+- Final: `final-default-release-evidence.tar.gz`, `final-verification.json`, `final-ci-receipt.json`, and the final original/cycle/MGET CSV and Markdown reports. Outer Markdown copies add explicit reference labels; CSV copies only normalize line endings. The archived raw analyzer outputs remain unchanged.
+- Prior independently completed H54: archive SHA256 `2428e1c222fd159737b3f9d20b0f2d42cc9e1210ed4594996eac625da26bb442`,912 windows. Prior H56: `b8c5349548c3229c0557cefbc8759800129c3a93d1102f238ec50e9f47050c2a`,912+144 windows. Neither prior dataset is substituted for the final measurements.
+- Test-only07d release identity: `h56-release-identity.tar.gz`, SHA256 `7605bdfa197d4bea2b8b6cc2b9c53c7f0fc01d42cac72e07ea8e2c2e9a941231`. H56 server/core were byte-identical at07d and all measured drivers matched. Its actual default Cargo build passed with fresh cached artifacts. The original H56 cycle Markdown heading accidentally said44cells; its plan/summary/data correctly have6, and the final analyzer fixes that heading.
+- A's independent hap controller completed all work; no acceptance job or measured window remains pending. Full source/controller/compiler identities and failure recovery records are retained. After this evidence is pushed, the A-created temporary environment may be closed.
+- This turn ends with the effective changes integrated, exact-head correctness/CI passed, and the measured benefits and unresolved regressions recorded. It does not merge the PR, modify main, start new researchers, investigate TCP, or adopt H58/H59 counterexample-bearing experiments.

@@ -1,0 +1,25 @@
+surface,op,n,size,batches,arm,throughput_unit,latency_unit,qps,cpu_ns_per_op,p99_ns,p999_ns,pss_kib,rss_kib,elapsed_seconds
+cycle,equal,1,64,65536,candidate,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,11017249.590129621,90.77648687362671,130.0,150.5,2645.0,4706.0,0.0951758905
+cycle,equal,1,64,65536,self,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,11040611.168526229,90.58623790740967,135.5,155.5,2641.0,4724.0,0.09497459899999999
+cycle,equal,1,64,65536,pr,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,11066192.490247048,90.37896490097046,131.0,150.0,2625.0,4694.0,0.0947549035
+cycle,equal,1,64,65536,main,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,13474521.970547415,74.23610401153564,125.5,155.0,1489.0,3224.0,0.0778281735
+cycle,equal,4,64,65536,main,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,26184714.93765185,140.48514676094055,300.0,540.0,3773.0,5570.0,0.1601827295
+cycle,equal,4,64,65536,pr,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,16246189.507215768,231.51743626594543,665.0,1130.0,4931.0,7018.0,0.258174367
+cycle,equal,4,64,65536,candidate,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,24291319.222840957,156.431236743927,380.0,625.0,4919.0,7018.0,0.17266679000000001
+cycle,equal,4,64,65536,self,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,15850798.814889608,230.53736674785614,665.0,1105.0,4947.0,6994.0,0.264747278
+cycle,skewed,1,4096,65536,candidate,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,5435287.52345073,183.98521375656128,280.0,400.0,4771.0,6882.0,0.192920132
+cycle,skewed,1,4096,65536,pr,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,4854679.550787499,206.00017881393433,310.0,425.0,4772.5,6814.0,0.21600556199999998
+cycle,skewed,1,4096,65536,self,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,4829981.402929431,207.05353546142578,305.0,420.0,4811.0,6886.0,0.2170998045
+cycle,skewed,1,4096,65536,main,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,5854774.8926455565,170.8141007423401,300.0,420.0,3645.0,5390.0,0.1790981735
+cycle,skewed,4,4096,65536,self,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,11023669.694614206,326.61972987651825,610.0,1480.0,13514.5,15572.0,0.38048179849999997
+cycle,skewed,4,4096,65536,main,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,12871474.533611361,267.57225131988525,530.0,1160.0,12375.0,14090.0,0.325877387
+cycle,skewed,4,4096,65536,pr,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,10993353.24265311,327.61094748973846,620.0,1395.0,13557.0,15640.0,0.3815337715
+cycle,skewed,4,4096,65536,candidate,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,13313192.391533818,270.8031177520752,491.0,960.0,13492.5,15520.0,0.3150503175
+cycle,variable,1,4096,65536,pr,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,3822018.6712396005,260.5981740951538,394.5,520.0,6864.5,8916.0,0.274351887
+cycle,variable,1,4096,65536,candidate,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,4186471.3266135356,238.87824964523315,360.0,484.5,6863.0,8908.0,0.2504679945
+cycle,variable,1,4096,65536,main,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,4178257.006447713,239.35134553909302,370.0,505.5,5741.0,7482.0,0.25097255399999996
+cycle,variable,1,4096,65536,self,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,3873163.553350576,258.2051577568054,380.5,520.0,6871.0,8950.0,0.27074299150000003
+cycle,variable,4,4096,65536,candidate,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,8908720.780653534,369.678040266037,1135.0,16635.0,20889.0,22966.0,0.4712659425
+cycle,variable,4,4096,65536,pr,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,8216454.362911291,432.03443133831024,1235.0,12055.0,20932.5,22954.0,0.5105524965
+cycle,variable,4,4096,65536,main,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,8309257.390473724,383.4401286840439,1729.5,28274.5,19379.0,21114.0,0.5047877095
+cycle,variable,4,4096,65536,self,cycles/s,sampled complete GETDEL/validate/drop/SET pair ns,8320444.249221031,415.1664340496063,1195.0,13800.0,21174.5,23192.0,0.504113683

@@ -1,0 +1,162 @@
+{
+  "checked_at": "2026-12-14T03:24:30.708819+00:00",
+  "head": "4ab8844f63080921cc07bcda36015f730e0e8563",
+  "tree": "e0695906686b3a4843bc5e0ef6bbafac50957b7a",
+  "archive_bytes": 300727,
+  "archive_sha256": "33593c0f0dbe106255f5310129ec76af9e6a72866b430e9868667ce1a2dab1ad",
+  "indexed_members_verified": 1182,
+  "smoke_windows_verified": 15,
+  "formal_windows_verified": 1104,
+  "local_recomputation": "all CSV, summary JSON and Markdown outputs exactly matched for all three panels",
+  "source_controller_sha256": "b95d577d2bc3c20af3b17971b801822fdd102f844e12b41cd0135378656819b1",
+  "build_steps": [
+    {
+      "name": "fetch",
+      "rc": 0,
+      "seconds": 1.0010979175567627
+    },
+    {
+      "name": "checkout",
+      "rc": 0,
+      "seconds": 0.8701090812683105
+    },
+    {
+      "name": "source-manifest",
+      "rc": 0,
+      "seconds": 0.2639017105102539
+    },
+    {
+      "name": "build-final",
+      "rc": 0,
+      "seconds": 754.4813141822815
+    },
+    {
+      "name": "link-final",
+      "rc": 0,
+      "seconds": 344.4601080417633
+    },
+    {
+      "name": "cycle-link",
+      "rc": 0,
+      "seconds": 9.774322748184204
+    },
+    {
+      "name": "smoke",
+      "rc": 0,
+      "seconds": 1.1905715465545654
+    },
+    {
+      "name": "panel",
+      "rc": 0,
+      "seconds": 221.54353165626526
+    },
+    {
+      "name": "cycles",
+      "rc": 0,
+      "seconds": 40.70110630989075
+    },
+    {
+      "name": "mget",
+      "rc": 0,
+      "seconds": 37.8782377243042
+    },
+    {
+      "name": "analyze-panel",
+      "rc": 0,
+      "seconds": 0.06271553039550781
+    },
+    {
+      "name": "analyze-cycles",
+      "rc": 0,
+      "seconds": 0.039890289306640625
+    },
+    {
+      "name": "analyze-mget",
+      "rc": 0,
+      "seconds": 0.033617496490478516
+    }
+  ],
+  "server_sha256": "947d81d116acbbc8f496a04fcae38598f436d809b59c7c65b75d4360991b9cd5",
+  "core_rlib_sha256": "c38596decacd5d7d2081a88282d16f691d8f5bf0bf41cb823aa8aff386857813",
+  "driver_sha256": {
+    "native": "4ea4a1f1a9d200fe6656f9fe8ce2e9ee1c6f2e3a4297e1ec9930ea083233f630",
+    "owners": "71d7f22f99f5d730783e6f29f2075307adb5afc195a2b2808ce8e3968aa42a72",
+    "sessions": "aaffba8f5cc8e182b3c8aca7a98fb81292ebf76273632cc9fd6a8464a0945960",
+    "life": "83243d2f515666434a3d060fb2932e699f9b5d376f59731ffdf64da620899750"
+  },
+  "cycle_driver_sha256": "0f060dd6cded32859bd917e42fb9eddb13373628e27475f98db5a22655201e74",
+  "panels": {
+    "panel": {
+      "windows": 912,
+      "cells": 44,
+      "rounds": 6,
+      "cpus": [
+        183,
+        184,
+        185,
+        186
+      ],
+      "commits": {
+        "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+        "pr": "6b432b0065d52438a7c7817c4109a61039243807",
+        "candidate": "4ab8844f63080921cc07bcda36015f730e0e8563"
+      },
+      "raw_sha256": "d5c4dc9633a981de38b504f496a83d21e3e1fe7296762ef4509adcf8b1dd7d51",
+      "isolation": {
+        "started": 1797218082.3836436,
+        "finished": 1797218302.8063173,
+        "foreign": [],
+        "passed": true,
+        "scope": "visible processes; all owned compilers/linkers were awaited before measurement"
+      }
+    },
+    "cycles": {
+      "windows": 144,
+      "cells": 6,
+      "rounds": 6,
+      "cpus": [
+        183,
+        184,
+        185,
+        186
+      ],
+      "commits": {
+        "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+        "pr": "62f751a0c3bbca8807f9d4c4b2b2712fbf61aff2",
+        "candidate": "4ab8844f63080921cc07bcda36015f730e0e8563"
+      },
+      "raw_sha256": "88f8837c6b34ac350b44df2164ac311080561d6981ea1c745543aa25e998d647",
+      "isolation": {
+        "started": 1797218302.8894587,
+        "finished": 1797218343.5092,
+        "foreign": [],
+        "passed": true,
+        "scope": "visible processes; all owned compilers/linkers were awaited before measurement"
+      }
+    },
+    "mget": {
+      "windows": 48,
+      "cells": 2,
+      "rounds": 6,
+      "cpus": [
+        183,
+        184,
+        185,
+        186
+      ],
+      "commits": {
+        "main": "6b95449d493b72690265a5ec23ec0c7dcad1bf8e",
+        "pr": "5e28b7b9680d5e3575ee08f8d9ac342bcaf06f7b",
+        "candidate": "4ab8844f63080921cc07bcda36015f730e0e8563"
+      },
+      "raw_sha256": "b21a617597a454a42f50b9d5d90082a3cea41830def52f13b367f9b73ff082ef",
+      "isolation": {
+        "started": 1797218344.5372674,
+        "finished": 1797218381.37946,
+        "foreign": [],
+        "passed": true,
+        "scope": "visible processes; all owned compilers/linkers were awaited before measurement"
+      }
+    }
+  }
+}
