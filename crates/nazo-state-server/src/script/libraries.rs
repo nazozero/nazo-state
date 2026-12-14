@@ -6,34 +6,30 @@ use rustc_apfloat::{Float, ieee::Double};
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
-#[path = "bit.rs"]
 mod bit;
-#[path = "json.rs"]
 mod json;
-#[path = "msgpack.rs"]
 mod msgpack;
-#[path = "struct_pack.rs"]
 mod struct_pack;
 #[cfg(test)]
 mod tests;
 
 /// Configuration belongs to a script/function VM, never to the process.
 #[derive(Default)]
-pub struct Config {
+pub(super) struct Config {
     settings: Mutex<json::Settings>,
     buffer: Mutex<Vec<u8>>,
 }
 
 impl Config {
     /// Restore the default library settings when its owning VM is reset.
-    pub fn reset(&self) {
+    pub(super) fn reset(&self) {
         *self.settings.lock().unwrap_or_else(|e| e.into_inner()) = json::Settings::default();
         *self.buffer.lock().unwrap_or_else(|e| e.into_inner()) = Vec::new();
     }
 }
 
 /// Create the four data-library tables in the supplied Lua instance.
-pub fn load(lua: &Lua, config: Arc<Config>) -> omnilua::Result<Vec<(&'static str, Table)>> {
+pub(super) fn load(lua: &Lua, config: Arc<Config>) -> omnilua::Result<Vec<(&'static str, Table)>> {
     if matches!(
         lua.named_registry_value::<Value>(ERROR_FUNCTION)?,
         Value::Nil

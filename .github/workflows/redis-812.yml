@@ -58,11 +58,11 @@ jobs:
           echo "R=$RUNNER_TEMP/redis/usr/bin/redis-server" >> "$GITHUB_ENV"
           echo "CLI=$RUNNER_TEMP/redis/usr/bin/redis-cli" >> "$GITHUB_ENV"
           echo "MOD=$RUNNER_TEMP/redis/usr/lib/redis/modules" >> "$GITHUB_ENV"
-      - name: Build exact PR source
+      - name: Build the Lua-enabled service for Redis compatibility checks
         id: build
         run: |
           git rev-parse HEAD > receipts/commit
-          cargo build --locked -p nazo-state-server --message-format=json > receipts/server-artifacts.jsonl
+          cargo build --locked -p nazo-state-server --features lua --message-format=json > receipts/server-artifacts.jsonl
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
       - name: Audit pure Rust product dependencies
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

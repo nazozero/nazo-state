@@ -1,3 +1,5 @@
+#![cfg(feature = "lua")]
+
 use omnilua::{Lua, LuaError, LuaVersion, SandboxConfig, Value};
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},

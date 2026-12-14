@@ -1,4 +1,4 @@
-use crate::{Result, number};
+use super::{Result, number};
 use omnilua::{Lua, Table, Value, Variadic};
 
 fn bits(args: &[Value], index: usize, name: &str) -> Result<u32> {
@@ -15,7 +15,7 @@ pub fn load(lua: &Lua) -> Result<Table> {
     ] {
         table.set(
             name,
-            crate::function(lua, move |_, args: Variadic<Value>| {
+            super::function(lua, move |_, args: Variadic<Value>| {
                 let mut value = bits(&args, 0, name)?;
                 match name {
                     "bnot" => value = !value,
@@ -48,7 +48,7 @@ pub fn load(lua: &Lua) -> Result<Table> {
     }
     table.set(
         "tohex",
-        crate::function(lua, |lua, args: Variadic<Value>| {
+        super::function(lua, |lua, args: Variadic<Value>| {
             let value = bits(&args, 0, "tohex")?;
             let width = if args.len() > 1 {
                 bits(&args, 1, "tohex")? as i32

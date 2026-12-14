@@ -969,33 +969,6 @@ pub(crate) fn setfenv_fn(state: &mut LuaState) -> Result<usize, LuaError> {
     Ok(1)
 }
 
-/// Set the environment of the Lua closure `level` frames up the running stack
-/// to `new_env`, the internal equivalent of `setfenv(level, new_env)`.
-///
-/// Used by `module` (5.1 `package` library), which sets its caller's
-/// environment to the module table. A non-Lua function (or a closure with no
-/// `_ENV` upvalue) is left unchanged, matching the inert-set behavior of
-/// `setfenv`. See specs/followup/5.1-fenv.md.
-#[cfg(feature = "package")]
-pub(crate) fn set_func_env_at_level(
-    state: &mut LuaState,
-    level: i64,
-    new_env: LuaValue,
-) -> Result<(), LuaError> {
-    let func = fenv_getfunc(state, level)?;
-    if let LuaValue::Function(LuaClosure::Lua(lcl)) = &func {
-        if let Some(idx) = fenv_env_upval_index(lcl) {
-            let uv = state.new_upval_closed(new_env);
-            lcl.set_upval(idx, uv);
-            state.gc().obj_barrier(lcl, &uv);
-        } else {
-            let lcl = *lcl;
-            fenv_set_closure_env(state, &lcl, new_env);
-        }
-    }
-    Ok(())
-}
-
 /// `debug.getfenv(o)` — Lua 5.1 only.
 ///
 /// Returns the environment of object `o` *directly* (`db_getfenv` =

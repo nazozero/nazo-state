@@ -62,7 +62,7 @@ jobs:
 
   capability-correctness:
     # Independent runners retain reduced-build evidence even if the full suite
-    # fails. Every single-capability cell keeps the other default capabilities.
+    # fails. Each reduced build starts from the full service feature set.
     name: Capability ${{ matrix.case }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -75,8 +75,9 @@ jobs:
             features: ''
           - case: without-search
             features: lua,json,replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: without-lua
-            features: json,search,replication,cluster,sentinel,vector,timeseries,probabilistic
+          - case: with-lua
+            use_default: true
+            features: lua
           - case: default
             use_default: true
             features: ''
@@ -128,7 +129,8 @@ jobs:
           options=(--no-default-features)
           if [[ "$CAPABILITY_DEFAULT" == true ]]; then
             options=()
-          elif [[ -n "$CAPABILITY_FEATURES" ]]; then
+          fi
+          if [[ -n "$CAPABILITY_FEATURES" ]]; then
             options+=(--features "$CAPABILITY_FEATURES")
           fi
           cargo +1.100.0 test -p nazo-state-server "${options[@]}" --locked --message-format=json -- --test-threads=1 2>&1 | tee target/capability/service.log
@@ -141,12 +143,14 @@ jobs:
           from pathlib import Path
           import tomllib
 
-          defaults = {"lua", "json", "search", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic"}
+          defaults = {"json", "search", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic"}
           manifest = tomllib.loads(Path("crates/nazo-state-server/Cargo.toml").read_text())
           assert set(manifest["features"]["default"]) == defaults, manifest["features"]["default"]
           use_default = os.environ["CAPABILITY_DEFAULT"] == "true"
           requested = set(filter(None, os.environ["CAPABILITY_FEATURES"].split(",")))
-          expected_service = defaults | {"default"} if use_default else {name for name in requested if "/" not in name}
+          expected_service = {name for name in requested if "/" not in name}
+          if use_default:
+              expected_service |= defaults | {"default"}
           assert "cluster" not in expected_service or "replication" in expected_service, expected_service
           expected_core = {"fixed-clock", "key-watch", "persistence"}
           expected_core |= expected_service & {"json", "search", "replication", "vector", "timeseries", "probabilistic"}
@@ -175,7 +179,7 @@ jobs:
           print(json.dumps(receipt, sort_keys=True))
           assert observed == expected, receipt
           if "lua" not in expected_service:
-              denied = {"omnilua", "nazo_lua_libraries", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
+              denied = {"omnilua", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
               assert compiled.isdisjoint(denied), sorted(compiled & denied)
           PYCODE
       - name: Retain capability test and compiler evidence

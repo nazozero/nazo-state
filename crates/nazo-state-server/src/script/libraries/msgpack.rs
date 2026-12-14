@@ -1,4 +1,4 @@
-use crate::{Result, bytes, error, number};
+use super::{Result, bytes, error, number};
 use omnilua::{BudgetBuffer, Lua, Table, Value, Variadic};
 
 fn integer(output: &mut BudgetBuffer<u8>, value: i64) {
@@ -306,7 +306,7 @@ pub fn load(lua: &Lua) -> Result<Table> {
     let table = lua.create_table()?;
     table.set(
         "pack",
-        crate::function(lua, |lua, args: Variadic<Value>| {
+        super::function(lua, |lua, args: Variadic<Value>| {
             if args.is_empty() {
                 return Err(error(
                     "bad argument #0 to 'pack' (MessagePack pack needs input.)",
@@ -322,7 +322,7 @@ pub fn load(lua: &Lua) -> Result<Table> {
     for name in ["unpack", "unpack_one", "unpack_limit"] {
         table.set(
             name,
-            crate::function(lua, move |lua, args: Variadic<Value>| {
+            super::function(lua, move |lua, args: Variadic<Value>| {
                 unpack(lua, args, name)
             })?,
         )?;

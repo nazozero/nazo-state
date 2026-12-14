@@ -125,14 +125,14 @@ impl Vm {
         Self::with_config(Arc::default(), Arc::default(), bootstrap)
     }
     pub(super) fn with_config(
-        config: Arc<nazo_lua_libraries::Config>,
+        config: Arc<super::libraries::Config>,
         random: Arc<Random>,
         bootstrap: &Bootstrap,
     ) -> VmResult<Self> {
         memory_boundary(|| Self::create(config, random, bootstrap)).map_err(Into::into)
     }
     fn create(
-        config: Arc<nazo_lua_libraries::Config>,
+        config: Arc<super::libraries::Config>,
         random: Arc<Random>,
         bootstrap: &Bootstrap,
     ) -> Result<Self> {
@@ -249,7 +249,7 @@ impl Vm {
         }
         api::install(&lua, &api)?;
         base.raw_set("redis", api.clone())?;
-        for (name, library) in nazo_lua_libraries::load(&lua, config)? {
+        for (name, library) in super::libraries::load(&lua, config)? {
             base.raw_set(name, library)?;
         }
         let os = lua.create_table()?;

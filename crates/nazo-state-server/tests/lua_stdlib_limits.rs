@@ -1,3 +1,5 @@
+#![cfg(feature = "lua")]
+
 use omnilua::{Function, HostHooks, Lua, LuaRuntime, LuaVersion, Table, Value, Variadic};
 use std::sync::{
     Arc,

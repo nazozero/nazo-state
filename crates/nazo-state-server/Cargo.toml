@@ -7,11 +7,11 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]
-default = ["lua", "replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
+default = ["replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
 replication = ["nazo-state/replication"]
 cluster = ["replication"]
 json = ["nazo-state/json"]
-lua = ["dep:omnilua", "dep:nazo-lua-libraries"]
+lua = ["dep:omnilua", "dep:rustc_apfloat"]
 search = ["nazo-state/search"]
 sentinel = []
 vector = ["nazo-state/vector"]
@@ -37,7 +37,7 @@ serde = { version = "1", features = ["derive"] }
 smallvec = "1.15"
 nazo-state = { path = "../..", default-features = false, features = ["fixed-clock", "key-watch"] }
 nazo-regex = { path = "../nazo-regex" }
-nazo-lua-libraries = { path = "../nazo-lua-libraries", optional = true }
+rustc_apfloat = { version = "0.2.3", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"

@@ -683,14 +683,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "nazo-lua-libraries"
-version = "0.1.0"
-dependencies = [
- "omnilua",
- "rustc_apfloat",
-]
-
-[[package]]
 name = "nazo-regex"
 version = "0.1.0"
 dependencies = [
@@ -753,12 +745,12 @@ dependencies = [
  "getrandom 0.3.4",
  "io-uring",
  "libc",
- "nazo-lua-libraries",
  "nazo-regex",
  "nazo-state",
  "omnilua",
  "polling",
  "postcard",
+ "rustc_apfloat",
  "serde",
  "serde_json",
  "sha1",

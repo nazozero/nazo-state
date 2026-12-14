@@ -115,12 +115,30 @@ target/release/nazo-state-server 127.0.0.1:6380 128
 target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 ```
 
-The server's `sentinel` Cargo feature is enabled by default. Building
-`nazo-state-server` with `--no-default-features --features vector,timeseries`
-excludes its Sentinel runtime,
+### Optional Lua build
+
+The default server and embedded command interface omit Lua. For scripting
+and stored functions, build a second executable in a separate target directory:
+
+```sh
+cargo +1.100.0 build -p nazo-state-server --release --locked --features lua --target-dir target/with-lua
+target/with-lua/release/nazo-state-server 127.0.0.1:6380 128
+```
+
+Lua is selected at compile time. The native store has no Lua dependency.
+A build without Lua preserves the stored function catalog on native recovery,
+but cannot execute it or export it through the Lua RDB codec.
+
+### Service features
+
+The server enables `replication`, `cluster`, `sentinel`, `vector`, `timeseries`,
+`probabilistic`, `json` and `search` by default. To select a subset, use
+`--no-default-features --features <comma-separated list>`.
+
+Omitting `sentinel` excludes its Sentinel runtime,
 catalog and per-server resources. A build without this feature rejects Sentinel
 startup options before binding a listener or opening a state directory. Its
-ordinary data service, replication and native persistence remain available.
+ordinary data service and native persistence remain available. Replication has its own feature.
 
 Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](research/native-io/README.md)
 
@@ -134,8 +152,7 @@ CPU parallelism. On Linux, when workers can be bound to individual CPUs, a worke
 load preference when capacity permits. Independent Sync callers can share a WAL sync.
 In strict Sync the I/O barrier covers a transaction before the state is visible. The two published modes can release their affected shards before I/O completes. Blocking storage work can delay other connections assigned to that worker. The write and write-group modes use one inline reactor. Memory, the Sync modes and write-published use the worker admission path.
 
-The server enables `sentinel`, `vector`, `timeseries` and `probabilistic` by default. A server built
-with `--no-default-features --features sentinel,timeseries,probabilistic` omits vector-set commands, metadata,
+Omitting `vector` from the server disables vector-set commands, metadata,
 configuration, algorithms and the vectorset RDB codec. Search vector fields
 remain available. A native crate built with `--no-default-features --features timeseries,probabilistic` omits the
 vector-set API; its other feature flags retain their existing meaning.
@@ -146,7 +163,7 @@ that needs the omitted codec. A failed SAVE preserves the previous snapshot;
 opaque native recovery does not imply support for RDB interchange or replication
 of that value. Restore the `vector` feature to query or edit these vector sets.
 
-A server built with `--no-default-features --features sentinel,vector,probabilistic` omits
+Omitting `timeseries` from the server disables
 time-series algorithms, command routes, metadata, query resources and its RDB
 codec. The core's corresponding `timeseries` feature owns its native API. Stream
 blocking reads, Search topology and shared numeric handling remain available.
@@ -157,8 +174,7 @@ publishing success; failed RESTORE preserves its destination and failed SAVE
 preserves the previous snapshot. Enabling `timeseries` restores access to the
 stored series and compaction history.
 
-A server built with `--no-default-features --features sentinel,vector,timeseries`
-omits the Bloom/Cuckoo filter, Count-Min Sketch, Top-K and t-digest commands,
+Omitting `probabilistic` from the server disables the Bloom/Cuckoo filter, Count-Min Sketch, Top-K and t-digest commands,
 algorithms, metadata and RDB codecs. Their native APIs belong to the core's
 `probabilistic` feature. Shared raw snapshot access remains available to other
 native types, replication, MIGRATE and persistence. Opaque native sketches keep
@@ -170,9 +186,9 @@ capabilities currently remain compiled independently of these four feature flags
 
 On Memory and strict Write/Sync service modes (including grouped modes), `MULTI`, `EXEC` and `DISCARD` support a bounded queue: up to 64 commands and distinct keys and 256 KiB of queued arguments and metadata. The queue accepts basic string commands (`GET`, `SET`, `SETNX`, `GETSET`, `GETDEL`, `SETEX`, `PSETEX`, `MGET`, `MSET`, `STRLEN`, `APPEND`, `GETRANGE`, `SETRANGE`, `INCR`, `DECR`, `INCRBY`, `DECRBY`), `PING`, `UNWATCH`, `DEL`, `EXISTS`, `TYPE`, `TTL`/`PTTL`, and the supported nonblocking Hash, List, Set, Sorted Set, Bitmap and vector commands. It also accepts `XADD`, `XDEL`, `XLEN`, `XRANGE`, `XREVRANGE`, `XGROUP`'s and `XINFO`'s supported key-based subcommands, `XACK`, `XACKDEL`, `XDELEX`, `XPENDING`, `XCLAIM`, and `XAUTOCLAIM`. The supported blocking List commands run immediately inside EXEC without registering a waiter. BLMOVEM supports COUNT/EXACTLY (up to 256) and OBO/BULK. EXACTLY cannot move a partial batch; a later waiter may proceed when there are too few items for an earlier EXACTLY waiter. Successful queued list pushes and cross-key moves wake parked consumers only after the transaction's commit. A queue-time error aborts `EXEC`; command errors during execution are array elements and do not roll back other commands. The final write set is committed as one record rather than as an ordered pipeline prefix. `WATCH` / `UNWATCH` provide per-key optimistic transactions in those modes. A watched key changing, including a same-value write, or passing its observed deadline makes `EXEC` return null without running queued commands. Watched keys can be from multiple logical databases; those keys and the queued command keys count toward the same 64 distinct keys at `EXEC`. Watched keys are limited to 4 KiB each. Queued `SELECT` switches the database for subsequent operations. The `EXPIRE` family, `PERSIST`, `GETEX`, `EXPIRETIME` and `PEXPIRETIME` see earlier changes in the same EXEC and share its recovery frame. A deadline-only change can use a compact WAL operation. The queue also handles plain and consumer-group Stream reads without parking, stream trimming and the supported scripting commands. Publish-first storage has a separate write contract.
 
-The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` over a host-owned native store. Independent connections created by `connect` share command semantics, stored values, function definitions, script cache and waiter notifications. They keep their own selected database and WATCH/MULTI state. In-process callers can pass binary command arguments with `command` or a borrowed wire frame with `request`. Native database identifiers remain sparse 64-bit values.
+The server package exposes `EmbeddedCommands::memory`, `::write` and `::sync` over a host-owned native store. Independent connections created by `connect` share command semantics, stored values and waiter notifications. Lua builds also share function definitions and the script cache. They keep their own selected database and WATCH/MULTI state. In-process callers can pass binary command arguments with `command` or a borrowed wire frame with `request`. Native database identifiers remain sparse 64-bit values.
 
-`EVAL`, `EVALSHA` and their read-only versions run a Lua 5.1 interpreter. Script cache entries are transient. Lua function library source survives strict durable reopen, and FUNCTION DUMP and RESTORE interoperate with the reference format. Scripts and functions share the command evaluator, including binary arguments and `redis.call` / `redis.pcall`. Each invocation has a 64 MiB Lua allocation limit and a five-second execution limit. Function calls should declare the keys they use, including keys accessed by later scripts in the same EXEC. Lua debugging sessions and some Redis-specific Lua libraries are still outstanding. Native storage and ordinary string commands do not initialize a Lua VM.
+In the Lua edition, `EVAL`, `EVALSHA` and their read-only versions run a Lua 5.1 interpreter. Script cache entries are transient. Lua function library source survives strict durable reopen, and FUNCTION DUMP and RESTORE interoperate with the reference format. Scripts and functions share the command evaluator, including binary arguments and `redis.call` / `redis.pcall`. Each invocation has a 64 MiB Lua allocation limit and a five-second execution limit. Function calls should declare the keys they use, including keys accessed by later scripts in the same EXEC. Lua debugging sessions and some Redis-specific Lua libraries are still outstanding. Native storage and ordinary string commands do not initialize a Lua VM.
 
 Connections start in RESP2. `HELLO 2` and `HELLO 3` negotiate per connection, including mid-pipeline. RESP3 replies use native nulls, maps, sets, doubles and Pub/Sub pushes. The public `nazo_state_server::resp_codec` module reads and writes all RESP2 and RESP3 wire types, including attributes associated with the next value and streamed strings and aggregates. Socket requests accept arrays of command arguments as well as quoted Redis inline command lines. The table above describes command support, independently of the wire value codec. Each slow subscriber has a bounded inbox and workers resume partial writes on socket readiness.
 The service accepts up to 1,048,576 framed arguments within the command-size bound. Atomic `MGET`, `EXISTS`, `DEL` and `MSET` accept up to 64 distinct keys. Repeated keys retain their command-specific semantics.

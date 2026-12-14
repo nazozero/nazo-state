@@ -24,29 +24,6 @@
 //! a raw `add_meta_method(MetaMethod::Index, ...)` if you registered one as an
 //! escape hatch, with the symmetric composition on `__newindex`.
 //!
-//! # Derive
-//!
-//! Enable the `derive` feature for `#[derive(LuaUserData)]`, `#[lua_methods]`,
-//! and `#[lua_impl(Display, PartialEq, PartialOrd)]`. The derive targets the
-//! field API above; `#[lua_methods]` exposes each `pub fn(&self / &mut self,
-//! ...)` as `obj:method(args)`; `#[lua_impl(...)]` wires `__tostring`, `__eq`,
-//! `__lt`, and `__le` from the type's Rust trait impls.
-//!
-//! ```ignore
-//! use omnilua::{lua_methods, Lua, LuaUserData};
-//!
-//! #[derive(LuaUserData, PartialEq, PartialOrd)]
-//! #[lua(methods)]
-//! #[lua_impl(Display, PartialEq, PartialOrd)]
-//! struct Vec2 { pub x: f64, pub y: f64 }
-//!
-//! #[lua_methods]
-//! impl Vec2 {
-//!     pub fn length(&self) -> f64 { (self.x * self.x + self.y * self.y).sqrt() }
-//!     pub fn scale(&mut self, k: f64) { self.x *= k; self.y *= k; }
-//! }
-//! ```
-//!
 //! # Scope: lending non-`'static` borrows to Lua
 //!
 //! [`Lua::create_userdata`] takes its value by ownership, so the type must be
@@ -83,20 +60,6 @@
 //! its parent on every call (`world:entity(id)` returning a live `&mut Entity`),
 //! so an `App -> World -> Component` chain stays a chain of short borrows rather
 //! than one long-held `&mut`. See [`Lua::scope`] for the full contract.
-//!
-//! With the `derive` feature, a `#[lua_methods]` method that returns a
-//! reference is registered as a delegate automatically: `fn entity(&mut self,
-//! id: u32) -> &mut Entity` becomes `world:entity(id)` with no hand-written
-//! accessor. `&mut T` returns give a mutable delegate, `&T` a read-only one.
-//!
-//! # Known limitations and planned work
-//!
-//! - `#[lua_methods]` does not yet special-case methods that return
-//!   `Result<T, E>`, associated functions and constructors (`Type::new`), or
-//!   `Option<T>` parameters and returns.
-//! - The derive does not yet handle enums (a `register_enum::<T>()` path) or
-//!   the iteration, `__close`, and arithmetic metamethods. The runtime already
-//!   supports adding these as ordinary `add_meta_method` registrations today.
 
 pub use lua_gc::budget::{MemoryLimit, Reservation as MemoryReservation, Buffer as BudgetBuffer};
 
@@ -128,17 +91,6 @@ use lua_vm::state::{
 pub use lua_types::{Feature, LuaError, LuaFileHandle, LuaVersion, NumberModel, Unsupported};
 pub use lua_types::error::LossyBytes;
 pub use lua_vm::state::{DynLibId, DynamicSymbol, OsExecuteReason, OsExecuteResult};
-
-#[cfg(feature = "derive")]
-pub use lua_rs_derive::{lua_methods, LuaUserData};
-
-#[cfg(feature = "serde")]
-mod serde_impl;
-#[cfg(feature = "serde")]
-pub use serde_impl::LuaSerdeExt;
-
-#[cfg(feature = "async")]
-mod async_impl;
 
 /// The embedding error type returned by every fallible public method.
 ///
@@ -489,11 +441,6 @@ struct LuaInner {
     /// stack traceback into the raised [`Error`]. Off by default (zero cost;
     /// the error message is unaffected either way).
     capture_tracebacks: Cell<bool>,
-    /// Host async callbacks registered via [`Lua::create_async_function`],
-    /// indexed by the token the returned Lua function yields. Each produces a
-    /// future when the driver resolves an async suspension.
-    #[cfg(feature = "async")]
-    async_registry: RefCell<Vec<crate::async_impl::AsyncEntry>>,
 }
 
 struct UserDataCell<T> {
@@ -1142,12 +1089,8 @@ impl Lua {
                 userdata_scoped_metatables: RefCell::new(HashMap::new()),
                 lossy_int_policy: Cell::new(LossyIntPolicy::default()),
                 capture_tracebacks: Cell::new(false),
-                #[cfg(feature = "async")]
-                async_registry: RefCell::new(Vec::new()),
             }),
         };
-        #[cfg(feature = "async")]
-        lua.capture_async_coroutine_primitives();
         lua
     }
 
@@ -4636,8 +4579,7 @@ fn int_is_exact_f64(i: i64) -> bool {
 /// "compiled in" — their availability is purely a version question.
 fn feature_compiled_in(f: Feature) -> bool {
     match f {
-        Feature::Utf8Lib => cfg!(feature = "utf8"),
-        Feature::Bit32Lib => cfg!(feature = "bit32"),
+        Feature::Utf8Lib | Feature::Bit32Lib => false,
         Feature::CoroutineClose => cfg!(feature = "coroutine"),
         _ => true,
     }
@@ -5502,12 +5444,7 @@ mod tests {
     fn runtime_with_hooks_versioned_roster_diverges() {
         let mut v52 = LuaRuntime::with_hooks_versioned(HostHooks::default(), LuaVersion::V52)
             .expect("5.2 runtime");
-        let roster = if cfg!(feature = "bit32") {
-            b"assert(bit32 ~= nil)"
-        } else {
-            b"assert(bit32 == nil)"
-        };
-        v52.exec(roster, b"=roster-test")
+        v52.exec(b"assert(bit32 == nil)", b"=roster-test")
             .expect("the 5.2 roster follows the compiled bit32 capability");
 
         let mut v54 = LuaRuntime::with_hooks_versioned(HostHooks::default(), LuaVersion::V54)

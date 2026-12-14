@@ -1,5 +1,6 @@
 //! Redis Lua command admission, transient script cache and atomic script execution.
 mod flags;
+mod libraries;
 pub(crate) mod library;
 #[cfg(feature = "cluster")]
 pub(crate) mod route;
@@ -89,7 +90,7 @@ pub(super) struct Scripts {
     // All cached chunks are source text. An EVAL entry is eligible for Redis's
     // 500-entry LRU; an explicitly SCRIPT LOADed entry survives eviction.
     cache: Mutex<Cache>,
-    lua_config: Arc<nazo_lua_libraries::Config>,
+    lua_config: Arc<libraries::Config>,
     functions: VmCatalog,
     active: Mutex<Vec<(bool, std::sync::Weak<Running>)>>,
     watches: Mutex<Option<Arc<watch::Scope>>>,

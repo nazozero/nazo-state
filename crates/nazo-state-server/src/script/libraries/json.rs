@@ -1,4 +1,4 @@
-use crate::{Config, Result, argument_error, bytes, error, number, parse_number, type_name};
+use super::{Config, Result, argument_error, bytes, error, number, parse_number, type_name};
 use omnilua::{BudgetBuffer, Lua, Table, Value, Variadic};
 use std::sync::Arc;
 
@@ -316,7 +316,7 @@ impl Parser<'_> {
         }
     }
 
-    fn expected(&self, expected: &str, found: Option<&str>) -> crate::Error {
+    fn expected(&self, expected: &str, found: Option<&str>) -> super::Error {
         let token = found.unwrap_or_else(|| match self.peek() {
             None => "T_END",
             Some(b'{') => "T_OBJ_BEGIN",
@@ -646,7 +646,7 @@ fn option_boolean(args: &[Value], index: usize, name: &str, current: bool) -> Re
             value => Err(argument_error(
                 name,
                 index,
-                format_args!("invalid option '{}'", crate::Lossy(value)),
+                format_args!("invalid option '{}'", super::Lossy(value)),
             )),
         },
     }
@@ -691,7 +691,7 @@ pub fn load(lua: &Lua, config: Arc<Config>) -> Result<Table> {
     let state = config.clone();
     table.set(
         "encode",
-        crate::function(lua, move |lua, args: Variadic<Value>| {
+        super::function(lua, move |lua, args: Variadic<Value>| {
             if args.len() != 1 {
                 return Err(argument_error("encode", 0, "expected 1 argument"));
             }
@@ -731,7 +731,7 @@ pub fn load(lua: &Lua, config: Arc<Config>) -> Result<Table> {
     let state = config.clone();
     table.set(
         "decode",
-        crate::function(lua, move |lua, args: Variadic<Value>| {
+        super::function(lua, move |lua, args: Variadic<Value>| {
             if args.len() != 1 {
                 return Err(argument_error("decode", 0, "expected 1 argument"));
             }
@@ -763,7 +763,7 @@ pub fn load(lua: &Lua, config: Arc<Config>) -> Result<Table> {
         let state = config.clone();
         table.set(
             name,
-            crate::function(lua, move |lua, args: Variadic<Value>| {
+            super::function(lua, move |lua, args: Variadic<Value>| {
                 let allowed = if name == "encode_sparse_array" { 3 } else { 1 };
                 if args.len() > allowed {
                     return Err(argument_error(name, allowed, "found too many arguments"));
@@ -822,7 +822,7 @@ pub fn load(lua: &Lua, config: Arc<Config>) -> Result<Table> {
                                             0,
                                             format_args!(
                                                 "invalid option '{}'",
-                                                crate::Lossy(value)
+                                                super::Lossy(value)
                                             ),
                                         ));
                                     }
@@ -877,7 +877,7 @@ pub fn load(lua: &Lua, config: Arc<Config>) -> Result<Table> {
     }
     table.set(
         "new",
-        crate::function(lua, |lua, _: Variadic<Value>| {
+        super::function(lua, |lua, _: Variadic<Value>| {
             load(lua, Arc::new(Config::default()))
         })?,
     )?;

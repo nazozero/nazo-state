@@ -6,6 +6,10 @@ a specification for Nazo-State's storage layout, persistence files, allocator or
 execution model. A command whose contract conflicts with the native architecture
 is explicitly unsupported; it must not silently acquire different guarantees.
 
+Script and function commands require the optional `lua` feature. The Redis
+differential suite enables it explicitly. Default builds omit the interpreter
+and its commands. See the [build instructions](../README.md#optional-lua-build).
+
 ## Native persistence is authoritative
 
 Memory, Write and Sync retain the contracts in [RELIABILITY.md](RELIABILITY.md).

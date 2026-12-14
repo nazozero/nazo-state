@@ -50,7 +50,7 @@ pub(super) type Catalog = BTreeMap<Vec<u8>, Arc<Library>>;
 #[derive(Default)]
 pub(super) struct VmCatalog(
     std::sync::Mutex<Option<(Vec<u8>, Arc<Catalog>)>>,
-    Arc<nazo_lua_libraries::Config>,
+    Arc<super::libraries::Config>,
     Arc<super::vm::Random>,
     Bootstrap,
 );
@@ -95,7 +95,7 @@ impl VmCatalog {
 
 fn parse(
     source: &[u8],
-    config: Arc<nazo_lua_libraries::Config>,
+    config: Arc<super::libraries::Config>,
     random: Arc<super::vm::Random>,
     bootstrap: &Bootstrap,
 ) -> Result<Arc<Library>, String> {
@@ -432,7 +432,7 @@ use crate::rdb::{crc64, length, lzf, take};
 #[derive(Default)]
 pub(crate) struct Snapshot {
     libraries: Catalog,
-    config: Arc<nazo_lua_libraries::Config>,
+    config: Arc<super::libraries::Config>,
     random: Arc<super::vm::Random>,
     bootstrap: Bootstrap,
     source_bytes: usize,
@@ -536,7 +536,7 @@ pub(crate) fn rdb_body(bytes: &[u8]) -> Result<&[u8], String> {
 }
 fn deserialize(
     bytes: &[u8],
-    config: Arc<nazo_lua_libraries::Config>,
+    config: Arc<super::libraries::Config>,
     random: Arc<super::vm::Random>,
     bootstrap: &Bootstrap,
 ) -> Result<Catalog, String> {

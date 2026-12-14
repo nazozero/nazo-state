@@ -1,4 +1,4 @@
-use crate::{Result, argument_error, bytes, error, number};
+use super::{Result, argument_error, bytes, error, number};
 use omnilua::{BudgetBuffer, Lua, Table, Value, Variadic};
 
 #[derive(Clone, Copy)]
@@ -281,11 +281,11 @@ fn unpack(lua: &Lua, args: Variadic<Value>) -> Result<Variadic<Value>> {
 
 pub fn load(lua: &Lua) -> Result<Table> {
     let table = lua.create_table()?;
-    table.set("pack", crate::function(lua, pack)?)?;
-    table.set("unpack", crate::function(lua, unpack)?)?;
+    table.set("pack", super::function(lua, pack)?)?;
+    table.set("unpack", super::function(lua, unpack)?)?;
     table.set(
         "size",
-        crate::function(lua, |_, args: Variadic<Value>| {
+        super::function(lua, |_, args: Variadic<Value>| {
             let format = bytes(&args, 0, "size")?;
             let mut length = 0usize;
             for &field in &fields(&format, "size")? {
