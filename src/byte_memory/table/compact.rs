@@ -1001,6 +1001,25 @@ impl Compact {
             EntryRef { allocated_bytes: row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(), access: bank.access.as_ref().map(|a|a.reference(i)), access_word: bank.access.as_ref().map_or(0,|a|a.word(i)), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
         })
     }
+    // A vacant insertion below capacity cannot rehash. With no deadline,
+    // only the new owner can allocate, including a wide row box.
+    pub(super) fn insert_resident(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<usize> {
+        if !self.fits(k, v) {
+            return None;
+        }
+        visit!(&mut self.width, bank => {
+            if bank.rows.len() == bank.rows.capacity() {return None;}
+            let before = bank.allocated.allocated;
+            bank.put(hash, h, None, (k,v), None, &mut self.time);
+            Some(bank.allocated.allocated - before)
+        })
+    }
     pub(super) fn fits(&self, k: &[u8], v: &[u8]) -> bool {
         v.len() <= self.width.room(k.len())
     }
@@ -1071,6 +1090,27 @@ impl Compact {
             previous
         })
     }
+    pub(super) fn permanent(&self) -> bool {
+        self.time.live == 0 && !self.time.has_excess()
+    }
+
+    pub(super) fn take_checked<E>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<super::Taken>, E> {
+        visit!(&mut self.width, bank => {
+            let Ok(entry) = bank.rows.find_entry(h, |r| r.body.matches(key)) else {
+                return Ok(None);
+            };
+            validate(entry.get().body.value())?;
+            let body = entry.remove().0.body;
+            let charge = body.footprint();
+            bank.allocated -= charge;
+            Ok(Some((body.into_value(), charge)))
+        })
+    }
     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {
         visit!(&mut self.width, bank => {
             let mut row=bank.rows.get_bucket_entry(i).unwrap_or_else(|_| unreachable!("occupied bucket")).remove().0;
@@ -1084,6 +1124,13 @@ impl Compact {
     }
     pub(super) fn take(&mut self, i: usize) -> Option<Vec<u8>> {
         visit!(&mut self.width,b=>b.take(i,&mut self.time))
+    }
+    pub(super) fn remove_permanent(&mut self, i: usize) -> super::Footprint {
+        visit!(&mut self.width, bank => {
+            let before = bank.allocated;
+            bank.remove(i, &mut self.time);
+            before - bank.allocated
+        })
     }
     pub(super) fn remove(&mut self, i: usize) {
         visit!(&mut self.width, bank => bank.remove(i,&mut self.time))

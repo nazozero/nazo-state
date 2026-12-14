@@ -24,9 +24,10 @@ fn direct_expiry(k: &[u8], v: &[u8], vacant: bool, at: Option<Instant>) -> bool 
 }
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub(crate) struct Footprint {
-    allocated: usize,
-    payload: usize,
+    pub(super) allocated: usize,
+    pub(super) payload: usize,
 }
+pub(super) type Taken = (Vec<u8>, Footprint);
 impl std::ops::Add for Footprint {
     type Output = Self;
     fn add(self, r: Self) -> Self {
@@ -795,6 +796,19 @@ impl Table {
             return true;
         }
         self.heap.access.is_some() || !self.signals.is_empty()
+    }
+    #[inline]
+    pub(super) fn insert_resident(
+        &mut self,
+        hash: &RandomState,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<usize> {
+        if k.len() > SHORT_KEY {
+            return None;
+        }
+        self.short.insert_resident(hash, h, k, v)
     }
     #[inline]
     pub(super) fn overwrite_in_place(
@@ -1753,6 +1767,25 @@ impl<L: LongStorage> Table<L> {
                 old.and_then(|b| self.remove(b))
             }
         }
+    }
+    // Without a second possible owner, a deadline, or a subscriber, the
+    // original occupied entry suffices for validation and ownership transfer.
+    pub(super) fn plain_compact(&self, key: &[u8]) -> bool {
+        key.len() <= SHORT_KEY && self.heap.rows.is_empty() && self.short.permanent()
+    }
+
+    pub(super) fn take_checked<E>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        validate: impl FnOnce(&[u8]) -> Result<(), E>,
+    ) -> Result<Option<Taken>, E> {
+        self.short.take_checked(h, key, validate)
+    }
+
+    pub(super) fn remove_permanent(&mut self, i: usize) -> (usize, usize) {
+        let removed = self.short.remove_permanent(i);
+        (removed.allocated, removed.payload)
     }
     pub(super) fn remove(&mut self, b: Bucket) -> Option<Vec<u8>> {
         match b {

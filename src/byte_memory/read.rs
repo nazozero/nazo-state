@@ -56,6 +56,7 @@ impl ByteStore {
         result
     }
 
+    #[inline]
     fn snapshot_value<'a>(
         &self,
         table: &'a Table,
@@ -64,18 +65,14 @@ impl ByteStore {
         now: &mut impl FnMut() -> Instant,
         expired: &mut bool,
     ) -> Option<&'a [u8]> {
-        let value = table.read_at(hash, key, &mut *now);
-        if value.is_none()
-            && self.shards[self.shard_id(hash)]
-                .deadline_hint(key)
-                .load(Ordering::Relaxed)
-                != NEVER
-            && table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= now()))
-        {
-            *expired = true;
-        }
+        // Lookup requests time only for a matched row with a deadline.
+        // Such a row can return None only when it is due.
+        let mut dated = false;
+        let value = table.read_at(hash, key, || {
+            dated = true;
+            now()
+        });
+        *expired |= dated && value.is_none();
         value
     }
 
@@ -100,15 +97,16 @@ impl ByteStore {
         if let [key] = keys {
             return Ok(self.read(key, |value| read(&[value])));
         }
-        let mut pending = Some(read);
-        let result = self.read_many_borrowed(keys, |values, expired| {
+        match self.read_many_borrowed(keys, |values, expired| {
             if expired && self.lazy_expiry_enabled() {
-                None
+                Err(read)
             } else {
-                Some(pending.take().unwrap()(values))
+                Ok(read(values))
             }
-        });
-        Ok(result.unwrap_or_else(|| self.reclaimed_snapshot(keys, pending.take().unwrap())))
+        }) {
+            Ok(value) => Ok(value),
+            Err(read) => Ok(self.reclaimed_snapshot(keys, read)),
+        }
     }
 
     fn read_many_borrowed<R>(
@@ -181,6 +179,7 @@ impl ByteStore {
         read(&views, expired)
     }
 
+    #[inline]
     fn with_snapshot<const N: usize, R>(
         &self,
         keys: &[&[u8]],

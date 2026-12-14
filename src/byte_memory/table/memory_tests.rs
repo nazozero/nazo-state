@@ -661,3 +661,112 @@ fn accounted_replacement_keeps_heap_ownership_and_totals() -> std::io::Result<()
     check(&store);
     Ok(())
 }
+
+#[test]
+fn vacant_owner_capacity_and_delete_match_physical_rows() {
+    let db = ByteStore::new(4);
+    for n in [64, 0, 32, 65, 80, 115, 4096] {
+        for i in 0u32..96 {
+            let mut key = i.to_le_bytes().to_vec();
+            key.extend_from_slice(&(n as u32).to_be_bytes());
+            db.set(&key, &vec![7; n]);
+            if i < 12 || i % 16 == 0 {
+                check(&db);
+            }
+        }
+        check(&db);
+    }
+    for i in 0u32..96 {
+        for n in [64u32, 0, 32, 65, 80, 115, 4096] {
+            let mut key = i.to_le_bytes().to_vec();
+            key.extend_from_slice(&n.to_be_bytes());
+            assert_eq!(db.take(&key).unwrap().len(), n as usize);
+        }
+    }
+    check(&db);
+}
+
+#[test]
+fn concurrent_owner_phases_preserve_unobserved_peak_and_exact_totals() {
+    use std::sync::Barrier;
+
+    // More writers than accounting lanes; alternate direction only after
+    // every admitted owner is visible. Derive the peak from physical tables
+    // without querying the lazy totals before the owners are removed.
+    let store = ByteStore::new(32);
+    let base = store.memory_usage().allocated_bytes;
+    let gate = Barrier::new(17);
+    std::thread::scope(|scope| {
+        for worker in 0u32..16 {
+            let (store, gate) = (&store, &gate);
+            scope.spawn(move || {
+                for round in 0u32..4 {
+                    for item in 0u32..128 {
+                        let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                        store.set(&key, &vec![round as u8; 64 + item as usize % 2]);
+                    }
+                    gate.wait();
+                    gate.wait();
+                    for item in 0u32..128 {
+                        let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                        assert_eq!(store.take(&key).unwrap().len(), 64 + item as usize % 2);
+                    }
+                    gate.wait();
+                    gate.wait();
+                }
+            });
+        }
+        let mut high = base;
+        for _ in 0..4 {
+            gate.wait();
+            let actual = base
+                + store
+                    .shards
+                    .iter()
+                    .map(|s| s.table.read().memory_usage().allocated_bytes)
+                    .sum::<usize>();
+            high = high.max(actual);
+            gate.wait();
+            gate.wait();
+            check(&store);
+            let view = store.memory_usage();
+            assert_eq!((view.keys, view.payload_bytes), (0, 0));
+            assert_eq!(view.peak_bytes, high);
+            gate.wait();
+        }
+    });
+}
+
+#[test]
+fn overlapping_count_queries_never_invent_an_empty_store() {
+    use std::sync::{
+        Barrier,
+        atomic::{AtomicBool, Ordering},
+    };
+
+    let store = ByteStore::new(32);
+    let gate = Barrier::new(2);
+    let done = AtomicBool::new(false);
+    store.set(&0u32.to_le_bytes(), &[7; 64]);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            gate.wait();
+            for i in 1u32..8192 {
+                store.set(&i.to_le_bytes(), &[7; 64]);
+                assert!(store.take(&(i - 1).to_le_bytes()).is_some());
+            }
+            done.store(true, Ordering::Release);
+        });
+        gate.wait();
+        loop {
+            let view = store.memory_usage();
+            assert!((1..=2).contains(&view.keys), "{view:?}");
+            assert!((68..=136).contains(&view.payload_bytes), "{view:?}");
+            if done.load(Ordering::Acquire) {
+                break;
+            }
+        }
+    });
+    check(&store);
+    assert_eq!(store.memory_usage().keys, 1);
+}

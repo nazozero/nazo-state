@@ -436,6 +436,10 @@ pub trait NativeBackend {
             }
         })?
     }
+    /// Validate a string and return its previous value atomically with deletion.
+    fn native_getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        Native::new(self).getdel_indexed(key)
+    }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(all(test, not(feature = "search")))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
@@ -637,6 +641,9 @@ macro_rules! forward_backend {
                 prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
             ) -> io::Result<R> {
                 (**self).native_byte_edit(key, intent, prepare)
+            }
+            fn native_getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+                (**self).native_getdel(key)
             }
             fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
                 (**self).native_put(key, value)
@@ -987,12 +994,34 @@ impl NativeBackend for ByteStore {
             |_, _| Ok(()),
         )
     }
+    fn native_getdel(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+        let Some(result) = self.try_take_string(key) else {
+            return Native::new(self).getdel_indexed(key);
+        };
+        let mut value = result?;
+        // Validation under the guard guarantees an initial ESC is doubled.
+        if let Some(bytes) = &mut value
+            && bytes.first() == Some(&ESC)
+        {
+            bytes.remove(0);
+        }
+        Ok(value)
+    }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(all(test, not(feature = "search")))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
         if self.try_native_put(key, value) {
             return Ok(());
         }
+        self.put_with_catalog(key, value)
+    }
+}
+
+impl ByteStore {
+    // Index maintenance can require a full transaction. Keep its preparation
+    // off the stack of ordinary native writes when no catalog is active.
+    #[inline(never)]
+    fn put_with_catalog(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(feature = "search")]
         {
             search::order::borrowed_update(self, key, |_| (Change::set(value), ()))

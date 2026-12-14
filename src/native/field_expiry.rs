@@ -257,9 +257,13 @@ impl Scheduler {
 
 /// Whether a replacement needs the native field-expiration scheduler.
 #[doc(hidden)]
+#[inline]
 pub fn has_subexpiry(value: &[u8]) -> bool {
-    matches!(value, [super::ESC, b'e' | b'E' | b'u' | b'U', ..])
-        || super::stream::idempotency::tracked(value)
+    match value {
+        [super::ESC, b'e' | b'E' | b'u' | b'U', ..] => true,
+        [super::ESC, b'y' | b'Y', ..] => super::stream::idempotency::tracked(value),
+        _ => false,
+    }
 }
 
 #[doc(hidden)]

@@ -714,3 +714,93 @@ fn list_batch_pop_preserves_state_on_reply_rejection() {
     );
     assert_eq!(db.llen(b"k").unwrap(), 0);
 }
+
+#[test]
+fn getdel_transfers_strings_after_validation() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    for key in [b"k".as_slice(), &[7; 16], &[9; 120]] {
+        for value in [b"".as_slice(), b"\xff\0x", &[4; 64], &[5; 16384]] {
+            db.set(key, value)?;
+            assert_eq!(db.getdel(key)?.as_deref(), Some(value));
+            assert_eq!(db.getdel(key)?, None);
+            assert_eq!(store.memory_usage().keys, 0);
+            assert_eq!(store.memory_usage().payload_bytes, 0);
+        }
+    }
+    let key = b"owned";
+    db.set(key, &[42; 16384])?;
+    let owner = store.read(key, |v| v.unwrap().as_ptr());
+    let value = db.getdel(key)?.unwrap();
+    assert_eq!(owner, value.as_ptr());
+    assert_eq!(value, [42; 16384]);
+    db.hset(b"h", b"f", b"v")?;
+    assert!(db.getdel(b"h").is_err());
+    assert_eq!(db.hget(b"h", b"f")?.as_deref(), Some(b"v".as_slice()));
+    db.set(b"ttl", b"old")?;
+    db.backend().native_expire(b"ttl", Some(Instant::now()))?;
+    assert_eq!(db.getdel(b"ttl")?, None);
+    assert_eq!(store.memory_usage().keys, 1);
+    Ok(())
+}
+
+#[test]
+fn getdel_respects_panic_expiry_and_observation() -> io::Result<()> {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    db.set(b"x", &[1; 64])?;
+    let before = store.memory_usage();
+    let failed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = store.try_take(b"x", |_| -> Result<(), ()> { panic!("validator") });
+    }));
+    assert!(failed.is_err());
+    assert_eq!(before, store.memory_usage());
+    let count = Arc::new(AtomicUsize::new(0));
+    let seen = count.clone();
+    let signal = store.change_signal(Arc::from(b"x".as_slice()));
+    signal.attach(Arc::new(move || {
+        seen.fetch_add(1, Ordering::Relaxed);
+    }));
+    assert_eq!(db.getdel(b"x")?.unwrap(), [1; 64]);
+    assert_eq!(count.load(Ordering::Relaxed), 1);
+    db.set(b"live", &[8; 64])?;
+    db.backend()
+        .native_expire(b"live", Some(Instant::now() + Duration::from_secs(30)))?;
+    assert_eq!(db.getdel(b"live")?.unwrap(), [8; 64]);
+    assert_eq!(store.memory_usage().keys, 0);
+    Ok(())
+}
+
+#[test]
+fn competing_getdel_calls_transfer_exactly_one_owner() -> io::Result<()> {
+    use std::sync::Barrier;
+
+    for value in [Vec::new(), vec![3; 64], vec![0xff; 65], vec![9; 16384]] {
+        let store = ByteStore::new(4);
+        Native::new(&store).set(b"owner", &value)?;
+        let gate = Barrier::new(8);
+        std::thread::scope(|scope| {
+            let calls = (0..8)
+                .map(|_| {
+                    let (store, gate) = (&store, &gate);
+                    scope.spawn(move || {
+                        gate.wait();
+                        Native::new(store).getdel(b"owner").unwrap()
+                    })
+                })
+                .collect::<Vec<_>>();
+            let owners = calls
+                .into_iter()
+                .filter_map(|call| call.join().unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(owners, vec![value]);
+        });
+        assert_eq!(store.memory_usage().keys, 0);
+        assert_eq!(store.memory_usage().payload_bytes, 0);
+    }
+    Ok(())
+}

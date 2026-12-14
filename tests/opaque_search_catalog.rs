@@ -50,6 +50,9 @@ fn protected_documents(backend: &impl NativeBackend) -> io::Result<()> {
     assert!(!native.hset_nx(b"doc", b"field", b"unused")?);
     native.set(b"ordinary", b"allowed")?;
     assert_eq!(native.get(b"ordinary")?, Some(b"allowed".to_vec()));
+    assert!(native.getdel(b"doc").is_err());
+    assert_eq!(native.getdel(b"ordinary")?, Some(b"allowed".to_vec()));
+    native.set(b"ordinary", b"allowed")?;
     native.set_no_evict(b"doc", true)?;
     native.expire(b"doc", 3600)?;
     assert_eq!(native.no_evict(b"doc")?, Some(true));

@@ -193,10 +193,9 @@ pub(super) fn replace(
     Ok(out)
 }
 
+// The scheduler routes only encoded streams here.
+#[inline(never)]
 pub(in crate::native) fn tracked(value: &[u8]) -> bool {
-    if !matches!(value, [super::super::ESC, b'y' | b'Y', ..]) {
-        return false;
-    }
     open(Some(value))
         .and_then(|(_, pack)| nodes::split(pack.data))
         .is_ok_and(|(_, registry)| registry.len() > 24)
