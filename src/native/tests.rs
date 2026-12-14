@@ -2,6 +2,29 @@ use super::*;
 use std::time::{Duration, Instant};
 
 #[test]
+fn mget_preserves_mixed_rows_and_independent_owners() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    db.set(b"a", b"\xff\0")?;
+    db.set(b"b", b"")?;
+    db.hset(b"h", b"field", b"value")?;
+    let keys: &[&[u8]] = &[b"a", b"h", b"b", b"x", b"a", b"h", b"b", b"x", b"a"];
+    let mut owned = db.mget(keys)?;
+    let rows = [Some(&b"\xff\0"[..]), None, Some(&b""[..]), None];
+    db.mread(keys, |borrowed| {
+        for (i, value) in borrowed.iter().enumerate() {
+            assert_eq!(*value, rows[i % 4]);
+            assert_eq!(owned[i].as_deref(), *value);
+        }
+    })?;
+    assert_eq!(owned.len(), keys.len());
+    owned[0].as_mut().unwrap().clear();
+    assert_eq!(owned[8].as_deref(), rows[0]);
+    assert_eq!(db.get(b"a")?.as_deref(), rows[0]);
+    assert!(db.mget(&[])?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn prepared_hash_import_replaces_values_and_deadlines() -> io::Result<()> {
     let db = Native::new(ByteStore::new(2));
     let fieldset = HashFieldset::prepare(&[b"z", b"", b"longer-name", b"\0"])?;

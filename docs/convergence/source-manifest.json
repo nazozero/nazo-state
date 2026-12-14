@@ -10234,8 +10234,8 @@
       "sha256": "74ea5483fd0e45d745f41621684f197ac36f2cc4696c9e55733c09db12c165ab"
     },
     "src/native/string.rs": {
-      "bytes": 9208,
-      "sha256": "ee09f3c2751abda43666273cc41945cb0cc79ab18750aca1b86d59f5c67e4b7e"
+      "bytes": 9439,
+      "sha256": "6b71209f07b19c9b54c23ac634d6648cabb1bd22bfac1fff1c42be4dd8f18716"
     },
     "src/native/suggest.rs": {
       "bytes": 36908,
@@ -10246,8 +10246,8 @@
       "sha256": "0c19396dfcca563c668da321673b136429c247afcd1df926eedc271eb52af517"
     },
     "src/native/tests.rs": {
-      "bytes": 27204,
-      "sha256": "c596321ead74e2e2e00dd4f066d5f09625a3a15f875453a5e51d554aa5e7c494"
+      "bytes": 28046,
+      "sha256": "46d2106d1c8bb06f94363cf727effbb129fb3e61d59253c7825950f93c850027"
     },
     "src/native/timeseries.rs": {
       "bytes": 22481,
