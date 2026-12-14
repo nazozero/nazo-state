@@ -1,4 +1,4 @@
-//! Explicit debug maintenance uses the same atomic storage scope as scripts.
+//! Explicit debug maintenance uses the native atomic storage scope.
 use crate::{
     engine::Engine,
     resp::{self, Args},
@@ -206,10 +206,7 @@ impl Debugger {
                     }
                 }
             }
-            // Every Lua invocation obtains this same keyspace scope before its
-            // VM. Reconstruct captured library state on the next invocation.
-            #[cfg(feature = "lua")]
-            waiters.scripts.reload_functions();
+
             Ok((entries.into_iter().collect(), ()))
         })?;
         waiters.search.invalidate();

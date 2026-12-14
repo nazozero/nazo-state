@@ -67,7 +67,6 @@ def cases(version, samples=80):
         ['MULTI'], ['PING'], ['EXEC'],
         ['MULTI'], ['GEOSEARCHSTORE', target, key, 'FROMMEMBER', 'Palermo', 'BYRADIUS', 500, 'km'],
         ['GEORADIUSBYMEMBER', target, 'Palermo', 500, 'km', 'ASC'], ['EXEC'],
-        ['EVAL', "return redis.call('GEOSEARCHSTORE',KEYS[1],KEYS[2],'FROMMEMBER','Palermo','BYRADIUS',500,'km')", 2, target, key],
         ['GEOSEARCHSTORE', key, key, 'FROMMEMBER', 'Palermo', 'BYRADIUS', 500, 'km'],
         ['GEORADIUS', key, 15, 37, 1000, 'km', 'ASC', 'WITHCOORD'],
     ):

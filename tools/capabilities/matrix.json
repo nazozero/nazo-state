@@ -291,7 +291,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -306,7 +306,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -345,37 +345,35 @@
           "target": "lib",
           "source": "crates/nazo-state-server/src/embedded/native_persistence_tests.rs",
           "exact": [
-            "embedded::native_persistence_tests::unsupported_aof_controls_do_not_activate_history_for_any_native_mode",
-            "embedded::native_persistence_tests::lua_network_propagation_flags_never_suppress_native_wal_recovery"
+            "embedded::native_persistence_tests::unsupported_aof_controls_do_not_activate_history_for_any_native_mode"
           ]
         },
         {
           "target": "lib",
           "source": "crates/nazo-state-server/src/embedded/memory_tests.rs",
           "exact": [
-            "embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_scripts_and_exec"
+            "embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_exec"
           ]
         },
         {
           "target": "lib",
           "source": "crates/nazo-state-server/src/embedded/patch_tests.rs",
           "exact": [
-            "embedded::patch_tests::list_script_and_exec_commit_bounded_redo_without_losing_later_changes"
+            "embedded::patch_tests::list_exec_commits_bounded_redo_without_losing_later_changes"
           ]
         },
         {
           "target": "lib",
           "source": "crates/nazo-state-server/src/embedded/session_tests.rs",
           "exact": [
-            "embedded::session_tests::script_management_in_exec_does_not_require_running_script_admission"
+            "embedded::session_tests::mixed_native_config_is_visible_to_following_exec_children"
           ]
         },
         {
           "target": "embedded_commands",
           "source": "crates/nazo-state-server/tests/embedded_commands.rs",
           "exact": [
-            "native_and_command_clients_use_the_same_bytes_and_script_libraries",
-            "exec_loads_calls_and_removes_a_shared_library_with_computed_eval_keys"
+            "native_and_command_clients_use_the_same_bytes"
           ]
         },
         {
@@ -413,7 +411,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-replication-only",
@@ -472,7 +470,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -520,7 +518,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-cluster",
@@ -579,7 +577,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -627,7 +625,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-sentinel-only",
@@ -679,7 +677,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -694,7 +692,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -724,7 +722,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-vector-only",
@@ -776,7 +774,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -814,7 +812,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-timeseries-only",
@@ -866,7 +864,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -881,7 +879,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -913,7 +911,7 @@
         "timeseries-explicit",
         "timeseries-async"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-probabilistic-only",
@@ -965,7 +963,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -980,7 +978,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -1003,7 +1001,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-local-modules",
@@ -1057,7 +1055,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -1088,7 +1086,7 @@
       "probes": [
         "cluster-catalog"
       ],
-      "scope": "Actual service feature boundary, catalog/direct/EXEC/Lua entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
+      "scope": "Actual service feature boundary, catalog/direct/EXEC entry, embedded Memory/Write/Sync, standalone WAIT and Cluster ownership."
     },
     {
       "id": "server-search-if-exposed",
@@ -1140,7 +1138,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -1155,7 +1153,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {
@@ -1238,7 +1236,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/replication_capability.rs",
           "exact": [
-            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec_and_lua",
+            "protocol::replication_capability::replication_absence_rejects_controls_in_direct_exec",
             "protocol::replication_capability::replication_absence_rejects_configuration_atomically_before_startup_io"
           ]
         },
@@ -1253,7 +1251,7 @@
           "target": "tcp",
           "source": "crates/nazo-state-server/tests/protocol/vector_capability.rs",
           "exact": [
-            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_and_lua_entry"
+            "protocol::vector_capability::vector_capability_absence_rejects_direct_transaction_entry"
           ]
         },
         {

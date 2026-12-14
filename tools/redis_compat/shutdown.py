@@ -133,19 +133,6 @@ def run(args, output):
                 result.append(('ACK exit status', child.wait(5)))
         return result
 
-    def busy(kind, root, version):
-        result = []
-        with process(args, kind, root, ('--lua-time-limit', '50')) as (port, child):
-            with closing(Connection(port, version)) as c, closing(Connection(port, version)) as script:
-                script.sock.sendall(frame(('EVAL', "redis.call('SET','written','yes'); while true do end", 0)))
-                assert eventually(lambda: c.request('PING')[0] == '-', 4)
-                result.append(('SAVE denied during busy script', c.request('SHUTDOWN', 'SAVE')))
-                result.append(('NOSAVE stops busy script', exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW')))
-                result.append(('busy process exit', child.wait(5)))
-                result.append(('busy script connection closed', exchange(script, 'PING')))
-                result.append(('NOSAVE did not create snapshot', (root/'dump.rdb').exists()))
-        return result
-
     def background(kind, root, version):
         result = []
         for job, flags, extra in [('BGSAVE', ('SAVE', 'NOW'), ())]:
@@ -186,7 +173,7 @@ def run(args, output):
                     check(mode+'/native durability survives NOSAVE', ['$', b'acknowledged'.hex()], c.request('GET', 'native'))
                     exchange(c, 'SHUTDOWN', 'NOSAVE', 'NOW'); child.wait(5)
 
-    scopes = [('basic', basic), ('wait', waits), ('busy', busy), ('background', background)]
+    scopes = [('basic', basic), ('wait', waits), ('background', background)]
     for scope, scenario in scopes:
         if args.scope not in ('all', scope):
             continue
@@ -207,7 +194,7 @@ if __name__ == '__main__':
     parser.add_argument('--nazo-server', type=Path, required=True)
     parser.add_argument('--redis-server', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--scope', choices=('all', 'basic', 'wait', 'busy', 'native', 'background'), default='all')
+    parser.add_argument('--scope', choices=('all', 'basic', 'wait', 'native', 'background'), default='all')
     args = parser.parse_args()
     with args.output.open('w') as output:
         result = run(args, output)

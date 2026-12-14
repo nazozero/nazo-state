@@ -11,7 +11,7 @@ from tracking_expiry import KEY, suite
 from wire import Connection
 
 
-SCOPES = ('direct', 'exec', 'lua', 'exec-lua')
+SCOPES = ('direct', 'exec')
 GROUPS = ('missing', 'wrongtype', 'source', 'same-key', 'target', 'no-match', 'xx')
 
 
@@ -32,7 +32,7 @@ def plan(group):
     if group == 'wrongtype':
         setup = [('SET', source, 'wrongtype')]
     elif group in ('target', 'no-match', 'xx'):
-        setup = [('EVAL', "redis.call('ZADD',KEYS[1],1,'one',2,'two');return {ok='OK'}", 1, source)]
+        setup = [('ZADD', source, 1, 'one', 2, 'two')]
         if group == 'no-match':
             commands = [('ZMOVE', source, target, 'BYSCORE', 90, 99),
                         ('ZMOVEMEMBER', source, target, 'MEMBERS', 1, 'absent')]
@@ -74,13 +74,10 @@ def metadata(port, version, cases):
                 for _ in range(7):
                     client.request('EXISTS', key)
             before = [client.request('OBJECT', 'FREQ', key) for key in keys]
-            if scope in ('exec', 'exec-lua'):
+            if scope == 'exec':
                 client.request('MULTI')
-            if scope in ('direct', 'exec'):
-                reply = client.request(*command)
-            else:
-                reply = client.request('EVAL', 'return redis.pcall(unpack(ARGV))', 0, *command)
-            if scope in ('exec', 'exec-lua'):
+            reply = client.request(*command)
+            if scope == 'exec':
                 reply = client.request('EXEC')
             after = [client.request('OBJECT', 'FREQ', key) for key in keys]
             delta = [int(b[1]) - int(a[1]) if a[0] == b[0] == ':' else [a, b]

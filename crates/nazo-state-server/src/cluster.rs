@@ -723,8 +723,7 @@ impl Cluster {
         Ok(())
     }
     /// Resolve membership and slots without acquiring keyspace locks. Only
-    /// open slots need an existence lookup, which a BUSY script services on
-    /// its storage owner against the same staged view as WATCH registration.
+    /// open slots need an existence lookup.
     pub(crate) fn route(
         &self,
         a: Args<'_>,
@@ -735,7 +734,7 @@ impl Cluster {
     ) -> Route {
         self.route_on(a, asking, readonly, keys, out, &self.state)
     }
-    #[cfg(any(feature = "lua", test))]
+    #[cfg(test)]
     pub(crate) fn route_scoped(
         &self,
         a: Args<'_>,

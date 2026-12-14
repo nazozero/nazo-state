@@ -341,7 +341,7 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
     let activity =
         shared
             .clients
-            .admit_command(&writer.record, writer.pause_barrier(writing), false, || {
+            .admit_command(&writer.record, writer.pause_barrier(writing), || {
                 writer.pause_classification(writing)
             });
     assert!(matches!(activity, Admission::Active { .. }));
@@ -390,12 +390,12 @@ fn admitted_write_role_order(verb: &'static [u8], transaction: bool) -> Vec<&'st
         }
         let args = Args::from_spans(&bytes, &spans);
         let record = session.record.clone();
-        let _admission = role_waiters.clients.admit_command(
-            &record,
-            session.pause_barrier(args),
-            crate::client::pause::interrupt(args),
-            || session.pause_classification(args),
-        );
+        let _admission =
+            role_waiters
+                .clients
+                .admit_command(&record, session.pause_barrier(args), || {
+                    session.pause_classification(args)
+                });
         assert!(matches!(
             _admission,
             Admission::Active { .. } | Admission::Exclusive { .. }

@@ -12,7 +12,7 @@ def cases(version):
         yield label, ["SET", key, i]
     for cmd in (["MGET", *keys], ["EXEC"], ["WATCH", *keys], ["SET", keys[-1], "changed"],
                 ["MULTI"], ["MGET", *keys], ["EXEC"],
-                ["EVAL", "for i,k in ipairs(KEYS) do redis.call('SET',k,ARGV[1]) end return #KEYS", len(keys), *keys, "lua"],
+                ["MSET", *(part for k in keys for part in (k, "all"))],
                 ["MGET", *keys], ["DEL", *keys], ["EXISTS", *keys]):
         yield label, cmd
     long_key = (f"p{version}:" + "k" * 8192).encode()

@@ -606,64 +606,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
-name = "lua-code"
-version = "0.7.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef3b224a075c57481cfb0f33dc82a8449c989289893d0bafd48ebde01c65f6ae"
-dependencies = [
- "lua-types",
- "lua-vm",
-]
-
-[[package]]
-name = "lua-gc"
-version = "0.7.6"
-dependencies = [
- "hashbrown",
-]
-
-[[package]]
-name = "lua-lex"
-version = "0.7.6"
-dependencies = [
- "lua-types",
- "lua-vm",
-]
-
-[[package]]
-name = "lua-parse"
-version = "0.7.6"
-dependencies = [
- "lua-code",
- "lua-lex",
- "lua-types",
- "lua-vm",
-]
-
-[[package]]
-name = "lua-stdlib"
-version = "0.7.6"
-dependencies = [
- "lua-types",
- "lua-vm",
-]
-
-[[package]]
-name = "lua-types"
-version = "0.7.6"
-dependencies = [
- "lua-gc",
-]
-
-[[package]]
-name = "lua-vm"
-version = "0.7.6"
-dependencies = [
- "lua-gc",
- "lua-types",
-]
-
-[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -747,10 +689,8 @@ dependencies = [
  "libc",
  "nazo-regex",
  "nazo-state",
- "omnilua",
  "polling",
  "postcard",
- "rustc_apfloat",
  "serde",
  "serde_json",
  "sha1",
@@ -792,17 +732,6 @@ checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
  "libm",
-]
-
-[[package]]
-name = "omnilua"
-version = "0.7.6"
-dependencies = [
- "lua-gc",
- "lua-parse",
- "lua-stdlib",
- "lua-types",
- "lua-vm",
 ]
 
 [[package]]

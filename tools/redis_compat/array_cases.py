@@ -77,7 +77,7 @@ def cases(version):
                 ["ARSET",key,0,"same"], ["WATCH",key], ["ARSET",key,0,"same"],
                 ["MULTI"], ["PING"], ["EXEC"], ["MULTI"], ["ARINSERT",key,"transaction"],
                 ["ARSEEK",key,0], ["ARRING",key,4,"one","two"], ["ARLASTITEMS",key,4],
-                ["EXEC"], ["EVAL","return redis.call('ARCOUNT',KEYS[1])",1,key],
+                ["EXEC"], ["ARCOUNT",key],
                 ["COPY",key,other,"REPLACE"], ["ARLASTITEMS",other,4],
                 ["PEXPIREAT",other,4102444800000], ["ARSET",other,1,"ttl"],
                 ["PEXPIRETIME",other], ["DEL",key,other,wrong]):

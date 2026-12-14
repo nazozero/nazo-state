@@ -58,10 +58,10 @@ def cases(protocol):
     yield label, ('JSON.ARRPOP', key, 'FORMAT', 'EXPAND', '$', -1, 'ignored')
     yield label, ('JSON.GET', key)
     yield label, ('EXEC',)
-    yield label, ('EVAL', "return redis.call('JSON.ARRPOP',KEYS[1],'FORMAT','EXPAND1','$',0)", 1, key)
+    yield label, ('JSON.ARRPOP', key, 'FORMAT', 'EXPAND1', '$', 0)
 
     yield label, ('JSON.SET', key, '$', '[true, [0.3,0.1]]', 'FPHA', 'FP16')
-    yield label, ('EVAL', "redis.setresp(3); return redis.call('JSON.ARRPOP',KEYS[1],'FORMAT','EXPAND1','$',-1)", 1, key)
+    yield label, ('JSON.ARRPOP', key, 'FORMAT', 'EXPAND1', '$', -1)
 
 
 def watch_behavior(port, protocol):

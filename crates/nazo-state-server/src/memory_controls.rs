@@ -11,8 +11,7 @@ use crate::{
     session::Waiters,
 };
 use nazo_state::{AccessConfig, AccessMode, MemoryUsage};
-#[cfg(feature = "lua")]
-use std::cell::Cell;
+
 use std::{
     io,
     sync::{
@@ -22,20 +21,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[cfg(feature = "lua")]
-thread_local! { static PRE_COMMAND_OOM:Cell<bool>=const {Cell::new(false)}; }
 #[derive(Default)]
 pub(crate) struct Pressure {
-    #[cfg(feature = "lua")]
-    previous: Option<bool>,
     oom: bool,
     thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 impl Pressure {
     pub(crate) fn enter(oom: bool) -> Self {
         Self {
-            #[cfg(feature = "lua")]
-            previous: Some(PRE_COMMAND_OOM.replace(oom)),
             oom,
             thread: Default::default(),
         }
@@ -43,18 +36,6 @@ impl Pressure {
     pub(crate) fn oom(&self) -> bool {
         self.oom
     }
-}
-#[cfg(feature = "lua")]
-impl Drop for Pressure {
-    fn drop(&mut self) {
-        if let Some(previous) = self.previous {
-            PRE_COMMAND_OOM.set(previous);
-        }
-    }
-}
-#[cfg(feature = "lua")]
-pub(crate) fn pre_command_oom() -> bool {
-    PRE_COMMAND_OOM.get()
 }
 
 const POLICIES: &[&str] = &[
@@ -248,16 +229,8 @@ impl Manager {
         }
         Ok(Self::allocated(db)? > limit)
     }
-    pub(crate) fn preflight(
-        &self,
-        db: &impl Engine,
-        waiters: &Waiters,
-        script_owner: bool,
-    ) -> io::Result<Pressure> {
-        if !self.enabled()
-            || (waiters.clients.script_active() && !script_owner)
-            || crate::replay::replaying()
-        {
+    pub(crate) fn preflight(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<Pressure> {
+        if !self.enabled() || crate::replay::replaying() {
             return Ok(Pressure::default());
         }
         if !self.over_limit(db, waiters)? {
@@ -271,7 +244,7 @@ impl Manager {
         if let Some(history) = history.as_mut() {
             waiters.primary.preflight(history, db);
         }
-        let allowed = self.admit_inner(db, waiters, true, script_owner);
+        let allowed = self.admit(db, waiters, true);
         #[cfg(feature = "replication")]
         if let Some(history) = history.as_mut() {
             waiters.primary.capture(history, db);
@@ -284,15 +257,6 @@ impl Manager {
         waiters: &Waiters,
         deny: bool,
     ) -> io::Result<bool> {
-        self.admit_inner(db, waiters, deny, false)
-    }
-    fn admit_inner(
-        &self,
-        db: &impl Engine,
-        waiters: &Waiters,
-        deny: bool,
-        script_owner: bool,
-    ) -> io::Result<bool> {
         if !self.enabled() || crate::replay::replaying() {
             return Ok(true);
         }
@@ -304,7 +268,7 @@ impl Manager {
         if Self::allocated(db)? <= options.limit {
             return Ok(true);
         }
-        if waiters.clients.memory_paused(script_owner) {
+        if waiters.clients.memory_paused() {
             return Ok(true);
         }
         if options.policy == "noeviction" {

@@ -89,7 +89,7 @@ fn exercise(resume_after_failure: bool) -> Observation {
         if resume_after_failure {
             // This is exactly the admission restoration used after a failed
             // persistence shutdown. No synthetic admission flag is introduced.
-            shared.clients.shutdown_resume(&*db, GENERATION, true);
+            shared.clients.shutdown_resume(&*db, GENERATION);
         }
         peer.get_mut().write_all(&snapshot[last..])?;
         peer.get_mut().shutdown(Shutdown::Write)?;
@@ -132,7 +132,7 @@ fn exercise(resume_after_failure: bool) -> Observation {
         let _ = peer.get_ref().shutdown(Shutdown::Both);
     }
     let cancelled = std::panic::catch_unwind(AssertUnwindSafe(|| {
-        shared.clients.shutdown_resume(&*db, GENERATION, true);
+        shared.clients.shutdown_resume(&*db, GENERATION);
         shared.follower.configure(None)
     }));
     let completed = received_completion

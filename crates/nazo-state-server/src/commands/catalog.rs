@@ -466,10 +466,7 @@ pub(crate) fn key_arguments(
 pub(crate) fn replica_write(a: Args<'_>) -> bool {
     let verb = a.at(0);
     let metadata = super::metadata::named(verb).and_then(|(_, metadata)| {
-        if verb.eq_ignore_ascii_case(b"FUNCTION")
-            || verb.eq_ignore_ascii_case(b"HIMPORT")
-            || verb.eq_ignore_ascii_case(b"BLESS")
-        {
+        if verb.eq_ignore_ascii_case(b"HIMPORT") || verb.eq_ignore_ascii_case(b"BLESS") {
             a.get(1)
                 .and_then(|sub| super::metadata::child(metadata, sub))
                 .map(|(_, metadata)| metadata)
@@ -477,36 +474,7 @@ pub(crate) fn replica_write(a: Args<'_>) -> bool {
             Some(metadata)
         }
     });
-    verb.eq_ignore_ascii_case(b"RESTORE")
-        || verb.eq_ignore_ascii_case(b"EVAL")
-        || verb.eq_ignore_ascii_case(b"EVALSHA")
-        || verb.eq_ignore_ascii_case(b"FCALL")
-        || metadata.is_some_and(|metadata| metadata.writes)
-}
-
-#[cfg(feature = "lua")]
-pub(crate) fn script_access(a: Args<'_>, readonly: bool) -> Result<bool, &'static str> {
-    let (_, metadata) =
-        super::metadata::named(a.at(0)).ok_or("-ERR Unknown Redis command called from script")?;
-    let name = metadata.lookup;
-    let metadata = if metadata.family {
-        let subcommand = a
-            .get(1)
-            .ok_or("-ERR Wrong number of args calling Redis command from script")?;
-        super::metadata::child(metadata, subcommand)
-            .ok_or("-ERR Unknown Redis command called from script")?
-            .1
-    } else {
-        metadata
-    };
-    if metadata.no_script {
-        return Err("-ERR This Redis command is not allowed from script");
-    }
-    let write = metadata.writes || matches!(name, "pfcount" | "publish" | "spublish");
-    if readonly && write {
-        return Err("-ERR Write commands are not allowed from read-only scripts.");
-    }
-    Ok(write)
+    verb.eq_ignore_ascii_case(b"RESTORE") || metadata.is_some_and(|metadata| metadata.writes)
 }
 
 /// Redis validates container and subcommand arity before mode admission.

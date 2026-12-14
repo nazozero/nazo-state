@@ -100,7 +100,6 @@ def cases(protocol):
         ['FT.SUGADD', key+':exec', 'alpine', 2], ['FT.SUGLEN', key+':exec'],
         ['FT.SUGGET', key+':exec', 'al', 'WITHPAYLOADS'], ['FT.SUGDEL', key+':exec', 'alpha'],
         ['FT.SUGGET', key+':exec', 'al'], ['EXEC'],
-        ['EVAL', "redis.call('FT.SUGADD',KEYS[1],'alpha',3);return redis.call('FT.SUGGET',KEYS[1],'al','WITHPAYLOADS')", 1, key+':script'],
         ['MULTI'], ['FT.SUGADD', key+':abort', 'alpha', 1], ['FT.SUGLEN'], ['EXEC'],
         ['EXISTS', key+':abort'], ['DEL', key, key+':string', key+':empty', key+':exec', key+':script'],
     ]:

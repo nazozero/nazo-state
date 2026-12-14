@@ -75,7 +75,10 @@ def cases(version):
     yield ('STTL', key, 'MEMBERS', 1, 'clock')
     yield ('SPERSIST', key, 'MEMBERS', 1, 'clock')
     yield ('EXEC',)
-    yield ('EVAL', "return {redis.call('SADDEX',KEYS[1],'PXAT',ARGV[1],'MEMBERS',1,'lua'),redis.call('SPEXPIRETIME',KEYS[1],'MEMBERS',1,'lua')}", 1, key, FUTURE)
+    yield ('MULTI',)
+    yield ('SADDEX', key, 'PXAT', FUTURE, 'MEMBERS', 1, 'exec')
+    yield ('SPEXPIRETIME', key, 'MEMBERS', 1, 'exec')
+    yield ('EXEC',)
     left, right = key + '/left', key + '/right'
     yield ('SADD', left, 'a', 'b', 'c')
     yield ('SADD', right, 'b', 'c', 'd')
@@ -197,7 +200,7 @@ def main():
             for version in (2, 3):
                 key = f'sme{version}/set'
                 with closing(Connection(rp, version)) as a, closing(Connection(np, version)) as b:
-                    for cmd in [('SMEMBERS', key), ('SPEXPIRETIME', key, 'MEMBERS', 4, 'a', 'lua', 'clock', 'durable'),
+                    for cmd in [('SMEMBERS', key), ('SPEXPIRETIME', key, 'MEMBERS', 4, 'a', 'exec', 'clock', 'durable'),
                                 ('TYPE', key), ('SCARD', key), ('SPEXPIRETIME', key + '/stored', 'MEMBERS', 1, 'a')]:
                         expected, actual = normalize(cmd[0], a.request(*cmd)), normalize(cmd[0], b.request(*cmd))
                         checked += 1

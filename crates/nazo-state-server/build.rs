@@ -19,16 +19,6 @@ fn main() {
             let path = "src/commands/documentation.json";
             println!("cargo:rerun-if-changed={path}");
             let documentation = fs::read_to_string(path).expect("command documentation source");
-            #[cfg(any(
-                not(feature = "lua"),
-                not(feature = "vector"),
-                not(feature = "timeseries"),
-                not(feature = "probabilistic"),
-                not(feature = "json"),
-                not(feature = "search"),
-                not(feature = "replication"),
-                not(feature = "cluster")
-            ))]
             let (source, documentation, catalog) = {
                 let mut documents: BTreeMap<String, Value> =
                     serde_json::from_str(&documentation).expect("command documentation");
@@ -40,7 +30,7 @@ fn main() {
                 // capability admission. Replication controls predate the optional
                 // module tags; WAIT and ROLE also serve standalone connections.
                 documents.retain(|name, document| {
-                    if document["group"] == "scripting" && !cfg!(feature = "lua") {
+                    if document["group"] == "scripting" {
                         return false;
                     }
                     if !cfg!(feature = "replication")
@@ -64,14 +54,16 @@ fn main() {
                     {
                         return false;
                     }
-                    match document.get("module").and_then(Value::as_str) {
-                        Some("vectorset") => cfg!(feature = "vector"),
-                        Some("timeseries") => cfg!(feature = "timeseries"),
-                        Some("bf") => cfg!(feature = "probabilistic"),
-                        Some("search") => cfg!(feature = "search"),
-                        Some("ReJSON") => cfg!(feature = "json"),
-                        _ => true,
-                    }
+                    let module = document.get("module").and_then(Value::as_str);
+                    [
+                        ("vectorset", cfg!(feature = "vector")),
+                        ("timeseries", cfg!(feature = "timeseries")),
+                        ("bf", cfg!(feature = "probabilistic")),
+                        ("search", cfg!(feature = "search")),
+                        ("ReJSON", cfg!(feature = "json")),
+                    ]
+                    .into_iter()
+                    .all(|(name, enabled)| enabled || module != Some(name))
                 });
                 let mut catalog = catalog;
                 catalog.retain(|name, _| documents.contains_key(name));
@@ -81,7 +73,6 @@ fn main() {
                     catalog,
                 )
             };
-            // Full builds retain the captured source bytes verbatim.
             fs::write(output.join("command_catalog.json"), source).expect("command catalog output");
             fs::write(output.join("command_documentation.json"), documentation)
                 .expect("command documentation output");
@@ -101,7 +92,7 @@ fn main() {
             let has = |flag: &str| flags.iter().any(|value| value == flag);
             writeln!(
                 generated,
-                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(any(feature = \"lua\", test))] no_script: {} }},",
+                "Metadata {{ lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(test)] no_script: {} }},",
                 row[0].as_str().expect("command name"),
                 row[1].as_i64().expect("command arity"),
                 has("skip_slowlog"),

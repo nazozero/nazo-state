@@ -30,14 +30,10 @@ def cases():
         ('LPOP', KEY), ('HDEL', KEY, 'f'), ('SREM', KEY, 'x'), ('ZREM', KEY, 'x'),
         ('LTRIM', KEY, 0, -1), ('SETRANGE', KEY, 0, ''),
     ]
-    readonly = {'GET', 'MGET', 'EXISTS', 'TYPE', 'TTL', 'STRLEN', 'GETBIT',
-                'BITFIELD_RO', 'LLEN', 'HGET', 'SMEMBERS', 'ZRANGE', 'XRANGE'}
     for command in commands:
-        for scope in ('direct', 'exec', 'lua', 'exec-lua'):
+        for scope in ('direct', 'exec'):
             yield scope, command
-        if command[0] in readonly:
-            yield 'lua-ro', command
-    for scope in ('discard', 'script-unused', 'watch-only', 'wrong-arity', 'syntax'):
+    for scope in ('discard', 'watch-only', 'wrong-arity', 'syntax'):
         yield scope, ('GET', KEY)
 
 
@@ -78,7 +74,8 @@ def suite(port, version, *, setup=(), test_cases=None, emit=None):
                 writer = connections.enter_context(closing(Connection(port, version)))
                 assert request(writer, 'FLUSHALL') == ['+', 'OK']
                 for command_setup in setup:
-                    assert request(writer, *command_setup) == ['+', 'OK']
+                    expected = {'RPUSH': [':', '2'], 'ZADD': [':', '2']}.get(command_setup[0], ['+', 'OK'])
+                    assert request(writer, *command_setup) == expected
                 assert request(writer, 'DEBUG', 'SET-ACTIVE-EXPIRE', 0) == ['+', 'OK']
                 assert request(reader, 'CLIENT', 'TRACKING', 'ON') == ['+', 'OK']
                 start = time.monotonic_ns()
@@ -100,22 +97,17 @@ def suite(port, version, *, setup=(), test_cases=None, emit=None):
                 raise AssertionError('seed expired before tracking registration on every attempt')
             time.sleep(ttl / 1000 + .03)
             reply = []
-            if scope in ('exec', 'exec-lua', 'discard'):
+            if scope in ('exec', 'discard'):
                 reply.append(request(writer, 'MULTI'))
             if scope in ('direct', 'exec', 'discard'):
                 reply.append(request(writer, *command))
-            elif scope in ('lua', 'lua-ro', 'exec-lua'):
-                reply.append(request(writer, 'EVAL_RO' if scope == 'lua-ro' else 'EVAL',
-                                     'return redis.pcall(unpack(ARGV))', 1, KEY, *command))
-            elif scope == 'script-unused':
-                reply.append(request(writer, 'EVAL', 'return 7', 1, KEY))
             elif scope == 'watch-only':
                 reply.append(request(writer, 'WATCH', KEY))
             elif scope == 'wrong-arity':
                 reply.append(request(writer, 'GET', KEY, 'extra'))
             elif scope == 'syntax':
                 reply.append(request(writer, 'SET', KEY, 'x', 'invalid-option'))
-            if scope in ('exec', 'exec-lua', 'discard'):
+            if scope in ('exec', 'discard'):
                 reply.append(request(writer, 'DISCARD' if scope == 'discard' else 'EXEC'))
             rows.append([label, 'reply', reply])
             rows.append([label, 'expiry publication', pending + barrier(reader)])

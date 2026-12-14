@@ -78,7 +78,7 @@ fn staged_read_preserves_events_and_releases_discarded_keys() {
         let pending = read(decoder.command(wire), true);
         // This coercion works with both the original field and its owner wrapper.
         let state: &Reading = &pending.0;
-        let Reading::Staged(keys, _) = state else {
+        let Reading::Staged(keys) = state else {
             panic!("expected a staged read");
         };
         let key = Arc::downgrade(&keys[0]);

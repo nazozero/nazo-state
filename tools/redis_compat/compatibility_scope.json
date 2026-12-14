@@ -1,4 +1,9 @@
 {
+  "scripting": {
+    "status": "explicitly unsupported",
+    "reason": "No Lua runtime is shipped. Script execution, cached scripts and registered functions are unavailable.",
+    "commands": ["eval", "evalsha", "eval_ro", "evalsha_ro", "script", "function", "fcall", "fcall_ro"]
+  },
   "redis_aof": {
     "status": "explicitly unsupported",
     "reason": "Native Nazo-State persistence owns durability; Redis AOF files, writer lifecycle and FACK are outside the compatibility target.",
@@ -22,7 +27,6 @@
       "auto-aof-rewrite-percentage": "all values",
       "auto-aof-rewrite-min-size": "all values"
     },
-    "lua": ["redis.set_repl(redis.REPL_AOF)"],
     "replication": ["FACK generation and durable acknowledgement counting"]
   },
   "atomic_slot_migration": {
@@ -46,7 +50,6 @@
     "RDB snapshot export, import and restart",
     "ordinary transactions, WATCH and mixed supported CONFIG batches",
     "real replication and WAIT acknowledgements",
-    "Lua NONE, REPLICA and ALL network propagation masks",
     "classic MIGRATE and CLUSTER SETSLOT slot transfer"
   ]
 }

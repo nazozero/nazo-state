@@ -141,23 +141,27 @@ def rejections(c):
 def slow_cpu(c):
     c.request('CONFIG', 'SET', 'slowlog-log-slower-than', 0,
               'slowlog-max-len', 16, 'off-cpu-tracking', 'yes')
-    rounds = 20_000
-    for _ in range(6):
+    # Grow a native sort until it crosses the off-CPU tracking threshold.
+    key = 'diagnostic-sort'
+    c.request('DEL', key)
+    rounds = 0
+    for batches in (20, 40, 80, 160, 320, 640):
+        for _ in range(batches):
+            assert c.request('RPUSH', key, *range(500, 0, -1))[0] == ':'
+            rounds += 500
         c.request('SLOWLOG', 'RESET')
-        source = f'local n=0 for i=1,{rounds} do n=n+i end return n'
-        c.request('EVAL', source, 0)
+        assert c.request('SORT', key, 'STORE', key + ':sorted') == [':', str(rounds)]
         rows = value(c.request('SLOWLOG', 'GET', -1))
-        row = next(row for row in rows if str(row[3][0]).lower() == 'eval')
+        row = next(row for row in rows if str(row[3][0]).lower() == 'sort')
         if row[2] >= 20_000:
             assert 0 < row[7] <= row[2], row
             break
-        rounds *= 4
     else:
         raise AssertionError('No command crossed the CPU measurement threshold')
     c.request('CONFIG', 'SET', 'off-cpu-tracking', 'no')
-    c.request('EVAL', source, 0)
+    c.request('SORT', key, 'STORE', key + ':sorted')
     disabled = next(row for row in value(c.request('SLOWLOG', 'GET', -1))
-                    if str(row[3][0]).lower() == 'eval')
+                    if str(row[3][0]).lower() == 'sort')
     assert disabled[7] == 0, disabled
     c.request('CONFIG', 'SET', 'slowlog-log-slower-than', -1, 'off-cpu-tracking', 'yes')
     return {'wall_us': row[2], 'cpu_us': row[7], 'rounds': rounds}

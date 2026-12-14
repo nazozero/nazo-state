@@ -1,9 +1,8 @@
 mod catalog_family;
 mod diagnostics;
 mod json_capability;
-#[cfg(feature = "lua")]
-mod lua_bootstrap;
-mod lua_capability;
+
+mod no_scripting;
 mod probabilistic_capability;
 mod replication_capability;
 #[cfg(feature = "search")]
@@ -2117,106 +2116,6 @@ fn selected_database_limits_and_cross_database_exec_are_connection_local_and_dur
             b"$7\r\nchanged\r\n+OK\r\n$4\r\nlast\r\n",
         );
     }
-}
-
-#[test]
-#[cfg(feature = "lua")]
-fn lua_clients_share_cached_chunks_and_functions_reopen_independently_of_the_cache() {
-    let dir = Directory::new();
-    let path = Some(dir.0.as_path());
-    let code = b"#!lua name=mylib\nredis.register_function('readback',function(keys,args) return redis.call('GET',keys[1]) end)";
-    let server = Server::start_mode(path, Some("sync-group"));
-    let mut a = server.connect();
-    let mut b = server.connect();
-    a.write_all(&frame(&[b"SCRIPT", b"LOAD", b"return ARGV[1]"]))
-        .unwrap();
-    let hash = message(&mut a, RespVersion::Resp2);
-    let hash = &hash[5..hash.len() - 2];
-    assert_eq!(hash.len(), 40);
-    expect(
-        &mut b,
-        &[&[b"EVALSHA", hash, b"0", b"binary\0"]],
-        b"$7\r\nbinary\0\r\n",
-    );
-    expect(
-        &mut b,
-        &[&[b"FUNCTION", b"LOAD", code], &[b"SET", b"X", b"persisted"]],
-        b"$5\r\nmylib\r\n+OK\r\n",
-    );
-    expect(
-        &mut a,
-        &[&[b"FCALL", b"readback", b"1", b"X"]],
-        b"$9\r\npersisted\r\n",
-    );
-    for global in [
-        "io",
-        "package",
-        "debug",
-        "require",
-        "dofile",
-        "loadfile",
-        "load",
-        "loadstring",
-        "getfenv",
-        "setfenv",
-    ] {
-        let script = format!("return pcall(function() return {global} end)");
-        expect(&mut a, &[&[b"EVAL", script.as_bytes(), b"0"]], b"$-1\r\n");
-    }
-    drop(a);
-    drop(b);
-    drop(server);
-    let reopened = Server::start_mode(path, Some("sync-group"));
-    let mut client = reopened.connect();
-    expect(
-        &mut client,
-        &[
-            &[b"SCRIPT", b"EXISTS", hash],
-            &[b"FCALL", b"readback", b"1", b"X"],
-        ],
-        b"*1\r\n:0\r\n$9\r\npersisted\r\n",
-    );
-    expect(
-        &mut client,
-        &[&[b"FUNCTION", b"DELETE", b"mylib"]],
-        b"+OK\r\n",
-    );
-    drop(client);
-    drop(reopened);
-    let final_open = Server::start_mode(path, Some("sync-group"));
-    expect(
-        &mut final_open.connect(),
-        &[&[b"FCALL", b"readback", b"1", b"X"]],
-        b"-ERR Function not found\r\n",
-    );
-}
-
-#[test]
-#[cfg(feature = "lua")]
-fn lua_dynamic_keys_increment_once_under_concurrent_clients() {
-    let server = Server::start(None);
-    // Each script first writes on the declared key and then discovers a second
-    // key derived from ARGV. Retrying under additional locks must not publish
-    // the earlier increment or expose an intermediate state.
-    let script = b"local n=redis.call('INCR',KEYS[1]); redis.call('INCR',ARGV[1]); return n";
-    std::thread::scope(|scope| {
-        for _ in 0..4 {
-            let mut client = server.connect();
-            scope.spawn(move || {
-                for _ in 0..25 {
-                    client
-                        .write_all(&frame(&[b"EVAL", script, b"1", b"left", b"right"]))
-                        .unwrap();
-                    assert_eq!(message(&mut client, RespVersion::Resp2)[0], b':');
-                }
-            });
-        }
-    });
-    expect(
-        &mut server.connect(),
-        &[&[b"MGET", b"left", b"right"]],
-        b"*2\r\n$3\r\n100\r\n$3\r\n100\r\n",
-    );
 }
 
 #[test]

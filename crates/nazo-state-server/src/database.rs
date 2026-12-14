@@ -1,7 +1,6 @@
 //! Route every key-bearing operation through the same physical namespace as embedded clients.
 use crate::engine::Engine;
-#[cfg(all(feature = "lua", feature = "replication"))]
-use crate::resp::Args;
+
 use nazo_state::{Change, DatabaseId, EntryRef, MAX_WRITE_KEYS};
 use std::io;
 use std::time::{Duration, Instant};
@@ -236,16 +235,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     ) -> io::Result<R> {
         self.engine.replication_entry(physical, read)
     }
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn replicate_function(&self, args: Args<'_>) {
-        if E::STAGED {
-            self.engine.replicate_function(args);
-        } else if let Some(waiters) = self.waiters {
-            waiters.primary.function(args);
-        } else {
-            self.engine.replicate_function(args);
-        }
-    }
+
     fn pubsub(&self, shard: bool) -> Option<&nazo_state::pubsub::PubSub> {
         self.engine.pubsub(shard).or_else(|| {
             self.waiters
@@ -414,9 +404,6 @@ impl<E: Engine> Engine for Database<'_, E> {
             .with_key(key, |key| self.engine.indexed_update(key, intent, edit))
     }
     const STAGED: bool = E::STAGED;
-    fn script_mode(&self) -> bool {
-        self.engine.script_mode()
-    }
     fn command_time(&self) -> Instant {
         self.engine.command_time()
     }

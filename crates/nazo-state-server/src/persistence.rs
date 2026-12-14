@@ -481,10 +481,7 @@ fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<
         let path = options.directory.join(&options.filename);
         if path.is_file() {
             let _replay = crate::replay::Replay::enter();
-            crate::rdb::install(db, &fs::read(path)?, shared.databases, || {
-                #[cfg(feature = "lua")]
-                shared.scripts.reload_functions()
-            })?;
+            crate::rdb::install(db, &fs::read(path)?, shared.databases, || {})?;
         }
     }
     Ok(())

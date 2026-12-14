@@ -1,4 +1,4 @@
-"""Standalone time-series multi-key reads observe transaction and Lua writes."""
+"""Standalone time-series multi-key reads observe transaction writes."""
 import argparse
 from contextlib import closing
 import json
@@ -22,11 +22,12 @@ def scenario(port, version):
             ('TS.MREVRANGE', '-', '+', 'FILTER', 'site=(new,other)'),
             ('TS.QUERYLABELS', 'VALUES', 'site'), ('DEL', 'other'),
             ('TS.QUERYINDEX', 'site=other'), ('EXEC',),
-            ('EVAL', "redis.call('TS.ADD',KEYS[1],7,8);redis.call('TS.ALTER',KEYS[1],'LABELS','site','script');return redis.call('TS.MGET','WITHLABELS','FILTER','site=script')", 1, 'source'),
-            ('TS.MRANGE', '-', '+', 'FILTER', 'site=script'),
+            ('MULTI',), ('TS.ADD', 'source', 7, 8), ('TS.ALTER', 'source', 'LABELS', 'site', 'changed'),
+            ('TS.MGET', 'WITHLABELS', 'FILTER', 'site=changed'), ('EXEC',),
+            ('TS.MRANGE', '-', '+', 'FILTER', 'site=changed'),
             ('ACL', 'SETUSER', 'reader', 'on', 'nopass', '-@all', '+multi', '+exec', '+ts.mget', '+ts.queryindex', '+ts.querylabels', '%R~allowed'),
-            ('AUTH', 'reader', 'ignored'), ('MULTI',), ('TS.QUERYINDEX', 'site=script'),
-            ('TS.MGET', 'FILTER', 'site=script'), ('TS.QUERYLABELS', 'LABELS'), ('EXEC',),
+            ('AUTH', 'reader', 'ignored'), ('MULTI',), ('TS.QUERYINDEX', 'site=changed'),
+            ('TS.MGET', 'FILTER', 'site=changed'), ('TS.QUERYLABELS', 'LABELS'), ('EXEC',),
         ]
         return [(command, c.request(*command)) for command in commands]
 

@@ -153,12 +153,11 @@ fn abort_with_history(transaction: bool) {
         Args::from_spans(b"FAILOVERABORT", &[(0, 8), (8, 13)])
     };
     let record = session.record.clone();
-    let activity =
-        shared
-            .clients
-            .admit_command(&record, session.pause_barrier(args), false, || {
-                session.pause_classification(args)
-            });
+    let activity = shared
+        .clients
+        .admit_command(&record, session.pause_barrier(args), || {
+            session.pause_classification(args)
+        });
     assert!(matches!(activity, Admission::Active { .. }));
     // Both direct FAILOVER and EXEC own this history guard in the reactor.
     let history = shared.primary.lock_if_active().unwrap();

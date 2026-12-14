@@ -39,9 +39,7 @@ fn exercise(runtime: &EmbeddedCommands<'_>) {
     reader
         .command(&[b"CLIENT", b"TRACKING", b"ON", b"NOLOOP"])
         .unwrap();
-    #[cfg(feature = "lua")]
-    assert_eq!(reader.command(&[b"EVAL", b"redis.call('GET','cache'); redis.call('SET','cache','script'); return redis.call('GET','cache')", b"0"]).unwrap(), b"$6\r\nscript\r\n");
-    #[cfg(not(feature = "lua"))]
+
     {
         reader.command(&[b"MULTI"]).unwrap();
         for args in [

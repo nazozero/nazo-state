@@ -1,4 +1,4 @@
-"""Search reads and writes inside one EXEC or Lua publication boundary."""
+"""Search reads and writes inside one EXEC publication boundary."""
 
 
 def cases(protocol):
@@ -12,14 +12,8 @@ def cases(protocol):
         ["FT.SEARCH", index, "before", "NOCONTENT"],
         ["FT.SEARCH", index, "after", "NOCONTENT"],
         ["FT.GET", index, key], ["EXEC"],
-        ["EVAL", "redis.call('HSET',KEYS[1],'body','lua'); return redis.call('FT.GET',ARGV[1],KEYS[1])", 1, key, index],
-        ["EVAL_RO", "return redis.call('FT.SEARCH',ARGV[1],'lua','NOCONTENT')", 0, index],
         ["MULTI"], ["FT.GET"], ["FT.MGET", index], ["FT.SYNADD"], ["EXEC"],
         ["SELECT", 2], ["FT.SEARCH", index, "*"], ["SELECT", 0],
-        ["EVAL_RO", "return redis.call('FT.GET',ARGV[1],KEYS[1])", 1, key, index],
-        ["EVAL_RO", "return redis.call('FT.SEARCH',ARGV[1],'*')", 0, index],
-        ["EVAL", "redis.call('HSET',KEYS[1],'unindexed','content'); return redis.call('FT.SEARCH',ARGV[1],'*')", 1, key, index],
-        ["EVAL", "redis.call('HSET',KEYS[1],'body','lua'); return redis.call('FT.SEARCH',ARGV[1],'*','NOCONTENT')", 1, key, index],
         ["MULTI"], ["FT.DEL", index, key], ["FT.SEARCH", index, "*", "NOCONTENT"], ["EXEC"],
         ["EXISTS", key], ["FT.GET", index, key],
     ):

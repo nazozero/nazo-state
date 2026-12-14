@@ -264,12 +264,13 @@ fn admitted_writer(history_active: bool, peer: u8, promote: bool, update: bool) 
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"SET", KEY, VALUE]);
     let args = Args::from_spans(&bytes, &spans);
-    let activity = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let activity =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     assert!(matches!(activity, Admission::Active { .. }));
     let mut routed = Vec::new();
     assert!(matches!(
@@ -451,7 +452,6 @@ fn synchronous_reply_after_pending_publish_does_not_reenter_admission() {
             let admission = fixture.shared.clients.admit_command(
                 &session.record,
                 session.pause_barrier(args),
-                false,
                 || session.pause_classification(args),
             );
             assert!(matches!(admission, Admission::Exclusive { .. }));
@@ -534,12 +534,13 @@ fn steady_synchronous_heartbeat_and_vote_reply_keep_control_progress() {
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"CLUSTER", b"BUMPEPOCH"]);
     let args = Args::from_spans(&bytes, &spans);
-    let admission = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let admission =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     assert!(matches!(admission, Admission::Exclusive { .. }));
     fixture.shared.primary.enable(&*fixture.db).unwrap();
     let history = fixture.shared.primary.lock_if_active();
@@ -574,12 +575,13 @@ fn synchronous_manual_pause_reply_records_current_primary_offset() {
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"CLUSTER", b"FAILOVER"]);
     let args = Args::from_spans(&bytes, &spans);
-    let admission = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let admission =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     assert!(matches!(admission, Admission::Exclusive { .. }));
     fixture.shared.primary.enable(&*fixture.db).unwrap();
     let history = fixture.shared.primary.lock_if_active();
@@ -652,12 +654,13 @@ fn failed_demotion_transport_fences_or_preserves_the_previous_role() {
     drop(state);
     let session = test_support::session(&fixture.shared);
     let args = Args::from_spans(b"PING", &[(0, 4)]);
-    let admission = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let admission =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     let released = matches!(admission, Admission::Active { .. });
     drop(admission);
     assert!(!fixture.shared.follower.active());

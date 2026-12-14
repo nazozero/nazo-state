@@ -21,9 +21,9 @@ def send(c, *args):
 
 def normalize(frame):
     if frame[0]!='+':return frame
-    match=re.fullmatch(r'\d+\.\d{6} \[(\d+) (lua|[^\]]+)\] (.*)',frame[1])
+    match=re.fullmatch(r'\d+\.\d{6} \[(\d+) ([^\]]+)\] (.*)',frame[1])
     if not match:return frame
-    return ['monitor',int(match[1]),'lua' if match[2]=='lua' else 'client',match[3]]
+    return ['monitor',int(match[1]),'client',match[3]]
 
 
 def exercise(port, version):
@@ -55,8 +55,6 @@ def exercise(port, version):
         c.request('SELECT',2);c.request('SET','selected','v');c.request('SELECT',0);barrier('databases')
         c.request('MULTI');c.request('SET','queued','v');c.request('GET','queued');barrier('queued')
         c.request('EXEC');barrier('exec')
-        script="redis.call('SET','lua-key','v');return redis.call('GET','lua-key')"
-        c.request('EVAL',script,0);c.request('EVAL',"return redis.call('MONITOR')",0);barrier('lua')
         c.request('MULTI');c.request('MONITOR');result.append(('exec monitor',c.request('EXEC')));barrier('monitor denied inside exec')
         # Repeated MONITOR deliberately produces no reply; a following PING is the barrier.
         send(m,'MONITOR');send(m,'PING')
@@ -126,11 +124,7 @@ def unblock_and_interrupt(port,version):
         assert control.request('RPUSH','monitor-blocked','value')==[':','1']
         answer=completed.get(timeout=4);worker.join(timeout=1)
         assert answer==['*',[['$',b'monitor-blocked'.hex()],['$',b'value'.hex()]]],answer
-        worker=start(('EVAL','while true do end',0))
-        assert control.request('SCRIPT','KILL')==['+','OK']
-        answer=completed.get(timeout=4);worker.join(timeout=1)
-        assert isinstance(answer,list) and answer[0]=='-' and 'Script killed by user' in answer[1],answer
-        return ('blocked command wakes',True),('script cancellation stays reachable',True)
+        return (('blocked command wakes', True),)
 
 
 def all_checks(port,version):

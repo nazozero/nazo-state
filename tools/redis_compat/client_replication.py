@@ -98,45 +98,11 @@ def exercise(primary_port, replica_port, version):
         assert primary.request('WAIT', 1, 2000) == [':', '1']
         rows.append(('reconnected replication applies', replica.request('GET', 'replication-role-resumed')))
 
-        rows.extend(script_snapshot(primary_port, replica_port, version))
         rows.append(causal_order(primary_port, replica_port, version))
         rows.append(('detach upstream', replica.request('REPLICAOF', 'NO', 'ONE')))
         rows.append(('master role removed after detach', eventually(lambda: not clients(replica, 'master'))))
         rows.append(('replica role removed after detach', eventually(lambda: not clients(primary, 'replica'))))
     return rows
-
-
-def script_snapshot(primary_port, replica_port, version):
-    with closing(Connection(primary_port, version)) as primary, closing(Connection(replica_port, version)) as control, closing(Connection(replica_port, version)) as monitor:
-        control.request('CONFIG', 'SET', 'busy-reply-threshold', 1)
-        monitor.request('MONITOR')
-        completed = queue.Queue()
-
-        def script():
-            try:
-                with closing(Connection(replica_port, version)) as c:
-                    completed.put(c.request('EVAL_RO', 'while true do end', 0))
-            except BaseException as error:
-                completed.put(error)
-
-        worker = threading.Thread(target=script, daemon=True)
-        worker.start()
-        while True:
-            event = normalize(monitor.read())
-            if event[0] == 'monitor' and event[-1].startswith('"EVAL_RO"'):
-                break
-        primary.request('SET', 'replica-script-snapshot', 'after-script')
-        waiting = primary.request('WAIT', 1, 40)
-        killed = control.request('SCRIPT', 'KILL')
-        assert killed == ['+', 'OK'], killed
-        reply = completed.get(timeout=4)
-        worker.join(timeout=1)
-        assert isinstance(reply, list) and reply[0] == '-' and 'Script killed by user' in reply[1], reply
-        caught_up = primary.request('WAIT', 1, 2000)
-        value = control.request('GET', 'replica-script-snapshot')
-        return [('upstream waits for script snapshot', waiting),
-                ('SCRIPT KILL reachable with pending upstream', killed),
-                ('upstream resumes after script', caught_up, value)]
 
 
 def causal_order(primary_port, replica_port, version):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Redis authentication, selectors, live rule changes, Lua and EXEC observations."""
+"""Redis authentication, selectors, live rule changes, EXEC observations."""
 import argparse
 from contextlib import ExitStack
 import json
@@ -49,7 +49,7 @@ def exercise(port, protocol):
                         ("ACL", "SETUSER", "reader", "on", ">secret", "+get", "invalid"),
                         ("ACL", "GETUSER", "reader"),
                         ("ACL", "SETUSER", "reader", "reset", "on", ">secret", "~cache:*",
-                         "+get", "+set", "+mget", "+multi", "+exec", "+eval", "+acl|whoami", "+ping"),
+                         "+get", "+set", "+mget", "+multi", "+exec", "+acl|whoami", "+ping"),
                         ("ACL", "GETUSER", "reader"),
                         ("SET", "cache:a", "old"), ("SET", "private", "hidden"),
                         ("ACL", "DRYRUN", "reader", "GET", "cache:a"),
@@ -60,8 +60,6 @@ def exercise(port, protocol):
                         ("ACL", "WHOAMI"), ("GET", "cache:a"), ("GET", "private"),
                         ("GET", "CACHE:a"), ("DEL", "cache:a"),
                         ("MGET", "cache:a", "private"),
-                        ("EVAL", "return redis.pcall('get','private')['err']", 0),
-                        ("EVAL", "return redis.pcall('del','cache:a')['err']", 0),
                         ("MULTI",), ("SET", "cache:a", "rejected"), ("GET", "cache:a")]:
             call(client, *command)
         call(admin, "ACL", "SETUSER", "reader", "-set")
@@ -212,7 +210,7 @@ def run(candidate, reference):
         actual = password_case(launch(stack, candidate, True, "secret"))
         assert expected == actual, list(enumerate(zip(actual, expected)))
     return {"authorization": totals, "requirepass_and_reset": len(actual),
-            "lua_dynamic_key_permissions": True, "exec_live_permissions": True,
+            "exec_live_permissions": True,
             "readonly_writeonly_patterns_and_selectors": True, "secure_genpass_lengths": 7}
 
 

@@ -85,20 +85,16 @@ def cases(protocol):
         ["FT.SEARCH", "i", "@tag:{x}", "NOCONTENT"],
     ):
         yield label, request
-    for scope in ("exec", "lua"):
-        for request in (
-            ["SELECT", 0], ["FLUSHALL"],
-            ["FT.CREATE", "i", "PREFIX", 1, "d:", "SCHEMA", "a", "TEXT"],
-            ["FT.CREATE", "other", "PREFIX", 1, "d:", "SCHEMA", "a", "TEXT"],
-            ["HSET", "d:source", "a", "red"], ["SET", "outside", "kept"],
-        ):
-            yield label, request
-        if scope == "exec":
-            for request in (["MULTI"], ["FT.DROPINDEX", "i", "DD"],
-                            ["FT.SEARCH", "other", "*", "NOCONTENT"], ["EXEC"]):
-                yield label, request
-        else:
-            yield label, ["EVAL", "redis.call('FT.DROPINDEX','i','DD'); return redis.call('FT.SEARCH','other','*','NOCONTENT')", 0]
-        for request in (["EXISTS", "d:source"], ["GET", "outside"],
-                        ["FT.SEARCH", "other", "*", "NOCONTENT"], ["FT._LIST"]):
-            yield label, request
+    for request in (
+        ["SELECT", 0], ["FLUSHALL"],
+        ["FT.CREATE", "i", "PREFIX", 1, "d:", "SCHEMA", "a", "TEXT"],
+        ["FT.CREATE", "other", "PREFIX", 1, "d:", "SCHEMA", "a", "TEXT"],
+        ["HSET", "d:source", "a", "red"], ["SET", "outside", "kept"],
+    ):
+        yield label, request
+    for request in (["MULTI"], ["FT.DROPINDEX", "i", "DD"],
+                    ["FT.SEARCH", "other", "*", "NOCONTENT"], ["EXEC"]):
+        yield label, request
+    for request in (["EXISTS", "d:source"], ["GET", "outside"],
+                    ["FT.SEARCH", "other", "*", "NOCONTENT"], ["FT._LIST"]):
+        yield label, request

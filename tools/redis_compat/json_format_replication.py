@@ -35,7 +35,7 @@ def flow(first, second, source_redis):
            ('JSON.ARRPOP',key,'FORMAT','STRINGS','$',0),
            ('JSON.ARRPOP',key,'FORMAT','EXPAND1','$','bad'),('EXEC',)],
           [('JSON.SET',key,'$','[[0.3,0.1],true]','FPHA','FP16'),
-           ('EVAL',"redis.setresp(3); return redis.call('JSON.ARRPOP',KEYS[1],'FORMAT','EXPAND1','$',0)",1,key)],
+           ('JSON.ARRPOP',key,'FORMAT','EXPAND1','$',0)],
           [('JSON.SET',key,'$','{"v":2}'),('JSON.NUMPOWBY',key,'$.v',3)],
         ]
         for index,commands in enumerate(stages):

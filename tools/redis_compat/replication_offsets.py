@@ -150,8 +150,7 @@ def exercise(port, protocol, configure_reference=False, stage=lambda name: None)
         results.append(('pending GETACK sent after unpause', bool(resumed) and any(c[:2] == [b'REPLCONF', b'GETACK'] for c in commands)))
         # Publications must enter the downstream stream even without a data edit.
         for command in [('PUBLISH', 'replicated-pubsub', b'\x00message\xff'),
-                        ('SPUBLISH', 'replicated-pubsub', b'shard'),
-                        ('EVAL', "return redis.call('PUBLISH','replicated-pubsub','lua')", 0)]:
+                        ('SPUBLISH', 'replicated-pubsub', b'shard')]:
             stage('publication through ' + command[0])
             before = offset(control)
             reply = other.request(*command)

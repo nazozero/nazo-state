@@ -119,17 +119,15 @@ def observations(client, key, groups, full=True):
 def mutations(client, key, groups):
     results = []
     if b'g\0\xff' in groups:
-        script = """
-local rows=redis.call('XREADGROUP','GROUP',ARGV[1],'reclaimer','CLAIM',1,
-                     'COUNT',3,'STREAMS',KEYS[1],'>')
-if rows then
-  for _,stream in ipairs(rows) do
-    for _,entry in ipairs(stream[2]) do entry[3]=0 end
-  end
-end
-return rows
-"""
-        results.append(accepted(client, 'EVAL', script, 1, key, b'g\0\xff'))
+        claimed = accepted(client, 'XREADGROUP', 'GROUP', b'g\0\xff', 'reclaimer',
+                           'CLAIM', 1, 'COUNT', 3, 'STREAMS', key, '>')
+        if claimed[0] in ('*', '%'):
+            for stream in claimed[1]:
+                entries = stream[1] if claimed[0] == '%' else stream[1][1]
+                for entry in entries[1]:
+                    # Idle time is wall-clock dependent.
+                    entry[1][2] = [':', '0']
+        results.append(claimed)
         results.append(accepted(client, 'XADD', key, 'IDMP', b'producer\0\xff', b'token-1', '*', 'f', 'duplicate'))
     if '/deltas' not in key:
         results.append(accepted(client, 'XADD', key, f'{FUTURE + 1000}-0', 'field', 'append-after-load'))

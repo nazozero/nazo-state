@@ -237,8 +237,7 @@ fn decode_prefix(
     }
     let mut entries = BTreeMap::new();
     let mut protected = BTreeSet::new();
-    #[cfg(feature = "lua")]
-    let mut functions = crate::script::library::Snapshot::default();
+
     #[cfg(feature = "search")]
     let mut search = search::Snapshot::default();
     let mut templates = subkeys::Templates::new();
@@ -251,10 +250,7 @@ fn decode_prefix(
         match take(&mut body, 1)?[0] {
             241 => no_evict = true,
             245 => {
-                #[cfg(feature = "lua")]
-                functions.load(&string(&mut body, &mut budget)?)?;
-                #[cfg(not(feature = "lua"))]
-                return Err("Lua function RDB decoding requires the lua capability".into());
+                return Err("Lua function RDB decoding is unsupported".into());
             }
             #[cfg(feature = "search")]
             247 => {
@@ -345,10 +341,7 @@ fn decode_prefix(
                 if expected != 0 && crc64(&bytes[..end]) != expected {
                     return Err("invalid Redis RDB checksum".into());
                 }
-                #[cfg(feature = "lua")]
-                if let Some(value) = functions.finish()? {
-                    entries.insert(crate::function_catalog::KEY.to_vec(), Change::set(value));
-                }
+
                 #[cfg(feature = "search")]
                 search.finish(&mut entries)?;
                 return Ok((entries, protected, stream_db, bytes.len() - body.len()));
@@ -1062,8 +1055,6 @@ mod expired_snapshot_tests {
 mod function_snapshot_tests {
     use super::*;
     use crate::{EmbeddedCommands, resp_codec::RespVersion};
-    #[cfg(feature = "lua")]
-    use std::cell::Cell;
 
     fn image(sources: &[&[u8]], malformed_tail: bool) -> Vec<u8> {
         let mut raw = b"REDIS0017".to_vec();
@@ -1080,80 +1071,6 @@ mod function_snapshot_tests {
         raw
     }
 
-    #[cfg(feature = "lua")]
-    #[test]
-    fn function_snapshot_validation_never_partially_replaces_the_live_catalog() {
-        let store = nazo_state::ByteStore::new(4);
-        let runtime = EmbeddedCommands::memory(&store);
-        let mut client = runtime.connect(RespVersion::Resp2);
-        let old = b"#!lua name=old\nlocal n=0;redis.register_function('old',function() n=n+1;return n end)";
-        let incoming =
-            b"#!lua name=incoming\nredis.register_function('incoming',function() return 42 end)";
-        assert!(
-            client
-                .command(&[b"FUNCTION", b"LOAD", old])
-                .unwrap()
-                .starts_with(b"$")
-        );
-        assert_eq!(
-            client.command(&[b"SET", b"old-key", b"unchanged"]).unwrap(),
-            resp::OK
-        );
-        let saved = client.command(&[b"FUNCTION", b"DUMP"]).unwrap();
-        let failures = [
-            image(&[incoming, incoming], false),
-            image(&[incoming, b"#!lua name=bad\nthis is not a program"], false),
-            image(&[incoming], true),
-        ];
-        for (index, raw) in failures.iter().enumerate() {
-            assert!(
-                install(&store, raw, Default::default(), || panic!(
-                    "failed import published"
-                ))
-                .is_err()
-            );
-            assert_eq!(client.command(&[b"FUNCTION", b"DUMP"]).unwrap(), saved);
-            assert_eq!(
-                client.command(&[b"GET", b"old-key"]).unwrap(),
-                b"$9\r\nunchanged\r\n"
-            );
-            assert_eq!(
-                client.command(&[b"FCALL", b"old", b"0"]).unwrap(),
-                format!(":{}\r\n", index + 1).as_bytes()
-            );
-        }
-        let called = Cell::new(0);
-        install(
-            &store,
-            &image(&[incoming], false),
-            Default::default(),
-            || called.set(called.get() + 1),
-        )
-        .unwrap();
-        assert_eq!(called.get(), 1);
-        assert_eq!(client.command(&[b"GET", b"old-key"]).unwrap(), b"$-1\r\n");
-        assert_eq!(
-            client.command(&[b"GET", b"\xffFN"]).unwrap(),
-            b"$10\r\nuser value\r\n"
-        );
-        assert_eq!(
-            client.command(&[b"FCALL", b"incoming", b"0"]).unwrap(),
-            b":42\r\n"
-        );
-        assert!(
-            client
-                .command(&[b"FCALL", b"old", b"0"])
-                .unwrap()
-                .starts_with(b"-")
-        );
-        install(&store, &image(&[], false), Default::default(), || {
-            called.set(called.get() + 1)
-        })
-        .unwrap();
-        assert_eq!(called.get(), 2);
-        assert_eq!(client.command(&[b"FUNCTION", b"LIST"]).unwrap(), b"*0\r\n");
-    }
-    #[cfg(not(feature = "lua"))]
     #[test]
     fn unsupported_function_snapshot_keeps_live_native_rows() {
         let store = nazo_state::ByteStore::new(4);
@@ -1174,7 +1091,7 @@ mod function_snapshot_tests {
             || panic!("unsupported import published"),
         )
         .unwrap_err();
-        assert!(error.to_string().contains("lua capability"));
+        assert!(error.to_string().contains("is unsupported"));
         assert_eq!(
             store.get_owned(crate::function_catalog::KEY).unwrap(),
             opaque
@@ -1304,9 +1221,7 @@ pub(crate) fn snapshot_with(
         if row.expires_at.is_some() {
             return Err(io::Error::other("function catalog has an expiration"));
         }
-        out.extend_from_slice(
-            crate::function_catalog::rdb_body(row.value).map_err(io::Error::other)?,
-        );
+        return Err(io::Error::other("Lua function RDB encoding is unsupported"));
     }
     let catalog = if options.exclude_data {
         None

@@ -229,7 +229,7 @@ fn vector_capability_applies_to_embedded_command_and_request_on_every_store() {
 }
 
 #[test]
-fn native_and_command_clients_use_the_same_bytes_and_script_libraries() {
+fn native_and_command_clients_use_the_same_bytes() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut session = runtime.connect(RespVersion::Resp3);
@@ -249,20 +249,7 @@ fn native_and_command_clients_use_the_same_bytes_and_script_libraries() {
         assert_eq!(store.get_owned(key).unwrap(), b"v\0x")
     });
     assert_eq!(peer.command(&[b"GET", b"k"]).unwrap(), b"$-1\r\n");
-    #[cfg(feature = "lua")]
-    {
-        assert_eq!(
-            session
-                .command(&[b"EVAL", b"return redis.call('GET',KEYS[1])", b"1", b"k"])
-                .unwrap(),
-            b"$3\r\nv\0x\r\n"
-        );
-        assert_eq!(session.command(&[b"FUNCTION",b"LOAD",b"#!lua name=echo\nredis.register_function('echo',function(keys,args) return args[1] end)"]).unwrap(),b"$4\r\necho\r\n");
-        assert_eq!(
-            peer.command(&[b"FCALL", b"echo", b"0", b"t"]).unwrap(),
-            b"$1\r\nt\r\n"
-        );
-    }
+
     assert_eq!(session.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
     assert_eq!(
         session.command(&[b"GETEX", b"k", b"EX", b"10"]).unwrap(),
@@ -292,102 +279,6 @@ fn a_blocked_embedded_client_wakes_after_a_peer_push() {
     });
 }
 
-#[cfg(feature = "lua")]
-#[test]
-fn exec_loads_calls_and_removes_a_shared_library_with_computed_eval_keys() {
-    let store = ByteStore::new(8);
-    let runtime = EmbeddedCommands::memory(&store);
-    let mut conn = runtime.connect(RespVersion::Resp2);
-    let function=b"#!lua name=counters\nlocal calls=0;redis.register_function('calls',function(keys,args) calls=calls+1; return calls end)";
-    assert_eq!(conn.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
-    for args in [
-        &[b"SET".as_slice(), b"seq", b"0"][..],
-        &[
-            b"EVAL",
-            b"redis.call('INCR',KEYS[1]); return redis.call('INCR',ARGV[1])",
-            b"1",
-            b"seq",
-            b"computed",
-        ],
-        &[b"FUNCTION", b"LOAD", function],
-        &[b"FCALL", b"calls", b"0"],
-        &[b"FCALL", b"calls", b"0"],
-    ] {
-        assert_eq!(conn.command(args).unwrap(), b"+QUEUED\r\n");
-    }
-    assert_eq!(
-        conn.command(&[b"EXEC"]).unwrap(),
-        b"*5\r\n+OK\r\n:1\r\n$8\r\ncounters\r\n:1\r\n:2\r\n"
-    );
-    assert_eq!(
-        conn.command(&[b"MGET", b"seq", b"computed"]).unwrap(),
-        b"*2\r\n$1\r\n1\r\n$1\r\n1\r\n"
-    );
-    let mut peer = runtime.connect(RespVersion::Resp2);
-    assert_eq!(
-        peer.command(&[b"FCALL", b"calls", b"0"]).unwrap(),
-        b":3\r\n"
-    );
-    assert_eq!(
-        peer.command(&[
-            b"FUNCTION",
-            b"LOAD",
-            b"#!lua name=other\nredis.register_function('other',function() return 1 end)"
-        ])
-        .unwrap(),
-        b"$5\r\nother\r\n"
-    );
-    assert_eq!(
-        conn.command(&[b"FCALL", b"calls", b"0"]).unwrap(),
-        b":4\r\n"
-    );
-    assert_eq!(
-        conn.command(&[b"FUNCTION", b"LOAD", b"REPLACE", function])
-            .unwrap(),
-        b"$8\r\ncounters\r\n"
-    );
-    assert_eq!(
-        peer.command(&[b"FCALL", b"calls", b"0"]).unwrap(),
-        b":1\r\n"
-    );
-}
-
-#[cfg(feature = "lua")]
-#[test]
-fn another_embedded_connection_can_cancel_a_read_only_script() {
-    let store = ByteStore::new(4);
-    let runtime = EmbeddedCommands::memory(&store);
-    std::thread::scope(|scope| {
-        runtime
-            .connect(RespVersion::Resp2)
-            .command(&[b"CONFIG", b"SET", b"lua-time-limit", b"10"])
-            .unwrap();
-        let script = scope.spawn(|| {
-            runtime
-                .connect(RespVersion::Resp2)
-                .command(&[b"EVAL", b"local n=0; while true do n=n+1 end", b"0"])
-                .unwrap()
-        });
-        let mut control = runtime.connect(RespVersion::Resp2);
-        let end = std::time::Instant::now() + std::time::Duration::from_secs(3);
-        loop {
-            let reply = control.command(&[b"SCRIPT", b"KILL"]).unwrap();
-            if reply == b"+OK\r\n" {
-                break;
-            }
-            assert!(reply.starts_with(b"-NOTBUSY") && std::time::Instant::now() < end);
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
-        assert!(
-            script
-                .join()
-                .unwrap()
-                .starts_with(b"-ERR Script killed by user")
-        );
-        assert_eq!(control.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
-    });
-}
-
 #[test]
 fn wire_and_binary_commands_accept_the_same_wide_and_streamed_requests() {
     let store = ByteStore::new(4);
@@ -403,112 +294,11 @@ fn wire_and_binary_commands_accept_the_same_wide_and_streamed_requests() {
     assert_eq!(conn.command(&args).unwrap(), b":200\r\n");
 }
 
-#[cfg(feature = "lua")]
-#[test]
-fn computed_keys_execute_once_after_an_earlier_function_capture() {
-    let store = ByteStore::new(4);
-    let runtime = EmbeddedCommands::memory(&store);
-    let mut conn = runtime.connect(RespVersion::Resp2);
-    conn.command(&[b"FUNCTION",b"LOAD",b"#!lua name=counter\nlocal n=0;redis.register_function('count',function() n=n+1; return n end)"]).unwrap();
-    assert_eq!(conn.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
-    conn.command(&[b"FCALL", b"count", b"0"]).unwrap();
-    conn.command(&[
-        b"EVAL",
-        b"return redis.call('GET',ARGV[1])",
-        b"0",
-        b"computed",
-    ])
-    .unwrap();
-    let reply = conn.command(&[b"EXEC"]).unwrap();
-    assert_eq!(reply, b"*2\r\n:1\r\n$-1\r\n");
-    assert_eq!(
-        conn.command(&[b"FCALL", b"count", b"0"]).unwrap(),
-        b":2\r\n"
-    );
-}
-
-#[cfg(feature = "lua")]
-#[test]
-fn function_captures_and_many_computed_keys_advance_once_under_concurrent_calls() {
-    let store = ByteStore::new(8);
-    let runtime = EmbeddedCommands::memory(&store);
-    let mut setup = runtime.connect(RespVersion::Resp2);
-    let library = b"#!lua name=dynamic\nlocal calls=0; redis.register_function('dynamic',function(keys,args) calls=calls+1; for i=1,96 do redis.call('INCR',args[1]..i) end; return calls end)";
-    assert_eq!(
-        setup.command(&[b"FUNCTION", b"LOAD", library]).unwrap(),
-        b"$7\r\ndynamic\r\n"
-    );
-    let mut replies = std::thread::scope(|scope| {
-        let workers = (0..4)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut client = runtime.connect(RespVersion::Resp2);
-                    (0..8)
-                        .map(|_| {
-                            let reply = client
-                                .command(&[b"FCALL", b"dynamic", b"0", b"derived:"])
-                                .unwrap();
-                            assert_eq!(
-                                reply.first(),
-                                Some(&b':'),
-                                "{}",
-                                String::from_utf8_lossy(&reply)
-                            );
-                            std::str::from_utf8(&reply[1..reply.len() - 2])
-                                .unwrap()
-                                .parse::<usize>()
-                                .unwrap()
-                        })
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect::<Vec<_>>();
-        workers
-            .into_iter()
-            .flat_map(|worker| worker.join().unwrap())
-            .collect::<Vec<_>>()
-    });
-    replies.sort_unstable();
-    assert_eq!(replies, (1..=32).collect::<Vec<_>>());
-    for n in 1..=96 {
-        assert_eq!(
-            setup
-                .command(&[b"GET", format!("derived:{n}").as_bytes()])
-                .unwrap(),
-            b"$2\r\n32\r\n"
-        );
-    }
-}
-
-#[cfg(feature = "lua")]
-#[test]
-fn scripts_select_temporarily_and_accept_wide_command_arguments() {
-    let store = ByteStore::new(8);
-    let runtime = EmbeddedCommands::memory(&store);
-    let mut client = runtime.connect(RespVersion::Resp3);
-    let script = b"redis.call('SELECT',2); redis.call('SET',ARGV[1],'selected'); return redis.call('GET',ARGV[1])";
-    assert_eq!(
-        client
-            .command(&[b"EVAL", script, b"0", b"dynamic"])
-            .unwrap(),
-        b"$8\r\nselected\r\n"
-    );
-    assert_eq!(client.command(&[b"GET", b"dynamic"]).unwrap(), b"_\r\n");
-    assert_eq!(client.command(&[b"SELECT", b"2"]).unwrap(), b"+OK\r\n");
-    assert_eq!(
-        client.command(&[b"GET", b"dynamic"]).unwrap(),
-        b"$8\r\nselected\r\n"
-    );
-    let wide = b"local args={'RPUSH','wide'}; for i=1,200 do args[#args+1]=i end; return redis.call(unpack(args))";
-    assert_eq!(client.command(&[b"EVAL", wide, b"0"]).unwrap(), b":200\r\n");
-    assert_eq!(client.command(&[b"LLEN", b"wide"]).unwrap(), b":200\r\n");
-}
-
 #[path = "support/family_contract.rs"]
 mod family_contract;
 
 #[test]
-fn family_arity_errors_transactions_lua_and_catalog_keep_their_embedded_contract() {
+fn family_arity_errors_transactions_and_catalog_keep_their_embedded_contract() {
     fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         for borrowed in [false, true] {
             let mut connection = runtime.connect(version);

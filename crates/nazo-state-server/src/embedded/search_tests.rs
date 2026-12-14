@@ -40,16 +40,10 @@ fn legacy_add(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         &[b"EXEC"],
         b"*4\r\n+OK\r\n+OK\r\n$1\r\n3\r\n$2\r\ntx\r\n",
     );
-    #[cfg(feature = "lua")]
-    ask(
-        &mut c,
-        &[b"EVAL", b"return {redis.call('FT.ADD','idx','lua','.8','FIELDS','t','hello','n','4'),redis.call('FT.ADD','idx','lua','.9','REPLACE','PARTIAL','IF','@n == 4','FIELDS','n','5'),redis.call('HGET','lua','n')}", b"0"],
-        b"*3\r\n+OK\r\n+OK\r\n$1\r\n5\r\n",
-    );
-    #[cfg(not(feature = "lua"))]
+
     {
         // Keep the same final rows for the shared search/reopen oracle using
-        // ordinary EXEC. This fixture does not claim Lua execution.
+        // ordinary EXEC.
         ask(&mut c, &[b"MULTI"], b"+OK\r\n");
         for command in [
             &[
@@ -103,7 +97,7 @@ fn reopened(runtime: &EmbeddedCommands<'_>) {
 }
 
 #[test]
-fn legacy_add_reuses_the_transaction_and_script_storage_scope() {
+fn legacy_add_reuses_the_transaction_storage_scope() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let store = ByteStore::new(4);
         legacy_add(&EmbeddedCommands::memory(&store), version);

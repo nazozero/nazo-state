@@ -42,7 +42,12 @@ def exercise(port,protocol):
                 watch.request('MULTI');watch.request('PING')
                 rows.append(('WATCH '+mutator[0],watch.request('EXEC')))
         q('MULTI');q('LPUSH','deque','4','5');q('RPOP','deque');q('LRANGE','deque',0,-1);q('EXEC')
-        q('EVAL',"for i=1,100 do redis.call('LPUSH',KEYS[1],tostring(i));redis.call('RPOP',KEYS[1]);end;return redis.call('LRANGE',KEYS[1],0,-1)",1,'deque')
+        q('MULTI')
+        for i in range(1, 101):
+            q('LPUSH', 'deque', i)
+            q('RPOP', 'deque')
+        q('LRANGE', 'deque', 0, -1)
+        q('EXEC')
         dumped=c.request('DUMP','deque');assert dumped[0]=='$'
         q('RESTORE','other',0,bytes.fromhex(dumped[1]),'REPLACE');q('LRANGE','other',0,-1)
         state=[c.request('LRANGE',key,0,-1)for key in ['deque','other','sorted']]

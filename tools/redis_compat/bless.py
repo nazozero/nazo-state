@@ -62,13 +62,11 @@ def exercise(port, protocol):
             for enabled in ('SET','SET','CLEAR','CLEAR','SET'):
                 w.request('WATCH','watched');q('BLESS',enabled,'watched','NO-EVICT');w.request('MULTI');w.request('PING');rows.append((['WATCH',enabled],w.request('EXEC')))
         q('MULTI');q('BLESS','SET','list','NO-EVICT');q('LPUSH','list','transaction');q('PEXPIREAT','list',1900000000000);q('BLESS','GET','list');q('EXEC')
-        q('EVAL',"redis.call('BLESS','SET',KEYS[1],'NO-EVICT');redis.call('PERSIST',KEYS[1]);redis.call('LPUSH',KEYS[1],'script');return redis.call('BLESS','GET',KEYS[1])",1,'list')
-        q('EVAL',"redis.call('BLESS','SET',KEYS[1],'NO-EVICT');redis.call('DEL',KEYS[1]);redis.call('SET',KEYS[1],'new');return redis.call('BLESS','GET',KEYS[1])",1,'watched')
-        q('EVAL_RO',"return redis.call('BLESS','GET',KEYS[1])",1,'list')
-        # A reference Lua readonly error contains its dynamic SHA/source decoration;
-        # this probe checks the stable error identity separately.
-        readonly=c.request('EVAL_RO',"return redis.call('BLESS','SET',KEYS[1],'NO-EVICT')",1,'list')
-        rows.append((['EVAL_RO','write denied'],readonly[0]=='-' and 'Write commands are not allowed' in readonly[1]))
+        q('MULTI');q('BLESS','SET','list','NO-EVICT');q('PERSIST','list')
+        q('LPUSH','list','persisted');q('BLESS','GET','list');q('EXEC')
+        q('MULTI');q('BLESS','SET','watched','NO-EVICT');q('DEL','watched')
+        q('SET','watched','new');q('BLESS','GET','watched');q('EXEC')
+        q('BLESS','GET','list')
         for source_flag,dest_flag in [(True,False),(False,True),(True,True)]:
             q('SET','source','s');q('SET','dest','d')
             q('BLESS','SET' if source_flag else 'CLEAR','source','NO-EVICT');q('BLESS','SET' if dest_flag else 'CLEAR','dest','NO-EVICT')

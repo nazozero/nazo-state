@@ -71,8 +71,7 @@ pub(super) struct Waiters {
     #[cfg(feature = "replication")]
     pub(super) follower: Arc<crate::replication::follower::Follower>,
     pub(super) databases: crate::database::DatabaseLimit,
-    #[cfg(feature = "lua")]
-    pub(super) scripts: crate::script::Scripts,
+
     pub(super) search: crate::search::Catalog,
     pub(super) lists: Arc<crate::blocking_list::Broker>,
     pub(super) streams: Arc<crate::blocking_stream::Broker>,
@@ -152,8 +151,7 @@ pub(super) enum Blocked {
     #[cfg(feature = "cluster")]
     Pause(crate::cluster::failover::Pause),
     ClientPause(crate::client::pause::Wait),
-    #[cfg(all(feature = "lua", feature = "cluster"))]
-    ScriptRoute(crate::script::route::Pending),
+
     Replicas(crate::acknowledgement::Wait),
     Shutdown(crate::shutdown::Wait),
     #[cfg(feature = "timeseries")]
@@ -192,8 +190,7 @@ impl Blocked {
             #[cfg(feature = "cluster")]
             Self::Pause(pause) => Some(pause.deadline()),
             Self::ClientPause(pause) => pause.deadline(),
-            #[cfg(all(feature = "lua", feature = "cluster"))]
-            Self::ScriptRoute(_) => None,
+
             Self::Shutdown(_) => None,
             #[cfg(feature = "timeseries")]
             Self::Timeseries(wait) => Some(wait.deadline()),
@@ -215,8 +212,7 @@ impl Blocked {
             #[cfg(feature = "cluster")]
             Self::Pause(pause) => Ok(pause.poll()),
             Self::ClientPause(pause) => Ok(pause.poll()),
-            #[cfg(all(feature = "lua", feature = "cluster"))]
-            Self::ScriptRoute(_) => unreachable!("script routing is completed by Session"),
+
             Self::Replicas(w) => Ok(w.poll(out)),
             Self::Shutdown(w) => w.poll(out),
             #[cfg(feature = "timeseries")]
@@ -235,8 +231,6 @@ pub(super) struct Delivery<'a> {
     pub(super) waiters: &'a Waiters,
     pub(super) deadlines: BTreeSet<(std::time::Instant, usize)>,
     pipe: Option<(WakeStream, Arc<Wake>)>,
-    #[cfg(feature = "lua")]
-    remote: Option<Arc<Wake>>,
 }
 
 impl<'a> Delivery<'a> {
@@ -246,21 +240,10 @@ impl<'a> Delivery<'a> {
             waiters,
             deadlines: BTreeSet::new(),
             pipe: None,
-            #[cfg(feature = "lua")]
-            remote: None,
         }
     }
-    #[cfg(feature = "lua")]
-    pub(super) fn remote(waiters: &'a Waiters, wake: Arc<Wake>) -> Self {
-        let mut delivery = Self::new(&waiters.channels, waiters);
-        delivery.remote = Some(wake);
-        delivery
-    }
+
     pub(super) fn notifier(&mut self) -> io::Result<Arc<Wake>> {
-        #[cfg(feature = "lua")]
-        if let Some(wake) = &self.remote {
-            return Ok(wake.clone());
-        }
         if self.pipe.is_none() {
             let (writer, reader) = wake_pair()?;
             writer.set_nonblocking(true)?;
@@ -530,13 +513,7 @@ impl Session {
         slot: usize,
     ) -> io::Result<()> {
         self.wait_pause = None;
-        #[cfg(all(feature = "lua", feature = "cluster"))]
-        if matches!(self.wait.as_deref(), Some(Blocked::ScriptRoute(_))) {
-            self.record.postponed.store(true, Ordering::Release);
-            self.record.wait(&delivery.notifier()?, slot);
-            self.record.wake();
-            return Ok(());
-        }
+
         if self.wait.as_deref().is_some_and(Blocked::postponed) {
             self.record.postponed.store(true, Ordering::Release);
             self.record.wait(&delivery.notifier()?, slot);
@@ -567,32 +544,7 @@ impl Session {
         if self.record.closed.load(Ordering::Acquire) {
             return Err(io::ErrorKind::NotConnected.into());
         }
-        #[cfg(all(feature = "lua", feature = "cluster"))]
-        if let Some(Blocked::ScriptRoute(route)) = self.wait.as_deref() {
-            let Some(outcome) = route.ticket.take() else {
-                return Ok(false);
-            };
-            let (busy, exec, watch_in_multi) = (route.busy, route.exec, route.watch_in_multi);
-            let outcome = outcome?;
-            if !outcome.reply.is_empty() {
-                out.extend(outcome.reply);
-                self.reject_routing(exec);
-            } else if let Some(message) = busy {
-                self.reject_busy_command(exec, message, out);
-            } else if watch_in_multi {
-                error(out, "-ERR WATCH inside MULTI is not allowed");
-            } else {
-                debug_assert!(outcome.slot.is_some());
-                self.watches
-                    .get_or_insert_with(Box::default)
-                    .registered_script(outcome.watched);
-                out.extend_from_slice(resp::OK);
-            }
-            self.wait_pause = None;
-            self.record.waiting.store(false, Ordering::Release);
-            self.record.postponed.store(false, Ordering::Release);
-            return Ok(true);
-        }
+
         let wait = self.wait.as_mut().unwrap();
         let _admission = if wait.postponed() {
             None
@@ -604,10 +556,9 @@ impl Session {
             };
             match clients.admit_wait(&self.record, writes) {
                 crate::client::pause::Admission::Blocked(pause) => {
-                    if !pause.script_work()
-                        && wait
-                            .timeout_deadline()
-                            .is_some_and(|at| at <= std::time::Instant::now())
+                    if wait
+                        .timeout_deadline()
+                        .is_some_and(|at| at <= std::time::Instant::now())
                     {
                         out.extend_from_slice(&self.wait_timeout);
                         self.wait_pause = None;
@@ -667,9 +618,6 @@ impl Session {
     pub(super) fn wait_deadline(&self) -> Option<std::time::Instant> {
         let wait = self.wait.as_ref()?;
         if let Some(pause) = &self.wait_pause {
-            if pause.script_work() {
-                return None;
-            }
             match (pause.deadline(), wait.timeout_deadline()) {
                 (Some(left), Some(right)) => Some(left.min(right)),
                 (left, right) => left.or(right),
@@ -820,40 +768,7 @@ impl Session {
             self.poison();
         }
     }
-    #[cfg(all(feature = "lua", feature = "cluster"))]
-    pub(crate) fn defer_script_route(
-        &mut self,
-        migration: crate::cluster::Migration,
-        args: Args<'_>,
-        busy: Option<&'static str>,
-        delivery: &mut Delivery<'_>,
-        slot: usize,
-    ) -> io::Result<()> {
-        let scope = delivery
-            .waiters
-            .scripts
-            .watch_scope()
-            .ok_or_else(|| io::Error::other("active script has no routing scope"))?;
-        let watch_in_multi = busy.is_none() && self.transaction.is_some();
-        let watched = if busy.is_none() && !watch_in_multi {
-            debug_assert!(args.at(0).eq_ignore_ascii_case(b"WATCH"));
-            self.watches
-                .get_or_insert_with(Box::default)
-                .pending(self.db, args)
-        } else {
-            Vec::new()
-        };
-        let ticket = scope.routes.push(migration, watched, &self.record);
-        self.wait = Some(Box::new(Blocked::ScriptRoute(
-            crate::script::route::Pending {
-                ticket,
-                busy,
-                exec: args.at(0).eq_ignore_ascii_case(b"EXEC"),
-                watch_in_multi,
-            },
-        )));
-        self.register_wait(args, delivery, slot)
-    }
+
     #[cfg(feature = "replication")]
     pub(super) fn can_sync(&self) -> bool {
         self.transaction.is_none() && (self.sub.is_none() && self.shard_sub.is_none())
@@ -906,20 +821,14 @@ impl Session {
             if !args.at(0).eq_ignore_ascii_case(b"EXEC") {
                 return Barrier::None;
             }
-            #[cfg(feature = "lua")]
-            if transaction.runs_script() {
-                return Barrier::Script;
-            }
+
             return if transaction.controls_pause() {
                 Barrier::Pause
             } else {
                 Barrier::None
             };
         }
-        #[cfg(feature = "lua")]
-        if crate::commands::script_barrier(args) {
-            return Barrier::Script;
-        }
+
         if crate::client::pause::control(args) {
             return if args.len() == 2 && args.at(1).eq_ignore_ascii_case(b"UNPAUSE") {
                 Barrier::Resume
@@ -962,25 +871,6 @@ impl Session {
             },
             allow_busy: metadata.allow_busy,
         })
-    }
-    pub(super) fn reject_busy(&mut self, args: Args<'_>, message: &str, out: &mut Vec<u8>) {
-        self.reject_busy_command(args.at(0).eq_ignore_ascii_case(b"EXEC"), message, out)
-    }
-    fn reject_busy_command(&mut self, exec: bool, message: &str, out: &mut Vec<u8>) {
-        if exec {
-            self.transaction = None;
-            self.watches = None;
-            resp::error(
-                out,
-                &format!(
-                    "-EXECABORT Transaction discarded because of: {}",
-                    message.trim_start_matches('-')
-                ),
-            );
-        } else {
-            self.poison();
-            resp::error(out, message);
-        }
     }
     /// Native data commands need no connection-control dispatch unless a
     /// transaction or subscription can consume or restrict the command.
@@ -1092,13 +982,7 @@ impl Session {
             } else if self
                 .watches
                 .get_or_insert_with(Box::default)
-                .register(
-                    db,
-                    self.db,
-                    args,
-                    #[cfg(feature = "lua")]
-                    &waiters.scripts,
-                )
+                .register(db, self.db, args)
                 .is_err()
             {
                 error(out, "-ERR failed to register watched keys");
@@ -1504,15 +1388,7 @@ impl Session {
                     .execute(&crate::database::Database::new(db, self.db), a, out)
             }
             Route::Transfer => crate::transfer::run(db, self.db, a, out, delivery.waiters),
-            #[cfg(feature = "lua")]
-            Route::Script => crate::script::run(
-                db,
-                nazo_state::DatabaseId(self.db),
-                a,
-                self.version,
-                delivery.waiters,
-                out,
-            ),
+
             Route::Blocking => self.blocking_command(db, a, out, delivery, slot),
         }
     }

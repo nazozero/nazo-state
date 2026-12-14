@@ -6,9 +6,19 @@ a specification for Nazo-State's storage layout, persistence files, allocator or
 execution model. A command whose contract conflicts with the native architecture
 is explicitly unsupported; it must not silently acquire different guarantees.
 
-Script and function commands require the optional `lua` feature. The Redis
-differential suite enables it explicitly. Default builds omit the interpreter
-and its commands. See the [build instructions](../README.md#optional-lua-build).
+## Scripting is outside this build
+
+The TCP and embedded command APIs omit `EVAL`, `EVALSHA`, `FCALL`, their
+`_RO` forms, `SCRIPT`, and `FUNCTION`, including in all-feature builds.
+They are absent from command discovery and cannot run inside `EXEC`.
+The Lua timeout settings are unavailable. No interpreter is linked.
+
+Native recovery preserves an opaque function catalog written by an earlier
+build. It cannot execute those functions. RDB import rejects function records,
+and exporting a stored catalog fails instead of silently losing its contents.
+Use the originating build to migrate any required functions first.
+The time-series cluster client still sends a read-only query to remote peers
+using `EVAL_RO`. That path requires a peer with scripting support.
 
 ## Native persistence is authoritative
 
@@ -20,7 +30,7 @@ recovery authority.
 
 `NZSYNC` confirms a native completed prefix. `NZCHECKPOINT` performs the native
 checkpoint. These operations retain their native errors, ordering and durability
-guarantees. A Redis command, Lua replication selector or optional network feature
+guarantees. A Redis command or optional network feature
 cannot disable native logging or weaken a successful Sync acknowledgement.
 
 | Redis-specific capability | Nazo-State boundary |
@@ -32,7 +42,6 @@ cannot disable native logging or weaken a successful Sync acknowledgement.
 | `BACKUP` | Redis AOF backup protocol is explicitly unsupported |
 | `WAITAOF` | Explicitly unsupported; native prefix confirmation is not Redis AOF sequence/FACK compatibility |
 | `WAIT` | Tracks the supported replication acknowledgement contract; it does not imply Redis AOF persistence |
-| Lua `redis.set_repl(redis.REPL_AOF)` | AOF-only propagation is unsupported; replication controls do not bypass native durability |
 
 Native Write/Sync still apply when a TCP or embedded command mutates the store.
 `INFO` reporting AOF disabled is compatible with native persistence being enabled:

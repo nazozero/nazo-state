@@ -24,13 +24,11 @@ def exercise(port, version):
         q('RPUSH', 'mixed:list', *[bytes([i % 251]) * (1 + i % 33) for i in range(256)])
         q('PEXPIREAT', 'mixed:list', 1900000000000)
         q('BLESS', 'SET', 'mixed:list', 'NO-EVICT')
-        for scope in ('direct', 'lua', 'exec'):
+        for scope in ('direct', 'exec'):
             if scope == 'direct':
                 for i in range(64):
                     assert c.request('LPUSH', 'mixed:list', f'{scope}-{i}')[0] == ':'
                     assert c.request('RPOP', 'mixed:list')[0] == '$'
-            elif scope == 'lua':
-                q('EVAL', "for i=0,63 do redis.call('LPUSH',KEYS[1],'lua-'..i);redis.call('RPOP',KEYS[1]);end;return redis.call('LLEN',KEYS[1])", 1, 'mixed:list')
             else:
                 c.request('MULTI')
                 for i in range(64):
@@ -41,7 +39,7 @@ def exercise(port, version):
             q('PEXPIRETIME', 'mixed:list')
             q('BLESS', 'GET', 'mixed:list')
             q('FT.SEARCH', 'lists-index', '*', 'NOCONTENT')
-            q('EVAL', "local e=redis.pcall('LPUSH',KEYS[1],'bad');return e.err and 1 or 0", 1, 'mixed:document')
+            q('LPUSH', 'mixed:document', 'bad')
             for create in (False, True):
                 q('HSET', 'mixed:expired', 'title', 'retired')
                 c.request('PEXPIRE', 'mixed:expired', 10)
@@ -49,8 +47,6 @@ def exercise(port, version):
                 command = 'LPUSH' if create else 'LPUSHX'
                 if scope == 'direct':
                     q(command, 'mixed:expired', 'new')
-                elif scope == 'lua':
-                    q('EVAL', "return redis.call(ARGV[1],KEYS[1],'new')", 1, 'mixed:expired', command)
                 else:
                     c.request('MULTI')
                     c.request(command, 'mixed:expired', 'new')

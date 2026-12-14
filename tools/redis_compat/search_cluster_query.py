@@ -67,8 +67,6 @@ def topology_queries(clients, protocol, q):
     q('queue refresh', 2, 'SEARCH.CLUSTERREFRESH')
     q('queue info', 2, 'SEARCH.CLUSTERINFO')
     q('execute', 2, 'EXEC')
-    for name in ('SEARCH.CLUSTERINFO', 'SEARCH.CLUSTERREFRESH'):
-        q('script ' + name, 0, 'EVAL', f"return redis.call('{name}')", 0)
     # Moving an empty slot forces two primaries to own disjoint ranges.
     for node in (1, 0, 2):
         assert clients[node].request('CLUSTER', 'SETSLOT', 101, 'NODE', nodes[1][0]) == ['+', 'OK']
@@ -266,7 +264,6 @@ def exercise(args, implementation, mode, protocol):
         q('multi', 0, 'MULTI')
         q('queued distributed query', 0, 'FT.SEARCH', 'idx', '*', 'NOCONTENT')
         q('exec rejects distributed query', 0, 'EXEC')
-        q('lua rejects distributed query', 0, 'EVAL', "return redis.call('FT.SEARCH','idx','*')", 0)
     return rows
 
 

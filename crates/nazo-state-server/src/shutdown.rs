@@ -61,11 +61,6 @@ impl Shutdown {
     pub(crate) fn stopped(&self) -> bool {
         self.stopped.load(Ordering::Acquire)
     }
-    pub(crate) fn finishing(&self) -> bool {
-        self.active.lock().unwrap().as_ref().is_some_and(|attempt| {
-            matches!(attempt.phase.load(Ordering::Acquire), FINISHING | STOPPED)
-        })
-    }
     pub(crate) fn info(&self) -> String {
         self.active
             .lock()
@@ -129,12 +124,6 @@ impl Shutdown {
             } else {
                 resp::error(out, "-ERR No shutdown in progress.");
             }
-            return Ok(None);
-        }
-        if !flags.nosave
-            && let Some(message) = shared.clients.script_busy_message()
-        {
-            resp::error(out, message);
             return Ok(None);
         }
         let Some(execute) = self.execute.get().cloned() else {
@@ -201,13 +190,9 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 // Admission has its own generation so an aborted attempt cannot reopen
                 // writes after another connection has already requested a new shutdown.
                 shared.clients.shutdown_request(attempt.generation);
-                let busy = shared.clients.script_busy_message().is_some();
-                if !busy {
-                    shared
-                        .clients
-                        .shutdown_quiesce(db, attempt.generation, false);
-                }
-                let mut quiesced = !busy;
+                shared
+                    .clients
+                    .shutdown_quiesce(db, attempt.generation, false);
                 let result = (|| -> io::Result<()> {
                     #[cfg(feature = "replication")]
                     let timeout = shared.persistence.options().shutdown_timeout;
@@ -239,27 +224,19 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                         }
                         attempt.phase.store(FINISHING, Ordering::Release);
                     }
-                    // NOSAVE may stop a write-producing Lua loop, but only after the
-                    // grace period can no longer be aborted. ABORT preserves that loop.
-                    if busy {
-                        #[cfg(feature = "lua")]
-                        shared.scripts.shutdown();
-                    }
+
                     #[cfg(feature = "replication")]
                     shared.failover.abort(&shared);
                     shared
                         .clients
                         .shutdown_quiesce(db, attempt.generation, true);
-                    quiesced = true;
                     let save = flags.save && !shared.sentinel_mode();
                     shared.persistence.shutdown(db, &shared, save, flags.force)
                 })();
                 let failed = result.is_err();
                 shutdown.finish(&shared, &attempt, result);
                 if failed {
-                    shared
-                        .clients
-                        .shutdown_resume(db, attempt.generation, quiesced);
+                    shared.clients.shutdown_resume(db, attempt.generation);
                 }
             });
         }))

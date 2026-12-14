@@ -74,33 +74,30 @@ jobs:
           - case: minimal
             features: ''
           - case: without-search
-            features: lua,json,replication,cluster,sentinel,vector,timeseries,probabilistic
-          - case: with-lua
-            use_default: true
-            features: lua
+            features: json,replication,cluster,sentinel,vector,timeseries,probabilistic
           - case: default
             use_default: true
             features: ''
           - case: without-json
-            features: lua,search,replication,cluster,sentinel,vector,timeseries,probabilistic
+            features: search,replication,cluster,sentinel,vector,timeseries,probabilistic
           - case: without-replication
             # Cluster requires replication; disabling its dependency also
-            # removes Cluster, while the other seven capabilities stay on.
-            features: lua,json,search,sentinel,vector,timeseries,probabilistic
+            # removes Cluster, while the other six capabilities stay on.
+            features: json,search,sentinel,vector,timeseries,probabilistic
           - case: without-cluster
-            features: lua,json,search,replication,sentinel,vector,timeseries,probabilistic
+            features: json,search,replication,sentinel,vector,timeseries,probabilistic
           - case: without-sentinel
-            features: lua,json,search,replication,cluster,vector,timeseries,probabilistic
+            features: json,search,replication,cluster,vector,timeseries,probabilistic
           - case: without-vector
-            features: lua,json,search,replication,cluster,sentinel,timeseries,probabilistic
+            features: json,search,replication,cluster,sentinel,timeseries,probabilistic
           - case: without-timeseries
-            features: lua,json,search,replication,cluster,sentinel,vector,probabilistic
+            features: json,search,replication,cluster,sentinel,vector,probabilistic
           - case: without-probabilistic
-            features: lua,json,search,replication,cluster,sentinel,vector,timeseries
+            features: json,search,replication,cluster,sentinel,vector,timeseries
           - case: without-json-and-search
-            features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic
+            features: replication,cluster,sentinel,vector,timeseries,probabilistic
           - case: core-search-union
-            features: lua,replication,cluster,sentinel,vector,timeseries,probabilistic,nazo-state/search
+            features: replication,cluster,sentinel,vector,timeseries,probabilistic,nazo-state/search
     env:
       CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
@@ -178,9 +175,8 @@ jobs:
           Path("target/capability/features.json").write_text(json.dumps(receipt, indent=2) + "\n")
           print(json.dumps(receipt, sort_keys=True))
           assert observed == expected, receipt
-          if "lua" not in expected_service:
-              denied = {"omnilua", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
-              assert compiled.isdisjoint(denied), sorted(compiled & denied)
+          denied = {"omnilua", "lua_parse", "lua_gc", "lua_types", "lua_vm", "lua_stdlib", "lua_lex", "lua_code"}
+          assert compiled.isdisjoint(denied), sorted(compiled & denied)
           PYCODE
       - name: Retain capability test and compiler evidence
         if: always()

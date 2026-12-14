@@ -5,7 +5,7 @@ use std::io::Write;
 mod family_contract;
 
 #[test]
-fn family_arity_errors_transactions_lua_and_catalog_keep_their_tcp_contract() {
+fn family_arity_errors_transactions_and_catalog_keep_their_tcp_contract() {
     for mode in [None, Some("write"), Some("sync")] {
         let directory = Directory::new();
         let server = Server::start_mode(mode.map(|_| directory.0.as_path()), mode);
@@ -92,14 +92,7 @@ fn sentinel_keeps_its_catalog_and_rejects_data_families_before_execution() {
         assert_eq!(names, expected_children);
         let docs = call(&[b"COMMAND", b"DOCS", b"SENTINEL"]);
         assert!(!docs.starts_with(b"-"));
-        #[cfg(feature = "lua")]
-        for subcommand in [b"LOAD".as_slice(), b"FLUSH", b"NoSuch"] {
-            let expected = format!(
-                "-ERR unknown subcommand '{}'. Try FUNCTION HELP.\r\n",
-                std::str::from_utf8(subcommand).unwrap()
-            );
-            assert_eq!(call(&[b"FUNCTION", subcommand]), expected.as_bytes());
-        }
+
         assert_eq!(call(&[b"PING"]), b"+PONG\r\n");
         assert_eq!(call(&[b"COMMAND", b"COUNT"]), count);
         assert_eq!(call(&[b"COMMAND", b"INFO", b"SENTINEL"]), info);

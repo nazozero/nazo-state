@@ -45,7 +45,7 @@ def cases():
         yield label, requests
     for body in ([off, ping, on, ping], [skip, ping, ping], [ping, off, ping],
                  [off, ['SET', 'reply-key', 2], ['GET', 'reply-key'], on, ['GET', 'reply-key']],
-                 [skip, on, ping], [off, ['EVAL', 'return 17', 0], on, ['EVAL', 'return 18', 0]],
+                 [skip, on, ping], [off, ['ECHO', '17'], on, ['ECHO', '18']],
                  [skip, ['FLUSHDB'], ping]):
         yield 'EXEC reply transitions', [['MULTI'], *body, ['EXEC'], ping, ping]
         yield 'suppressed EXEC header', [off, ['MULTI'], *body, ['EXEC'], on, ping]

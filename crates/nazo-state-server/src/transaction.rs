@@ -12,7 +12,7 @@ use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 mod scope;
 #[cfg(all(test, feature = "replication"))]
 pub(crate) mod test_support;
-#[cfg(any(feature = "lua", feature = "search"))]
+#[cfg(feature = "search")]
 pub(super) use scope::ScopeRows;
 
 const QUEUE_BYTES: usize = crate::limits::MAX_FRAME;
@@ -34,15 +34,11 @@ pub(super) struct Watches(Vec<(Vec<u8>, Watched)>);
 
 enum Watched {
     Native(KeyWatch),
-    #[cfg(feature = "lua")]
-    Script(std::sync::Arc<crate::script::watch::Token>),
 }
 impl Watched {
     fn unchanged_at(&self, at: Instant) -> bool {
         match self {
             Self::Native(token) => token.unchanged_at(at),
-            #[cfg(feature = "lua")]
-            Self::Script(token) => token.unchanged_at(at),
         }
     }
 }
@@ -61,35 +57,10 @@ impl Watches {
         }
         pending
     }
-    #[cfg(all(feature = "lua", feature = "cluster"))]
-    pub(crate) fn registered_script(
-        &mut self,
-        tokens: Vec<(Vec<u8>, std::sync::Arc<crate::script::watch::Token>)>,
-    ) {
-        self.0.extend(
-            tokens
-                .into_iter()
-                .map(|(key, token)| (key, Watched::Script(token))),
-        );
-    }
-    pub(super) fn register(
-        &mut self,
-        db: &impl Engine,
-        id: u64,
-        args: Args<'_>,
-        #[cfg(feature = "lua")] scripts: &crate::script::Scripts,
-    ) -> io::Result<()> {
+
+    pub(super) fn register(&mut self, db: &impl Engine, id: u64, args: Args<'_>) -> io::Result<()> {
         let pending = self.pending(id, args);
-        #[cfg(feature = "lua")]
-        if let Some(scope) = scripts.watch_scope() {
-            let tokens = scope
-                .register(&pending)
-                .into_iter()
-                .map(Watched::Script)
-                .collect::<Vec<_>>();
-            self.0.extend(pending.into_iter().zip(tokens));
-            return Ok(());
-        }
+
         let refs: Vec<_> = pending.iter().map(Vec::as_slice).collect();
         let tokens: Vec<_> = db
             .watch_keys(&refs)?
@@ -114,8 +85,7 @@ enum Keys {
     Replica,
     Select,
     Transfer,
-    #[cfg(feature = "lua")]
-    Script,
+
     None,
     One(usize),
     All,
@@ -135,20 +105,6 @@ enum Keys {
     AllButLast,
     BlockingList,
     Streams,
-}
-
-impl Keys {
-    #[inline]
-    fn is_script(&self) -> bool {
-        #[cfg(feature = "lua")]
-        {
-            matches!(self, Self::Script)
-        }
-        #[cfg(not(feature = "lua"))]
-        {
-            false
-        }
-    }
 }
 
 fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
@@ -416,12 +372,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"HSET" | b"HMSET" => (one, n >= 4 && n.is_multiple_of(2)),
         b"ZADD" => (one, n >= 4),
         b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
-        #[cfg(feature = "lua")]
-        b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"FCALL" | b"FCALL_RO" => {
-            (Keys::Script, n >= 3)
-        }
-        #[cfg(feature = "lua")]
-        b"SCRIPT" | b"FUNCTION" => (Keys::Script, n >= 2),
+
         b"DUMP" | b"PERSIST" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
         b"GETEX" => (one, n >= 2),
         b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
@@ -591,12 +542,7 @@ impl Transaction {
         }
         keys
     }
-    #[cfg(feature = "lua")]
-    pub(super) fn runs_script(&self) -> bool {
-        self.commands
-            .iter()
-            .any(|command| crate::commands::script_barrier(command.args()))
-    }
+
     pub(super) fn controls_pause(&self) -> bool {
         self.commands.iter().any(|command| {
             crate::client::pause::control(command.args())
@@ -712,8 +658,7 @@ impl Transaction {
             }
         }
         if [
-            b"FUNCTION".as_slice(),
-            b"ACL",
+            b"ACL".as_slice(),
             b"CLIENT",
             #[cfg(feature = "cluster")]
             b"CLUSTER",
@@ -826,8 +771,7 @@ impl Transaction {
         let replication_scope = crate::replay::replaying();
         if replication_scope
             || self.commands.iter().any(|command| {
-                command.keys.is_script()
-                    || matches!(command.keys, Keys::HashImport | Keys::Scope)
+                matches!(command.keys, Keys::HashImport | Keys::Scope)
                     || crate::persistence::deferred(command.args())
             })
         {
@@ -944,8 +888,7 @@ impl Transaction {
                     Keys::Alternating => {
                         qualified.extend(args.tail(1).step_by(2).map(|key| (selected, key)));
                     }
-                    #[cfg(feature = "lua")]
-                    Keys::Script => unreachable!("scripts execute through the scoped transaction"),
+
                     Keys::Streams => {
                         if args.at(0).eq_ignore_ascii_case(b"XREAD") {
                             if let Ok(req) = crate::commands::PlainRead::parse(args) {

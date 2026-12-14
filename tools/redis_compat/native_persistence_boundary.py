@@ -14,7 +14,6 @@ from wire import Connection
 
 AOF_REASON = 'Redis AOF persistence is not supported; use native Nazo-State persistence'
 AOF_ERROR = ['-', 'ERR ' + AOF_REASON]
-LUA_REASON = 'redis.REPL_AOF is not supported; native WAL persistence cannot be selected by Lua'
 AOF_CONFIG_CASES = (
     ('appendonly', 'yes'),
     ('appendfsync', 'always'), ('appendfsync', 'everysec'), ('appendfsync', 'no'),
@@ -35,16 +34,6 @@ AOF_CONFIG_CASES = (
 def config_error(name):
     return ['-', f"ERR CONFIG SET failed (possibly related to argument '{name}') - {AOF_REASON}"]
 
-
-def lua_error_body(reply):
-    # Runtime errors add an outer ERR and script-location suffix. Check the
-    # complete API error body while retaining the original frame in the receipt.
-    if reply[0] != '-':
-        return reply
-    message = reply[1].partition(' script: ')[0]
-    for _ in range(2):
-        message = message.removeprefix('ERR ')
-    return ['-', message]
 
 
 def foreign_artifacts(state):
@@ -90,8 +79,6 @@ def run(args, output):
                     unsupported(mode, protocol, client, command)
                 for name, value in AOF_CONFIG_CASES:
                     unsupported(mode, protocol, client, ('CONFIG', 'SET', name, value), config_error(name))
-                reply = client.request('EVAL', 'redis.set_repl(redis.REPL_AOF); return 1', 0)
-                check(mode, protocol, 'Lua AOF mask rejected', lua_error_body(reply), ['-', LUA_REASON], raw_reply=reply)
                 check(mode, protocol, 'disabled setting', client.request('CONFIG', 'SET', 'appendonly', 'no'), ['+', 'OK'])
                 pair = [['$', b'appendonly'.hex()], ['$', b'no'.hex()]]
                 check(mode, protocol, 'appendonly configuration remains no', client.request('CONFIG', 'GET', 'appendonly'),
@@ -104,9 +91,7 @@ def run(args, output):
                 result = client.request('EXEC')
                 check(mode, protocol, 'ordinary transaction effects and exact AOF error', result,
                       ['*', [[':', '2'], config_error('appendonly'), [':', '3']]])
-                # The native durability contract applies even when Lua disables network propagation.
-                check(mode, protocol, 'Lua native effect', client.request('EVAL',
-                      "redis.set_repl(redis.REPL_NONE); return redis.call('INCR',KEYS[1])", 1, 'counter'), [':', '4'])
+                check(mode, protocol, "native increment", client.request("INCR", "counter"), [":", "4"])
                 client.sock.sendall(b'*2\r\n$4\r\nINCR\r\n$7\r\ncounter\r\n' * 16)
                 check(mode, protocol, 'native pipeline after rejected AOF commands',
                       [client.read() for _ in range(16)], [[':', str(n)] for n in range(5, 21)])

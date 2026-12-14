@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cursor identity across ordinary, transaction and Lua Search commands.
+"""Cursor identity across ordinary and transactional Search commands.
 
 Only opaque cursor identifiers are mapped for comparison. Raw replies retain
 their original identifiers, array/map types, row ordering and error messages.
@@ -21,8 +21,8 @@ AGGREGATE = [
     "WITHCURSOR", "COUNT", 1,
 ]
 SCENARIOS = (
-    "exec-start", "lua-start", "exec-read", "lua-read", "exec-drop-create",
-    "lua-drop-create", "exec-flush-create", "lua-flush-create", "exec-alter",
+    "exec-start", "exec-read", "exec-drop-create",
+    "exec-flush-create", "exec-alter",
 )
 CAPACITY_SCENARIOS = (
     "capacity-other-index", "capacity-recreate", "capacity-flush",
@@ -64,26 +64,20 @@ def requests(scenario):
         yield ["MULTI"], None
         yield AGGREGATE, None
         yield ["EXEC"], "exec"
-    elif scenario == "lua-start":
-        yield ["EVAL", "return redis.call('FT.AGGREGATE','i','*','LOAD',1,'@n',"
-               "'SORTBY',2,'@n','ASC','WITHCURSOR','COUNT',1)", 0], "plain"
+
     else:
         yield AGGREGATE, "plain"
     if scenario == "exec-read":
         yield ["MULTI"], None
         yield ["FT.CURSOR", "READ", "i", "<cursor>"], None
         yield ["EXEC"], "exec"
-    elif scenario == "lua-read":
-        yield ["EVAL", "return redis.call('FT.CURSOR','READ','i',ARGV[1])",
-               0, "<cursor>"], "plain"
+
     elif scenario in ("exec-drop-create", "exec-flush-create"):
         yield ["MULTI"], None
         yield (["FT.DROPINDEX", "i"] if "drop" in scenario else ["FLUSHDB"]), None
         yield ["FT.CREATE", "i", "SCHEMA", "n", "NUMERIC"], None
         yield ["EXEC"], None
-    elif scenario in ("lua-drop-create", "lua-flush-create"):
-        first = "redis.call('FT.DROPINDEX','i')" if "drop" in scenario else "redis.call('FLUSHDB')"
-        yield ["EVAL", first + "; return redis.call('FT.CREATE','i','SCHEMA','n','NUMERIC')", 0], None
+
     elif scenario == "exec-alter":
         yield ["MULTI"], None
         yield ["FT.ALTER", "i", "SCHEMA", "ADD", "a", "TEXT"], None

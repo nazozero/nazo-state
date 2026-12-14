@@ -100,7 +100,7 @@ def cases(protocol):
     yield label, ('JSON.NUMINCRBY', key, '$.rows[?@.n + 1 >= 4].n', 2)
     yield label, ('JSON.GET', key, '$.rows[?@.a anyof [2]].n')
     yield label, ('EXEC',)
-    yield label, ('EVAL', "return redis.call('JSON.GET',KEYS[1],ARGV[1])", 1, key, '$.rows[?@.n > $.limit].n')
+    yield label, ('JSON.GET', key, '$.rows[?@.n > $.limit].n')
 
 
 if __name__ == '__main__':

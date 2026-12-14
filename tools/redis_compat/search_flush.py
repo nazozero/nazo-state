@@ -51,8 +51,7 @@ def main():
                             while info(clients[1].request('FT.INFO', q[1]))['indexing'] != [':', '0']:
                                 if time.monotonic() > deadline: raise TimeoutError('initial index scan')
                                 time.sleep(.01)
-                    for q in [['SELECT', 0], ['FLUSHALL'], ['FUNCTION', 'FLUSH'],
-                              ['FUNCTION', 'LOAD', '#!lua name=keep\nredis.register_function("keep",function() return 7 end)'],
+                    for q in [['SELECT', 0], ['FLUSHALL'],
                               ['FT.CREATE', 'i', 'SCHEMA', 'n', 'NUMERIC'],
                               ['HSET', 'a', 'n', 1], ['HSET', 'b', 'n', 2], ['HSET', 'c', 'n', 3],
                               ['FT.DICTADD', 'words', 'hello', 'world'], ['FT.ALIASADD', 'alias', 'i']]:
@@ -61,7 +60,7 @@ def main():
                     command(['SELECT', database])
                     command([action, 'i'] if action == 'FT.DROPINDEX' else [action])
                     for q in [['FT._LIST'], ['FT.DICTDUMP', 'words'], ['FT.CURSOR', 'READ', 'i', '<cursor>'],
-                              ['SELECT', 0], ['FT.SEARCH', 'alias', '*'], ['FCALL', 'keep', 0], ['DBSIZE'],
+                              ['SELECT', 0], ['FT.SEARCH', 'alias', '*'], ['DBSIZE'],
                               ['FT.CREATE', 'i', 'SCHEMA', 'n', 'NUMERIC'],
                               ['FT.CURSOR', 'READ', 'i', '<cursor>'], ['FT.CURSOR', 'READ', 'i', '<cursor>'],
                               ['FT.CURSOR', 'DEL', 'i', '<cursor>']]:

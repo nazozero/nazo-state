@@ -297,6 +297,15 @@ def collect(args):
                                     else "exact RESP type and value"}
                             from server_cases import compare as compare_diagnostic
                             diagnostic = compare_diagnostic(label, left, right, bounds)
+                            if request == ["COMMAND", "COUNT"]:
+                                omitted = COMPATIBILITY_SCOPE["scripting"]["commands"]
+                                diagnostic = (left[0] == right[0] == ":" and int(left[1]) - len(omitted) == int(right[1]),
+                                              "reference count minus explicitly unsupported scripting commands")
+                            elif request == ["ACL", "CAT"]:
+                                scripting = ["$", b"scripting".hex()]
+                                diagnostic = (left[0] == right[0] == "*" and scripting not in right[1]
+                                              and sorted(left[1]) == sorted([*right[1], scripting]),
+                                              "same categories except scripting")
                             if diagnostic is not None:
                                 row["equal"], row["comparison"] = diagnostic
                                 row["scope"] = ("clock bounds" if label == "server clock bounds" else

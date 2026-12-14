@@ -76,38 +76,14 @@ pub(super) fn run<E: Engine>(
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
-    #[cfg(feature = "lua")]
-    let script_completions = std::sync::Arc::<script::work::Completions>::default();
+
     ready_to_accept()?;
     loop {
         if waiters.shutdown.stopped() {
             return Ok(());
         }
         let now = Instant::now();
-        #[cfg(feature = "lua")]
-        for finished in script_completions.take() {
-            let index = finished.slot;
-            let peer = finished.connection;
-            debug_assert!(peers[index].is_none());
-            if !matches!(finished.result, Ok(true)) {
-                free.push(index);
-                continue;
-            }
-            if let Err(error) = poller.add(raw_socket(&peer.socket), index, peer.interests()) {
-                free.push(index);
-                if !resource_pressure(&error) {
-                    return Err(error);
-                }
-                continue;
-            }
-            if let Some(at) = peer.session.wait_deadline() {
-                pubsub.deadlines.insert((at, index));
-            }
-            if peer.ready_work() {
-                schedule(index, 0, &mut pending, &mut queued, &mut ready);
-            }
-            peers[index] = Some((peer, finished.permit));
-        }
+
         waiters.clients.tick(now);
         #[cfg(feature = "replication")]
         waiters.primary.flush_getack(&waiters.clients);
@@ -253,44 +229,13 @@ pub(super) fn run<E: Engine>(
                 input = std::mem::take(&mut peer.rx);
             }
             if !matches!(result, Ok(true)) {
-                #[cfg(feature = "lua")]
-                if peer.script_offload {
-                    waiters.scripts.executor.release(&waiters.clients);
-                }
                 poller.closing(raw_socket(&peer.socket), index)?;
                 peer.unregister_wait_deadline(&mut pubsub, index);
                 peers[index] = None;
                 free.push(index);
                 continue;
             }
-            #[cfg(feature = "lua")]
-            if peer.script_offload {
-                peer.unregister_wait_deadline(&mut pubsub, index);
-                if let Err(error) = poller.delete(raw_socket(&peer.socket), index) {
-                    waiters.scripts.executor.release(&waiters.clients);
-                    return Err(error);
-                }
-                let wake = pubsub.notifier()?;
-                let (peer, permit) = peers[index].take().unwrap();
-                if waiters
-                    .scripts
-                    .executor
-                    .dispatch(
-                        &waiters.clients,
-                        peer,
-                        permit,
-                        index,
-                        script_completions.clone(),
-                        wake,
-                    )
-                    .is_err()
-                {
-                    // Dispatch returns the rejected socket, permit and claim.
-                    // Keep unrelated peers alive and reuse the vacated slot.
-                    free.push(index);
-                }
-                continue;
-            }
+
             if peer.interests() != before
                 && let Err(e) = poller.modify(raw_socket(&peer.socket), index, peer.interests())
             {

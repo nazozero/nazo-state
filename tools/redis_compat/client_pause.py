@@ -101,7 +101,7 @@ def flow(port, version, role, observation):
         pending = paused(peer, 'GET', 'pause:key')
         # The pinned Redis 8.12.0 reference postpones UNPAUSE under ALL.
         # Nazo's Resume barrier clears that client pause early, while still
-        # preserving controller, script and shutdown admission. Keep this one
+        # preserving controller and shutdown admission. Keep this one
         # observed row and assert each contract; every other row stays equal.
         timing['unpause_sent_ms'] = (time.monotonic() - started) * 1000
         query(control, 'CLIENT', 'UNPAUSE')
@@ -149,7 +149,7 @@ def flow(port, version, role, observation):
             query(peer, 'CLIENT', 'PAUSE', 1000, 'WRITE')
             query(peer, 'SET', 'pause:key', 'inside')
             if scoped:
-                query(peer, 'EVAL', "return redis.call('SET',KEYS[1],'scoped')", 1, 'pause:key')
+                query(peer, 'SET', 'pause:key', 'scoped')
             query(peer, 'EXEC')
             query(control, 'GET', 'pause:key')
             pending = paused(peer, 'SET', 'pause:key', 'after')

@@ -46,8 +46,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
         waiters.config.initialize(db)?;
         waiters.memory.initialize(db)
     })?;
-    #[cfg(feature = "lua")]
-    crate::script::work::install(db.clone(), &waiters)?;
+
     crate::persistence::bind(&db, &waiters)?;
     #[cfg(feature = "replication")]
     crate::replication::follower::initialize(&db, &waiters, port)?;

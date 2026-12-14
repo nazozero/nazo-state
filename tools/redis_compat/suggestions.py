@@ -70,7 +70,7 @@ def main():
                             reference_actor = Connection(reference_port, protocol)
                             candidate_actor = Connection(port, protocol)
                             try:
-                                for wrapper in ('command', 'exec', 'lua'):
+                                for wrapper in ('command', 'exec'):
                                     phase = 'module write-open WATCH ' + wrapper
                                     for setup in (None, ['FT.SUGADD', watch, 'word', 1], ['SET', watch, 'string']):
                                         for mutation in [
@@ -85,8 +85,7 @@ def main():
                                             mutations = [mutation]
                                             if wrapper == 'exec':
                                                 mutations = [['MULTI'], mutation, ['EXEC']]
-                                            elif wrapper == 'lua':
-                                                mutations = [['EVAL', 'return redis.pcall(unpack(ARGV))', 1, watch, *mutation]]
+
                                             for request in mutations:
                                                 record(mode, protocol, phase + ' actor', request,
                                                        reference_actor.request(*request), candidate_actor.request(*request))

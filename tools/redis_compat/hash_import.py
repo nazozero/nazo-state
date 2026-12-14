@@ -1,4 +1,4 @@
-"""Prepared hash layouts across connections, Lua, transactions and Sync recovery."""
+"""Prepared hash layouts across connections, transactions and Sync recovery."""
 import argparse
 from contextlib import closing
 import json
@@ -88,23 +88,6 @@ def exchange(port, version):
         ask('MULTI')
         ask('HIMPORT', 'SET', key)
         ask('EXEC')
-        ask('EVAL', "return redis.pcall('HIMPORT','SET',KEYS[1],'schema','x','y')", 1, key + '/lua')
-        ask('EVAL', "return redis.call('HIMPORT','PREPARE','lua','one')", 0)
-        ask('EVAL', "return redis.pcall('HIMPORT','SET',KEYS[1],'lua','v')", 1, key + '/lua')
-        ask('EVAL', "redis.call('HIMPORT','PREPARE','lua','one'); return redis.call('HIMPORT','SET',KEYS[1],'lua','v')", 1, key + '/lua')
-        ask('HGET', key + '/lua', 'one')
-        ask('EVAL_RO', "redis.call('HIMPORT','PREPARE','ro','one'); return redis.call('HIMPORT','DISCARD','ro')", 0)
-        ask('EVAL_RO', "redis.call('HIMPORT','PREPARE','ro','one'); return redis.pcall('HIMPORT','SET',KEYS[1],'ro','v')", 1, key + '/ro')
-        library = f'himport{version}'
-        ask('FUNCTION', 'LOAD', f'''#!lua name={library}
-redis.register_function('{library}_prepare', function(keys,args) return redis.call('HIMPORT','PREPARE','fun','f') end)
-redis.register_function('{library}_set', function(keys,args) return redis.pcall('HIMPORT','SET',keys[1],'fun','v') end)
-redis.register_function('{library}_both', function(keys,args) redis.call('HIMPORT','PREPARE','fun','f'); return redis.call('HIMPORT','SET',keys[1],'fun','v') end)''')
-        ask('FCALL', library + '_prepare', 0)
-        ask('FCALL', library + '_set', 1, key + '/function')
-        ask('FCALL', library + '_both', 1, key + '/function')
-        ask('HGET', key + '/function', 'f')
-        ask('FUNCTION', 'DELETE', library)
         ask('HIMPORT', 'PREPARE', '', '')
         ask('HIMPORT', 'SET', key + '/empty', '', '')
         ask('HGET', key + '/empty', '')

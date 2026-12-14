@@ -74,7 +74,7 @@ def run(args, output):
                         query('MULTI')
                         query('PFDEBUG', 'TODENSE', 'h')
                         query('EXEC')
-                        query('EVAL', "return redis.call('PFDEBUG','GETREG','h')[1]", 0)
+                        query('PFDEBUG', 'GETREG', 'h')
                         for value in ('OFF', 'ON', 'invalid'):
                             query('PFDEBUG', 'SIMD', value)
                             if value == 'invalid':

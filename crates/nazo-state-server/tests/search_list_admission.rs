@@ -65,7 +65,7 @@ fn seed(store: &impl NativeBackend) {
 fn final_state(store: &impl NativeBackend) {
     let native = Keyspace::select(store, 0);
     for (key, tail) in LISTS.into_iter().zip(TAILS) {
-        let expected = if key == LISTS[2] && !cfg!(feature = "lua") {
+        let expected = if key == LISTS[2] {
             vec![b"seed".to_vec()]
         } else {
             vec![b"seed".to_vec(), tail.to_vec()]
@@ -167,18 +167,13 @@ fn exercise(runtime: &EmbeddedCommands<'_>, store: &impl NativeBackend, version:
     let reply = client
         .command(&[b"EVAL", script, b"2", LISTS[2], b"document"])
         .unwrap();
-    if cfg!(feature = "lua") {
-        assert_eq!(
-            reply,
-            b"*6\r\n:2\r\n:3\r\n$8\r\nlua-head\r\n*2\r\n$4\r\nseed\r\n$9\r\nlua-final\r\n$9\r\nWRONGTYPE\r\n$9\r\nprotected\r\n"
-        );
-    } else {
-        let mut expected = b"-ERR unknown command 'EVAL', with args beginning with: '".to_vec();
-        expected.extend_from_slice(&script[..128]);
-        expected.extend_from_slice(b"' \r\n");
-        assert_eq!(reply, expected);
-        assert_eq!(row(store, LISTS[2]), lua_before);
-    }
+
+    let mut expected = b"-ERR unknown command 'EVAL', with args beginning with: '".to_vec();
+    expected.extend_from_slice(&script[..128]);
+    expected.extend_from_slice(b"' \r\n");
+    assert_eq!(reply, expected);
+    assert_eq!(row(store, LISTS[2]), lua_before);
+
     assert_eq!(client.command(&[b"PING"]).unwrap(), b"+PONG\r\n");
     assert_eq!(row(store, b"document"), protected);
     for (key, expected) in LISTS.into_iter().zip(metadata) {

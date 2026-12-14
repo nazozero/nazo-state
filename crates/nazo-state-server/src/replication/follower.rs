@@ -213,10 +213,7 @@ impl Follower {
         !self.serve_stale() && self.active() && !self.connected()
     }
     pub(crate) fn permits(&self, args: Args<'_>) -> bool {
-        crate::replay::replaying()
-            || !self.stale()
-            || crate::commands::script_entry(args.at(0))
-            || command_allows_stale(args)
+        crate::replay::replaying() || !self.stale() || command_allows_stale(args)
     }
     pub(crate) fn connected(&self) -> bool {
         self.state.lock().unwrap().connected
@@ -551,8 +548,6 @@ fn receive(
             return Ok(());
         }
         selected = crate::rdb::install(db, &snapshot, shared.databases, || {
-            #[cfg(feature = "lua")]
-            shared.scripts.reload_functions();
             if let Some(state) = history.as_mut() {
                 shared.primary.snapshot_installed(state);
             }
@@ -676,7 +671,7 @@ fn receive(
                 .then(|| crate::diagnostics::Probe::start(a));
             let get_ack = verb.eq_ignore_ascii_case(b"REPLCONF")
                 && a.get(1).is_some_and(|v| v.eq_ignore_ascii_case(b"GETACK"));
-            // GETACK remains reachable while a script owns history. Applying
+            // GETACK remains reachable while history is locked. Applying
             // data follows the same history -> role boundary as full sync.
             let mut history = (!get_ack)
                 .then(|| shared.primary.lock_if_active())

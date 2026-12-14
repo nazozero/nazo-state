@@ -35,7 +35,6 @@ def cases(version):
             for options in (['BY', 'nosort'], ['BY', 'nosort', 'DESC'],
                             ['BY', 'nosort', 'LIMIT', 2, 3], ['BY', 'nosort', 'DESC', 'LIMIT', 2, 3]):
                 yield row(['SORT', source, *options])
-        yield row(['EVAL', "return redis.call('SORT',KEYS[1],'BY','nosort')", 1, source])
         yield row(['SET', target, 'before', 'PXAT', 4102444800000])
         yield row(['WATCH', target])
         yield row(['SORT', source, 'BY', 'nosort', 'STORE', target])
@@ -81,9 +80,7 @@ def cases(version):
         ['SORT', source, 'ALPHA'], ['SORT', source, 'ALPHA', 'STORE', target],
         ['LRANGE', target, 0, -1], ['DEL', source], ['RPUSH', source, 3, 1, 2],
         ['MULTI'], ['SORT', source, 'STORE', source], ['LRANGE', source, 0, -1], ['EXEC'],
-        ['EVAL', "return redis.call('SORT',KEYS[1],'DESC','STORE',KEYS[1])", 1, source],
         ['LRANGE', source, 0, -1],
-        ['EVAL_RO', "return redis.call('SORT_RO',KEYS[1])", 1, source],
         ['DEL', source, target, wrong],
     ):
         yield row(command)

@@ -101,7 +101,7 @@ def admission(port, version):
         assert value(reply[1][2]) == 0 and reply[1][3] == ['+', 'OK'], reply
         # The exact allocation differs; retain the native raw count separately.
         answers[-1] = (('EXEC-with-memory',), [reply[1][0], reply[1][1][0], reply[1][2], reply[1][3]])
-        ask('EVAL', "return redis.call('MEMORY','PURGE')", 0)
+        ask('MEMORY', 'PURGE')
         return answers
 
 

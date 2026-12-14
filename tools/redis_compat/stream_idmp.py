@@ -8,32 +8,14 @@ import time
 
 from hash_expiry import reference
 from stream_rdb import mapping
+from stream_capacity import transaction
 from streams import server
 from wire import Connection
 
 
 FUTURE = 3333333333333
 FIELDS = ('pids-tracked', 'iids-tracked', 'iids-added', 'iids-duplicates')
-ATOMIC = """
-local function stats(key)
-  local info=redis.call('XINFO','STREAM',key)
-  local fields={}
-  for i=1,#info,2 do fields[info[i]]=info[i+1] end
-  return {fields['pids-tracked'],fields['iids-tracked'],
-          fields['iids-added'],fields['iids-duplicates']}
-end
-redis.call('DEL',KEYS[1],KEYS[2])
-redis.call('XADD',KEYS[1],'1-0','f','first')
-redis.call('XADD',KEYS[1],'2-0','f','second')
-redis.call('XCFGSET',KEYS[1],'IDMP-DURATION',600,'IDMP-MAXSIZE',8)
-redis.call('PEXPIREAT',KEYS[1],ARGV[1])
-local recorded=redis.call('XIDMPRECORD',KEYS[1],'producer','chosen','1-0')
-local duplicate=redis.call('XADD',KEYS[1],'IDMP','producer','chosen','*','f','ignored')
-local before=stats(KEYS[1])
-local dump=redis.call('DUMP',KEYS[1])
-redis.call('RESTORE',KEYS[2],0,dump)
-return {recorded,duplicate,before,stats(KEYS[1]),stats(KEYS[2])}
-"""
+
 
 
 def stats(client, key):
@@ -45,13 +27,22 @@ def lifecycle(port, protocol, active, pause=False):
     key = f'idmp-lifecycle/{protocol}/{active}/{pause}'
     with closing(Connection(port, protocol)) as client:
         assert client.request('DEBUG', 'SET-ACTIVE-EXPIRE', active) == ['+', 'OK']
-        atomic = client.request('EVAL', ATOMIC, 2, key, key + '/dump', FUTURE)
-        assert atomic[0] == '*', atomic
-        # One atomic command makes the old-ID lookup deterministic: maintenance
-        # cannot run between registration, deduplication and the dump snapshot.
-        assert atomic[1][1] == ['$', b'1-0'.hex()], atomic
-        assert atomic[1][2] == atomic[1][3] == ['*', [[':', '1']] * 4], atomic
-        assert atomic[1][4] == ['*', [[':', '0'], [':', '0'], [':', '1'], [':', '1']]], atomic
+        # Keep registration, deduplication and dump in one atomic scope.
+        batch = transaction(client, [
+            ('DEL', key, key + '/dump'), ('XADD', key, '1-0', 'f', 'first'),
+            ('XADD', key, '2-0', 'f', 'second'),
+            ('XCFGSET', key, 'IDMP-DURATION', 600, 'IDMP-MAXSIZE', 8),
+            ('PEXPIREAT', key, FUTURE), ('XIDMPRECORD', key, 'producer', 'chosen', '1-0'),
+            ('XADD', key, 'IDMP', 'producer', 'chosen', '*', 'f', 'ignored'),
+            ('XINFO', 'STREAM', key), ('DUMP', key), ('XINFO', 'STREAM', key),
+        ])[1]
+        assert batch[6] == ['$', b'1-0'.hex()]
+        before, after_dump = [[mapping(item)[field] for field in FIELDS] for item in (batch[7], batch[9])]
+        assert before == after_dump == [[':', '1']] * 4
+        assert client.request('RESTORE', key + '/dump', 0, bytes.fromhex(batch[8][1])) == ['+', 'OK']
+        restored = stats(client, key + '/dump')
+        assert restored == [[':', '0'], [':', '0'], [':', '1'], [':', '1']], restored
+        atomic = [batch[5], batch[6], before, after_dump, restored]
         if pause:
             assert client.request('CLIENT', 'PAUSE', 5000, 'WRITE') == ['+', 'OK']
         deadline = time.monotonic() + 4

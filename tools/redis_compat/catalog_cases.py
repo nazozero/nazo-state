@@ -19,7 +19,7 @@ def cases(_protocol):
         "COMMAND", "INFO", "BITRANGEINTARRAY", "FT.SUGADD", "FT.SUGGET",
         "command|docs", "config|rewrite", "xgroup|help", "xinfo|help",
         "client|reply", "client|pause", "client|unpause",
-        "script|help", "function|help", "config|help",
+        "config|help",
     ]
     for kind, value in (("MODULE", "bf"), ("MODULE", "BF"), ("MODULE", "vectorset"),
                         ("MODULE", "missing-module"), ("ACLCAT", "missing-category"),
@@ -27,7 +27,7 @@ def cases(_protocol):
                         ("PATTERN", "ft.sug*"), ("PATTERN", "c?mmand|*")):
         yield "administration unordered names", ["COMMAND", "LIST", "FILTERBY", kind, value]
 
-    for family in ("SCRIPT", "FUNCTION", "CONFIG", "ACL", "CLIENT",
+    for family in ("CONFIG", "ACL", "CLIENT",
                    "HOTKEYS", "LATENCY", "MEMORY", "MODULE", "OBJECT", "PUBSUB",
                    "SLOWLOG", "XGROUP", "XINFO"):
         yield "builtin command help", [family, "HELP"]

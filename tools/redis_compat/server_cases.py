@@ -15,7 +15,6 @@ def cases(version):
         ["COMMAND", "DOCS", "GET", "SELECT"],
         ["COMMAND", "GETKEYS", "MSET", "a", 1, "b", 2],
         ["COMMAND", "GETKEYSANDFLAGS", "MSET", "a", 1, "b", 2],
-        ["COMMAND", "GETKEYS", "EVAL", "return 1", 2, "a", "b", "arg"],
         ["COMMAND", "GETKEYS", "PING"], ["COMMAND", "GETKEYS", "MSET", "a"],
         ["COMMAND", "GETKEYS", "not-a-command", "key"],
     ):

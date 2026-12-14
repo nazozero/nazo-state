@@ -70,13 +70,10 @@ def exercise(port, protocol):
             ('SETBIT', 'after:bitmap', 256, 1), ('TYPE', 'after:bitmap'),
             ('ARSET', 'after:array', 1200, 'value'), ('ARINFO', 'after:array'),
         ])
-        # EVAL forces the all-shard path; its native operations see the same
-        # configuration as ordinary children following a mixed CONFIG batch.
         transaction([
             ('CONFIG', 'SET', 'shutdown-timeout', 9, 'bitmap-default-roaring', 'yes', 'array-slice-size', 2048),
-            ('EVAL', "redis.call('SETBIT',KEYS[1],256,1); redis.call('ARSET',KEYS[2],2300,'v'); "
-             "return {redis.call('TYPE',KEYS[1]),redis.call('ARINFO',KEYS[2])}",
-             2, 'script:bitmap', 'script:array'),
+            ('SETBIT', 'exec:bitmap', 256, 1), ('ARSET', 'exec:array', 2300, 'v'),
+            ('TYPE', 'exec:bitmap'), ('ARINFO', 'exec:array'),
             ('CONFIG', 'GET', '*'),
         ])
         transaction([
@@ -114,7 +111,7 @@ def recovered(port, protocol):
     with closing(Connection(port, protocol)) as connection:
         return [dict(command=command, reply=connection.request(*command)) for command in [
             ('GETBIT', 'mixed:bitmap', 256), ('ARGET', 'mixed:array', 700),
-            ('GETBIT', 'script:bitmap', 256), ('ARGET', 'script:array', 2300),
+            ('GETBIT', 'exec:bitmap', 256), ('ARGET', 'exec:array', 2300),
             ('GETBIT', 'after:bitmap', 256), ('ARGET', 'after:array', 1200),
             ('GET', 'aborted'), ('GET', 'counter'),
         ]]

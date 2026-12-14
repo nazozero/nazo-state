@@ -65,7 +65,6 @@ def cases(version):
         ['WATCH', key], ['INCREX', key, 'UBOUND', -1], ['MULTI'], ['PING'], ['EXEC'],
         ['DEL', key], ['WATCH', key], ['INCREX', key, 'PXAT', 1], ['MULTI'], ['PING'], ['EXEC'],
         ['MULTI'], ['INCREX', key], ['INCREX', key, 'BYFLOAT', '.5'], ['GET', key], ['EXEC'],
-        ['EVAL', "return redis.call('INCREX',KEYS[1],'BYFLOAT','2.2')", 1, key],
         ['DEL', key, other, wrong],
     ):
         yield label, command
@@ -98,7 +97,6 @@ def cases(version):
         ['MULTI'], ['SET', key, 'before'], ['SELECT', 1], ['SET', key, 'other'],
         ['FLUSHDB'], ['GET', key], ['SELECT', 0], ['GET', key], ['FLUSHALL'],
         ['GET', key], ['SET', other, 'after'], ['GET', other], ['EXEC'], ['GET', other],
-        ['EVAL', "redis.call('SET',KEYS[1],'lua');redis.call('FLUSHDB');return redis.call('GET',KEYS[1])", 1, key],
         ['FLUSHDB', 'BAD'], ['FLUSHALL', 'SYNC', 'EXTRA'], ['SELECT', 0], ['FLUSHALL'],
     ):
         yield label, command

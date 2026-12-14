@@ -113,7 +113,7 @@ def exercise(args, binary, mode, protocol):
         assert follower.request('REPLICAOF', '127.0.0.1', proxy.port) == ['+', 'OK']
         assert eventually(lambda: info(follower).get('master_link_status') == 'up', 8), info(follower)
         for expiry in ('key', 'field'):
-            for scope in ('direct', 'exec', 'lua'):
+            for scope in ('direct', 'exec'):
                 for renewal in ('PERSIST', 'PEXPIREAT'):
                     key = f'replay:{expiry}:{scope}:{renewal}'
                     label = dict(follower='nazo' if binary else 'redis', mode=mode or 'memory',
@@ -139,9 +139,6 @@ def exercise(args, binary, mode, protocol):
                             assert primary.request('HINCRBY', key, 'n', 1) == ['+', 'QUEUED']
                             assert primary.request(*renew) == ['+', 'QUEUED']
                             assert primary.request('EXEC') == ['*', [[':', '8'], accepted]]
-                        elif scope == 'lua':
-                            script = "local v=redis.call('HINCRBY',KEYS[1],'n',1); local r=redis.call(ARGV[1],KEYS[1],unpack(ARGV,2)); return {v,r}"
-                            assert primary.request('EVAL', script, 1, key, renew[0], *renew[2:]) == ['*', [[':', '8'], accepted]]
                         else:
                             assert primary.request('HINCRBY', key, 'n', 1) == [':', '8']
                             assert primary.request(*renew) == accepted

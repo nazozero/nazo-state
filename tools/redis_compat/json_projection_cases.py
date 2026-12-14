@@ -90,5 +90,5 @@ def cases(protocol):
     for command in [('MULTI',), ('JSON.GET', key, '$.arr.sum()'),
                     ('JSON.NUMINCRBY', key, '$.arr[0]', 5),
                     ('JSON.GET', key, '$.arr.sum()'), ('EXEC',),
-                    ('EVAL', "return redis.call('JSON.GET',KEYS[1],'$.arr.sum()')", 1, key)]:
+                    ('JSON.GET', key, '$.arr.sum()')]:
         yield 'JSON projection scoped read', command

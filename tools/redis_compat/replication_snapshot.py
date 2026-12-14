@@ -30,7 +30,6 @@ def run(args, output):
         def add(label, actual): rows.append((label, actual))
         with instance(kind, root/'source') as port, closing(Connection(port, version)) as c:
             for command in [('SET', 'plain', 'value'), ('SELECT', 2), ('SET', 'other-db', 'data'), ('SELECT', 0),
-                            ('FUNCTION', 'LOAD', '#!lua name=snapshot\nredis.register_function("answer",function() return 42 end)'),
                             ('FT.CREATE', 'index', 'PREFIX', 1, 'doc:', 'SCHEMA', 't', 'TEXT'),
                             ('HSET', 'doc:one', 't', 'searchable')]:
                 reply = c.request(*command)
@@ -76,7 +75,7 @@ def run(args, output):
                     destination = root/f'{name}-{target}'; destination.mkdir()
                     (destination/'dump.rdb').write_bytes(raw)
                     with instance(target, destination) as restored, closing(Connection(restored, version)) as reader:
-                        for command in [('DBSIZE',), ('GET', 'plain'), ('FCALL', 'answer', 0), ('FT._LIST',),
+                        for command in [('DBSIZE',), ('GET', 'plain'), ('FT._LIST',),
                                         ('SELECT', 2), ('GET', 'other-db')]:
                             add(name+'/'+target+'/'+str(command), reader.request(*command))
         return rows

@@ -33,12 +33,6 @@ jobs:
           ref: 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
           path: reference-source
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: nazozero/NazoAuth
-          ref: a5e84c5618023f470bb5380530626a5f174061b3
-          path: nazoauth-source
-          persist-credentials: false
       - name: Install pinned reference distribution and clients
         run: |
           set -eu
@@ -58,18 +52,18 @@ jobs:
           echo "R=$RUNNER_TEMP/redis/usr/bin/redis-server" >> "$GITHUB_ENV"
           echo "CLI=$RUNNER_TEMP/redis/usr/bin/redis-cli" >> "$GITHUB_ENV"
           echo "MOD=$RUNNER_TEMP/redis/usr/lib/redis/modules" >> "$GITHUB_ENV"
-      - name: Build the Lua-enabled service for Redis compatibility checks
+      - name: Build the default service for Redis compatibility checks
         id: build
         run: |
           git rev-parse HEAD > receipts/commit
-          cargo build --locked -p nazo-state-server --features lua --message-format=json > receipts/server-artifacts.jsonl
+          cargo build --locked -p nazo-state-server --message-format=json > receipts/server-artifacts.jsonl
           echo "N=$PWD/target/debug/nazo-state-server" >> "$GITHUB_ENV"
       - name: Audit pure Rust product dependencies
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 tools/check_rust_dependencies.py --output receipts/rust-dependencies.json
-      - name: Exercise clients and application scripts
+      - name: Exercise redis-py and node-redis clients
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --nazoauth nazoauth-source --output receipts/clients.json --rust-contracts
+        run: python3 -B tools/redis_compat/clients.py --redis-server "$R" --modules "$MOD" --candidate "$N" --output receipts/clients.json
       - name: Check ACL authentication and live permissions
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/acl_cases.py --reference "$R" --candidate "$N" | tee receipts/acl.jsonl
@@ -85,7 +79,7 @@ jobs:
       - name: Check reply suppression across execution paths
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/client_replies.py --redis-server "$R" --candidate "$N" 2> receipts/client-replies.stderr.log | tee receipts/client-replies.jsonl
-      - name: Check PubSub patterns, transactions and Lua publication
+      - name: Check PubSub patterns and transactions
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/pubsub.py --redis-server "$R" --nazo-server "$N" --output receipts/pubsub-observations.jsonl 2> receipts/pubsub.stderr.log | tee receipts/pubsub.jsonl
       - name: Check replication ACK ownership and paused propagation
@@ -97,15 +91,6 @@ jobs:
           python3 -B -m unittest discover -s tools/redis_compat -p test_compatibility_scope.py
           python3 -B tools/redis_compat/native_persistence_boundary.py --nazo-server "$N" --output receipts/native-persistence-boundary-observations.jsonl | tee receipts/native-persistence-boundary.jsonl
           python3 -B tools/redis_compat/cluster_asm_boundary.py --nazo-server "$N" --output receipts/cluster-asm-boundary-observations.jsonl | tee receipts/cluster-asm-boundary.jsonl
-      - name: Check replica feedback and blocked waits during Lua
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/replication_busy.py --redis-server "$R" --nazo-server "$N" --output receipts/replication-busy-observations.jsonl | tee receipts/replication-busy.jsonl
-      - name: Check FUNCTION replication in both directions and recovery
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/function_replication.py --redis-server "$R" --nazo-server "$N" --output receipts/function-replication-observations.jsonl | tee receipts/function-replication.jsonl
-      - name: Check FUNCTION registration replacement semantics
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/function_registration.py --redis-server "$R" --nazo-server "$N" | tee receipts/function-registration.jsonl
       - name: Check array and count-min RDB interoperability and recovery
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/rdb_collections.py --redis-server "$R" --modules "$MOD" --nazo-server "$N" --output receipts/rdb-collection-observations.jsonl | tee receipts/rdb-collections.jsonl
@@ -136,9 +121,6 @@ jobs:
       - name: Check explicit debug command enablement
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/debug_cases.py --reference "$R" --candidate "$N" | tee receipts/debug.jsonl
-      - name: Check Rust Lua libraries and protected environments
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: python3 -B tools/redis_compat/lua_libraries.py --redis-server "$R" --nazo-server "$N" | tee receipts/lua-libraries.jsonl
       - name: Check pure Rust byte expressions
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python3 -B tools/redis_compat/regex_cases.py --redis-server "$R" --candidate "$N" --samples 400 | tee receipts/regex.jsonl

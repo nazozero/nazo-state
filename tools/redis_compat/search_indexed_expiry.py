@@ -33,7 +33,7 @@ def run(port, version):
     commands = [('HDEL', KEY, 'f'), ('LPUSHX', KEY, 'v'),
                 ('PERSIST', KEY), ('SET', KEY, 'new', 'XX')]
     cases = [(scope, command) for command in commands
-             for scope in ('direct', 'exec', 'lua', 'exec-lua')]
+             for scope in ('direct', 'exec')]
     return suite(port, version, setup=[('FT.CREATE', 'i', 'PREFIX', 1,
         'tracking:', 'SCHEMA', 'f', 'TEXT')], test_cases=cases)
 

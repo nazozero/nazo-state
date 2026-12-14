@@ -40,7 +40,7 @@ def cases():
     yield ['FT.ADD', 'idx', 'd:tx', '.3', 'REPLACE', 'PARTIAL', 'IF', '@n == 2', 'FIELDS', 'n', 3]
     yield ['FT.SEARCH', 'idx', '*', 'NOCONTENT', 'WITHSCORES', 'SCORER', 'DOCSCORE', 'WITHPAYLOADS']
     yield ['EXEC']
-    yield ['EVAL', "return redis.call('FT.ADD','idx','d:lua','.8','FIELDS','t','hello')", 0]
+    yield ['FT.ADD', 'idx', 'd:after', '.8', 'FIELDS', 't', 'hello']
     yield ['FT.SEARCH', 'idx', '*', 'NOCONTENT', 'WITHSCORES', 'SCORER', 'DOCSCORE', 'WITHPAYLOADS']
     yield ['FT.INFO', 'idx']
 

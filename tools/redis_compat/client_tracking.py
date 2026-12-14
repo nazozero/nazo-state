@@ -174,41 +174,32 @@ def redirects(port, version, receiver_version):
 
 
 def ordered(port, version):
-    """Read/write/flush order must survive EXEC and Lua's physical commit merge."""
+    """Read/write/flush order must survive EXEC's physical commit merge."""
     rows = []
     with closing(Connection(port, version)) as reader, closing(Connection(port, version)) as writer:
         for noloop in (False, True):
-            for kind in ('exec', 'lua', 'lua_ro'):
-                if kind == 'lua_ro':
-                    sequences = [(('GET', 'cache:ordered'),)]
-                else:
-                    sequences = [
-                        (('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered')),
-                        (('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'last')),
-                        (('SET', 'cache:ordered', 'new'), ('DEL', 'cache:ordered'), ('GET', 'cache:ordered')),
-                        (('GET', 'cache:ordered'), ('FLUSHDB',), ('GET', 'cache:ordered')),
-                    ]
-                for index, sequence in enumerate(sequences):
-                    reader.request('CLIENT', 'TRACKING', 'OFF')
-                    writer.request('FLUSHALL')
-                    reader.request('CLIENT', 'TRACKING', 'ON', *(('NOLOOP',) if noloop else ()))
-                    writer.request('SET', 'cache:ordered', 'old')
-                    if kind == 'exec':
-                        reader.request('MULTI')
-                        for command in sequence:
-                            reader.request(*command)
-                        reply = reader.request('EXEC')
-                    else:
-                        calls = ['redis.call(' + ','.join(repr(part) for part in command) + ')' for command in sequence]
-                        source = 'local out={};' + ';'.join('out[#out+1]=' + call for call in calls) + ';return out'
-                        reply = reader.request('EVAL_RO' if kind == 'lua_ro' else 'EVAL', source, 0)
-                    label = [noloop, kind, index]
-                    rows.append([label, 'reply', reply])
-                    rows.append([label, 'own pushes', barrier(reader)])
-                    rows.append([label, 'peer write', writer.request('SET', 'cache:ordered', 'peer')])
-                    rows.append([label, 'remaining registration', barrier(reader)])
-                    rows.append([label, 'second peer write', writer.request('SET', 'cache:ordered', 'again')])
-                    rows.append([label, 'oneshot', barrier(reader)])
+            sequences = [
+                (('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered')),
+                (('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'last')),
+                (('SET', 'cache:ordered', 'new'), ('DEL', 'cache:ordered'), ('GET', 'cache:ordered')),
+                (('GET', 'cache:ordered'), ('FLUSHDB',), ('GET', 'cache:ordered')),
+            ]
+            for index, sequence in enumerate(sequences):
+                reader.request('CLIENT', 'TRACKING', 'OFF')
+                writer.request('FLUSHALL')
+                reader.request('CLIENT', 'TRACKING', 'ON', *(('NOLOOP',) if noloop else ()))
+                writer.request('SET', 'cache:ordered', 'old')
+                reader.request('MULTI')
+                for command in sequence:
+                    reader.request(*command)
+                reply = reader.request('EXEC')
+                label = [noloop, 'exec', index]
+                rows.append([label, 'reply', reply])
+                rows.append([label, 'own pushes', barrier(reader)])
+                rows.append([label, 'peer write', writer.request('SET', 'cache:ordered', 'peer')])
+                rows.append([label, 'remaining registration', barrier(reader)])
+                rows.append([label, 'second peer write', writer.request('SET', 'cache:ordered', 'again')])
+                rows.append([label, 'oneshot', barrier(reader)])
         for sequence in [
             [('CLIENT', 'TRACKING', 'ON'), ('GET', 'cache:ordered')],
             [('GET', 'cache:ordered'), ('SET', 'cache:ordered', 'new'), ('CLIENT', 'TRACKING', 'OFF')],
@@ -239,7 +230,7 @@ def retirement(port, version):
             rows.append([list(args), result])
             return result
 
-        for terminal in ('EXEC', 'DISCARD', 'poison', 'watch-abort', 'close-peer', 'lua', 'lua-error'):
+        for terminal in ('EXEC', 'DISCARD', 'poison', 'watch-abort', 'close-peer'):
             key = 'retirement:' + terminal
             with closing(Connection(port, version)) as other:
                 query(reader, 'CLIENT', 'TRACKING', 'OFF')
@@ -249,10 +240,6 @@ def retirement(port, version):
                 query(reader, 'MULTI')
                 query(reader, 'CLIENT', 'TRACKING', 'ON')
                 query(reader, 'GET', key)
-                if terminal in ('lua', 'lua-error'):
-                    script = ("return redis.call('GET', KEYS[1])" if terminal == 'lua'
-                              else "return redis.error_reply('ERR retirement control')")
-                    query(reader, 'EVAL', script, 1, key)
                 if terminal == 'poison':
                     query(reader, 'RETIREMENT-UNKNOWN-COMMAND')
                 if terminal == 'watch-abort':

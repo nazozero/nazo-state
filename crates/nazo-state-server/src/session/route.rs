@@ -20,8 +20,7 @@ pub(super) enum Route {
     Diagnostics,
     Himport,
     Transfer,
-    #[cfg(feature = "lua")]
-    Script,
+
     #[cfg(feature = "search")]
     Search,
     #[cfg(all(feature = "search", feature = "cluster"))]
@@ -86,9 +85,7 @@ pub(super) fn classify(verb: &[u8]) -> Route {
         b"SLOWLOG" | b"LATENCY" | b"HOTKEYS" => Route::Diagnostics,
         b"HIMPORT" => Route::Himport,
         b"RENAME" | b"RENAMENX" | b"COPY" | b"MOVE" => Route::Transfer,
-        #[cfg(feature = "lua")]
-        b"EVAL" | b"EVALSHA" | b"EVAL_RO" | b"EVALSHA_RO" | b"SCRIPT" | b"FUNCTION" | b"FCALL"
-        | b"FCALL_RO" => Route::Script,
+
         #[cfg(all(feature = "search", feature = "cluster"))]
         b"_FT._LOCAL" => Route::LocalCatalog,
         #[cfg(all(feature = "search", feature = "cluster"))]
@@ -171,12 +168,7 @@ mod tests {
                     crate::transfer::handles(verb),
                     "transfer {verb:?}"
                 );
-                #[cfg(feature = "lua")]
-                assert_eq!(
-                    route == Route::Script,
-                    crate::script::invoked(verb),
-                    "script {verb:?}"
-                );
+
                 #[cfg(feature = "timeseries")]
                 assert_eq!(
                     route == Route::TimeseriesQuery,

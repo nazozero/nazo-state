@@ -179,9 +179,6 @@ def cluster_catalog_surface(client, evidence, enabled, protocol):
         retained = client.request("GET", key)
         evidence.check(f"{label} {name} poisoned EXEC does not commit its earlier write",
                        retained == ["$", b"retained".hex()], reply=retained)
-        script = client.request("EVAL", "return redis.call(unpack(ARGV))", "0", *command)
-        evidence.check(f"{label} absent {name} remains unknown from Lua",
-                       script[0] == "-" and "Unknown Redis command called from script" in script[1], reply=script)
         evidence.check(f"{label} {name} connection survives rejection",
                        client.request("DEL", key) == [":", "1"] and client.request("PING") == ["+", "PONG"])
 

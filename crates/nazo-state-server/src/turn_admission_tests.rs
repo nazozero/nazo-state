@@ -370,62 +370,6 @@ fn turn_unpause_waits_for_a_controller_without_inheriting_its_all_pause() {
     );
 }
 
-#[cfg(feature = "lua")]
-#[test]
-fn turn_unpause_preserves_pending_running_and_busy_script_admission() {
-    let waiters = session::Waiters::default();
-    let db = Memory::new(8);
-    let owner = Peer::new(&waiters);
-    let mut resumer = Peer::new(&waiters);
-    let exclusive = waiters.clients.admit_command(
-        &owner.connection.session.record,
-        client::pause::Barrier::Script,
-        false,
-        || {
-            Some(client::pause::Classification {
-                writes: false,
-                allow_busy: false,
-            })
-        },
-    );
-    assert!(matches!(
-        exclusive,
-        client::pause::Admission::Exclusive { .. }
-    ));
-    resumer.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
-    resumer.step(&db);
-    assert!(resumer.connection.session.wait.is_some());
-    assert_eq!(resumer.connection.decoder.start, 0);
-
-    let (handle, running) = waiters.clients.begin_script(false, 1);
-    resumer.step(&db);
-    assert!(resumer.connection.session.wait.is_some());
-    assert_eq!(resumer.connection.decoder.start, 0);
-    let until = Instant::now() + WATCHDOG;
-    while waiters.clients.script_busy_message().is_none() {
-        handle.poll();
-        assert!(
-            Instant::now() < until,
-            "script BUSY threshold was not published"
-        );
-        std::thread::yield_now();
-    }
-    resumer.step(&db);
-    resumer.expect(format!("{}\r\n", client::pause::EVAL_BUSY_ERROR).as_bytes());
-    assert!(resumer.connection.session.wait.is_none());
-    assert!(
-        waiters.clients.script_active(),
-        "UNPAUSE released the script owner"
-    );
-    drop(running);
-    drop(exclusive);
-
-    resumer.queue(&request(&[b"CLIENT", b"UNPAUSE"]));
-    resumer.step(&db);
-    resumer.expect(resp::OK);
-    assert!(resumer.connection.session.wait.is_none());
-}
-
 #[test]
 fn turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume() {
     let waiters = session::Waiters::default();
@@ -452,7 +396,7 @@ fn turn_unpause_keeps_finishing_shutdown_closed_until_failure_resume() {
         None
     );
 
-    waiters.clients.shutdown_resume(&db, generation, true);
+    waiters.clients.shutdown_resume(&db, generation);
     resumer.step(&db);
     resumer.expect(resp::OK);
     assert!(resumer.connection.session.wait.is_none());

@@ -11,47 +11,6 @@ fn transaction(c: &mut EmbeddedConnection<'_, '_>, commands: &[&[&[u8]]]) -> Vec
     c.command(&[b"EXEC"]).unwrap()
 }
 
-#[cfg(feature = "lua")]
-#[test]
-fn script_management_in_exec_does_not_require_running_script_admission() {
-    for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        let store = ByteStore::new(4);
-        let runtime = EmbeddedCommands::memory(&store);
-        let mut c = runtime.connect(version);
-        for command in [
-            &[b"SCRIPT".as_slice(), b"HELP"][..],
-            &[b"SCRIPT", b"DEBUG", b"NO"],
-            &[b"SCRIPT", b"KILL"],
-            &[b"SCRIPT", b"FLUSH", b"SYNC"],
-            &[b"FUNCTION", b"HELP"],
-        ] {
-            let direct = c.command(command).unwrap();
-            assert!(!direct.starts_with(b"-ERR unknown"));
-            let mut expected = b"*1\r\n".to_vec();
-            expected.extend(direct);
-            assert_eq!(transaction(&mut c, &[command]), expected, "{command:?}");
-        }
-        let loaded = c.command(&[b"SCRIPT", b"LOAD", b"return 17"]).unwrap();
-        assert!(loaded.starts_with(b"$40\r\n"));
-        let digest = &loaded[5..45];
-        ask(&mut c, &[b"SCRIPT", b"FLUSH"], b"+OK\r\n");
-        let mut expected = b"*2\r\n".to_vec();
-        expected.extend(&loaded);
-        expected.extend(b"*1\r\n:1\r\n");
-        assert_eq!(
-            transaction(
-                &mut c,
-                &[
-                    &[b"SCRIPT", b"LOAD", b"return 17"],
-                    &[b"SCRIPT", b"EXISTS", digest],
-                ]
-            ),
-            expected
-        );
-        ask(&mut c, &[b"EVALSHA", digest, b"0"], b":17\r\n");
-    }
-}
-
 fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     let mut c = runtime.connect(version);
     assert_eq!(transaction(&mut c, &[&[b"AUTH",b"bad"],&[b"ACL",b"WHOAMI"]]),
@@ -132,17 +91,11 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
         script.extend_from_slice(command);
         let reply = c.command(&script).unwrap();
-        if cfg!(feature = "lua") {
-            assert!(
-                String::from_utf8_lossy(&reply).contains("Unknown Redis command"),
-                "{reply:?}"
-            );
-        } else {
-            assert!(
-                reply.starts_with(b"-ERR unknown command 'EVAL'"),
-                "{reply:?}"
-            );
-        }
+
+        assert!(
+            reply.starts_with(b"-ERR unknown command 'EVAL'"),
+            "{reply:?}"
+        );
     }
     ask(
         &mut c,
@@ -205,23 +158,7 @@ fn check(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
     assert_eq!(transaction(&mut c,&[&[b"AUTH",b"limited",b"secret"],&[b"ACL",b"WHOAMI"],&[b"SET",b"allowed-key",b"blocked"],&[b"AUTH",b"default",b"unused"],&[b"SET",b"allowed-key",b"written"],&[b"ACL",b"WHOAMI"]]),b"*6\r\n+OK\r\n$7\r\nlimited\r\n-NOPERM ACLs rules changed between the moment the transaction was accumulated and the EXEC call. This command is no longer allowed for the following reason: no permission to execute the command or subcommand\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n");
     ask(&mut c, &[b"GET", b"allowed-key"], b"$7\r\nwritten\r\n");
     ask(&mut c, &[b"AUTH", b"limited", b"secret"], b"+OK\r\n");
-    #[cfg(feature = "lua")]
-    assert_eq!(
-        transaction(
-            &mut c,
-            &[
-                &[b"AUTH", b"default", b"unused"],
-                &[
-                    b"EVAL",
-                    b"return redis.call('SET','outside-prefix','v')",
-                    b"0"
-                ],
-                &[b"ACL", b"WHOAMI"]
-            ]
-        ),
-        b"*3\r\n+OK\r\n+OK\r\n$7\r\ndefault\r\n"
-    );
-    #[cfg(not(feature = "lua"))]
+
     ask(&mut c, &[b"AUTH", b"default", b"unused"], b"+OK\r\n");
     ask(&mut c, &[b"MULTI"], b"+OK\r\n");
     ask(
@@ -272,7 +209,7 @@ fn exec_controls_change_connection_state_before_the_next_child() {
 fn mixed_native_config_is_visible_to_following_exec_children() {
     fn check_config(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         let mut c = runtime.connect(version);
-        for scoped in [false, true] {
+        {
             ask(&mut c, &[b"DEL", b"bitmap", b"array"], b":0\r\n");
             ask(
                 &mut c,
@@ -315,29 +252,7 @@ fn mixed_native_config_is_visible_to_following_exec_children() {
                 ),
                 expected
             );
-            if scoped && cfg!(feature = "lua") {
-                ask(
-                    &mut c,
-                    &[b"CONFIG", b"SET", b"array-slice-size", b"256"],
-                    b"+OK\r\n",
-                );
-                assert_eq!(
-                    transaction(
-                        &mut c,
-                        &[
-                            set,
-                            &[
-                                b"EVAL",
-                                b"redis.call('ARSET',KEYS[1],700,'v'); return redis.call('ARINFO',KEYS[1])[14]",
-                                b"1",
-                                b"array",
-                            ],
-                        ]
-                    ),
-                    b"*2\r\n+OK\r\n:512\r\n"
-                );
-                ask(&mut c, &[b"DEL", b"array"], b":1\r\n");
-            }
+
             ask(&mut c, &[b"DEL", b"bitmap"], b":1\r\n");
         }
     }

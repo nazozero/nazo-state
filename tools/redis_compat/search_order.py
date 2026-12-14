@@ -42,7 +42,7 @@ def mutations():
         yield [request]
     yield [["MULTI"], ["HSET", "d:1", "b", "text"], ["HSET", "d:2", "a", "text"],
            ["HSET", "d:3", "u", 0], ["EXEC"]]
-    yield [["EVAL", "redis.call('HSET',KEYS[1],'a','text'); redis.call('HSET',KEYS[2],'u','0'); return 1", 2, "d:1", "d:2"]]
+    yield [["MULTI"], ["HSET", "d:1", "a", "text"], ["HSET", "d:2", "u", 0], ["EXEC"]]
     for request in [
         ["COPY", "d:1", "d:4"], ["RENAME", "d:2", "d:5"],
         ["COPY", "d:4", "d:1", "REPLACE"], ["RENAME", "d:5", "outside"],

@@ -10,12 +10,8 @@ from streams import server
 from tracking_expiry import KEY, suite
 
 
-SCOPES = ('direct', 'exec', 'lua', 'exec-lua')
+SCOPES = ('direct', 'exec')
 GROUPS = ('source', 'same-key', 'target', 'error', 'tail', 'large')
-
-
-def seed(script):
-    return ('EVAL', script + ";return {ok='OK'}", 0)
 
 
 def moves(source, target):
@@ -28,7 +24,7 @@ def plan(group):
         target = KEY if group == 'same-key' else 'move:other'
         return [], list(moves(KEY, target)), True
     if group == 'target':
-        return [seed("redis.call('RPUSH','move:ready','a','b')")], list(moves('move:ready', KEY)), True
+        return [('RPUSH', 'move:ready', 'a', 'b')], list(moves('move:ready', KEY)), True
     if group == 'error':
         commands = [
             ('BLPOP', KEY, 'move:wrong', '.001'),
@@ -40,7 +36,7 @@ def plan(group):
         ]
         return [('SET', 'move:wrong', 'wrongtype')], [(s, c) for c in commands for s in SCOPES], True
     if group == 'tail':
-        setup = [seed("redis.call('RPUSH','move:ready','a','b');redis.call('ZADD','move:sorted',1,'one',2,'two')")]
+        setup = [('RPUSH', 'move:ready', 'a', 'b'), ('ZADD', 'move:sorted', 1, 'one', 2, 'two')]
         commands = [
             ('BLPOP', 'move:ready', KEY, '.001'),
             ('LMPOP', 2, 'move:ready', KEY, 'LEFT'),

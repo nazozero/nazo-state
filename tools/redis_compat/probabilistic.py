@@ -45,7 +45,7 @@ def watched(port,ver):
         rows += [observer.request('MULTI'),observer.request('PING'),observer.request('EXEC')]
         rows.append(writer.request('TDIGEST.ADD',prefix+'d',4))
         rows.append(observer.request('WATCH',prefix+'d'))
-        rows.append(writer.request('EVAL_RO',"return redis.call('TDIGEST.QUANTILE',KEYS[1],0.5)",1,prefix+'d'))
+        rows.extend(writer.request(*cmd) for cmd in [('MULTI',), ('TDIGEST.QUANTILE', prefix+'d', .5), ('EXEC',)])
         rows += [observer.request('MULTI'),observer.request('PING'),observer.request('EXEC')]
         rows.append(writer.request('TDIGEST.ADD',prefix+'d',5))
         rows.append(observer.request('WATCH',prefix+'d'))

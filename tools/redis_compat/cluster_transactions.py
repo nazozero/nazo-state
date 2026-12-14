@@ -1,4 +1,4 @@
-"""Non-Lua EXEC with Cluster metadata, slot edits and bus delivery in native modes."""
+"""EXEC with Cluster metadata, slot edits and bus delivery in native modes."""
 import argparse
 import binascii
 from contextlib import ExitStack, closing

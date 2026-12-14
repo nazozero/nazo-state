@@ -102,7 +102,7 @@ impl Catalog {
         )
     }
     /// Acquire before the storage scope. Ordinary FT commands take these locks
-    /// in the same order, so Lua/EXEC never wait for a catalog while holding a
+    /// in the same order, so EXEC never waits for a catalog while holding a
     /// keyspace lock that an ordinary query needs.
     pub(super) fn scope(&self, _distributed: bool) -> Scope<'_> {
         Scope {

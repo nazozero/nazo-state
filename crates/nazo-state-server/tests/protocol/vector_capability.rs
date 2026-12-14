@@ -197,7 +197,7 @@ fn vector_capability_keeps_search_vector_indexes_available() {
 
 #[cfg(not(feature = "vector"))]
 #[test]
-fn vector_capability_absence_rejects_direct_transaction_and_lua_entry() {
+fn vector_capability_absence_rejects_direct_transaction_entry() {
     let server = Server::start(None);
     let mut socket = server.connect();
     let add: &[&[u8]] = &[b"VADD", b"blocked", b"VALUES", b"2", b"1", b"0", b"m"];
@@ -220,11 +220,9 @@ fn vector_capability_absence_rejects_direct_transaction_and_lua_entry() {
         ],
     );
     assert!(reply.starts_with(b"-ERR"), "{reply:?}");
-    if cfg!(feature = "lua") {
-        assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
-    } else {
-        assert!(reply.starts_with(b"-ERR unknown command '"));
-    }
+
+    assert!(reply.starts_with(b"-ERR unknown command '"));
+
     let reply = request(
         &mut socket,
         RespVersion::Resp2,

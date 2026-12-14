@@ -40,8 +40,7 @@ pub mod resp_codec;
 mod runtime;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
 mod function_catalog;
-#[cfg(feature = "lua")]
-mod script;
+
 #[cfg(feature = "search")]
 mod search;
 #[cfg(not(feature = "search"))]
@@ -95,10 +94,6 @@ struct Connection {
     release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
-    #[cfg(feature = "lua")]
-    script_offload: bool,
-    #[cfg(feature = "lua")]
-    script_worker: bool,
 }
 
 /// Try one nonblocking scatter/gather send while the read guard pins the value.
@@ -230,10 +225,6 @@ impl Connection {
             release_tx: false,
             blocked: None,
             partial: None,
-            #[cfg(feature = "lua")]
-            script_offload: false,
-            #[cfg(feature = "lua")]
-            script_worker: false,
         })
     }
 
@@ -476,13 +467,7 @@ impl Connection {
             } else {
                 REPLY_BATCH
             };
-            #[cfg(feature = "lua")]
-            let mut remaining = if self.script_worker {
-                1
-            } else {
-                COMMAND_BUDGET
-            };
-            #[cfg(not(feature = "lua"))]
+
             let mut remaining = COMMAND_BUDGET;
             while remaining > 0 {
                 remaining -= 1;
@@ -582,33 +567,10 @@ impl Connection {
                 #[cfg(feature = "cluster")]
                 let asking = self.session.asking;
                 let waiters = delivery.waiters;
-                #[cfg(feature = "lua")]
-                if !self.script_worker
-                    && matches!(
-                        args.at(0).first().map(u8::to_ascii_uppercase),
-                        Some(b'E' | b'F')
-                    )
-                    && waiters.scripts.executor.configured()
-                    && self.session.pause_barrier(args) == client::pause::Barrier::Script
-                    && !waiters.clients.script_active()
-                {
-                    if waiters.scripts.executor.claim() {
-                        self.script_offload = true;
-                        self.buffered = true;
-                    } else {
-                        let pause = waiters
-                            .clients
-                            .wait_for_worker(waiters.scripts.executor.busy.clone());
-                        self.session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
-                        self.session.register_wait(args, delivery, slot)?;
-                        self.buffered = false;
-                    }
-                    break;
-                }
+
                 let _admission = match waiters.clients.admit_command(
                     &record,
                     self.session.pause_barrier(args),
-                    client::pause::interrupt(args),
                     || self.session.pause_classification(args),
                 ) {
                     client::pause::Admission::Blocked(pause) => {
@@ -626,7 +588,7 @@ impl Connection {
                     }
                     admitted => admitted,
                 };
-                let busy = _admission.busy_message();
+
                 #[cfg(feature = "cluster")]
                 if let Some(cluster) = delivery.waiters.cluster.as_ref() {
                     let before = self.tx.len();
@@ -640,14 +602,7 @@ impl Connection {
                     self.session.asking = false;
                     match route {
                         cluster::Route::Local => {}
-                        #[cfg(feature = "lua")]
-                        cluster::Route::Migration(migration) if _admission.during_script() => {
-                            self.session
-                                .defer_script_route(migration, args, busy, delivery, slot)?;
-                            self.decoder.consumed(end);
-                            self.buffered = false;
-                            break;
-                        }
+
                         cluster::Route::Migration(migration) => {
                             let at = Instant::now();
                             migration.resolve(
@@ -669,19 +624,9 @@ impl Connection {
                         continue;
                     }
                 }
-                if let Some(message) = busy {
-                    self.session.reject_busy(args, message, &mut self.tx);
-                    diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
-                    self.session.finish_command(&mut self.tx, response_start);
-                    self.decoder.consumed(end);
-                    self.buffered = end < self.rx.len();
-                    continue;
-                }
+
                 #[cfg(feature = "replication")]
-                if waiters.follower.active()
-                    && commands::replica_write(args)
-                    && !commands::script_entry(args.at(0))
-                {
+                if waiters.follower.active() && commands::replica_write(args) {
                     self.session.reject_replica_write(&mut self.tx);
                     diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
                     self.session.finish_command(&mut self.tx, response_start);
@@ -768,16 +713,8 @@ impl Connection {
                         }
                     }
                 }
-                #[cfg(all(feature = "lua", feature = "cluster"))]
-                let _script_routing = waiters
-                    .cluster
-                    .as_ref()
-                    .map(|_| script::Routing::enter(asking, self.session.readonly));
-                let pressure = delivery.waiters.memory.preflight(
-                    db,
-                    delivery.waiters,
-                    _admission.script_owner(),
-                )?;
+
+                let pressure = delivery.waiters.memory.preflight(db, delivery.waiters)?;
                 if pressure.oom() && self.session.deny_oom(args) {
                     self.session.reject_oom(args, &mut self.tx);
                     diagnostics::rejected(args, self.tx.get(response_start..).unwrap_or_default());
@@ -793,8 +730,7 @@ impl Connection {
                 let replication = &delivery.waiters.primary;
                 #[cfg(feature = "replication")]
                 let mut history = replication.lock_if_active_unless(|| {
-                    _admission.during_script()
-                        || waiters.search_unlocked(args)
+                    waiters.search_unlocked(args)
                         || crate::persistence::unlocked(args)
                         || crate::acknowledgement::is_wait(args.at(0))
                         || [
@@ -1014,13 +950,6 @@ impl Connection {
                     self.session.register_wait(args, delivery, slot)?;
                 } else {
                     self.session.finish_command(&mut self.tx, response_start);
-                }
-                // A script interrupted by SHUTDOWN has no command reply. Its
-                // committed effects have already reached both ordered logs;
-                // dropping admission lets the lifecycle owner flush and exit.
-                if _admission.script_owner() && waiters.shutdown.finishing() {
-                    self.tx.clear();
-                    return Ok(false);
                 }
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
@@ -1271,8 +1200,6 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         "--maxclients",
         "--proto-max-bulk-len",
         "--client-query-buffer-limit",
-        #[cfg(feature = "lua")]
-        "--lua-time-limit",
         "--timeout",
         "--stream-node-max-bytes",
         "--stream-node-max-entries",
@@ -1309,10 +1236,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                         true,
                     )?)?
                 }
-                #[cfg(feature = "lua")]
-                "--lua-time-limit" => {
-                    initial.lua_time_limit = config::integer(value, 0, i64::MAX as u64, false)?
-                }
+
                 "--timeout" => initial.timeout = config::integer(value, 0, i64::MAX as u64, false)?,
                 "--stream-node-max-bytes" => {
                     initial.stream.node_max_bytes =

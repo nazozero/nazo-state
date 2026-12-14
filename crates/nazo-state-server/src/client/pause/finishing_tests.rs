@@ -28,9 +28,8 @@ fn retains_finishing(parts: &[&[u8]]) {
         let barrier = session.pause_barrier(args);
         assert!(barrier != Barrier::None);
         assert!(session.pause_classification(args).is_none());
-        let admitted = registry.admit_command(record, barrier, interrupt(args), || {
-            session.pause_classification(args)
-        });
+        let admitted =
+            registry.admit_command(record, barrier, || session.pause_classification(args));
         let rejected = match admitted {
             Admission::Blocked(mut wait) => {
                 assert!(!wait.poll());
@@ -53,11 +52,11 @@ fn retains_finishing(parts: &[&[u8]]) {
 
     // The actual shutdown owner can still roll back a failed SAVE. The same
     // malformed request then enters its handler to produce the usual error.
-    registry.shutdown_resume(&db, 17, true);
+    registry.shutdown_resume(&db, 17);
     assert!(!registry.pause.transition.load(Ordering::SeqCst));
     args(parts, |args| {
         assert!(matches!(
-            registry.admit_command(record, session.pause_barrier(args), interrupt(args), || {
+            registry.admit_command(record, session.pause_barrier(args), || {
                 session.pause_classification(args)
             }),
             Admission::Exclusive { .. }
@@ -65,7 +64,7 @@ fn retains_finishing(parts: &[&[u8]]) {
     });
     for writes in [false, true] {
         assert!(matches!(
-            registry.admit(record, false, false, || Some(writes)),
+            registry.admit(record, false, || Some(writes)),
             Admission::Active { .. }
         ));
     }
@@ -85,10 +84,4 @@ fn malformed_unpause_cannot_reopen_finishing_shutdown() {
 #[cfg(feature = "replication")]
 fn malformed_role_change_cannot_reopen_finishing_shutdown() {
     retains_finishing(&[b"REPLICAOF"]);
-}
-
-#[test]
-#[cfg(feature = "lua")]
-fn malformed_script_cannot_reopen_finishing_shutdown() {
-    retains_finishing(&[b"EVAL"]);
 }

@@ -14,9 +14,6 @@ async function run(port, protocol) {
     assert.equal(await client.get(key), 'first');
     assert.deepEqual(await client.multi().set(key, 'second').get(key).exec(), ['OK', 'second']);
     assert.deepEqual(await client.mGet([key, key + ':absent']), ['second', null]);
-    const script = "return {KEYS[1], redis.call('GET',KEYS[1]), ARGV[1]}";
-    const hash = await client.scriptLoad(script);
-    assert.deepEqual(await client.evalSha(hash,{keys:[key],arguments:['test']}), [key, 'second', 'test']);
     await client.select(0);
     assert.equal(await client.get(key), null);
   } finally {

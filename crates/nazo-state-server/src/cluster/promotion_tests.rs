@@ -326,12 +326,13 @@ fn admitted_read(history_active: bool, replace_election: bool, quorum: bool) {
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"GET", KEY]);
     let args = Args::from_spans(&bytes, &spans);
-    let activity = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let activity =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     assert!(matches!(activity, Admission::Active { .. }));
     let mut reply = Vec::new();
     assert!(matches!(
@@ -485,12 +486,13 @@ fn automatic_promotion_role_unwind_fences_before_reopening_admission() {
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"GET", KEY]);
     let args = Args::from_spans(&bytes, &spans);
-    let admission = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let admission =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     let admitted = matches!(admission, Admission::Active { .. });
     let mut routed = Vec::new();
     fixture
@@ -520,7 +522,6 @@ fn explicit_takeover(pending_scope: bool) {
         let admission = fixture.shared.clients.admit_command(
             &session.record,
             session.pause_barrier(args),
-            false,
             || session.pause_classification(args),
         );
         assert!(matches!(admission, Admission::Exclusive { .. }));
@@ -598,12 +599,13 @@ fn fenced_progress_preserves_election_epoch_and_manual_without_draining() {
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"GET", KEY]);
     let args = Args::from_spans(&bytes, &spans);
-    let activity = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let activity =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     assert!(matches!(activity, Admission::Active { .. }));
     let cluster = fixture.cluster.clone();
     let (send, completion) = mpsc::channel();
@@ -667,12 +669,13 @@ fn manual_deadline_after_admission_drain(expire: bool) {
     let session = test_support::session(&fixture.shared);
     let (bytes, spans) = words(&[b"GET", KEY]);
     let args = Args::from_spans(&bytes, &spans);
-    let activity = fixture.shared.clients.admit_command(
-        &session.record,
-        session.pause_barrier(args),
-        false,
-        || session.pause_classification(args),
-    );
+    let activity =
+        fixture
+            .shared
+            .clients
+            .admit_command(&session.record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            });
     assert!(matches!(activity, Admission::Active { .. }));
     let mut reply = Vec::new();
     assert!(matches!(

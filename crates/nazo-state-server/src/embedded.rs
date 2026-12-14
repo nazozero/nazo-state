@@ -17,7 +17,7 @@ enum Storage<'a> {
     Write(PersistedView<'a, false>),
 }
 
-/// Create one runtime per service and open connections on it. The script cache,
+/// Create one runtime per service and open connections on it. The
 /// registered waiters and subscriptions belong to that runtime. Data and
 /// function library definitions are stored in the supplied native store.
 pub struct EmbeddedCommands<'a> {
@@ -221,12 +221,11 @@ fn dispatch_inner<E: Engine>(
     let waiters = delivery.waiters;
     let record = session.record.clone();
     let mut admission = Some(loop {
-        match waiters.clients.admit_command(
-            &record,
-            session.pause_barrier(args),
-            crate::client::pause::interrupt(args),
-            || session.pause_classification(args),
-        ) {
+        match waiters
+            .clients
+            .admit_command(&record, session.pause_barrier(args), || {
+                session.pause_classification(args)
+            }) {
             crate::client::pause::Admission::Blocked(pause) => {
                 session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
                 session.register_wait(args, delivery, 0)?;
@@ -238,18 +237,13 @@ fn dispatch_inner<E: Engine>(
                 }
                 session.wait = None;
             }
-            #[cfg(feature = "lua")]
-            crate::client::pause::Admission::Busy { message, .. } => {
-                session.reject_busy(args, message, &mut out);
-                crate::diagnostics::rejected(args, &out);
-                return Ok(out);
-            }
+
             admitted => break admitted,
         }
     });
     let now = std::time::Instant::now();
     cpu.cpu_at(now);
-    if !waiters.clients.script_active() {
+    {
         let elapsed = delivery.waiters.clients.tick(now);
         // The embedded adapter owns no background thread. One connection performs
         // a bounded maintenance cycle on behalf of this runtime each second.
@@ -274,10 +268,7 @@ fn dispatch_inner<E: Engine>(
     }
     let _clock = crate::command_clock::CommandClock::enter();
     #[cfg(feature = "replication")]
-    if waiters.follower.active()
-        && crate::commands::replica_write(args)
-        && !crate::commands::script_entry(args.at(0))
-    {
+    if waiters.follower.active() && crate::commands::replica_write(args) {
         session.reject_replica_write(&mut out);
         crate::diagnostics::rejected(args, &out);
         return Ok(out);
@@ -289,18 +280,8 @@ fn dispatch_inner<E: Engine>(
         crate::diagnostics::rejected(args, &out);
         return Ok(out);
     }
-    #[cfg(all(feature = "lua", feature = "cluster"))]
-    let _script_routing = waiters
-        .cluster
-        .as_ref()
-        .map(|_| crate::script::Routing::enter(session.asking, session.readonly));
-    let pressure = waiters.memory.preflight(
-        db,
-        waiters,
-        admission
-            .as_ref()
-            .is_some_and(crate::client::pause::Admission::script_owner),
-    )?;
+
+    let pressure = waiters.memory.preflight(db, waiters)?;
     if pressure.oom() && session.deny_oom(args) {
         session.reject_oom(args, &mut out);
         crate::diagnostics::rejected(args, &out);
@@ -328,11 +309,8 @@ fn dispatch_inner<E: Engine>(
     #[cfg(feature = "replication")]
     if primary.active() {
         // Match TCP's lock exclusions: these controls either acquire history
-        // themselves or must remain reachable while a script owns it.
-        if !admission
-            .as_ref()
-            .is_some_and(crate::client::pause::Admission::during_script)
-            && !crate::persistence::unlocked(args)
+        // themselves or must remain reachable during replication.
+        if !crate::persistence::unlocked(args)
             && !waiters.search_unlocked(args)
             && !crate::acknowledgement::is_wait(args.at(0))
             && ![

@@ -436,33 +436,6 @@ fn completion_watch_abort_poisoned_exec_and_discard_consume_prior_choice() {
     }
 }
 
-#[cfg(feature = "lua")]
-#[test]
-fn completion_script_consumes_choice_after_nested_reads_before_next_command() {
-    let store = ByteStore::new(2);
-    let runtime = EmbeddedCommands::memory(&store);
-    let mut reader = runtime.connect(RespVersion::Resp3);
-    let mut writer = runtime.connect(RespVersion::Resp2);
-    ok(&mut reader, &[b"CLIENT", b"TRACKING", b"ON", b"OPTIN"]);
-    ok(&mut reader, &[b"CLIENT", b"CACHING", b"YES"]);
-    assert_eq!(
-        ask(
-            &mut reader,
-            &[
-                b"EVAL_RO",
-                b"return redis.call('GET', KEYS[1])",
-                b"1",
-                b"script-key"
-            ]
-        ),
-        b"_\r\n"
-    );
-    assert_eq!(ask(&mut reader, &[b"GET", b"after-script"]), b"_\r\n");
-    choice(&mut reader, b"caching-yes", false);
-    write_and_check(&mut writer, &mut reader, b"script-key", true);
-    write_and_check(&mut writer, &mut reader, b"after-script", false);
-}
-
 #[test]
 fn completion_reset_and_connection_close_remove_tracking_state() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {

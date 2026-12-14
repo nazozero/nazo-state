@@ -102,8 +102,7 @@ pub trait Engine {
             .pubsub(shard)
             .map_or(0, |broker| broker.publish(channel, payload)))
     }
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn replicate_function(&self, _args: Args<'_>) {}
+
     #[doc(hidden)]
     #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool {
@@ -127,9 +126,6 @@ pub trait Engine {
         read: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> R,
     ) -> io::Result<R> {
         self.routing_entry(physical, self.command_time(), read)
-    }
-    fn script_mode(&self) -> bool {
-        false
     }
     fn cluster_mode(&self) -> bool {
         false
@@ -495,7 +491,7 @@ pub trait Engine {
         self.update(key, |entry| (Change::Keep, read(entry)))
     }
     /// Observe a routing key at wall time without publishing expiry or access
-    /// events. Script owners override this against their current staged rows.
+    /// events.
     fn routing_entry<R>(
         &self,
         key: &[u8],
@@ -1430,8 +1426,7 @@ pub fn execute_with_reply<E: Engine>(
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    let observation = crate::diagnostics::Probe::start(args)
-        .location(db.replication_database(), db.script_mode());
+    let observation = crate::diagnostics::Probe::start(args).location(db.replication_database());
     #[cfg(feature = "replication")]
     let effects =
         crate::replication::effects::Command::capture(db, db.replication_database(), args);

@@ -254,19 +254,6 @@ mod opaque {
         );
         assert!(exec.ends_with(b"$5\r\nprior\r\n"), "{exec:?}");
         assert_eq!(raw(store, b"doc"), doc);
-        let lua = client.command(&[b"COMMAND", b"INFO", b"EVAL"]).unwrap();
-        if lua.windows(4).any(|part| part == b"eval") {
-            let script = b"redis.call('SET','ordinary','lua-before'); local e=redis.pcall('MSET','ordinary','partial','doc','after'); return {e.err,redis.call('GET','ordinary')}";
-            let reply = client.command(&[b"EVAL", script, b"0"]).unwrap();
-            assert!(
-                reply
-                    .windows(b"search capability required".len())
-                    .any(|part| part == b"search capability required"),
-                "{reply:?}"
-            );
-            assert!(reply.ends_with(b"$10\r\nlua-before\r\n"), "{reply:?}");
-            assert_eq!(raw(store, b"doc"), doc);
-        }
         // Generic key metadata and opaque module moves keep native bytes.
         assert_eq!(
             client.command(&[b"EXPIRE", b"doc", b"3600"]).unwrap(),

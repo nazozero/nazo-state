@@ -91,7 +91,7 @@ fn json_capability_discovery_covers_every_documented_command() {
 
 #[cfg(not(feature = "json"))]
 #[test]
-fn json_capability_absence_rejects_direct_transaction_and_lua_routes() {
+fn json_capability_absence_rejects_direct_transaction_routes() {
     let server = Server::start(None);
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let mut socket = server.connect();
@@ -132,35 +132,6 @@ fn json_capability_absence_rejects_direct_transaction_and_lua_routes() {
                 b"-EXECABORT Transaction discarded because of previous errors.\r\n"
             );
             expect(&mut socket, &[&[b"EXISTS", b"queued-never"]], b":0\r\n");
-        }
-        // Lua's cjson library is independent of RedisJSON. Combined builds may
-        // also exclude Lua, so discover that capability before using its entry.
-        let info = request(&mut socket, version, &[b"COMMAND", b"INFO", b"EVAL"]);
-        let Frame::Array(rows) = decode(&info, version, Limits::default())
-            .unwrap()
-            .unwrap()
-            .0
-        else {
-            panic!("COMMAND INFO is not an array");
-        };
-        if matches!(rows.first(), Some(Frame::Array(_))) {
-            let reply = request(
-                &mut socket,
-                version,
-                &[
-                    b"EVAL",
-                    b"return redis.call('JSON.SET','blocked','$','1')",
-                    b"0",
-                ],
-            );
-            assert!(reply.starts_with(b"-ERR"), "{reply:?}");
-            assert!(String::from_utf8_lossy(&reply).contains("Unknown Redis command"));
-            let reply = request(
-                &mut socket,
-                version,
-                &[b"EVAL", b"return cjson.encode({answer=42})", b"0"],
-            );
-            assert_eq!(reply, b"$13\r\n{\"answer\":42}\r\n");
         }
         expect(
             &mut socket,

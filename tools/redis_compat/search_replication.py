@@ -40,10 +40,10 @@ def stages():
         ("FT.SYNUPDATE", "i", "colors", "SKIPINITIALSCAN", "red", "crimson", "maroon"),
         ("HSET", "doc:e", "title", "red", "n", 5), ("EXEC",),
     ], [("FT.SEARCH", "i", word, "NOCONTENT", "SORTBY", "n") for word in ("red", "crimson", "maroon")]
-    yield "Lua order", [
-        ("EVAL", "redis.call('HSET','doc:f','title','red','n',6); "
-         "redis.call('FT.SYNUPDATE','i','colors','SKIPINITIALSCAN','red','crimson','maroon','ruby'); "
-         "redis.call('HSET','doc:g','title','red','n',7); return 1", 0),
+    yield "transaction order", [
+        ("MULTI",), ("HSET", "doc:f", "title", "red", "n", 6),
+        ("FT.SYNUPDATE", "i", "colors", "SKIPINITIALSCAN", "red", "crimson", "maroon", "ruby"),
+        ("HSET", "doc:g", "title", "red", "n", 7), ("EXEC",),
     ], [("FT.SEARCH", "i", word, "NOCONTENT", "SORTBY", "n") for word in ("maroon", "ruby")]
     yield "schema extension", [
         ("HSET", "doc:a", "extra", "earlier"),

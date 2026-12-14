@@ -483,7 +483,6 @@ fn failed_update_transport_fences_routes_and_retains_the_saved_target() {
     let activity = fixture.runtime.shared.clients.admit_command(
         &session.record,
         session.pause_barrier(args),
-        false,
         || session.pause_classification(args),
     );
     assert!(matches!(activity, Admission::Active { .. }));

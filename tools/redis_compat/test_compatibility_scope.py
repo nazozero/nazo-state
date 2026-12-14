@@ -7,11 +7,12 @@ from scenarios import commands_for
 
 class CompatibilityScope(unittest.TestCase):
     def test_only_declared_command_families_are_excluded(self):
-        for command in ('BACKUP', 'backup|status', 'backup|start', 'bgrewriteaof', 'WAITAOF',
+        for command in ('EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'SCRIPT|LOAD', 'FUNCTION|LOAD',
+                        'FCALL', 'FCALL_RO', 'BACKUP', 'backup|status', 'backup|start', 'bgrewriteaof', 'WAITAOF',
                         'CLUSTER|MIGRATION', 'cluster|migration|status', 'cluster|syncslots'):
             self.assertTrue(unsupported_command(command), command)
         for command in ('WAIT', 'SAVE', 'BGSAVE', 'LASTSAVE', 'CONFIG|SET', 'REPLCONF',
-                        'EVAL', 'FCALL', 'MULTI', 'EXEC', 'FT.SEARCH', 'backupper',
+                        'MULTI', 'EXEC', 'FT.SEARCH', 'backupper',
                         'CLUSTER', 'CLUSTER|SETSLOT', 'CLUSTER|SLOTS', 'MIGRATE',
                         'cluster|migrations', 'cluster|syncslotsx'):
             self.assertFalse(unsupported_command(command), command)
@@ -73,7 +74,7 @@ class CompatibilityScope(unittest.TestCase):
         for protocol in (2, 3):
             commands = [request for _, request in commands_for(protocol)]
             self.assertFalse(any(unsupported_request(request) for request in commands))
-            for name in ('WAIT', 'MULTI', 'EXEC', 'WATCH', 'EVAL', 'FCALL', 'FT.SEARCH'):
+            for name in ('WAIT', 'MULTI', 'EXEC', 'WATCH', 'FT.SEARCH'):
                 self.assertTrue(any(str(request[0]).upper() == name for request in commands), name)
 
 

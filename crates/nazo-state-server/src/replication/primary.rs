@@ -97,7 +97,7 @@ pub(crate) struct Primary {
     publications: Mutex<Publications>,
     dirty: Mutex<BTreeMap<Vec<u8>, Ownership>>,
     observer: OnceLock<Arc<nazo_state::KeyObserver>>,
-    // Replica feedback must remain reachable while a script owns the history
+    // Replica feedback must remain reachable during a history
     // transaction. This registry never waits for storage or history.
     replicas: Mutex<BTreeMap<u64, Arc<Peer>>>,
     pub(super) state: Mutex<State>,
@@ -118,7 +118,7 @@ impl Publications {
     pub(crate) fn effect(&mut self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         self.covered
             .extend(keys.into_iter().map(|key| (key, owner)));
-        if !frame.is_empty() && super::effects::replicate_enabled() {
+        if !frame.is_empty() {
             self.push(frame);
         }
         if self.omitted != 0 {
@@ -126,16 +126,7 @@ impl Publications {
             self.covered.clear();
         }
     }
-    #[cfg(feature = "lua")]
-    pub(crate) fn function(&mut self, args: Args<'_>) {
-        let mut bytes = Vec::new();
-        wire(&mut bytes, &args.tail(0).collect::<Vec<_>>());
-        self.effect(
-            bytes,
-            vec![crate::function_catalog::KEY.to_vec()],
-            super::effects::owner(),
-        );
-    }
+
     pub(crate) fn publish(&mut self, channel: &[u8], payload: &[u8], shard: bool) {
         let mut bytes = Vec::new();
         wire(
@@ -275,16 +266,9 @@ impl State {
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
             let row = read.entry(physical);
             if physical == crate::function_catalog::KEY {
-                if let Some(row) = row {
-                    crate::function_catalog::rdb_body(row.value).map_err(io::Error::other)?;
-                    wire(
-                        &mut fallback,
-                        &[b"FUNCTION", b"RESTORE", row.value, b"FLUSH"],
-                    );
-                } else {
-                    wire(&mut fallback, &[b"FUNCTION", b"FLUSH", b"SYNC"]);
-                }
-                continue;
+                return Err(io::Error::other(
+                    "function catalog replication is unsupported",
+                ));
             }
             if nazo_state::native::catalog::search_metadata(physical) {
                 return Err(io::Error::other("unjournaled Search catalog publication"));
@@ -456,7 +440,7 @@ impl Primary {
     }
     /// Classify history exclusions only after replication is enabled. The
     /// predicate must run before taking history: controls remain reachable
-    /// while another command, including a busy script, owns that guard.
+    /// while another command owns that guard.
     pub(crate) fn lock_if_active_unless(
         &self,
         excluded: impl FnOnce() -> bool,
@@ -548,12 +532,7 @@ impl Primary {
                 .publish(channel, payload, shard);
         }
     }
-    #[cfg(feature = "lua")]
-    pub(crate) fn function(&self, args: Args<'_>) {
-        if self.active() {
-            self.publications.lock().unwrap().function(args);
-        }
-    }
+
     pub(crate) fn effect(&self, frame: Vec<u8>, keys: Vec<Vec<u8>>, owner: u64) {
         if self.active() {
             self.publications.lock().unwrap().effect(frame, keys, owner);

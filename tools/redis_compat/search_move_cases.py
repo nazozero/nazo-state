@@ -27,7 +27,7 @@ def ordinary_cases():
 
 
 def cases(protocol):
-    for scope in ("ordinary", "exec", "lua"):
+    for scope in ("ordinary", "exec"):
         for label, request in ordinary_cases():
             label = f"{label}/{scope}"
             if scope == "ordinary" or request[0] != "MOVE":
@@ -37,10 +37,3 @@ def cases(protocol):
                 yield label, request
                 yield label, ["FT.SEARCH", "i", "*", "NOCONTENT", "SCORER", "DOCSCORE"]
                 yield label, ["EXEC"]
-            else:
-                yield label, [
-                    "EVAL",
-                    "local n=redis.call('MOVE',KEYS[1],ARGV[1]); "
-                    "return {n,redis.call('FT.SEARCH','i','*','NOCONTENT','SCORER','DOCSCORE')}",
-                    1, request[1], request[2],
-                ]

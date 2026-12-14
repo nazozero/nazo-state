@@ -85,11 +85,6 @@ def main():
                                     ['DEL', 'd:1'], ['HSET', 'd:1', 'u', 0], ['HSET', 'd:3', 'a', 'same'], ['EXEC']]:
                         command(request, 'exec')
                     queries('exec')
-                    reset('script')
-                    lua = ("local n=redis.call('SORT',KEYS[1],'BY','d:*->n','STORE',KEYS[2]);"
-                           "redis.call('DEL',KEYS[2]);redis.call('HSET',KEYS[2],'a','same','b','same');return n")
-                    command(['EVAL', lua, 2, 'source', 'd:3'], 'script')
-                    queries('script')
                     for field in ('n', 'a', 'u'):
                         phase = 'passive-field-' + field
                         reset(phase)

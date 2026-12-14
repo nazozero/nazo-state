@@ -194,7 +194,7 @@ impl Drop for Pending<'_> {
 }
 
 impl Cluster {
-    /// Only metadata helpers and nested script routing consult the draft.
+    /// Only metadata helpers consult the draft.
     /// The ordinary TCP routing path continues to use `state` directly.
     pub(super) fn state_source(&self) -> StateSource<'_> {
         match current(self) {

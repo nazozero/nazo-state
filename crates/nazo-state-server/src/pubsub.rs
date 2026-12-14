@@ -1,4 +1,4 @@
-//! Publication side effects shared by direct, EXEC and Lua execution.
+//! Publication side effects shared by direct and EXEC execution.
 use crate::{
     engine::Engine,
     resp::{self, Args, bulk, int},
@@ -10,8 +10,7 @@ use std::{cell::RefCell, io};
 pub(crate) trait Source {
     fn broker(&self, shard: bool) -> &PubSub;
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize>;
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn function(&self, args: Args<'_>);
+
     #[cfg(feature = "replication")]
     fn replication_active(&self) -> bool;
     #[cfg(feature = "replication")]
@@ -52,12 +51,6 @@ impl Source for Pending<'_> {
     fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         Pending::publish(self, channel, payload, shard)
     }
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn function(&self, args: Args<'_>) {
-        if self.waiters.primary.active() {
-            self.replications.borrow_mut().function(args);
-        }
-    }
 }
 impl<'a> Pending<'a> {
     pub(crate) fn new(waiters: &'a Waiters) -> Self {
@@ -92,7 +85,7 @@ impl<'a> Pending<'a> {
     pub(crate) fn publish(&self, channel: &[u8], payload: &[u8], shard: bool) -> io::Result<usize> {
         let count = self.broker(shard).publish(channel, payload);
         #[cfg(feature = "replication")]
-        if self.waiters.primary.active() && crate::replication::effects::replicate_enabled() {
+        if self.waiters.primary.active() {
             self.replications
                 .borrow_mut()
                 .publish(channel, payload, shard);
@@ -145,7 +138,7 @@ pub(crate) fn publish(
     };
     let count = broker.publish(channel, payload);
     #[cfg(feature = "replication")]
-    if crate::replication::effects::replicate_enabled() {
+    {
         waiters.primary.publish(channel, payload, shard);
     }
     #[cfg(feature = "cluster")]

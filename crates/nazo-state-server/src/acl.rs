@@ -391,22 +391,6 @@ impl Drop for Current {
         });
     }
 }
-#[cfg(feature = "lua")]
-pub(crate) fn current_check(args: Args<'_>, out: &mut Vec<u8>) -> bool {
-    CURRENT.with(|current| {
-        if let Some(user) = current.borrow().as_ref()
-            && let Err(error) = user.check(args)
-        {
-            let mut response = Vec::new();
-            error.reply(&user.name, &mut response);
-            out.extend_from_slice(b"-ERR ACL failure in script: ");
-            out.extend_from_slice(response.strip_prefix(b"-NOPERM ").unwrap_or(&response[1..]));
-            false
-        } else {
-            true
-        }
-    })
-}
 
 pub(crate) fn unrestricted_keys(args: Args<'_>, access: u8) -> bool {
     CURRENT.with(|current| {

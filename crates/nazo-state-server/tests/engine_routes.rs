@@ -135,7 +135,7 @@ fn directly_routed_restore_and_controls_preserve_error_precedence() {
 }
 
 #[test]
-fn immediate_list_routes_remain_atomic_in_exec_and_lua() {
+fn immediate_list_routes_remain_atomic_in_exec() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         let store = ByteStore::new(4);
         let runtime = EmbeddedCommands::memory(&store);
@@ -152,20 +152,7 @@ fn immediate_list_routes_remain_atomic_in_exec_and_lua() {
             b"+QUEUED\r\n"
         );
         assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*1\r\n$1\r\nb\r\n");
-        #[cfg(feature = "lua")]
-        assert_eq!(
-            client
-                .command(&[
-                    b"EVAL",
-                    b"return redis.call('LMOVE',KEYS[1],KEYS[2],'LEFT','RIGHT')",
-                    b"2",
-                    b"from",
-                    b"to",
-                ])
-                .unwrap(),
-            b"$1\r\na\r\n"
-        );
-        #[cfg(not(feature = "lua"))]
+
         assert_eq!(
             client
                 .command(&[b"LMOVE", b"from", b"to", b"LEFT", b"RIGHT"])

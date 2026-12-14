@@ -28,21 +28,19 @@ def exchange(port, version):
             return response
 
         key = f"stream:{version}"
-        query("EVAL", """
-redis.call('XGROUP','CREATE',KEYS[1],'clock-group','0','MKSTREAM')
-local first = redis.call('XADD',KEYS[1],'*','field','first')
-local work = 0
-for i=1,2000000 do work=work+i end
-local second = redis.call('XADD',KEYS[1],'*','field','second')
-redis.call('XREADGROUP','GROUP','clock-group','consumer','STREAMS',KEYS[1],'>')
-for i=1,2000000 do work=work+i end
-local pending = redis.call('XPENDING',KEYS[1],'clock-group','-','+',10)
-local consumers = redis.call('XINFO','CONSUMERS',KEYS[1],'clock-group')
-local first_ms,first_seq = string.match(first,'^(%d+)%-(%d+)$')
-local second_ms,second_seq = string.match(second,'^(%d+)%-(%d+)$')
-return {first_ms==second_ms and 1 or 0,tonumber(second_seq)-tonumber(first_seq),
-        pending[1][3],pending[2][3],consumers[1][6],consumers[1][8]}
-""", 1, key + ':clock')
+        clock = key + ':clock'
+        conn.request('MULTI')
+        for cmd in [('XGROUP','CREATE',clock,'clock-group','0','MKSTREAM'),
+                    ('XADD',clock,'*','field','first'), ('XADD',clock,'*','field','second'),
+                    ('XREADGROUP','GROUP','clock-group','consumer','STREAMS',clock,'>'),
+                    ('XPENDING',clock,'clock-group','-','+',10), ('XINFO','CONSUMERS',clock,'clock-group')]:
+            assert conn.request(*cmd) == ['+', 'QUEUED']
+        reply = conn.request('EXEC')
+        assert reply[0] == '*' and all(r[0] != '-' for r in reply[1]), reply
+        ids = [bytes.fromhex(item[1]).split(b'-') for item in reply[1][1:3]]
+        assert ids[0][0] == ids[1][0] and int(ids[1][1]) == int(ids[0][1]) + 1
+        assert all(entry[1][2] == [':','0'] for entry in reply[1][4][1])
+        results.append(('fixed transaction clock', True))
         for i in range(1, 5):
             query("XADD", key, i, "f", "v")
         query("XGROUP", "CREATE", key, "g", "0")

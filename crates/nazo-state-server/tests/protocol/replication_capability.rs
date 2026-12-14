@@ -76,7 +76,7 @@ fn replication_capability_inventory_and_standalone_acknowledgements_agree() {
 
 #[cfg(not(feature = "replication"))]
 #[test]
-fn replication_absence_rejects_controls_in_direct_exec_and_lua() {
+fn replication_absence_rejects_controls_in_direct_exec() {
     let server = Server::start(None);
     let mut socket = server.connect();
     let controls: &[&[&[u8]]] = &[
@@ -99,17 +99,11 @@ fn replication_absence_rejects_controls_in_direct_exec_and_lua() {
         let mut script: Vec<&[u8]> = vec![b"EVAL", b"return redis.call(unpack(ARGV))", b"0"];
         script.extend_from_slice(command);
         let reply = request(&mut socket, RespVersion::Resp2, &script);
-        if cfg!(feature = "lua") {
-            assert!(
-                String::from_utf8_lossy(&reply).contains("Unknown Redis command"),
-                "{reply:?}"
-            );
-        } else {
-            assert!(
-                reply.starts_with(b"-ERR unknown command 'EVAL'"),
-                "{reply:?}"
-            );
-        }
+
+        assert!(
+            reply.starts_with(b"-ERR unknown command 'EVAL'"),
+            "{reply:?}"
+        );
     }
     expect(
         &mut socket,

@@ -129,8 +129,7 @@ def run(args, output):
             for coordinator in (0, 1):
                 for command in queries:
                     record(f'node{coordinator}/query', clients[coordinator], *command)
-            for command in [('MULTI',), ('TS.MGET', 'FILTER', 'site=base'), ('EXEC',),
-                            ('EVAL', "return redis.call('TS.QUERYINDEX','site=base')", 0)]:
+            for command in [('MULTI',), ('TS.MGET', 'FILTER', 'site=base'), ('EXEC',)]:
                 record('blocked context', clients[0], *command)
             for client in clients:
                 assert client.request('ACL', 'SETUSER', 'viewer', 'on', 'nopass', 'resetkeys', f'%R~{{{tags[0]}}}:*',

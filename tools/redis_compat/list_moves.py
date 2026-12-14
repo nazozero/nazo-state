@@ -31,7 +31,7 @@ def exercise(port, protocol):
 
         assert q('CONFIG', 'SET', 'maxmemory-policy', 'allkeys-lfu', 'lfu-log-factor', 0,
                  'lfu-decay-time', 0) == ['+', 'OK']
-        for scope in ('direct', 'lua', 'exec'):
+        for scope in ('direct', 'exec'):
             for length in (1, 4):
                 for index, command in enumerate(commands('move:key', length)):
                     q('DEL', 'move:key')
@@ -43,8 +43,6 @@ def exercise(port, protocol):
                     q('OBJECT', 'FREQ', 'move:key')
                     if scope == 'direct':
                         q(*command)
-                    elif scope == 'lua':
-                        q('EVAL', 'return redis.call(unpack(ARGV))', 0, *command)
                     else:
                         q('MULTI')
                         q(*command)
@@ -54,14 +52,19 @@ def exercise(port, protocol):
                     q('BLESS', 'GET', 'move:key')
                     q('LRANGE', 'move:key', 0, -1)
         # The source can be a private value introduced earlier in the scope.
-        q('EVAL', "redis.call('DEL','move:new');redis.call('RPUSH','move:new','x');"
-          "redis.call('PEXPIREAT','move:new',1900000000000);"
-          "redis.call('BLESS','SET','move:new','NO-EVICT');"
-          "for i=1,7 do redis.call('LLEN','move:new') end;"
-          "local before=redis.call('OBJECT','FREQ','move:new');"
-          "redis.call('LMOVE','move:new','move:new','LEFT','RIGHT');"
-          "return {before,redis.call('OBJECT','FREQ','move:new'),"
-          "redis.call('PEXPIRETIME','move:new'),redis.call('BLESS','GET','move:new')}", 0)
+        q('MULTI')
+        q('DEL', 'move:new')
+        q('RPUSH', 'move:new', 'x')
+        q('PEXPIREAT', 'move:new', 1900000000000)
+        q('BLESS', 'SET', 'move:new', 'NO-EVICT')
+        for _ in range(7):
+            q('LLEN', 'move:new')
+        q('OBJECT', 'FREQ', 'move:new')
+        q('LMOVE', 'move:new', 'move:new', 'LEFT', 'RIGHT')
+        q('OBJECT', 'FREQ', 'move:new')
+        q('PEXPIRETIME', 'move:new')
+        q('BLESS', 'GET', 'move:new')
+        q('EXEC')
         state = [c.request('LRANGE', 'move:key', 0, -1), c.request('PEXPIRETIME', 'move:key'),
                  c.request('BLESS', 'GET', 'move:key'), c.request('LRANGE', 'move:new', 0, -1),
                  c.request('PEXPIRETIME', 'move:new'), c.request('BLESS', 'GET', 'move:new')]

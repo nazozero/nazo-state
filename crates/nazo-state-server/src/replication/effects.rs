@@ -2,7 +2,7 @@
 //! frames until its storage commit succeeds; the key observer identifies the
 //! writes that those frames cover without reading storage under a shard guard.
 use crate::{engine::Engine, resp::Args};
-#[cfg(any(feature = "lua", test))]
+#[cfg(test)]
 use std::cell::Cell;
 use std::{
     cell::RefCell,
@@ -31,37 +31,8 @@ enum Replacement {
 type SavedCommand = (Option<BTreeSet<Vec<u8>>>, Option<Replacement>);
 thread_local! {
     static CURRENT: RefCell<Context> = RefCell::default();
-    #[cfg(feature = "lua")]
-    static PROPAGATION: Cell<u8> = const { Cell::new(3) };
 }
 static NEXT: AtomicU64 = AtomicU64::new(1);
-
-/// A Lua command's explicit propagation policy. The guard is confined to the
-/// executing thread and restores the enclosing invocation on errors or unwind.
-#[cfg(feature = "lua")]
-pub(crate) struct Propagation(u8, std::marker::PhantomData<std::rc::Rc<()>>);
-#[cfg(feature = "lua")]
-impl Propagation {
-    pub(crate) fn enter(mask: u8) -> Self {
-        Self(PROPAGATION.replace(mask), Default::default())
-    }
-}
-#[cfg(feature = "lua")]
-impl Drop for Propagation {
-    fn drop(&mut self) {
-        PROPAGATION.set(self.0);
-    }
-}
-pub(crate) fn replicate_enabled() -> bool {
-    #[cfg(feature = "lua")]
-    {
-        PROPAGATION.get() & 2 != 0
-    }
-    #[cfg(not(feature = "lua"))]
-    {
-        true
-    }
-}
 
 pub(crate) struct Owner(Option<u64>, std::marker::PhantomData<std::rc::Rc<()>>);
 impl Owner {
@@ -109,7 +80,7 @@ pub(crate) fn collecting() -> bool {
     CURRENT.with_borrow(|current| current.keys.is_some())
 }
 
-#[cfg(any(feature = "lua", test))]
+#[cfg(test)]
 pub(crate) fn owner() -> u64 {
     CURRENT.with_borrow(|current| current.owner)
 }
@@ -233,28 +204,14 @@ impl Command {
                 current.owner,
             )
         });
-        // These commands publish their individual commands through Pending.
-        // Their final physical commit must not replay a second afterimage.
+        // EXEC publishes individual commands through Pending.
+        // The final physical commit must not replay a second afterimage.
         if (keys.is_empty() && !matches!(&replacement, Some(Replacement::ForcedCommand(_))))
-            || [
-                b"EXEC".as_slice(),
-                b"EVAL",
-                b"EVALSHA",
-                b"FCALL",
-                b"EVAL_RO",
-                b"EVALSHA_RO",
-                b"FCALL_RO",
-            ]
-            .iter()
-            .any(|name| args.at(0).eq_ignore_ascii_case(name))
+            || args.at(0).eq_ignore_ascii_case(b"EXEC")
         {
             return;
         }
-        let frame = if !replicate_enabled() {
-            // Coverage still belongs to this accepted command: otherwise the
-            // storage observer would publish an unwanted fallback afterimage.
-            Ok(Vec::new())
-        } else {
+        let frame = {
             match replacement {
                 Some(
                     Replacement::Command(replacement) | Replacement::ForcedCommand(replacement),

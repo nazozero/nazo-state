@@ -40,14 +40,7 @@ impl Hub {
         self.active
             .store(!subscribers.is_empty(), Ordering::Release);
     }
-    pub(crate) fn feed(
-        &self,
-        record: &Record,
-        args: Args<'_>,
-        database: Option<u64>,
-        script: bool,
-        early: bool,
-    ) {
+    pub(crate) fn feed(&self, record: &Record, args: Args<'_>, database: Option<u64>) {
         if !self.active() {
             return;
         }
@@ -69,20 +62,9 @@ impl Hub {
             }
         }
         let flags = metadata[2].as_array().expect("command flags");
-        let runner = [
-            b"EVAL".as_slice(),
-            b"EVALSHA",
-            b"EVAL_RO",
-            b"EVALSHA_RO",
-            b"FCALL",
-            b"FCALL_RO",
-        ]
-        .iter()
-        .any(|verb| args.at(0).eq_ignore_ascii_case(verb));
-        if early != runner
-            || flags.iter().any(|flag| {
-                flag == "admin" || flag == "internal" || !early && flag == "skip_monitor"
-            })
+        if flags
+            .iter()
+            .any(|flag| flag == "admin" || flag == "internal" || flag == "skip_monitor")
         {
             return;
         }
@@ -97,23 +79,21 @@ impl Hub {
             self.active.store(false, Ordering::Release);
             return;
         }
-        let frame: Arc<[u8]> = render(record, args, database, script).into();
+        let frame: Arc<[u8]> = render(record, args, database).into();
         for subscriber in subscribers.values().filter_map(Weak::upgrade) {
             subscriber.push(frame.clone());
         }
     }
 }
 
-fn render(record: &Record, args: Args<'_>, database: Option<u64>, script: bool) -> Vec<u8> {
+fn render(record: &Record, args: Args<'_>, database: Option<u64>) -> Vec<u8> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     let fields = record.fields.lock().unwrap();
     let database = database.unwrap_or(fields.db);
     let mut prefix = format!("+{}.{:06} [{database} ", now.as_secs(), now.subsec_micros());
-    if script {
-        prefix.push_str("lua] ");
-    } else if let Some(address) = fields.remote {
+    if let Some(address) = fields.remote {
         write!(&mut prefix, "{address}] ").unwrap();
     } else {
         prefix.push_str("?:0] ");
@@ -184,9 +164,7 @@ impl<'a> Command<'a> {
         } else {
             None
         };
-        if enabled {
-            crate::diagnostics::monitor_event(args, Some(database), false, true);
-        }
+
         Self {
             args,
             database: Cell::new(database),
@@ -202,7 +180,7 @@ impl<'a> Command<'a> {
 impl Drop for Command<'_> {
     fn drop(&mut self) {
         if self.enabled {
-            crate::diagnostics::monitor_event(self.args, Some(self.database.get()), false, false);
+            crate::diagnostics::monitor_event(self.args, Some(self.database.get()));
             OWNER.set(self.previous);
         }
     }
@@ -289,21 +267,7 @@ mod tests {
                     .collect::<Vec<_>>(),
                 vec![r#""SET" "queued" "v""#, r#""GET" "queued""#, r#""EXEC""#]
             );
-            #[cfg(feature = "lua")]
-            {
-                let script = b"redis.call('SET','lua-key','v');return redis.call('GET','lua-key')";
-                c.command(&[b"EVAL", script, b"0"]).unwrap();
-                let observed = frames(&mut m);
-                assert_eq!(observed.len(), 3);
-                assert!(observed[0].2.starts_with("\"EVAL\" "));
-                assert_eq!(observed[0].1, "?:0");
-                assert_eq!(
-                    (&observed[1].1, observed[1].2.as_str()),
-                    (&"lua".to_owned(), r#""SET" "lua-key" "v""#)
-                );
-                assert_eq!(observed[2].1, "lua");
-                assert_eq!(observed[2].2, r#""GET" "lua-key""#);
-            }
+
             c.command(&[b"MULTI"]).unwrap();
             c.command(&[b"MONITOR"]).unwrap();
             assert_eq!(
@@ -381,7 +345,7 @@ mod tests {
         worker.join().unwrap();
     }
     #[test]
-    fn monitor_admission_releases_blocking_commands_and_admits_script_kill() {
+    fn monitor_admission_releases_blocking_commands() {
         let (done, receive) = std::sync::mpsc::sync_channel(1);
         let worker = std::thread::spawn(move || {
             let store = ByteStore::new(4);
@@ -419,50 +383,12 @@ mod tests {
                     b"*2\r\n$7\r\npending\r\n$5\r\nvalue\r\n"
                 );
             });
-            #[cfg(feature = "lua")]
-            {
-                assert_eq!(
-                    control
-                        .command(&[b"CONFIG", b"SET", b"busy-reply-threshold", b"1"])
-                        .unwrap(),
-                    b"+OK\r\n"
-                );
-                frames(&mut monitor);
-                std::thread::scope(|scope| {
-                    let running = scope.spawn(|| {
-                        runtime
-                            .connect(RespVersion::Resp2)
-                            .command(&[b"EVAL", b"while true do end", b"0"])
-                            .unwrap()
-                    });
-                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
-                    loop {
-                        if frames(&mut monitor)
-                            .iter()
-                            .any(|event| event.2.starts_with("\"EVAL\""))
-                        {
-                            break;
-                        }
-                        assert!(
-                            std::time::Instant::now() < deadline,
-                            "EVAL never entered MONITOR"
-                        );
-                        std::thread::yield_now();
-                    }
-                    assert_eq!(control.command(&[b"SCRIPT", b"KILL"]).unwrap(), b"+OK\r\n");
-                    let reply = running.join().unwrap();
-                    assert!(
-                        String::from_utf8(reply)
-                            .unwrap()
-                            .contains("Script killed by user")
-                    );
-                });
-            }
+
             done.send(()).unwrap();
         });
         receive
             .recv_timeout(std::time::Duration::from_secs(5))
-            .expect("monitor admission blocked a command's wake or SCRIPT KILL");
+            .expect("monitor admission blocked a command's wake");
         worker.join().unwrap();
     }
 }

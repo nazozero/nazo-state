@@ -16,7 +16,7 @@ pub(super) fn run(
         return Ok(true);
     }
     let mut options = SortOptions {
-        script: engine.script_mode(),
+        script: false,
         ..Default::default()
     };
     let mut get = Vec::new();

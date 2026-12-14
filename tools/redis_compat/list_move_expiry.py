@@ -20,7 +20,7 @@ def cases():
         ('BLMOVEM', source, KEY, 'LEFT', 'RIGHT', '.001', 'EXACTLY', 2, 'BULK'),
     )
     for command in commands:
-        for scope in ('direct', 'exec', 'lua', 'exec-lua'):
+        for scope in ('direct', 'exec'):
             yield scope, command
 
 

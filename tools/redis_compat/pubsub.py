@@ -213,9 +213,8 @@ def reply_flows(port, protocol):
                                                   ('PUBSUB', 'NUMPAT'), ('PUNSUBSCRIBE', 'exec-*')]),
         ('push acknowledgement bypasses reply off', [off, ('PSUBSCRIBE', 'exec-*'), ('PUBLISH', 'exec-channel', 'x'),
                                                      ('PUNSUBSCRIBE', 'exec-*'), on]),
-        ('lua publication within transaction', [('PSUBSCRIBE', 'exec-*'),
-                                               ('EVAL', "redis.call('SET','pubsub-value','committed'); return redis.call('PUBLISH','exec-channel','lua')", 0),
-                                               ('PUNSUBSCRIBE', 'exec-*')]),
+        ('publication within transaction', [('PSUBSCRIBE', 'exec-*'), ('SET', 'pubsub-value', 'committed'),
+                                            ('PUBLISH', 'exec-channel', 'exec'), ('PUNSUBSCRIBE', 'exec-*')]),
     ):
         cases.append(('EXEC ' + label, [('MULTI',), *body, ('EXEC',), ('RESET',), ('GET', 'pubsub-value')]))
     for body in [
@@ -229,39 +228,10 @@ def reply_flows(port, protocol):
     return [(label, receipt(reply_bytes(port, protocol, requests))) for label, requests in cases]
 
 
-def script_flow(port, protocol):
-    rows = []
-    with closing(Connection(port, protocol)) as sub, closing(Connection(port, protocol)) as publisher:
-        def ask(*args):
-            reply = publisher.request(*args)
-            rows.append((repr(args), reply))
-            return reply
-        rows.append(('subscribe', sub.request('PSUBSCRIBE', 'script-*')))
-        for command, source, receives in (
-            ('EVAL', "return redis.call('PUBLISH','script-channel','eval')", True),
-            ('EVAL', "redis.call('SET','script-value','committed'); redis.call('PUBLISH','script-channel','error'); return redis.error_reply('expected')", True),
-            ('EVAL_RO', "return redis.pcall('PUBLISH','script-channel','forbidden').err", False),
-            ('EVAL', "return redis.call('PUBSUB','NUMPAT')", False),
-            ('EVAL', "return redis.pcall('PSUBSCRIBE','script-*')", False),
-            ('EVAL', "return redis.call('PUBLISH','script-channel',string.rep('x',65537))", True),
-        ):
-            ask(command, source, 0)
-            if receives:
-                rows.append(('message', sub.read()))
-                ask('GET', 'script-value')
-        library = "#!lua name=pubsub_library\nredis.register_function('pubsub_publish',function(keys,args) return redis.call('PUBLISH',args[1],args[2]) end)"
-        ask('FUNCTION', 'LOAD', 'REPLACE', library)
-        ask('FCALL', 'pubsub_publish', 0, 'script-channel', 'function')
-        rows.append(('message', sub.read()))
-        ask('FCALL_RO', 'pubsub_publish', 0, 'script-channel', 'forbidden')
-        ask('FUNCTION', 'DELETE', 'pubsub_library')
-        rows.append(('unsubscribe', sub.request('PUNSUBSCRIBE', 'script-*')))
-    return rows
-
 
 def matrix_flow(port, protocol):
     return ([(row['case'], row['request'], row['compared']) for row in flow(port, protocol)]
-            + reply_flows(port, protocol) + script_flow(port, protocol))
+            + reply_flows(port, protocol))
 
 
 def main():
@@ -283,17 +253,15 @@ def main():
                         with recording() as trace:
                             rows = flow(port, protocol)
                             replies = reply_flows(port, protocol)
-                            scripts = script_flow(port, protocol)
                         if output:
                             for row in trace:
                                 output.write(json.dumps(dict(scope=scope, role=role, wire=row)) + '\n')
                             for row in rows:
                                 output.write(json.dumps(dict(scope=scope, role=role, **row)) + '\n')
                             output.flush()
-                            output.write(json.dumps(dict(scope=scope, role=role, scripts=scripts)) + '\n')
-                        observed.append([[(r['case'], r['request'], r['compared']) for r in rows], replies, scripts])
+                        observed.append([[(r['case'], r['request'], r['compared']) for r in rows], replies])
                     before = failed
-                    for kind, expected, actual in zip(('flow', 'reply suppression', 'Lua publication'), *observed):
+                    for kind, expected, actual in zip(('flow', 'reply suppression'), *observed):
                         for index, (a, b) in enumerate(zip_longest(expected, actual)):
                             checks += 1
                             if a != b:

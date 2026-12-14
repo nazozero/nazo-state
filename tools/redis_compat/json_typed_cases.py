@@ -155,10 +155,8 @@ def cases(protocol):
                     ('JSON.GET', key, '$[0]'), ('JSON.ARRAPPEND', key, '$', '0.3'), ('EXEC',),
                     ('JSON.GET', key), ('JSON.GET', key, '$[*]')]:
         yield 'typed JSON transfer and transaction', command
-    yield 'typed JSON Lua path', ('EVAL',
-        "return {redis.call('JSON.SET',KEYS[1],'$','[0.3,0.1]','FPHA','FP16'),"
-        "redis.call('JSON.GET',KEYS[1],'$[0]')}", 1, key)
-    yield 'typed JSON Lua retained precision', ('JSON.GET', key, '$[0]')
+    yield 'typed JSON storage', ('JSON.SET', key, '$', '[0.3,0.1]', 'FPHA', 'FP16')
+    yield 'typed JSON retained precision', ('JSON.GET', key, '$[0]')
     for value in ('1', '"a"', '[1,"a"]'):
         for command, operand in [('JSON.NUMINCRBY', 'bad'), ('JSON.NUMINCRBY', '"a"'),
                                  ('JSON.NUMINCRBY', 'true'), ('JSON.STRAPPEND', 'bad'),

@@ -111,16 +111,13 @@ def compact_flow(primary_port, replica_port, version, primary_redis=True, databa
             assert eventually(lambda: replica.request('GET', 'timeseries:barrier') == ['$', str(serial).encode().hex()], 5)
         sync()
         observe(replica, 'replica-open')
-        # Mutations span ordinary commands, EXEC, and Lua; the native compactors
+        # Mutations span ordinary commands and EXEC; the native compactors
         # must carry the open state even when source retention removed its rows.
-        for stage, timestamp in (('ordinary', 99), ('exec', 101), ('lua', 201)):
+        for stage, timestamp in (('ordinary', 99), ('exec', 101), ('after', 201)):
             if stage == 'exec':
                 assert primary.request('MULTI') == ['+', 'OK']
             for key in keys:
-                if stage == 'lua':
-                    reply = primary.request('EVAL', "return redis.call('TS.ADD',KEYS[1],ARGV[1],ARGV[2])", 1, key, timestamp, timestamp)
-                else:
-                    reply = primary.request('TS.ADD', key, timestamp, timestamp)
+                reply = primary.request('TS.ADD', key, timestamp, timestamp)
                 if stage != 'exec':
                     rows.append((stage + '/' + key + '/write', reply))
             if stage == 'exec':

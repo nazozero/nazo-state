@@ -579,7 +579,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 let _clock = crate::command_clock::CommandClock::enter();
                 let _diagnostics =
                     crate::diagnostics::enter(&shared.clients, &client, &shared.cluster);
-                let observation = crate::diagnostics::Probe::start(args).location(0, false);
+                let observation = crate::diagnostics::Probe::start(args).location(0);
                 let mut denied = Vec::new();
                 let result = if Instant::now() >= task.deadline {
                     Outcome::error(TIMEOUT)

@@ -51,9 +51,6 @@ struct Active {
     transaction: bool,
     rejected: bool,
     database: Option<u64>,
-    script: bool,
-    #[cfg(feature = "lua")]
-    reply_errors: u64,
 }
 pub(crate) struct Scope {
     previous: Option<Context>,
@@ -127,7 +124,7 @@ fn enter_with(
 }
 
 /// Engine dispatch can be nested under the same wire command. Only the owner
-/// measures that command; a Lua/EXEC child has a distinct argument vector.
+/// measures that command; an EXEC child has a distinct argument vector.
 pub(crate) struct Probe {
     start: Option<Instant>,
     previous: Option<Active>,
@@ -148,9 +145,6 @@ impl Probe {
                 transaction: args.at(0).eq_ignore_ascii_case(b"EXEC"),
                 rejected: false,
                 database: None,
-                script: false,
-                #[cfg(feature = "lua")]
-                reply_errors: 0,
             }));
         }
         Self {
@@ -166,11 +160,10 @@ impl Probe {
             thread: Default::default(),
         }
     }
-    pub(crate) fn location(self, database: u64, script: bool) -> Self {
+    pub(crate) fn location(self, database: u64) -> Self {
         ACTIVE.update(|active| {
             active.map(|mut active| {
                 active.database = Some(database);
-                active.script = script;
                 active
             })
         });
@@ -196,8 +189,6 @@ impl Probe {
                             &context.record,
                             args,
                             active.and_then(|active| active.database),
-                            active.is_some_and(|active| active.script),
-                            false,
                         );
                     }
                     context.stats().record(
@@ -208,16 +199,6 @@ impl Probe {
                         extra_bytes,
                         self.hot,
                         self.cpu,
-                        {
-                            #[cfg(feature = "lua")]
-                            {
-                                active.map_or(0, |active| active.reply_errors)
-                            }
-                            #[cfg(not(feature = "lua"))]
-                            {
-                                0
-                            }
-                        },
                     );
                 }
             });
@@ -279,26 +260,6 @@ pub(crate) fn rejected(args: Args<'_>, reply: &[u8]) {
         active.rejected = true;
         ACTIVE.set(Some(active));
     }
-}
-
-/// Lua error objects carry per-error provenance, including nested replies.
-/// Count each emitted error for this command, but do not count a command's
-/// already recorded error again in the instance's ERRORSTATS.
-#[cfg(feature = "lua")]
-pub(crate) fn reply_error(reply: &[u8], ignore_stats: bool) {
-    if !ignore_stats {
-        CONTEXT.with_borrow(|context| {
-            if let Some(context) = context {
-                context.stats().error(reply);
-            }
-        });
-    }
-    ACTIVE.update(|active| {
-        active.map(|mut active| {
-            active.reply_errors = active.reply_errors.saturating_add(1);
-            active
-        })
-    });
 }
 
 /// Shared by retained command diagnostics and MONITOR. Indices follow the
@@ -590,7 +551,6 @@ impl Stats {
         extra: usize,
         hot: bool,
         cpu_start: Option<cpu::Sample>,
-        reply_errors: u64,
     ) {
         if reply.first() == Some(&b'-')
             && crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
@@ -602,7 +562,7 @@ impl Stats {
             self.reject(args, reply);
             return;
         }
-        if reply_errors == 0 && reply.first() == Some(&b'-') {
+        if reply.first() == Some(&b'-') {
             self.error(reply);
         }
         let Some(index) = command_index(args) else {
@@ -626,7 +586,7 @@ impl Stats {
             let c = &stripes[*stripe];
             c.calls.fetch_add(1, Relaxed);
             c.nanos.fetch_add(nanos, Relaxed);
-            let failures = reply_errors.max(u64::from(reply.first() == Some(&b'-')));
+            let failures = u64::from(reply.first() == Some(&b'-'));
             if failures != 0 {
                 c.failures.fetch_add(failures, Relaxed);
             }
@@ -1238,13 +1198,13 @@ pub(crate) fn monitored() -> bool {
             .is_some_and(|context| context.stats().monitors.active())
     })
 }
-pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>, script: bool, early: bool) {
+pub(crate) fn monitor_event(args: Args<'_>, database: Option<u64>) {
     CONTEXT.with_borrow(|context| {
         if let Some(context) = context {
             context
                 .stats()
                 .monitors
-                .feed(&context.record, args, database, script, early);
+                .feed(&context.record, args, database);
         }
     });
 }

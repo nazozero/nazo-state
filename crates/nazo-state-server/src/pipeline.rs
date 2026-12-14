@@ -254,14 +254,9 @@ impl Rows for OrderedBatch<'_> {
 }
 
 #[derive(Debug)]
-pub(super) struct UndeclaredKey(#[cfg(feature = "lua")] pub(super) Vec<u8>);
+pub(super) struct UndeclaredKey();
 impl UndeclaredKey {
     fn new(key: &[u8]) -> Self {
-        #[cfg(feature = "lua")]
-        {
-            Self(key.to_vec())
-        }
-        #[cfg(not(feature = "lua"))]
         {
             let _ = key;
             Self()
@@ -293,8 +288,6 @@ pub(super) struct Staged<'a, B> {
     stream_config: nazo_state::native::StreamConfig,
     bitmap_roaring: bool,
     bitmap_max_bytes: usize,
-    #[cfg(feature = "lua")]
-    script_mode: bool,
 }
 
 impl<'a, B: Rows> Staged<'a, B> {
@@ -315,8 +308,6 @@ impl<'a, B: Rows> Staged<'a, B> {
             stream_config: Default::default(),
             bitmap_roaring: false,
             bitmap_max_bytes: 512 * 1024 * 1024,
-            #[cfg(feature = "lua")]
-            script_mode: false,
         }
     }
 
@@ -357,16 +348,6 @@ impl<'a, B: Rows> Staged<'a, B> {
         self
     }
 
-    #[cfg(not(feature = "lua"))]
-    #[inline]
-    pub(super) fn with_script_mode(self, _enabled: bool) -> Self {
-        self
-    }
-    #[cfg(feature = "lua")]
-    pub(super) fn with_script_mode(mut self, enabled: bool) -> Self {
-        self.script_mode = enabled;
-        self
-    }
     pub(super) fn with_publications(mut self, pending: &'a dyn crate::pubsub::Source) -> Self {
         self.publications = Some(pending);
         self
@@ -672,16 +653,7 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.publications
             .map_or(Ok(0), |pending| pending.publish(channel, payload, shard))
     }
-    #[cfg(all(feature = "lua", feature = "replication"))]
-    fn replicate_function(&self, args: Args<'_>) {
-        if let Some(pending) = self.publications {
-            pending.function(args);
-        }
-    }
-    #[cfg(feature = "lua")]
-    fn script_mode(&self) -> bool {
-        self.script_mode
-    }
+
     fn cluster_mode(&self) -> bool {
         self.cluster_mode
     }

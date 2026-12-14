@@ -61,7 +61,8 @@ def cases(protocol):
             ('BITFIELD', 'bitmap:tx', 'OVERFLOW', 'FAIL', 'INCRBY', 'u8', 55, 256),
             ('BITOP', 'XOR', 'bitmap:tx', 'bitmap:tx', 'bits:b'),
             ('BITCOUNT', 'bitmap:tx'), ('EXEC',), ('TYPE', 'bitmap:tx'),
-            ('EVAL', "redis.call('SETBIT',KEYS[1],81,1); return {redis.call('TYPE',KEYS[1]),redis.call('BITCOUNT',KEYS[1]),redis.call('BITFIELD_RO',KEYS[1],'GET','u16',75)}", 1, 'bitmap:tx'),
+            ('MULTI',), ('SETBIT', 'bitmap:tx', 81, 1), ('TYPE', 'bitmap:tx'), ('BITCOUNT', 'bitmap:tx'),
+            ('BITFIELD_RO', 'bitmap:tx', 'GET', 'u16', 75), ('EXEC',),
         ):
             yield 'ordered scope', command
     for offset in (-1, '-0', '01', 4294967295, 4294967296, 9223372036854775807):

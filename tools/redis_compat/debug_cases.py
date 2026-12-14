@@ -46,12 +46,6 @@ def exercise(port, protocol):
         call("SELECT", 4)
         call("SET", "other-db", "four")
         call("SELECT", 0)
-        script_sha = bytes.fromhex(call("SCRIPT", "LOAD", "return 41")[1])
-        source = ("#!lua name=debugreload\nlocal n=0;"
-                  "redis.register_function('reload_counter',function() n=n+1; return n end)")
-        call("FUNCTION", "LOAD", "REPLACE", source)
-        call("FCALL", "reload_counter", 0)
-        call("FCALL", "reload_counter", 0)
         call("DEBUG", "RELOAD")
         assert 3500 < int(client.request("PTTL", b"\xffbinary\x00")[1]) <= 5000
         call("GET", b"\xffbinary\x00")
@@ -61,8 +55,6 @@ def exercise(port, protocol):
         call("SCARD", "set")
         call("ZSCORE", "sorted", "member")
         call("VCARD", "vectors")
-        call("FCALL", "reload_counter", 0)
-        call("EVALSHA", script_sha, 0)
         call("SELECT", 4)
         call("GET", "other-db")
         call("SELECT", 0)

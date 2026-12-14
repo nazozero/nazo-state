@@ -33,7 +33,6 @@ def collect_flows(args, inventory):
     import pubsub
     import access_transactions
     import client_tracking
-    import function_registration
     import lolwut
     import memory_metadata
     import monitor
@@ -137,16 +136,14 @@ def collect_flows(args, inventory):
             compare("Stream delivery and clocks", protocol, streams, native_launch, streams.exchange)
             compare("prepared hash sessions", protocol, hash_import, native_launch, hash_import.exchange)
             compare("database exchange watches and blocking", protocol, database_swap, native_launch, database_swap.exchange)
-            compare("pubsub memberships, delivery, EXEC and Lua", protocol, pubsub, native_launch, pubsub.matrix_flow)
+            compare("pubsub memberships, delivery and EXEC", protocol, pubsub, native_launch, pubsub.matrix_flow)
             compare("tracking redirects and causal invalidation", protocol, client_tracking, standard_launch, client_tracking.suite)
             compare("connection controls inside EXEC", protocol, session_controls, standard_launch, session_controls.exercise)
             compare("MONITOR command stream and redaction", protocol, monitor, standard_launch, monitor.exercise)
             compare("replication handshake options", protocol, replconf, standard_launch, replconf.exercise)
             compare("LOLWUT version and protocol", protocol, lolwut, standard_launch, lolwut.exercise)
-            compare("Lua and EXEC logical access", protocol, access_transactions, standard_launch, access_transactions.exercise)
+            compare("EXEC logical access", protocol, access_transactions, standard_launch, access_transactions.exercise)
             compare("logical memory metadata", protocol, memory_metadata, standard_launch, memory_metadata.exercise)
-            compare("function registration and binary restore", protocol, function_registration, standard_launch,
-                    lambda port, version: function_registration.flow(port, version)[0])
             compare("Sentinel control protocol and identity", protocol, sentinel, sentinel_launch, sentinel_protocol)
     (args.output / "flows.json").write_text(json.dumps(flows, indent=2, sort_keys=True) + "\n")
     return flows

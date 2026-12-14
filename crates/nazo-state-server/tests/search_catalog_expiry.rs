@@ -19,8 +19,7 @@ const FT: &[u8] = b"\xffFT";
 const FD: &[u8] = b"\xffFDabcde";
 const CATALOG: &[u8] = b"opaque retained catalog";
 const JSON: &[u8] = b"\xffj{\"n\":3}";
-#[cfg(feature = "lua")]
-const SCRIPT: &[u8] = b"return redis.call('HSET','doc','field','after')";
+
 type Edits = Vec<(Vec<u8>, TransactionEdit)>;
 
 trait ScopeStore: NativeBackend {
@@ -197,45 +196,20 @@ fn seed(store: &impl ScopeStore, catalog: Catalog) {
 enum Route {
     Direct,
     Multi,
-    #[cfg(feature = "lua")]
-    Eval,
-    #[cfg(feature = "lua")]
-    MultiEval,
 }
 
 impl Route {
-    const ALL: &[Self] = &[
-        Self::Direct,
-        Self::Multi,
-        #[cfg(feature = "lua")]
-        Self::Eval,
-        #[cfg(feature = "lua")]
-        Self::MultiEval,
-    ];
-    const FLUSH: &[Self] = &[
-        Self::Direct,
-        Self::Multi,
-        #[cfg(feature = "lua")]
-        Self::Eval,
-    ];
+    const ALL: &[Self] = &[Self::Direct, Self::Multi];
+    const FLUSH: &[Self] = &[Self::Direct, Self::Multi];
 
     fn transactional(self) -> bool {
-        #[cfg(feature = "lua")]
-        {
-            matches!(self, Self::Multi | Self::MultiEval)
-        }
-        #[cfg(not(feature = "lua"))]
-        {
-            matches!(self, Self::Multi)
-        }
+        { matches!(self, Self::Multi) }
     }
 }
 
 fn command(client: &mut EmbeddedConnection<'_, '_>, route: Route) -> Vec<u8> {
     let args: &[&[u8]] = match route {
         Route::Direct | Route::Multi => &[b"HSET", b"doc", b"field", b"after"],
-        #[cfg(feature = "lua")]
-        Route::Eval | Route::MultiEval => &[b"EVAL", SCRIPT, b"0"],
     };
     if route.transactional() {
         assert_eq!(client.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
@@ -323,18 +297,6 @@ fn search_capability_expired_catalog_single_key_and_reclamation() {
 #[test]
 fn search_capability_expired_catalog_multi_and_reclamation() {
     memory_route(Route::Multi);
-}
-
-#[test]
-#[cfg(feature = "lua")]
-fn search_capability_expired_catalog_eval_and_reclamation() {
-    memory_route(Route::Eval);
-}
-
-#[test]
-#[cfg(feature = "lua")]
-fn search_capability_expired_catalog_multi_eval_and_reclamation() {
-    memory_route(Route::MultiEval);
 }
 
 fn native_scope_contract(store: &impl ScopeStore, retained: bool) {
@@ -473,19 +435,6 @@ fn flush_contract(
             );
             assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*2\r\n+OK\r\n:1\r\n");
         }
-        #[cfg(feature = "lua")]
-        Route::Eval => assert_eq!(
-            client
-                .command(&[
-                    b"EVAL",
-                    b"redis.call('FLUSHALL');return redis.call('HSET','doc','field','after')",
-                    b"0"
-                ])
-                .unwrap(),
-            b":1\r\n"
-        ),
-        #[cfg(feature = "lua")]
-        Route::MultiEval => unreachable!(),
     }
     assert!(row(store, FT).is_none());
     assert!(row(store, FD).is_none());
@@ -546,35 +495,6 @@ fn search_capability_expired_catalog_fix_preserves_ordinary_delete_semantics() {
                         );
                         assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*1\r\n:0\r\n");
                     }
-                    #[cfg(feature = "lua")]
-                    Route::MultiEval => {
-                        assert_eq!(client.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
-                        // EVAL forces the dynamic whole-scope path in EXEC.
-                        assert_eq!(
-                            client
-                                .command(&[
-                                    b"EVAL",
-                                    b"return redis.call(ARGV[1],'expired','missing')",
-                                    b"0",
-                                    verb
-                                ])
-                                .unwrap(),
-                            b"+QUEUED\r\n"
-                        );
-                        assert_eq!(client.command(&[b"EXEC"]).unwrap(), b"*1\r\n:0\r\n");
-                    }
-                    #[cfg(feature = "lua")]
-                    Route::Eval => assert_eq!(
-                        client
-                            .command(&[
-                                b"EVAL",
-                                b"return redis.call(ARGV[1],'expired','missing')",
-                                b"0",
-                                verb
-                            ])
-                            .unwrap(),
-                        b":0\r\n"
-                    ),
                 }
                 assert_eq!(row(&store, &key), before);
             }

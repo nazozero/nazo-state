@@ -188,128 +188,17 @@ fn concurrent_native_writers_share_index_counters_without_lost_documents() {
     assert_eq!(count, 256);
 }
 
-#[cfg(feature = "lua")]
-fn staged_queries(runtime: &EmbeddedCommands<'_>) {
-    let mut connection = runtime.connect(RespVersion::Resp2);
-    assert_eq!(
-        connection
-            .command(&[
-                b"FT.CREATE",
-                b"scoped",
-                b"PREFIX",
-                b"1",
-                b"d:",
-                b"SCHEMA",
-                b"field",
-                b"TEXT",
-            ])
-            .unwrap(),
-        b"+OK\r\n"
-    );
-    connection
-        .command(&[b"HSET", b"d:a", b"field", b"before"])
-        .unwrap();
-    assert_eq!(connection.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
-    for args in [
-        &[b"HSET".as_slice(), b"d:a", b"field", b"after"][..],
-        &[b"FT.SEARCH", b"scoped", b"before", b"NOCONTENT"],
-        &[b"FT.SEARCH", b"scoped", b"after", b"NOCONTENT"],
-        &[b"FT.GET", b"scoped", b"d:a"],
-    ] {
-        assert_eq!(connection.command(args).unwrap(), b"+QUEUED\r\n");
-    }
-    assert_eq!(
-        connection.command(&[b"EXEC"]).unwrap(),
-        b"*4\r\n:0\r\n*1\r\n:0\r\n*2\r\n:1\r\n$3\r\nd:a\r\n*2\r\n$5\r\nfield\r\n$5\r\nafter\r\n"
-    );
-    let script = b"redis.call('HSET','d:b','field','after'); redis.call('FT.DEL','scoped','d:a'); return redis.call('FT.SEARCH','scoped','after','NOCONTENT')";
-    assert_eq!(
-        connection.command(&[b"EVAL", script, b"0"]).unwrap(),
-        b"*2\r\n:1\r\n$3\r\nd:b\r\n"
-    );
-    order(&mut connection, b"scoped", &[b"d:b"]);
-    connection.command(&[b"SELECT", b"2"]).unwrap();
-    assert_eq!(
-        connection
-            .command(&[b"FT.SEARCH", b"scoped", b"*"])
-            .unwrap(),
-        b"*1\r\n:0\r\n"
-    );
-    connection.command(&[b"SELECT", b"0"]).unwrap();
-    assert_eq!(
-        connection.command(&[b"FT.GET", b"scoped", b"d:b"]).unwrap(),
-        b"*2\r\n$5\r\nfield\r\n$5\r\nafter\r\n"
-    );
-    assert_eq!(
-        connection
-            .command(&[
-                b"EVAL",
-                b"return redis.call('FT.SEARCH','scoped','*')",
-                b"0"
-            ])
-            .unwrap(),
-        b"*1\r\n:0\r\n"
-    );
-    assert_eq!(connection.command(&[b"EVAL", b"redis.call('HSET','d:b','unindexed','value'); return redis.call('FT.SEARCH','scoped','*')", b"0"]).unwrap(),
-        b"*1\r\n:0\r\n");
-    assert_eq!(connection.command(&[b"EVAL", b"redis.call('HSET','d:b','field','after'); return redis.call('FT.GET','scoped','d:b')", b"0"]).unwrap(),
-        b"*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n");
-    assert_eq!(connection.command(&[b"FT.SEARCH", b"scoped", b"*"]).unwrap(),
-        b"*3\r\n:1\r\n$3\r\nd:b\r\n*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n");
-}
-
-#[cfg(feature = "lua")]
 #[test]
-fn exec_and_lua_search_share_staged_facts_and_failed_load_state() {
-    let store = ByteStore::new(8);
-    staged_queries(&EmbeddedCommands::memory(&store));
-}
-
-#[cfg(feature = "lua")]
-#[test]
-fn scoped_search_source_and_posting_writes_recover_together() {
-    let path = std::env::temp_dir().join(format!(
-        "nazo-search-scoped-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    {
-        let store = nazo_state::DurableStore::open_with_shards(&path, 8).unwrap();
-        staged_queries(&EmbeddedCommands::sync(&store));
-    }
-    {
-        let store = nazo_state::DurableStore::open_with_shards(&path, 16).unwrap();
-        let runtime = EmbeddedCommands::sync(&store);
-        let mut connection = runtime.connect(RespVersion::Resp2);
-        order(&mut connection, b"scoped", &[b"d:b"]);
-        assert_eq!(connection.command(&[b"EXISTS", b"d:a"]).unwrap(), b":0\r\n");
-        assert_eq!(
-            connection.command(&[b"FT.GET", b"scoped", b"d:b"]).unwrap(),
-            b"*4\r\n$5\r\nfield\r\n$5\r\nafter\r\n$9\r\nunindexed\r\n$5\r\nvalue\r\n"
-        );
-    }
-    std::fs::remove_dir_all(path).unwrap();
-}
-
-#[test]
-fn initial_scans_wait_for_exec_or_lua_to_finish() {
+fn initial_scans_wait_for_exec_to_finish() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut connection = runtime.connect(RespVersion::Resp2);
-    for in_lua in [false, true]
-        .into_iter()
-        .filter(|lua| !lua || cfg!(feature = "lua"))
     {
         connection.command(&[b"FLUSHALL"]).unwrap();
         connection
             .command(&[b"HSET", b"existing", b"a", b"red"])
             .unwrap();
-        let reply = if in_lua {
-            connection.command(&[b"EVAL", b"redis.call('FT.CREATE','i','SCHEMA','a','TEXT'); local before=redis.call('FT.SEARCH','i','*','NOCONTENT'); redis.call('HSET','new','a','red'); return {before,redis.call('FT.SEARCH','i','*','NOCONTENT')}", b"0"]).unwrap()
-        } else {
+        let reply = {
             connection.command(&[b"MULTI"]).unwrap();
             for args in [
                 &[b"FT.CREATE".as_slice(), b"i", b"SCHEMA", b"a", b"TEXT"][..],
@@ -321,9 +210,7 @@ fn initial_scans_wait_for_exec_or_lua_to_finish() {
             }
             connection.command(&[b"EXEC"]).unwrap()
         };
-        if in_lua {
-            assert_eq!(reply, b"*2\r\n*1\r\n:0\r\n*2\r\n:1\r\n$3\r\nnew\r\n");
-        } else {
+        {
             assert_eq!(
                 reply,
                 b"*4\r\n+OK\r\n*1\r\n:0\r\n:1\r\n*2\r\n:1\r\n$3\r\nnew\r\n"
@@ -470,28 +357,17 @@ fn scoped_command(
                 .unwrap()
                 .to_vec()
         }
-        "lua" => {
-            let mut args = vec![b"EVAL".as_slice(), b"return redis.call(unpack(ARGV))", b"0"];
-            args.extend_from_slice(request);
-            connection.command(&args).unwrap()
-        }
+
         _ => connection.command(request).unwrap(),
     }
 }
 
 #[test]
-fn cursor_pages_cross_ordinary_exec_and_lua_boundaries() {
+fn cursor_pages_cross_ordinary_exec_boundaries() {
     let store = ByteStore::new(4);
     let runtime = EmbeddedCommands::memory(&store);
     let mut connection = runtime.connect(RespVersion::Resp2);
-    for (start, read) in [
-        ("ordinary", "exec"),
-        #[cfg(feature = "lua")]
-        ("ordinary", "lua"),
-        ("exec", "ordinary"),
-        #[cfg(feature = "lua")]
-        ("lua", "ordinary"),
-    ] {
+    for (start, read) in [("ordinary", "exec"), ("exec", "ordinary")] {
         cursor_setup(&mut connection);
         let id = cursor(&scoped_command(&mut connection, start, CURSOR_START));
         let read = scoped_command(
@@ -520,10 +396,8 @@ fn final_catalog_images_distinguish_recreate_flush_and_live_alter() {
     let second = EmbeddedCommands::memory(&store);
     let mut owner = first.connect(RespVersion::Resp2);
     let mut writer = second.connect(RespVersion::Resp2);
-    for scope in ["exec", "lua"]
-        .into_iter()
-        .filter(|scope| *scope != "lua" || cfg!(feature = "lua"))
     {
+        let scope = "exec";
         for action in ["drop", "flush", "alter"] {
             cursor_setup(&mut owner);
             let id = cursor(&owner.command(CURSOR_START).unwrap());
@@ -536,7 +410,7 @@ fn final_catalog_images_distinguish_recreate_flush_and_live_alter() {
                     ),
                     b"+OK\r\n"
                 );
-            } else if scope == "exec" {
+            } else {
                 writer.command(&[b"MULTI"]).unwrap();
                 writer
                     .command(if action == "drop" {
@@ -549,18 +423,6 @@ fn final_catalog_images_distinguish_recreate_flush_and_live_alter() {
                     .command(&[b"FT.CREATE", b"i", b"SCHEMA", b"n", b"NUMERIC"])
                     .unwrap();
                 assert_eq!(writer.command(&[b"EXEC"]).unwrap(), b"*2\r\n+OK\r\n+OK\r\n");
-            } else {
-                let first = if action == "drop" {
-                    "redis.call('FT.DROPINDEX','i')"
-                } else {
-                    "redis.call('FLUSHDB')"
-                };
-                let script =
-                    format!("{first}; return redis.call('FT.CREATE','i','SCHEMA','n','NUMERIC')");
-                assert_eq!(
-                    writer.command(&[b"EVAL", script.as_bytes(), b"0"]).unwrap(),
-                    b"+OK\r\n"
-                );
             }
             let reply = owner
                 .command(&[b"FT.CURSOR", b"READ", b"i", id.as_bytes()])

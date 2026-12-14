@@ -14,8 +14,6 @@ def commands_for(version):
     yield from hybrid_cases(version)
     from suggestion_cases import cases as suggestion_cases
     yield from suggestion_cases(version)
-    from lua_libraries import cases as lua_library_cases
-    yield from lua_library_cases(version, extended=False)
     from hash_expiry import cases as hash_expiry_cases
     for request in hash_expiry_cases(version):
         yield "hash field expiry and fixed command clocks", request
@@ -95,9 +93,6 @@ def commands_for(version):
         ("pubsub", [["PUBLISH", key("channel"), "payload"]]),
         ("hyperloglog", [["PFADD", key("hll"), "x"], ["PFCOUNT", key("hll")]]),
         ("geospatial", [["GEOADD", key("geo"), "114.05", "22.55", "sz"], ["GEODIST", key("geo"), "sz", "sz", "km"]]),
-        ("lua", [["EVAL", "return {KEYS[1],ARGV[1],redis.call('GET',KEYS[1])}", "1", key("a"), "xyz"],
-                 ["SCRIPT", "EXISTS", "0000000000000000000000000000000000000000"],
-                 ["FCALL", "missing", "0"]]),
         ("JSON", [["JSON.SET", key("doc"), "$", '{"x":[7,9]}'], ["JSON.GET", key("doc"), "$.x[1]"],
                   ["JSON.TYPE", key("doc"), "$.x"], ["JSON.ARRLEN", key("doc"), "$.x"], ["TYPE", key("doc")]]),
         ("search", [["FT.CREATE", key("idx"), "ON", "HASH", "PREFIX", "1", key("docs/"), "SCHEMA", "text", "TEXT"],
@@ -120,8 +115,6 @@ def commands_for(version):
     from vector_cases import cases
     yield from cases(version)
 
-    from lua_cases import cases as lua_cases
-    yield from lua_cases(version)
 
     from search_cases import cases as search_cases
     yield from search_cases(version)

@@ -169,7 +169,7 @@ pub(super) fn is_immediate_move(word: &[u8]) -> bool {
         .any(|name| word.eq_ignore_ascii_case(name))
 }
 
-/// Lua and other atomic callers execute the same operation without parking.
+/// Atomic callers execute the same operation without parking.
 /// Their enclosing command dispatcher owns diagnostics and replication effects.
 pub(super) fn execute_immediate(
     db: &impl Engine,

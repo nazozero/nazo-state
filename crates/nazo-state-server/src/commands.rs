@@ -17,20 +17,10 @@ mod bitmap;
 pub(crate) mod bless;
 mod catalog;
 mod collections;
-#[cfg(feature = "lua")]
-pub(super) use catalog::script_access;
+
 pub(crate) use catalog::{acl_commands, acl_metadata};
 pub(super) use catalog::{key_arguments, replica_write, validate_family};
 
-#[cfg(feature = "lua")]
-pub(crate) use crate::script::barrier as script_barrier;
-#[cfg(all(feature = "lua", feature = "replication"))]
-pub(crate) use crate::script::entry as script_entry;
-#[cfg(all(not(feature = "lua"), feature = "replication"))]
-#[inline]
-pub(crate) fn script_entry(_verb: &[u8]) -> bool {
-    false
-}
 pub(crate) mod geo;
 pub(crate) mod groups;
 mod help;
@@ -1119,9 +1109,7 @@ fn dispatch<E: Engine>(
             let Some(coordinator) = adapter.0.time_series_cluster() else {
                 return Ok(false);
             };
-            let blocked = if adapter.0.script_mode() {
-                Some("-ERR Blocking module command called from Lua script")
-            } else if E::STAGED {
+            let blocked = if E::STAGED {
                 Some("-ERR Blocking module command called from transaction")
             } else {
                 None

@@ -112,9 +112,6 @@ def exercise(args, implementation, mode, protocol):
             q('queued catalog write', 0, 'FT.CREATE', 'blocked', 'SCHEMA', 'body', 'TEXT')
             q('queued catalog alter', 0, 'FT.ALTER', 'idx', 'SCHEMA', 'ADD', 'blocked', 'TEXT')
             q('exec refuses distributed directory work', 0, 'EXEC')
-            q('lua refuses distributed directory work', 0, 'EVAL',
-              "return redis.call('FT.CREATE','blocked','SCHEMA','body','TEXT')", 0)
-            q('lua refuses distributed search', 0, 'EVAL', "return redis.call('FT.SEARCH','idx','*')", 0)
             q('ordinary client cannot enter shard handler', 0, '_FT._LOCAL', 'default', 'FT.DROPINDEX', 'idx',
               view=lambda reply: reply[0] == '-' and reply[1].startswith('ERR unknown command'))
 

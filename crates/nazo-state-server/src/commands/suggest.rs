@@ -1,4 +1,4 @@
-//! Suggestion dictionaries use native values, including inside EXEC and Lua.
+//! Suggestion dictionaries use native values, including inside EXEC.
 use super::*;
 use nazo_state::native::SuggestionQuery;
 

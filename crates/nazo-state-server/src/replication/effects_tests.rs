@@ -172,8 +172,7 @@ fn root_metadata_panic_restores_the_inactive_effect_context() {
 #[test]
 fn nested_metadata_panic_preserves_accepted_outer_effects() {
     let _context = IsolatedContext::new();
-    #[cfg(feature = "lua")]
-    let _propagation = Propagation::enter(3);
+
     let baseline = snapshot();
     let db = Probe::default();
     let outer = Command::begin_enabled(&db, 0, outer_args(), true);
@@ -215,8 +214,7 @@ fn nested_metadata_panic_preserves_accepted_outer_effects() {
 #[test]
 fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_tls() {
     let _context = IsolatedContext::new();
-    #[cfg(feature = "lua")]
-    let _propagation = Propagation::enter(3);
+
     let baseline = snapshot();
     let db = Probe::default();
     let mut outer = Command::begin_enabled(&db, 0, outer_args(), true);
@@ -277,8 +275,7 @@ fn inactive_nested_effect_scopes_preserve_outer_collection_without_metadata_or_t
 #[test]
 fn active_effect_scopes_restore_context_before_publication_and_after_all_exits() {
     let _context = IsolatedContext::new();
-    #[cfg(feature = "lua")]
-    let _propagation = Propagation::enter(3);
+
     // Seed an enclosing collector separately from its owner. Each command
     // must acquire and release its own owner while restoring this collector.
     CURRENT.with_borrow_mut(|current| {
@@ -294,7 +291,7 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
         Error,
         Unwind,
         EmptyFinish,
-        ScriptFinish,
+        ExecFinish,
         EncodingError,
         PublicationPanic,
         Finish,
@@ -304,14 +301,14 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
         Exit::Error,
         Exit::Unwind,
         Exit::EmptyFinish,
-        Exit::ScriptFinish,
+        Exit::ExecFinish,
         Exit::EncodingError,
         Exit::PublicationPanic,
         Exit::Finish,
     ] {
         let db = Probe::default();
-        let args = if matches!(exit, Exit::ScriptFinish) {
-            Args::from_spans(b"EVALreturn 00", &[(0, 4), (4, 12), (12, 13)])
+        let args = if matches!(exit, Exit::ExecFinish) {
+            Args::from_spans(b"EXEC", &[(0, 4)])
         } else {
             inner_args()
         };
@@ -342,7 +339,7 @@ fn active_effect_scopes_restore_context_before_publication_and_after_all_exits()
                     .is_err()
                 );
             }
-            Exit::EmptyFinish | Exit::ScriptFinish | Exit::Finish => {
+            Exit::EmptyFinish | Exit::ExecFinish | Exit::Finish => {
                 command.finish(&db, 0, args, b"+OK\r\n");
             }
             Exit::EncodingError => {
