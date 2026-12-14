@@ -1,8 +1,0 @@
-{"resp": 2, "matched": 242, "differences": 0}
-{"resp": 3, "matched": 242, "differences": 0}
-{"resp": 2, "active_expire": false, "matched": 117, "checks_per_case": 5}
-{"resp": 3, "active_expire": false, "matched": 117, "checks_per_case": 5}
-{"resp": 2, "active_expire": true, "matched": 17}
-{"resp": 3, "active_expire": true, "matched": 0}
-{"sync_reopen_checks": 8, "differences": 1}
-[3, ["active expiry and WATCH"], [[":", "1"], [":", "1"], ["*", [[":", "1"]]], ["+", "OK"], [":", "1"], ["+", "hash"], ["+", "OK"], ["+", "QUEUED"], ["_", ""], [":", "1"], ["*", [[":", "1"]]], ["+", "OK"], [":", "0"], ["+", "none"], ["+", "OK"], ["+", "QUEUED"], ["_", ""]], [[":", "1"], [":", "1"], ["*", [[":", "1"]]], ["+", "OK"], [":", "1"], ["+", "hash"], ["+", "OK"], ["+", "QUEUED"], ["_", ""], [":", "1"], ["*", [[":", "1"]]], ["+", "OK"], [":", "0"], ["+", "none"], ["+", "OK"], ["+", "QUEUED"], ["*", [["+", "PONG"]]]]]

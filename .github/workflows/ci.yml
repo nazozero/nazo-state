@@ -208,13 +208,13 @@ jobs:
         run: python3 tools/source_manifest.py check
       - name: Run positive fixture before the exact missing-API negative control
         run: |
-          python3 tools/research/pr158_session_f_capabilities/run_capability_ci.py \
+          python3 tools/capabilities/run_capability_ci.py \
             --repo "$GITHUB_WORKSPACE" \
             --expected-sha "$GITHUB_SHA" \
-            --matrix tools/research/pr158_session_a_capabilities/replication-union.json \
+            --matrix tools/capabilities/replication-union.json \
             --output "$RUNNER_TEMP/replication-union-evidence" \
             --target "$RUNNER_TEMP/replication-union-target" \
-            --require-e-features --jobs 2 --deadline-seconds 1500 --execute
+            --require-search-json --jobs 2 --deadline-seconds 1500 --execute
       - name: Retain feature-union test and compiler evidence
         if: always()
         uses: actions/upload-artifact@v4

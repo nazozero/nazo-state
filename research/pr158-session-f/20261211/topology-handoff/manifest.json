@@ -1,6 +1,0 @@
-{
-  "base": "2d9daaf282371cf71209fbbfac8f35b4fcadf0fd",
-  "patch_sha256": "8eddd8d845799603e6141ab6578df029a8b75369ca1ee9b4244fad3fe4ed8ce5",
-  "status": "helper_test_passed; caller_integration_pending",
-  "production_applied": false
-}
