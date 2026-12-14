@@ -554,8 +554,8 @@
       "sha256": "570936b43152dda9b6edfa60efa7e9ce9295530155538163d3eaee8dc4ca7111"
     },
     "crates/nazo-read-lanes/src/lib.rs": {
-      "bytes": 13106,
-      "sha256": "b6d209b94657da80c524fd9edee9f1c3a5fa889992cc981bf8184ee4abca6afc"
+      "bytes": 12876,
+      "sha256": "6cac5d0e43c91a333289787a7f6a040ede653ff9a8a537eb9b7b26b594e7b3e9"
     },
     "crates/nazo-regex/Cargo.toml": {
       "bytes": 446,
@@ -9582,8 +9582,8 @@
       "sha256": "78715f568617369ba027a8c5222677809d0e961771a075dff620e6b5fc3282d7"
     },
     "src/byte_memory/read.rs": {
-      "bytes": 9273,
-      "sha256": "86ab6fb6cb08ca8c65314734167bf27d2a32c9f98e8238453ce724c6e48229cc"
+      "bytes": 9114,
+      "sha256": "3c5ea1635ebd042632084683f377ea95f90701eec08e13abbb81a997daabcf29"
     },
     "src/byte_memory/scan.rs": {
       "bytes": 10038,

@@ -134,19 +134,12 @@ impl Raw {
     fn after_conflict(&self) -> R {
         // Admission lost to a writer. Avoid immediately contending with its
         // pending release. Keep a finite budget before the normal parking path.
-        // A short read run following a local write gets just one pause.
-        // After the longer retry, retain the read-only phase: do not make
-        // the next seven conflicts look like fresh local writes.
+        // A failed admission consumes a whole read cohort before another
+        // speculative turn. Recent writers use the normal queue directly.
         if TICK.get() < 8 {
-            for _ in 0..6 {
-                std::hint::spin_loop();
-            }
             return self.main.lock_shared();
         }
-        if TICK.get() < 16 {
-            return self.main.lock_shared();
-        }
-        TICK.set(8);
+        TICK.set(0);
         for _ in 0..2 {
             for _ in 0..16 {
                 std::hint::spin_loop();
