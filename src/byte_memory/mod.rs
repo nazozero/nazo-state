@@ -63,11 +63,11 @@ pub(crate) use table::Table;
 // Align the owner once so the lock and its counters can share the prefix.
 #[repr(C, align(64))]
 struct Shard {
-    table: TableLock,
     // Short and long keys occupy disjoint physical tables. A wakeup in one
     // must not require a scan of permanent rows in the other.
     short_deadline: AtomicU64,
     long_deadline: AtomicU64,
+    table: TableLock,
 }
 
 impl Shard {

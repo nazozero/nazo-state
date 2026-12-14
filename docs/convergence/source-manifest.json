@@ -554,8 +554,8 @@
       "sha256": "570936b43152dda9b6edfa60efa7e9ce9295530155538163d3eaee8dc4ca7111"
     },
     "crates/nazo-read-lanes/src/lib.rs": {
-      "bytes": 11424,
-      "sha256": "a9ec352ca6b3a152d91395f76a9359a9c0fa378110d02e43199bac66328645da"
+      "bytes": 12864,
+      "sha256": "189e01f60da2a51a62d6b6885fc94f622734f87e53ab6f4fdda93c7887e8bc51"
     },
     "crates/nazo-regex/Cargo.toml": {
       "bytes": 446,
@@ -9579,7 +9579,7 @@
     },
     "src/byte_memory/mod.rs": {
       "bytes": 56846,
-      "sha256": "ef9490f7776fc4a76984255c3e250741c59ca1cb02dd39ffe4e9136af4489f8f"
+      "sha256": "78715f568617369ba027a8c5222677809d0e961771a075dff620e6b5fc3282d7"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9114,
@@ -9587,23 +9587,23 @@
     },
     "src/byte_memory/scan.rs": {
       "bytes": 10038,
-      "sha256": "3c81a4d2ee8a2fe889d6c68eb0a4782c8cb834e5af24a28dadf31f801c268883"
+      "sha256": "8a71872eea78707f1444c335557435e40943b912006881d187493c473c7d84b4"
     },
     "src/byte_memory/scope.rs": {
       "bytes": 13929,
       "sha256": "7fa9c3e467f791005f1e690ae9f3524c4565aefd0e45b3a0d4cf4e46c5f7ae87"
     },
     "src/byte_memory/signals.rs": {
-      "bytes": 2396,
-      "sha256": "8e66189acc21899d0dd3eadd6e1b91b70e58e663cbcb1465ced2f703c17c32a4"
+      "bytes": 3051,
+      "sha256": "47e5d113caee61830403634b7b839b73138e9c3fbd77ce07f51b0ad418290b2a"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11278,
       "sha256": "793790a8151626cdb2c9b45f6cd0847e3bfb51c8d42a12b4b78694dcdc71f6f0"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 60854,
-      "sha256": "0726cdf678085dcb290272432dfc10c7ff42add9bade090d5984473bdeb76af4"
+      "bytes": 60608,
+      "sha256": "542a366e47947d73dc8d4fbeaafdc61639c0ed1454fdd323917b7056181dca26"
     },
     "src/byte_memory/table/compact.rs": {
       "bytes": 55724,
@@ -9630,8 +9630,8 @@
       "sha256": "dac02f4c6241a9c9dde3772c681586a9821d4b4b9dc1c5c156adbc23032c58d7"
     },
     "src/byte_memory/watch.rs": {
-      "bytes": 14030,
-      "sha256": "698349762261cae7133f5bc313465a73e63bb55ed8ba71ec279d1c4096713f2d"
+      "bytes": 14904,
+      "sha256": "21a0dcc7880b36dbd486f9efd634d4c5883324c5a2f5709c150c6910edaeb8ca"
     },
     "src/clock.rs": {
       "bytes": 4900,

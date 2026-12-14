@@ -106,10 +106,10 @@ impl Drop for KeyWatch {
     }
 }
 
+use super::signals::Signals as Watches;
 #[derive(Default)]
-pub(super) struct Watches(Option<Box<Tracking>>);
-#[derive(Default)]
-struct Tracking {
+pub(super) struct Tracking {
+    pub(super) signals: super::signals::SignalMap,
     observers: smallvec::SmallVec<[Weak<KeyObserver>; 1]>,
     watches: Option<Arc<Registry>>,
     #[cfg(feature = "search")]
@@ -221,6 +221,7 @@ impl Watches {
         #[cfg(not(feature = "search"))]
         let indexed = false;
         if !indexed
+            && tracking.signals.is_empty()
             && tracking.observers.is_empty()
             && tracking
                 .watches
@@ -254,7 +255,7 @@ impl Table {
         let deadline = self
             .locate(hash, key, clock::fixed(&now))
             .and_then(|(_, entry)| entry?.expires_at);
-        self.watches.register(key, deadline)
+        self.signals.register(key, deadline)
     }
 }
 
@@ -265,7 +266,7 @@ impl ByteStore {
     #[doc(hidden)]
     pub fn observe_keys(&self, observer: &Arc<KeyObserver>) {
         for shard in &self.shards {
-            shard.table.write().watches.observe(observer);
+            shard.table.write().signals.observe(observer);
         }
     }
 
@@ -295,6 +296,25 @@ impl ByteStore {
 mod tests {
     use super::*;
 
+    #[test]
+    fn signal_and_watch_retire_independently() {
+        for signal_first in [false, true] {
+            let db = ByteStore::new(1);
+            let signal = db.change_signal(Arc::from(&b"s"[..]));
+            let [watch] = db.watch_keys(&[b"w"]).unwrap().try_into().unwrap();
+            if signal_first {
+                db.forget_signal(b"s", &signal);
+                assert!(watch.unchanged_at(Instant::now()));
+                db.set(b"w", b"value");
+            } else {
+                db.set(b"w", b"value");
+                assert!(!db.shards[0].table.read().signals.is_empty());
+                db.set(b"s", b"value");
+            }
+            assert!(!watch.unchanged_at(Instant::now()));
+            assert!(db.shards[0].table.read().signals.0.is_none());
+        }
+    }
     #[test]
     fn expired_observer_registration_releases_unused_tracking() {
         let mut watches = Watches::default();

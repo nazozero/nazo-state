@@ -453,8 +453,6 @@ pub(crate) struct Table<L: LongStorage = Packed> {
     // can wake the same shard without touching unrelated heap rows.
     heap_deadline: Option<Instant>,
     long: Rows<L, L::Deadline>,
-    #[cfg(feature = "key-watch")]
-    pub(super) watches: super::watch::Watches,
 }
 impl<L: LongStorage> Default for Table<L> {
     fn default() -> Self {
@@ -464,8 +462,6 @@ impl<L: LongStorage> Default for Table<L> {
             heap_deadline: None,
             long: Rows::default(),
             signals: Default::default(),
-            #[cfg(feature = "key-watch")]
-            watches: Default::default(),
         }
     }
 }
@@ -589,16 +585,16 @@ impl<L: LongStorage> Table<L> {
 impl<L: LongStorage> Table<L> {
     #[inline]
     pub(super) fn touch(&mut self, _key: &[u8]) {
-        self.signals.touch(_key);
+        self.signals.fire(_key);
         #[cfg(feature = "key-watch")]
-        self.watches.touch(_key);
+        self.signals.touch(_key);
     }
 
     #[inline]
     pub(super) fn invalidate(&mut self, _key: &[u8]) {
-        self.signals.touch(_key);
+        self.signals.fire(_key);
         #[cfg(feature = "key-watch")]
-        self.watches
+        self.signals
             .publish(_key, super::watch::KeyPublication::Invalidate);
     }
 }
@@ -793,7 +789,7 @@ impl Table {
     #[inline]
     pub(super) fn needs_write_observation(&self) -> bool {
         #[cfg(feature = "key-watch")]
-        if self.watches.has_listeners() {
+        if self.signals.has_listeners() {
             return true;
         }
         self.heap.access.is_some() || !self.signals.is_empty()
@@ -1522,12 +1518,10 @@ impl Table {
         mut removed: impl FnMut(&[u8]),
     ) -> usize {
         let signals = &mut self.signals;
-        #[cfg(feature = "key-watch")]
-        let watches = &mut self.watches;
         let mut notify = |key: &[u8]| {
-            signals.touch(key);
+            signals.fire(key);
             #[cfg(feature = "key-watch")]
-            watches.touch(key);
+            signals.touch(key);
             removed(key);
         };
         if long {

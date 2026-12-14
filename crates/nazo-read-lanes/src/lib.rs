@@ -4,10 +4,7 @@ use parking_lot::{
     lock_api::{self, RawRwLock, RawRwLockUpgrade, RawRwLockUpgradeDowngrade},
 };
 use std::cell::Cell;
-use std::sync::{
-    OnceLock,
-    atomic::{AtomicUsize, Ordering::*},
-};
+use std::sync::atomic::{AtomicPtr, AtomicUsize, Ordering::*};
 type R = <Base as RawRwLock>::SharedGuard;
 type W = <Base as RawRwLock>::ExclusiveGuard;
 type U = <Base as RawRwLockUpgrade>::UpgradableGuard;
@@ -18,10 +15,13 @@ const ENABLED: usize = 3;
 /// between the overlapping read samples that trigger fan-out.
 #[inline]
 pub fn read<T>(lock: &RwLock<T>, charge: impl FnOnce(usize)) -> RwLockReadGuard<'_, T> {
-    let sample = TICK.get().wrapping_add(1);
-    TICK.set(sample);
-    if sample & 1023 == 0 {
-        maybe_enable(lock, charge);
+    // SAFETY: only a hint, no data accessed before admission.
+    if unsafe { lock.raw() }.main.is_locked() {
+        let sample = TICK.get().wrapping_add(1);
+        TICK.set(sample);
+        if sample & 1023 == 0 {
+            maybe_enable(lock, charge);
+        }
     }
     lock.read()
 }
@@ -29,31 +29,50 @@ pub fn read<T>(lock: &RwLock<T>, charge: impl FnOnce(usize)) -> RwLockReadGuard<
 fn maybe_enable<T>(lock: &RwLock<T>, charge: impl FnOnce(usize)) {
     // SAFETY: inspect the indicator and status only, without touching data.
     let raw = unsafe { lock.raw() };
-    if raw.hot.load(Relaxed) == ENABLED || !raw.main.is_locked() || raw.main.is_locked_exclusive() {
+    if raw.mode(Relaxed) == ENABLED || !raw.main.is_locked() || raw.main.is_locked_exclusive() {
         return;
     }
     if let Some(_g) = lock.try_upgradable_read() {
-        let level = raw.hot.load(Relaxed);
+        let state = raw.state.load(Relaxed);
+        let level = state.addr() & MASK;
         if level == ENABLED {
             return;
         }
-        if level + 1 == ENABLED {
-            raw.lanes.get_or_init(|| {
-                let lanes = Box::new(std::array::from_fn(|_| Line(Base::INIT)));
-                charge(std::mem::size_of::<Slots>());
-                lanes
-            });
+        let mut ptr = unmark(state);
+        if level + 1 == ENABLED && ptr.is_null() {
+            let lanes = Box::new(std::array::from_fn(|_| Line(Base::INIT)));
+            charge(std::mem::size_of::<Slots>());
+            ptr = Box::into_raw(lanes);
         }
-        raw.hot.store(level + 1, Release);
+        raw.state
+            .store(ptr.map_addr(|addr| addr | (level + 1)), Release);
     }
 }
 #[repr(align(64))]
 struct Line(Base);
 type Slots = [Line; LANES];
+// The allocation is installed just once under primary upgradable protection.
+// While cold the address may be null. The two low bits are a promotion score,
+// or ENABLED. Only the primary writer can reset it; the address never changes
+// after publication. Readers must clear the tag before dereferencing.
+const MASK: usize = 3;
+const _: () = assert!(std::mem::align_of::<Slots>() > MASK && ENABLED == MASK);
+fn unmark(p: *mut Slots) -> *mut Slots {
+    p.map_addr(|a| a & !MASK)
+}
+#[repr(C)]
 pub struct Raw {
     main: Base,
-    hot: AtomicUsize,
-    lanes: OnceLock<Box<Slots>>,
+    state: AtomicPtr<Slots>,
+}
+impl Drop for Raw {
+    fn drop(&mut self) {
+        let p = unmark(*self.state.get_mut());
+        if !p.is_null() {
+            // SAFETY: sole owner. No guard or shared reference can still use this lock.
+            unsafe { drop(Box::from_raw(p)) }
+        }
+    }
 }
 thread_local! {
     static INDEX: usize = {
@@ -64,11 +83,20 @@ thread_local! {
 }
 impl Raw {
     #[inline]
+    fn mode(&self, order: std::sync::atomic::Ordering) -> usize {
+        self.state.load(order).addr() & MASK
+    }
+    fn lanes(&self) -> Option<&Slots> {
+        // SAFETY: acquire the release that published the unique allocation, or
+        // one of its subsequent tags. Drop has exclusive access and frees it.
+        unsafe { unmark(self.state.load(Acquire)).as_ref() }
+    }
+    #[inline]
     fn slot(&self, idx: usize) -> &Base {
         if idx == LANES {
             &self.main
         } else {
-            &self.lanes.get().unwrap()[idx].0
+            &self.lanes().unwrap()[idx].0
         }
     }
 
@@ -81,7 +109,7 @@ impl Raw {
         let i = INDEX.with(|n| *n);
         let lane = self.slot(i);
         if let Some(g) = lane.try_lock_shared() {
-            if self.hot.load(Acquire) == ENABLED {
+            if self.mode(Acquire) == ENABLED {
                 return Some((i, g));
             }
             // SAFETY: rejected reader still owns this lane.
@@ -91,7 +119,7 @@ impl Raw {
     }
     #[inline(always)]
     fn take<const TRY: bool>(&self) -> Option<(usize, R)> {
-        if self.hot.load(Acquire) == ENABLED
+        if self.mode(Acquire) == ENABLED
             && let Some(guard) = self.join()
         {
             return Some(guard);
@@ -128,13 +156,15 @@ impl Raw {
     // disabled or a subsequent promotion. No protected data accessed on rejection.
     #[cold]
     fn drain<const TRY: bool>(&self) -> bool {
-        if self.hot.swap(0, Release) != ENABLED {
+        let state = self.state.load(Relaxed);
+        self.state.store(unmark(state), Release);
+        if state.addr() & MASK != ENABLED {
             return true;
         }
-        for Line(lane) in self.lanes.get().unwrap().iter() {
+        for Line(lane) in self.lanes().unwrap().iter() {
             let g = if TRY {
                 let Some(g) = lane.try_lock_exclusive() else {
-                    self.hot.store(ENABLED, Release);
+                    self.state.store(state, Release);
                     return false;
                 };
                 g
@@ -152,21 +182,22 @@ impl Raw {
 unsafe impl RawRwLock for Raw {
     const INIT: Self = Self {
         main: Base::INIT,
-        hot: AtomicUsize::new(0),
-        lanes: OnceLock::new(),
+        state: AtomicPtr::new(std::ptr::null_mut()),
     };
-    type SharedGuard = (usize, R);
+    type SharedGuard = (u8, R);
     type ExclusiveGuard = W;
     #[inline]
     fn lock_shared(&self) -> Self::SharedGuard {
-        self.take::<false>().unwrap()
+        let (i, g) = self.take::<false>().unwrap();
+        (i as u8, g)
     }
     #[inline]
     fn try_lock_shared(&self) -> Option<Self::SharedGuard> {
-        self.take::<true>()
+        self.take::<true>().map(|(i, g)| (i as u8, g))
     }
     #[inline]
     unsafe fn unlock_shared(&self, (idx, g): Self::SharedGuard) {
+        let idx = usize::from(idx);
         if idx == LANES {
             unsafe { self.main.unlock_shared(g) }
         } else {
@@ -177,7 +208,7 @@ unsafe impl RawRwLock for Raw {
     fn lock_exclusive(&self) -> W {
         TICK.set(0);
         let g = self.main.lock_exclusive();
-        if self.hot.load(Relaxed) != 0 {
+        if self.mode(Relaxed) != 0 {
             self.drain::<false>();
         }
         g
@@ -185,7 +216,7 @@ unsafe impl RawRwLock for Raw {
     #[inline]
     fn try_lock_exclusive(&self) -> Option<W> {
         let g = self.main.try_lock_exclusive()?;
-        if self.hot.load(Relaxed) != 0 && !self.drain::<true>() {
+        if self.mode(Relaxed) != 0 && !self.drain::<true>() {
             unsafe { self.main.unlock_exclusive(g) };
             return None;
         }
@@ -198,15 +229,13 @@ unsafe impl RawRwLock for Raw {
     fn is_locked(&self) -> bool {
         self.main.is_locked()
             || self
-                .lanes
-                .get()
+                .lanes()
                 .is_some_and(|s| s.iter().any(|l| l.0.is_locked()))
     }
     fn is_locked_exclusive(&self) -> bool {
         self.main.is_locked_exclusive()
             && self
-                .lanes
-                .get()
+                .lanes()
                 .is_none_or(|s| s.iter().all(|l| !l.0.is_locked()))
     }
 }
@@ -223,14 +252,14 @@ unsafe impl RawRwLockUpgrade for Raw {
     }
     unsafe fn upgrade(&self, g: U) -> W {
         let w = unsafe { self.main.upgrade(g) };
-        if self.hot.load(Relaxed) != 0 {
+        if self.mode(Relaxed) != 0 {
             self.drain::<false>();
         }
         w
     }
     unsafe fn try_upgrade(&self, g: U) -> Result<W, U> {
         let w = unsafe { self.main.try_upgrade(g) }?;
-        if self.hot.load(Relaxed) != 0 && !self.drain::<true>() {
+        if self.mode(Relaxed) != 0 && !self.drain::<true>() {
             return Err(unsafe { self.main.downgrade_to_upgradable(w) });
         }
         Ok(w)
@@ -261,7 +290,7 @@ mod tests {
             .join()
             .unwrap();
         });
-        assert_eq!(unsafe { l.raw() }.hot.load(Relaxed), ENABLED);
+        assert_eq!(unsafe { l.raw() }.mode(Relaxed), ENABLED);
     }
     #[test]
     fn revoke_does_not_pass_a_borrow() {
@@ -277,7 +306,7 @@ mod tests {
                 tx.send(()).unwrap();
             });
             let limit = std::time::Instant::now() + Duration::from_secs(5);
-            while unsafe { l.raw() }.hot.load(Acquire) != 0 {
+            while unsafe { l.raw() }.mode(Acquire) != 0 {
                 assert!(std::time::Instant::now() < limit);
                 thread::yield_now();
             }
@@ -298,7 +327,7 @@ mod tests {
         let u = l.upgradable_read();
         let u = RwLockUpgradableReadGuard::try_upgrade(u).unwrap_err();
         assert_eq!(*u, 17);
-        assert_eq!(unsafe { l.raw() }.hot.load(Relaxed), ENABLED);
+        assert_eq!(unsafe { l.raw() }.mode(Relaxed), ENABLED);
         drop(r);
         *RwLockUpgradableReadGuard::upgrade(u) = 42;
         assert_eq!(*l.read(), 42);

@@ -145,8 +145,8 @@ impl ByteStore {
     ) -> io::Result<Vec<crate::native::search::ShardStamp>> {
         if previous.len() != self.shards.len() {
             for shard in &self.shards {
-                if shard.table.read().watches.index_epoch() == 0 {
-                    shard.table.write().watches.track_index();
+                if shard.table.read().signals.index_epoch() == 0 {
+                    shard.table.write().signals.track_index();
                 }
             }
         }
@@ -159,7 +159,7 @@ impl ByteStore {
             .min(u64::MAX as u128) as u64;
         let mut next = Vec::with_capacity(tables.len());
         for (id, table) in tables.iter().enumerate() {
-            let epoch = table.watches.index_epoch();
+            let epoch = table.signals.index_epoch();
             if let Some(stamp) = previous.get(id)
                 && epoch != 0
                 && stamp.epoch == epoch
