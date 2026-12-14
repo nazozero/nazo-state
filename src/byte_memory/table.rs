@@ -358,13 +358,15 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             .and_then(|r| r.entry(now))
             .map(|e| e.value)
     }
-    fn remove_key(&mut self, hash: u64, key: &[u8]) -> Option<Row<B, D>> {
+    fn remove_key(&mut self, hash: u64, key: &[u8]) -> Option<(Row<B, D>, Footprint)> {
         let entry = self
             .rows
             .find_entry(hash, |r| r.body.matches_key(key))
             .ok()?;
-        self.allocated -= entry.get().body.footprint();
-        Some(entry.remove().0)
+        let row = entry.remove().0;
+        let charge = row.body.footprint();
+        self.allocated -= charge;
+        Some((row, charge))
     }
     fn find(&self, hash: u64, key: &[u8]) -> Option<usize> {
         self.rows
@@ -1011,6 +1013,7 @@ impl Table {
     pub(super) fn resize_compact(&mut self, i: usize, old: usize, v: &[u8]) {
         self.short.resize_resident(i, old, v);
     }
+    #[inline(always)]
     pub(super) fn value_mut(&mut self, bucket: Bucket) -> &mut [u8] {
         match bucket {
             Bucket::Short(i) => self.short.value_mut(i),
@@ -1052,7 +1055,9 @@ impl Table {
             if let Some(changed) = self.short.replace_if_present(h, k, v) {
                 if changed {
                     self.touch(k);
-                    self.short.modified(self.short.find(h, k).unwrap());
+                    if self.heap.access.is_some() {
+                        self.short.modified(self.short.find(h, k).unwrap());
+                    }
                 } else if expire() {
                     let bucket = self.short.find(h, k).expect("expired compact row exists");
                     self.touch(k);
@@ -1337,6 +1342,14 @@ impl Table {
         }
     }
 
+    pub(super) fn exchange_resident<const RETURN_OLD: bool>(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<(Option<Vec<u8>>, Footprint, Footprint)> {
+        self.short.exchange_resident::<RETURN_OLD>(h, k, v)
+    }
     pub(super) fn exchange(
         &mut self,
         hash: &RandomState,
@@ -1421,25 +1434,34 @@ impl Table {
             }
         }
     }
-    pub(super) fn take(&mut self, h: u64, key: &[u8]) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
+    #[inline(always)]
+    pub(super) fn take<const RETURN: bool>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        removed: impl FnOnce(Footprint),
+    ) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
         let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
-            if !self.short.is_empty()
-                && let Some(old) = self.short.take_key(h, key)
+            if (self.heap.rows.is_empty() || !self.short.is_empty())
+                && let Some((old, charge)) = self.short.take_key::<RETURN>(h, key)
             {
+                removed(charge);
                 if old.is_some() {
                     self.touch(key);
                 }
                 return (old, None);
             }
-            let Some(row) = self.heap.remove_key(h, key) else {
+            let Some((row, charge)) = self.heap.remove_key(h, key) else {
                 return (None, None);
             };
-            let value_len = row.body.data.len();
-            (row.body.data, value_len, row.expires_at)
+            removed(charge);
+            let len = row.body.data.len();
+            (row.body.data, len, row.expires_at)
         } else {
-            let Some(row) = self.long.remove_key(h, key) else {
+            let Some((row, charge)) = self.long.remove_key(h, key) else {
                 return (None, None);
             };
+            removed(charge);
             (
                 row.body.bytes.into_vec(),
                 row.body.value_len & !PACKED_NO_EVICT,
@@ -1447,12 +1469,14 @@ impl Table {
             )
         };
         if at.is_some_and(|t| Instant::now() >= t) {
-            (None, Some(bytes))
-        } else {
-            self.touch(key);
-            bytes.truncate(value_len);
-            (Some(bytes), None)
+            return (None, Some(bytes));
         }
+        self.touch(key);
+        bytes.truncate(value_len);
+        (Some(bytes), None)
+    }
+    pub(super) fn deadline_bytes(&self) -> usize {
+        self.short.deadline_bytes()
     }
     pub(super) fn expire_if<F: FnOnce(Option<Instant>) -> bool>(
         &mut self,
@@ -1465,7 +1489,10 @@ impl Table {
             let _ = self.locate(h, key, Instant::now);
         }
         let changed = self.expire_if_inner(h, key, at, accept);
-        if changed && let Some(bucket) = self.find(h, key) {
+        if changed
+            && self.heap.access.is_some()
+            && let Some(bucket) = self.find(h, key)
+        {
             self.modified(bucket);
         }
         changed
@@ -1576,6 +1603,7 @@ impl<L: LongStorage> Table<L> {
     }
     // Ask the selected compact bank for the physical bucket and its live view
     // together. An expired bucket is still needed when applying a replacement.
+    #[inline(always)]
     pub(super) fn locate(
         &self,
         h: u64,

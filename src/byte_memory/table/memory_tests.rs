@@ -883,3 +883,92 @@ fn widening_preserves_rows_across_target_growth() -> std::io::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn local_charges_follow_owners_and_structural_fallbacks() -> std::io::Result<()> {
+    for mode in [AccessMode::Disabled, AccessMode::Lfu] {
+        let store = ByteStore::new(1);
+        store.configure_access(config(mode))?;
+        let key = b"a";
+        store.set(b"seed", &[1; 64]);
+        store.update_borrowed(key, |old| {
+            assert!(old.is_none());
+            (Change::set(b"".as_slice()), ())
+        })?;
+        check(&store);
+        for len in [1, 64, 0, 16, 66, 67, 106, 107, 4096, 3] {
+            let value = vec![7; len];
+            let old = store.get_owned(key);
+            assert_eq!(store.insert(key, &value), old);
+            check(&store);
+            assert!(store.replace_if_present(key, &[8; 64]));
+            check(&store);
+        }
+        let future = Instant::now() + Duration::from_secs(60);
+        assert!(store.expire(key, Some(future))?);
+        assert!(!store.expire_if(key, None, |_| false)?);
+        check(&store);
+        // Resize before a growth, then overwrite again on the same guard.
+        store.replace_many_slice(&[
+            (key, b"q"),
+            (b"b", &[1; 4096]),
+            (key, b"last"),
+            (b"b", &[9; 4096]),
+        ])?;
+        check(&store);
+        assert_eq!(store.take(key).as_deref(), Some(b"last".as_slice()));
+        assert!(store.delete(b"b")?);
+        check(&store);
+        for key in [
+            b"".as_slice(),
+            b"k",
+            b"0123456789abcdef",
+            b"0123456789abcdefg",
+        ] {
+            for len in [0, 8, 64, 4096] {
+                store.set(key, &vec![4; len]);
+                assert!(store.expire(key, Some(future))?);
+                check(&store);
+                assert_eq!(store.take(key).unwrap(), vec![4; len]);
+                check(&store);
+                store.put(key, &vec![5; len], Some(Instant::now()))?;
+                assert!(!store.delete(key)?);
+                check(&store);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn fixed_pair_and_following_growth_publish_under_the_same_guard() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.set(b"a", b"init");
+    #[cfg(feature = "key-watch")]
+    let watch = store.watch_keys(&[b"a"])?;
+    store.try_transaction(&[b"a", b"b"], |entries| {
+        assert_eq!(entries[0].unwrap().value, b"init");
+        Ok(([Change::set(*b"next"), Change::set(*b"more")], ()))
+    })?;
+    #[cfg(feature = "key-watch")]
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    assert_eq!(store.get_owned(b"a").unwrap(), b"next");
+    assert_eq!(store.get_owned(b"b").unwrap(), b"more");
+    check(&store);
+    Ok(())
+}
+
+#[test]
+fn exchanging_boxed_bytes_clears_the_recycled_deadline() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    for deadline in [Instant::now() + Duration::from_secs(60), Instant::now()] {
+        store.set(b"k", &[2; 64]);
+        let live = deadline > Instant::now();
+        store.expire(b"k", Some(deadline))?;
+        assert_eq!(store.insert(b"k", &[3; 64]), live.then(|| vec![2; 64]));
+        assert_eq!(store.get_owned(b"k"), Some(vec![3; 64]));
+        assert_eq!(store.key_memory(b"k").unwrap().expires_at, None);
+        check(&store);
+    }
+    Ok(())
+}

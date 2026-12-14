@@ -317,16 +317,15 @@ impl Account {
                 .fetch_add(after.wrapping_sub(before), Ordering::SeqCst);
         }
     }
+    #[inline]
     fn removed_row(&self, allocated_bytes: usize, payload_bytes: usize) {
-        self.publish(
-            MemoryUsage {
-                allocated_bytes,
-                payload_bytes,
-                keys: 1,
-                peak_bytes: 0,
-            },
-            MemoryUsage::default(),
-        );
+        if allocated_bytes != 0 {
+            self.all.adjust::<false>(allocated_bytes);
+        }
+        if payload_bytes != 0 {
+            self.resize(payload_bytes, 0);
+        }
+        self.change_keys::<false>(1);
     }
     fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
         if after.allocated_bytes > before.allocated_bytes {
@@ -419,12 +418,83 @@ impl Deref for Prepared<'_> {
     }
 }
 impl<'a> Prepared<'a> {
+    #[inline(always)]
+    pub(super) fn take<const RETURN: bool>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+    ) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
+        self.guard.take::<RETURN>(h, key, |charge| {
+            self.totals.removed_row(charge.allocated, charge.payload)
+        })
+    }
+    pub(super) fn exchange_resident<const RETURN_OLD: bool>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        value: &[u8],
+    ) -> Option<Option<Vec<u8>>> {
+        if self.guard.needs_write_observation()
+            || !self.guard.plain_short(key)
+            || super::ByteStore::search_metadata_key(key)
+        {
+            return None;
+        }
+        let (result, old, new) = self.guard.exchange_resident::<RETURN_OLD>(h, key, value)?;
+        let usage = |f: super::table::Footprint| MemoryUsage {
+            allocated_bytes: f.allocated,
+            payload_bytes: f.payload,
+            ..Default::default()
+        };
+        if old != new {
+            self.totals.publish(usage(old), usage(new));
+        }
+        Some(result)
+    }
+    pub(super) fn insert_resident(
+        &mut self,
+        hash: &super::RandomState,
+        h: u64,
+        key: &[u8],
+        val: &[u8],
+    ) -> bool {
+        let Some(bytes) = self.guard.insert_resident(hash, h, key, val) else {
+            return false;
+        };
+        if bytes != 0 {
+            self.totals.all.adjust::<true>(bytes);
+        }
+        self.totals.resize(0, key.len() + val.len());
+        self.totals.change_keys::<true>(1);
+        true
+    }
+    pub(super) fn expire_if(
+        mut self,
+        h: u64,
+        key: &[u8],
+        at: Option<std::time::Instant>,
+        accept: impl FnOnce(Option<std::time::Instant>) -> bool,
+        notify: impl FnOnce(),
+    ) -> bool {
+        let before = self.guard.deadline_bytes();
+        if !self.guard.expire_if(h, key, at, accept) {
+            return false;
+        }
+        let after = self.guard.deadline_bytes();
+        if after > before {
+            self.totals.all.adjust::<true>(after - before);
+        } else if after < before {
+            self.totals.all.adjust::<false>(before - after);
+        }
+        self.guard.touch(key);
+        notify();
+        true
+    }
     pub(super) fn track(self) -> TableWrite<'a> {
-        let before = self.guard.memory_usage();
         TableWrite {
             guard: self.guard,
             totals: self.totals,
-            before,
+            before: None,
         }
     }
     // Only update_heap has mutable access. Retain drop accounting across
@@ -439,7 +509,7 @@ impl<'a> Prepared<'a> {
         finish: impl FnOnce(&Table, Option<std::time::Instant>),
     ) -> Option<Vec<u8>> {
         let mut row = TableWrite::<true> {
-            before: self.guard.heap_values(),
+            before: Some(self.guard.heap_values()),
             guard: self.guard,
             totals: self.totals,
         };
@@ -571,13 +641,8 @@ impl super::ByteStore {
         // or catalog metadata. Owner bytes are the only possible allocation.
         if matches!(found, Some(None))
             && at.is_none()
-            && let Some(bytes) = pending.guard.insert_resident(&self.hash, h, key, val)
+            && pending.insert_resident(&self.hash, h, key, val)
         {
-            if bytes != 0 {
-                pending.totals.all.adjust::<true>(bytes);
-            }
-            pending.totals.resize(0, key.len() + val.len());
-            pending.totals.change_keys::<true>(1);
             return;
         }
         self.install_tracked((h, pending), found, key, val, at);
@@ -607,7 +672,41 @@ impl super::ByteStore {
 pub(crate) struct TableWrite<'a, const HEAP_ONLY: bool = false> {
     guard: RwLockWriteGuard<'a, Table>,
     totals: &'a Account,
-    before: MemoryUsage,
+    // Read-only inspection and fixed-size edits leave this empty. The first
+    // structural edit arms drop accounting for the rest of the guard.
+    before: Option<MemoryUsage>,
+}
+impl TableWrite<'_> {
+    #[inline(always)]
+    pub(super) fn replace_fixed(&mut self, bucket: super::table::Bucket, key: &[u8], value: &[u8]) {
+        if self.guard.needs_write_observation() {
+            self.guard.touch(key);
+            self.guard.modified(bucket);
+        }
+        self.guard.value_mut(bucket).copy_from_slice(value);
+    }
+    // Reuse the same owner and bucket as a single SET. Once a structural
+    // edit has armed the guard, its final snapshot includes later resizes.
+    pub(super) fn replace_bytes(
+        &mut self,
+        hash: &super::RandomState,
+        h: u64,
+        key: &[u8],
+        v: &[u8],
+    ) -> Option<Vec<u8>> {
+        if self.guard.needs_write_observation() {
+            return self.upsert(hash, h, key, v, None);
+        }
+        match self.guard.overwrite_in_place(h, key, v, None) {
+            Ok(old) => {
+                if old != v.len() && self.before.is_none() {
+                    self.totals.resize(old, v.len());
+                }
+                None
+            }
+            Err(pos) => self.put(hash, h, pos, key, v, None),
+        }
+    }
 }
 impl Deref for TableWrite<'_> {
     type Target = Table;
@@ -617,17 +716,22 @@ impl Deref for TableWrite<'_> {
 }
 impl DerefMut for TableWrite<'_> {
     fn deref_mut(&mut self) -> &mut Table {
+        self.before.get_or_insert_with(|| self.guard.memory_usage());
         &mut self.guard
     }
 }
 impl<const HEAP_ONLY: bool> Drop for TableWrite<'_, HEAP_ONLY> {
+    #[inline]
     fn drop(&mut self) {
+        let Some(before) = self.before else {
+            return;
+        };
         let now = if HEAP_ONLY {
             self.guard.heap_values()
         } else {
             self.guard.memory_usage()
         };
-        self.totals.publish(self.before, now);
+        self.totals.publish(before, now);
     }
 }
 pub(super) struct TableEdit<'a> {

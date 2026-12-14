@@ -19,6 +19,12 @@ impl<const N: usize> Short<N> {
     }
 }
 impl<const N: usize> Storage for Short<N> {
+    fn footprint(&self) -> super::Footprint {
+        super::Footprint {
+            allocated: 0,
+            payload: self.end(),
+        }
+    }
     fn no_evict(&self) -> bool {
         self.header & NO_EVICT != 0
     }
@@ -189,6 +195,9 @@ trait Body: Sized + Storage {
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
+        self.replace_body(k, v)
+    }
+    fn replace_body(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
         let mut next = Self::new(k, v);
         next.set_no_evict(self.no_evict());
         std::mem::replace(self, next).into_value()
@@ -237,6 +246,7 @@ impl<B: Body> Item<B> {
         time.assign(&mut id, self.body.key(), at, B::DEADLINE_LIMIT);
         self.body.set_stored_deadline(id)
     }
+    #[inline(always)]
     fn entry(&self, time: &Deadlines, now: impl FnOnce() -> Instant) -> Option<EntryRef<'_, [u8]>> {
         let expires_at = self.expiry(time);
         if expires_at.is_some_and(|at| now() >= at) {
@@ -325,6 +335,12 @@ impl<const N: usize> Storage for Wide<N> {
     fn allocated_bytes(&self) -> usize {
         if self.data.is_some() { N } else { 0 }
     }
+    fn footprint(&self) -> super::Footprint {
+        super::Footprint {
+            allocated: self.allocated_bytes(),
+            payload: (self.header & 31) as usize + self.len(),
+        }
+    }
     fn no_evict(&self) -> bool {
         self.header & NO_EVICT != 0
     }
@@ -374,6 +390,17 @@ impl<const N: usize> Body for Wide<N> {
         } else {
             n <= self.key.len() - self.key().len()
         }
+    }
+    fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
+        if self.data.is_some() && v.len() > self.key.len() - k.len() {
+            let len = self.len();
+            let old = self.data.replace(Self::data(v)).unwrap();
+            // Swap installs a permanent body. Its old deadline slot may
+            // already have been recycled by exchange.
+            self.header = (self.header & NO_EVICT) | k.len() as u32 | ((v.len() as u32) << 5);
+            return Self::owned(old, len);
+        }
+        self.replace_body(k, v)
     }
     fn overwrite(&mut self, v: &[u8]) {
         let start = (self.header & 31) as usize;
@@ -481,6 +508,7 @@ impl<B: Body> Default for Bank<B> {
     }
 }
 impl<B: Body> Bank<B> {
+    #[inline(always)]
     fn entry(
         &self,
         i: usize,
@@ -519,10 +547,35 @@ impl<B: Body> Bank<B> {
         Self::take_item(row, time)
     }
 
-    fn take_key(&mut self, h: u64, key: &[u8], time: &mut Deadlines) -> Option<Option<Vec<u8>>> {
+    #[inline(always)]
+    fn take_key<const RETURN: bool>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        time: &mut Deadlines,
+    ) -> Option<(Option<Vec<u8>>, super::Footprint)> {
         let entry = self.rows.find_entry(h, |r| r.body.matches(key)).ok()?;
-        self.allocated -= entry.get().body.footprint();
-        Some(Self::take_item(entry.remove().0, time))
+        let row = entry.remove().0;
+        let mut charge = row.body.footprint();
+        self.allocated -= charge;
+        // Slot recycling retains capacity. Only the overflow map drops a key.
+        let mut id = row.body.stored_deadline();
+        if id != PERMANENT {
+            if id == BY_KEY {
+                charge.allocated += key.len();
+            }
+            let expired = time.get(id, key).is_some_and(|at| Instant::now() >= at);
+            time.assign(&mut id, key, None, B::DEADLINE_LIMIT);
+            if expired {
+                return Some((None, charge));
+            }
+        }
+        let data = Some(if RETURN {
+            row.body.into_value()
+        } else {
+            Vec::new()
+        });
+        Some((data, charge))
     }
 
     fn remember_deadline(&mut self, bucket: usize, at: Instant, time: &Deadlines) {
@@ -914,18 +967,46 @@ impl Compact {
             (row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(),bank.access.as_ref().map(|a|a.summary(index)),"compact")
         })
     }
+    pub(super) fn exchange_resident<const RETURN_OLD: bool>(
+        &mut self,
+        h: u64,
+        k: &[u8],
+        v: &[u8],
+    ) -> Option<(Option<Vec<u8>>, super::Footprint, super::Footprint)> {
+        if !self.fits(k, v) {
+            return None;
+        }
+        visit!(&mut self.width, bank => {
+            let row = bank.rows.find_mut(h, |r| r.body.matches(k))?;
+            let before = row.body.footprint();
+            let old = if RETURN_OLD {
+                Some(row.body.swap(k, v))
+            } else {
+                row.body.overwrite(v);
+                None
+            };
+            let after = row.body.footprint();
+            if before != after {
+                bank.allocated = bank.allocated - before + after;
+            }
+            Some((old, before, after))
+        })
+    }
     pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
         let (table, payload) = visit!(&self.width, bank => (bank.rows.allocation_size()+bank.access.as_ref().map_or(0,|a|a.bytes()+std::mem::size_of::<Access>()), bank.allocated));
-        let deadlines = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
-        let excess = self.time.excess.as_ref().map_or(0, |rows| {
-            rows.allocation_size() + std::mem::size_of_val(rows.as_ref()) + self.time.excess_keys
-        });
         super::super::MemoryUsage {
-            allocated_bytes: table + payload.allocated + deadlines + excess,
+            allocated_bytes: table + payload.allocated + self.deadline_bytes(),
             payload_bytes: payload.payload,
             keys: self.len(),
             peak_bytes: 0,
         }
+    }
+    pub(super) fn deadline_bytes(&self) -> usize {
+        let deadlines = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
+        let excess = self.time.excess.as_ref().map_or(0, |rows| {
+            rows.allocation_size() + std::mem::size_of_val(rows.as_ref()) + self.time.excess_keys
+        });
+        deadlines + excess
     }
     #[cfg(test)]
     pub(super) fn assert_accounting(&self) {
@@ -973,6 +1054,7 @@ impl Compact {
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))
     }
+    #[inline(always)]
     pub(super) fn locate(
         &self,
         h: u64,
@@ -996,6 +1078,7 @@ impl Compact {
     pub(super) fn resize_resident(&mut self, i: usize, old: usize, v: &[u8]) {
         visit!(&mut self.width, b => b.rows.get_bucket_mut(i).unwrap().resize_resident(old, v, &mut b.allocated));
     }
+    #[inline(always)]
     pub(super) fn value_mut(&mut self, index: usize) -> &mut [u8] {
         visit!(&mut self.width, bank => bank.rows.get_bucket_mut(index).unwrap().body.value_mut())
     }
@@ -1139,8 +1222,13 @@ impl Compact {
             row.body.into_value()
         })
     }
-    pub(super) fn take_key(&mut self, h: u64, key: &[u8]) -> Option<Option<Vec<u8>>> {
-        visit!(&mut self.width, b => b.take_key(h, key, &mut self.time))
+    #[inline(always)]
+    pub(super) fn take_key<const RETURN: bool>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+    ) -> Option<(Option<Vec<u8>>, super::Footprint)> {
+        visit!(&mut self.width, b => b.take_key::<RETURN>(h, key, &mut self.time))
     }
     pub(super) fn take(&mut self, i: usize) -> Option<Vec<u8>> {
         visit!(&mut self.width,b=>b.take(i,&mut self.time))
@@ -1450,7 +1538,9 @@ mod tests {
         assert_eq!(compact.time.live, 1);
         assert!(!compact.time.has_excess());
         assert_eq!(
-            compact.take_key(hash.hash_bytes(&keys[1023]), &keys[1023]),
+            compact
+                .take_key::<true>(hash.hash_bytes(&keys[1023]), &keys[1023])
+                .map(|r| r.0),
             Some(Some(b"v".to_vec()))
         );
         assert_eq!(compact.time.live, 0);

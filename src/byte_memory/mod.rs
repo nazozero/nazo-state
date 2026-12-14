@@ -377,7 +377,11 @@ impl ByteStore {
             self.note_search_post_image(&table, h, key);
             old
         } else {
-            let mut table = table.write();
+            let mut guard = table.prepare();
+            if let Some(old) = guard.exchange_resident::<true>(h, key, value.as_ref()) {
+                return old;
+            }
+            let mut table = guard.track();
             let old = table.exchange(&self.hash, h, key, value.as_ref());
             self.note_search_post_image(&table, h, key);
             old
@@ -393,7 +397,11 @@ impl ByteStore {
     #[inline]
     pub fn replace_if_present(&self, key: &[u8], value: &[u8]) -> bool {
         let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
+        let mut guard = self.shards[self.shard_id(h)].table.prepare();
+        if guard.exchange_resident::<false>(h, key, value).is_some() {
+            return true;
+        }
+        let mut table = guard.track();
         let metadata = Self::search_metadata_key(key);
         let retained = metadata && table.find(h, key).is_some();
         let (changed, retired) =
@@ -484,10 +492,10 @@ impl ByteStore {
     /// Remove and return a live value. Suitable heap-backed values transfer their
     /// allocation. A disproportionately large packed key is released separately
     /// so that retaining the returned value need not retain the key's storage.
+    #[inline]
     pub fn take(&self, key: &[u8]) -> Option<Vec<u8>> {
-        let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
-        let (value, retired) = table.take(h, key);
+        let (h, mut table) = self.prepare_write(key);
+        let (value, retired) = table.take::<true>(h, key);
         self.note_search_catalog(key, None);
         drop(table);
         drop(retired);
@@ -867,7 +875,7 @@ impl ByteStore {
 
     fn update_prepared<R, V: AsRef<[u8]>>(
         &self,
-        (h, guard): (u64, usage::Prepared<'_>),
+        (h, mut guard): (u64, usage::Prepared<'_>),
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
         replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
@@ -940,6 +948,14 @@ impl ByteStore {
                     ));
                     return out;
                 }
+                if index.is_none()
+                    && expires_at.is_none()
+                    && !guard.needs_write_observation()
+                    && !Self::search_metadata_key(key)
+                    && guard.insert_resident(&self.hash, h, key, value.as_ref())
+                {
+                    return out;
+                }
                 let mut t = guard.track();
                 let retired = put(&mut t, &self.hash, h, index, key, value, expires_at);
                 if protected {
@@ -1009,12 +1025,18 @@ impl ByteStore {
     }
 
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        let h = self.hash.hash_bytes(key);
-        let mut table = self.shards[self.shard_id(h)].table.write();
-        let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
+        let (h, mut guard) = self.prepare_write(key);
+        if !guard.needs_write_observation() && !Self::search_metadata_key(key) {
+            let (live, retired) = guard.take::<false>(h, key);
+            drop(guard);
+            drop(retired);
+            return Ok(live.is_some());
+        }
+        let Some((bucket, entry)) = guard.locate(h, key, Instant::now) else {
             return Ok(false);
         };
         let live = entry.is_some();
+        let mut table = guard.track();
         if live {
             table.touch(key);
         }
@@ -1086,13 +1108,10 @@ impl ByteStore {
     ) -> io::Result<bool> {
         let hash = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(hash)];
-        let mut t = shard.table.write();
-        if !t.expire_if(hash, key, at, accept) {
-            return Ok(false);
-        }
-        t.touch(key);
-        self.note(shard, key, at);
-        Ok(true)
+        Ok(shard
+            .table
+            .prepare()
+            .expire_if(hash, key, at, accept, || self.note(shard, key, at)))
     }
     // Keep both write guards through both edits. The caller receives both
     // retired buffers only after the guards have been released.
@@ -1100,7 +1119,7 @@ impl ByteStore {
         &self,
         keys: [&[u8]; 2],
         prepare: impl FnOnce() -> io::Result<C>,
-        mut edit: impl FnMut(&mut C, usize, &mut Table, u64) -> Option<Vec<u8>>,
+        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<Vec<u8>>,
     ) -> io::Result<[Option<Vec<u8>>; 2]> {
         let hashes = keys.map(|key| self.hash.hash_bytes(key));
         let [a, b] = hashes.map(|hash| self.shard_id(hash));
@@ -1159,7 +1178,7 @@ impl ByteStore {
                 Ok(())
             },
             |(), i, table, hash| {
-                let old = table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None);
+                let old = table.replace_bytes(&self.hash, hash, entries[i].0, entries[i].1);
                 self.note_search_catalog(entries[i].0, Some(entries[i].1));
                 old
             },
@@ -1216,7 +1235,7 @@ impl ByteStore {
             },
             |(), i, table, hash| {
                 self.note_search_catalog(entries[i].0, Some(entries[i].1));
-                table.upsert(&self.hash, hash, entries[i].0, entries[i].1, None)
+                table.replace_bytes(&self.hash, hash, entries[i].0, entries[i].1)
             },
         );
         match result {
@@ -1251,7 +1270,7 @@ impl ByteStore {
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
         prepare: impl FnOnce() -> io::Result<C>,
-        mut edit: impl FnMut(&mut C, usize, &mut Table, u64) -> Option<Vec<u8>>,
+        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<Vec<u8>>,
     ) -> io::Result<()> {
         match count {
             0 => {}
@@ -1284,7 +1303,7 @@ impl ByteStore {
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
         prepare: impl FnOnce() -> io::Result<C>,
-        mut edit: impl FnMut(&mut C, usize, &mut Table, u64) -> Option<Vec<u8>>,
+        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<Vec<u8>>,
     ) -> io::Result<()> {
         let mut hashes = [0; N];
         let mut routes = [0u32; N];

@@ -582,6 +582,7 @@ impl ByteStore {
     }
 
     /// Two routes need at most two guards; caller order and lock order may differ.
+    #[inline]
     fn try_pair<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,
         keys: [&[u8]; 2],
@@ -601,15 +602,15 @@ impl ByteStore {
         let mut low = self.shards[low_id].table.write();
         let mut high = (a != b).then(|| self.shards[a.max(b)].table.write());
         let mut now = None;
-        let rows = std::array::from_fn::<_, 2, _>(|i| {
-            let (hash, shard) = routes[i];
-            let table = if shard == low_id {
-                &*low
-            } else {
-                high.as_deref().unwrap()
-            };
-            table.locate(hash, keys[i], clock::cached(&mut now))
-        });
+        let (left, right) = match &high {
+            None => (&*low, &*low),
+            Some(other) if a == low_id => (&*low, &**other),
+            Some(other) => (&**other, &*low),
+        };
+        let rows = [
+            left.locate(routes[0].0, keys[0], clock::cached(&mut now)),
+            right.locate(routes[1].0, keys[1], clock::cached(&mut now)),
+        ];
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
         let protection = rows.map(|row| {
             row.and_then(|(_, entry)| entry)
@@ -635,15 +636,15 @@ impl ByteStore {
         let mut retired = [None, None];
         let mut changed = false;
         for (i, change) in changes.into_iter().enumerate() {
-            let change = change.into().inherit(protection[i]);
+            let change = change.into();
             if matches!(change, RowChange::Value(Change::Keep)) {
                 continue;
             }
             let (hash, shard) = routes[i];
             let table = if shard == low_id {
-                &mut *low
+                &mut low
             } else {
-                high.as_deref_mut().unwrap()
+                high.as_mut().unwrap()
             };
             // Insertion, repacking or migration may invalidate the other bucket
             // only when both keys share a shard and the first was changed.
@@ -655,17 +656,22 @@ impl ByteStore {
             // An unchanged extent and deadline need no routing, reallocation or
             // sibling lookup. Owned buffers keep their usual transfer path.
             if !W::OWNS_BUFFER
+                && !protection[i]
                 && let Some(bucket) = bucket
                 && let RowChange::Value(Change::Put { value, expires_at }) = &change
                 && extents[i] == Some((value.as_ref().len(), *expires_at))
             {
-                table.touch(keys[i]);
-                table.modified(bucket);
-                table.value_mut(bucket).copy_from_slice(value.as_ref());
+                table.replace_fixed(bucket, keys[i], value.as_ref());
                 self.note_search_catalog(keys[i], Some(value.as_ref()));
                 continue;
             }
-            retired[i] = self.apply_change(table, routes[i], keys[i], bucket, change);
+            retired[i] = self.apply_change(
+                table,
+                routes[i],
+                keys[i],
+                bucket,
+                change.inherit(protection[i]),
+            );
             changed = true;
         }
         published();
@@ -675,7 +681,7 @@ impl ByteStore {
         Ok(pending.take().unwrap())
     }
 
-    #[inline]
+    #[inline(never)]
     pub(super) fn apply_change<W: OwnedBytes>(
         &self,
         table: &mut Table,
@@ -845,6 +851,22 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        if let [a, b] = keys {
+            return self.try_pair([a, b], f, published);
+        }
+        self.try_other(keys, f, published)
+    }
+
+    #[inline(never)]
+    fn try_other<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
+        &self,
+        keys: &[&[u8]],
+        f: impl FnOnce(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, R)>,
+        published: impl FnOnce(),
+    ) -> io::Result<R>
+    where
+        C: AsRef<[T]> + IntoIterator<Item = T>,
+    {
         // User result destructors run after the guards, including an error or
         // an unexpected unwind from the publication hook.
         let mut pending = None;
@@ -874,9 +896,6 @@ impl ByteStore {
             drop(table);
             drop(retired);
             return Ok(pending.take().unwrap());
-        }
-        if let [a, b] = keys {
-            return self.try_pair([a, b], f, published);
         }
         // Sort before acquiring guards. Equal hashes still require full byte equality.
         let routes: SmallVec<[_; 4]> = keys.iter().map(|key| self.write_route(key)).collect();
