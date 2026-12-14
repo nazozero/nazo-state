@@ -1190,8 +1190,8 @@
       "sha256": "c909a55fc48a43e253e0b4a92b9b62d517539a850a56776f3e2330c3e024c35c"
     },
     "crates/nazo-state-server/tests/search_catalog_expiry.rs": {
-      "bytes": 19076,
-      "sha256": "2dd456ce5d7556ca5192674a288c713ce7f912908bf0839a5562fd4121057271"
+      "bytes": 18950,
+      "sha256": "a89735ee3a2a2c6e46e831c40c86904290c8b391c22a9f24aa348668708fbe88"
     },
     "crates/nazo-state-server/tests/search_catalog_raw.rs": {
       "bytes": 18243,

@@ -200,17 +200,14 @@ enum Route {
 
 impl Route {
     const ALL: &[Self] = &[Self::Direct, Self::Multi];
-    const FLUSH: &[Self] = &[Self::Direct, Self::Multi];
 
     fn transactional(self) -> bool {
-        { matches!(self, Self::Multi) }
+        matches!(self, Self::Multi)
     }
 }
 
 fn command(client: &mut EmbeddedConnection<'_, '_>, route: Route) -> Vec<u8> {
-    let args: &[&[u8]] = match route {
-        Route::Direct | Route::Multi => &[b"HSET", b"doc", b"field", b"after"],
-    };
+    let args: &[&[u8]] = &[b"HSET", b"doc", b"field", b"after"];
     if route.transactional() {
         assert_eq!(client.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
         assert_eq!(client.command(args).unwrap(), b"+QUEUED\r\n");
@@ -451,7 +448,7 @@ fn flush_contract(
 fn search_capability_expired_catalog_flushall_releases_current_scope() {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
         for catalog in [Catalog::Live, Catalog::Expired] {
-            for &route in Route::FLUSH {
+            for &route in Route::ALL {
                 let store = ByteStore::new(4);
                 seed(&store, catalog);
                 flush_contract(&store, &EmbeddedCommands::memory(&store), version, route);
@@ -528,7 +525,7 @@ fn persisted<const SYNC: bool>(
     runtime: for<'a> fn(&'a PersistentStore<SYNC>) -> EmbeddedCommands<'a>,
 ) {
     for version in [RespVersion::Resp2, RespVersion::Resp3] {
-        for &flush in Route::FLUSH {
+        for &flush in Route::ALL {
             let directory = Directory::new();
             let store = PersistentStore::<SYNC>::open_with_shards(&directory.0, 4).unwrap();
             seed(&store, Catalog::Expired);
