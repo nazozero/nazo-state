@@ -952,7 +952,7 @@ impl ByteStore {
                     && expires_at.is_none()
                     && !guard.needs_write_observation()
                     && !Self::search_metadata_key(key)
-                    && guard.insert_resident(&self.hash, h, key, value.as_ref())
+                    && guard.insert_resident(&self.hash, h, key, value.as_ref(), None)
                 {
                     return out;
                 }

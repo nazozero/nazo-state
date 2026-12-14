@@ -237,9 +237,17 @@ def timed(port, version):
             watched_key = key + '/watch/' + str(partial)
             q('HSET', watched_key, 'short', 'soon')
             if partial: q('HSET', watched_key, 'long', 'permanent')
-            q('HPEXPIRE', watched_key, 40, 'FIELDS', 1, 'short')
+            # Sync and scheduling may outlast a short TTL. A WATCH registered
+            # after deletion must succeed at EXEC, so verify this test actually
+            # watches the live field. Keep active expiration enabled throughout.
+            ttl_ms = 250
+            started = time.monotonic()
+            q('HPEXPIRE', watched_key, ttl_ms, 'FIELDS', 1, 'short')
             rows.append(watcher.request('WATCH', watched_key))
-            time.sleep(.09)
+            elapsed = time.monotonic() - started
+            if elapsed >= ttl_ms / 1000:
+                raise AssertionError(('WATCH registration exceeded TTL', watched_key, elapsed))
+            time.sleep(ttl_ms / 1000 + .05)
             q('HGET', watched_key, 'short')
             rows += [watcher.request('MULTI'), watcher.request('PING'), watcher.request('EXEC')]
         q('HSET', key, 'expired', 1, 'permanent', 2)

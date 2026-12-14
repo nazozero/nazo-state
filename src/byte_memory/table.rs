@@ -807,8 +807,21 @@ impl Table {
         h: u64,
         k: &[u8],
         v: &[u8],
+        at: Option<Instant>,
     ) -> Option<usize> {
         if k.len() > SHORT_KEY {
+            return None;
+        }
+        if direct_expiry(k, v, true, at) {
+            if self.heap.rows.len() == self.heap.rows.capacity() {
+                return None;
+            }
+            let before = self.heap.allocated.allocated;
+            note_earlier(&mut self.heap_deadline, at);
+            self.heap.put(hash, h, None, k, v, at);
+            return Some(self.heap.allocated.allocated - before);
+        }
+        if at.is_some() {
             return None;
         }
         self.short.insert_resident(hash, h, k, v)

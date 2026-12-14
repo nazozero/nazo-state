@@ -52,6 +52,23 @@ fn check(store: &ByteStore) {
 }
 
 #[test]
+fn direct_deadlines_keep_the_earliest_hint_and_exact_owner_charges() {
+    let db = ByteStore::new(1);
+    let now = Instant::now();
+    let later = now + Duration::from_secs(3600);
+    db.put(b"later", &[7; 64], Some(later)).unwrap();
+    db.put(b"due", &[9; 64], Some(now)).unwrap();
+    check(&db);
+    assert_eq!(db.memory_usage().keys, 2);
+    db.sweep().unwrap();
+    check(&db);
+    assert_eq!(db.memory_usage().keys, 1);
+    assert_eq!(db.take(b"due"), None);
+    assert_eq!(db.take(b"later").unwrap(), [7; 64]);
+    check(&db);
+}
+
+#[test]
 fn publication_accounting_matches_physical_tables_after_guard_exits() {
     use std::panic::{AssertUnwindSafe, catch_unwind};
 

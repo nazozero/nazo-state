@@ -66,7 +66,7 @@ impl Totals {
             self.peak.fetch_max(value, Ordering::Release);
         }
     }
-    #[inline]
+    #[inline(never)]
     fn adjust<const ADD: bool>(&self, n: usize) {
         const LIMIT: u8 = 64;
         let lane = &self.lanes[SLOT.with(|x| *x)].0;
@@ -288,33 +288,44 @@ struct Account {
 impl Account {
     // The shard writer owns this monotone contribution. It is collected
     // alongside the existing payload counters, never while taking a lock.
-    fn change_keys<const ADD: bool>(&self, n: usize) {
-        let dst = if ADD { &self.inserted } else { &self.removed };
-        let current = dst.load(Ordering::Relaxed);
-        if n <= (u32::MAX - current) as usize && self.all.collecting.load(Ordering::SeqCst) == 0 {
-            dst.store(current + n as u32, Ordering::Release);
+    #[inline]
+    fn change<const ADD: bool>(&self, bytes: usize, keys: usize) {
+        let (payload, count) = if ADD {
+            (&self.plus, &self.inserted)
         } else {
-            self.all
-                .keys
-                .fetch_add(if ADD { n } else { n.wrapping_neg() }, Ordering::SeqCst);
+            (&self.minus, &self.removed)
+        };
+        let current = count.load(Ordering::Relaxed);
+        if let Some(next) = payload.load(Ordering::Relaxed).checked_add(bytes)
+            && keys <= (u32::MAX - current) as usize
+            && self.all.collecting.load(Ordering::SeqCst) == 0
+        {
+            if bytes != 0 {
+                payload.store(next, Ordering::Release);
+            }
+            if keys != 0 {
+                count.store(current + keys as u32, Ordering::Release);
+            }
+        } else {
+            if bytes != 0 {
+                self.all.payload.fetch_add(
+                    if ADD { bytes } else { bytes.wrapping_neg() },
+                    Ordering::SeqCst,
+                );
+            }
+            if keys != 0 {
+                self.all.keys.fetch_add(
+                    if ADD { keys } else { keys.wrapping_neg() },
+                    Ordering::SeqCst,
+                );
+            }
         }
     }
     fn resize(&self, before: usize, after: usize) {
-        let dst = if after > before {
-            &self.plus
+        if after > before {
+            self.change::<true>(after - before, 0);
         } else {
-            &self.minus
-        };
-        if let Some(next) = dst
-            .load(Ordering::Relaxed)
-            .checked_add(after.abs_diff(before))
-            && self.all.collecting.load(Ordering::SeqCst) == 0
-        {
-            dst.store(next, Ordering::Release);
-        } else {
-            self.all
-                .payload
-                .fetch_add(after.wrapping_sub(before), Ordering::SeqCst);
+            self.change::<false>(before - after, 0);
         }
     }
     #[inline]
@@ -322,10 +333,7 @@ impl Account {
         if allocated_bytes != 0 {
             self.all.adjust::<false>(allocated_bytes);
         }
-        if payload_bytes != 0 {
-            self.resize(payload_bytes, 0);
-        }
-        self.change_keys::<false>(1);
+        self.change::<false>(payload_bytes, 1);
     }
     fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
         if after.allocated_bytes > before.allocated_bytes {
@@ -339,9 +347,9 @@ impl Account {
             self.resize(before.payload_bytes, after.payload_bytes);
         }
         if after.keys > before.keys {
-            self.change_keys::<true>(after.keys - before.keys);
+            self.change::<true>(0, after.keys - before.keys);
         } else if after.keys < before.keys {
-            self.change_keys::<false>(before.keys - after.keys);
+            self.change::<false>(0, before.keys - after.keys);
         }
     }
 }
@@ -457,15 +465,15 @@ impl<'a> Prepared<'a> {
         h: u64,
         key: &[u8],
         val: &[u8],
+        at: Option<std::time::Instant>,
     ) -> bool {
-        let Some(bytes) = self.guard.insert_resident(hash, h, key, val) else {
+        let Some(bytes) = self.guard.insert_resident(hash, h, key, val, at) else {
             return false;
         };
         if bytes != 0 {
             self.totals.all.adjust::<true>(bytes);
         }
-        self.totals.resize(0, key.len() + val.len());
-        self.totals.change_keys::<true>(1);
+        self.totals.change::<true>(key.len() + val.len(), 1);
         true
     }
     pub(super) fn expire_if(
@@ -639,10 +647,10 @@ impl super::ByteStore {
     ) {
         // The original exclusive lookup proved vacancy with no observers
         // or catalog metadata. Owner bytes are the only possible allocation.
-        if matches!(found, Some(None))
-            && at.is_none()
-            && pending.insert_resident(&self.hash, h, key, val)
-        {
+        if matches!(found, Some(None)) && pending.insert_resident(&self.hash, h, key, val, at) {
+            if at.is_some() {
+                self.note(&self.shards[self.shard_id(h)], key, at);
+            }
             return;
         }
         self.install_tracked((h, pending), found, key, val, at);

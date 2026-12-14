@@ -46,7 +46,14 @@ impl Signals {
             .insert(key, Arc::downgrade(&signal));
         signal
     }
+    #[inline]
     pub(super) fn touch(&mut self, key: &[u8]) {
+        if self.0.is_some() {
+            self.notify(key)
+        }
+    }
+    #[cold]
+    fn notify(&mut self, key: &[u8]) {
         let Some(entries) = &mut self.0 else { return };
         let signal = entries.remove(key).and_then(|signal| signal.upgrade());
         if entries.is_empty() {
