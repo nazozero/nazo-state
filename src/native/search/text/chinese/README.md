@@ -1,10 +1,13 @@
 # Chinese Search dictionary
 
-`words.fst` is an immutable finite-state map of 185,370 lexical entries. Each
-key starts with a lexical class byte; its value is the single-character
-frequency used by the MMSEG tie breaker. `traditional.bin` is a little-endian
-table of 65,536 `u16` entries, with zero indicating no character substitution.
-Both assets are read directly from the binary and shared across indexes.
+The 185,370 lexical entries in `words.bin` use a two-level BMP index
+with shared empty pages. A little-endian u32 index length precedes the index.
+Nonzero offsets into the data section select a first-character bucket, holding
+a u32 single-character frequency, a u8 maximum suffix byte length, and sorted
+fixed-width suffix groups with u16 counts. CJK suffixes use big-endian BMP
+units for bytewise search. Classes 1–10 keep the original UTF-8 bytes.
+`traditional.bin` uses the same page layout with u16 character substitutions.
+Both tables are read in place without decompression or heap initialization.
 
 ## Sources and licenses
 
@@ -34,8 +37,7 @@ and bounded BMP input decoding required by the observable tokenization.
 
 ## Reproduction
 
-Use local git repositories containing the exact source revisions, the Rust
-toolchain, and the cached `fst =0.4.7` Rust crate:
+Use local git repositories containing the exact source revisions and Python 3:
 
 ```sh
 python tools/generate_search_dictionary.py \
@@ -45,10 +47,10 @@ python tools/generate_search_dictionary.py \
 
 The tool verifies the input character file, canonical lexical stream, and both
 output SHA-256 digests before replacing any assets. It preserves the complete
-upstream license files and builds the FST with a temporary pure Rust package.
+upstream license files.
 Normal Cargo builds do not invoke the generator or fetch external data.
 
 Output SHA-256:
 
-- `words.fst`: `8876e11d93e2b320267bbcaef960d60b2575dd1cc1578eaeee6047da6e6ee8d7`
-- `traditional.bin`: `5e38dc082d8fdf5f814dcdbf1ec8033258045169ca70abbb7075d1cc9410344e`
+- `words.bin`: `d3ea4a4b6fcedda39d3c2568b677030cb6acee36611d5cc8bef43b73a0596988`
+- `traditional.bin`: `cc0299703273a345bd7021dee8f2b51df30f8d6bf00c76fad7deb6ea71a5218d`

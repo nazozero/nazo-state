@@ -184,20 +184,15 @@ impl Selector {
             _ if matches!(word.first(), Some(b'+' | b'-')) => {
                 let name = word[1..].to_ascii_lowercase();
                 if let Some(category) = name.strip_prefix(b"@") {
-                    if !commands::acl_commands().values().any(|row| {
-                        row[6]
-                            .as_array()
-                            .unwrap()
+                    if !commands::metadata::names().iter().any(|row| {
+                        row.details()
+                            .categories
                             .iter()
-                            .filter_map(serde_json::Value::as_str)
                             .any(|tag| tag.as_bytes().get(1..) == Some(category))
                     }) {
                         return Err("Unknown command or category name in ACL");
                     }
-                } else if !std::str::from_utf8(&name)
-                    .ok()
-                    .is_some_and(|name| commands::acl_commands().contains_key(name))
-                {
+                } else if commands::metadata::named(&name).is_none() {
                     return Err("Unknown command or category name in ACL");
                 }
                 self.commands.retain(|(_, old)| old != &name);
@@ -249,11 +244,10 @@ impl Selector {
             let matched = if rule == b"@all" {
                 true
             } else if rule.starts_with(b"@") {
-                row[6]
-                    .as_array()
-                    .unwrap()
+                row.details()
+                    .categories
                     .iter()
-                    .any(|tag| tag.as_str().is_some_and(|tag| tag.as_bytes() == rule))
+                    .any(|tag| tag.as_bytes() == rule)
             } else {
                 name.as_bytes() == rule
                     || name
@@ -266,9 +260,7 @@ impl Selector {
             }
         }
         if !allowed {
-            return Err(Denied::Command(
-                row[0].as_str().unwrap().as_bytes().to_vec(),
-            ));
+            return Err(Denied::Command(row.display.as_bytes().to_vec()));
         }
         if let Ok(keys) = commands::key_arguments(args, 0) {
             for (key, flags) in keys {

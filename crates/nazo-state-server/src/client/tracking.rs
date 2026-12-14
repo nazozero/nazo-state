@@ -289,12 +289,12 @@ fn read_active(args: Args<'_>, staged: bool) -> Read {
 }
 fn command_keys(args: Args<'_>) -> Option<Vec<Key>> {
     let (_, metadata) = crate::commands::acl_metadata(args)?;
-    let arity = metadata[1].as_i64()?;
+    let arity = metadata.arity;
     if arity >= 0 && args.len() != arity as usize || arity < 0 && args.len() < (-arity) as usize {
         return None;
     }
-    let flags = metadata[2].as_array()?;
-    if !flags.iter().any(|f| f == "readonly") || flags.iter().any(|f| f == "pubsub") {
+    let flags = metadata.details().flags;
+    if !flags.contains(&"readonly") || flags.contains(&"pubsub") {
         return None;
     }
     let raw = crate::commands::key_arguments(args, 0).ok()?;

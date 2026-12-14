@@ -736,15 +736,9 @@ impl Acl {
                     resp::error(out, "-ERR syntax error");
                     return true;
                 }
-                let categories: BTreeSet<_> = commands::acl_commands()
-                    .values()
-                    .flat_map(|row| {
-                        row[6]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .filter_map(serde_json::Value::as_str)
-                    })
+                let categories: BTreeSet<_> = commands::metadata::names()
+                    .iter()
+                    .flat_map(|row| row.details().categories.iter().copied())
                     .collect();
                 if args.len() == 2 {
                     array(out, categories.len());
@@ -764,14 +758,15 @@ impl Acl {
                         );
                         return true;
                     }
-                    let names: Vec<_> = commands::acl_commands()
+                    let names: Vec<_> = commands::metadata::names()
                         .iter()
-                        .filter(|(_, row)| {
-                            row[6].as_array().unwrap().iter().any(|tag| {
-                                tag.as_str().is_some_and(|tag| tag.as_bytes() == category)
-                            })
+                        .filter(|row| {
+                            row.details()
+                                .categories
+                                .iter()
+                                .any(|tag| tag.as_bytes() == category)
                         })
-                        .map(|(name, _)| name)
+                        .map(|row| row.lookup)
                         .collect();
                     array(out, names.len());
                     for name in names {

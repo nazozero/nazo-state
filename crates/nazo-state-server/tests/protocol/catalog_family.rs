@@ -91,7 +91,28 @@ fn sentinel_keeps_its_catalog_and_rejects_data_families_before_execution() {
         names.sort_unstable();
         assert_eq!(names, expected_children);
         let docs = call(&[b"COMMAND", b"DOCS", b"SENTINEL"]);
-        assert!(!docs.starts_with(b"-"));
+        // Build-time rendering must keep the runtime JSON field order, also
+        // in Sentinel-only builds where preserve_order may be disabled.
+        let reference: Value =
+            serde_json::from_str(include_str!("../../src/sentinel/documentation.json")).unwrap();
+        let expected = reference["sentinel"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(|key| Frame::Bulk(key.as_bytes()))
+            .collect::<Vec<_>>();
+        let (reply, consumed) = decode(&docs, version, Limits::default()).unwrap().unwrap();
+        assert_eq!(consumed, docs.len());
+        let fields = match &reply {
+            Frame::Array(rows) => &rows[1],
+            Frame::Map(rows) => &rows[0].1,
+            _ => panic!("missing Sentinel documentation"),
+        };
+        match fields {
+            Frame::Array(values) => assert!(values.iter().step_by(2).eq(&expected)),
+            Frame::Map(pairs) => assert!(pairs.iter().map(|(key, _)| key).eq(&expected)),
+            _ => panic!("missing Sentinel documentation fields"),
+        }
 
         assert_eq!(call(&[b"PING"]), b"+PONG\r\n");
         assert_eq!(call(&[b"COMMAND", b"COUNT"]), count);

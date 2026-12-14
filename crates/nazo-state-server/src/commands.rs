@@ -18,7 +18,7 @@ pub(crate) mod bless;
 mod catalog;
 mod collections;
 
-pub(crate) use catalog::{acl_commands, acl_metadata};
+pub(crate) use catalog::acl_metadata;
 pub(super) use catalog::{key_arguments, replica_write, validate_family};
 
 pub(crate) mod geo;

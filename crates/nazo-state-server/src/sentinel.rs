@@ -671,7 +671,7 @@ impl Sentinel {
         };
         let sub = sub.to_ascii_lowercase();
         if let Some((_, row)) = crate::commands::acl_metadata(a) {
-            let arity = row[1].as_i64().unwrap();
+            let arity = row.arity;
             if (arity > 0 && a.len() != arity as usize)
                 || (arity < 0 && a.len() < arity.unsigned_abs() as usize)
             {

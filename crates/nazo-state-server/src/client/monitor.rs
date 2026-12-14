@@ -47,24 +47,17 @@ impl Hub {
         let Some((name, metadata)) = crate::commands::acl_metadata(args) else {
             return;
         };
-        let arity = metadata[1].as_i64().expect("command arity");
+        let arity = metadata.arity;
         if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
             return;
         }
-        if !name.contains('|') && !(name == "command" && args.len() == 1) {
-            let prefix = format!("{name}|");
-            if crate::commands::acl_commands()
-                .range(prefix.clone()..)
-                .next()
-                .is_some_and(|(child, _)| child.starts_with(&prefix))
-            {
-                return;
-            }
+        if metadata.family && !name.contains('|') && !(name == "command" && args.len() == 1) {
+            return;
         }
-        let flags = metadata[2].as_array().expect("command flags");
+        let flags = metadata.details().flags;
         if flags
             .iter()
-            .any(|flag| flag == "admin" || flag == "internal" || flag == "skip_monitor")
+            .any(|&flag| flag == "admin" || flag == "internal" || flag == "skip_monitor")
         {
             return;
         }

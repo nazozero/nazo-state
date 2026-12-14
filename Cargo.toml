@@ -16,7 +16,7 @@ vector = []
 timeseries = []
 probabilistic = []
 key-watch = []
-search = ["key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:fst", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
+search = ["key-watch", "json", "dep:serde", "dep:arc-swap", "dep:rphonetic", "dep:pagefind_stem", "dep:geo", "dep:rstar", "dep:geographiclib-rs"]
 json = ["dep:serde", "dep:serde_json_path", "serde_json/preserve_order", "dep:half", "dep:ciborium", "dep:bson", "dep:ryu", "dep:regex"]
 postcard-codec = ["dep:serde", "dep:postcard"]
 persistence = ["dep:crc32fast", "dep:serde", "dep:postcard"]
@@ -41,7 +41,12 @@ ryu = { version = "=1.0.23", optional = true }
 regex = { version = "=1.13.2", optional = true }
 roaring = { version = "=0.11.5" }
 rphonetic = { version = "=4.0.2", default-features = false, optional = true }
-fst = { version = "=0.4.7", default-features = false, optional = true }
+pagefind_stem = { version = "=0.2.0", optional = true, default-features = false, features = [
+    "armenian", "basque", "catalan", "danish", "dutch", "english",
+    "finnish", "french", "german", "hungarian", "indonesian", "italian",
+    "lithuanian", "nepali", "norwegian", "portuguese", "romanian", "russian",
+    "serbian", "spanish", "swedish", "tamil", "turkish",
+] }
 geo = { version = "=0.33.1", default-features = false, optional = true }
 rstar = { version = "=0.12.2", default-features = false, optional = true }
 geographiclib-rs = { version = "=0.2.7", default-features = false, optional = true }

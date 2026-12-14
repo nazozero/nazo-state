@@ -8,10 +8,7 @@ from pathlib import Path
 import subprocess
 
 REVISION = '4764395431c8f2a0b4fe18b816ab1fc966a45837'
-LANGUAGES = ('arabic armenian basque catalan danish dutch english finnish french '
-             'german greek hindi hungarian indonesian irish italian lithuanian '
-             'nepali norwegian portuguese romanian russian serbian spanish '
-             'swedish tamil turkish yiddish').split()
+LANGUAGES = 'arabic greek hindi irish yiddish'.split()
 
 
 def main():

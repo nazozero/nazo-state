@@ -1,5 +1,11 @@
 # Search stemming algorithms
 
+For 23 languages the optional pagefind_stem 0.2.0 crate has identical generated
+algorithms and runtime (only the generator banner and import paths differ).
+Arabic, Greek, Hindi, Irish and Yiddish differ. Keep those five here with their
+runtime because the crate does not export its Snowball environment. Do not
+upgrade to a different algorithm revision without checking token compatibility.
+
 These files are generated Rust, using the Snowball 2.1.0 algorithms and Rust
 runtime at revision `4764395431c8f2a0b4fe18b816ab1fc966a45837`. That is the
 Snowball revision used by the Redis Search 8.12.1 reference. The upstream

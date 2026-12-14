@@ -855,7 +855,7 @@ pub(super) fn valid_queue_arity(a: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(a) else {
         return false;
     };
-    let arity = row[1].as_i64().unwrap();
+    let arity = row.arity;
     a.len() >= arity.unsigned_abs() as usize && (arity < 0 || a.len() == arity as usize)
 }
 

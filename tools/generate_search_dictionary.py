@@ -1,7 +1,7 @@
 """Reproduce native Chinese Search assets from their licensed upstream sources.
 
-This maintenance tool uses immutable git revisions and an offline Rust FST
-builder. Normal Cargo builds neither invoke it nor download external data.
+This maintenance tool uses immutable git revisions and Python only. Normal Cargo
+builds neither invoke it nor download external data.
 """
 import argparse
 import hashlib
@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 import struct
 import subprocess
-from tempfile import TemporaryDirectory
 
 FRISO_REVISION = 'f10465d44bc9acaa3b84006e25c2de7eb02acc09'  # v1.6.4-release
 CHARACTER_REVISION = '3d0214a5f691a06e9c8df325dcf95de30ee50331'  # TongWen Core
@@ -18,8 +17,8 @@ CHARACTER_PATH = 'dictionaries/t2s-char.json'
 CHARACTER_SHA256 = '9c72e53ddc5010348cd8ab363b693a035ba8425a1e0b7f3ab94215eb8e3ee3bf'
 LEXICAL_SHA256 = '845b65c692a092acb3c537a32dcc80b021c91d3f622ee542401836e7447c4076'
 HASHES = {
-    'words.fst': '8876e11d93e2b320267bbcaef960d60b2575dd1cc1578eaeee6047da6e6ee8d7',
-    'traditional.bin': '5e38dc082d8fdf5f814dcdbf1ec8033258045169ca70abbb7075d1cc9410344e',
+    'words.bin': 'd3ea4a4b6fcedda39d3c2568b677030cb6acee36611d5cc8bef43b73a0596988',
+    'traditional.bin': 'cc0299703273a345bd7021dee8f2b51df30f8d6bf00c76fad7deb6ea71a5218d',
 }
 # Explicit Search compatibility substitutions in addition to the upstream
 # character dictionary. These are runtime behavior rules, not a claim that
@@ -30,20 +29,47 @@ COMPATIBILITY = {
     '「': '「', '」': '」', '『': '‘', '』': '’', '幵': '开',
 }
 
-BUILDER = r'''
-use std::io::{self, BufRead};
-fn main() {
-    let mut dictionary = fst::MapBuilder::memory();
-    for line in io::stdin().lock().lines() {
-        let line = line.unwrap();
-        let (key, frequency) = line.split_once('\t').unwrap();
-        let key: Vec<u8> = key.as_bytes().chunks_exact(2).map(|pair|
-            u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect();
-        dictionary.insert(key, frequency.parse().unwrap()).unwrap();
-    }
-    std::fs::write(std::env::args().nth(1).unwrap(), dictionary.into_inner().unwrap()).unwrap();
-}
-'''
+def pages(entries, width):
+    """BMP two-level table, page zero shared by all absent high bytes."""
+    table = {bytes(256 * width): 0}
+    index = bytearray()
+    for start in range(0, 65536, 256):
+        page = b''.join(entries.get(i, 0).to_bytes(width, 'little')
+                        for i in range(start, start + 256))
+        index.append(table.setdefault(page, len(table)))
+    return index + b''.join(table)
+
+
+def lexicon(dictionary):
+    # Index CJK words by first scalar. Other classes use their reserved
+    # class number as bucket and retain the exact UTF-8 query bytes.
+    groups = {}
+    for key, frequency in dictionary.items():
+        kind, word = key[0], key[1:]
+        if kind == 0:
+            text = word.decode()
+            bucket = ord(text[0])
+            assert bucket > 10 and all(ord(c) <= 65535 for c in text)
+            word = text[1:].encode('utf-16be')
+        else:
+            bucket = kind
+            assert 0 < kind <= 10 and word
+        assert bool(frequency) == (not word)
+        groups.setdefault(bucket, {})[word] = frequency
+    offsets = {}
+    data = bytearray(b'\0')
+    for bucket, words in sorted(groups.items()):
+        offsets[bucket] = len(data)
+        frequency = words.pop(b'', 0)
+        stride = 2 if bucket > 10 else 1
+        maximum = max(map(len, words), default=0)
+        data.extend(struct.pack('<IB', frequency, maximum))
+        for length in range(stride, maximum + 1, stride):
+            suffixes = sorted(k for k in words if len(k) == length)
+            data.extend(struct.pack('<H', len(suffixes)))
+            data.extend(b''.join(suffixes))
+    index = pages(offsets, 4)
+    return struct.pack('<I', len(index)) + index + data
 
 
 def read(repository, revision, path):
@@ -87,23 +113,8 @@ def main():
     if characters.keys() & COMPATIBILITY.keys():
         raise ValueError('compatibility rules unexpectedly overlap the source dictionary')
     characters.update(COMPATIBILITY)
-    traditional = bytearray(65536 * 2)
-    for source, target in characters.items():
-        if len(source) != 1 or len(target) != 1:
-            raise ValueError('character mapping is not scalar')
-        struct.pack_into('<H', traditional, ord(source) * 2, ord(target))
-    with TemporaryDirectory(prefix='nazo-search-dictionary-') as temporary:
-        directory = Path(temporary)
-        (directory / 'src').mkdir()
-        (directory / 'Cargo.toml').write_text(
-            '[package]\nname="nazo-search-dictionary-builder"\nversion="0.1.0"\nedition="2024"\n'
-            '[workspace]\n[dependencies]\nfst={version="=0.4.7",default-features=false}\n')
-        (directory / 'src/main.rs').write_text(BUILDER)
-        subprocess.run(['cargo', 'run', '-j', '1', '--offline', '--quiet', '--manifest-path',
-                        str(directory / 'Cargo.toml'), '--', str(directory / 'words.fst')],
-                       input=encoded, text=True, check=True)
-        artifacts = {'words.fst': (directory / 'words.fst').read_bytes(),
-                     'traditional.bin': bytes(traditional)}
+    traditional = pages({ord(k): ord(v) for k, v in characters.items()}, 2)
+    artifacts = {'words.bin': lexicon(dictionary), 'traditional.bin': traditional}
     for name, data in artifacts.items():
         if hashlib.sha256(data).hexdigest() != HASHES[name]:
             raise ValueError(f'unexpected generated {name} digest')

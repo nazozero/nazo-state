@@ -126,7 +126,7 @@ pub(crate) fn validate_introspection(a: Args<'_>, out: &mut Vec<u8>) -> bool {
         resp::unknown_command(out, a);
         return false;
     };
-    let arity = row[1].as_i64().unwrap();
+    let arity = row.arity;
     if a.len() < arity.unsigned_abs() as usize || arity > 0 && a.len() != arity as usize {
         resp::wrong_arity(out, name.as_bytes());
         false
@@ -146,24 +146,17 @@ impl Session {
             resp::unknown_command(out, args);
             return false;
         };
-        let arity = row[1].as_i64().expect("command arity");
+        let arity = row.arity;
         if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
             resp::wrong_arity(out, name.as_bytes());
             return false;
         }
-        if !name.contains('|') {
-            let prefix = format!("{name}|");
-            if crate::commands::acl_commands()
-                .range(prefix.clone()..)
-                .next()
-                .is_some_and(|(child, _)| child.starts_with(&prefix))
-            {
-                resp::unknown_command(out, args);
-                return false;
-            }
+        if row.family && !name.contains('|') {
+            resp::unknown_command(out, args);
+            return false;
         }
         if matches!(
-            name.as_str(),
+            name,
             "subscribe"
                 | "unsubscribe"
                 | "psubscribe"

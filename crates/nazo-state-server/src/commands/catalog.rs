@@ -1,113 +1,46 @@
-//! Complete command introspection and key specifications. Normal observation
-//! and admission use the generated compact metadata without decoding this JSON.
-use super::{Args, RespVersion, count, int, item, resp};
+//! Introspection reads the same compiled identities as command admission.
+//! Detailed key rules are decoded once per distinct rule, only when used.
+use super::{
+    Args, RespVersion, count, int, item,
+    metadata::{self, Metadata},
+    resp,
+};
 use serde_json::Value;
-use std::{collections::BTreeMap, sync::OnceLock};
-
-type Catalog = BTreeMap<String, Vec<Value>>;
-fn catalog() -> &'static Catalog {
-    static ENTRIES: OnceLock<Catalog> = OnceLock::new();
-    ENTRIES.get_or_init(|| {
-        let source = include_str!(concat!(env!("OUT_DIR"), "/command_catalog.json"));
-        #[cfg(feature = "sentinel")]
-        let source = if crate::sentinel::enabled() {
-            include_str!("../sentinel/catalog.json")
-        } else {
-            source
-        };
-        serde_json::from_str(source).expect("command metadata")
-    })
-}
-fn documentation() -> &'static BTreeMap<String, Value> {
-    static ENTRIES: OnceLock<BTreeMap<String, Value>> = OnceLock::new();
-    // Public protocol documentation captured from the pinned Redis 8.12.0
-    // distribution. Only registered commands are exposed below.
-    ENTRIES.get_or_init(|| {
-        let source = include_str!(concat!(env!("OUT_DIR"), "/command_documentation.json"));
-        #[cfg(feature = "sentinel")]
-        let source = if crate::sentinel::enabled() {
-            include_str!("../sentinel/documentation.json")
-        } else {
-            source
-        };
-        serde_json::from_str(source).expect("command documentation")
-    })
-}
-
-fn document(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
-    match value {
-        Value::String(s) => keyspec_string(out, s),
-        Value::Number(n) => int(out, n.as_i64().expect("documentation integer")),
-        Value::Array(values) => {
-            count(out, b'*', values.len());
-            for value in values {
-                document(out, value, ver);
-            }
-        }
-        Value::Object(fields) => {
-            let resp3 = ver == RespVersion::Resp3;
-            count(
-                out,
-                if resp3 { b'%' } else { b'*' },
-                fields.len() * if resp3 { 1 } else { 2 },
-            );
-            for (key, value) in fields {
-                keyspec_string(out, key);
-                if matches!(key.as_str(), "flags" | "doc_flags") {
-                    list(out, value, ver);
-                } else if key == "history" {
-                    let values = value.as_array().expect("documentation history");
-                    count(out, if resp3 { b'~' } else { b'*' }, values.len());
-                    for value in values {
-                        document(out, value, ver);
-                    }
-                } else if key == "subcommands" {
-                    let children = value.as_array().expect("documentation children");
-                    let children = children.iter().filter_map(|name| {
-                        let (name, row) = named(name.as_str()?.as_bytes())?;
-                        Some((row[0].as_str()?, documentation().get(name)?))
-                    });
-                    count(
-                        out,
-                        if resp3 { b'%' } else { b'*' },
-                        children.clone().count() * if resp3 { 1 } else { 2 },
-                    );
-                    for (name, value) in children {
-                        keyspec_string(out, name);
-                        document(out, value, ver);
-                    }
-                } else {
-                    document(out, value, ver);
-                }
-            }
-        }
-        _ => unreachable!("command documentation value"),
-    }
-}
 
 fn documents(a: Args<'_>, out: &mut Vec<u8>, ver: RespVersion) {
-    let names = if a.len() == 2 {
-        top().collect::<Vec<_>>()
-    } else {
-        a.tail(2).filter_map(named).collect::<Vec<_>>()
-    };
-    let entries = names
-        .into_iter()
-        .filter_map(|(name, row)| Some((row[0].as_str()?, documentation().get(name)?)));
     let resp3 = ver == RespVersion::Resp3;
     let start = out.len();
+    let size = if a.len() == 2 {
+        top().count()
+    } else {
+        a.tail(2).filter_map(named).count()
+    };
     count(
         out,
         if resp3 { b'%' } else { b'*' },
-        entries.clone().count() * if resp3 { 1 } else { 2 },
+        size * if resp3 { 1 } else { 2 },
     );
-    for (name, value) in entries {
-        keyspec_string(out, name);
-        document(out, value, ver);
+    let mut emit = |row: &Metadata| {
+        keyspec_string(out, row.display);
+        row.document(out, resp3);
         if out.len() - start > resp::MAX_FRAME {
             out.truncate(start);
             resp::error(out, "-ERR array reply exceeds service limit");
-            return;
+            return false;
+        }
+        true
+    };
+    if a.len() == 2 {
+        for row in top() {
+            if !emit(row) {
+                return;
+            }
+        }
+    } else {
+        for row in a.tail(2).filter_map(named) {
+            if !emit(row) {
+                return;
+            }
         }
     }
 }
@@ -165,21 +98,6 @@ fn list(out: &mut Vec<u8>, vals: &Value, ver: RespVersion) {
         resp::error(out, v.as_str().unwrap());
     }
 }
-fn tips(out: &mut Vec<u8>, vals: &Value, ver: RespVersion) {
-    let values = vals.as_array().expect("command tips");
-    count(
-        out,
-        if ver == RespVersion::Resp3 {
-            b'~'
-        } else {
-            b'*'
-        },
-        values.len(),
-    );
-    for value in values {
-        keyspec_string(out, value.as_str().expect("command tip"));
-    }
-}
 fn spec(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
     match value {
         Value::String(s) => keyspec_string(out, s),
@@ -217,44 +135,47 @@ fn spec(out: &mut Vec<u8>, value: &Value, ver: RespVersion) {
         _ => unreachable!("command specification"),
     }
 }
-fn top() -> impl Iterator<Item = (&'static String, &'static Vec<Value>)> {
-    catalog().iter().filter(|(name, _)| !name.contains('|'))
+fn top() -> impl Iterator<Item = &'static Metadata> {
+    metadata::names()
+        .iter()
+        .filter(|row| !row.lookup.contains('|'))
 }
-fn emit_info(name: &str, row: &[Value], out: &mut Vec<u8>, v: RespVersion) {
+fn emit_info(row: &Metadata, out: &mut Vec<u8>, v: RespVersion) {
+    let detail = row.details();
+    let set = if v == RespVersion::Resp3 { b'~' } else { b'*' };
     count(out, b'*', 10);
-    keyspec_string(out, row[0].as_str().unwrap());
-    int(out, row[1].as_i64().unwrap());
-    list(out, &row[2], v);
-    for field in &row[3..6] {
-        int(out, field.as_i64().unwrap());
+    keyspec_string(out, row.display);
+    int(out, row.arity);
+    let strings = |out: &mut Vec<u8>, fields: &[&str]| {
+        count(out, set, fields.len());
+        for field in fields {
+            out.push(b'+');
+            resp::error(out, field);
+        }
+    };
+    strings(out, detail.flags);
+    for pos in detail.positions {
+        int(out, pos.into());
     }
-    list(out, &row[6], v);
-    tips(out, &row[7], v);
-    spec(out, &row[8], v);
-    let prefix = format!("{name}|");
-    let children = catalog()
-        .range(prefix.clone()..)
-        .take_while(|(k, _)| k.starts_with(&prefix));
-    count(
-        out,
-        if v == RespVersion::Resp3 { b'~' } else { b'*' },
-        children.clone().count(),
-    );
-    for (k, info) in children {
-        emit_info(k, info, out, v);
+    strings(out, detail.categories);
+    count(out, set, detail.tips.len());
+    for tip in detail.tips {
+        keyspec_string(out, tip);
+    }
+    spec(out, detail.specs.value(), v);
+    let children = &metadata::names()[detail.children.clone()];
+    count(out, set, children.len());
+    for child in children {
+        emit_info(child, out, v);
     }
 }
-fn named(raw: &[u8]) -> Option<(&'static String, &'static Vec<Value>)> {
-    let (_, metadata) = super::metadata::named(raw)?;
-    catalog().get_key_value(metadata.lookup)
+fn named(raw: &[u8]) -> Option<&'static Metadata> {
+    metadata::named(raw).map(|(_, row)| row)
 }
 
-pub(crate) fn acl_metadata(a: Args<'_>) -> Option<(&'static String, &'static Vec<Value>)> {
-    let (_, metadata) = super::metadata::resolve(a)?;
-    catalog().get_key_value(metadata.lookup)
-}
-pub(crate) fn acl_commands() -> &'static BTreeMap<String, Vec<Value>> {
-    catalog()
+pub(crate) fn acl_metadata(a: Args<'_>) -> Option<(&'static str, &'static Metadata)> {
+    let (_, row) = metadata::resolve(a)?;
+    Some((row.lookup, row))
 }
 
 pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
@@ -272,14 +193,14 @@ pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
     } else if sub.eq_ignore_ascii_case(b"INFO") {
         if a.len() <= 2 {
             count(out, b'*', top().count());
-            for (name, row) in top() {
-                emit_info(name, row, out, v);
+            for row in top() {
+                emit_info(row, out, v);
             }
         } else {
             count(out, b'*', a.len() - 2);
             for arg in a.tail(2) {
-                if let Some((name, row)) = named(arg) {
-                    emit_info(name, row, out, v);
+                if let Some(row) = named(arg) {
+                    emit_info(row, out, v);
                 } else {
                     out.extend_from_slice(resp::nil(v));
                 }
@@ -295,22 +216,21 @@ pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
             }
         };
         let mut names = Vec::new();
-        for (key, row) in catalog() {
+        for row in metadata::names() {
+            let key = row.lookup;
             let hit = match filtered {
                 None => true,
                 Some((k, p)) if k.eq_ignore_ascii_case(b"PATTERN") => {
                     super::scan::config_pattern_matches(p, key.as_bytes())
                 }
-                Some((k, p)) if k.eq_ignore_ascii_case(b"ACLCAT") => row[6]
-                    .as_array()
-                    .unwrap()
+                Some((k, p)) if k.eq_ignore_ascii_case(b"ACLCAT") => row
+                    .details()
+                    .categories
                     .iter()
-                    .filter_map(Value::as_str)
                     .any(|tag| tag.as_bytes()[1..].eq_ignore_ascii_case(p)),
-                Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => documentation()
-                    .get(key)
-                    .and_then(|doc| doc.get("module"))
-                    .and_then(Value::as_str)
+                Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => row
+                    .details()
+                    .module
                     .is_some_and(|module| module.as_bytes().eq_ignore_ascii_case(p)),
                 _ => {
                     resp::error(out, "-ERR syntax error");
@@ -318,7 +238,7 @@ pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
                 }
             };
             if hit {
-                names.push(row[0].as_str().unwrap());
+                names.push(row.display);
             }
         }
         count(out, b'*', names.len());
@@ -374,13 +294,13 @@ pub(crate) fn key_arguments(
         .get(base + 1)
         .and_then(|sub| super::metadata::child(metadata, sub))
         .map_or(metadata, |(_, metadata)| metadata);
-    let (name, row) = catalog().get_key_value(metadata.lookup).unwrap();
-    let specs = row[8].as_array().unwrap();
+    let name = metadata.lookup;
+    let specs = metadata.details().specs.value().as_array().unwrap();
     if specs.is_empty() {
         return Err("-ERR The command has no key arguments");
     }
     let n = a.len() - base;
-    let arity = row[1].as_i64().unwrap();
+    let arity = metadata.arity;
     if n < arity.unsigned_abs() as usize || arity > 0 && n != arity as usize {
         return Err("-ERR Invalid number of arguments specified for command");
     }
@@ -457,7 +377,7 @@ pub(crate) fn key_arguments(
             result.push((a.at(base + first + i * step), &rule["flags"]));
         }
     }
-    if result.is_empty() && matches!(name.as_str(), "xread" | "xreadgroup") {
+    if result.is_empty() && matches!(name, "xread" | "xreadgroup") {
         return Err("-ERR Invalid arguments specified for command");
     }
     Ok(result)

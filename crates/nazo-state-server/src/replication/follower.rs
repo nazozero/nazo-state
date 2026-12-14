@@ -36,15 +36,11 @@ pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     let Some((_, row)) = crate::commands::acl_metadata(args) else {
         return true;
     };
-    let arity = row[1].as_i64().expect("command arity");
+    let arity = row.arity;
     if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
         return true;
     }
-    row[2]
-        .as_array()
-        .expect("command flags")
-        .iter()
-        .any(|flag| flag == "stale")
+    row.details().flags.contains(&"stale")
 }
 type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
 type SetRole = Box<dyn Fn(bool) + Send + Sync>;

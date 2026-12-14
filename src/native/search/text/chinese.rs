@@ -1,32 +1,74 @@
 //! Dictionary-guided Chinese segmentation, with the four MMSEG tie breakers.
-//! The immutable FST is read directly from the binary, shared by every index.
-use std::{borrow::Cow, sync::OnceLock};
+//! The compiled tables are borrowed directly from the binary.
+use std::borrow::Cow;
 
-const WORDS: &[u8] = include_bytes!("chinese/words.fst");
+const WORDS: &[u8] = include_bytes!("chinese/words.bin");
 const TRADITIONAL: &[u8] = include_bytes!("chinese/traditional.bin");
 
-fn lookup(kind: u8, text: &[u8]) -> Option<u32> {
-    static DICTIONARY: OnceLock<fst::Map<&'static [u8]>> = OnceLock::new();
-    if text.len() > 127 {
-        return None;
+fn entry<const N: usize>(table: &[u8], scalar: u16) -> [u8; N] {
+    let [hi, lo] = scalar.to_be_bytes();
+    let page = table[hi as usize] as usize;
+    let at = 256 + (page * 256 + lo as usize) * N;
+    table[at..at + N].try_into().unwrap()
+}
+
+// One direct lookup for the first character, then a sorted run per suffix
+// length. The generator verifies that class IDs cannot alias a CJK scalar.
+fn bucket(id: u16) -> &'static [u8] {
+    let base = 4 + u32::from_le_bytes(WORDS[..4].try_into().unwrap()) as usize;
+    let offset = u32::from_le_bytes(entry(&WORDS[4..], id)) as usize;
+    if offset == 0 {
+        &[]
+    } else {
+        &WORDS[base + offset..]
     }
-    let mut key = [0; 128];
-    key[0] = kind;
-    key[1..text.len() + 1].copy_from_slice(text);
-    DICTIONARY
-        .get_or_init(|| fst::Map::new(WORDS).expect("bundled Chinese dictionary"))
-        .get(&key[..text.len() + 1])
-        .map(|frequency| frequency as u32)
+}
+
+fn frequency(group: &[u8]) -> u32 {
+    group
+        .first_chunk()
+        .copied()
+        .map(u32::from_le_bytes)
+        .unwrap_or(0)
+}
+
+fn contains(rows: &mut &[u8], key: &[u8]) -> bool {
+    let count = u16::from_le_bytes(rows[..2].try_into().unwrap()) as usize;
+    let (run, rest) = rows[2..].split_at(count * key.len());
+    *rows = rest;
+    let mut range = 0..count;
+    while range.start < range.end {
+        let mid = (range.start + range.end) / 2;
+        let at = mid * key.len();
+        match run[at..at + key.len()].cmp(key) {
+            std::cmp::Ordering::Equal => return true,
+            std::cmp::Ordering::Less => range.start = mid + 1,
+            std::cmp::Ordering::Greater => range.end = mid,
+        }
+    }
+    false
+}
+
+fn auxiliary(kind: u16, key: &[u8]) -> bool {
+    let group = bucket(kind);
+    if key.is_empty() || key.len() > group[4] as usize {
+        return false;
+    }
+    let mut rows = &group[5..];
+    for width in 1..key.len() {
+        let count = u16::from_le_bytes(rows[..2].try_into().unwrap()) as usize;
+        rows = &rows[2 + count * width..];
+    }
+    contains(&mut rows, key)
 }
 
 fn normalized(raw: &[u8]) -> Cow<'_, str> {
     let raw = &raw[..raw.iter().position(|b| *b == 0).unwrap_or(raw.len())];
     fn simple(c: char) -> char {
-        let offset = (c as usize) * 2;
-        if offset + 1 >= TRADITIONAL.len() {
+        let Ok(scalar) = u16::try_from(c as u32) else {
             return c;
-        }
-        let mapped = u16::from_le_bytes([TRADITIONAL[offset], TRADITIONAL[offset + 1]]);
+        };
+        let mapped = u16::from_le_bytes(entry(TRADITIONAL, scalar));
         if mapped == 0 {
             c
         } else {
@@ -108,19 +150,33 @@ fn matches(text: &str) -> Matches {
         words: [Word::default(); 5],
         len: 0,
     };
-    for (at, c) in text.char_indices().take(5) {
+    let mut chars = text.char_indices();
+    let Some((_, first)) = chars.next().filter(|(_, c)| chinese(*c)) else {
+        return found;
+    };
+    let group = bucket(first as u16);
+    let frequency = frequency(group);
+    if frequency == 0 {
+        return found;
+    }
+    found.words[0] = Word {
+        len: first.len_utf8(),
+        frequency,
+    };
+    found.len = 1;
+    let mut suffix = [0; 8];
+    let mut rows = &group[5..];
+    for (i, (at, c)) in chars.take(4.min(group[4] as usize / 2)).enumerate() {
         if !chinese(c) {
             break;
         }
-        let end = at + c.len_utf8();
-        if let Some(frequency) = lookup(0, &text.as_bytes()[..end]) {
+        suffix[i * 2..i * 2 + 2].copy_from_slice(&(c as u16).to_be_bytes());
+        if contains(&mut rows, &suffix[..i * 2 + 2]) {
             found.words[found.len] = Word {
-                len: end,
-                frequency,
+                len: at + c.len_utf8(),
+                frequency: 0,
             };
             found.len += 1;
-        } else if at == 0 {
-            break;
         }
     }
     found
@@ -251,7 +307,7 @@ impl Tokens<'_> {
             .last()
             .is_some_and(|c| c.is_ascii_punctuation() && *c != b'%')
         {
-            if lookup(10, &term).is_some() {
+            if auxiliary(10, &term) {
                 english_punctuation = true;
                 break;
             }
@@ -276,7 +332,7 @@ impl Tokens<'_> {
                 }
                 let mut bytes = [0; 4];
                 mixed.extend_from_slice(c.encode_utf8(&mut bytes).as_bytes());
-                if lookup(2, &mixed).is_some() {
+                if auxiliary(2, &mixed) {
                     found = Some((mixed.clone(), self.at + at + c.len_utf8()));
                 }
             }
@@ -311,7 +367,7 @@ impl Tokens<'_> {
             && let Some(c) = self.text[self.at..].chars().next()
         {
             let end = self.at + c.len_utf8();
-            if lookup(1, &self.text.as_bytes()[self.at..end]).is_some() {
+            if auxiliary(1, &self.text.as_bytes()[self.at..end]) {
                 term.extend_from_slice(&self.text.as_bytes()[self.at..end]);
                 self.at = end;
             }
@@ -335,9 +391,7 @@ impl Tokens<'_> {
             if latin(c).is_some() {
                 return Some(self.latin());
             }
-            if chinese(c)
-                && lookup(0, &self.text.as_bytes()[self.at..self.at + c.len_utf8()]).is_some()
-            {
+            if chinese(c) && frequency(bucket(c as u16)) != 0 {
                 self.at += segment(&self.text[self.at..]);
                 let end = self.at;
                 let mut term = self.text.as_bytes()[start..end].to_vec();
@@ -350,7 +404,7 @@ impl Tokens<'_> {
                     let next = self.latin();
                     let mut mixed = term.clone();
                     mixed.extend_from_slice(&next.term);
-                    if lookup(3, &mixed).is_some() {
+                    if auxiliary(3, &mixed) {
                         term = mixed;
                     } else {
                         self.pending = Some(next);

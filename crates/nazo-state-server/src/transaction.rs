@@ -127,7 +127,7 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         let Some((command, row)) = crate::commands::acl_metadata(a) else {
             return Err("wrong number of arguments");
         };
-        let arity = row[1].as_i64().unwrap();
+        let arity = row.arity;
         if !command.contains('|')
             || (arity > 0 && n != arity as usize)
             || (arity < 0 && n < arity.unsigned_abs() as usize)
@@ -565,11 +565,10 @@ impl Transaction {
     }
     pub(super) fn queue(&mut self, args: Args<'_>, out: &mut Vec<u8>) {
         let metadata = crate::commands::acl_metadata(args);
-        if metadata.as_ref().is_some_and(|(_, row)| {
-            row[2]
-                .as_array()
-                .is_some_and(|flags| flags.iter().any(|flag| flag == "no_multi"))
-        }) {
+        if metadata
+            .as_ref()
+            .is_some_and(|(_, row)| row.details().flags.contains(&"no_multi"))
+        {
             self.poisoned = true;
             resp::error(out, "-ERR Command not allowed inside a transaction");
             return;
@@ -648,7 +647,7 @@ impl Transaction {
                 return;
             }
             let (name, row) = metadata.unwrap();
-            let arity = row[1].as_i64().unwrap();
+            let arity = row.arity;
             if (arity > 0 && args.len() != arity as usize)
                 || (arity < 0 && args.len() < arity.unsigned_abs() as usize)
             {

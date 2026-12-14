@@ -227,7 +227,7 @@ pub(crate) fn is_command(name: &[u8]) -> bool {
 }
 pub(crate) fn valid_arity(a: Args<'_>, out: &mut Vec<u8>) -> bool {
     if let Some((name, row)) = crate::commands::acl_metadata(a) {
-        let arity = row[1].as_i64().unwrap();
+        let arity = row.arity;
         if a.len() < arity.unsigned_abs() as usize || arity > 0 && a.len() != arity as usize {
             resp::wrong_arity(out, name.as_bytes());
             return false;

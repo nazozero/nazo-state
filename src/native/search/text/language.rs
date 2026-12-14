@@ -132,41 +132,45 @@ impl Language {
         None
     }
     pub(super) fn stem(self, value: &str) -> Option<Cow<'_, str>> {
-        let algorithm: fn(&mut snowball::SnowballEnv<'_>) -> bool = match self {
-            Self::Arabic => snowball::arabic::stem,
-            Self::Armenian => snowball::armenian::stem,
-            Self::Basque => snowball::basque::stem,
-            Self::Catalan => snowball::catalan::stem,
-            Self::Danish => snowball::danish::stem,
-            Self::Dutch => snowball::dutch::stem,
-            Self::English => snowball::english::stem,
-            Self::Finnish => snowball::finnish::stem,
-            Self::French => snowball::french::stem,
-            Self::German => snowball::german::stem,
-            Self::Greek => snowball::greek::stem,
-            Self::Hindi => snowball::hindi::stem,
-            Self::Hungarian => snowball::hungarian::stem,
-            Self::Indonesian => snowball::indonesian::stem,
-            Self::Irish => snowball::irish::stem,
-            Self::Italian => snowball::italian::stem,
-            Self::Lithuanian => snowball::lithuanian::stem,
-            Self::Nepali => snowball::nepali::stem,
-            Self::Norwegian => snowball::norwegian::stem,
-            Self::Portuguese => snowball::portuguese::stem,
-            Self::Romanian => snowball::romanian::stem,
-            Self::Russian => snowball::russian::stem,
-            Self::Serbian => snowball::serbian::stem,
-            Self::Spanish => snowball::spanish::stem,
-            Self::Swedish => snowball::swedish::stem,
-            Self::Tamil => snowball::tamil::stem,
-            Self::Turkish => snowball::turkish::stem,
-            Self::Yiddish => snowball::yiddish::stem,
-            Self::Malay => snowball::indonesian::stem,
+        use pagefind_stem::{Algorithm, Stemmer};
+        // The remaining five algorithms differ in Snowball 2.2.
+        let legacy = |stem: fn(&mut snowball::SnowballEnv<'_>) -> bool| {
+            let mut env = snowball::SnowballEnv::create(value);
+            stem(&mut env);
+            Some(env.get_current())
+        };
+        let algorithm = match self {
+            Self::Arabic => return legacy(snowball::arabic::stem),
+            Self::Greek => return legacy(snowball::greek::stem),
+            Self::Hindi => return legacy(snowball::hindi::stem),
+            Self::Irish => return legacy(snowball::irish::stem),
+            Self::Yiddish => return legacy(snowball::yiddish::stem),
             Self::Tagalog => return Some(tagalog::stem(value)),
             Self::Chinese => return None,
+            Self::Armenian => Algorithm::Armenian,
+            Self::Basque => Algorithm::Basque,
+            Self::Catalan => Algorithm::Catalan,
+            Self::Danish => Algorithm::Danish,
+            Self::Dutch => Algorithm::Dutch,
+            Self::English => Algorithm::English,
+            Self::Finnish => Algorithm::Finnish,
+            Self::French => Algorithm::French,
+            Self::German => Algorithm::German,
+            Self::Hungarian => Algorithm::Hungarian,
+            Self::Indonesian | Self::Malay => Algorithm::Indonesian,
+            Self::Italian => Algorithm::Italian,
+            Self::Lithuanian => Algorithm::Lithuanian,
+            Self::Nepali => Algorithm::Nepali,
+            Self::Norwegian => Algorithm::Norwegian,
+            Self::Portuguese => Algorithm::Portuguese,
+            Self::Romanian => Algorithm::Romanian,
+            Self::Russian => Algorithm::Russian,
+            Self::Serbian => Algorithm::Serbian,
+            Self::Spanish => Algorithm::Spanish,
+            Self::Swedish => Algorithm::Swedish,
+            Self::Tamil => Algorithm::Tamil,
+            Self::Turkish => Algorithm::Turkish,
         };
-        let mut env = snowball::SnowballEnv::create(value);
-        algorithm(&mut env);
-        Some(env.get_current())
+        Some(Stemmer::create(algorithm).stem(value))
     }
 }

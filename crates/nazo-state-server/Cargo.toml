@@ -10,8 +10,10 @@ publish = false
 default = ["replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
 replication = ["nazo-state/replication"]
 cluster = ["replication"]
-json = ["nazo-state/json"]
-search = ["nazo-state/search"]
+# Sentinel replies preserve the pinned document field order when the
+# runtime JSON map does. Use the same serde_json map in the build script.
+json = ["nazo-state/json", "serde_json/preserve_order"]
+search = ["nazo-state/search", "serde_json/preserve_order"]
 sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
