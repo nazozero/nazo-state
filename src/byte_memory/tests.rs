@@ -384,6 +384,18 @@ fn reading_and_changing_expiration_never_reconstructs_the_value() {
     ] {
         db.set(key, &vec![7; len]);
         let ptr = db.read(key, |v| v.unwrap().as_ptr());
+        let usage = db.memory_usage();
+        let table_bytes = || db.shards[0].table.read().memory_usage().allocated_bytes;
+        let initial = table_bytes();
+        let check = || {
+            let now = db.memory_usage();
+            assert_eq!(now.keys, usage.keys);
+            assert_eq!(now.payload_bytes, usage.payload_bytes);
+            assert_eq!(
+                now.allocated_bytes + initial,
+                usage.allocated_bytes + table_bytes()
+            );
+        };
         let reply = db
             .try_update_expiration(key, |entry| {
                 let e = entry.unwrap();
@@ -393,6 +405,13 @@ fn reading_and_changing_expiration_never_reconstructs_the_value() {
             .unwrap();
         assert_eq!(reply, vec![7; len]);
         assert_eq!(db.expiration(key), Some(Some(future)));
+        check();
+        db.try_update_expiration(key, |_| Ok::<_, ()>((None, ())))
+            .unwrap();
+        check();
+        db.try_update_expiration(key, |_| Ok::<_, ()>((Some(future), ())))
+            .unwrap();
+        check();
         let rejected = db.try_update_expiration(key, |_| Err::<(Option<Instant>, ()), _>(3));
         assert_eq!(rejected, Err(3));
         assert_eq!(db.expiration(key), Some(Some(future)));

@@ -1056,21 +1056,21 @@ impl ByteStore {
     ) -> Result<R, E> {
         let h = self.hash.hash_bytes(key);
         let shard = &self.shards[self.shard_id(h)];
-        let mut table = shard.table.write();
+        let mut table = shard.table.prepare();
         let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
             return f(None).map(|(_, r)| r);
         };
         let old = entry.expires_at;
         let (at, result) = f(Some(entry))?;
         if at.is_some_and(|time| Instant::now() >= time) {
+            let mut table = table.track();
             table.touch(key);
             let retired = table.remove(bucket);
             self.note_search_catalog(key, None);
             drop(table);
             drop(retired);
         } else if old != at {
-            table.touch(key);
-            table.set_deadline(bucket, at);
+            table.update_deadline(bucket, key, at);
             self.note(shard, key, at);
         }
         Ok(result)

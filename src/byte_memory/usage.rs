@@ -476,6 +476,30 @@ impl<'a> Prepared<'a> {
         self.totals.change::<true>(key.len() + val.len(), 1);
         true
     }
+    // Only the compact deadline directory can resize during an expiry edit.
+    // Row owners, payload, table capacity and key count cannot change.
+    fn settle_deadline(&self, before: usize) {
+        let after = self.guard.deadline_bytes();
+        if after > before {
+            self.totals.all.adjust::<true>(after - before);
+        } else if after < before {
+            self.totals.all.adjust::<false>(before - after);
+        }
+    }
+    pub(super) fn update_deadline(
+        &mut self,
+        bucket: super::table::Bucket,
+        key: &[u8],
+        at: Option<std::time::Instant>,
+    ) {
+        self.guard.touch(key);
+        let before =
+            matches!(bucket, super::table::Bucket::Short(_)).then(|| self.guard.deadline_bytes());
+        self.guard.set_deadline(bucket, at);
+        if let Some(before) = before {
+            self.settle_deadline(before);
+        }
+    }
     pub(super) fn expire_if(
         mut self,
         h: u64,
@@ -488,12 +512,7 @@ impl<'a> Prepared<'a> {
         if !self.guard.expire_if(h, key, at, accept) {
             return false;
         }
-        let after = self.guard.deadline_bytes();
-        if after > before {
-            self.totals.all.adjust::<true>(after - before);
-        } else if after < before {
-            self.totals.all.adjust::<false>(before - after);
-        }
+        self.settle_deadline(before);
         self.guard.touch(key);
         notify();
         true
