@@ -685,3 +685,33 @@ fn vacant_owner_capacity_and_delete_match_physical_rows() {
     }
     check(&db);
 }
+
+#[test]
+fn widening_preserves_rows_across_target_growth() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lrm))?;
+    let native = crate::native::Native::new(&store);
+    let until = Instant::now() + Duration::from_secs(300);
+    for i in 0..12_u8 {
+        store.set(&[i], &[i; 3]);
+        store.put(&[i], &[i; 3], Some(until))?;
+        native.set_no_evict(&[i], i % 2 == 0)?;
+        stamp(&store, &[i], 1000 + u32::from(i));
+    }
+    for (j, len) in [30, 48, 65, 97].into_iter().enumerate() {
+        store.set(&[24 + j as u8], &vec![5; len]);
+        check(&store);
+        let table = store.shards[0].table.read();
+        assert_eq!(table.short.len(), 13 + j);
+        for i in 0..12_u8 {
+            let hash = store.hash.hash_bytes(&[i]);
+            let bucket = table.find(hash, &[i]).unwrap();
+            assert_eq!(table.access_word(bucket), 1000 + u32::from(i));
+            let row = table.entry(bucket, Instant::now).unwrap();
+            assert_eq!(row.value, &[i; 3]);
+            assert_eq!(row.expires_at, Some(until));
+            assert_eq!(row.no_evict, i % 2 == 0);
+        }
+    }
+    Ok(())
+}

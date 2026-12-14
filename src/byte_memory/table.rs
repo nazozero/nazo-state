@@ -322,6 +322,7 @@ impl<B: Storage, D: StoredDeadline> Row<B, D> {
         })
     }
 }
+#[repr(C)]
 struct Rows<B, D = Option<Instant>> {
     allocated: Footprint,
     access: Option<Box<Access>>,
@@ -445,13 +446,13 @@ pub(crate) enum Bucket {
 /// existing owner when the snapshot contract requires one.
 #[repr(C)]
 pub(crate) struct Table<L: LongStorage = Packed> {
-    short: Compact,
+    pub(super) signals: super::signals::Signals,
     heap: Rows<Heap>,
+    short: Compact,
     // Earliest possible heap expiry under the shard guard. Compact deadlines
     // can wake the same shard without touching unrelated heap rows.
     heap_deadline: Option<Instant>,
     long: Rows<L, L::Deadline>,
-    pub(super) signals: super::signals::Signals,
     #[cfg(feature = "key-watch")]
     pub(super) watches: super::watch::Watches,
 }
@@ -1609,15 +1610,15 @@ impl<L: LongStorage> Table<L> {
         if k.len() > SHORT_KEY {
             return self.long.lookup(h, k, now);
         }
+        if !self.short.is_empty()
+            && let Some(value) = self.short.lookup(h, k, &mut now)
+        {
+            return Some(value);
+        }
         if self.heap.rows.is_empty() {
-            return self.short.lookup(h, k, now);
+            return None;
         }
-        if self.short.is_empty() {
-            return self.heap.lookup(h, k, now);
-        }
-        self.short
-            .lookup(h, k, &mut now)
-            .or_else(|| self.heap.lookup(h, k, now))
+        self.heap.lookup(h, k, now)
     }
     pub(super) fn upsert(
         &mut self,
