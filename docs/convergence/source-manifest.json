@@ -7945,6 +7945,50 @@
       "bytes": 170638,
       "sha256": "8dc3eac5b9923f676822a8507e289aaf45c0dc4ec782c51a3cb466cbcf531f06"
     },
+    "research/pr158-session-a/final-embedded-20261214/CHECKPOINT.md": {
+      "bytes": 8671,
+      "sha256": "146c639176c4e9033d99f4c63038a2dd20d17e2cb958bd39c57c544e828fe8bc"
+    },
+    "research/pr158-session-a/final-embedded-20261214/analyze.py": {
+      "bytes": 6628,
+      "sha256": "3c72562d8cd1920d4e117b4db5f10effd3d40d7a67b44122c79f700ed309da2c"
+    },
+    "research/pr158-session-a/final-embedded-20261214/ci-receipt.json": {
+      "bytes": 42251,
+      "sha256": "299024caea238a17e810bbff7869e4c64aacac8b5f8456059b40a5c5dc9d5352"
+    },
+    "research/pr158-session-a/final-embedded-20261214/correctness-receipt.json": {
+      "bytes": 1411,
+      "sha256": "6c27a11c3f3b5f9a8eecdb01f178c0f55d5a6cffd85c8b5359566c079b89dcdf"
+    },
+    "research/pr158-session-a/final-embedded-20261214/h54-RESULTS.md": {
+      "bytes": 8809,
+      "sha256": "857ff7336ef333bea40c5d19d7d57c95fdc2cc5cdb09073f67d6e5cb9c552ca0"
+    },
+    "research/pr158-session-a/final-embedded-20261214/h54-absolute.csv": {
+      "bytes": 21447,
+      "sha256": "35556e241c45c46810058b3960a4802582be360ad3574edae88bae88b9748bf7"
+    },
+    "research/pr158-session-a/final-embedded-20261214/h54-default-release-evidence.tar.gz": {
+      "bytes": 237647,
+      "sha256": "2428e1c222fd159737b3f9d20b0f2d42cc9e1210ed4594996eac625da26bb442"
+    },
+    "research/pr158-session-a/final-embedded-20261214/h54-paired.csv": {
+      "bytes": 28300,
+      "sha256": "ded393e7ef63cd5adcde2dcb5caf615c5c6afb1b32fb2c82e6189e5f41c6f8dc"
+    },
+    "research/pr158-session-a/final-embedded-20261214/local-correctness-evidence.tar.gz": {
+      "bytes": 57716,
+      "sha256": "7fce02fba2c68c291259d72f432f8839e7815df5479301c943868d7ac538bec2"
+    },
+    "research/pr158-session-a/final-embedded-20261214/measure-all.py": {
+      "bytes": 3677,
+      "sha256": "2e2d36984c4813e6f2f51c0adf57184a76d2b83072d19387265d120b131c16ed"
+    },
+    "research/pr158-session-a/final-embedded-20261214/panel.py": {
+      "bytes": 7949,
+      "sha256": "615d464170ff96bc763d21130773d4220c7abce2c72adf44bd9571d2299b1f32"
+    },
     "research/pr158-session-a/h-pair-integration-20261212/CHECKPOINT.md": {
       "bytes": 2291,
       "sha256": "337ca50e951cec6e51f550f1b54ab6955813bdec1f4d9a5b62439979a563d0ed"

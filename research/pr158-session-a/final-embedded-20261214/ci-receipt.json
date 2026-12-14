@@ -1,0 +1,1354 @@
+{
+  "head": "62f751a0c3bbca8807f9d4c4b2b2712fbf61aff2",
+  "checked_at": "2026-12-14 01:20:07 UTC",
+  "runs": [
+    {
+      "id": 49189030937,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/49189030937",
+      "jobs": [
+        {
+          "id": 151319536283,
+          "name": "Replication feature union and strict API absence",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run positive fixture before the exact missing-API negative control",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain feature-union test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536407,
+          "name": "optimized-correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test optimized workspace without per-test LTO or debug symbols",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536427,
+          "name": "native-service (windows-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo test -p nazo-state-server --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo test -p nazo-state --features fixed-clock --lib --tests --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Diagnose rejected Windows archives",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536478,
+          "name": "Capability without-replication",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536549,
+          "name": "native-service (macos-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo test -p nazo-state-server --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo test -p nazo-state --features fixed-clock --lib --tests --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Diagnose rejected Windows archives",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536561,
+          "name": "Capability minimal",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536565,
+          "name": "Capability without-search",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536601,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Audit pure Rust product dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo +1.100.0 fmt --all -- --check",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check reduced native document admission with both WAL modes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check acceptance tools",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain dependency audit",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536652,
+          "name": "release-correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build ThinLTO correctness profile with service CGU128",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify Linux admission under injected syscall failures",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify grouped WAL failure prefixes and publication timing",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify Write prefix faults and service contracts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify directory-sync failure and retry",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify bounded durable batches under WAL faults",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain correctness receipt",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536663,
+          "name": "Capability without-json",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536672,
+          "name": "Capability without-lua",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536697,
+          "name": "Capability without-probabilistic",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536721,
+          "name": "Capability without-sentinel",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536797,
+          "name": "Capability without-json-and-search",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536803,
+          "name": "Capability without-timeseries",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536859,
+          "name": "Capability without-cluster",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536924,
+          "name": "Capability without-vector",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319536933,
+          "name": "Capability default",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 151319537320,
+          "name": "Capability core-search-union",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check frozen source identity",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run the complete service suite for the selected capability set",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify actual core and service features and Lua dependency absence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Retain capability test and compiler evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 49189030935,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/49189030935",
+      "jobs": [
+        {
+          "id": 151319536072,
+          "name": "compare",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install pinned reference distribution and clients",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build exact PR source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Audit pure Rust product dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Exercise clients and application scripts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check ACL authentication and live permissions",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check live connection controls",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check command family counters and registered names",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check release-reference floating-point conversion",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check reply suppression across execution paths",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check PubSub patterns, transactions and Lua publication",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check replication ACK ownership and paused propagation",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check native persistence authority and explicit AOF boundary",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check replica feedback and blocked waits during Lua",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check FUNCTION replication in both directions and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check FUNCTION registration replacement semantics",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check array and count-min RDB interoperability and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check native bitmap representations and command semantics",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check bitmap RDB and replication representations",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check typed JSON formats, observers and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check JSON RDB interoperability in both directions",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check passive expiration publication across business scopes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check indexed source expiration across business scopes",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check client pause and expiry admission",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check geographic queries and atomic destinations",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check explicit debug command enablement",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Rust Lua libraries and protected environments",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check pure Rust byte expressions",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check search document ordering",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check search cursor pages",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check search database flush",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check search metadata during collection sorting",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check suggestion ranking, WATCH and persistence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check stream replies and WAL recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check database exchange, restore variants and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check stream RDB interoperability and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check stream producer expiry and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check stream capacity and blocked clients",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check time-series replies and restart",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check probabilistic types and binary cross-load",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check probabilistic RDB, replication and durable recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check ordered Search replication effects",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Search cursor loading across mutations",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check hash field expiration and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check set member expiration and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check hash and set snapshot interoperability",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check prepared hashes and session lifetime",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check blocked collections and readiness handoff",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check bidirectional replication and Sentinel promotion",
+              "conclusion": "success"
+            },
+            {
+              "name": "Exercise real cluster, replication, failover and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check mixed Cluster and client failover",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check comparator negative controls",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check ordered list access metadata and recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check list lookup expiration and large key sets",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check CONFIG visibility inside transactions",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check query lexer and dictionary token semantics",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check original and generated text token weights",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check query expansion and score explanation order",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check vector filter scores and explanations",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check typed search parameter binding",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check text field scope and Boolean query binding",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check JSON multi-vector ranking and index revisions",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check vector evidence classification and finite controls",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Search catalog propagation and native recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check global Search results across three primaries and query boundaries",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Search timeout retains the local replication position",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check ordered geometry indexing failures",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check geometry schema RDB and replication",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check traditional slot handoffs and epoch convergence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Compare complete catalog and individual protocol observations",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve exact-SHA results including mismatches",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
