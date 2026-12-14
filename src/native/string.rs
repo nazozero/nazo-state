@@ -192,6 +192,10 @@ impl<B: NativeBackend> Native<B> {
     }
 }
 
+fn mget_string(row: Option<&[u8]>) -> Option<&[u8]> {
+    row.and_then(|s| decode_string(s).ok())
+}
+
 impl<B: NativeBackend> Native<B> {
     /// Borrow every string in one snapshot. Redis MGET reports non-string values as missing.
     pub fn mread<R>(
@@ -207,16 +211,18 @@ impl<B: NativeBackend> Native<B> {
             {
                 return read(rows);
             }
-            let decoded: smallvec::SmallVec<[_; 8]> = rows
-                .iter()
-                .map(|row| row.and_then(|s| decode_string(s).ok()))
-                .collect();
+            let decoded: smallvec::SmallVec<[_; 8]> =
+                rows.iter().copied().map(mget_string).collect();
             read(&decoded)
         })
     }
     pub fn mget(&self, keys: &[&[u8]]) -> io::Result<Vec<Option<Vec<u8>>>> {
-        self.mread(keys, |rows| {
-            rows.iter().map(|v| v.map(<[u8]>::to_vec)).collect()
+        // Decode into the owned result directly. Only borrowed callbacks need
+        // a separate slice of decoded views.
+        self.0.native_read_many(keys, |rows| {
+            rows.iter()
+                .map(|row| mget_string(*row).map(<[u8]>::to_vec))
+                .collect()
         })
     }
     pub fn mset(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {

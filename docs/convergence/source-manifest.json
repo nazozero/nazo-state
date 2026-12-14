@@ -7938,8 +7938,8 @@
       "sha256": "337ca50e951cec6e51f550f1b54ab6955813bdec1f4d9a5b62439979a563d0ed"
     },
     "research/pr158-session-a/h48-53-integration-20261214/CHECKPOINT.md": {
-      "bytes": 13191,
-      "sha256": "72b64875e808a462fd84baf2231da1edc00a74c2fb26c1736d4352c38eecdb69"
+      "bytes": 15868,
+      "sha256": "06116203f433db87ad1797e0dcbd6d1a32f40dedd9ab121a4058e2fdc0a9c134"
     },
     "research/pr158-session-a/h48-53-integration-20261214/cycle.rs": {
       "bytes": 4957,
@@ -10274,8 +10274,8 @@
       "sha256": "74ea5483fd0e45d745f41621684f197ac36f2cc4696c9e55733c09db12c165ab"
     },
     "src/native/string.rs": {
-      "bytes": 9208,
-      "sha256": "ee09f3c2751abda43666273cc41945cb0cc79ab18750aca1b86d59f5c67e4b7e"
+      "bytes": 9439,
+      "sha256": "6b71209f07b19c9b54c23ac634d6648cabb1bd22bfac1fff1c42be4dd8f18716"
     },
     "src/native/suggest.rs": {
       "bytes": 36908,
@@ -10286,8 +10286,8 @@
       "sha256": "0c19396dfcca563c668da321673b136429c247afcd1df926eedc271eb52af517"
     },
     "src/native/tests.rs": {
-      "bytes": 28241,
-      "sha256": "99ed1085ffde2365ae5836886b8c1b30995d4e5469041a9a333a107556330edb"
+      "bytes": 29083,
+      "sha256": "20915582a8484020bf03b9f133333fad212cd5fc1c1c1d222e03421f31795e09"
     },
     "src/native/timeseries.rs": {
       "bytes": 22481,
