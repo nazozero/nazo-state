@@ -8066,8 +8066,8 @@
       "sha256": "831226443f4b33e97c41751b2117f00d496b2ea451e48db70f6ee42bce15cef2"
     },
     "tests/fixtures/replication_feature_union/Cargo.lock": {
-      "bytes": 15774,
-      "sha256": "2ab1bf4de32080a3f182d16ff3e0e14a7d65924354fda977ec976474603464bc"
+      "bytes": 16427,
+      "sha256": "d703e959e87fce3aeb5c4b5915ac63fabdc901a4638fa12dccfb83395f25e460"
     },
     "tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 541,
