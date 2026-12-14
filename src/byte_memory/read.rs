@@ -14,19 +14,26 @@ impl ByteStore {
         let shard = &self.shards[self.shard_id(hash)];
         let table = shard.table.read();
         let value = table.read(hash, key);
-        if value.is_some()
-            || shard.deadline_hint(key).load(Ordering::Relaxed) == NEVER
-            || !self.lazy_expiry_enabled()
-            || !table
-                .deadline(hash, key)
-                .is_some_and(|at| at.is_some_and(|at| at <= Instant::now()))
+        if value.is_none()
+            && shard.deadline_hint(key).load(Ordering::Relaxed) != NEVER
+            && self.due(&table, hash, key)
         {
-            return read(value);
+            drop(table);
+            return self.reclaimed_entry(hash, key, None, |entry| read(entry.map(|e| e.value)));
         }
-        drop(table);
-        self.reclaimed_entry(hash, key, None, |entry| read(entry.map(|e| e.value)))
+        read(value)
     }
 
+    #[inline(never)]
+    fn due(&self, table: &Table, hash: u64, key: &[u8]) -> bool {
+        self.lazy_expiry_enabled()
+            && table
+                .deadline(hash, key)
+                .flatten()
+                .is_some_and(|at| at <= Instant::now())
+    }
+
+    #[inline(never)]
     pub(super) fn reclaimed_entry<R>(
         &self,
         hash: u64,

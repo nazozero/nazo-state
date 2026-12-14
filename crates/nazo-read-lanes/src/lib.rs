@@ -15,13 +15,10 @@ const ENABLED: usize = 3;
 /// between the overlapping read samples that trigger fan-out.
 #[inline]
 pub fn read<T>(lock: &RwLock<T>, charge: impl FnOnce(usize)) -> RwLockReadGuard<'_, T> {
-    // SAFETY: only a hint, no data accessed before admission.
-    if unsafe { lock.raw() }.main.is_locked() {
-        let sample = TICK.get().wrapping_add(1);
-        TICK.set(sample);
-        if sample & 1023 == 0 {
-            maybe_enable(lock, charge);
-        }
+    let sample = TICK.get().wrapping_add(1);
+    TICK.set(sample);
+    if sample & 1023 == 0 {
+        maybe_enable(lock, charge);
     }
     lock.read()
 }
@@ -137,10 +134,19 @@ impl Raw {
     fn after_conflict(&self) -> R {
         // Admission lost to a writer. Avoid immediately contending with its
         // pending release. Keep a finite budget before the normal parking path.
+        // A short read run following a local write gets just one pause.
+        // After the longer retry, retain the read-only phase: do not make
+        // the next seven conflicts look like fresh local writes.
         if TICK.get() < 8 {
+            for _ in 0..6 {
+                std::hint::spin_loop();
+            }
             return self.main.lock_shared();
         }
-        TICK.set(0);
+        if TICK.get() < 16 {
+            return self.main.lock_shared();
+        }
+        TICK.set(8);
         for _ in 0..2 {
             for _ in 0..16 {
                 std::hint::spin_loop();
