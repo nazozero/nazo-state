@@ -15,6 +15,37 @@ fn function(lua: &Lua, library: &str, name: &str) -> Function {
 }
 
 #[test]
+fn string_substitution_charges_intermediate_output_and_recovers() {
+    let lua = LuaRuntime::with_hooks_versioned(HostHooks::default(), LuaVersion::V51)
+        .unwrap()
+        .into_lua();
+    let sandbox = lua
+        .install_sandbox(omnilua::SandboxConfig {
+            instruction_limit: None,
+            memory_limit_bytes: Some(1024 * 1024),
+            check_interval: 10_000,
+            remove_globals: vec![],
+        })
+        .unwrap();
+    // Only the length escapes. Checking the final reply cannot bound the
+    // 12,000 * 128 bytes built inside a single standard-library call.
+    let expand = |n| {
+        lua.load(format!(
+            "return #string.gsub(string.rep('a', {n}), 'a', string.rep('b', 128))"
+        ))
+        .eval::<i64>()
+    };
+    let error = expand(12_000).unwrap_err();
+    assert!(
+        matches!(error.kind(), omnilua::LuaError::Memory)
+            || error.to_string() == "not enough memory",
+        "{error}"
+    );
+    sandbox.reset();
+    assert_eq!(expand(100).unwrap(), 12_800);
+}
+
+#[test]
 fn data_sized_native_inputs_are_reserved_before_copying() {
     for (version, case) in [
         (LuaVersion::V51, "format"),

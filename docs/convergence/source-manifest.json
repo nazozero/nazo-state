@@ -38,8 +38,8 @@
       "sha256": "57948e32e57f7bc6de6d23117a82192649ec3d6a6e222992efb1304a3ed8b295"
     },
     "README.md": {
-      "bytes": 28360,
-      "sha256": "5e5f0cc4854bc6d9d12cbcda3429dcdad181068fef55c4909b066428fb56771a"
+      "bytes": 28576,
+      "sha256": "27c91ee4b926253e33deac0977d63e561afa5694f20183c1d5f434359fe5abda"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -1506,8 +1506,8 @@
       "sha256": "f93d5e678b41f1dce83edc23a7ecaa4a93318bc438457ef232ff5291483bf5ee"
     },
     "crates/nazo-state-server/tests/lua_stdlib_limits.rs": {
-      "bytes": 6530,
-      "sha256": "f2c7285b0d27493c5a46f82773752400da465b7da8b779ba030dc20e5b5bc6d0"
+      "bytes": 7579,
+      "sha256": "248f59830dc6c86503fb27352c0401ab1929d97f2e0ce2c5915feddd8607c05b"
     },
     "crates/nazo-state-server/tests/lua_trace_hooks.rs": {
       "bytes": 6357,
