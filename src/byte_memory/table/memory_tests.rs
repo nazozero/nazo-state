@@ -778,15 +778,16 @@ fn alternating_getdel_owners_preserve_physical_peak_with_shared_lanes() {
         atomic::{AtomicUsize, Ordering},
     };
 
-    // Warm both physical owners at their maximum resident population. Each
-    // worker later transfers, validates and drops its own returned owner
-    // before inserting the opposite size. More workers than accounting lanes
-    // exercise shared release balances, with and without concurrent queries.
+    // Establish a real peak above the later live population. Hash tables may
+    // legitimately grow while recycling tombstones, so do not require their
+    // final capacity to equal the pre-loop capacity. Reconcile actual physical
+    // tables after every run and keep the independently established peak exact.
+    // More workers than lanes exercise shared balances, with/without queries.
     for observe in [false, true] {
         let store = ByteStore::new(32);
         for size in [64, 4096] {
             for worker in 0u32..16 {
-                for item in 0u32..32 {
+                for item in 0u32..128 {
                     let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
                     store.set(&key, &vec![7; size]);
                 }
@@ -794,6 +795,15 @@ fn alternating_getdel_owners_preserve_physical_peak_with_shared_lanes() {
         }
         check(&store);
         let high = store.memory_usage();
+        for worker in 0u32..16 {
+            for item in 32u32..128 {
+                let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                assert_eq!(store.take(&key).unwrap(), vec![7; 4096]);
+            }
+        }
+        check(&store);
+        let before = store.memory_usage();
+        assert_eq!(before.peak_bytes, high.peak_bytes);
         let gate = Barrier::new(17);
         let completed = AtomicUsize::new(0);
         std::thread::scope(|scope| {
@@ -831,7 +841,10 @@ fn alternating_getdel_owners_preserve_physical_peak_with_shared_lanes() {
         });
         check(&store);
         let final_usage = store.memory_usage();
-        assert_eq!(final_usage, high);
+        assert_eq!(final_usage.keys, before.keys);
+        assert_eq!(final_usage.payload_bytes, before.payload_bytes);
+        assert!(final_usage.allocated_bytes <= high.allocated_bytes);
+        assert_eq!(final_usage.peak_bytes, high.peak_bytes);
         for worker in 0u32..16 {
             for item in 0u32..32 {
                 let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();

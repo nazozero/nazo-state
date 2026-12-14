@@ -7938,8 +7938,8 @@
       "sha256": "337ca50e951cec6e51f550f1b54ab6955813bdec1f4d9a5b62439979a563d0ed"
     },
     "research/pr158-session-a/h48-53-integration-20261214/CHECKPOINT.md": {
-      "bytes": 11485,
-      "sha256": "305c374dd0eade73bb01e35325575991b6cd2d4ae6c8ceb6a27d2cc48b22832c"
+      "bytes": 13191,
+      "sha256": "72b64875e808a462fd84baf2231da1edc00a74c2fb26c1736d4352c38eecdb69"
     },
     "research/pr158-session-a/h48-53-integration-20261214/cycle.rs": {
       "bytes": 4957,
@@ -9642,8 +9642,8 @@
       "sha256": "a6480318dd5d0d614d8fc3639d0fd15e08e5844cbc74b3bfc43136309806b15b"
     },
     "src/byte_memory/table/memory_tests.rs": {
-      "bytes": 30987,
-      "sha256": "44c6594553e2ce5cde95337802b6455f1b6084ec6958a048f445637a17194cd8"
+      "bytes": 31654,
+      "sha256": "524f4fb5f9bfa963f3605f51f3cc8bcafb9a6c0443b31ef120470f1b43db0514"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1986,
