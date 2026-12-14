@@ -600,6 +600,46 @@ impl<'a> Prepared<'a> {
 }
 
 impl super::ByteStore {
+    // Large payloads arrive owned, copied before locking. A small write can
+    // still be borrowed, so a vacant compact row needs no temporary owner.
+    pub(super) fn exchange_tracked(
+        &self,
+        mut pending: Prepared<'_>,
+        h: u64,
+        key: &[u8],
+        value: std::borrow::Cow<'_, [u8]>,
+    ) -> (Option<Vec<u8>>, bool) {
+        use std::borrow::Cow;
+        if key.len() <= super::table::SHORT_KEY
+            && pending.heap_only()
+            && !pending.needs_write_observation()
+            && !Self::search_metadata_key(key)
+        {
+            let before = pending.heap_values();
+            match pending.guard.swap_resident_heap(h, key, value) {
+                Ok(old) => {
+                    let after = pending.heap_values();
+                    if before != after {
+                        pending.totals.publish(before, after);
+                    }
+                    return old;
+                }
+                Err(Cow::Borrowed(v)) => self.install_bytes((h, pending), Some(None), key, v, None),
+                Err(Cow::Owned(v)) => {
+                    pending.track().put_owned(&self.hash, h, None, key, v, None);
+                }
+            }
+            return (None, false);
+        }
+        let mut table = pending.track();
+        let old = match value {
+            Cow::Borrowed(v) => table.exchange(&self.hash, h, key, v),
+            Cow::Owned(v) => table.exchange_heap(&self.hash, h, key, v),
+        };
+        self.note_search_post_image(&table, h, key);
+        old
+    }
+
     // Native admission is specialized at compile time. Recheck Search under
     // the original source guard before any observation or expiry scheduling.
     #[inline]

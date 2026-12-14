@@ -28,6 +28,8 @@ pub(crate) struct Footprint {
     pub(super) payload: usize,
 }
 pub(super) type Taken = (Vec<u8>, Footprint);
+// Previous buffer and its liveness at replacement. Retire expired owners after unlocking.
+type Exchange = (Option<Vec<u8>>, bool);
 impl std::ops::Add for Footprint {
     type Output = Self;
     fn add(self, r: Self) -> Self {
@@ -1124,13 +1126,45 @@ impl Table {
             |row| hash.hash_bytes(row.body.key()),
         );
     }
+    fn swap_heap(usage: &mut Footprint, row: &mut Row<Heap>, value: Vec<u8>) -> Exchange {
+        let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
+        if !live {
+            row.body.set_no_evict(false);
+        }
+        let old = row.body.exchange(value);
+        let new = &row.body.data;
+        if old.capacity() != new.capacity() {
+            usage.allocated = usage.allocated - old.capacity() + new.capacity();
+        }
+        if old.len() != new.len() {
+            usage.payload = usage.payload - old.len() + new.len();
+        }
+        (Some(old), live)
+    }
+
+    pub(super) fn swap_resident_heap<'a>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        value: std::borrow::Cow<'a, [u8]>,
+    ) -> Result<Exchange, std::borrow::Cow<'a, [u8]>> {
+        let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(key)) else {
+            return Err(value);
+        };
+        Ok(Self::swap_heap(
+            &mut self.heap.allocated,
+            row,
+            Heap::bounded(value.into_owned()),
+        ))
+    }
+
     pub(super) fn exchange_heap(
         &mut self,
         hash: &RandomState,
         h: u64,
         k: &[u8],
         v: Vec<u8>,
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> Exchange {
         let word = self.observe_access(h, k);
         let result = self.exchange_heap_inner(hash, h, k, v);
         self.finish_access(h, k, word, true);
@@ -1142,18 +1176,11 @@ impl Table {
         h: u64,
         k: &[u8],
         v: Vec<u8>,
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> Exchange {
         self.touch(k);
         let v = Heap::bounded(v);
         if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
-            let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
-            if !live {
-                row.body.set_no_evict(false);
-            }
-            let before = row.body.footprint();
-            let old = row.body.exchange(v);
-            self.heap.allocated = self.heap.allocated - before + row.body.footprint();
-            return (Some(old), live);
+            return Self::swap_heap(&mut self.heap.allocated, row, v);
         }
         let old = self.short.find(h, k);
         let protected = old
@@ -1176,7 +1203,7 @@ impl Table {
         h: u64,
         key: &[u8],
         value: Packed,
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> Exchange {
         let word = self.observe_access(h, key);
         let result = self.exchange_packed_inner(hash, h, key, value);
         self.finish_access(h, key, word, true);
@@ -1188,7 +1215,7 @@ impl Table {
         h: u64,
         key: &[u8],
         value: Packed,
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> Exchange {
         self.touch(key);
         let bucket = self.long.find(h, key);
         let Some(old) = self.put_packed(hash, h, bucket, value, None) else {
@@ -1363,13 +1390,7 @@ impl Table {
     ) -> Option<(Option<Vec<u8>>, Footprint, Footprint)> {
         self.short.exchange_resident::<RETURN_OLD>(h, k, v)
     }
-    pub(super) fn exchange(
-        &mut self,
-        hash: &RandomState,
-        h: u64,
-        k: &[u8],
-        v: &[u8],
-    ) -> (Option<Vec<u8>>, bool) {
+    pub(super) fn exchange(&mut self, hash: &RandomState, h: u64, k: &[u8], v: &[u8]) -> Exchange {
         let word = self.observe_access(h, k);
         let result = self.exchange_inner(hash, h, k, v);
         self.finish_access(h, k, word, true);
@@ -1381,7 +1402,7 @@ impl Table {
         h: u64,
         k: &[u8],
         v: &[u8],
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> Exchange {
         self.touch(k);
         let pos = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(old) = self.short.exchange(h, k, v) {
@@ -1394,14 +1415,7 @@ impl Table {
         match pos {
             Some(Bucket::Heap(i)) => {
                 let row = self.heap.rows.get_bucket_mut(i).unwrap();
-                let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
-                if !live {
-                    row.body.set_no_evict(false);
-                }
-                let before = row.body.footprint();
-                let old = row.body.exchange(v.into());
-                self.heap.allocated = self.heap.allocated - before + row.body.footprint();
-                (Some(old), live)
+                Self::swap_heap(&mut self.heap.allocated, row, v.into())
             }
             Some(Bucket::Long(i)) => {
                 let row = self.long.rows.get_bucket_mut(i).unwrap();

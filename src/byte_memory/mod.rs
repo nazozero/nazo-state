@@ -365,10 +365,7 @@ impl ByteStore {
         let table = &self.shards[self.shard_id(h)].table;
         let (old, live) = if Table::needs_heap(key, value.as_ref().len()) {
             let owned = into_owned(value);
-            let mut table = table.write();
-            let old = table.exchange_heap(&self.hash, h, key, owned);
-            self.note_search_post_image(&table, h, key);
-            old
+            self.exchange_tracked(table.prepare(), h, key, std::borrow::Cow::Owned(owned))
         } else if key.len() > table::SHORT_KEY && can_pack(&value) {
             // Reuse an owned payload when the key fits exactly or needs only bounded growth.
             let packed = table::Packed::from_value(key, into_owned(value));
@@ -381,10 +378,7 @@ impl ByteStore {
             if let Some(old) = guard.exchange_resident::<true>(h, key, value.as_ref()) {
                 return old;
             }
-            let mut table = guard.track();
-            let old = table.exchange(&self.hash, h, key, value.as_ref());
-            self.note_search_post_image(&table, h, key);
-            old
+            self.exchange_tracked(guard, h, key, std::borrow::Cow::Borrowed(value.as_ref()))
         };
         if live {
             detached_value(key.len(), old)

@@ -144,6 +144,67 @@ fn widening_and_sweeping_preserve_each_deadline() {
 }
 
 #[test]
+fn heap_exchange_preserves_live_protection_and_settles_before_return() {
+    for expired in [false, true] {
+        let db = ByteStore::new(1);
+        let key = b"resident";
+        let at = Instant::now() + std::time::Duration::from_secs(60);
+        db.put(key, &[1; 64], Some(at)).unwrap();
+        let h = db.hash.hash_bytes(key.as_slice());
+        {
+            let mut table = db.shards[0].table.write();
+            let bucket = table.find(h, key).unwrap();
+            assert!(matches!(bucket, table::Bucket::Heap(_)));
+            table.set_no_evict(bucket, true);
+        }
+        if expired {
+            assert!(db.expire(key, Some(Instant::now())).unwrap());
+        }
+        let before = db.memory_usage();
+        let old = db.insert(key, &[2; 48]);
+        assert_eq!(old, (!expired).then(|| vec![1; 64]));
+        let after = db.memory_usage();
+        assert_eq!(after.keys, 1);
+        assert_eq!(after.payload_bytes, key.len() + 48);
+        assert_eq!(after.allocated_bytes + 16, before.allocated_bytes);
+        assert_eq!(after.peak_bytes, before.peak_bytes);
+        db.read_entry(key, |entry| {
+            let row = entry.unwrap();
+            assert_eq!(row.value, &[2; 48]);
+            assert_eq!(row.expires_at, None);
+            assert_eq!(row.no_evict, !expired);
+        });
+        assert!(db.insert(b"new", b"").is_none());
+        assert_eq!(db.memory_usage().keys, 2);
+        assert_eq!(db.take(b"new"), Some(Vec::new()));
+    }
+}
+
+#[test]
+fn heap_exchange_counts_capacity_and_length_independently() {
+    let db = ByteStore::new(1);
+    let key = b"owned";
+    let mut first = Vec::with_capacity(288);
+    first.resize(256, 1);
+    let ptr = first.as_ptr();
+    assert!(db.insert_bytes(key, first).is_none());
+    let before = db.memory_usage();
+    let old = db.insert_bytes(key, vec![2; 256]).unwrap();
+    assert_eq!(old.as_ptr(), ptr);
+    let smaller = db.memory_usage();
+    assert_eq!(smaller.payload_bytes, before.payload_bytes);
+    assert_eq!(smaller.allocated_bytes + 32, before.allocated_bytes);
+    let mut shorter = Vec::with_capacity(256);
+    shorter.resize(224, 3);
+    assert_eq!(db.insert_bytes(key, shorter), Some(vec![2; 256]));
+    let after = db.memory_usage();
+    assert_eq!(after.allocated_bytes, smaller.allocated_bytes);
+    assert_eq!(after.payload_bytes + 32, smaller.payload_bytes);
+    assert_eq!(after.peak_bytes, before.peak_bytes);
+    assert_eq!(db.take(key), Some(vec![3; 224]));
+}
+
+#[test]
 fn exchange_transfers_live_64b_and_updates_atomically() {
     let db = ByteStore::new(1);
     let k = b"0123456789abcdef";
