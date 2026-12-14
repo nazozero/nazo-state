@@ -177,8 +177,12 @@ impl Record {
     pub(crate) fn set_replica(&self) {
         self.replication_role.store(2, Ordering::Release);
     }
-    pub(crate) fn socket(&self, socket: &TcpStream) -> io::Result<()> {
-        let transport = socket.try_clone()?;
+    pub(crate) fn attach_socket(
+        &self,
+        transport: TcpStream,
+        remote: SocketAddr,
+        local: SocketAddr,
+    ) -> io::Result<()> {
         let mut current = self.socket.lock().unwrap();
         if current.is_some() && !self.closed.load(Ordering::Acquire) {
             return Err(io::Error::other("client socket already registered"));
@@ -186,8 +190,8 @@ impl Record {
         *current = Some(transport);
         self.closed.store(false, Ordering::Release);
         let mut fields = self.fields.lock().unwrap();
-        fields.remote = Some(socket.peer_addr()?);
-        fields.local = Some(socket.local_addr()?);
+        fields.remote = Some(remote);
+        fields.local = Some(local);
         Ok(())
     }
     pub(crate) fn disconnect(&self) {

@@ -207,9 +207,11 @@ impl Connection {
     fn new(socket: TcpStream) -> io::Result<Self> {
         socket.set_nonblocking(true)?;
         socket.set_nodelay(true)?;
-        let local = socket.peer_addr()?.ip().is_loopback();
-        let session = session::Session::default().with_local(local);
-        session.record.socket(&socket)?;
+        let remote = socket.peer_addr()?;
+        let session = session::Session::default().with_local(remote.ip().is_loopback());
+        session
+            .record
+            .attach_socket(socket.try_clone()?, remote, socket.local_addr()?)?;
         Ok(Self {
             socket,
             rx: Vec::new(),

@@ -465,6 +465,11 @@ fn receive(
     let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
     sock.set_read_timeout(Some(Duration::from_secs(15)))?;
     sock.set_write_timeout(Some(Duration::from_secs(3)))?;
+    // Capture endpoints before the handshake. On Windows a peer FIN after the
+    // snapshot can invalidate peer_addr() while the ACK can still be written.
+    let remote = sock.peer_addr()?;
+    let local = sock.local_addr()?;
+    let transport = sock.try_clone()?;
     let mut r = BufReader::new(sock);
     let mut tx = r.get_ref().try_clone()?;
     let (id, mut offset, mut selected, failover) = {
@@ -595,7 +600,7 @@ fn receive(
         }
     }
     let record = session.record.clone();
-    record.socket(&tx)?;
+    record.attach_socket(transport, remote, local)?;
     record.set_master();
     record.connection_state(b"", b"default", selected, RespVersion::Resp2);
     shared.clients.register(&record);
