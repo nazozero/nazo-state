@@ -144,6 +144,44 @@ fn widening_and_sweeping_preserve_each_deadline() {
 }
 
 #[test]
+fn typed_pair_inherits_only_live_eviction_protection_in_caller_order() {
+    for shards in [1, 8] {
+        let db = std::sync::Arc::new(ByteStore::new(shards));
+        let first = 0u64;
+        let route = |k: u64| db.write_route(&k.to_le_bytes()).1;
+        let second = (1u64..)
+            .find(|&k| shards == 1 || route(k) != route(first))
+            .unwrap();
+        let typed = crate::TypedStore::<u64, u64>::from_bytes(db.clone());
+        for k in [first, second] {
+            let key = k.to_le_bytes();
+            db.set(&key, &k.to_le_bytes());
+            let (h, shard) = db.write_route(&key);
+            let mut table = db.shards[shard].table.write();
+            let bucket = table.find(h, &key).unwrap();
+            table.set_no_evict(bucket, true);
+        }
+        db.expire(&first.to_le_bytes(), Some(Instant::now()))
+            .unwrap();
+        typed
+            .transaction([&second, &first], |[live, due]| {
+                assert_eq!(live.unwrap().value, second);
+                assert!(due.is_none());
+                Ok(([Change::set(11), Change::set(22)], ()))
+            })
+            .unwrap();
+        for (k, expected, protected) in [(first, 22u64, false), (second, 11u64, true)] {
+            db.read_entry(&k.to_le_bytes(), |entry| {
+                let row = entry.unwrap();
+                assert_eq!(row.value, expected.to_le_bytes());
+                assert_eq!(row.no_evict, protected);
+                assert_eq!(row.expires_at, None);
+            });
+        }
+    }
+}
+
+#[test]
 fn heap_exchange_preserves_live_protection_and_settles_before_return() {
     for expired in [false, true] {
         let db = ByteStore::new(1);

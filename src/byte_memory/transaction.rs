@@ -612,12 +612,9 @@ impl ByteStore {
             right.locate(routes[1].0, keys[1], clock::cached(&mut now)),
         ];
         let buckets = rows.map(|row| row.map(|(bucket, _)| bucket));
-        let protection = rows.map(|row| {
-            row.and_then(|(_, entry)| entry)
-                .is_some_and(|entry| entry.no_evict)
-        });
-        let extents =
-            rows.map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at))));
+        // Only a live predecessor can supply an extent or eviction protection.
+        let extents = rows
+            .map(|row| row.and_then(|(_, e)| e.map(|e| (e.value.len(), e.expires_at, e.no_evict))));
         let expired = rows.iter().enumerate().fold(0, |bits, (i, row)| {
             bits | if row.is_some_and(|(_, entry)| entry.is_none()) {
                 1 << i
@@ -635,8 +632,9 @@ impl ByteStore {
         }
         let mut retired = [None, None];
         let mut changed = false;
-        for (i, change) in changes.into_iter().enumerate() {
-            let change = change.into();
+        let mut changes = changes.into_iter();
+        for i in 0..2 {
+            let change = changes.next().expect("validated pair").into();
             if matches!(change, RowChange::Value(Change::Keep)) {
                 continue;
             }
@@ -656,10 +654,9 @@ impl ByteStore {
             // An unchanged extent and deadline need no routing, reallocation or
             // sibling lookup. Owned buffers keep their usual transfer path.
             if !W::OWNS_BUFFER
-                && !protection[i]
                 && let Some(bucket) = bucket
                 && let RowChange::Value(Change::Put { value, expires_at }) = &change
-                && extents[i] == Some((value.as_ref().len(), *expires_at))
+                && extents[i] == Some((value.as_ref().len(), *expires_at, false))
             {
                 table.replace_fixed(bucket, keys[i], value.as_ref());
                 self.note_search_catalog(keys[i], Some(value.as_ref()));
@@ -670,7 +667,7 @@ impl ByteStore {
                 routes[i],
                 keys[i],
                 bucket,
-                change.inherit(protection[i]),
+                change.inherit(extents[i].is_some_and(|(_, _, keep)| keep)),
             );
             changed = true;
         }

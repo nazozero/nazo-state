@@ -7418,12 +7418,12 @@
       "sha256": "ec9915d338b158e2b5abea3d944119c6ad0d9ccf753c181feb85804369401cec"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 36735,
-      "sha256": "f16f8fab32d5cb9dbb1acbc9166c3c1cfce98cb0678d9cfa34b46a5037ab462f"
+      "bytes": 38269,
+      "sha256": "fc54b317251736447fe4d3cb9fc7bcf2b7d06bf68841953f07827d930007c025"
     },
     "src/byte_memory/transaction.rs": {
-      "bytes": 38618,
-      "sha256": "dcf5be59fdd22252c7549a001651280feb67e8212c5dfadb427cb7878e8f68c6"
+      "bytes": 38605,
+      "sha256": "ab0ae70205674145aed8b661758c0f72f97b544d8971201cb28e762fdccb9e1b"
     },
     "src/byte_memory/usage.rs": {
       "bytes": 28606,
