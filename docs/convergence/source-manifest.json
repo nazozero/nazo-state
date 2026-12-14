@@ -7378,8 +7378,8 @@
       "sha256": "3e10486021acd73d822bb18b01345f6f24895cccd8aaf3f087d0238f566115a1"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 59194,
-      "sha256": "7806d6b69021111932e0975ccb17e6082e2e4b205a0e627a7492433ec6f86305"
+      "bytes": 57665,
+      "sha256": "548d9a6b893b3031c182ea8e137079a2cc373b010b71926af02ac597420b4228"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9114,
@@ -7394,8 +7394,8 @@
       "sha256": "7fa9c3e467f791005f1e690ae9f3524c4565aefd0e45b3a0d4cf4e46c5f7ae87"
     },
     "src/byte_memory/signals.rs": {
-      "bytes": 2626,
-      "sha256": "6877519e6e32ad49d77cf47a662605b15c4a1819d4efab081d945d4cba4183a3"
+      "bytes": 2536,
+      "sha256": "7e1cd6151bb89dce2b4f82d84a90ceeafab8c14b3496f9e58a0ac38c73017fa2"
     },
     "src/byte_memory/snapshot.rs": {
       "bytes": 11278,
@@ -7410,8 +7410,8 @@
       "sha256": "16ffe4cfb1cb56c3b06d0b5435e483c8873931b0c26f845bef8a380652e67c82"
     },
     "src/byte_memory/table/memory_tests.rs": {
-      "bytes": 36430,
-      "sha256": "329c10d24f803772deed02f7b517c58c2d9798aaf0f4b1a498f67b0ca4369d43"
+      "bytes": 35439,
+      "sha256": "57dbe814b0494bdc03a74603c9518f2c67464747e31060a14fb9d5811ef8670b"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 1986,
@@ -8366,8 +8366,8 @@
       "sha256": "bc3d0b8492699d469b117faa77589408a59fc7e96feaff062f6c6ef08065e047"
     },
     "tools/redis_compat/hash_expiry.py": {
-      "bytes": 19689,
-      "sha256": "17980581dc679da277aa7b92da8b30ba1b83dd06e8def1f23a84ae87428cbf05"
+      "bytes": 19334,
+      "sha256": "9b84ff9447ff99113cb5411d8b8f899434e4aa6c35a0137d3f675c1de46be14c"
     },
     "tools/redis_compat/hash_import.py": {
       "bytes": 6769,
