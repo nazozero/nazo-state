@@ -1769,10 +1769,9 @@ impl<L: LongStorage> Table<L> {
             }
         }
     }
-    // Without a second possible owner, a deadline, or a subscriber, the
-    // original occupied entry suffices for validation and ownership transfer.
-    pub(super) fn plain_compact(&self, key: &[u8]) -> bool {
-        key.len() <= SHORT_KEY && self.heap.rows.is_empty() && self.short.permanent()
+    // No deadline metadata can change during removal.
+    pub(super) fn plain_short(&self, key: &[u8]) -> bool {
+        key.len() <= SHORT_KEY && self.heap_deadline.is_none() && self.short.permanent()
     }
 
     pub(super) fn take_checked<E>(
@@ -1781,6 +1780,16 @@ impl<L: LongStorage> Table<L> {
         key: &[u8],
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Taken>, E> {
+        if !self.heap.rows.is_empty()
+            && let Ok(entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key))
+        {
+            debug_assert!(entry.get().expires_at.is_none());
+            validate(&entry.get().body.data)?;
+            let body = entry.remove().0.body;
+            let charge = body.footprint();
+            self.heap.allocated -= charge;
+            return Ok(Some((body.data, charge)));
+        }
         self.short.take_checked(h, key, validate)
     }
 

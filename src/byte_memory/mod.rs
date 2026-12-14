@@ -525,7 +525,7 @@ impl ByteStore {
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
         if !guard.needs_write_observation()
-            && guard.plain_compact(key)
+            && guard.plain_short(key)
             && !Self::search_metadata_key(key)
         {
             return guard.take_checked(h, key, validate);
