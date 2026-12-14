@@ -153,17 +153,17 @@ fn emit_info(row: &Metadata, out: &mut Vec<u8>, v: RespVersion) {
             resp::error(out, field);
         }
     };
-    strings(out, detail.flags);
+    strings(out, detail.flags());
     for pos in detail.positions {
         int(out, pos.into());
     }
-    strings(out, detail.categories);
-    count(out, set, detail.tips.len());
-    for tip in detail.tips {
+    strings(out, detail.categories());
+    count(out, set, detail.tips().len());
+    for tip in detail.tips() {
         keyspec_string(out, tip);
     }
-    spec(out, detail.specs.value(), v);
-    let children = &metadata::names()[detail.children.clone()];
+    spec(out, detail.specs(), v);
+    let children = &metadata::names()[detail.children()];
     count(out, set, children.len());
     for child in children {
         emit_info(child, out, v);
@@ -225,12 +225,12 @@ pub(super) fn run(a: Args<'_>, out: &mut Vec<u8>, v: RespVersion) {
                 }
                 Some((k, p)) if k.eq_ignore_ascii_case(b"ACLCAT") => row
                     .details()
-                    .categories
+                    .categories()
                     .iter()
                     .any(|tag| tag.as_bytes()[1..].eq_ignore_ascii_case(p)),
                 Some((k, p)) if k.eq_ignore_ascii_case(b"MODULE") => row
                     .details()
-                    .module
+                    .module()
                     .is_some_and(|module| module.as_bytes().eq_ignore_ascii_case(p)),
                 _ => {
                     resp::error(out, "-ERR syntax error");
@@ -295,7 +295,7 @@ pub(crate) fn key_arguments(
         .and_then(|sub| super::metadata::child(metadata, sub))
         .map_or(metadata, |(_, metadata)| metadata);
     let name = metadata.lookup;
-    let specs = metadata.details().specs.value().as_array().unwrap();
+    let specs = metadata.details().specs().as_array().unwrap();
     if specs.is_empty() {
         return Err("-ERR The command has no key arguments");
     }

@@ -567,7 +567,7 @@ impl Transaction {
         let metadata = crate::commands::acl_metadata(args);
         if metadata
             .as_ref()
-            .is_some_and(|(_, row)| row.details().flags.contains(&"no_multi"))
+            .is_some_and(|(_, row)| row.details().flags().contains(&"no_multi"))
         {
             self.poisoned = true;
             resp::error(out, "-ERR Command not allowed inside a transaction");

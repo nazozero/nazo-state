@@ -54,7 +54,7 @@ impl Hub {
         if metadata.family && !name.contains('|') && !(name == "command" && args.len() == 1) {
             return;
         }
-        let flags = metadata.details().flags;
+        let flags = metadata.details().flags();
         if flags
             .iter()
             .any(|&flag| flag == "admin" || flag == "internal" || flag == "skip_monitor")

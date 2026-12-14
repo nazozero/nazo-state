@@ -186,7 +186,7 @@ impl Selector {
                 if let Some(category) = name.strip_prefix(b"@") {
                     if !commands::metadata::names().iter().any(|row| {
                         row.details()
-                            .categories
+                            .categories()
                             .iter()
                             .any(|tag| tag.as_bytes().get(1..) == Some(category))
                     }) {
@@ -245,7 +245,7 @@ impl Selector {
                 true
             } else if rule.starts_with(b"@") {
                 row.details()
-                    .categories
+                    .categories()
                     .iter()
                     .any(|tag| tag.as_bytes() == rule)
             } else {

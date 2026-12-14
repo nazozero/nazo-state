@@ -293,7 +293,7 @@ fn command_keys(args: Args<'_>) -> Option<Vec<Key>> {
     if arity >= 0 && args.len() != arity as usize || arity < 0 && args.len() < (-arity) as usize {
         return None;
     }
-    let flags = metadata.details().flags;
+    let flags = metadata.details().flags();
     if !flags.contains(&"readonly") || flags.contains(&"pubsub") {
         return None;
     }

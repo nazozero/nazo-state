@@ -738,7 +738,7 @@ impl Acl {
                 }
                 let categories: BTreeSet<_> = commands::metadata::names()
                     .iter()
-                    .flat_map(|row| row.details().categories.iter().copied())
+                    .flat_map(|row| row.details().categories().iter().copied())
                     .collect();
                 if args.len() == 2 {
                     array(out, categories.len());
@@ -762,7 +762,7 @@ impl Acl {
                         .iter()
                         .filter(|row| {
                             row.details()
-                                .categories
+                                .categories()
                                 .iter()
                                 .any(|tag| tag.as_bytes() == category)
                         })

@@ -40,7 +40,7 @@ pub(crate) fn command_allows_stale(args: Args<'_>) -> bool {
     if args.len() < arity.unsigned_abs() as usize || arity > 0 && args.len() != arity as usize {
         return true;
     }
-    row.details().flags.contains(&"stale")
+    row.details().flags().contains(&"stale")
 }
 type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
 type SetRole = Box<dyn Fn(bool) + Send + Sync>;

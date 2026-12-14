@@ -2,24 +2,42 @@
 //! a command does not decode key specifications or copy arbitrary key bytes.
 use crate::resp::Args;
 
-pub(super) struct Spec(&'static str, std::sync::OnceLock<serde_json::Value>);
+struct Spec(&'static str, std::sync::OnceLock<serde_json::Value>);
 
-impl Spec {
-    pub(super) fn value(&self) -> &serde_json::Value {
-        self.1
-            .get_or_init(|| serde_json::from_str(self.0).expect("compiled key specification"))
-    }
+// No pointers per row. Dormant capability metadata stays file-backed rather
+// than dirtying a page at startup for each group of relocated addresses.
+pub(crate) struct Details {
+    flags: u16,
+    categories: u16,
+    tips: u16,
+    module: u16,
+    specs: u16,
+    children: std::ops::Range<u16>,
+    pub(super) positions: [i8; 3],
+    document: std::ops::Range<u32>,
 }
 
-pub(crate) struct Details {
-    pub(crate) flags: &'static [&'static str],
-    pub(crate) categories: &'static [&'static str],
-    pub(super) tips: &'static [&'static str],
-    pub(super) children: std::ops::Range<usize>,
-    pub(super) positions: [i8; 3],
-    pub(super) specs: &'static Spec,
-    pub(super) module: Option<&'static str>,
-    pub(super) document: &'static [u16],
+impl Details {
+    pub(crate) fn flags(&self) -> &'static [&'static str] {
+        LISTS[self.flags as usize]
+    }
+    pub(crate) fn categories(&self) -> &'static [&'static str] {
+        LISTS[self.categories as usize]
+    }
+    pub(super) fn tips(&self) -> &'static [&'static str] {
+        LISTS[self.tips as usize]
+    }
+    pub(super) fn module(&self) -> Option<&'static str> {
+        MODULES[self.module as usize]
+    }
+    pub(super) fn children(&self) -> std::ops::Range<usize> {
+        self.children.start as usize..self.children.end as usize
+    }
+    pub(super) fn specs(&self) -> &'static serde_json::Value {
+        let spec = &SPECS[self.specs as usize];
+        spec.1
+            .get_or_init(|| serde_json::from_str(spec.0).expect("compiled key specification"))
+    }
 }
 
 pub(crate) struct Metadata {
@@ -43,7 +61,8 @@ impl Metadata {
 
     pub(super) fn document(&self, out: &mut Vec<u8>, resp3: bool) {
         let bytes = include_bytes!(concat!(env!("OUT_DIR"), "/doc_fragments.bin"));
-        for &token in self.details().document {
+        let range = &self.details().document;
+        for &token in &DOC_TOKENS[range.start as usize..range.end as usize] {
             let at = DOC_PIECES[token as usize][usize::from(resp3)] as usize;
             let len = u16::from_le_bytes([bytes[at], bytes[at + 1]]) as usize;
             out.extend_from_slice(&bytes[at + 2..at + 2 + len]);
@@ -173,22 +192,19 @@ mod tests {
                 let flags = row[2].as_array().unwrap();
                 let has = |flag: &str| flags.iter().any(|value| value == flag);
                 let detail = metadata.details();
-                assert_eq!(row[2], serde_json::json!(detail.flags));
-                assert_eq!(row[6], serde_json::json!(detail.categories));
-                assert_eq!(row[7], serde_json::json!(detail.tips));
-                assert_eq!(&row[8], detail.specs.value());
+                assert_eq!(row[2], serde_json::json!(detail.flags()));
+                assert_eq!(row[6], serde_json::json!(detail.categories()));
+                assert_eq!(row[7], serde_json::json!(detail.tips()));
+                assert_eq!(&row[8], detail.specs());
                 for (n, pos) in detail.positions.iter().enumerate() {
                     assert_eq!(row[n + 3], *pos);
                 }
                 let prefix = format!("{name}|");
                 assert!(
-                    all[detail.children.clone()]
-                        .iter()
-                        .map(|v| v.lookup)
-                        .eq(catalog
-                            .keys()
-                            .filter(|key| key.starts_with(&prefix))
-                            .map(String::as_str))
+                    all[detail.children()].iter().map(|v| v.lookup).eq(catalog
+                        .keys()
+                        .filter(|key| key.starts_with(&prefix))
+                        .map(String::as_str))
                 );
                 assert_eq!(metadata.skip_slowlog, has("skip_slowlog"));
                 assert_eq!(metadata.writes, has("write") || has("may_replicate"));

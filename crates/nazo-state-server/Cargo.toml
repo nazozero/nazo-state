@@ -10,10 +10,8 @@ publish = false
 default = ["replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
 replication = ["nazo-state/replication"]
 cluster = ["replication"]
-# Sentinel replies preserve the pinned document field order when the
-# runtime JSON map does. Use the same serde_json map in the build script.
-json = ["nazo-state/json", "serde_json/preserve_order"]
-search = ["nazo-state/search", "serde_json/preserve_order"]
+json = ["nazo-state/json"]
+search = ["nazo-state/search"]
 sentinel = []
 vector = ["nazo-state/vector"]
 timeseries = ["nazo-state/timeseries"]
@@ -45,7 +43,9 @@ libc = "=0.2.191"
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 
 [build-dependencies]
-serde_json = "1"
+# Keep document fields in their pinned wire order independently of any
+# features unified by a consumer of the native crate.
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 io-uring = { version = "0.7.17", optional = true }

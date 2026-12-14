@@ -4,11 +4,23 @@ mod documents;
 use serde_json::Value;
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::PathBuf};
 
+// IDs keep per-command details in read-only storage without relocations.
+fn intern<T: Eq>(items: &mut Vec<T>, item: T) -> u16 {
+    let index = items.iter().position(|x| *x == item).unwrap_or_else(|| {
+        items.push(item);
+        items.len() - 1
+    });
+    u16::try_from(index).unwrap()
+}
+
 fn main() {
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
     let mut generated = String::new();
     let mut fragments = documents::Documents::default();
-    let mut specs = BTreeMap::new();
+    let mut specs = Vec::new();
+    let mut lists = Vec::new();
+    let mut modules = Vec::new();
+    let mut tokens = Vec::new();
     let mut details = Vec::new();
     for (constant, path) in [
         ("COMMANDS", "src/commands/catalog.json"),
@@ -83,21 +95,31 @@ fn main() {
             let end = start + names[start..].partition_point(|key| key.starts_with(&prefix));
             let family = end > start;
             let detail = u16::try_from(details.len()).unwrap();
-            let strings = |field: usize| {
-                row[field]
+            let [flags, categories, tips] = [2, 6, 7].map(|field| {
+                let strings = row[field]
                     .as_array()
                     .unwrap()
                     .iter()
-                    .map(|s| s.as_str().unwrap())
-                    .collect::<Vec<_>>()
-            };
-            let spec_id = specs.len();
-            let spec = specs.entry(row[8].to_string()).or_insert(spec_id);
+                    .map(|s| s.as_str().unwrap().to_owned())
+                    .collect::<Vec<_>>();
+                intern(&mut lists, strings)
+            });
+            let spec = intern(&mut specs, row[8].to_string());
             let document = &documents[name];
-            let module = document.get("module").and_then(Value::as_str);
-            let mut tokens = vec![];
+            let module = intern(
+                &mut modules,
+                document
+                    .get("module")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            );
+            let begin = tokens.len();
             fragments.encode(&mut tokens, document, &documents, &catalog);
-            details.push(format!("Details {{ children: {start}..{end}, flags: &{:?}, categories: &{:?}, tips: &{:?}, positions: [{},{},{}], specs: &SPEC_{spec}, module: {module:?}, document: &{tokens:?} }},",strings(2),strings(6),strings(7),row[3],row[4],row[5]));
+            let limit = tokens.len();
+            details.push(format!(
+                "Details {{ children: {start}..{end}, flags: {flags}, categories: {categories}, tips: {tips}, positions: [{},{},{}], specs: {spec}, module: {module}, document: {begin}..{limit} }},",
+                row[3],row[4],row[5]
+            ));
             assert!(name.is_ascii() && *name == name.to_ascii_lowercase());
             let flags = row[2].as_array().expect("command flags");
             let has = |flag: &str| flags.iter().any(|value| value == flag);
@@ -136,13 +158,17 @@ fn main() {
         .unwrap();
     }
     fragments.finish(&output, &mut generated);
-    for (json, id) in specs {
-        writeln!(
-            generated,
-            "static SPEC_{id}: Spec = Spec({json:?}, std::sync::OnceLock::new());"
-        )
-        .unwrap();
+    writeln!(generated, "static DOC_TOKENS: &[u16] = &{tokens:?};").unwrap();
+    writeln!(generated, "static MODULES: &[Option<&str>] = &{modules:?};").unwrap();
+    writeln!(generated, "static LISTS: &[&[&str]] = &[").unwrap();
+    for list in lists {
+        writeln!(generated, "&{list:?},").unwrap();
     }
+    writeln!(generated, "];\nstatic SPECS: [Spec; {}] = [", specs.len()).unwrap();
+    for json in specs {
+        writeln!(generated, "Spec({json:?}, std::sync::OnceLock::new()),").unwrap();
+    }
+    writeln!(generated, "];").unwrap();
     writeln!(
         generated,
         "static DETAILS: &[Details] = &[\n{}];",

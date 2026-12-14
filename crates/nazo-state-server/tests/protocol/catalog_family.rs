@@ -91,16 +91,10 @@ fn sentinel_keeps_its_catalog_and_rejects_data_families_before_execution() {
         names.sort_unstable();
         assert_eq!(names, expected_children);
         let docs = call(&[b"COMMAND", b"DOCS", b"SENTINEL"]);
-        // Build-time rendering must keep the runtime JSON field order, also
-        // in Sentinel-only builds where preserve_order may be disabled.
-        let reference: Value =
-            serde_json::from_str(include_str!("../../src/sentinel/documentation.json")).unwrap();
-        let expected = reference["sentinel"]
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(|key| Frame::Bulk(key.as_bytes()))
-            .collect::<Vec<_>>();
+        // The pinned field order is independent of the runtime JSON map,
+        // including when only the core enables Search through feature union.
+        let expected = ["summary", "since", "group", "complexity", "subcommands"]
+            .map(|key| Frame::Bulk(key.as_bytes()));
         let (reply, consumed) = decode(&docs, version, Limits::default()).unwrap().unwrap();
         assert_eq!(consumed, docs.len());
         let fields = match &reply {
