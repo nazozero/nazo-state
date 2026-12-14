@@ -704,12 +704,10 @@ fn vacant_owner_capacity_and_delete_match_physical_rows() {
 }
 
 #[test]
-fn concurrent_owner_phases_preserve_unobserved_peak_and_exact_totals() {
+fn concurrent_owner_phases_preserve_observed_peak_and_exact_totals() {
     use std::sync::Barrier;
 
-    // More writers than accounting lanes; alternate direction only after
-    // every admitted owner is visible. Derive the peak from physical tables
-    // without querying the lazy totals before the owners are removed.
+    // Sample each growth phase at the barrier and reconcile against the tables.
     let store = ByteStore::new(32);
     let base = store.memory_usage().allocated_bytes;
     let gate = Barrier::new(17);
@@ -743,6 +741,7 @@ fn concurrent_owner_phases_preserve_unobserved_peak_and_exact_totals() {
                     .map(|s| s.table.read().memory_usage().allocated_bytes)
                     .sum::<usize>();
             high = high.max(actual);
+            assert_eq!(store.memory_usage().allocated_bytes, actual);
             gate.wait();
             gate.wait();
             check(&store);

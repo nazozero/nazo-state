@@ -1126,18 +1126,29 @@ impl Table {
             |row| hash.hash_bytes(row.body.key()),
         );
     }
-    fn swap_heap(usage: &mut Footprint, row: &mut Row<Heap>, value: Vec<u8>) -> Exchange {
+    fn swap_heap(
+        usage: &mut Footprint,
+        row: &mut Row<Heap>,
+        value: Vec<u8>,
+        changed: impl FnOnce(Footprint, Footprint),
+    ) -> Exchange {
         let live = row.expires_at.take().is_none_or(|at| Instant::now() < at);
         if !live {
             row.body.set_no_evict(false);
         }
         let old = row.body.exchange(value);
         let new = &row.body.data;
-        if old.capacity() != new.capacity() {
-            usage.allocated = usage.allocated - old.capacity() + new.capacity();
-        }
-        if old.len() != new.len() {
-            usage.payload = usage.payload - old.len() + new.len();
+        let before = Footprint {
+            allocated: old.capacity(),
+            payload: old.len(),
+        };
+        let after = Footprint {
+            allocated: new.capacity(),
+            payload: new.len(),
+        };
+        if before != after {
+            *usage = *usage - before + after;
+            changed(before, after);
         }
         (Some(old), live)
     }
@@ -1147,6 +1158,7 @@ impl Table {
         h: u64,
         key: &[u8],
         value: std::borrow::Cow<'a, [u8]>,
+        changed: impl FnOnce(Footprint, Footprint),
     ) -> Result<Exchange, std::borrow::Cow<'a, [u8]>> {
         let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(key)) else {
             return Err(value);
@@ -1155,6 +1167,7 @@ impl Table {
             &mut self.heap.allocated,
             row,
             Heap::bounded(value.into_owned()),
+            changed,
         ))
     }
 
@@ -1180,7 +1193,7 @@ impl Table {
         self.touch(k);
         let v = Heap::bounded(v);
         if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
-            return Self::swap_heap(&mut self.heap.allocated, row, v);
+            return Self::swap_heap(&mut self.heap.allocated, row, v, |_, _| {});
         }
         let old = self.short.find(h, k);
         let protected = old
@@ -1387,8 +1400,9 @@ impl Table {
         h: u64,
         k: &[u8],
         v: &[u8],
-    ) -> Option<(Option<Vec<u8>>, Footprint, Footprint)> {
-        self.short.exchange_resident::<RETURN_OLD>(h, k, v)
+        changed: impl FnOnce(Footprint, Footprint),
+    ) -> Option<Option<Vec<u8>>> {
+        self.short.exchange_resident::<RETURN_OLD>(h, k, v, changed)
     }
     pub(super) fn exchange(&mut self, hash: &RandomState, h: u64, k: &[u8], v: &[u8]) -> Exchange {
         let word = self.observe_access(h, k);
@@ -1415,7 +1429,7 @@ impl Table {
         match pos {
             Some(Bucket::Heap(i)) => {
                 let row = self.heap.rows.get_bucket_mut(i).unwrap();
-                Self::swap_heap(&mut self.heap.allocated, row, v.into())
+                Self::swap_heap(&mut self.heap.allocated, row, v.into(), |_, _| {})
             }
             Some(Bucket::Long(i)) => {
                 let row = self.long.rows.get_bucket_mut(i).unwrap();
@@ -1471,7 +1485,9 @@ impl Table {
         // DEL enters this path only after excluding observers under this guard.
         debug_assert!(RETURN || !self.needs_write_observation());
         let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
-            if let Some((old, charge)) = self.short.take_key::<RETURN>(h, key) {
+            if !self.short.is_empty()
+                && let Some((old, charge)) = self.short.take_key::<RETURN>(h, key)
+            {
                 removed(charge);
                 if RETURN && old.is_some() {
                     self.touch(key);

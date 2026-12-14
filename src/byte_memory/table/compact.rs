@@ -63,14 +63,18 @@ enum DeadlineSlot {
 // A shard owns this typed slot arena. Handles can move during sweep because
 // compact rows are their only owners, under the same exclusive guard.
 const WARM_DEADLINES: usize = 128;
-type OverflowDeadlines = hashbrown::HashMap<Box<[u8]>, Instant, RandomState>;
+// Only overflow owners need to count separately allocated keys.
+#[derive(Default)]
+struct OverflowDeadlines {
+    rows: hashbrown::HashMap<Box<[u8]>, Instant, RandomState>,
+    key_bytes: usize,
+}
 struct Deadlines {
     slots: Vec<DeadlineSlot>,
     free: u32,
     live: u32,
     // Keep the overflow map header outside every ordinary shard.
     excess: Option<Box<OverflowDeadlines>>,
-    excess_keys: usize,
 }
 impl Default for Deadlines {
     fn default() -> Self {
@@ -79,7 +83,6 @@ impl Default for Deadlines {
             free: PERMANENT,
             live: 0,
             excess: Default::default(),
-            excess_keys: 0,
         }
     }
 }
@@ -90,10 +93,11 @@ impl Deadlines {
             && self.live as usize <= self.slots.capacity() / 8
     }
     fn has_excess(&self) -> bool {
-        self.excess.as_ref().is_some_and(|rows| !rows.is_empty())
+        self.excess.as_ref().is_some_and(|x| !x.rows.is_empty())
     }
     fn sparse_excess(&self) -> bool {
-        self.excess.as_ref().is_some_and(|rows| {
+        self.excess.as_ref().is_some_and(|x| {
+            let rows = &x.rows;
             !rows.is_empty()
                 && rows.capacity() > WARM_DEADLINES
                 && rows.len() <= rows.capacity() / 8
@@ -123,7 +127,7 @@ impl Deadlines {
     fn get(&self, id: u32, key: &[u8]) -> Option<Instant> {
         match id {
             PERMANENT => None,
-            BY_KEY => Some(self.excess.as_ref().unwrap()[key]),
+            BY_KEY => Some(self.excess.as_ref().unwrap().rows[key]),
             i => match self.slots[i as usize] {
                 DeadlineSlot::Live(at) => Some(at),
                 DeadlineSlot::Free(_) => unreachable!("occupied deadline slot"),
@@ -150,13 +154,9 @@ impl Deadlines {
             self.live += 1;
             return id;
         }
-        if self
-            .excess
-            .get_or_insert_default()
-            .insert(key.into(), at)
-            .is_none()
-        {
-            self.excess_keys += key.len();
+        let excess = self.excess.get_or_insert_default();
+        if excess.rows.insert(key.into(), at).is_none() {
+            excess.key_bytes += key.len();
         }
         BY_KEY
     }
@@ -166,27 +166,35 @@ impl Deadlines {
         }
         match (*id, at) {
             (PERMANENT, Some(at)) => *id = self.claim(key, at, limit),
-            (BY_KEY, Some(at)) => *self.excess.as_mut().unwrap().get_mut(key).unwrap() = at,
-            (BY_KEY, None) => {
-                if self.excess.as_mut().unwrap().remove(key).is_some() {
-                    self.excess_keys -= key.len();
-                }
-                *id = PERMANENT;
-            }
+            (BY_KEY, Some(at)) => *self.excess.as_mut().unwrap().rows.get_mut(key).unwrap() = at,
             (i, Some(at)) => self.slots[i as usize] = DeadlineSlot::Live(at),
             (i, None) => {
-                self.slots[i as usize] = DeadlineSlot::Free(self.free);
-                self.free = i;
-                self.live -= 1;
-                if self.live == 0 {
-                    // Refill contiguously after a burst. Maintenance gives the
-                    // allocation back if it is still idle when visited.
-                    self.slots.clear();
-                    self.free = PERMANENT;
-                }
+                self.release(i, key);
                 *id = PERMANENT;
             }
         }
+    }
+    // Exchange and removal need both liveness and retirement. Take the
+    // deadline once, including when it is owned by the keyed overflow map.
+    #[inline(never)]
+    fn release(&mut self, id: u32, key: &[u8]) -> Instant {
+        if id == BY_KEY {
+            let excess = self.excess.as_mut().unwrap();
+            let at = excess.rows.remove(key).expect("occupied keyed deadline");
+            excess.key_bytes -= key.len();
+            return at;
+        }
+        let slot = &mut self.slots[id as usize];
+        let DeadlineSlot::Live(at) = std::mem::replace(slot, DeadlineSlot::Free(self.free)) else {
+            unreachable!("occupied deadline slot")
+        };
+        self.free = id;
+        self.live -= 1;
+        if self.live == 0 {
+            self.slots.clear();
+            self.free = PERMANENT;
+        }
+        at
     }
 }
 trait Body: Sized + Storage {
@@ -526,14 +534,15 @@ impl<B: Body> Bank<B> {
         }
         row
     }
-    fn finish_take(mut item: Item<B>, time: &mut Deadlines, live: bool) -> Option<Vec<u8>> {
-        item.assign(time, None);
-        live.then(|| item.body.into_value())
-    }
-
     fn take_item(item: Item<B>, time: &mut Deadlines) -> Option<Vec<u8>> {
-        let live = item.expiry(time).is_none_or(|at| Instant::now() < at);
-        Self::finish_take(item, time, live)
+        let id = item.body.stored_deadline();
+        if id != PERMANENT {
+            let at = time.release(id, item.body.key());
+            if Instant::now() >= at {
+                return None;
+            }
+        }
+        Some(item.body.into_value())
     }
 
     fn take(&mut self, i: usize, time: &mut Deadlines) -> Option<Vec<u8>> {
@@ -559,14 +568,13 @@ impl<B: Body> Bank<B> {
         let mut charge = row.body.footprint();
         self.allocated -= charge;
         // Slot recycling retains capacity. Only the overflow map drops a key.
-        let mut id = row.body.stored_deadline();
+        let id = row.body.stored_deadline();
         if id != PERMANENT {
             if id == BY_KEY {
                 charge.allocated += key.len();
             }
-            let expired = time.get(id, key).is_some_and(|at| Instant::now() >= at);
-            time.assign(&mut id, key, None, B::DEADLINE_LIMIT);
-            if expired {
+            let at = time.release(id, key);
+            if Instant::now() >= at {
                 return Some((None, charge));
             }
         }
@@ -733,31 +741,47 @@ impl<B: Body> Bank<B> {
         row.assign(time, None);
         Some(true)
     }
-    fn exchange(
+    fn exchange<const RETURN_OLD: bool>(
         &mut self,
         h: u64,
         k: &[u8],
         v: &[u8],
         time: &mut Deadlines,
+        changed: impl FnOnce(super::Footprint, super::Footprint),
     ) -> Option<Option<Vec<u8>>> {
         let row = self.rows.find_mut(h, |r| r.body.matches(k))?;
-        let mut id = row.body.stored_deadline();
-        let live = if id == PERMANENT {
-            true
+        let mut before = row.body.footprint();
+        let mut released = 0;
+        let old = if RETURN_OLD {
+            let id = row.body.stored_deadline();
+            let live = if id == PERMANENT {
+                true
+            } else {
+                // Only a keyed deadline drops a separate allocation.
+                if id == BY_KEY {
+                    released = k.len();
+                }
+                let at = time.release(id, k);
+                Instant::now() < at
+            };
+            if !live {
+                row.body.set_no_evict(false);
+            }
+            live.then_some(row.body.swap(k, v))
         } else {
-            let key = row.body.key();
-            let live = time.get(id, key).is_none_or(|at| Instant::now() < at);
-            time.assign(&mut id, key, None, B::DEADLINE_LIMIT);
-            // swap installs a new permanent body, including its empty handle.
-            live
+            debug_assert_eq!(row.body.stored_deadline(), PERMANENT);
+            row.body.overwrite(v);
+            None
         };
-        if !live {
-            row.body.set_no_evict(false);
+        let after = row.body.footprint();
+        if before != after {
+            self.allocated = self.allocated - before + after;
         }
-        let before = row.body.footprint();
-        let old = row.body.swap(k, v);
-        self.allocated = self.allocated - before + row.body.footprint();
-        Some(live.then_some(old))
+        before.allocated += released;
+        if before != after {
+            changed(before, after);
+        }
+        Some(old)
     }
     fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         self.rows.find_bucket_index(h, |r| r.body.matches(k))
@@ -898,7 +922,7 @@ impl Compact {
         if time
             .slots
             .len()
-            .saturating_add(time.excess.as_ref().map_or(0, |rows| rows.capacity()))
+            .saturating_add(time.excess.as_ref().map_or(0, |x| x.rows.capacity()))
             > self.len()
         {
             visit!(&self.width, bank => {
@@ -914,8 +938,8 @@ impl Compact {
                     visit(at);
                 }
             }
-            if let Some(rows) = &time.excess {
-                for &at in rows.values() {
+            if let Some(excess) = &time.excess {
+                for &at in excess.rows.values() {
                     visit(at);
                 }
             }
@@ -974,25 +998,12 @@ impl Compact {
         h: u64,
         k: &[u8],
         v: &[u8],
-    ) -> Option<(Option<Vec<u8>>, super::Footprint, super::Footprint)> {
+        changed: impl FnOnce(super::Footprint, super::Footprint),
+    ) -> Option<Option<Vec<u8>>> {
         if !self.fits(k, v) {
             return None;
         }
-        visit!(&mut self.width, bank => {
-            let row = bank.rows.find_mut(h, |r| r.body.matches(k))?;
-            let before = row.body.footprint();
-            let old = if RETURN_OLD {
-                Some(row.body.swap(k, v))
-            } else {
-                row.body.overwrite(v);
-                None
-            };
-            let after = row.body.footprint();
-            if before != after {
-                bank.allocated = bank.allocated - before + after;
-            }
-            Some((old, before, after))
-        })
+        visit!(&mut self.width, bank => bank.exchange::<RETURN_OLD>(h,k,v,&mut self.time,changed))
     }
     pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
         let (table, payload) = visit!(&self.width, bank => (bank.rows.allocation_size()+bank.access.as_ref().map_or(0,|a|a.bytes()+std::mem::size_of::<Access>()), bank.allocated));
@@ -1005,8 +1016,8 @@ impl Compact {
     }
     pub(super) fn deadline_bytes(&self) -> usize {
         let deadlines = self.time.slots.capacity() * std::mem::size_of::<DeadlineSlot>();
-        let excess = self.time.excess.as_ref().map_or(0, |rows| {
-            rows.allocation_size() + std::mem::size_of_val(rows.as_ref()) + self.time.excess_keys
+        let excess = self.time.excess.as_ref().map_or(0, |x| {
+            x.rows.allocation_size() + std::mem::size_of::<OverflowDeadlines>() + x.key_bytes
         });
         deadlines + excess
     }
@@ -1016,13 +1027,12 @@ impl Compact {
             assert_eq!(bank.allocated,bank.rows.iter().fold(super::Footprint::default(),|sum,row|sum+row.body.footprint()));
             if let Some(access)=&bank.access{assert_eq!(access.buckets(),bank.rows.num_buckets());}
         });
-        assert_eq!(
-            self.time.excess_keys,
-            self.time
-                .excess
-                .as_ref()
-                .map_or(0, |map| map.keys().map(|key| key.len()).sum::<usize>())
-        );
+        if let Some(x) = &self.time.excess {
+            assert_eq!(
+                x.key_bytes,
+                x.rows.keys().map(|key| key.len()).sum::<usize>()
+            );
+        }
     }
     pub(super) fn is_empty(&self) -> bool {
         visit!(&self.width,b=>b.rows.is_empty())
@@ -1051,7 +1061,7 @@ impl Compact {
         visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
     }
     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
-        visit!(&mut self.width,b=>b.exchange(h,k,v,&mut self.time))
+        visit!(&mut self.width,b=>b.exchange::<true>(h,k,v,&mut self.time,|_,_|{}))
     }
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))
@@ -1262,7 +1272,7 @@ impl Compact {
             .time
             .excess
             .as_ref()
-            .is_some_and(|rows| rows.is_empty() && rows.capacity() > WARM_DEADLINES)
+            .is_some_and(|x| x.rows.is_empty() && x.rows.capacity() > WARM_DEADLINES)
         {
             self.time.excess = None;
         }
@@ -1326,7 +1336,7 @@ impl Compact {
         }
         if self.time.sparse_excess() {
             let mut replacement = hashbrown::HashMap::with_hasher(RandomState::new());
-            let rows = self.time.excess.as_deref_mut().unwrap();
+            let rows = &mut self.time.excess.as_deref_mut().unwrap().rows;
             if replacement.try_reserve(rows.len()).is_ok() {
                 replacement.extend(rows.drain());
                 *rows = replacement;
@@ -1551,6 +1561,44 @@ mod tests {
     }
 
     #[test]
+    fn exchange_releases_only_the_owned_deadline_key_and_filters_expired_values() {
+        let hash = RandomState::new();
+        let key = b"owner";
+        let h = hash.hash_bytes(key);
+        for overflow in [false, true] {
+            for live in [false, true] {
+                let mut compact = Compact::default();
+                let at = Instant::now() + std::time::Duration::from_secs(if live { 60 } else { 0 });
+                compact.put(&hash, h, None, key, b"old", (!overflow).then_some(at));
+                if overflow {
+                    assert_eq!(compact.time.claim(key, at, 0), BY_KEY);
+                    let i = compact.find(h, key).unwrap();
+                    visit!(&mut compact.width,bank=>bank.rows.get_bucket_mut(i).unwrap().body.set_stored_deadline(BY_KEY));
+                }
+                let before = compact.memory_usage();
+                let mut released = None;
+                let old = compact.exchange_resident::<true>(h, key, b"new", |a, b| {
+                    assert_eq!(a.payload, b.payload);
+                    released = Some(a.allocated - b.allocated);
+                });
+                assert_eq!(old, Some(live.then(|| b"old".to_vec())));
+                let after = compact.memory_usage();
+                assert_eq!(released, overflow.then_some(key.len()));
+                assert_eq!(
+                    before.allocated_bytes - after.allocated_bytes,
+                    released.unwrap_or_default()
+                );
+                let row = compact
+                    .entry(compact.find(h, key).unwrap(), Instant::now)
+                    .unwrap();
+                assert_eq!(row.value, b"new");
+                assert!(row.expires_at.is_none());
+                compact.assert_accounting();
+            }
+        }
+    }
+
+    #[test]
     fn sparse_keyed_overflow_returns_its_high_water_storage() {
         let mut compact = Compact::default();
         let hash = RandomState::new();
@@ -1575,7 +1623,7 @@ mod tests {
                 .time
                 .excess
                 .as_ref()
-                .is_none_or(|rows| rows.capacity() <= WARM_DEADLINES)
+                .is_none_or(|x| x.rows.capacity() <= WARM_DEADLINES)
         );
     }
 }

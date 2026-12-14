@@ -59,3 +59,33 @@ fn memory_pressure_preserves_ordinary_and_exec_admission_without_scripting() {
         assert_eq!(ask(&mut client, &[b"GET", b"blocked"]), nil);
     }
 }
+
+#[test]
+fn a_crossing_write_is_visible_to_the_next_admission_without_info() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut client = runtime.connect(RespVersion::Resp2);
+    let limit = (store.memory_usage().allocated_bytes + 8192).to_string();
+    assert_eq!(
+        ask(
+            &mut client,
+            &[
+                b"CONFIG",
+                b"SET",
+                b"maxmemory-policy",
+                b"noeviction",
+                b"maxmemory",
+                limit.as_bytes()
+            ]
+        ),
+        b"+OK\r\n"
+    );
+    assert_eq!(
+        ask(&mut client, &[b"SET", b"wide", &[7; 16384]]),
+        b"+OK\r\n"
+    );
+    assert!(ask(&mut client, &[b"SET", b"blocked", b"x"]).starts_with(b"-OOM "));
+    assert_eq!(ask(&mut client, &[b"DEL", b"wide"]), b":1\r\n");
+    assert_eq!(ask(&mut client, &[b"SET", b"next", b"x"]), b"+OK\r\n");
+    assert_eq!(store.memory_usage().keys, 1);
+}

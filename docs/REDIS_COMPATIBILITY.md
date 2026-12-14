@@ -20,6 +20,16 @@ Use the originating build to migrate any required functions first.
 The time-series cluster client still sends a read-only query to remote peers
 using `EVAL_RO`. That path requires a peer with scripting support.
 
+## Memory observations and admission
+
+`used_memory_peak`, `MEMORY STATS`'s `peak.allocated` and Rust `MemoryUsage::peak_bytes`
+report the highest observed store allocation. A transient increase between
+usage queries can go unrecorded. These figures do not measure process RSS or PSS.
+With `maxmemory` enabled, admission checks current published ownership even
+when no one queries statistics. An admitted command can cross the limit;
+already admitted concurrent commands can do so together. The policy applies
+at the next check. This is not a hard process memory ceiling.
+
 ## Native persistence is authoritative
 
 Memory, Write and Sync retain the contracts in [RELIABILITY.md](RELIABILITY.md).

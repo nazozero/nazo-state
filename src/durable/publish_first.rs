@@ -43,6 +43,9 @@ impl<const SYNC: bool> crate::MemoryIntrospection for PublishFirstStore<SYNC> {
     fn configure_access(&self, config: crate::AccessConfig) -> io::Result<()> {
         crate::MemoryIntrospection::configure_access(&self.0, config)
     }
+    fn track_memory_limit(&self, enabled: bool) {
+        crate::MemoryIntrospection::track_memory_limit(&self.0, enabled);
+    }
     fn memory_allocated(&self) -> io::Result<usize> {
         crate::MemoryIntrospection::memory_allocated(&self.0)
     }

@@ -172,8 +172,9 @@ impl ByteStore {
             native_expiry_rebuild: AtomicBool::new(false),
         }
     }
-    /// Read per-field totals. Each field may reflect a different instant.
-    /// Counting resident payload bytes visits the shards without locking them.
+    /// Read published totals without locking tables. Fields may reflect different
+    /// instants. The high-water mark covers these observations only, not every
+    /// intervening allocation or the process RSS.
     pub fn memory_usage(&self) -> MemoryUsage {
         self.totals.read(&self.shards)
     }
@@ -374,11 +375,12 @@ impl ByteStore {
             self.note_search_post_image(&table, h, key);
             old
         } else {
-            let mut guard = table.prepare();
-            if let Some(old) = guard.exchange_resident::<true>(h, key, value.as_ref()) {
-                return old;
-            }
-            self.exchange_tracked(guard, h, key, std::borrow::Cow::Borrowed(value.as_ref()))
+            self.exchange_tracked(
+                table.prepare(),
+                h,
+                key,
+                std::borrow::Cow::Borrowed(value.as_ref()),
+            )
         };
         if live {
             detached_value(key.len(), old)

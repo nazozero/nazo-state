@@ -196,6 +196,9 @@ impl Manager {
             let options = self.options.lock().unwrap();
             if self.initialized.get().is_none() {
                 db.configure_access(options.access())?;
+                if let Some(view) = db.memory_view() {
+                    view.track_memory_limit(options.limit != 0);
+                }
                 let _ = self.initialized.set(());
             }
         }
@@ -205,6 +208,9 @@ impl Manager {
         let mut options = self.options.lock().unwrap();
         db.configure_access(next.access())?;
         let limit = next.limit;
+        if let Some(view) = db.memory_view() {
+            view.track_memory_limit(limit != 0);
+        }
         *options = next;
         self.limit.store(limit, Ordering::Release);
         Ok(())

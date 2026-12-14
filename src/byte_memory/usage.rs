@@ -1,11 +1,11 @@
-//! Exact owned allocation accounting, updated at the table publication boundary.
+//! Publish local deltas under the table guard. Aggregate only on observation.
 use super::Table;
 use parking_lot::{RwLock, RwLockReadGuard, RwLockUpgradableReadGuard, RwLockWriteGuard};
 use std::{
     ops::{Deref, DerefMut},
     sync::{
         Arc,
-        atomic::{AtomicU32, AtomicUsize, Ordering},
+        atomic::{AtomicUsize, Ordering},
     },
 };
 
@@ -14,254 +14,89 @@ pub struct MemoryUsage {
     pub allocated_bytes: usize,
     pub payload_bytes: usize,
     pub keys: usize,
+    /// Largest allocation sampled by memory_usage, including this call.
+    /// A spike between observations need not be represented.
     pub peak_bytes: usize,
 }
-#[repr(C)]
 #[derive(Default)]
 pub(super) struct Totals {
-    // Overflow and changes made while an overlapping reader retries.
-    payload: AtomicUsize,
-    collecting: AtomicUsize,
-    // Signed correction modulo usize for overlapping or saturated key counters.
-    keys: AtomicUsize,
-    peak: AtomicUsize,
-    // Keep the allocation RMW away from the reader announcement on 64 B lines.
-    _pad: [usize; 5],
+    // Base ownership plus signed corrections for concurrent observations or overflow.
     allocated: AtomicUsize,
-    phase: parking_lot::Mutex<()>,
-    lanes: [Lane; LANES],
+    payload: AtomicUsize,
+    keys: AtomicUsize,
+    collecting: AtomicUsize,
+    peak: AtomicUsize,
+    // Zero unless admission needs a constant-time allocation check. A store
+    // always owns at least its base, so an enabled total cannot reach zero.
+    admission: AtomicUsize,
 }
-// Growth lanes are monotone. A release lane may also spend bytes
-// already released in that lane: the total cannot exceed the peak
-// recorded when the phase opened. Only the low bits carry the balance.
-// CLOSED accepts no CAS. A store owns less than half the address space.
-const LANES: usize = 8;
-const ACTIVE: usize = 1 << (usize::BITS - 1);
-const CLOSED: usize = usize::MAX;
-// Separate hot words without increasing the alignment of Arc<Totals>.
-#[repr(C)]
-struct Lane(AtomicUsize, [usize; 7]);
-impl Default for Lane {
-    fn default() -> Self {
-        Self(AtomicUsize::new(CLOSED), [0; 7])
-    }
-}
-// Hints only. Threads may share a lane or switch stores. The lane CAS,
-// not the thread identity, orders publication against a concurrent fold.
-thread_local! {
-    static SLOT: usize = {
-        static ID: AtomicUsize = AtomicUsize::new(0);
-        ID.fetch_add(1, Ordering::Relaxed) % LANES
-    };
-    static GROW: std::cell::Cell<u8> = const {std::cell::Cell::new(0)};
-    static FREE: std::cell::Cell<u8> = const {std::cell::Cell::new(0)};
-}
+
 impl Totals {
     pub(super) fn add_base(&self, bytes: usize) {
         self.allocated.store(bytes, Ordering::Relaxed);
         self.peak.store(bytes, Ordering::Relaxed);
     }
-    fn remember(&self, value: usize) {
-        if value > self.peak.load(Ordering::Relaxed) {
-            self.peak.fetch_max(value, Ordering::Release);
+    pub(super) fn allocated(&self, shards: &[super::Shard]) -> usize {
+        match self.admission.load(Ordering::Acquire) {
+            0 => self.counts(shards).0,
+            bytes => bytes,
         }
     }
-    #[inline(never)]
-    fn adjust<const ADD: bool>(&self, n: usize) {
-        const LIMIT: u8 = 64;
-        let lane = &self.lanes[SLOT.with(|x| *x)].0;
-        let tag = if ADD { 0 } else { ACTIVE };
-        loop {
-            let v = lane.load(Ordering::Relaxed);
-            if v != CLOSED {
-                let next = if v & ACTIVE == tag {
-                    v + n
-                } else if ADD && v - ACTIVE >= n {
-                    // A successful CAS spends only existing credit. A
-                    // concurrent fold either includes it or forces retry.
-                    v - n
-                } else if ADD && self.cover(lane, v, n) {
-                    return;
-                } else {
-                    self.close();
-                    continue;
-                };
-                if lane
-                    .compare_exchange_weak(v, next, Ordering::Release, Ordering::Relaxed)
-                    .is_ok()
-                {
-                    return;
-                }
-                continue;
-            }
-            let count = if ADD {
-                &GROW
-            } else {
-                GROW.set(0);
-                &FREE
-            };
-            let next = count.get() + 1;
-            if next == LIMIT {
-                count.set(0);
-                self.open(tag);
-                continue;
-            }
-            count.set(next);
-            if ADD {
-                // Growth racing a phase change belongs after the buffered
-                // deltas. Complete the fold before releasing the row guard.
-                if self.allocated.fetch_add(n, Ordering::Relaxed) & ACTIVE != 0 {
-                    self.close();
-                }
-                return;
-            }
-            let mut old = self.allocated.load(Ordering::Relaxed);
-            while old & ACTIVE == 0 {
-                self.remember(old);
-                match self.allocated.compare_exchange_weak(
-                    old,
-                    old - n,
-                    Ordering::Release,
-                    Ordering::Relaxed,
-                ) {
-                    Ok(_) => return,
-                    Err(now) => old = now,
-                }
-            }
-            self.close();
-        }
-    }
-    // A release phase may raise its reference total as far as a
-    // previously reached peak. Exclude folds while consuming the lane
-    // balance and transferring just its shortfall to the reference.
-    #[cold]
-    fn cover(&self, lane: &AtomicUsize, observed: usize, bytes: usize) -> bool {
-        let extra = bytes - (observed - ACTIVE);
-        let _phase = self.phase.lock();
-        if lane.load(Ordering::Relaxed) != observed {
-            return false;
-        }
-        let bound = self.peak.load(Ordering::Relaxed);
-        let mut total = self.allocated.load(Ordering::Relaxed) & !ACTIVE;
-        if total + extra > bound {
-            // Only on shortage, fold other release balances into the
-            // reference until the pending growth fits under the peak.
-            for other in &self.lanes {
-                if std::ptr::eq(&other.0, lane) || other.0.load(Ordering::Relaxed) == ACTIVE {
-                    continue;
-                }
-                let released = other.0.swap(ACTIVE, Ordering::AcqRel) - ACTIVE;
-                total -= released;
-                self.allocated.fetch_sub(released, Ordering::Relaxed);
-                if total + extra <= bound {
-                    break;
-                }
-            }
-        }
-        if total + extra > bound
-            || lane
-                .compare_exchange(observed, ACTIVE, Ordering::Release, Ordering::Relaxed)
-                .is_err()
-        {
-            return false;
-        }
-        // A concurrent scalar addition is ordered after the fold.
-        self.allocated.fetch_add(extra, Ordering::Relaxed);
-        true
-    }
-    #[cold]
-    fn open(&self, tag: usize) {
-        let _phase = self.phase.lock();
-        let value = self.allocated.fetch_or(ACTIVE, Ordering::AcqRel);
-        if value & ACTIVE != 0 {
+    pub(super) fn track_limit(&self, shards: &[super::Shard], enabled: bool) {
+        if enabled == (self.admission.load(Ordering::Relaxed) != 0) {
             return;
         }
-        if tag != 0 {
-            self.remember(value);
-        }
-        for lane in &self.lanes {
-            lane.0.store(tag, Ordering::Release);
-        }
+        // Configuration only. Exclude all publishers in the normal shard order
+        // across the handoff, including writers already inside a transaction.
+        let _guards: Vec<_> = shards.iter().map(|s| s.table.inner.write()).collect();
+        let current = if enabled { self.counts(shards).0 } else { 0 };
+        self.admission.store(current, Ordering::Release);
     }
-    #[cold]
-    fn close(&self) -> usize {
-        let _phase = self.phase.lock();
-        let value = self.allocated.load(Ordering::Acquire);
-        if value & ACTIVE == 0 {
-            return value;
-        }
-        let mut result = value & !ACTIVE;
-        for lane in &self.lanes {
-            let delta = lane.0.swap(CLOSED, Ordering::AcqRel);
-            if delta & ACTIVE != 0 {
-                result -= delta & !ACTIVE;
-            } else {
-                result += delta;
+    // Shard stamps only advance. Equal sums across the two passes prove that
+    // every shard stayed at its observed version between its two reads.
+    fn sample(&self, shards: &[super::Shard]) -> Option<(usize, usize, usize)> {
+        let mut start = 0u128;
+        for s in shards {
+            let stamp = s.table.totals.stamp.load(Ordering::Acquire);
+            if stamp & 1 != 0 {
+                return None;
             }
+            start += stamp as u128;
         }
-        // Remove ACTIVE and apply only the signed lane delta in one RMW:
-        // a concurrent scalar add must never be overwritten by the fold.
-        let delta = result.wrapping_sub(value);
-        self.allocated
-            .fetch_add(delta, Ordering::AcqRel)
-            .wrapping_add(delta)
-    }
-    pub(super) fn allocated(&self) -> usize {
-        let value = self.allocated.load(Ordering::Acquire);
-        if value & ACTIVE == 0 {
-            value
-        } else {
-            self.close()
-        }
-    }
-    // Equal sums in both directions imply that no cell moved between
-    // passes. Comparing only their difference would miss cancelling writes.
-    // Each sum contains at most 65,536 non-wrapping usize counters.
-    fn collect(shards: &[super::Shard]) -> (u128, u128, u64, u64) {
-        let (mut added, mut removed) = (0, 0);
-        let (mut plus, mut minus) = (0, 0);
+        let mut allocated = self.allocated.load(Ordering::SeqCst);
+        let mut payload = self.payload.load(Ordering::SeqCst);
+        let mut keys = self.keys.load(Ordering::SeqCst);
+        let mut end = 0u128;
         for s in shards {
             let a = &s.table.totals;
-            added += a.inserted.load(Ordering::Acquire) as u64;
-            removed += a.removed.load(Ordering::Acquire) as u64;
-            plus += a.plus.load(Ordering::Acquire) as u128;
-            minus += a.minus.load(Ordering::Acquire) as u128;
+            allocated = allocated.wrapping_add(a.allocated.load(Ordering::Acquire));
+            payload = payload.wrapping_add(a.payload.load(Ordering::Acquire));
+            keys = keys.wrapping_add(a.keys.load(Ordering::Acquire));
+            end += a.stamp.load(Ordering::Acquire) as u128;
         }
-        (plus, minus, added, removed)
+        (start == end).then_some((allocated, payload, keys))
     }
-    fn counts(&self, shards: &[super::Shard]) -> (usize, usize) {
-        let mut before = Self::collect(shards);
-        let mut announced = false;
+    fn counts(&self, shards: &[super::Shard]) -> (usize, usize, usize) {
+        if let Some(result) = self.sample(shards) {
+            return result;
+        }
+        // Only overlapping queries divert new publications. No table lock
+        // is acquired: a user callback may itself be holding a write guard.
+        self.collecting.fetch_add(1, Ordering::SeqCst);
         loop {
-            let common = self.payload.load(Ordering::SeqCst);
-            let keys = self.keys.load(Ordering::SeqCst);
-            let after = Self::collect(shards);
-            if before == after {
-                if announced {
-                    self.collecting.fetch_sub(1, Ordering::SeqCst);
-                }
-                return (
-                    common
-                        .wrapping_add(after.0 as usize)
-                        .wrapping_sub(after.1 as usize),
-                    keys.wrapping_add(after.2 as usize)
-                        .wrapping_sub(after.3 as usize),
-                );
+            if let Some(result) = self.sample(shards) {
+                self.collecting.fetch_sub(1, Ordering::SeqCst);
+                return result;
             }
-            if !announced {
-                // Divert new changes to the shared word only on overlap.
-                // At most one writer per shard can still finish locally.
-                // Never wait for a lock held by a callback reading its usage.
-                self.collecting.fetch_add(1, Ordering::SeqCst);
-                announced = true;
-            }
-            before = after;
+            std::hint::spin_loop();
         }
     }
     pub(super) fn read(&self, shards: &[super::Shard]) -> MemoryUsage {
-        let allocated_bytes = self.allocated();
-        let (payload_bytes, keys) = self.counts(shards);
-        let peak_bytes = self.peak.load(Ordering::Relaxed).max(allocated_bytes);
+        let (allocated_bytes, payload_bytes, keys) = self.counts(shards);
+        let peak_bytes = self
+            .peak
+            .fetch_max(allocated_bytes, Ordering::Relaxed)
+            .max(allocated_bytes);
         MemoryUsage {
             allocated_bytes,
             payload_bytes,
@@ -280,76 +115,81 @@ pub(crate) struct TableLock {
 // access through &mut. A reader never needs to take the table lock.
 struct Account {
     all: Arc<Totals>,
-    plus: AtomicUsize,
-    minus: AtomicUsize,
-    inserted: AtomicU32,
-    removed: AtomicU32,
+    stamp: AtomicUsize,
+    allocated: AtomicUsize,
+    payload: AtomicUsize,
+    keys: AtomicUsize,
 }
 impl Account {
-    // The shard writer owns this monotone contribution. It is collected
-    // alongside the existing payload counters, never while taking a lock.
+    // Local and shared contributions are signed deltas modulo usize. Their
+    // sum is the actual current ownership, including changes during sampling.
     #[inline]
-    fn change<const ADD: bool>(&self, bytes: usize, keys: usize) {
-        let (payload, count) = if ADD {
-            (&self.plus, &self.inserted)
+    fn change(&self, allocated: usize, payload: usize, keys: usize) {
+        let stamp = self.stamp.load(Ordering::Relaxed);
+        if stamp == usize::MAX - 1 || self.all.collecting.load(Ordering::SeqCst) != 0 {
+            self.spill(allocated, payload, keys);
         } else {
-            (&self.minus, &self.removed)
-        };
-        let current = count.load(Ordering::Relaxed);
-        if let Some(next) = payload.load(Ordering::Relaxed).checked_add(bytes)
-            && keys <= (u32::MAX - current) as usize
-            && self.all.collecting.load(Ordering::SeqCst) == 0
-        {
-            if bytes != 0 {
-                payload.store(next, Ordering::Release);
-            }
-            if keys != 0 {
-                count.store(current + keys as u32, Ordering::Release);
-            }
-        } else {
-            if bytes != 0 {
-                self.all.payload.fetch_add(
-                    if ADD { bytes } else { bytes.wrapping_neg() },
-                    Ordering::SeqCst,
-                );
-            }
-            if keys != 0 {
-                self.all.keys.fetch_add(
-                    if ADD { keys } else { keys.wrapping_neg() },
-                    Ordering::SeqCst,
-                );
-            }
+            // Single writer. No calls out, allocation or fallible arithmetic
+            // with an odd stamp. Reading a changed field acquires the odd
+            // stamp too, so an overlapping sample cannot accept a torn update.
+            self.stamp.store(stamp + 1, Ordering::Relaxed);
+            let add = |field: &AtomicUsize, delta: usize| {
+                if delta != 0 {
+                    field.store(
+                        field.load(Ordering::Relaxed).wrapping_add(delta),
+                        Ordering::Release,
+                    );
+                }
+            };
+            add(&self.allocated, allocated);
+            add(&self.payload, payload);
+            add(&self.keys, keys);
+            self.stamp.store(stamp + 2, Ordering::Release);
+        }
+        if allocated != 0 && self.all.admission.load(Ordering::Relaxed) != 0 {
+            self.all.admission.fetch_add(allocated, Ordering::Release);
         }
     }
-    fn resize(&self, before: usize, after: usize) {
-        if after > before {
-            self.change::<true>(after - before, 0);
-        } else {
-            self.change::<false>(before - after, 0);
+    #[cold]
+    fn spill(&self, allocated: usize, payload: usize, keys: usize) {
+        if allocated != 0 {
+            self.all.allocated.fetch_add(allocated, Ordering::SeqCst);
         }
+        if payload != 0 {
+            self.all.payload.fetch_add(payload, Ordering::SeqCst);
+        }
+        if keys != 0 {
+            self.all.keys.fetch_add(keys, Ordering::SeqCst);
+        }
+    }
+    // A resident exchange keeps the bucket and key. Both physical banks
+    // report only a changed footprint, at the point where it is known.
+    #[inline(never)]
+    fn exchange(&self, old: super::table::Footprint, new: super::table::Footprint) {
+        self.change(
+            new.allocated.wrapping_sub(old.allocated),
+            new.payload.wrapping_sub(old.payload),
+            0,
+        );
+    }
+    fn resize(&self, before: usize, after: usize) {
+        self.change(0, after.wrapping_sub(before), 0);
     }
     #[inline]
     fn removed_row(&self, allocated_bytes: usize, payload_bytes: usize) {
-        if allocated_bytes != 0 {
-            self.all.adjust::<false>(allocated_bytes);
-        }
-        self.change::<false>(payload_bytes, 1);
+        self.change(
+            allocated_bytes.wrapping_neg(),
+            payload_bytes.wrapping_neg(),
+            usize::MAX,
+        );
     }
+    #[inline(never)]
     fn publish(&self, before: MemoryUsage, after: MemoryUsage) {
-        if after.allocated_bytes > before.allocated_bytes {
-            self.all
-                .adjust::<true>(after.allocated_bytes - before.allocated_bytes);
-        } else if after.allocated_bytes < before.allocated_bytes {
-            self.all
-                .adjust::<false>(before.allocated_bytes - after.allocated_bytes);
-        }
-        if before.payload_bytes != after.payload_bytes {
-            self.resize(before.payload_bytes, after.payload_bytes);
-        }
-        if after.keys > before.keys {
-            self.change::<true>(0, after.keys - before.keys);
-        } else if after.keys < before.keys {
-            self.change::<false>(0, before.keys - after.keys);
+        let allocated = after.allocated_bytes.wrapping_sub(before.allocated_bytes);
+        let payload = after.payload_bytes.wrapping_sub(before.payload_bytes);
+        let keys = after.keys.wrapping_sub(before.keys);
+        if allocated | payload | keys != 0 {
+            self.change(allocated, payload, keys);
         }
     }
 }
@@ -359,10 +199,10 @@ impl TableLock {
             inner: RwLock::new(Table::default()),
             totals: Account {
                 all: totals,
-                plus: AtomicUsize::new(0),
-                minus: AtomicUsize::new(0),
-                inserted: AtomicU32::new(0),
-                removed: AtomicU32::new(0),
+                stamp: AtomicUsize::new(0),
+                allocated: AtomicUsize::new(0),
+                payload: AtomicUsize::new(0),
+                keys: AtomicUsize::new(0),
             },
         }
     }
@@ -448,16 +288,18 @@ impl<'a> Prepared<'a> {
         {
             return None;
         }
-        let (result, old, new) = self.guard.exchange_resident::<RETURN_OLD>(h, key, value)?;
-        let usage = |f: super::table::Footprint| MemoryUsage {
-            allocated_bytes: f.allocated,
-            payload_bytes: f.payload,
-            ..Default::default()
-        };
-        if old != new {
-            self.totals.publish(usage(old), usage(new));
-        }
-        Some(result)
+        self.swap_compact::<RETURN_OLD>(h, key, value)
+    }
+    fn swap_compact<const RETURN_OLD: bool>(
+        &mut self,
+        h: u64,
+        key: &[u8],
+        value: &[u8],
+    ) -> Option<Option<Vec<u8>>> {
+        self.guard
+            .exchange_resident::<RETURN_OLD>(h, key, value, |old, new| {
+                self.totals.exchange(old, new)
+            })
     }
     pub(super) fn insert_resident(
         &mut self,
@@ -470,20 +312,15 @@ impl<'a> Prepared<'a> {
         let Some(bytes) = self.guard.insert_resident(hash, h, key, val, at) else {
             return false;
         };
-        if bytes != 0 {
-            self.totals.all.adjust::<true>(bytes);
-        }
-        self.totals.change::<true>(key.len() + val.len(), 1);
+        self.totals.change(bytes, key.len() + val.len(), 1);
         true
     }
     // Only the compact deadline directory can resize during an expiry edit.
     // Row owners, payload, table capacity and key count cannot change.
     fn settle_deadline(&self, before: usize) {
         let after = self.guard.deadline_bytes();
-        if after > before {
-            self.totals.all.adjust::<true>(after - before);
-        } else if after < before {
-            self.totals.all.adjust::<false>(before - after);
+        if after != before {
+            self.totals.change(after.wrapping_sub(before), 0, 0);
         }
     }
     pub(super) fn update_deadline(
@@ -602,6 +439,7 @@ impl<'a> Prepared<'a> {
 impl super::ByteStore {
     // Large payloads arrive owned, copied before locking. A small write can
     // still be borrowed, so a vacant compact row needs no temporary owner.
+    #[inline]
     pub(super) fn exchange_tracked(
         &self,
         mut pending: Prepared<'_>,
@@ -610,27 +448,61 @@ impl super::ByteStore {
         value: std::borrow::Cow<'_, [u8]>,
     ) -> (Option<Vec<u8>>, bool) {
         use std::borrow::Cow;
-        if key.len() <= super::table::SHORT_KEY
-            && pending.heap_only()
-            && !pending.needs_write_observation()
-            && !Self::search_metadata_key(key)
+        if key.len() > super::table::SHORT_KEY
+            || pending.needs_write_observation()
+            || Self::search_metadata_key(key)
         {
-            let before = pending.heap_values();
-            match pending.guard.swap_resident_heap(h, key, value) {
-                Ok(old) => {
-                    let after = pending.heap_values();
-                    if before != after {
-                        pending.totals.publish(before, after);
-                    }
-                    return old;
-                }
-                Err(Cow::Borrowed(v)) => self.install_bytes((h, pending), Some(None), key, v, None),
-                Err(Cow::Owned(v)) => {
-                    pending.track().put_owned(&self.hash, h, None, key, v, None);
-                }
-            }
-            return (None, false);
+            return self.exchange_observed(pending, h, key, value);
         }
+        if !pending.heap_only() {
+            if let Cow::Borrowed(v) = value
+                && let Some(old) = pending.swap_compact::<true>(h, key, v)
+            {
+                return (old, true);
+            }
+            return self.exchange_observed(pending, h, key, value);
+        }
+
+        // A resident heap owner needs neither a compact lookup nor the
+        // full-table accounting guard. Only its two byte totals can change.
+        match pending
+            .guard
+            .swap_resident_heap(h, key, value, |old, new| pending.totals.exchange(old, new))
+        {
+            Ok(old) => old,
+            Err(v) => {
+                self.insert_vacant(pending, h, key, v);
+                (None, false)
+            }
+        }
+    }
+
+    #[inline(never)]
+    fn insert_vacant(
+        &self,
+        pending: Prepared<'_>,
+        h: u64,
+        key: &[u8],
+        value: std::borrow::Cow<'_, [u8]>,
+    ) {
+        use std::borrow::Cow;
+        match value {
+            Cow::Borrowed(v) => self.install_bytes((h, pending), Some(None), key, v, None),
+            Cow::Owned(v) => {
+                pending.track().put_owned(&self.hash, h, None, key, v, None);
+            }
+        }
+    }
+
+    #[inline(never)]
+    fn exchange_observed(
+        &self,
+        pending: Prepared<'_>,
+        h: u64,
+        key: &[u8],
+        value: std::borrow::Cow<'_, [u8]>,
+    ) -> (Option<Vec<u8>>, bool) {
+        use std::borrow::Cow;
         let mut table = pending.track();
         let old = match value {
             Cow::Borrowed(v) => table.exchange(&self.hash, h, key, v),
@@ -829,34 +701,46 @@ mod tests {
     use crate::{ByteStore, Change, MemoryIntrospection};
 
     #[test]
-    fn peak_retains_unqueried_growth_and_key_corrections_wrap() {
+    fn peak_samples_usage_without_charging_unseen_spikes() {
+        let db = ByteStore::new(4);
+        let initial = db.memory_usage();
+        db.set(b"k", &[9; 8192]);
+        let transient = db.memory_allocated().unwrap();
+        drop(db.take(b"k"));
+        let now = db.memory_usage();
+        assert_eq!(now.peak_bytes, initial.peak_bytes.max(now.allocated_bytes));
+        assert!(now.peak_bytes < transient);
+        db.set(b"k", &[8; 4096]);
+        let observed = db.memory_usage();
+        drop(db.take(b"k"));
+        assert_eq!(db.memory_usage().peak_bytes, observed.allocated_bytes);
+    }
+
+    #[test]
+    fn writers_spill_during_observation_and_never_wrap_stamps() {
         let db = ByteStore::new(1);
-        let totals = &db.totals;
         let a = &db.shards[0].table.totals;
-        a.inserted.store(u32::MAX - 1, Ordering::Relaxed);
-        a.removed.store(u32::MAX - 1, Ordering::Relaxed);
-        for i in 0u32..256 {
-            db.set(&i.to_le_bytes(), &[9; 64]);
+        db.set(b"k", &[0; 64]);
+        let stamp = a.stamp.load(Ordering::Relaxed);
+        db.totals.collecting.store(1, Ordering::SeqCst);
+        assert_eq!(db.take(b"k").unwrap(), [0; 64]);
+        assert_eq!(db.memory_usage().payload_bytes, 0);
+        assert_eq!(a.stamp.load(Ordering::Relaxed), stamp);
+        db.totals.collecting.store(0, Ordering::SeqCst);
+        a.stamp.store(usize::MAX - 3, Ordering::Relaxed);
+        for n in [4096, 64, 8192, 2] {
+            db.set(b"k", &vec![0; n]);
+            let view = db.memory_usage();
+            assert_eq!((view.keys, view.payload_bytes), (1, n + 1));
+            assert_eq!(a.stamp.load(Ordering::Relaxed), usize::MAX - 1);
         }
-        assert_eq!(a.inserted.load(Ordering::Relaxed), u32::MAX);
-        let top = db.memory_allocated().unwrap();
-        for i in 0u32..256 {
-            assert_eq!(db.take(&i.to_le_bytes()).unwrap(), [9; 64]);
-        }
-        let usage = db.memory_usage();
-        assert_eq!((usage.keys, usage.payload_bytes), (0, 0));
-        assert!(usage.allocated_bytes < top);
-        assert_eq!(usage.peak_bytes, top);
-        totals.collecting.store(1, Ordering::SeqCst);
-        db.set(b"key", b"");
-        assert_eq!(db.memory_usage().keys, 1);
-        totals.collecting.store(0, Ordering::SeqCst);
+        drop(db.take(b"k"));
+        assert_eq!(db.memory_usage().keys, 0);
     }
 
     #[test]
     fn payload_counts_both_directions_and_allows_queries_inside_a_writer() {
         let db = ByteStore::new(2);
-        let start = Totals::collect(&db.shards);
         db.set(b"k", &[1; 64]);
         db.update_borrowed(b"k", |_| {
             let view = db.memory_usage();
@@ -866,93 +750,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(db.take(b"k").unwrap(), [1; 64]);
-        assert_eq!(
-            Totals::collect(&db.shards),
-            (start.0 + 65, start.1 + 65, start.2 + 1, start.3 + 1)
-        );
         assert_eq!(db.memory_usage().payload_bytes, 0);
-    }
-
-    #[test]
-    fn payload_spills_during_collection_and_at_the_counter_limit() {
-        let db = ByteStore::new(1);
-        db.set(b"k", &[0; 64]);
-        let a = &db.shards[0].table.totals;
-        let totals = &db.totals;
-        let start = Totals::collect(&db.shards);
-        totals.collecting.store(1, Ordering::SeqCst);
-        db.set(b"k", &[1; 65]);
-        assert_eq!(Totals::collect(&db.shards), start);
-        assert_eq!(db.memory_usage().payload_bytes, 66);
-        totals.collecting.store(0, Ordering::SeqCst);
-        db.take(b"k").unwrap();
-        assert_eq!(db.memory_usage().payload_bytes, 0);
-        // Valid quiescent history, modulo the word size. Neither direction may wrap.
-        {
-            let _guard = db.shards[0].table.prepare();
-            a.plus.store(usize::MAX, Ordering::Relaxed);
-            a.minus.store(usize::MAX, Ordering::Relaxed);
-            totals.payload.store(0, Ordering::SeqCst);
-        }
-        for n in [64, 65, 64, 2, 8192, 17] {
-            db.set(b"k", &vec![1; n]);
-            assert_eq!(db.memory_usage().payload_bytes, n + 1);
-        }
-        db.take(b"k").unwrap();
-        assert_eq!(db.memory_usage().payload_bytes, 0);
-        assert_eq!(a.plus.load(Ordering::Relaxed), usize::MAX);
-        assert_eq!(a.minus.load(Ordering::Relaxed), usize::MAX);
-    }
-    #[test]
-    fn release_shortfall_uses_only_observed_headroom() {
-        let t = Totals::default();
-        t.add_base(180);
-        t.adjust::<false>(80);
-        t.open(ACTIVE);
-        let lane = &t.lanes[SLOT.with(|x| *x)].0;
-        t.adjust::<false>(12);
-        t.adjust::<true>(90);
-        assert_eq!(lane.load(Ordering::Acquire), ACTIVE);
-        assert_eq!(t.allocated.load(Ordering::Acquire), ACTIVE + 178);
-        t.adjust::<true>(2);
-        assert_eq!(lane.load(Ordering::Acquire), ACTIVE);
-        assert_eq!(t.allocated.load(Ordering::Acquire), ACTIVE + 180);
-        t.adjust::<true>(1);
-        t.adjust::<false>(18);
-        let view = t.read(&[]);
-        assert_eq!((view.allocated_bytes, view.peak_bytes), (163, 181));
-    }
-
-    #[test]
-    fn variable_replacements_preserve_concurrent_totals() {
-        let t = Totals::default();
-        let n = LANES * 2;
-        let bound = 4096 * n;
-        t.add_base(bound);
-        t.adjust::<false>(bound - 64 * n);
-        t.open(ACTIVE);
-        let start = std::sync::Barrier::new(n + 1);
-        std::thread::scope(|scope| {
-            for _ in 0..n {
-                scope.spawn(|| {
-                    start.wait();
-                    for _ in 0..1024 {
-                        t.adjust::<false>(64);
-                        t.adjust::<true>(4096);
-                        t.adjust::<false>(4096);
-                        t.adjust::<true>(64);
-                    }
-                });
-            }
-            start.wait();
-            for _ in 0..2048 {
-                let view = t.read(&[]);
-                assert!(view.allocated_bytes <= bound);
-                assert_eq!(view.peak_bytes, bound);
-            }
-        });
-        assert_eq!(t.allocated(), n * 64);
-        assert_eq!(t.read(&[]).peak_bytes, bound);
     }
 
     #[test]
@@ -991,89 +789,43 @@ mod tests {
     }
 
     #[test]
-    fn release_credit_is_local_bounded_and_preserves_the_peak() {
-        let t = Totals::default();
-        t.add_base(100);
-        t.open(ACTIVE);
-        t.adjust::<false>(24);
-        t.adjust::<true>(17);
-        let slot = SLOT.with(|x| *x);
-        assert_eq!(t.lanes[slot].0.load(Ordering::Acquire), ACTIVE + 7);
-        t.adjust::<true>(7);
-        assert_eq!(t.lanes[slot].0.load(Ordering::Acquire), ACTIVE);
-        t.adjust::<false>(10);
-        t.adjust::<true>(11);
-        assert_eq!(t.allocated(), 101);
-        t.adjust::<false>(2);
-        assert_eq!(t.read(&[]).peak_bytes, 101);
-        assert_eq!(t.allocated(), 99);
-    }
-    #[test]
-    fn credit_survives_lane_sharing_and_concurrent_observation() {
-        let t = Totals::default();
-        t.add_base(1024);
-        t.open(ACTIVE);
+    fn admission_switch_balances_concurrent_owners_and_callbacks() {
+        let db = ByteStore::new(32);
+        db.set(b"seed", &[4; 1024]);
         std::thread::scope(|scope| {
-            for i in 1..=LANES * 2 {
-                let totals = &t;
+            let gate = std::sync::Arc::new(std::sync::Barrier::new(5));
+            for worker in 0..4u8 {
+                let (db, gate) = (&db, gate.clone());
                 scope.spawn(move || {
-                    for _ in 0..4096 {
-                        totals.adjust::<false>(i);
-                        totals.adjust::<true>(i);
+                    gate.wait();
+                    for i in 0..1024 {
+                        db.set(&[worker], &[9; 4096]);
+                        if i % 8 == 0 {
+                            db.update_borrowed(&[worker], |_| {
+                                assert!(db.memory_allocated().unwrap() >= 4096);
+                                (Change::Keep, ())
+                            })
+                            .unwrap();
+                        }
+                        drop(db.take(&[worker]));
                     }
                 });
             }
-            for _ in 0..1024 {
-                let view = t.read(&[]);
-                assert!((888..=1024).contains(&view.allocated_bytes));
-                assert_eq!(view.peak_bytes, 1024);
+            gate.wait();
+            for i in 0..128 {
+                db.track_memory_limit(i % 2 == 0);
+                assert!(db.memory_usage().allocated_bytes >= 1024);
             }
         });
-        assert_eq!(t.allocated(), 1024);
-        assert_eq!(t.read(&[]).peak_bytes, 1024);
-    }
-    #[test]
-    fn allocation_phases_keep_unobserved_peaks_and_balance_under_races() {
-        use std::sync::Barrier;
-        use std::thread;
-
-        let totals = Totals::default();
-        totals.add_base(100);
-        for _ in 0..4096 {
-            totals.adjust::<true>(7);
-        }
-        for _ in 0..4096 {
-            totals.adjust::<false>(7);
-        }
-        assert_eq!(totals.allocated(), 100);
-        assert_eq!(totals.peak.load(Ordering::Acquire), 100 + 4096 * 7);
-
-        let start = Barrier::new(13);
-        thread::scope(|s| {
-            for i in 1..=12 {
-                let (t, barrier) = (&totals, &start);
-                s.spawn(move || {
-                    barrier.wait();
-                    for _ in 0..16 {
-                        for _ in 0..512 {
-                            t.adjust::<true>(i);
-                        }
-                        for _ in 0..512 {
-                            t.adjust::<false>(i);
-                        }
-                    }
-                });
+        for enabled in [true, false, true] {
+            db.track_memory_limit(enabled);
+            for n in [64, 4096, 16, 8192, 1] {
+                db.set(b"seed", &vec![9; n]);
+                assert_eq!(
+                    db.memory_allocated().unwrap(),
+                    db.memory_usage().allocated_bytes
+                );
             }
-            start.wait();
-            let mut last = 0;
-            for _ in 0..8192 {
-                let usage = totals.read(&[]);
-                assert!((100..=100 + 78 * 512).contains(&usage.allocated_bytes));
-                assert!(usage.peak_bytes >= last.max(usage.allocated_bytes));
-                assert!(usage.peak_bytes <= 100 + 78 * 512);
-                last = usage.peak_bytes;
-            }
-        });
-        assert_eq!(totals.allocated(), 100);
+        }
     }
 }

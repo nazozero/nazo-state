@@ -60,7 +60,10 @@ pub struct EvictionCandidate {
 pub trait MemoryIntrospection {
     fn access_config(&self) -> AccessConfig;
     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()>;
-    /// Query the committed allocation used for admission without aggregating live data.
+    /// Enable constant-time admission checks while a memory limit is configured.
+    /// Call outside transactions, like configure_access. Does not set a quota.
+    fn track_memory_limit(&self, _enabled: bool) {}
+    /// Read committed ownership. Without a limit this can visit shard counters.
     fn memory_allocated(&self) -> std::io::Result<usize> {
         Ok(self.memory_usage()?.allocated_bytes)
     }
@@ -95,8 +98,12 @@ impl MemoryIntrospection for super::ByteStore {
     fn configure_access(&self, config: AccessConfig) -> std::io::Result<()> {
         self.configure_access(config)
     }
+    fn track_memory_limit(&self, enabled: bool) {
+        let _transition = self.access.transition.lock();
+        self.totals.track_limit(&self.shards, enabled);
+    }
     fn memory_allocated(&self) -> std::io::Result<usize> {
-        Ok(self.totals.allocated())
+        Ok(self.totals.allocated(&self.shards))
     }
     fn memory_usage(&self) -> std::io::Result<super::MemoryUsage> {
         Ok(self.memory_usage())
