@@ -7406,8 +7406,8 @@
       "sha256": "759819984aa4c4af674ceecbddffe59c72cfc87e938585172626ecbc08d299ac"
     },
     "src/byte_memory/table/compact.rs": {
-      "bytes": 58613,
-      "sha256": "38cb816eb23f1caf5b4198af51035fe73ab195643303d626c3426e886fb59fad"
+      "bytes": 58794,
+      "sha256": "16ffe4cfb1cb56c3b06d0b5435e483c8873931b0c26f845bef8a380652e67c82"
     },
     "src/byte_memory/table/memory_tests.rs": {
       "bytes": 34891,

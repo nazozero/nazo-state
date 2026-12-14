@@ -570,7 +570,9 @@ impl<B: Body> Bank<B> {
                 return Some((None, charge));
             }
         }
-        let data = Some(if RETURN {
+        // DEL can release an existing allocation after unlocking, just
+        // like GETDEL. Never allocate a return buffer for an inline DEL.
+        let data = Some(if RETURN || row.body.allocated_bytes() != 0 {
             row.body.into_value()
         } else {
             Vec::new()
