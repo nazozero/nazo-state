@@ -22,7 +22,7 @@
 - Rust 1.100.0, integrated fixed-clock/search library: 275 passed, 2 ignored (pre-existing ignored controls). Initial byte_memory subset: 71 passed.
 - byte_memory/databases/storage_capacity integration tests: 12 passed, including WAL health/recovery capacity checks.
 - Four concurrency controls repeated 12 times each: 48/48 passed. They cover more concurrent writers than lanes with physical table accounting, previously unobserved peaks, opposite-direction races with query overlap, bounded nonempty key/payload observations and exactly one GETDEL owner.
-- Added opaque-catalog GETDEL checks run in reduced persistence build; result to be recorded in final receipt.
+- Added opaque-catalog GETDEL checks passed 2/2 in the reduced persistence build (debug/test debuginfo=1, assertions enabled).
 - fmt and source identity checked locally; exact new-head CI and full default-release performance still pending. No performance pass is claimed in this checkpoint.
 
 ## Performance continuation
@@ -31,3 +31,18 @@
 - Prior A embedded.rs/sessions.rs/life.rs drivers are inherited. Only the fixed CNB affinity constants in sessions/life are replaced with A_CPUS. owners.rs adds public new-key SET and prefilled GETDEL with checked returned values and complete final-state verification.
 - Use deterministic randomized/reversed pairs, a same-binary PR A/A, CPU time, sampled full-call P99/P99.9 and process PSS. Compile all products before any measurement; run serially without H's resources. 4KiB/GET cells are final integration acceptance, not a duplicate optimization investigation.
 - H's reported 4KiB variable-write, GET tail, small-working-set PSS and frequent-observation counterexamples remain open until this combination is actually measured. TCP remains subsequent work.
+
+## H54 independent late increment
+
+- H handoff `7683761154`, source `6ae59a02cf52faf9a8b3e85d34f27c78c1c45dc9`, was reviewed after the H48–53 integration `e8708cc5b0f88b129fca03f1e0c6f8d15989710c`. Only its two production files and widening test are applied; A service changes remain intact.
+- `Table`/`Rows` grouping and lookup order preserve the same short/heap/long selection, matched-row clock evaluation, and TTL semantics. No new fields, threads, owners or deferred release are introduced.
+- Compact width migration uses the bucket returned by the existing insertion, including after table growth, to restore access stamps and no-evict bits. Deadlines are moved under the same exclusive guard. The two width maxima now share one scan; destination dispatch is outlined. No raw layout casts depend on the reordered fields.
+- The physical concurrent-owner control now uses 4096/4097-byte values. Integrated Rust 1.100.0 fixed-clock/search library: **276 passed, 2 existing ignored**. Five allocation/key-count/GETDEL/widening controls repeated 12 times: **60/60 passed**, with one executed test verified for each invocation. Formatting passed.
+- H54's own Engine `49186327883` has 16 successful jobs and 2 intentionally skipped jobs; this does not substitute for the new integration's full PR CI.
+- H54's separate performance gains are not extrapolated. Small-value tails, single-caller GETDEL and fixed instance accounting overhead remain acceptance observations to measure.
+
+## Default release build boundary at 2026-12-14 01:01 UTC
+
+- Two unchanged previous-PR default release attempts on A's 9.7 GiB cloud executor failed while compiling `nazo-state-server` with SIGKILL. The second used one Cargo job and disabled build pipelining; neither changed opt-level, ThinLTO, codegen-units=1 or debuginfo=1. No performance windows were run.
+- Previous A's iqu cloud environment is confirmed closed. A prepared a separate 8-CPU/16-GiB CNB environment `cnb-hap-1k9p0tcbj-001` for default release acceptance. rus/hpi remain untouched despite H's later release notice. No local Docker was used.
+- Continue with exact-source/compiler receipts and all builds/linkers completed before timing. A's previous contaminated panels remain disqualified. CI release-correctness uses its existing service codegen override and is a correctness gate, not evidence of unmodified default-release performance.

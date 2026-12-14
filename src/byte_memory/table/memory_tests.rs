@@ -703,13 +703,13 @@ fn concurrent_owner_phases_preserve_unobserved_peak_and_exact_totals() {
                 for round in 0u32..4 {
                     for item in 0u32..128 {
                         let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
-                        store.set(&key, &vec![round as u8; 64 + item as usize % 2]);
+                        store.set(&key, &vec![round as u8; 4096 + item as usize % 2]);
                     }
                     gate.wait();
                     gate.wait();
                     for item in 0u32..128 {
                         let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
-                        assert_eq!(store.take(&key).unwrap().len(), 64 + item as usize % 2);
+                        assert_eq!(store.take(&key).unwrap().len(), 4096 + item as usize % 2);
                     }
                     gate.wait();
                     gate.wait();
@@ -769,4 +769,34 @@ fn overlapping_count_queries_never_invent_an_empty_store() {
     });
     check(&store);
     assert_eq!(store.memory_usage().keys, 1);
+}
+
+#[test]
+fn widening_preserves_rows_across_target_growth() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lrm))?;
+    let native = crate::native::Native::new(&store);
+    let until = Instant::now() + Duration::from_secs(300);
+    for i in 0..12_u8 {
+        store.set(&[i], &[i; 3]);
+        store.put(&[i], &[i; 3], Some(until))?;
+        native.set_no_evict(&[i], i % 2 == 0)?;
+        stamp(&store, &[i], 1000 + u32::from(i));
+    }
+    for (j, len) in [30, 48, 65, 97].into_iter().enumerate() {
+        store.set(&[24 + j as u8], &vec![5; len]);
+        check(&store);
+        let table = store.shards[0].table.read();
+        assert_eq!(table.short.len(), 13 + j);
+        for i in 0..12_u8 {
+            let hash = store.hash.hash_bytes(&[i]);
+            let bucket = table.find(hash, &[i]).unwrap();
+            assert_eq!(table.access_word(bucket), 1000 + u32::from(i));
+            let row = table.entry(bucket, Instant::now).unwrap();
+            assert_eq!(row.value, &[i; 3]);
+            assert_eq!(row.expires_at, Some(until));
+            assert_eq!(row.no_evict, i % 2 == 0);
+        }
+    }
+    Ok(())
 }

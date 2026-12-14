@@ -442,8 +442,27 @@ macro_rules! banks{
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
     W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
-// Group the mutable footprint with the shard counters and keep the lookup
-// table next to its optional access index. No row or wire format changes.
+impl Width {
+    // Share destination dispatch across source widths. Insertion already
+    // returns the final bucket, including after table growth.
+    #[inline(never)]
+    fn repack(
+        &mut self,
+        hasher: &RandomState,
+        kv: (&[u8], &[u8]),
+        at: Option<Instant>,
+        time: &mut Deadlines,
+        protected: bool,
+        stamp: Option<u32>,
+    ) {
+        let hash = hasher.hash_bytes(kv.0);
+        visit!(self,bank=> {
+            let target = bank.put(hasher, hash, None, kv, at, time);
+            if protected { bank.rows.get_bucket_mut(target).unwrap().body.set_no_evict(true); }
+            if let Some(stamp) = stamp { bank.access.as_ref().unwrap().set(target, stamp); }
+        });
+    }
+}
 #[repr(C)]
 struct Bank<B: Body> {
     allocated: super::Footprint,
@@ -584,14 +603,14 @@ impl<B: Body> Bank<B> {
             let at = item.expiry(time);
             let protected = item.body.no_evict();
             item.assign(time, None);
-            let key = item.body.key();
-            let hash = hasher.hash_bytes(key);
-            visit!(next,bank=> {
-                bank.put(hasher,hash,None,(key,item.body.value()),at,time);
-                let target=bank.find(hash,key).unwrap();
-                if protected{bank.rows.get_bucket_mut(target).unwrap().body.set_no_evict(true);}
-                if let Some(stamp)=stamp{bank.access.as_ref().unwrap().set(target,stamp);}
-            });
+            next.repack(
+                hasher,
+                (item.body.key(), item.body.value()),
+                at,
+                time,
+                protected,
+                stamp,
+            );
         }
     }
     fn remove(&mut self, index: usize, time: &mut Deadlines) {
@@ -716,7 +735,7 @@ impl<B: Body> Bank<B> {
         kv: (&[u8], &[u8]),
         at: Option<Instant>,
         time: &mut Deadlines,
-    ) {
+    ) -> usize {
         let (k, v) = kv;
         let bucket = if let Some(i) = i {
             let row = self.rows.get_bucket_mut(i).unwrap();
@@ -739,6 +758,7 @@ impl<B: Body> Bank<B> {
         if let Some(at) = at {
             self.remember_deadline(bucket, at, time);
         }
+        bucket
     }
     fn sweep(
         &mut self,
@@ -1048,12 +1068,12 @@ impl Compact {
         if visit!(&self.width,b=>b.rows.len()) > REPACK_LIMIT {
             return false;
         }
-        let mut next = Width::sized(
-            k.len(),
-            v.len(),
-            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()).max().unwrap_or(0)),
-            visit!(&self.width,b=>b.rows.iter().map(|r|r.body.value().len()+r.body.key().len()).max().unwrap_or(0)),
-        );
+        let (largest, used) = visit!(&self.width, bank => bank.rows.iter().fold(
+        (0,0), |(largest, used), row| {
+            let n = row.body.value().len();
+            (largest.max(n), used.max(n + row.body.key().len()))
+        }));
+        let mut next = Width::sized(k.len(), v.len(), largest, used);
         visit!(&mut self.width, bank => bank.move_to(&mut next,h,&mut self.time));
         self.width = next;
         true
@@ -1067,7 +1087,7 @@ impl Compact {
         v: &[u8],
         at: Option<Instant>,
     ) {
-        visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time))
+        visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time));
     }
     #[cfg(feature = "persistence")]
     pub(super) fn swap_at(
