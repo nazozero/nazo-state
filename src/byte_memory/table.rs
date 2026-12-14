@@ -1454,12 +1454,12 @@ impl Table {
         key: &[u8],
         removed: impl FnOnce(Footprint),
     ) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
+        // DEL enters this path only after excluding observers under this guard.
+        debug_assert!(RETURN || !self.needs_write_observation());
         let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
-            if (self.heap.rows.is_empty() || !self.short.is_empty())
-                && let Some((old, charge)) = self.short.take_key::<RETURN>(h, key)
-            {
+            if let Some((old, charge)) = self.short.take_key::<RETURN>(h, key) {
                 removed(charge);
-                if old.is_some() {
+                if RETURN && old.is_some() {
                     self.touch(key);
                 }
                 return (old, None);
@@ -1484,8 +1484,10 @@ impl Table {
         if at.is_some_and(|t| Instant::now() >= t) {
             return (None, Some(bytes));
         }
-        self.touch(key);
-        bytes.truncate(value_len);
+        if RETURN {
+            self.touch(key);
+            bytes.truncate(value_len);
+        }
         (Some(bytes), None)
     }
     pub(super) fn deadline_bytes(&self) -> usize {

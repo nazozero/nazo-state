@@ -7382,8 +7382,8 @@
       "sha256": "548d9a6b893b3031c182ea8e137079a2cc373b010b71926af02ac597420b4228"
     },
     "src/byte_memory/read.rs": {
-      "bytes": 9114,
-      "sha256": "3c5ea1635ebd042632084683f377ea95f90701eec08e13abbb81a997daabcf29"
+      "bytes": 9140,
+      "sha256": "de256ecbf8b73760d5bdf1c41b6d6625639f0da026300fd0b92cf5061c139b2e"
     },
     "src/byte_memory/scan.rs": {
       "bytes": 10038,
@@ -7402,8 +7402,8 @@
       "sha256": "793790a8151626cdb2c9b45f6cd0847e3bfb51c8d42a12b4b78694dcdc71f6f0"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 62179,
-      "sha256": "822d97c30f34ce58e62cac4c4933bb304cde63c9a471f007f850adab73b71e69"
+      "bytes": 62289,
+      "sha256": "4ff76f8721b5caf74601be7d062a19d213d28350d4d0ead96396b2aa544d4bb1"
     },
     "src/byte_memory/table/compact.rs": {
       "bytes": 58794,
@@ -7418,8 +7418,8 @@
       "sha256": "ec9915d338b158e2b5abea3d944119c6ad0d9ccf753c181feb85804369401cec"
     },
     "src/byte_memory/tests.rs": {
-      "bytes": 32065,
-      "sha256": "b2ec7a8867c93ad697de67d8493a24d31b649163e774b6d35f8b26955b04e01b"
+      "bytes": 33534,
+      "sha256": "7ef169e22226b6e73fa23a5843ed6ea6be620955aa6ea5a239b4535fb2506fa4"
     },
     "src/byte_memory/transaction.rs": {
       "bytes": 38618,

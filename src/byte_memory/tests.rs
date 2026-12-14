@@ -78,6 +78,43 @@ fn owned_take_preserves_heap_allocation_and_key_boundaries() {
 }
 
 #[test]
+fn delete_and_take_publish_once_for_live_owners_and_settle_usage() {
+    use std::sync::Arc;
+    let db = ByteStore::new(1);
+    for (key_len, value_len) in [(8, 8), (16, 64), (16, 4096), (17, 64)] {
+        let key = vec![42; key_len];
+        let v = vec![3; value_len];
+        for take in [false, true] {
+            for observe in [false, true] {
+                db.set(&key, &v);
+                let calls = Arc::new(AtomicUsize::new(0));
+                let signal = observe.then(|| {
+                    let signal = db.change_signal(Arc::from(key.as_slice()));
+                    let n = calls.clone();
+                    signal.attach(Arc::new(move || {
+                        n.fetch_add(1, Ordering::Relaxed);
+                    }));
+                    signal
+                });
+                if take {
+                    assert_eq!(db.take(&key).as_deref(), Some(v.as_slice()));
+                } else {
+                    assert!(db.delete(&key).unwrap());
+                }
+                assert!(!db.delete(&key).unwrap());
+                assert_eq!(calls.load(Ordering::Relaxed), usize::from(observe));
+                let usage = db.memory_usage();
+                assert_eq!((usage.keys, usage.payload_bytes), (0, 0));
+                drop(signal);
+            }
+        }
+        db.put(&key, &v, Some(Instant::now())).unwrap();
+        assert!(!db.delete(&key).unwrap());
+        assert_eq!(db.memory_usage().keys, 0);
+    }
+}
+
+#[test]
 fn widening_and_sweeping_preserve_each_deadline() {
     let db = ByteStore::new(1);
     let now = Instant::now();

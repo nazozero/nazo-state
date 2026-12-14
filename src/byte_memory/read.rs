@@ -5,6 +5,7 @@ use crate::{EntryRef, MAX_READ_KEYS};
 use std::{io, sync::atomic::Ordering, time::Instant};
 
 impl ByteStore {
+    #[inline]
     pub(super) fn read_routed<R>(
         &self,
         hash: u64,
@@ -27,6 +28,7 @@ impl ByteStore {
         self.reclaimed_entry(hash, key, None, |entry| read(entry.map(|e| e.value)))
     }
 
+    #[cold]
     pub(super) fn reclaimed_entry<R>(
         &self,
         hash: u64,
