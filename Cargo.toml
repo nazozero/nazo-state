@@ -24,6 +24,7 @@ fixed-clock = ["persistence"]
 sharded-bytes = ["dep:nazo-shard-journal"]
 
 [dependencies]
+nazo-read-lanes = { path = "crates/nazo-read-lanes" }
 nazo-shard-journal = { path = "crates/nazo-shard-journal", optional = true }
 ahash = { version = "0.8.12", default-features = false, features = ["std", "runtime-rng"] }
 # SCAN uses the pinned table probe geometry (see byte_memory/scan.rs).

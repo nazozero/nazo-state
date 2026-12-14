@@ -1,6 +1,6 @@
 //! Exact owned allocation accounting, updated at the table publication boundary.
 use super::Table;
-use parking_lot::{RwLock, RwLockReadGuard, RwLockUpgradableReadGuard, RwLockWriteGuard};
+use nazo_read_lanes::{RwLock, RwLockReadGuard, RwLockUpgradableReadGuard, RwLockWriteGuard};
 use std::{
     ops::{Deref, DerefMut},
     sync::{
@@ -360,7 +360,7 @@ impl TableLock {
         }
     }
     pub(crate) fn read(&self) -> RwLockReadGuard<'_, Table> {
-        self.inner.read()
+        nazo_read_lanes::read(&self.inner, |bytes| self.totals.all.adjust::<true>(bytes))
     }
     #[cfg(test)]
     pub(crate) fn try_read(&self) -> Option<RwLockReadGuard<'_, Table>> {

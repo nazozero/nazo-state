@@ -216,6 +216,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nazo-read-lanes"
+version = "0.1.0"
+dependencies = [
+ "parking_lot",
+]
+
+[[package]]
 name = "nazo-regex"
 version = "0.1.0"
 dependencies = [
@@ -239,6 +246,7 @@ dependencies = [
  "crc32fast",
  "hashbrown",
  "nazo-linux-io",
+ "nazo-read-lanes",
  "parking_lot",
  "postcard",
  "roaring",

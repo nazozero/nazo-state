@@ -42,12 +42,12 @@
       "sha256": "908236270ec6ea4917bdb7eda64af32930cd9114924aa47f04c04cbe882fba36"
     },
     "Cargo.lock": {
-      "bytes": 37011,
-      "sha256": "fedc747cf04faf3f7216c868c89162611403dc728ed3c149b4cf3f8965db8b6f"
+      "bytes": 37122,
+      "sha256": "18835665a203a62eb13a70a772caea21fee567ba7a9136adbf563d493edd1cbd"
     },
     "Cargo.toml": {
-      "bytes": 3586,
-      "sha256": "285ffdcb796af52ff7fb43e2b369fd4abd8035cf163e0ad0e4ad22c3c55085f5"
+      "bytes": 3640,
+      "sha256": "817a862e9eac0a93372254b27730c6d7438a37b76c59919b25d290fefcec0508"
     },
     "README.md": {
       "bytes": 27833,
@@ -58,8 +58,8 @@
       "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
     },
     "acceptance/Cargo.lock": {
-      "bytes": 14518,
-      "sha256": "c30c319eedfeebb08fb876cde1dfc9a626b01c4f7d7a82581a91cbd923587999"
+      "bytes": 14629,
+      "sha256": "787187c2ee22831e26e13b2020959b0d1d977e88313a0001e5dfda3d9ee6267f"
     },
     "acceptance/Cargo.toml": {
       "bytes": 739,
@@ -548,6 +548,14 @@
     "crates/nazo-lua-vm/upstream.patch": {
       "bytes": 76290,
       "sha256": "f8ce3e4f65c8128e0d215ca507c0822807f76d4f10d26c41b0d880cc18a7e620"
+    },
+    "crates/nazo-read-lanes/Cargo.toml": {
+      "bytes": 114,
+      "sha256": "570936b43152dda9b6edfa60efa7e9ce9295530155538163d3eaee8dc4ca7111"
+    },
+    "crates/nazo-read-lanes/src/lib.rs": {
+      "bytes": 11424,
+      "sha256": "a9ec352ca6b3a152d91395f76a9359a9c0fa378110d02e43199bac66328645da"
     },
     "crates/nazo-regex/Cargo.toml": {
       "bytes": 446,
@@ -9570,8 +9578,8 @@
       "sha256": "3e10486021acd73d822bb18b01345f6f24895cccd8aaf3f087d0238f566115a1"
     },
     "src/byte_memory/mod.rs": {
-      "bytes": 56842,
-      "sha256": "7cab38519b3457cce1348b24d62372b027ff18307850528cffefbcc6b0d0f3c2"
+      "bytes": 56846,
+      "sha256": "ef9490f7776fc4a76984255c3e250741c59ca1cb02dd39ffe4e9136af4489f8f"
     },
     "src/byte_memory/read.rs": {
       "bytes": 9114,
@@ -9614,12 +9622,12 @@
       "sha256": "0e9d6dbcd3c695e257746ee691334ea71f3632c06c67896d477a64e579e9b853"
     },
     "src/byte_memory/transaction.rs": {
-      "bytes": 38128,
-      "sha256": "41b1b83d8bf3044c0de63ae5cd1f07bfef1598ba886ab5502cf490f10008b874"
+      "bytes": 38132,
+      "sha256": "567127c93e03e190ff026f97f1c7acadac13c4f16bfa3a9cf9cbf14647833ea5"
     },
     "src/byte_memory/usage.rs": {
-      "bytes": 31627,
-      "sha256": "f6d86cd21883fec0da22dcd61ec02048717c4fe8bae30dbb861eeb514bf154cd"
+      "bytes": 31695,
+      "sha256": "dac02f4c6241a9c9dde3772c681586a9821d4b4b9dc1c5c156adbc23032c58d7"
     },
     "src/byte_memory/watch.rs": {
       "bytes": 14030,
@@ -10350,8 +10358,8 @@
       "sha256": "831226443f4b33e97c41751b2117f00d496b2ea451e48db70f6ee42bce15cef2"
     },
     "tests/fixtures/replication_feature_union/Cargo.lock": {
-      "bytes": 16150,
-      "sha256": "770e0fa8d82cefa279c9981c3631bd38ca0b59bbf652b22963a4fe7b7422c0de"
+      "bytes": 16261,
+      "sha256": "8f362bfe9928879fcaa65618b90cc803f27e9181909858d5fe5b80f4e8d30d41"
     },
     "tests/fixtures/replication_feature_union/Cargo.toml": {
       "bytes": 941,

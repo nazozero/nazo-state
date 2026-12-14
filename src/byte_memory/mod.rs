@@ -1391,7 +1391,7 @@ impl ByteStore {
     fn lock_snapshot_shards<'a>(
         &'a self,
         hashes: &[u64],
-        tables: &mut [Option<parking_lot::RwLockReadGuard<'a, Table>>],
+        tables: &mut [Option<nazo_read_lanes::RwLockReadGuard<'a, Table>>],
         slots: &mut [u8],
     ) {
         const DIRECT_SHARDS: usize = 256;

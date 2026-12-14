@@ -951,7 +951,7 @@ impl ByteStore {
     #[cfg(feature = "persistence")]
     pub(crate) fn with_locked_tables<R>(
         &self,
-        f: impl FnOnce(&[parking_lot::RwLockUpgradableReadGuard<'_, Table>]) -> R,
+        f: impl FnOnce(&[nazo_read_lanes::RwLockUpgradableReadGuard<'_, Table>]) -> R,
     ) -> R {
         // Only one checkpoint can acquire the first upgradable guard. All
         // guards exclude writers while still permitting ordinary readers.
