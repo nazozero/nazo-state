@@ -1,4 +1,5 @@
 pub(crate) mod controls;
+pub(crate) mod dispatch;
 pub(crate) mod info;
 pub(crate) mod pubsub;
 mod route;

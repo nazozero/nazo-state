@@ -1403,12 +1403,24 @@ pub fn execute_version(
     version: RespVersion,
 ) -> io::Result<bool> {
     let _command_clock = crate::command_clock::ensure();
-    execute_with_reply(db, args, out, version, |out, reply| match reply {
-        ReadReply::Value { bytes: value, .. } => {
-            bulk(out, value);
+    let observation = crate::diagnostics::Probe::start(args);
+    let start = out.len();
+    let result = execute_observed(db, args, out, version, |out, reply| {
+        reply.append(out, version)
+    });
+    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
+    result
+}
+
+impl ReadReply<'_> {
+    pub(crate) fn append(self, out: &mut Vec<u8>, version: RespVersion) {
+        match self {
+            Self::Value { bytes, .. } => {
+                bulk(out, bytes);
+            }
+            Self::Array(values) => crate::resp::bulk_array_version(out, values, version),
         }
-        ReadReply::Array(values) => crate::resp::bulk_array_version(out, values, version),
-    })
+    }
 }
 
 pub enum ReadReply<'a> {
@@ -1419,14 +1431,16 @@ pub enum ReadReply<'a> {
     Array(&'a [Option<&'a [u8]>]),
 }
 
-pub fn execute_with_reply<E: Engine>(
+/// The session owns its observation. Nested callers use execute_version
+/// to start a distinct observation for each child command.
+pub(crate) fn execute_observed<E: Engine>(
     db: &E,
     args: Args<'_>,
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
-    let observation = crate::diagnostics::Probe::start(args).location(db.replication_database());
+    crate::diagnostics::Probe::set_location(db.replication_database());
     #[cfg(feature = "replication")]
     let effects =
         crate::replication::effects::Command::capture(db, db.replication_database(), args);
@@ -1447,7 +1461,6 @@ pub fn execute_with_reply<E: Engine>(
         out.truncate(start);
         out.extend_from_slice(b"_\r\n");
     }
-    observation.finish(args, out.get(start..).unwrap_or_default(), 0);
     result
 }
 

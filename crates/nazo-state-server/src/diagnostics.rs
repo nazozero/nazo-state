@@ -157,14 +157,18 @@ impl Probe {
             thread: Default::default(),
         }
     }
+    #[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
     pub(crate) fn location(self, database: u64) -> Self {
+        Self::set_location(database);
+        self
+    }
+    pub(crate) fn set_location(database: u64) {
         ACTIVE.update(|active| {
             active.map(|mut active| {
                 active.database = Some(database);
                 active
             })
         });
-        self
     }
     #[inline]
     pub(crate) fn finish(mut self, args: Args<'_>, reply: &[u8], extra_bytes: usize) {

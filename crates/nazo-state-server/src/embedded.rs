@@ -2,11 +2,14 @@
 //! No listeners, reactors or persistence workers are started. The supplied
 //! native store owns its Memory/Write/Sync durability contract.
 use crate::{
-    database::{Database, DatabaseLimit},
-    engine::{self, Engine, PersistedView},
+    database::DatabaseLimit,
+    engine::{Engine, PersistedView},
     resp::{Args, Decoder, Frame},
     resp_codec::RespVersion,
-    session::{Delivery, Session, Waiters},
+    session::{
+        Delivery, Session, Waiters,
+        dispatch::{Command, Reply},
+    },
 };
 use nazo_state::{ByteStore, DurableStore, WriteStore, pubsub::PubSub};
 use std::io;
@@ -203,6 +206,9 @@ fn dispatch<E: Engine>(
         }
     }
 }
+struct Buffered;
+impl Reply for Buffered {}
+
 fn dispatch_inner<E: Engine>(
     db: &E,
     args: Args<'_>,
@@ -213,19 +219,14 @@ fn dispatch_inner<E: Engine>(
 ) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
     delivery.waiters.clients.observe(&session.record);
-    if !session.authorize(&delivery.waiters.acl, args, &mut out) {
-        session.poison();
-        crate::diagnostics::rejected(args, &out);
+    let waiters = delivery.waiters;
+    if !session.accept(waiters, args, &mut out) {
         return Ok(out);
     }
-    let waiters = delivery.waiters;
     let record = session.record.clone();
-    let mut admission = Some(loop {
-        match waiters
-            .clients
-            .admit_command(&record, session.pause_barrier(args), || {
-                session.pause_classification(args)
-            }) {
+    let (plain, admission) = loop {
+        let (plain, admission) = session.admit(waiters, &record, args);
+        match admission {
             crate::client::pause::Admission::Blocked(pause) => {
                 session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
                 session.register_wait(args, delivery, 0)?;
@@ -238,9 +239,9 @@ fn dispatch_inner<E: Engine>(
                 session.wait = None;
             }
 
-            admitted => break admitted,
+            admitted => break (plain, admitted),
         }
-    });
+    };
     let now = std::time::Instant::now();
     cpu.cpu_at(now);
     {
@@ -268,108 +269,34 @@ fn dispatch_inner<E: Engine>(
     }
     let _clock = crate::command_clock::CommandClock::enter();
     #[cfg(feature = "replication")]
-    if waiters.follower.active() && crate::commands::replica_write(args) {
-        session.reject_replica_write(&mut out);
-        crate::diagnostics::rejected(args, &out);
+    if !session.replica_permits(waiters, args, &mut out) {
         return Ok(out);
     }
-    #[cfg(feature = "replication")]
-    if !waiters.follower.permits(args) {
-        session.poison();
-        crate::resp::error(&mut out, crate::replication::follower::STALE_ERROR);
-        crate::diagnostics::rejected(args, &out);
-        return Ok(out);
-    }
-
-    let pressure = waiters.memory.preflight(db, waiters)?;
-    if pressure.oom() && session.deny_oom(args) {
-        session.reject_oom(args, &mut out);
-        crate::diagnostics::rejected(args, &out);
+    if !session.memory_permits(db, waiters, args, &mut out)? {
         return Ok(out);
     }
     let _access = nazo_state::AccessNoTouch::client(
         record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
     );
-    let observation = crate::diagnostics::Probe::start(args);
     let _authority = session.authority_scope();
-    let plain = session.plain_command(args.at(0));
-    let _tracking = waiters.tracking.enter(&record, !plain);
     #[cfg(feature = "replication")]
-    let primary = &waiters.primary;
-    #[cfg(feature = "replication")]
-    let mut history = None;
-    #[cfg(feature = "replication")]
-    let mut effects = None;
-    #[cfg(feature = "replication")]
-    let mut replication_before = None;
-    #[cfg(feature = "replication")]
-    let effect_database = Database::new(db, session.db).with_waiters(waiters);
-    #[cfg(feature = "replication")]
-    let effect_db = session.db;
-    #[cfg(feature = "replication")]
-    if primary.active() {
-        // Match TCP's lock exclusions: these controls either acquire history
-        // themselves or must remain reachable during replication.
-        if !crate::persistence::unlocked(args)
-            && !waiters.search_unlocked(args)
-            && !crate::acknowledgement::is_wait(args.at(0))
-            && ![
-                b"ROLE".as_slice(),
-                b"INFO",
-                b"REPLICAOF",
-                b"SLAVEOF",
-                b"CLUSTER",
-            ]
-            .iter()
-            .any(|name| args.at(0).eq_ignore_ascii_case(name))
-        {
-            history = primary.lock_if_active();
-        }
-        #[cfg(feature = "replication")]
-        if let Some(history) = history.as_mut() {
-            primary.preflight(history, db);
-        }
-        replication_before = history.as_ref().map(|history| history.offset());
-        effects = Some(crate::replication::effects::Command::begin(
-            &effect_database,
-            effect_db,
+    let history = waiters.history(db, args);
+    let (_, quit) = session.run_command(
+        Command {
+            db,
             args,
-        ));
-    }
-    let result = (|| {
-        if !plain {
-            if let Some(done) = session.transaction(db, args, &mut out, delivery, 0) {
-                return done;
-            }
-            if session.control(db, args, &mut out, delivery, 0)? {
-                return Ok(());
-            }
-        }
-        let named = Database::new(db, session.db).with_waiters(waiters);
-        *closed = engine::execute_version(&named, args, &mut out, session.version)?;
-        Ok(())
-    })();
-    #[cfg(feature = "replication")]
-    if let Some(effects) = effects {
-        effects.finish(&effect_database, effect_db, args, &out);
-    }
-    #[cfg(feature = "replication")]
-    if let Some(history) = history.as_mut() {
-        let offset = primary.capture(history, db);
-        if replication_before != Some(offset) {
-            session.write_offset = offset;
-        }
-    }
-    #[cfg(feature = "replication")]
-    drop(history);
-    result?;
-    if out.as_slice() == b"+QUEUED\r\n" {
-        observation.cancel();
-    } else {
-        observation.finish(args, &out, 0);
-    }
+            slot: 0,
+            plain,
+        },
+        delivery,
+        &mut out,
+        #[cfg(feature = "replication")]
+        history,
+        &mut Buffered,
+    )?;
+    *closed |= quit;
     if session.wait.is_some() {
-        drop(admission.take());
+        drop(admission);
         session.register_wait(args, delivery, 0)?;
         let registered = session.wait_deadline();
         while !session.poll_wait(db, waiters, &mut out)? {

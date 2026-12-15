@@ -592,3 +592,67 @@ fn turn_pause_published_between_commands_finishes_before_next_frame_parse() {
 fn turn_pause_starting_at_next_frame_parse_does_not_await_the_previous_command() {
     pause_ack_does_not_depend_on_next_frame_parse(false);
 }
+
+#[test]
+fn session_dispatch_agrees_across_pipeline_and_in_process_calls() {
+    use resp_codec::RespVersion;
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let waiters = session::Waiters::default();
+        let db = Memory::new(8);
+        let mut peer = Peer::new(&waiters);
+        peer.connection.session.version = version;
+        let local = Memory::new(8);
+        let service = EmbeddedCommands::memory(&local);
+        let mut client = service.connect(version);
+        let steps: &[&[&[u8]]] = &[
+            &[b"SET", b"k\0", b"x\0y"],
+            &[b"CLIENT", b"REPLY", b"SKIP"],
+            &[b"GET", b"k\0"],
+            &[b"MULTI"],
+            &[b"gEt", b"k\0"],
+            &[b"SET", b"k\0", b"after"],
+            &[b"EXEC"],
+            &[b"MGET", b"k\0", b"missing"],
+            &[b"PING"],
+        ];
+        let mut replies = Vec::new();
+        for (i, args) in steps.iter().enumerate() {
+            let wire = request(args);
+            peer.queue(&wire);
+            let reply = if i % 2 == 0 {
+                client.command(args)
+            } else {
+                client.request(&wire)
+            };
+            replies.extend(reply.unwrap());
+        }
+        let nil: &[u8] = if version == RespVersion::Resp3 {
+            b"_\r\n"
+        } else {
+            b"$-1\r\n"
+        };
+        let expected = [
+            b"+OK\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n$3\r\nx\0y\r\n+OK\r\n*2\r\n$5\r\nafter\r\n"
+                .as_slice(),
+            nil,
+            b"+PONG\r\n",
+        ]
+        .concat();
+        assert_eq!(replies, expected);
+        peer.step(&db);
+        peer.expect(&expected);
+        let local_stats =
+            String::from_utf8(client.command(&[b"INFO", b"COMMANDSTATS"]).unwrap()).unwrap();
+        let wire_stats = waiters.clients.diagnostics.info(true, false, false);
+        for stats in [local_stats, wire_stats] {
+            for calls in [
+                "get:calls=2,",
+                "set:calls=2,",
+                "mget:calls=1,",
+                "exec:calls=1,",
+            ] {
+                assert!(stats.contains(&format!("cmdstat_{calls}")), "{stats}");
+            }
+        }
+    }
+}
