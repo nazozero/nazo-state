@@ -61,7 +61,7 @@ impl<'a> EmbeddedCommands<'a> {
             store: &self.store,
             delivery: Delivery::new(&self.broker, &self.waiters),
             session,
-            _slot: slot,
+            slot,
             closed: false,
             cpu: Default::default(),
         }
@@ -80,7 +80,7 @@ pub struct EmbeddedConnection<'runtime, 'store> {
     delivery: Delivery<'runtime>,
     session: Session,
     // Drop after Session has released its tracking and transport.
-    _slot: crate::client::EmbeddedSlot,
+    slot: crate::client::EmbeddedSlot,
     closed: bool,
     cpu: crate::diagnostics::Window,
 }
@@ -156,159 +156,128 @@ impl EmbeddedConnection<'_, '_> {
         {
             return Err(io::ErrorKind::NotConnected.into());
         }
+        let _diagnostics =
+            crate::diagnostics::enter_embedded(self.delivery.waiters, &self.session.record);
         match self.store {
-            Storage::Memory(db) => dispatch(
-                *db,
-                args,
-                &mut self.session,
-                &mut self.delivery,
-                &mut self.closed,
-                &mut self.cpu,
-            ),
-            Storage::Sync(db) => dispatch(
-                db,
-                args,
-                &mut self.session,
-                &mut self.delivery,
-                &mut self.closed,
-                &mut self.cpu,
-            ),
-            Storage::Write(db) => dispatch(
-                db,
-                args,
-                &mut self.session,
-                &mut self.delivery,
-                &mut self.closed,
-                &mut self.cpu,
-            ),
+            Storage::Memory(db) => self.dispatch(*db, args),
+            Storage::Sync(db) => self.dispatch(db, args),
+            Storage::Write(db) => self.dispatch(db, args),
         }
     }
-}
-fn dispatch<E: Engine>(
-    db: &E,
-    args: Args<'_>,
-    session: &mut Session,
-    delivery: &mut Delivery<'_>,
-    closed: &mut bool,
-    cpu: &mut crate::diagnostics::Window,
-) -> io::Result<Vec<u8>> {
-    let _diagnostics = crate::diagnostics::enter_embedded(delivery.waiters, &session.record);
-    delivery.waiters.memory.initialize(db)?;
-    let result = dispatch_inner(db, args, session, delivery, closed, cpu);
-    match result {
-        Ok(mut out) => {
-            session.finish_command(&mut out, 0);
-            Ok(out)
+
+    fn dispatch(&mut self, db: &impl Engine, args: Args<'_>) -> io::Result<Vec<u8>> {
+        self.delivery.waiters.memory.initialize(db)?;
+        let mut result = self.dispatch_inner(db, args);
+        self.session
+            .finish_command(result.as_mut().unwrap_or(&mut Vec::new()), 0);
+        result
+    }
+
+    fn dispatch_inner(&mut self, db: &impl Engine, args: Args<'_>) -> io::Result<Vec<u8>> {
+        let Self {
+            session,
+            delivery,
+            closed,
+            cpu,
+            slot,
+            ..
+        } = self;
+        // The registration outlives every admission, including a blocked command.
+        let record = slot.record();
+        let mut out = Vec::new();
+        delivery.waiters.clients.observe(record);
+        let waiters = delivery.waiters;
+        if !session.accept(waiters, args, &mut out) {
+            return Ok(out);
         }
-        Err(error) => {
-            session.finish_command(&mut Vec::new(), 0);
-            Err(error)
+        let (plain, admission) = loop {
+            let (plain, admission) = session.admit(waiters, record, args);
+            match admission {
+                crate::client::pause::Admission::Blocked(pause) => {
+                    session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
+                    session.register_wait(args, delivery, 0)?;
+                    while !session.poll_wait(db, waiters, &mut out)? {
+                        delivery.wait_in_process(session.wait_deadline())?;
+                        if record.closed.load(std::sync::atomic::Ordering::Acquire) {
+                            return Err(io::ErrorKind::NotConnected.into());
+                        }
+                    }
+                    session.wait = None;
+                }
+
+                admitted => break (plain, admitted),
+            }
+        };
+        let now = std::time::Instant::now();
+        cpu.cpu_at(now);
+        {
+            let elapsed = delivery.waiters.clients.tick(now);
+            // The embedded adapter owns no background thread. One connection performs
+            // a bounded maintenance cycle on behalf of this runtime each second.
+            let next = delivery
+                .waiters
+                .embedded_sweep
+                .load(std::sync::atomic::Ordering::Relaxed);
+            if elapsed >= next
+                && delivery
+                    .waiters
+                    .embedded_sweep
+                    .compare_exchange(
+                        next,
+                        elapsed.saturating_add(1000),
+                        std::sync::atomic::Ordering::Relaxed,
+                        std::sync::atomic::Ordering::Relaxed,
+                    )
+                    .is_ok()
+            {
+                crate::runtime::sweep(db, waiters)?;
+            }
         }
+        let _clock = crate::command_clock::CommandClock::enter();
+        #[cfg(feature = "replication")]
+        if !session.replica_permits(waiters, args, &mut out) {
+            return Ok(out);
+        }
+        if !session.memory_permits(db, waiters, args, &mut out)? {
+            return Ok(out);
+        }
+        let _access = nazo_state::AccessNoTouch::client(
+            record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
+        );
+        let _authority = session.authority_scope();
+        #[cfg(feature = "replication")]
+        let history = waiters.history(db, args);
+        let (_, quit) = session.run_command(
+            Command {
+                db,
+                args,
+                slot: 0,
+                plain,
+            },
+            delivery,
+            &mut out,
+            #[cfg(feature = "replication")]
+            history,
+            &mut Buffered,
+        )?;
+        *closed |= quit;
+        if session.wait.is_some() {
+            drop(admission);
+            session.register_wait(args, delivery, 0)?;
+            let registered = session.wait_deadline();
+            while !session.poll_wait(db, waiters, &mut out)? {
+                delivery.wait_in_process(session.wait_deadline())?;
+            }
+            session.wait = None;
+            if let Some(deadline) = registered {
+                delivery.deadlines.remove(&(deadline, 0));
+            }
+        }
+        Ok(out)
     }
 }
 struct Buffered;
 impl Reply for Buffered {}
-
-fn dispatch_inner<E: Engine>(
-    db: &E,
-    args: Args<'_>,
-    session: &mut Session,
-    delivery: &mut Delivery<'_>,
-    closed: &mut bool,
-    cpu: &mut crate::diagnostics::Window,
-) -> io::Result<Vec<u8>> {
-    let mut out = Vec::new();
-    delivery.waiters.clients.observe(&session.record);
-    let waiters = delivery.waiters;
-    if !session.accept(waiters, args, &mut out) {
-        return Ok(out);
-    }
-    let record = session.record.clone();
-    let (plain, admission) = loop {
-        let (plain, admission) = session.admit(waiters, &record, args);
-        match admission {
-            crate::client::pause::Admission::Blocked(pause) => {
-                session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
-                session.register_wait(args, delivery, 0)?;
-                while !session.poll_wait(db, waiters, &mut out)? {
-                    delivery.wait_in_process(session.wait_deadline())?;
-                    if record.closed.load(std::sync::atomic::Ordering::Acquire) {
-                        return Err(io::ErrorKind::NotConnected.into());
-                    }
-                }
-                session.wait = None;
-            }
-
-            admitted => break (plain, admitted),
-        }
-    };
-    let now = std::time::Instant::now();
-    cpu.cpu_at(now);
-    {
-        let elapsed = delivery.waiters.clients.tick(now);
-        // The embedded adapter owns no background thread. One connection performs
-        // a bounded maintenance cycle on behalf of this runtime each second.
-        let next = delivery
-            .waiters
-            .embedded_sweep
-            .load(std::sync::atomic::Ordering::Relaxed);
-        if elapsed >= next
-            && delivery
-                .waiters
-                .embedded_sweep
-                .compare_exchange(
-                    next,
-                    elapsed.saturating_add(1000),
-                    std::sync::atomic::Ordering::Relaxed,
-                    std::sync::atomic::Ordering::Relaxed,
-                )
-                .is_ok()
-        {
-            crate::runtime::sweep(db, waiters)?;
-        }
-    }
-    let _clock = crate::command_clock::CommandClock::enter();
-    #[cfg(feature = "replication")]
-    if !session.replica_permits(waiters, args, &mut out) {
-        return Ok(out);
-    }
-    if !session.memory_permits(db, waiters, args, &mut out)? {
-        return Ok(out);
-    }
-    let _access = nazo_state::AccessNoTouch::client(
-        record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
-    );
-    let _authority = session.authority_scope();
-    #[cfg(feature = "replication")]
-    let history = waiters.history(db, args);
-    let (_, quit) = session.run_command(
-        Command {
-            db,
-            args,
-            slot: 0,
-            plain,
-        },
-        delivery,
-        &mut out,
-        #[cfg(feature = "replication")]
-        history,
-        &mut Buffered,
-    )?;
-    *closed |= quit;
-    if session.wait.is_some() {
-        drop(admission);
-        session.register_wait(args, delivery, 0)?;
-        let registered = session.wait_deadline();
-        while !session.poll_wait(db, waiters, &mut out)? {
-            delivery.wait_in_process(session.wait_deadline())?;
-        }
-        session.wait = None;
-        if let Some(deadline) = registered {
-            delivery.deadlines.remove(&(deadline, 0));
-        }
-    }
-    Ok(out)
-}
 
 #[cfg(test)]
 mod native_persistence_tests;

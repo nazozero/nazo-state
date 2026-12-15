@@ -1242,22 +1242,26 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
         let count = (args.len() - 1) as i64;
         return Ok(if db.contains_key(first)? { count } else { 0 });
     }
-    read_key_args(db, args, |values| {
-        values.iter().filter(|v| v.is_some()).count() as i64
+    with_read_keys(args, |keys| {
+        db.read_many_dyn(keys, |values| {
+            values.iter().filter(|v| v.is_some()).count() as i64
+        })
     })
 }
 
-fn read_key_args<R, E: Engine>(
-    db: &E,
-    args: Args<'_>,
-    read: impl FnOnce(&[Option<&[u8]>]) -> R,
-) -> io::Result<R> {
+// Wide reads have already been routed separately. Keep the wire-only scratch
+// array out of the shared dispatcher and use borrowed arguments as-is.
+#[inline(never)]
+fn with_read_keys<R>(args: Args<'_>, read: impl FnOnce(&[&[u8]]) -> R) -> R {
+    if let Args::Borrowed(argv) = args {
+        return read(&argv[1..]);
+    }
     let mut keys = [b"".as_slice(); nazo_state::MAX_READ_KEYS];
     let keys = &mut keys[..args.len() - 1];
     for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
         *slot = key;
     }
-    db.read_many_dyn(keys, read)
+    read(keys)
 }
 
 fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> io::Result<()> {
@@ -1797,13 +1801,10 @@ fn execute_inner<E: Engine>(
                     wide::read(db, args, out, true, emit)?;
                     return Ok(false);
                 }
-                let mut keys = [&[][..]; nazo_state::MAX_READ_KEYS];
-                let keys = &mut keys[..n - 1];
-                for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
-                    *slot = key;
-                }
                 let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
-                ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))?;
+                with_read_keys(args, |keys| {
+                    ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))
+                })?;
                 return Ok(false);
             }
         }

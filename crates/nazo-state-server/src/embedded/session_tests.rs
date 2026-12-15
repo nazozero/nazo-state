@@ -363,3 +363,40 @@ fn an_idle_handle_does_not_extend_the_runtime_borrow() {
     drop(runtime);
     drop(store);
 }
+
+#[test]
+fn borrowed_multi_reads_keep_key_order_duplicates_and_binary_values() {
+    let db = ByteStore::new(8);
+    let runtime = EmbeddedCommands::memory(&db);
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let mut c = runtime.connect(version);
+        ask(&mut c, &[b"SET", b"", b""], b"+OK\r\n");
+        ask(&mut c, &[b"SET", b"\0k", b"\xff\0"], b"+OK\r\n");
+        let nil: &[u8] = match version {
+            RespVersion::Resp2 => b"$-1\r\n",
+            RespVersion::Resp3 => b"_\r\n",
+        };
+        for count in [
+            1,
+            4,
+            nazo_state::MAX_READ_KEYS,
+            nazo_state::MAX_READ_KEYS + 1,
+        ] {
+            let mut args: Vec<&[u8]> = vec![b"mGeT"];
+            let mut expected = format!("*{count}\r\n").into_bytes();
+            for i in 0..count {
+                let (key, reply): (&[u8], &[u8]) = match i % 3 {
+                    0 => (b"\0k", b"$2\r\n\xff\0\r\n"),
+                    1 => (b"missing", nil),
+                    _ => (b"", b"$0\r\n\r\n"),
+                };
+                args.push(key);
+                expected.extend_from_slice(reply);
+            }
+            ask(&mut c, &args, &expected);
+            args[0] = b"EXISTS";
+            let live = count - (count + 1) / 3;
+            ask(&mut c, &args, format!(":{live}\r\n").as_bytes());
+        }
+    }
+}

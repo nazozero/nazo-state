@@ -31,6 +31,12 @@ pub(super) struct EmbeddedSlot {
     record: Arc<Record>,
 }
 
+impl EmbeddedSlot {
+    pub(super) fn record(&self) -> &Record {
+        &self.record
+    }
+}
+
 impl Drop for EmbeddedSlot {
     fn drop(&mut self) {
         let record = &self.record;
