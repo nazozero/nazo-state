@@ -59,11 +59,14 @@ impl<'a> EmbeddedCommands<'a> {
         session.version = version;
         EmbeddedConnection {
             store: &self.store,
-            delivery: Delivery::new(&self.broker, &self.waiters),
-            session,
-            slot,
-            closed: false,
-            cpu: Default::default(),
+            observation: crate::diagnostics::Binding::registered(&self.waiters, &session.record),
+            client: Client {
+                delivery: Delivery::new(&self.broker, &self.waiters),
+                session,
+                slot,
+                closed: false,
+                cpu: Default::default(),
+            },
         }
     }
 }
@@ -77,6 +80,10 @@ impl<'a> EmbeddedCommands<'a> {
 /// Timing, slow-log admission and command totals remain per command.
 pub struct EmbeddedConnection<'runtime, 'store> {
     store: &'runtime Storage<'store>,
+    observation: crate::diagnostics::Binding,
+    client: Client<'runtime>,
+}
+struct Client<'runtime> {
     delivery: Delivery<'runtime>,
     session: Session,
     // Drop after Session has released its tracking and transport.
@@ -113,9 +120,9 @@ impl EmbeddedConnection<'_, '_> {
         let mut decoder = Decoder::default();
         let parsed = match decoder.parse(frame) {
             Ok(parsed) => parsed,
-            Err(_) if self.session.version == RespVersion::Resp3 => {
+            Err(_) if self.client.session.version == RespVersion::Resp3 => {
                 let Some((wire, len)) = crate::resp_codec::Decoder::default()
-                    .normalize_request(frame, self.session.version)
+                    .normalize_request(frame, self.client.session.version)
                     .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?
                 else {
                     return Err(io::ErrorKind::UnexpectedEof.into());
@@ -143,12 +150,13 @@ impl EmbeddedConnection<'_, '_> {
     /// Drain already-available messages without waiting for a publisher.
     pub fn drain_pushes(&mut self) -> io::Result<Vec<u8>> {
         let mut out = Vec::new();
-        self.session.drain(&mut out)?;
+        self.client.session.drain(&mut out)?;
         Ok(out)
     }
     fn execute(&mut self, args: Args<'_>) -> io::Result<Vec<u8>> {
-        if self.closed
+        if self.client.closed
             || self
+                .client
                 .session
                 .record
                 .closed
@@ -156,15 +164,16 @@ impl EmbeddedConnection<'_, '_> {
         {
             return Err(io::ErrorKind::NotConnected.into());
         }
-        let _diagnostics =
-            crate::diagnostics::enter_embedded(self.delivery.waiters, &self.session.record);
+        let _diagnostics = self.observation.enter();
         match self.store {
-            Storage::Memory(db) => self.dispatch(*db, args),
-            Storage::Sync(db) => self.dispatch(db, args),
-            Storage::Write(db) => self.dispatch(db, args),
+            Storage::Memory(db) => self.client.dispatch(*db, args),
+            Storage::Sync(db) => self.client.dispatch(db, args),
+            Storage::Write(db) => self.client.dispatch(db, args),
         }
     }
+}
 
+impl Client<'_> {
     fn dispatch(&mut self, db: &impl Engine, args: Args<'_>) -> io::Result<Vec<u8>> {
         self.delivery.waiters.memory.initialize(db)?;
         let mut result = self.dispatch_inner(db, args);
@@ -180,7 +189,6 @@ impl EmbeddedConnection<'_, '_> {
             closed,
             cpu,
             slot,
-            ..
         } = self;
         // The registration outlives every admission, including a blocked command.
         let record = slot.record();
@@ -208,7 +216,7 @@ impl EmbeddedConnection<'_, '_> {
             }
         };
         let now = std::time::Instant::now();
-        cpu.cpu_at(now);
+        cpu.cpu_at(&waiters.clients, now);
         {
             let elapsed = delivery.waiters.clients.tick(now);
             // The embedded adapter owns no background thread. One connection performs

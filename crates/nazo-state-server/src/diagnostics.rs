@@ -26,6 +26,7 @@ static NEXT_STRIPE: AtomicUsize = AtomicUsize::new(0);
 thread_local! {
     static STRIPE: usize = NEXT_STRIPE.fetch_add(1, Relaxed) % STRIPES;
     static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) };
+    static CPU: Cell<Option<cpu::Sample>> = const { Cell::new(None) };
     static ACTIVE: Cell<Option<Active>> = const { Cell::new(None) };
 }
 struct Context {
@@ -35,7 +36,6 @@ struct Context {
     separate: Option<Arc<Stats>>,
     #[cfg(feature = "cluster")]
     cluster: Option<Arc<crate::cluster::Cluster>>,
-    cpu: Cell<Option<cpu::Sample>>,
 }
 impl Context {
     fn stats(&self) -> &Stats {
@@ -54,12 +54,14 @@ struct Active {
 }
 pub(crate) struct Scope {
     previous: Option<Context>,
+    cpu: Option<cpu::Sample>,
     active: Option<Active>,
     thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
 impl Drop for Scope {
     fn drop(&mut self) {
         CONTEXT.with(|s| *s.borrow_mut() = self.previous.take());
+        CPU.set(self.cpu);
         ACTIVE.set(self.active);
     }
 }
@@ -67,44 +69,6 @@ pub(crate) fn enter(
     registry: &Registry,
     record: &Arc<Record>,
     #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
-) -> Scope {
-    enter_with(
-        registry,
-        record,
-        #[cfg(feature = "cluster")]
-        cluster,
-        |stats| stats.cpu_tracking.load(Relaxed).then(cpu::sample).flatten(),
-    )
-}
-
-pub(super) fn enter_embedded(waiters: &crate::session::Waiters, record: &Arc<Record>) -> Scope {
-    enter_with(
-        &waiters.clients,
-        record,
-        #[cfg(feature = "cluster")]
-        &waiters.cluster,
-        |_| None,
-    )
-}
-
-impl Window {
-    // Use the maintenance timestamp after admission. Keep the slow-command
-    // latency interval separate from this thread CPU estimate.
-    pub(super) fn cpu_at(&mut self, now: Instant) {
-        CONTEXT.with_borrow(|context| {
-            if let Some(context) = context {
-                let enabled = context.stats().cpu_tracking.load(Relaxed);
-                context.cpu.set(self.start(enabled, now));
-            }
-        });
-    }
-}
-
-fn enter_with(
-    registry: &Registry,
-    record: &Arc<Record>,
-    #[cfg(feature = "cluster")] cluster: &Option<Arc<crate::cluster::Cluster>>,
-    start: impl FnOnce(&Stats) -> Option<cpu::Sample>,
 ) -> Scope {
     let next = Context {
         record: record.clone(),
@@ -114,12 +78,73 @@ fn enter_with(
         .then(|| registry.diagnostics.clone()),
         #[cfg(feature = "cluster")]
         cluster: cluster.clone(),
-        cpu: Cell::new(start(&registry.diagnostics)),
     };
+    let cpu = registry
+        .diagnostics
+        .cpu_tracking
+        .load(Relaxed)
+        .then(cpu::sample)
+        .flatten();
     Scope {
-        previous: CONTEXT.with(|s| s.borrow_mut().replace(next)),
+        previous: CONTEXT.replace(Some(next)),
+        cpu: CPU.replace(cpu),
         active: ACTIVE.replace(None),
         thread: Default::default(),
+    }
+}
+
+// A connection is permanently registered with its own runtime. Swap that
+// binding with the thread's previous one, including for recursive calls.
+pub(super) struct Binding(Option<Context>);
+impl Binding {
+    pub(super) fn registered(_waiters: &crate::session::Waiters, record: &Arc<Record>) -> Self {
+        debug_assert!(
+            record
+                .registered_stats()
+                .is_some_and(|stats| Arc::ptr_eq(stats, &_waiters.clients.diagnostics))
+        );
+        Self(Some(Context {
+            record: record.clone(),
+            separate: None,
+            #[cfg(feature = "cluster")]
+            cluster: _waiters.cluster.clone(),
+        }))
+    }
+
+    #[inline]
+    fn swap(&mut self) {
+        CONTEXT.with_borrow_mut(|current| std::mem::swap(current, &mut self.0));
+    }
+
+    #[inline]
+    pub(super) fn enter(&mut self) -> impl Drop + '_ {
+        struct Restore<'a>(
+            &'a mut Binding,
+            Option<Active>,
+            Option<cpu::Sample>,
+            std::marker::PhantomData<std::rc::Rc<()>>,
+        );
+        impl Drop for Restore<'_> {
+            #[inline]
+            fn drop(&mut self) {
+                self.0.swap();
+                ACTIVE.set(self.1);
+                CPU.set(self.2);
+            }
+        }
+        self.swap();
+        Restore(
+            self,
+            ACTIVE.replace(None),
+            CPU.replace(None),
+            Default::default(),
+        )
+    }
+}
+
+impl Window {
+    pub(super) fn cpu_at(&mut self, registry: &Registry, now: Instant) {
+        CPU.set(self.start(registry.diagnostics.cpu_tracking.load(Relaxed), now));
     }
 }
 
@@ -138,7 +163,7 @@ impl Probe {
         let previous = ACTIVE.get();
         // A present context may have CPU tracking disabled. It still owns timing.
         let snapshot = if previous.is_none_or(|active| active.key != key) {
-            CONTEXT.with_borrow(|context| context.as_ref().map(|context| context.cpu.get()))
+            CONTEXT.with_borrow(|context| context.as_ref().map(|_| CPU.get()))
         } else {
             None
         };
@@ -666,11 +691,7 @@ impl Stats {
                     .and_then(|start| {
                         cpu::sample().map(|now| {
                             let used = now.micros.saturating_sub(start.micros).min(micros);
-                            CONTEXT.with_borrow(|context| {
-                                if let Some(context) = context {
-                                    context.cpu.set(Some(now));
-                                }
-                            });
+                            CPU.set(Some(now));
                             if micros.saturating_sub(used) >= 10_000 {
                                 self.off_cpu_events.fetch_add(1, Relaxed);
                             }
@@ -1418,4 +1439,69 @@ fn short_observations_still_honor_slowlog_events_and_hotkeys() {
     record(999);
     let result = hot(&[b"HOTKEYS", b"GET"]);
     assert!(result.windows(9).any(|w| w == b"$3\r\nkey\r\n"));
+}
+
+#[test]
+fn embedded_observer_lends_one_owner_and_restores_it_on_unwind() {
+    use crate::session::Waiters;
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<crate::EmbeddedConnection>();
+    let home = Waiters::default();
+    let outer = Registry::default();
+    let client = Record::new(1);
+    let _slot = home.clients.register_embedded(&client);
+    let mut owner = Binding::registered(&home, &client);
+    let scope = enter(
+        &outer,
+        &client,
+        #[cfg(feature = "cluster")]
+        &None,
+    );
+    CPU.set(Some(cpu::Sample { micros: 123 }));
+    let count = Arc::strong_count(&client);
+    let inspect = |stats: &Arc<Stats>| {
+        CONTEXT.with_borrow(|ctx| {
+            let context = ctx.as_ref().unwrap();
+            assert!(std::ptr::eq(context.stats(), stats.as_ref()));
+            assert!(Arc::ptr_eq(&context.record, &client));
+            assert_eq!(Arc::strong_count(&client), count);
+        })
+    };
+    let args = Args::Borrowed(&[b"GET", b"k"]);
+    let probe = Probe::start(args);
+    let visited = Cell::new(false);
+    let abandoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _scope = owner.enter();
+        inspect(&home.clients.diagnostics);
+        assert!(ACTIVE.get().is_none());
+        assert!(CPU.get().is_none());
+        CPU.set(Some(cpu::Sample { micros: 890 }));
+        let _nested = Probe::start(args);
+        visited.set(true);
+        panic!("abandon inner command");
+    }));
+    assert!(abandoned.is_err() && visited.get());
+    assert_eq!(CPU.get().unwrap().micros, 123);
+    inspect(&outer.diagnostics);
+    assert!(ACTIVE.get().is_some());
+    std::thread::scope(|threads| {
+        threads
+            .spawn(|| {
+                assert!(CONTEXT.with_borrow(Option::is_none));
+                {
+                    let _scope = owner.enter();
+                    inspect(&home.clients.diagnostics);
+                    assert!(ACTIVE.get().is_none());
+                }
+                assert!(CONTEXT.with_borrow(Option::is_none));
+            })
+            .join()
+            .unwrap();
+    });
+    assert!(Arc::ptr_eq(&owner.0.as_ref().unwrap().record, &client));
+    inspect(&outer.diagnostics);
+    drop(probe);
+    drop(scope);
+    assert!(CPU.get().is_none());
+    assert!(CONTEXT.with_borrow(Option::is_none));
 }

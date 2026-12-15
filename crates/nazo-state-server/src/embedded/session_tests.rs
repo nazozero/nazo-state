@@ -335,7 +335,7 @@ fn closed_embedded_clients_release_registration_without_listing() {
     for v in [RespVersion::Resp2, RespVersion::Resp3] {
         for kind in 0..4 {
             let mut c = runtime.connect(v);
-            let witness = Arc::clone(&c.session.record);
+            let witness = Arc::clone(&c.client.session.record);
             match kind {
                 0 => (),
                 1 => ask(&mut c, &[b"PING"], b"+PONG\r\n"),
