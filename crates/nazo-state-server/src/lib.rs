@@ -669,7 +669,7 @@ impl Connection {
                 let asking = self.session.asking;
                 let waiters = delivery.waiters;
 
-                let (plain, admission) = self.session.admit(waiters, &record, args);
+                let admission = self.session.admit(waiters, &record, args);
                 let _admission = match admission {
                     client::pause::Admission::Blocked(pause) => {
                         #[cfg(feature = "cluster")]
@@ -841,12 +841,7 @@ impl Connection {
                     waiters,
                 };
                 let (control, quit) = self.session.run_command(
-                    Command {
-                        db,
-                        args,
-                        slot,
-                        plain,
-                    },
+                    Command { db, args, slot },
                     delivery,
                     &mut self.tx,
                     #[cfg(feature = "replication")]

@@ -190,9 +190,8 @@ impl EmbeddedConnection<'_, '_> {
         if !session.accept(waiters, args, &mut out) {
             return Ok(out);
         }
-        let (plain, admission) = loop {
-            let (plain, admission) = session.admit(waiters, record, args);
-            match admission {
+        let admission = loop {
+            match session.admit(waiters, record, args) {
                 crate::client::pause::Admission::Blocked(pause) => {
                     session.wait = Some(Box::new(crate::session::Blocked::ClientPause(pause)));
                     session.register_wait(args, delivery, 0)?;
@@ -205,7 +204,7 @@ impl EmbeddedConnection<'_, '_> {
                     session.wait = None;
                 }
 
-                admitted => break (plain, admitted),
+                admitted => break admitted,
             }
         };
         let now = std::time::Instant::now();
@@ -248,12 +247,7 @@ impl EmbeddedConnection<'_, '_> {
         #[cfg(feature = "replication")]
         let history = waiters.history(db, args);
         let (_, quit) = session.run_command(
-            Command {
-                db,
-                args,
-                slot: 0,
-                plain,
-            },
+            Command { db, args, slot: 0 },
             delivery,
             &mut out,
             #[cfg(feature = "replication")]

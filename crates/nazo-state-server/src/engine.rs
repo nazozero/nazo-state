@@ -1409,7 +1409,9 @@ pub fn execute_version(
     let _command_clock = crate::command_clock::ensure();
     let observation = crate::diagnostics::Probe::start(args);
     let start = out.len();
-    let result = execute_observed(db, args, out, version, |out, reply| {
+    let mut scratch = [0; 32];
+    let word = command_word(args.at(0), &mut scratch);
+    let result = execute_observed(db, args, word, out, version, |out, reply| {
         reply.append(out, version)
     });
     observation.finish(args, out.get(start..).unwrap_or_default(), 0);
@@ -1435,11 +1437,25 @@ pub enum ReadReply<'a> {
     Array(&'a [Option<&'a [u8]>]),
 }
 
+/// Borrow canonical command words. Only mixed/lowercase verbs need scratch space.
+/// Keep the input untouched for diagnostics, transaction replay and errors.
+#[inline]
+pub(crate) fn command_word<'a>(verb: &'a [u8], scratch: &'a mut [u8; 32]) -> Option<&'a [u8]> {
+    let dst = scratch.get_mut(..verb.len())?;
+    if !verb.iter().any(u8::is_ascii_lowercase) {
+        return Some(verb);
+    }
+    dst.copy_from_slice(verb);
+    dst.make_ascii_uppercase();
+    Some(dst)
+}
+
 /// The session owns its observation. Nested callers use execute_version
 /// to start a distinct observation for each child command.
 pub(crate) fn execute_observed<E: Engine>(
     db: &E,
     args: Args<'_>,
+    word: Option<&[u8]>,
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
@@ -1450,7 +1466,13 @@ pub(crate) fn execute_observed<E: Engine>(
         crate::replication::effects::Command::capture(db, db.replication_database(), args);
     let read = crate::client::tracking::read(args, E::STAGED);
     let start = out.len();
-    let result = execute_inner(db, args, out, version, emit);
+    let result = match word {
+        Some(name) => execute_inner(db, args, name, out, version, emit),
+        None => {
+            crate::resp::unknown_command(out, args);
+            Ok(false)
+        }
+    };
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     read.finish(result.is_ok());
@@ -1471,22 +1493,12 @@ pub(crate) fn execute_observed<E: Engine>(
 fn execute_inner<E: Engine>(
     db: &E,
     args: Args<'_>,
+    name: &[u8],
     out: &mut Vec<u8>,
     version: RespVersion,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<bool> {
     let verb = args.at(0);
-    // All engine and native command words fit this existing native-dispatch
-    // bound. Fold ASCII case once on the stack; no command-catalog lookup or
-    // unrelated handler is needed to choose the operation.
-    let mut buffer = [0; 32];
-    let Some(name) = buffer.get_mut(..verb.len()) else {
-        crate::resp::unknown_command(out, args);
-        return Ok(false);
-    };
-    name.copy_from_slice(verb);
-    name.make_ascii_uppercase();
-    let name = &*name;
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);

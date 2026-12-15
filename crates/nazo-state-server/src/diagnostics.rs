@@ -563,32 +563,33 @@ impl Stats {
             .get_or_init(|| (0..names().len()).map(|_| OnceLock::new()).collect());
         let stripes =
             counters[index].get_or_init(|| Box::new(std::array::from_fn(|_| Counter::default())));
-        let (nanos, micros) = if duration.as_secs() == 0 {
-            let nanos = u64::from(duration.subsec_nanos());
-            (nanos, nanos / 1000)
+        let c = &stripes[STRIPE.with(|stripe| *stripe)];
+        let nanos = if duration.as_secs() == 0 {
+            u64::from(duration.subsec_nanos())
         } else {
-            (
-                duration.as_nanos().min(u128::from(u64::MAX)) as u64,
-                duration.as_micros().min(u128::from(u64::MAX)) as u64,
-            )
+            duration.as_nanos().min(u128::from(u64::MAX)) as u64
         };
-        STRIPE.with(|stripe| {
-            let c = &stripes[*stripe];
-            c.nanos.fetch_add(nanos, Relaxed);
-            if self.tracking.load(Relaxed) {
-                let bucket = micros.max(1).ilog2() as usize;
-                c.histogram[bucket.min(BUCKETS - 1)].fetch_add(1, Relaxed);
-                if bucket != 0 {
-                    c.other_calls.fetch_add(1, Relaxed);
-                }
-            } else {
-                c.other_calls.fetch_add(1, Relaxed);
-            }
-            if failed {
-                c.failures.fetch_add(1, Relaxed);
-            }
-        });
+        c.nanos.fetch_add(nanos, Relaxed);
+        if failed {
+            c.failures.fetch_add(1, Relaxed);
+        }
+        // The first bucket covers both 0 and 1 µs. No millisecond event
+        // can fire here. Don't compute a bucket or load the event threshold.
+        let tracking = self.tracking.load(Relaxed);
         let threshold = self.slow_us.load(Relaxed);
+        let hot = hot && self.hot_active.load(Relaxed);
+        if tracking && nanos < 2_000 {
+            c.histogram[0].fetch_add(1, Relaxed);
+        } else {
+            c.other_calls.fetch_add(1, Relaxed);
+        }
+        if nanos < 2_000 && !hot && !(0..2).contains(&threshold) {
+            return;
+        }
+        let micros = duration.as_micros().min(u128::from(u64::MAX)) as u64;
+        if tracking && micros >= 2 {
+            c.histogram[(micros.ilog2() as usize).min(BUCKETS - 1)].fetch_add(1, Relaxed);
+        }
         if threshold >= 0
             && micros >= threshold as u64
             && self.slow_len.load(Relaxed) != 0
@@ -600,7 +601,7 @@ impl Stats {
         if threshold != 0 && micros / 1000 >= threshold {
             self.event("command", micros / 1000);
         }
-        if hot && self.hot_active.load(Relaxed) {
+        if hot {
             self.note_hot(args, micros, reply.len().saturating_add(extra));
         }
     }
@@ -1362,4 +1363,59 @@ fn calls_include_untracked_intervals_without_reconstructing_latency() {
     }
     stats.reset();
     assert!(stats.totals(true, |_| true).is_empty());
+}
+
+#[test]
+fn short_observations_still_honor_slowlog_events_and_hotkeys() {
+    let client = Record::new(1);
+    let args = Args::Borrowed(&[b"GET", b"key"]);
+    let stats = Stats::default();
+    let record = |ns| {
+        stats.record(
+            &client,
+            args,
+            Duration::from_nanos(ns),
+            b"$-1\r\n",
+            0,
+            true,
+            None,
+        )
+    };
+    for (slow_us, count) in [(-1, 0), (0, 4), (1, 3), (2, 1)] {
+        stats.reset();
+        let retained = stats.slow.lock().unwrap().len();
+        stats.configure(Options {
+            slow_us,
+            latency_ms: 1,
+            ..Options::default()
+        });
+        for ns in [999, 1_000, 1_999, 2_000] {
+            record(ns);
+        }
+        assert_eq!(stats.slow.lock().unwrap().len(), retained + count);
+        record(999_999);
+        assert!(stats.events.lock().unwrap().is_empty());
+        record(1_000_000);
+        assert_eq!(stats.events.lock().unwrap()["command"].maximum, 1);
+    }
+
+    stats.configure(Options::default());
+    let hot = |args: &[&[u8]]| {
+        let mut out = Vec::new();
+        stats.hot_command(
+            Args::Borrowed(args),
+            RespVersion::Resp2,
+            #[cfg(feature = "cluster")]
+            None,
+            &mut out,
+        );
+        out
+    };
+    assert_eq!(
+        hot(&[b"HOTKEYS", b"START", b"METRICS", b"1", b"NET"]),
+        b"+OK\r\n"
+    );
+    record(999);
+    let result = hot(&[b"HOTKEYS", b"GET"]);
+    assert!(result.windows(9).any(|w| w == b"$3\r\nkey\r\n"));
 }

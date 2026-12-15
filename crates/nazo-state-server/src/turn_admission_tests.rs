@@ -186,10 +186,7 @@ fn every_transition_still_requests_exclusive_admission() {
             command.as_bytes(),
             &spans[..if split == command.len() { 1 } else { 2 }],
         );
-        assert!(
-            session.admission_route(args) == (false, expected),
-            "{command}"
-        );
+        assert!(session.pause_barrier(args) == expected, "{command}");
     }
 }
 

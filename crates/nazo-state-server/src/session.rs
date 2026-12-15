@@ -830,6 +830,10 @@ impl Session {
             };
         }
 
+        // Outside MULTI the shortest transition command is CLIENT.
+        if args.at(0).len() < 6 {
+            return Barrier::None;
+        }
         if crate::client::pause::control(args) {
             return if args.len() == 2 && args.at(1).eq_ignore_ascii_case(b"UNPAUSE") {
                 Barrier::Resume
@@ -873,26 +877,6 @@ impl Session {
             allow_busy: metadata.allow_busy,
         })
     }
-    /// Native data commands need no connection-control dispatch unless a
-    /// transaction or subscription can consume or restrict the command.
-    pub(super) fn plain_command(&self, verb: &[u8]) -> bool {
-        self.transaction.is_none()
-            && self.sub.is_none()
-            && self.shard_sub.is_none()
-            && route::classify(verb) == route::Route::Native
-    }
-
-    /// Only connection and transaction control can initiate a transition.
-    /// Every command still enters admit_command and observes active pauses.
-    #[inline]
-    pub(super) fn admission_route(&self, args: Args<'_>) -> (bool, crate::client::pause::Barrier) {
-        if self.plain_command(args.at(0)) {
-            (true, crate::client::pause::Barrier::None)
-        } else {
-            (false, self.pause_barrier(args))
-        }
-    }
-
     /// Every data command received from a primary uses the same physical-row
     /// view as its MULTI form. Local deadlines must not erase its predecessor;
     /// the primary's later DEL/HDEL is authoritative.

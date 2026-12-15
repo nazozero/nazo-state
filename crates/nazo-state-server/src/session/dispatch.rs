@@ -35,7 +35,6 @@ pub(crate) struct Command<'a, E> {
     pub db: &'a E,
     pub args: Args<'a>,
     pub slot: usize,
-    pub plain: bool,
 }
 
 #[cfg(feature = "replication")]
@@ -86,14 +85,12 @@ impl Session {
         waiters: &'a Waiters,
         record: &'a Record,
         args: Args<'_>,
-    ) -> (bool, Admission<'a>) {
-        let (plain, barrier) = self.admission_route(args);
-        (
-            plain,
-            waiters
-                .clients
-                .admit_command(record, barrier, || self.pause_classification(args)),
-        )
+    ) -> Admission<'a> {
+        waiters
+            .clients
+            .admit_command(record, self.pause_barrier(args), || {
+                self.pause_classification(args)
+            })
     }
 
     #[cfg(feature = "replication")]
@@ -144,12 +141,15 @@ impl Session {
         #[cfg(feature = "replication")] history: Option<History<'_>>,
         reply: &mut impl Reply,
     ) -> io::Result<(bool, bool)> {
-        let Command {
-            db,
-            args,
-            slot,
-            plain,
-        } = command;
+        let Command { db, args, slot } = command;
+        let mut scratch = [0; 32];
+        let word = engine::command_word(args.at(0), &mut scratch);
+        let plain = self.transaction.is_none()
+            && self.sub.is_none()
+            && self.shard_sub.is_none()
+            && word.is_none_or(|name| {
+                super::route::classify_word(name) == super::route::Route::Native
+            });
         let waiters = delivery.waiters;
         let start = out.len();
         let named = Database::new(db, self.db).with_waiters(waiters);
@@ -191,9 +191,10 @@ impl Session {
             }
             if !grouped && result.is_ok() {
                 let version = self.version;
-                result = engine::execute_observed(&named, args, out, version, |out, value| {
-                    direct = reply.emit(out, value, version);
-                });
+                result =
+                    engine::execute_observed(&named, args, word, out, version, |out, value| {
+                        direct = reply.emit(out, value, version);
+                    });
             }
         }
         let result = result.or_else(|error| reply.failed(out, reply_start, error));

@@ -43,24 +43,14 @@ pub(super) enum Route {
 
 #[inline]
 pub(super) fn classify(verb: &[u8]) -> Route {
-    // ACL is the only control word shorter than four bytes. This structural
-    // bound also avoids copying ordinary short native commands.
-    if verb.len() < 4 {
-        return if verb.eq_ignore_ascii_case(b"ACL") {
-            Route::Acl
-        } else {
-            Route::Native
-        };
-    }
-    // Every control word below fits here. Longer or binary unknown names keep
-    // the engine's ordinary unknown-command reply without allocating a copy.
-    let mut buffer = [0; 32];
-    let Some(name) = buffer.get_mut(..verb.len()) else {
-        return Route::Native;
-    };
-    name.copy_from_slice(verb);
-    name.make_ascii_uppercase();
-    match &*name {
+    let mut scratch = [0; 32];
+    crate::engine::command_word(verb, &mut scratch).map_or(Route::Native, classify_word)
+}
+
+#[inline]
+pub(super) fn classify_word(name: &[u8]) -> Route {
+    match name {
+        b"ACL" => Route::Acl,
         b"MULTI" | b"EXEC" | b"DISCARD" | b"WATCH" | b"UNWATCH" => Route::Transaction,
         b"QUIT" | b"RESET" | b"MONITOR" | b"SELECT" | b"SUBSCRIBE" | b"PSUBSCRIBE"
         | b"SSUBSCRIBE" | b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" | b"PUBSUB"
