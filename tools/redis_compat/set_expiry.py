@@ -153,8 +153,14 @@ def active(port, version):
             key = f'sme{version}/active/{complete}'
             rows.append(c.request('SADD', key, 'short'))
             if not complete: rows.append(c.request('SADD', key, 'long'))
-            rows.append(c.request('SPEXPIRE', key, 40, 'MEMBERS', 1, 'short'))
+            # Sync may finish after a short TTL. Prove the member is still live
+            # after WATCH, without disabling active expiry or mutating the key.
+            rows.append(c.request('SPEXPIRE', key, 250, 'MEMBERS', 1, 'short'))
             rows.append(watcher.request('WATCH', key))
+            ttl = c.request('SPTTL', key, 'MEMBERS', 1, 'short')
+            if (rows[-1] != ['+', 'OK'] or ttl[0] != '*' or len(ttl[1]) != 1
+                    or ttl[1][0][0] != ':' or int(ttl[1][0][1]) <= 0):
+                raise AssertionError(('WATCH requires a live member', port, key, rows[-1], ttl))
             until = time.monotonic() + 3
             expected = [':', '0' if complete else '1']
             while time.monotonic() < until:
@@ -164,6 +170,15 @@ def active(port, version):
             else: raise AssertionError(('active member expiry timed out', key, value))
             rows += [value, c.request('TYPE', key), watcher.request('MULTI'),
                      watcher.request('PING'), watcher.request('EXEC')]
+            aborted = ['*', None] if version == 2 else ['_', '']
+            if rows[-1] != aborted:
+                raise AssertionError(('expiry did not invalidate WATCH', port, key, ttl, rows[-1]))
+            if complete:
+                # A new WATCH on the absent key must not inherit invalidation.
+                after = [watcher.request('WATCH', key), watcher.request('MULTI'),
+                         watcher.request('PING'), watcher.request('EXEC')]
+                if after != [['+', 'OK'], ['+', 'OK'], ['+', 'QUEUED'], ['*', [['+', 'PONG']]]]:
+                    raise AssertionError(('WATCH after expiry', port, key, after))
     return rows
 
 

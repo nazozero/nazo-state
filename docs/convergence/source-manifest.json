@@ -8778,8 +8778,8 @@
       "sha256": "ebf2f1e5b83b692767f9b84748fc9a7960cb5a9667a2ebc758c4b26d3e61c8ac"
     },
     "tools/redis_compat/set_expiry.py": {
-      "bytes": 11699,
-      "sha256": "2b30203b5705d0e6ecba5c576b454a35af2775581e3d578e2d79bc84e73e88d7"
+      "bytes": 12812,
+      "sha256": "947e35ed4a7fc5201ea943f576bdb10aa9319054be747110fe0dea33280d5442"
     },
     "tools/redis_compat/shutdown.py": {
       "bytes": 10871,
