@@ -185,14 +185,15 @@ impl Probe {
         if !rejected {
             CONTEXT.with(|context| {
                 if let Some(context) = context.borrow().as_ref() {
-                    if context.stats().monitors.active() && !crate::client::monitor::owned(args) {
-                        context.stats().monitors.feed(
+                    let stats = context.stats();
+                    if stats.monitors.active() && !crate::client::monitor::owned(args) {
+                        stats.monitors.feed(
                             &context.record,
                             args,
                             active.and_then(|active| active.database),
                         );
                     }
-                    context.stats().record(
+                    stats.record(
                         &context.record,
                         args,
                         duration,
@@ -321,23 +322,17 @@ fn command_index(args: Args<'_>) -> Option<usize> {
     // subcommand is not a separately registered command identity.
     (!metadata.family || metadata.lookup.contains('|') || args.len() == 1).then_some(index)
 }
+// Keep accumulated time and the first latency buckets adjacent. Count
+// every command exactly once in either histogram[0] or other_calls, so a
+// totals-only query needs two loads regardless of the number of buckets.
+#[derive(Default)]
+#[repr(C)]
 struct Counter {
-    calls: AtomicU64,
     nanos: AtomicU64,
+    histogram: [AtomicU64; BUCKETS],
+    other_calls: AtomicU64,
     failures: AtomicU64,
     rejected: AtomicU64,
-    histogram: [AtomicU64; BUCKETS],
-}
-impl Default for Counter {
-    fn default() -> Self {
-        Self {
-            calls: AtomicU64::new(0),
-            nanos: AtomicU64::new(0),
-            failures: AtomicU64::new(0),
-            rejected: AtomicU64::new(0),
-            histogram: std::array::from_fn(|_| AtomicU64::new(0)),
-        }
-    }
 }
 #[derive(Default)]
 struct Totals {
@@ -553,18 +548,9 @@ impl Stats {
         hot: bool,
         cpu_start: Option<cpu::Sample>,
     ) {
-        if reply.first() == Some(&b'-')
-            && crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
-                let arity = metadata.arity;
-                arity > 0 && args.len() != arity as usize
-                    || arity < 0 && args.len() < arity.unsigned_abs() as usize
-            })
-        {
-            self.reject(args, reply);
+        let failed = reply.first() == Some(&b'-');
+        if failed && self.record_error(args, reply) {
             return;
-        }
-        if reply.first() == Some(&b'-') {
-            self.error(reply);
         }
         let Some(index) = client
             .cached_command(args.at(0))
@@ -588,15 +574,18 @@ impl Stats {
         };
         STRIPE.with(|stripe| {
             let c = &stripes[*stripe];
-            c.calls.fetch_add(1, Relaxed);
             c.nanos.fetch_add(nanos, Relaxed);
-            let failures = u64::from(reply.first() == Some(&b'-'));
-            if failures != 0 {
-                c.failures.fetch_add(failures, Relaxed);
-            }
             if self.tracking.load(Relaxed) {
-                let bucket = (64 - micros.max(1).leading_zeros()) as usize - 1;
+                let bucket = micros.max(1).ilog2() as usize;
                 c.histogram[bucket.min(BUCKETS - 1)].fetch_add(1, Relaxed);
+                if bucket != 0 {
+                    c.other_calls.fetch_add(1, Relaxed);
+                }
+            } else {
+                c.other_calls.fetch_add(1, Relaxed);
+            }
+            if failed {
+                c.failures.fetch_add(1, Relaxed);
             }
         });
         let threshold = self.slow_us.load(Relaxed);
@@ -615,6 +604,22 @@ impl Stats {
             self.note_hot(args, micros, reply.len().saturating_add(extra));
         }
     }
+    /// Arity errors count as rejected, other errors as failed executions.
+    #[cold]
+    fn record_error(&self, args: Args<'_>, reply: &[u8]) -> bool {
+        let rejected = crate::commands::metadata::resolve(args).is_some_and(|(_, metadata)| {
+            let arity = metadata.arity;
+            arity > 0 && args.len() != arity as usize
+                || arity < 0 && args.len() < arity.unsigned_abs() as usize
+        });
+        if rejected {
+            self.reject(args, reply);
+        } else {
+            self.error(reply);
+        }
+        rejected
+    }
+
     #[cold]
     fn slow_entry(
         &self,
@@ -788,12 +793,17 @@ impl Stats {
             }
             let mut t = Totals::default();
             for c in stripes.iter() {
-                t.calls = t.calls.saturating_add(c.calls.load(Relaxed));
+                let first = c.histogram[0].load(Relaxed);
+                t.calls = t
+                    .calls
+                    .saturating_add(first)
+                    .saturating_add(c.other_calls.load(Relaxed));
                 t.nanos = t.nanos.saturating_add(c.nanos.load(Relaxed));
                 t.failures = t.failures.saturating_add(c.failures.load(Relaxed));
                 t.rejected = t.rejected.saturating_add(c.rejected.load(Relaxed));
                 if histogram {
-                    for (to, from) in t.histogram.iter_mut().zip(&c.histogram) {
+                    t.histogram[0] = t.histogram[0].saturating_add(first);
+                    for (to, from) in t.histogram[1..].iter_mut().zip(&c.histogram[1..]) {
                         *to = to.saturating_add(from.load(Relaxed));
                     }
                 }
@@ -809,7 +819,7 @@ impl Stats {
             for slot in all {
                 if let Some(stripes) = slot.get() {
                     for c in stripes.iter() {
-                        c.calls.store(0, Relaxed);
+                        c.other_calls.store(0, Relaxed);
                         c.nanos.store(0, Relaxed);
                         c.failures.store(0, Relaxed);
                         c.rejected.store(0, Relaxed);
@@ -1304,4 +1314,52 @@ fn registered_observation_restores_its_owner_and_releases_it_with_the_client() {
     assert!(weak.upgrade().is_some());
     drop(client);
     assert!(weak.upgrade().is_none());
+}
+
+#[test]
+fn calls_include_untracked_intervals_without_reconstructing_latency() {
+    let stats = Stats::default();
+    let client = Record::new(1);
+    let args = Args::from_spans(b"GETk", &[(0, 3), (3, 4)]);
+    let tracking = |enabled| {
+        stats.configure(Options {
+            tracking: enabled,
+            slow_us: -1,
+            ..Options::default()
+        })
+    };
+    let observe = |ns, reply: &[u8]| {
+        stats.record(
+            &client,
+            args,
+            Duration::from_nanos(ns),
+            reply,
+            0,
+            true,
+            None,
+        )
+    };
+    tracking(true);
+    for ns in [0, 999, 1_999, 2_000, 3_999, 4_000, (1_u64 << 32) * 1000] {
+        observe(ns, b"+OK\r\n");
+    }
+    tracking(false);
+    observe(10, b"-ERR failure\r\n");
+    observe(5_000, b"+OK\r\n");
+    stats.reject(args, b"-ERR denied\r\n");
+    tracking(true);
+    observe(17, b"+OK\r\n");
+    for with_histogram in [false, true] {
+        let rows = stats.totals(with_histogram, |name| name == "get");
+        let t = &rows[0].1;
+        assert_eq!((t.calls, t.failures, t.rejected), (10, 1, 1));
+        assert_eq!(t.nanos, (1_u64 << 32) * 1000 + 18_024);
+        if with_histogram {
+            assert_eq!(t.histogram[..3], [4, 2, 1]);
+            assert_eq!(t.histogram[BUCKETS - 1], 1);
+            assert_eq!(t.histogram.iter().sum::<u64>(), 8);
+        }
+    }
+    stats.reset();
+    assert!(stats.totals(true, |_| true).is_empty());
 }

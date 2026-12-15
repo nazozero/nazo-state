@@ -212,3 +212,27 @@ fn top_level_counters_use_registered_names_and_case_insensitive_lookup() {
         assert!(!reply.contains("errorstat_SEARCH_INDEX_NOT_FOUND:"));
     }
 }
+
+#[test]
+fn admission_identity_does_not_escape_into_exec_children_or_unknown_verbs() {
+    for version in [RespVersion::Resp2, RespVersion::Resp3] {
+        let store = ByteStore::new(4);
+        let runtime = EmbeddedCommands::memory(&store);
+        let mut c = runtime.connect(version);
+        assert_eq!(ask(&mut c, &[b"MULTI"]), b"+OK\r\n");
+        assert_eq!(ask(&mut c, &[b"SET", b"k", b"v"]), b"+QUEUED\r\n");
+        assert_eq!(ask(&mut c, &[b"gEt", b"k"]), b"+QUEUED\r\n");
+        assert_eq!(ask(&mut c, &[b"EXEC"]), b"*2\r\n+OK\r\n$1\r\nv\r\n");
+        assert_eq!(ask(&mut c, &[b"GET", b"k"]), b"$1\r\nv\r\n");
+        assert!(ask(&mut c, &[b"GET\0", b"k"]).starts_with(b"-"));
+        assert!(ask(&mut c, &[b"GET"]).starts_with(b"-"));
+        assert_eq!(
+            counters(&mut c, &["exec", "set", "get"]),
+            BTreeMap::from([
+                ("exec".into(), [1, 0, 0]),
+                ("get".into(), [2, 1, 0]),
+                ("set".into(), [1, 0, 0]),
+            ])
+        );
+    }
+}
