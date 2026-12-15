@@ -62,7 +62,7 @@ pub(super) fn classify(verb: &[u8]) -> Route {
     name.make_ascii_uppercase();
     match &*name {
         b"MULTI" | b"EXEC" | b"DISCARD" | b"WATCH" | b"UNWATCH" => Route::Transaction,
-        b"PING" | b"QUIT" | b"RESET" | b"MONITOR" | b"SELECT" | b"SUBSCRIBE" | b"PSUBSCRIBE"
+        b"QUIT" | b"RESET" | b"MONITOR" | b"SELECT" | b"SUBSCRIBE" | b"PSUBSCRIBE"
         | b"SSUBSCRIBE" | b"UNSUBSCRIBE" | b"PUNSUBSCRIBE" | b"SUNSUBSCRIBE" | b"PUBSUB"
         | b"PUBLISH" | b"SPUBLISH" => Route::Connection,
         b"CLIENT" => Route::Client,

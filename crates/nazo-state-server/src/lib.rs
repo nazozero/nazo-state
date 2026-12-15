@@ -570,11 +570,11 @@ impl Connection {
                 let asking = self.session.asking;
                 let waiters = delivery.waiters;
 
-                let _admission = match waiters.clients.admit_command(
-                    &record,
-                    self.session.pause_barrier(args),
-                    || self.session.pause_classification(args),
-                ) {
+                let (plain, barrier) = self.session.admission_route(args);
+                let _admission = match waiters
+                    .clients
+                    .admit_command(&record, barrier, || self.session.pause_classification(args))
+                {
                     client::pause::Admission::Blocked(pause) => {
                         #[cfg(feature = "cluster")]
                         {
@@ -772,7 +772,6 @@ impl Connection {
                     self.buffered = false;
                     break;
                 }
-                let plain = self.session.plain_command(args.at(0));
                 let tracking = waiters.tracking.enter(&record, !plain);
                 #[cfg(feature = "replication")]
                 let follower = &delivery.waiters.follower;

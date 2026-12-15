@@ -22,6 +22,12 @@ fn exercise(runtime: &EmbeddedCommands<'_>, version: RespVersion) {
         sub.command(&[b"PSUBSCRIBE", b"news*"]).unwrap(),
         ack(version, "psubscribe", "news*", 1)
     );
+    let pong = sub.command(&[b"pInG", b"x\0y"]).unwrap();
+    if version == RespVersion::Resp2 {
+        assert_eq!(pong, b"*2\r\n$4\r\npong\r\n$3\r\nx\0y\r\n");
+    } else {
+        assert_eq!(pong, b"$3\r\nx\0y\r\n");
+    }
     assert_eq!(
         sub.command(&[b"SUBSCRIBE", b"news"]).unwrap(),
         ack(version, "subscribe", "news", 2)

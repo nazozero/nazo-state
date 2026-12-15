@@ -75,7 +75,7 @@ pub(crate) struct Record {
     pub monitor: AtomicBool,
     #[cfg(feature = "replication")]
     replication_role: AtomicU8,
-    last_command: AtomicU64,
+    last_command: AtomicUsize,
     tracker: OnceLock<Weak<tracking::Hub>>,
     pushes: OnceLock<Mutex<tracking::Queue>>,
     pub unblock: AtomicU8,
@@ -101,7 +101,6 @@ struct Fields {
     pattern_subscriptions: usize,
     shard_subscriptions: usize,
     no_evict: bool,
-    command: &'static str,
 }
 pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
     if version == RespVersion::Resp2 {
@@ -143,7 +142,7 @@ impl Record {
             monitor: AtomicBool::new(false),
             #[cfg(feature = "replication")]
             replication_role: AtomicU8::new(0),
-            last_command: AtomicU64::new(0),
+            last_command: AtomicUsize::new(usize::MAX),
             tracker: OnceLock::new(),
             pushes: OnceLock::new(),
             unblock: AtomicU8::new(0),
@@ -165,7 +164,6 @@ impl Record {
                 pattern_subscriptions: 0,
                 shard_subscriptions: 0,
                 no_evict: false,
-                command: "NULL",
             }),
         })
     }
@@ -290,92 +288,22 @@ impl Record {
             );
         }
     }
-    pub(crate) fn note_command(&self, args: Args<'_>) {
-        let verb = args.at(0);
-        // Repeated short, registered verbs already have their canonical bytes
-        // in the client record. Never infer a family or an unknown verb from
-        // its prefix, trailing zero padding, or the long-command marker.
-        if verb.len() <= 8 {
-            let last = self.last_command.load(Ordering::Relaxed);
-            let bytes = last.to_le_bytes();
-            if last != 0
-                && last >> 63 == 0
-                && bytes.get(verb.len()).is_none_or(|b| *b == 0)
-                && bytes[..verb.len()].eq_ignore_ascii_case(verb)
-            {
-                return;
-            }
-        }
-        self.record_command(args);
+    // One immutable catalog identity serves CLIENT LIST and diagnostics. Nested
+    // commands may differ from the last wire command. Match the entire verb,
+    // and always resolve families with their actual subcommand.
+    #[inline]
+    pub(crate) fn cached_command(&self, verb: &[u8]) -> Option<usize> {
+        let index = self.last_command.load(Ordering::Relaxed);
+        let entry = crate::commands::metadata::names().get(index)?;
+        (!entry.family && entry.lookup.as_bytes().eq_ignore_ascii_case(verb)).then_some(index)
     }
 
-    fn record_command(&self, args: Args<'_>) {
-        let verb = args.at(0);
-        if verb.len() <= 8 {
-            let mut packed = [0u8; 8];
-            packed[..verb.len()].copy_from_slice(verb);
-            packed.make_ascii_lowercase();
-            if matches!(
-                &packed[..verb.len()],
-                b"get"
-                    | b"set"
-                    | b"mget"
-                    | b"mset"
-                    | b"del"
-                    | b"unlink"
-                    | b"exists"
-                    | b"incr"
-                    | b"decr"
-                    | b"incrby"
-                    | b"decrby"
-                    | b"getset"
-                    | b"getdel"
-                    | b"getex"
-                    | b"setex"
-                    | b"psetex"
-                    | b"setnx"
-                    | b"strlen"
-                    | b"expire"
-                    | b"pexpire"
-                    | b"expireat"
-                    | b"persist"
-                    | b"ttl"
-                    | b"pttl"
-                    | b"lpush"
-                    | b"rpush"
-                    | b"lpop"
-                    | b"rpop"
-                    | b"lrange"
-                    | b"llen"
-                    | b"hset"
-                    | b"hget"
-                    | b"hmget"
-                    | b"hdel"
-                    | b"hgetall"
-                    | b"sadd"
-                    | b"srem"
-                    | b"scard"
-                    | b"zadd"
-                    | b"zrem"
-                    | b"zrange"
-                    | b"zscore"
-                    | b"zcard"
-                    | b"xadd"
-                    | b"xrange"
-                    | b"xread"
-                    | b"blpop"
-                    | b"brpop"
-                    | b"ping"
-                    | b"echo"
-            ) {
-                self.last_command
-                    .store(u64::from_le_bytes(packed), Ordering::Release);
-                return;
-            }
-        }
-        if let Some((_, metadata)) = crate::commands::metadata::resolve(args) {
-            self.fields.lock().unwrap().command = metadata.lookup;
-            self.last_command.store(1 << 63, Ordering::Release);
+    #[inline]
+    pub(crate) fn note_command(&self, args: Args<'_>) {
+        if self.cached_command(args.at(0)).is_none()
+            && let Some((index, _)) = crate::commands::metadata::resolve(args)
+        {
+            self.last_command.store(index, Ordering::Release);
         }
     }
     pub(crate) fn reset_options(&self) {
@@ -426,13 +354,9 @@ impl Record {
         if flags.is_empty() {
             flags.push('N');
         }
-        let packed = self.last_command.load(Ordering::Acquire);
-        let bytes = packed.to_le_bytes();
-        let command = if packed != 0 && packed >> 63 == 0 {
-            std::str::from_utf8(&bytes[..bytes.iter().position(|b| *b == 0).unwrap_or(8)]).unwrap()
-        } else {
-            fields.command
-        };
+        let command = crate::commands::metadata::names()
+            .get(self.last_command.load(Ordering::Acquire))
+            .map_or("NULL", |entry| entry.lookup);
         let redir = tracking.map_or(-1, |(_, _, redir)| redir);
         let addresses = match (fields.remote, fields.local) {
             (Some(remote), Some(local)) => format!(" addr={remote} laddr={local}"),

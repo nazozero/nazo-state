@@ -166,6 +166,34 @@ fn transition_between_commands(db: &Memory, writer: &mut Peer<'_>, controller: &
 }
 
 #[test]
+fn every_transition_still_requests_exclusive_admission() {
+    use client::pause::Barrier;
+    let session = session::Session::default();
+    for (command, expected) in [
+        ("CLIENT PAUSE", Barrier::Pause),
+        ("client unpause", Barrier::Resume),
+        ("MoNiToR", Barrier::Pause),
+        #[cfg(feature = "cluster")]
+        ("CLUSTER SETSLOT", Barrier::Pause),
+        #[cfg(feature = "replication")]
+        ("REPLICAOF", Barrier::Pause),
+        #[cfg(feature = "replication")]
+        ("SLAVEOF", Barrier::Pause),
+    ] {
+        let split = command.find(' ').unwrap_or(command.len());
+        let spans = [(0, split), (split + 1, command.len())];
+        let args = resp::Args::from_spans(
+            command.as_bytes(),
+            &spans[..if split == command.len() { 1 } else { 2 }],
+        );
+        assert!(
+            session.admission_route(args) == (false, expected),
+            "{command}"
+        );
+    }
+}
+
+#[test]
 fn turn_transition_rechecks_pause_all_and_write_for_each_command() {
     for mode in [b"ALL".as_slice(), b"WRITE".as_slice()] {
         let waiters = session::Waiters::default();

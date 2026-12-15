@@ -881,6 +881,17 @@ impl Session {
             && route::classify(verb) == route::Route::Native
     }
 
+    /// Only connection and transaction control can initiate a transition.
+    /// Every command still enters admit_command and observes active pauses.
+    #[inline]
+    pub(super) fn admission_route(&self, args: Args<'_>) -> (bool, crate::client::pause::Barrier) {
+        if self.plain_command(args.at(0)) {
+            (true, crate::client::pause::Barrier::None)
+        } else {
+            (false, self.pause_barrier(args))
+        }
+    }
+
     /// Every data command received from a primary uses the same physical-row
     /// view as its MULTI form. Local deadlines must not erase its predecessor;
     /// the primary's later DEL/HDEL is authoritative.
@@ -1124,6 +1135,19 @@ impl Session {
         slot: usize,
     ) -> io::Result<bool> {
         use route::Route;
+        if self.version == RespVersion::Resp2
+            && a.at(0).eq_ignore_ascii_case(b"PING")
+            && self.subscribed()
+        {
+            if a.len() <= 2 {
+                out.extend_from_slice(b"*2\r\n");
+                bulk(out, Some(b"pong"));
+                bulk(out, Some(a.get(1).unwrap_or(b"")));
+            } else {
+                resp::wrong_arity(out, a.at(0));
+            }
+            return Ok(true);
+        }
         match route::classify(a.at(0)) {
             Route::Native | Route::Transaction => Ok(false),
             #[cfg(all(feature = "search", feature = "cluster"))]
@@ -1621,7 +1645,6 @@ impl Session {
     ) -> io::Result<bool> {
         let verb = a.at(0);
         let is = |name: &[u8]| verb.eq_ignore_ascii_case(name);
-        let v = self.version;
         if is(b"MONITOR") {
             if a.len() != 1 {
                 resp::wrong_arity(out, b"monitor");
@@ -1650,16 +1673,6 @@ impl Session {
             } else {
                 self.reset(delivery.waiters);
                 out.extend_from_slice(b"+RESET\r\n");
-            }
-            return Ok(true);
-        }
-        if v == RespVersion::Resp2 && self.subscribed() && is(b"PING") {
-            if a.len() <= 2 {
-                out.extend_from_slice(b"*2\r\n");
-                bulk(out, Some(b"pong"));
-                bulk(out, Some(a.get(1).unwrap_or(b"")));
-            } else {
-                resp::wrong_arity(out, verb);
             }
             return Ok(true);
         }

@@ -128,7 +128,6 @@ fn enter_with(
 pub(crate) struct Probe {
     start: Option<Instant>,
     previous: Option<Active>,
-    hot: bool,
     cpu: Option<cpu::Sample>,
     thread: std::marker::PhantomData<std::rc::Rc<()>>,
 }
@@ -137,9 +136,13 @@ impl Probe {
     pub(crate) fn start(args: Args<'_>) -> Self {
         let key = (args.at(0).as_ptr() as usize, args.len());
         let previous = ACTIVE.get();
-        let enabled = previous.is_none_or(|active| active.key != key)
-            && CONTEXT.with(|s| s.borrow().is_some());
-        if enabled {
+        // A present context may have CPU tracking disabled. It still owns timing.
+        let snapshot = if previous.is_none_or(|active| active.key != key) {
+            CONTEXT.with_borrow(|context| context.as_ref().map(|context| context.cpu.get()))
+        } else {
+            None
+        };
+        if snapshot.is_some() {
             ACTIVE.set(Some(Active {
                 key,
                 transaction: args.at(0).eq_ignore_ascii_case(b"EXEC"),
@@ -148,15 +151,9 @@ impl Probe {
             }));
         }
         Self {
-            start: enabled.then(Instant::now),
+            start: snapshot.is_some().then(Instant::now),
             previous,
-            hot: previous.is_none_or(|active| active.transaction),
-            cpu: if enabled {
-                CONTEXT
-                    .with_borrow(|context| context.as_ref().and_then(|context| context.cpu.get()))
-            } else {
-                None
-            },
+            cpu: snapshot.flatten(),
             thread: Default::default(),
         }
     }
@@ -197,7 +194,7 @@ impl Probe {
                         duration,
                         reply,
                         extra_bytes,
-                        self.hot,
+                        self.previous.is_none_or(|active| active.transaction),
                         self.cpu,
                     );
                 }
@@ -565,7 +562,10 @@ impl Stats {
         if reply.first() == Some(&b'-') {
             self.error(reply);
         }
-        let Some(index) = command_index(args) else {
+        let Some(index) = client
+            .cached_command(args.at(0))
+            .or_else(|| command_index(args))
+        else {
             return;
         };
         let counters = self
