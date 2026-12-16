@@ -63,6 +63,7 @@ fn fixture_with_algorithm(
         vec![(schema.identity.clone(), &schema)],
         Vec::<(Vec<u8>, Vec<u8>)>::new(),
         Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        1u64,
     ))
     .unwrap();
     store

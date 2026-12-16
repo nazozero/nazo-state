@@ -36,7 +36,6 @@ pub(crate) fn enabled() -> bool {
 struct Address {
     host: String,
     port: u16,
-    #[serde(default)]
     hostname: Option<String>,
 }
 impl PartialEq for Address {
@@ -104,7 +103,6 @@ impl Address {
 #[derive(Clone, Serialize, Deserialize)]
 struct Instance {
     address: Address,
-    #[serde(default)]
     runid: String,
     #[serde(skip, default = "Instant::now")]
     created: Instant,
@@ -193,27 +191,16 @@ struct Master {
     down_after: u64,
     failover_timeout: u64,
     parallel_syncs: usize,
-    #[serde(default)]
     config_epoch: u64,
-    #[serde(default)]
     promoted_address: Option<Address>,
-    #[serde(default)]
     vote_epoch: u64,
-    #[serde(default)]
     voted_for: String,
-    #[serde(default)]
     auth_user: String,
-    #[serde(default)]
     auth_pass: String,
-    #[serde(default)]
     renamed: BTreeMap<String, String>,
-    #[serde(default)]
     notification_script: String,
-    #[serde(default)]
     reconfig_script: String,
-    #[serde(default)]
     replicas: BTreeMap<String, Instance>,
-    #[serde(default)]
     sentinels: BTreeMap<String, Instance>,
     #[serde(skip)]
     objective_down: Option<Instant>,
@@ -232,6 +219,37 @@ struct Failover {
     phase: &'static str,
 }
 impl Master {
+    fn new(
+        incarnation: u64,
+        address: Address,
+        quorum: usize,
+        down_after: u64,
+        failover_timeout: u64,
+    ) -> Self {
+        Self {
+            incarnation,
+            node: Instance::new(address),
+            quorum,
+            down_after,
+            failover_timeout,
+            parallel_syncs: 1,
+            config_epoch: 0,
+            promoted_address: None,
+            vote_epoch: 0,
+            voted_for: String::new(),
+            auth_user: String::new(),
+            auth_pass: String::new(),
+            renamed: BTreeMap::new(),
+            notification_script: String::new(),
+            reconfig_script: String::new(),
+            replicas: BTreeMap::new(),
+            sentinels: BTreeMap::new(),
+            objective_down: None,
+            failover: None,
+            last_attempt: None,
+        }
+    }
+
     fn candidate(&self) -> Option<&Instance> {
         self.replicas
             .values()
@@ -773,28 +791,13 @@ impl Sentinel {
                             return true;
                         }
                     };
-                    let m = Master {
+                    let m = Master::new(
                         incarnation,
-                        node: Instance::new(address),
-                        quorum: quorum as usize,
-                        down_after: s.debug["DEFAULT-DOWN-AFTER"],
-                        failover_timeout: s.debug["DEFAULT-FAILOVER-TIMEOUT"],
-                        parallel_syncs: 1,
-                        config_epoch: 0,
-                        promoted_address: None,
-                        vote_epoch: 0,
-                        voted_for: String::new(),
-                        auth_user: String::new(),
-                        auth_pass: String::new(),
-                        renamed: BTreeMap::new(),
-                        notification_script: String::new(),
-                        reconfig_script: String::new(),
-                        replicas: BTreeMap::new(),
-                        sentinels: BTreeMap::new(),
-                        objective_down: None,
-                        failover: None,
-                        last_attempt: None,
-                    };
+                        address,
+                        quorum as usize,
+                        s.debug["DEFAULT-DOWN-AFTER"],
+                        s.debug["DEFAULT-FAILOVER-TIMEOUT"],
+                    );
                     self.event("+monitor", &name, &m, &format!(" quorum {quorum}"));
                     s.masters.insert(name, m);
                     self.save_reply(&s, out);

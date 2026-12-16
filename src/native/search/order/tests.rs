@@ -6,7 +6,7 @@ use std::{path::PathBuf, time::SystemTime};
 #[test]
 fn raw_metadata_keep_and_rejected_callbacks_do_not_publish_a_new_generation() {
     let store = crate::ByteStore::new(4);
-    store.set(CATALOG, b"[[],[],[]]");
+    store.set(CATALOG, b"[[],[],[],1]");
     let before = store.search_cache().generation();
     let rejected: io::Result<()> = store
         .update_borrowed(CATALOG, |_| {
@@ -33,15 +33,15 @@ fn raw_metadata_keep_and_rejected_callbacks_do_not_publish_a_new_generation() {
     assert_eq!(store.search_cache().generation(), before);
     assert_eq!(
         store.get_owned(CATALOG).as_deref(),
-        Some(b"[[],[],[]]".as_slice())
+        Some(b"[[],[],[],1]".as_slice())
     );
 }
 
 #[test]
 fn raw_borrowed_pair_and_field_edit_publish_catalog_post_images() {
     let store = crate::ByteStore::new(4);
-    let valid = b"[[],[],[]]".as_slice();
-    let invalid = [b'?'; b"[[],[],[]]".len()];
+    let valid = b"[[],[],[],1]".as_slice();
+    let invalid = [b'?'; b"[[],[],[],1]".len()];
     store.set(CATALOG, valid);
     store.set(b"ordinary", b"unchanged");
     assert!(!store.search_cache().matches(b"doc"));
@@ -115,6 +115,7 @@ fn schema(backend: &impl NativeBackend) {
         vec![(b"index".to_vec(), schema)],
         Vec::<(Vec<u8>, Vec<u8>)>::new(),
         Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        1u64,
     ))
     .unwrap();
     backend
@@ -164,6 +165,7 @@ fn indexed_expiry(backend: &impl NativeBackend, high_position: bool) {
             definitions,
             Vec::<(Vec<u8>, Vec<u8>)>::new(),
             Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+            1u64,
         ))
         .unwrap();
         backend
@@ -560,7 +562,6 @@ fn database_exchange_preserves_document_ids_without_reindexing() {
                     ],
                     DatabaseId(0),
                     DatabaseId(1),
-                    store.native_time_millis(),
                 )?;
                 Ok((changes, ()))
             })
@@ -1022,7 +1023,6 @@ fn initial_scan_uses_db_zero_and_swap_moves_attachments() {
                 ],
                 DatabaseId(0),
                 DatabaseId(1),
-                store.native_time_millis(),
             )?;
             Ok((changes, ()))
         })
@@ -1045,7 +1045,7 @@ fn initial_scan_uses_db_zero_and_swap_moves_attachments() {
 }
 
 #[test]
-fn legacy_escaped_names_migrate_with_mutations_and_reopen() {
+fn escaped_names_survive_mutations_and_reopen() {
     let path = Directory::new();
     let logical = [
         b"\xffkeep".as_slice(),
@@ -1067,6 +1067,7 @@ fn legacy_escaped_names_migrate_with_mutations_and_reopen() {
             vec![(b"index".to_vec(), schema)],
             Vec::<(Vec<u8>, Vec<u8>)>::new(),
             Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+            1u64,
         ))
         .unwrap();
         store
@@ -1077,29 +1078,6 @@ fn legacy_escaped_names_migrate_with_mutations_and_reopen() {
         for source in &sources {
             Native::new(&store).hset(source, b"a", b"value").unwrap();
         }
-        // Reproduce the former format and its logical-name bucket hash rather
-        // than testing a FO2 row with only its version byte changed.
-        store
-            .native_search_scope(|read| {
-                let mut changes = Vec::new();
-                for (key, source) in logical.iter().zip(&sources) {
-                    let canonical = bucket(DOCUMENT, b"index", source);
-                    let record = records(read.entry(&canonical).map(|row| row.value))?.remove(0);
-                    let mut legacy = LEGACY_FORMAT.to_vec();
-                    legacy.extend_from_slice(&5u32.to_le_bytes());
-                    legacy.extend_from_slice(&(key.len() as u32).to_le_bytes());
-                    legacy.extend_from_slice(&record.sequence.to_le_bytes());
-                    legacy.extend_from_slice(b"index");
-                    legacy.extend_from_slice(key);
-                    changes.push((canonical.to_vec(), Change::Delete.into()));
-                    changes.push((
-                        bucket(DOCUMENT, b"index", key).to_vec(),
-                        Change::set(legacy).into(),
-                    ));
-                }
-                Ok((changes, ()))
-            })
-            .unwrap();
     }
     {
         let store = DurableStore::open_with_shards(&path.0, 8).unwrap();
@@ -1241,6 +1219,7 @@ fn catalog_publication_order_cannot_hide_a_moved_binding() {
                 vec![(b"index".to_vec(), definition)],
                 Vec::<(Vec<u8>, Vec<u8>)>::new(),
                 Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+                1u64,
             ))
             .unwrap()
         };
@@ -1314,6 +1293,7 @@ fn phonetic_threshold_is_committed_with_each_projection_across_reopen() {
             vec![(b"index".to_vec(), definition)],
             Vec::<(Vec<u8>, Vec<u8>)>::new(),
             Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+            1u64,
         ))
         .unwrap();
         store

@@ -192,7 +192,6 @@ impl ShardStamp {
 }
 
 use super::{DocumentPath, invalid, json};
-use crate::DatabaseId;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -249,15 +248,10 @@ pub enum FieldKind {
 }
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct FieldOptions {
-    #[serde(default)]
     pub has_alias: bool,
-    #[serde(default)]
     pub undefined_order: bool,
-    #[serde(default)]
     pub phonetic: bool,
-    #[serde(default)]
     pub index_empty: bool,
-    #[serde(default)]
     pub index_missing: bool,
     pub sortable: bool,
     pub unnormalized: bool,
@@ -292,18 +286,13 @@ pub struct Field {
 }
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Schema {
-    #[serde(default)]
     pub options: IndexOptions,
-    #[serde(default)]
     pub identity: Vec<u8>,
     /// A new identifier for each CREATE, retained by live schema edits.
-    #[serde(default)]
     pub incarnation: u64,
     pub language: String,
     pub stopwords: Vec<Vec<u8>>,
-    #[serde(default)]
     pub models: BTreeMap<usize, Calibration>,
-    #[serde(default)]
     pub synonyms: Vec<(Vec<u8>, Vec<Vec<u8>>)>,
     pub source: DocumentKind,
     pub prefixes: Vec<Vec<u8>>,
@@ -539,7 +528,6 @@ struct Document {
     order: u64,
     deadline: Option<Instant>,
     field_deadline: Option<u64>,
-    legacy: bool,
 }
 #[derive(Clone, Copy)]
 enum TextToken {
@@ -618,7 +606,6 @@ struct RejectedDocument {
     raw: Arc<[u8]>,
     deadline: Option<Instant>,
     field_deadline: Option<u64>,
-    legacy: bool,
 }
 impl RejectedDocument {
     fn bytes(&self) -> usize {
@@ -1337,7 +1324,6 @@ impl SearchIndex {
             order: 0,
             deadline: None,
             field_deadline: None,
-            legacy: false,
         };
         let indexing = projection::indexing_options(&raw)?;
         let columns = projection::columns(&raw)?;
@@ -1695,22 +1681,17 @@ impl SearchIndex {
             display: Vec<u8>,
             projection: Arc<[u8]>,
             sequence: u64,
-            legacy: bool,
         }
         struct Source {
             shard: usize,
             deadline: Option<Instant>,
             field_deadline: Option<u64>,
-            legacy_raw: Option<Arc<[u8]>>,
         }
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis()
             .min(u64::MAX as u128) as u64;
-        let legacy = self.data.stamps.is_empty()
-            || self.data.docs.values().any(|doc| doc.legacy)
-            || self.data.rejected.values().any(|doc| doc.legacy);
         let mut changes = BTreeMap::<Vec<u8>, Pending>::new();
         let mut sources = BTreeMap::<Vec<u8>, Source>::new();
         let mut seen = BTreeSet::new();
@@ -1722,7 +1703,7 @@ impl SearchIndex {
                 return Ok(false);
             };
             if order::visit(row.key, row.value, &self.schema.identity, |record| {
-                let source = record.source.into_owned();
+                let source = record.source.to_vec();
                 seen.insert(source.clone());
                 changes.insert(
                     source.clone(),
@@ -1732,7 +1713,6 @@ impl SearchIndex {
                         display: record.display.to_vec(),
                         projection: Arc::from(record.projection),
                         sequence: record.sequence,
-                        legacy: record.projection.is_empty(),
                     },
                 );
             })? {
@@ -1756,25 +1736,12 @@ impl SearchIndex {
                 return Ok(false);
             }
             charge(&mut charged, row.key.len() + 64)?;
-            let legacy_raw = if legacy
-                && DatabaseId(0).logical_key(row.key).is_some_and(|key| {
-                    self.schema
-                        .prefixes
-                        .iter()
-                        .any(|prefix| key.starts_with(prefix))
-                }) {
-                charge(&mut charged, row.value.len())?;
-                Some(Arc::from(row.value))
-            } else {
-                None
-            };
             sources.insert(
                 row.key.to_vec(),
                 Source {
                     shard: id,
                     deadline: row.deadline,
                     field_deadline: row.field_deadline,
-                    legacy_raw,
                 },
             );
             Ok(true)
@@ -1805,30 +1772,24 @@ impl SearchIndex {
         // Source expirations can invalidate columns without changing the metadata
         // shard. Decode the same committed projection at the new command time.
         for (source, doc) in &self.data.docs {
-            if sources.contains_key(source)
-                && (doc.legacy || doc.field_deadline.is_some_and(|at| at < now))
-            {
+            if sources.contains_key(source) && doc.field_deadline.is_some_and(|at| at < now) {
                 changes.entry(source.clone()).or_insert_with(|| Pending {
                     shard: doc.shard,
                     source: source.clone(),
                     display: doc.name.clone(),
                     projection: Arc::clone(&doc.raw),
                     sequence: doc.order,
-                    legacy: doc.legacy,
                 });
             }
         }
         for (source, doc) in &self.data.rejected {
-            if sources.contains_key(source)
-                && (doc.legacy || doc.field_deadline.is_some_and(|at| at < now))
-            {
+            if sources.contains_key(source) && doc.field_deadline.is_some_and(|at| at < now) {
                 changes.entry(source.clone()).or_insert_with(|| Pending {
                     shard: doc.shard,
                     source: source.clone(),
                     display: doc.display.clone(),
                     projection: Arc::clone(&doc.raw),
                     sequence: doc.sequence,
-                    legacy: doc.legacy,
                 });
             }
         }
@@ -1866,23 +1827,7 @@ impl SearchIndex {
                     self.garbage.push(change.source);
                     continue;
                 };
-                let raw = if change.legacy {
-                    match sources
-                        .get(&change.source)
-                        .and_then(|source| source.legacy_raw.as_ref())
-                    {
-                        Some(raw) => Arc::from(projection::capture(
-                            &self.schema,
-                            &change.display,
-                            raw,
-                            now,
-                            IndexingOptions::default(),
-                        )?),
-                        None => Arc::clone(&change.projection),
-                    }
-                } else {
-                    Arc::clone(&change.projection)
-                };
+                let raw = change.projection;
                 if rejected.is_some_and(|old| {
                     old.sequence == change.sequence
                         && old.raw == raw
@@ -1948,7 +1893,6 @@ impl SearchIndex {
                     );
                     doc.source_shard = source_shard;
                     doc.deadline = deadline;
-                    doc.legacy = change.legacy;
                     for (idx, vector) in &mut doc.vectors {
                         let FieldKind::Vector(v) = self.schema.fields[*idx].kind else {
                             unreachable!()
@@ -2018,7 +1962,6 @@ impl SearchIndex {
                         raw,
                         deadline,
                         field_deadline,
-                        legacy: change.legacy,
                     };
                     charge(&mut self.data.bytes, doc.bytes())?;
                     self.data.rejected.insert(change.source, doc);

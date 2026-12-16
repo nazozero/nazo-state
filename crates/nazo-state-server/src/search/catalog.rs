@@ -19,7 +19,7 @@ struct Stored(
     Vec<(Vec<u8>, Schema)>,
     Vec<(Vec<u8>, Vec<u8>)>,
     Vec<(Vec<u8>, BTreeSet<Vec<u8>>)>,
-    #[serde(default)] u64,
+    u64,
 );
 
 static IDENTITY: AtomicU64 = AtomicU64::new(0);

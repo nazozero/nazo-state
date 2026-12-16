@@ -488,22 +488,12 @@ fn another_runtime_catalog_edit_preserves_live_document_failures() {
 }
 
 #[test]
-fn legacy_catalog_upgrade_preserves_cursors_until_the_index_is_recreated() {
+fn catalog_alias_update_preserves_cursors_until_the_index_is_recreated() {
     let store = ByteStore::new(4);
     {
         let runtime = EmbeddedCommands::memory(&store);
         cursor_setup(&mut runtime.connect(RespVersion::Resp2));
     }
-    // Reproduce the persisted three-element catalog before incarnation IDs.
-    // Source rows and committed document IDs are retained unchanged.
-    let mut image: serde_json::Value = store.read(b"\xffFT", |raw| {
-        serde_json::from_slice(raw.unwrap()).unwrap()
-    });
-    image.as_array_mut().unwrap().truncate(3);
-    for index in image[0].as_array_mut().unwrap() {
-        index[1].as_object_mut().unwrap().remove("incarnation");
-    }
-    store.set(b"\xffFT", &serde_json::to_vec(&image).unwrap());
     let runtime = EmbeddedCommands::memory(&store);
     let mut connection = runtime.connect(RespVersion::Resp2);
     let id = cursor(&connection.command(CURSOR_START).unwrap());

@@ -18,7 +18,7 @@ use std::{
 // Literals keep the oracle independent of the new ownership helper/API internals.
 const FT: &[u8] = b"\xffFT";
 const FD: &[u8] = b"\xffFDabcde";
-const VALID: &[u8] = b"[[],[],[]]";
+const VALID: &[u8] = b"[[],[],[],1]";
 const INVALID: &[u8] = b"{future catalog image}";
 const JSON: &[u8] = b"\xffj{\"n\":3}";
 type Row = Option<(Vec<u8>, Option<Instant>, bool)>;

@@ -199,21 +199,7 @@ fn fail(out: &mut Vec<u8>, msg: &str) {
 impl State {
     /// Restore the same durable role and topology used by normal startup.
     fn restore(path: &std::path::Path, address: SocketAddr, bus_port: u16) -> io::Result<Self> {
-        let mut own = Node {
-            id: crate::identity::new(),
-            shard_id: crate::identity::new(),
-            address,
-            bus: bus_port,
-            epoch: 0,
-            offset: 0,
-            slots: vec![0; 2048],
-            last: Instant::now(),
-            master: None,
-            failed: false,
-        };
         let mut nodes = BTreeMap::new();
-        let mut epoch = 0;
-        let mut voted_epoch = 0;
         let mut entropy = [0; 20];
         getrandom::fill(&mut entropy).map_err(io::Error::other)?;
         let mut internal_secret = [0; 40];
@@ -227,14 +213,17 @@ impl State {
             pair[0] = HEX[usize::from(byte >> 4)];
             pair[1] = HEX[usize::from(byte & 15)];
         }
-        match std::fs::read(path) {
+        let (own, epoch, voted_epoch) = match std::fs::read(path) {
             Ok(data) => {
+                let mut own = None;
                 let value: serde_json::Value =
                     serde_json::from_slice(&data).map_err(io::Error::other)?;
-                epoch = value["epoch"]
+                let epoch = value["epoch"]
                     .as_u64()
                     .ok_or_else(|| io::Error::other("invalid cluster epoch"))?;
-                voted_epoch = value["voted_epoch"].as_u64().unwrap_or(0);
+                let voted_epoch = value["voted_epoch"]
+                    .as_u64()
+                    .ok_or_else(|| io::Error::other("invalid vote epoch"))?;
                 for entry in value["nodes"]
                     .as_array()
                     .ok_or_else(|| io::Error::other("invalid cluster nodes"))?
@@ -252,8 +241,8 @@ impl State {
                                 value.len() == 40
                                     && value.bytes().all(|byte| byte.is_ascii_hexdigit())
                             })
-                            .map(str::to_owned)
-                            .unwrap_or_else(crate::identity::new),
+                            .ok_or_else(|| io::Error::other("invalid shard id"))?
+                            .to_owned(),
                         address: entry["address"]
                             .as_str()
                             .and_then(|v| v.parse().ok())
@@ -262,11 +251,17 @@ impl State {
                             .as_u64()
                             .and_then(|v| u16::try_from(v).ok())
                             .ok_or_else(|| io::Error::other("invalid node bus"))?,
-                        epoch: entry["epoch"].as_u64().unwrap_or(0),
+                        epoch: entry["epoch"]
+                            .as_u64()
+                            .ok_or_else(|| io::Error::other("invalid node epoch"))?,
                         offset: 0,
                         slots: vec![0; 2048],
                         last: Instant::now(),
-                        master: entry["master"].as_str().map(str::to_owned),
+                        master: match entry.get("master") {
+                            Some(serde_json::Value::Null) => None,
+                            Some(serde_json::Value::String(id)) => Some(id.clone()),
+                            _ => return Err(io::Error::other("invalid node master")),
+                        },
                         failed: false,
                     };
                     for slot in entry["slots"]
@@ -283,15 +278,35 @@ impl State {
                     if value["self"] == id {
                         node.address = address;
                         node.bus = bus_port;
-                        own = node;
+                        own = Some(node);
                     } else {
                         nodes.insert(id, node);
                     }
                 }
+                (
+                    own.ok_or_else(|| io::Error::other("missing local cluster node"))?,
+                    epoch,
+                    voted_epoch,
+                )
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (
+                Node {
+                    id: crate::identity::new(),
+                    shard_id: crate::identity::new(),
+                    address,
+                    bus: bus_port,
+                    epoch: 0,
+                    offset: 0,
+                    slots: vec![0; 2048],
+                    last: Instant::now(),
+                    master: None,
+                    failed: false,
+                },
+                0,
+                0,
+            ),
             Err(e) => return Err(e),
-        }
+        };
         Ok(Self {
             own,
             internal_secret,

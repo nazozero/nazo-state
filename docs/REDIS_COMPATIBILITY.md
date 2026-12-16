@@ -13,10 +13,7 @@ The TCP and embedded command APIs omit `EVAL`, `EVALSHA`, `FCALL`, their
 They are absent from command discovery and cannot run inside `EXEC`.
 The Lua timeout settings are unavailable. No interpreter is linked.
 
-Native recovery preserves an opaque function catalog written by an earlier
-build. It cannot execute those functions. RDB import rejects function records,
-and exporting a stored catalog fails instead of silently losing its contents.
-Use the originating build to migrate any required functions first.
+RDB import rejects function records before publishing any data.
 The time-series cluster client still sends a read-only query to remote peers
 using `EVAL_RO`. That path requires a peer with scripting support.
 

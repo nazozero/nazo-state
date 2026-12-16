@@ -32,6 +32,7 @@ fn malformed_geometry_keeps_document_and_replaces_old_spatial_revision() {
         vec![(b"geometry".to_vec(), &schema)],
         Vec::<(Vec<u8>, Vec<u8>)>::new(),
         Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        1u64,
     ))
     .unwrap();
     store

@@ -57,7 +57,7 @@ pub(crate) struct Stored(
     pub(crate) Vec<(Vec<u8>, Schema)>,
     pub(crate) Aliases,
     pub(crate) Dictionaries,
-    #[serde(default)] u64,
+    u64,
 );
 
 impl Stored {

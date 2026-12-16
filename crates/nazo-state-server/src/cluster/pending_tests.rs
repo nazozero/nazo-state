@@ -1380,3 +1380,32 @@ mod save_current {
         }
     }
 }
+
+#[test]
+fn restore_requires_saved_identity_and_election_state() {
+    let fixture = Fixture::new();
+    let file = &fixture.cluster().file;
+    let restore = || State::restore(file, ([127, 0, 0, 1], 6380).into(), 16380);
+    let original: serde_json::Value = serde_json::from_slice(&fixture.image()).unwrap();
+    assert_eq!(restore().unwrap().own.id, fixture.own);
+    for (path, field) in [
+        ("", "self"),
+        ("", "voted_epoch"),
+        ("/nodes/0", "shard_id"),
+        ("/nodes/0", "epoch"),
+        ("/nodes/0", "master"),
+    ] {
+        let mut image = original.clone();
+        image
+            .pointer_mut(path)
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .remove(field)
+            .unwrap();
+        let bytes = serde_json::to_vec(&image).unwrap();
+        std::fs::write(file, &bytes).unwrap();
+        assert!(restore().is_err(), "{field}");
+        assert_eq!(fixture.image(), bytes);
+    }
+}

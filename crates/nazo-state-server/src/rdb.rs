@@ -1056,51 +1056,31 @@ mod function_snapshot_tests {
     use super::*;
     use crate::{EmbeddedCommands, resp_codec::RespVersion};
 
-    fn image(sources: &[&[u8]], malformed_tail: bool) -> Vec<u8> {
-        let mut raw = b"REDIS0017".to_vec();
-        for source in sources {
-            raw.push(245);
-            string_out(&mut raw, source);
-        }
-        // A binary logical key cannot alias the service's function catalog.
-        raw.push(0);
-        string_out(&mut raw, b"\xffFN");
-        string_out(&mut raw, b"user value");
-        raw.push(if malformed_tail { 241 } else { 255 });
-        raw.extend_from_slice(&crc64(&raw).to_le_bytes());
-        raw
-    }
-
     #[test]
     fn unsupported_function_snapshot_keeps_live_native_rows() {
         let store = nazo_state::ByteStore::new(4);
         let runtime = EmbeddedCommands::memory(&store);
         let mut client = runtime.connect(RespVersion::Resp2);
-        let opaque = b"opaque native function row";
-        store.insert(crate::function_catalog::KEY, opaque);
         assert_eq!(
             client.command(&[b"SET", b"old-key", b"unchanged"]).unwrap(),
             resp::OK
         );
         let incoming =
             b"#!lua name=incoming\nredis.register_function('incoming',function() return 42 end)";
-        let error = install(
-            &store,
-            &image(&[incoming], false),
-            Default::default(),
-            || panic!("unsupported import published"),
-        )
+        let mut raw = b"REDIS0017".to_vec();
+        raw.push(245);
+        string_out(&mut raw, incoming);
+        raw.push(255);
+        raw.extend_from_slice(&crc64(&raw).to_le_bytes());
+        let error = install(&store, &raw, Default::default(), || {
+            panic!("unsupported import published")
+        })
         .unwrap_err();
         assert!(error.to_string().contains("is unsupported"));
-        assert_eq!(
-            store.get_owned(crate::function_catalog::KEY).unwrap(),
-            opaque
-        );
         assert_eq!(
             client.command(&[b"GET", b"old-key"]).unwrap(),
             b"$9\r\nunchanged\r\n"
         );
-        assert_eq!(client.command(&[b"GET", b"\xffFN"]).unwrap(), b"$-1\r\n");
     }
 }
 
@@ -1192,7 +1172,6 @@ mod collection_codec_tests {
 #[derive(Clone, Copy, Default)]
 pub(crate) struct SnapshotOptions {
     pub(crate) exclude_data: bool,
-    pub(crate) exclude_functions: bool,
     pub(crate) no_checksum: bool,
 }
 
@@ -1215,14 +1194,6 @@ pub(crate) fn snapshot_with(
     options: SnapshotOptions,
 ) -> io::Result<Vec<u8>> {
     let mut out = b"REDIS0017".to_vec();
-    if !options.exclude_functions
-        && let Some(row) = read.entry(crate::function_catalog::KEY)
-    {
-        if row.expires_at.is_some() {
-            return Err(io::Error::other("function catalog has an expiration"));
-        }
-        return Err(io::Error::other("Lua function RDB encoding is unsupported"));
-    }
     let catalog = if options.exclude_data {
         None
     } else {
@@ -1243,9 +1214,6 @@ pub(crate) fn snapshot_with(
     let mut selected = None;
     if !options.exclude_data {
         read.visit(&mut |physical, row| {
-            if physical == crate::function_catalog::KEY {
-                return Ok(());
-            }
             if nazo_state::native::catalog::search_metadata(physical) {
                 #[cfg(feature = "search")]
                 return Ok(());

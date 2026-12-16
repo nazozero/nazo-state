@@ -19,7 +19,6 @@ pub use crate::native::catalog::SEARCH as CATALOG;
 const DOCUMENT: &[u8] = b"\xffFD";
 const COUNTER: &[u8] = b"\xffFC";
 const FORMAT: &[u8] = b"FO\x02";
-const LEGACY_FORMAT: &[u8] = b"FO\x01";
 const INVALID: u8 = 1;
 const CATALOG_PRESENT: u8 = 2;
 
@@ -117,7 +116,7 @@ struct Stored(
     Vec<(Vec<u8>, Schema)>,
     serde::de::IgnoredAny,
     serde::de::IgnoredAny,
-    #[serde(default)] u64,
+    u64,
 );
 
 struct Registry {
@@ -230,8 +229,8 @@ impl Cache {
                 // A posting can be published before its catalog in the same
                 // frame. The binding itself records whether its displayed key
                 // differs; no old schema or another index's prefix can hide it.
-                if logical_key(&view.source) != Some(view.display) {
-                    moved.insert(view.source.into_owned());
+                if logical_key(view.source) != Some(view.display) {
+                    moved.insert(view.source.to_vec());
                 }
                 Ok(())
             })
@@ -379,19 +378,6 @@ fn bucket(prefix: &[u8], index: &[u8], document: &[u8]) -> [u8; 8] {
     key
 }
 
-fn legacy_document_bucket(index: &[u8], source: &[u8]) -> Option<[u8; 8]> {
-    let logical = DatabaseId(0).logical_key(source)?;
-    if logical.first() != Some(&0xff) {
-        return None;
-    }
-    let old = bucket(DOCUMENT, index, logical);
-    (old != bucket(DOCUMENT, index, source)).then_some(old)
-}
-
-fn document_buckets(index: &[u8], source: &[u8]) -> impl Iterator<Item = [u8; 8]> {
-    std::iter::once(bucket(DOCUMENT, index, source)).chain(legacy_document_bucket(index, source))
-}
-
 /// Decode the user namespace without admitting reserved metadata keys.
 pub(super) fn logical_key(physical: &[u8]) -> Option<&[u8]> {
     if physical.first() == Some(&0xff) {
@@ -412,7 +398,7 @@ struct Record {
 }
 
 pub(super) struct RecordView<'a> {
-    pub source: std::borrow::Cow<'a, [u8]>,
+    pub source: &'a [u8],
     pub display: &'a [u8],
     pub projection: &'a [u8],
     pub sequence: u64,
@@ -422,50 +408,26 @@ fn decode(
     raw: &[u8],
     mut emit: impl FnMut(&[u8], RecordView<'_>) -> io::Result<()>,
 ) -> io::Result<()> {
-    let (mut raw, legacy) = if let Some(raw) = raw.strip_prefix(FORMAT) {
-        (raw, false)
-    } else if let Some(raw) = raw.strip_prefix(LEGACY_FORMAT) {
-        (raw, true)
-    } else {
-        return Err(corrupt());
-    };
+    let mut raw = raw.strip_prefix(FORMAT).ok_or_else(corrupt)?;
+    const HEADER: usize = 24;
     while !raw.is_empty() {
-        let header_size = if legacy { 16 } else { 24 };
-        let head = raw.get(..header_size).ok_or_else(corrupt)?;
+        let head = raw.get(..HEADER).ok_or_else(corrupt)?;
         let index_len = u32::from_le_bytes(head[..4].try_into().unwrap()) as usize;
         let source_len = u32::from_le_bytes(head[4..8].try_into().unwrap()) as usize;
-        let display_len = if legacy {
-            0
-        } else {
-            u32::from_le_bytes(head[8..12].try_into().unwrap()) as usize
-        };
-        let projection_len = if legacy {
-            0
-        } else {
-            u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize
-        };
-        let sequence = u64::from_le_bytes(head[header_size - 8..].try_into().unwrap());
+        let display_len = u32::from_le_bytes(head[8..12].try_into().unwrap()) as usize;
+        let projection_len = u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize;
+        let sequence = u64::from_le_bytes(head[16..24].try_into().unwrap());
         let total = index_len
             .checked_add(source_len)
             .and_then(|n| n.checked_add(display_len))
             .and_then(|n| n.checked_add(projection_len))
             .ok_or_else(corrupt)?;
         let identity = raw
-            .get(header_size..header_size.checked_add(total).ok_or_else(corrupt)?)
+            .get(HEADER..HEADER.checked_add(total).ok_or_else(corrupt)?)
             .ok_or_else(corrupt)?;
         let index = &identity[..index_len];
         let source = &identity[index_len..index_len + source_len];
-        let display = if legacy {
-            source
-        } else {
-            &identity[index_len + source_len..index_len + source_len + display_len]
-        };
-        let projection = &identity[index_len + source_len + display_len..];
-        let source = if legacy && source.first() == Some(&0xff) {
-            std::borrow::Cow::Owned(DatabaseId(0).with_key(source, <[u8]>::to_vec))
-        } else {
-            std::borrow::Cow::Borrowed(source)
-        };
+        let (display, projection) = identity[index_len + source_len..].split_at(display_len);
         emit(
             index,
             RecordView {
@@ -475,7 +437,7 @@ fn decode(
                 sequence,
             },
         )?;
-        raw = &raw[header_size + total..];
+        raw = &raw[HEADER + total..];
     }
     Ok(())
 }
@@ -486,7 +448,7 @@ fn records(raw: Option<&[u8]>) -> io::Result<Vec<Record>> {
         decode(raw, |index, view| {
             result.push(Record {
                 index: index.to_vec(),
-                document: view.source.into_owned(),
+                document: view.source.to_vec(),
                 display: view.display.to_vec(),
                 projection: view.projection.to_vec(),
                 sequence: view.sequence,
@@ -567,7 +529,7 @@ impl Plan {
         let logical = logical_key(source).unwrap();
         let mut keys = vec![CATALOG.to_vec(), source.to_vec()];
         for (name, schema) in &registry.indices {
-            keys.extend(document_buckets(name, source).map(|key| key.to_vec()));
+            keys.push(bucket(DOCUMENT, name, source).to_vec());
             if matches_prefix(schema, logical) {
                 keys.push(bucket(COUNTER, name, b"").to_vec());
             }
@@ -652,29 +614,6 @@ impl Plan {
             for (name, schema) in &self.registry.indices {
                 let doc_position = position(&bucket(DOCUMENT, name, &self.source));
                 let mut docs = records(current(entries, &changes, doc_position))?;
-                // FO1 bucket hashes used DB 0 logical keys. Escaped ff-prefixed
-                // names therefore need both guards until their first mutation
-                // atomically migrates the record to its physical-key bucket.
-                if let Some(legacy_key) = legacy_document_bucket(name, &self.source) {
-                    let legacy_position = position(&legacy_key);
-                    let mut legacy = records(current(entries, &changes, legacy_position))?;
-                    let before = legacy.len();
-                    legacy.retain(|record| {
-                        if record.index != *name || record.document != self.source {
-                            return true;
-                        }
-                        if !docs.iter().any(|current| {
-                            current.index == *name && current.document == self.source
-                        }) {
-                            docs.push(record.clone());
-                        }
-                        false
-                    });
-                    if before != legacy.len() {
-                        changes[legacy_position] = encode(&legacy)?;
-                        changes[doc_position] = encode(&docs)?;
-                    }
-                }
                 let existing = docs
                     .iter()
                     .position(|r| r.index == *name && r.document == self.source);
@@ -791,7 +730,7 @@ pub fn catalog_changes_without_scan(
 }
 
 /// An explicit reindex request remains authoritative when the catalog image
-/// also changes, including a format upgrade or serialization-order change.
+/// also changes, including a serialization-order change.
 pub fn catalog_changes_rescan(
     read: &dyn TransactionRead,
     image: &[u8],
@@ -902,14 +841,6 @@ fn catalog_changes_inner(
                 let sequence = increment(&mut counter, name)?;
                 let doc_key = bucket(DOCUMENT, name, physical);
                 let mut docs = pending_records(read, &pending, &doc_key)?;
-                if let Some(legacy_key) = legacy_document_bucket(name, physical) {
-                    let mut legacy = pending_records(read, &pending, &legacy_key)?;
-                    let before = legacy.len();
-                    legacy.retain(|r| r.index != *name || r.document != physical);
-                    if before != legacy.len() {
-                        pending.insert(legacy_key.to_vec(), encode(&legacy)?);
-                    }
-                }
                 let record = Record {
                     index: name.clone(),
                     document: physical.to_vec(),
@@ -1066,13 +997,12 @@ pub fn collect_garbage(
             if matches_live_type(schema, value, now_ms)? {
                 continue;
             }
-            for key in document_buckets(name, source) {
-                let mut docs = pending_records(read, &pending, &key)?;
-                let before = docs.len();
-                docs.retain(|r| r.index != *name || r.document != *source);
-                if docs.len() != before {
-                    pending.insert(key.to_vec(), encode(&docs)?);
-                }
+            let key = bucket(DOCUMENT, name, source);
+            let mut docs = pending_records(read, &pending, &key)?;
+            let before = docs.len();
+            docs.retain(|r| r.index != *name || r.document != *source);
+            if docs.len() != before {
+                pending.insert(key.to_vec(), encode(&docs)?);
             }
         }
     }
@@ -1250,10 +1180,8 @@ impl BatchPlan {
                 && matches!(source_edit, TransactionEdit::Value(Change::Delete))
             {
                 for (index, schema) in &self.registry.indices {
-                    let mut existing = Vec::new();
-                    for key in document_buckets(index, source) {
-                        existing.extend(records(entries[position(&key)].map(|row| row.value))?);
-                    }
+                    let key = bucket(DOCUMENT, index, source);
+                    let existing = records(entries[position(&key)].map(|row| row.value))?;
                     if let Some(record) = existing
                         .iter()
                         .find(|r| r.index == *index && r.document == *source)
@@ -1268,15 +1196,6 @@ impl BatchPlan {
                                 (false, false) => {}
                                 _ => continue,
                             }
-                        }
-                        if record.projection.is_empty() {
-                            record.projection = projection::capture(
-                                schema,
-                                &record.display,
-                                value,
-                                now_ms,
-                                self.indexing,
-                            )?;
                         }
                         record.document = destination.clone();
                         renamed.push(record);
@@ -1531,18 +1450,14 @@ pub fn swap_changes(
     mut changes: Vec<(Vec<u8>, TransactionEdit)>,
     first: DatabaseId,
     second: DatabaseId,
-    now_ms: u64,
 ) -> io::Result<Vec<(Vec<u8>, TransactionEdit)>> {
     if first == second {
         return Ok(changes);
     }
-    let registry = read
-        .entry(CATALOG)
-        .map(|entry| Registry::parse(entry.value, 0))
-        .transpose()?;
-    let Some(registry) = registry else {
+    let Some(catalog) = read.entry(CATALOG) else {
         return Ok(changes);
     };
+    Registry::parse(catalog.value, 0)?;
     let mut pending = BTreeMap::<Vec<u8>, Change<Vec<u8>>>::new();
     let mut moves = Vec::new();
     read.visit(&mut |key, entry| {
@@ -1561,21 +1476,6 @@ pub fn swap_changes(
                     .map(|logical| first.with_key(logical, <[u8]>::to_vec))
             };
             if let Some(destination) = destination {
-                if record.projection.is_empty()
-                    && let Some(source) = read.entry(&record.document)
-                    && let Some((_, schema)) = registry
-                        .indices
-                        .iter()
-                        .find(|(name, _)| *name == record.index)
-                {
-                    record.projection = projection::capture(
-                        schema,
-                        &record.display,
-                        source.value,
-                        now_ms,
-                        IndexingOptions::default(),
-                    )?;
-                }
                 record.document = destination;
                 moves.push(record);
             } else {

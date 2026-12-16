@@ -63,6 +63,7 @@ fn populated_index(schema: Schema, rows: &[Vec<(&[u8], &[u8])>]) -> SearchIndex 
         vec![(b"lexer".to_vec(), &schema)],
         Vec::<(Vec<u8>, Vec<u8>)>::new(),
         Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+        1u64,
     ))
     .unwrap();
     store

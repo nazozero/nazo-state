@@ -108,7 +108,7 @@ mod tests {
         #[cfg(feature = "search")]
         {
             use crate::native::{Native, search::order::CATALOG};
-            store.set(CATALOG, b"[[],[],[]]");
+            store.set(CATALOG, b"[[],[],[],1]");
             patch(CATALOG, 0, b"{");
             // A malformed catalog must reject document mutation even when it
             // was changed through the generic byte API.

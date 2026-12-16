@@ -59,7 +59,6 @@ impl Drop for Owner {
 pub(crate) fn key(physical: &[u8]) -> bool {
     physical.first() != Some(&0xff)
         || physical.len() >= 9
-        || physical == crate::function_catalog::KEY
         || physical == nazo_state::native::catalog::SEARCH
 }
 
@@ -413,10 +412,6 @@ fn encode(
         return Ok(frame);
     }
     for physical in keys {
-        if physical == crate::function_catalog::KEY {
-            // FUNCTION owns its source/policy frame in the same publication log.
-            continue;
-        }
         afterimage(db, physical, &mut frame)?;
     }
     Ok(frame)

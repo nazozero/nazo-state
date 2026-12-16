@@ -21,8 +21,8 @@ enum Storage<'a> {
 }
 
 /// Create one runtime per service and open connections on it. The
-/// registered waiters and subscriptions belong to that runtime. Data and
-/// function library definitions are stored in the supplied native store.
+/// registered waiters and subscriptions belong to that runtime. Data resides
+/// in the supplied native store.
 pub struct EmbeddedCommands<'a> {
     store: Storage<'a>,
     waiters: Waiters,

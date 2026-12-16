@@ -48,16 +48,7 @@ pub(super) fn swap<E: Engine + ?Sized>(
             }
         }
         #[cfg(feature = "search")]
-        let edits = {
-            let now_ms = crate::engine::clock()
-                .sample_at(read.command_time())
-                .and_then(|(wall, _)| wall.duration_since(std::time::UNIX_EPOCH).ok())
-                .and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok())
-                .ok_or_else(|| {
-                    io::Error::other("database swap clock outside epoch milliseconds")
-                })?;
-            nazo_state::native::search::order::swap_changes(read, edits, first, second, now_ms)?
-        };
+        let edits = nazo_state::native::search::order::swap_changes(read, edits, first, second)?;
         #[cfg(not(feature = "search"))]
         nazo_state::native::catalog::scope(read, &edits)?;
         Ok((edits, changed))

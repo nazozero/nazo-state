@@ -211,7 +211,6 @@ impl From<Options> for crate::rdb::SnapshotOptions {
     fn from(options: Options) -> Self {
         Self {
             exclude_data: options.exclude_data,
-            exclude_functions: options.exclude_functions,
             no_checksum: options.no_checksum,
         }
     }
@@ -266,11 +265,6 @@ impl State {
             }
             let read = read.ok_or_else(|| io::Error::other("missing replication read boundary"))?;
             let row = read.entry(physical);
-            if physical == crate::function_catalog::KEY {
-                return Err(io::Error::other(
-                    "function catalog replication is unsupported",
-                ));
-            }
             if nazo_state::native::catalog::search_metadata(physical) {
                 return Err(io::Error::other("unjournaled Search catalog publication"));
             }

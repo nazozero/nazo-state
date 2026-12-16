@@ -82,7 +82,7 @@ pub(super) struct View<'a> {
     pub config: Config,
     pub count: usize,
     pub projection: Option<&'a [u8]>,
-    node_ids: Option<&'a [u8]>,
+    node_ids: &'a [u8],
     offsets: &'a [u8],
     sorted: &'a [u8],
     body: &'a [u8],
@@ -118,10 +118,10 @@ impl<'a> View<'a> {
         let input_dim = num(&mut d)?;
         let enc = Encoding::from_byte(take_array::<1>(&mut d)?[0])?;
         let format = take_array::<1>(&mut d)?[0];
-        let metric = match format & 0x7f {
-            0 => super::GraphMetric::Cosine,
-            1 => super::GraphMetric::L2,
-            2 => super::GraphMetric::Ip,
+        let metric = match format {
+            0x80 => super::GraphMetric::Cosine,
+            0x81 => super::GraphMetric::L2,
+            0x82 => super::GraphMetric::Ip,
             _ => return Err(corrupt()),
         };
         let m = num(&mut d)?;
@@ -139,7 +139,7 @@ impl<'a> View<'a> {
         {
             return Err(corrupt());
         }
-        let (projection, node_ids) = if format & 0x80 != 0 {
+        let (projection, node_ids) = {
             let size = num(&mut d)?;
             let projection = part(&mut d, size)?;
             if size != 0
@@ -152,10 +152,8 @@ impl<'a> View<'a> {
             }
             (
                 (!projection.is_empty()).then_some(projection),
-                Some(part(&mut d, count.checked_mul(8).ok_or_else(corrupt)?)?),
+                part(&mut d, count.checked_mul(8).ok_or_else(corrupt)?)?,
             )
-        } else {
-            (None, None)
         };
         let offsets = part(&mut d, count * 4)?;
         let sorted = part(&mut d, count * 4)?;
@@ -185,12 +183,9 @@ impl<'a> View<'a> {
         if id >= self.count {
             return Err(corrupt());
         }
-        self.node_ids.map_or(Ok(id as u64 + 1), |ids| {
-            ids.get(id * 8..id * 8 + 8)
-                .and_then(|bytes| bytes.try_into().ok())
-                .map(u64::from_le_bytes)
-                .ok_or_else(corrupt)
-        })
+        Ok(u64::from_le_bytes(
+            self.node_ids[id * 8..id * 8 + 8].try_into().unwrap(),
+        ))
     }
 
     pub fn project(&self, values: &[f32]) -> Vec<f32> {

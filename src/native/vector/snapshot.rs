@@ -340,19 +340,12 @@ mod tests {
     }
 
     #[test]
-    fn old_vector_images_migrate_without_requantization() -> io::Result<()> {
+    fn attribute_update_preserves_quantization_and_ids() -> io::Result<()> {
         let store = ByteStore::new(1);
         let db = Native::new(&store);
         db.vadd(b"k", b"a", &[3.0, 4.0])?;
         db.vadd(b"k", b"b", &[4.0, 3.0])?;
-        let current = store.read(b"k", |raw| raw.unwrap().to_vec());
-        let mut legacy = current[..48].to_vec();
-        legacy[15] &= 0x7f;
-        // The original format has neither the extension length nor node IDs.
-        legacy.extend_from_slice(&current[52 + 2 * 8..]);
         let before = db.vemb_raw(b"k", b"a")?.unwrap();
-        store.insert(b"k", &legacy);
-        assert_eq!(db.vemb_raw(b"k", b"a")?.unwrap().data, before.data);
         db.vsetattr(b"k", b"a", b"yes")?;
         let after = db.vemb_raw(b"k", b"a")?.unwrap();
         assert_eq!(after.data, before.data);

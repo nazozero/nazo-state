@@ -2,15 +2,14 @@
 use super::*;
 
 fn master(promoted: bool) -> Master {
-    let mut m: Master = serde_json::from_value(serde_json::json!({
-        "node": { "address": { "host": "127.0.0.1", "port": 10001 } },
-        "quorum": 1,
-        "down_after": 30000,
-        "failover_timeout": 180000,
-        "parallel_syncs": 1,
-        "config_epoch": if promoted { 7 } else { 6 }
-    }))
-    .unwrap();
+    let mut m = Master::new(
+        1,
+        Address::new("127.0.0.1".into(), 10001).unwrap(),
+        1,
+        30000,
+        180000,
+    );
+    m.config_epoch = if promoted { 7 } else { 6 };
     let target = Address::new("127.0.0.1".into(), 10002).unwrap();
     m.replicas
         .insert(target.label(), Instance::new(target.clone()));

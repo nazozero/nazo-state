@@ -40,7 +40,6 @@ mod resp;
 pub mod resp_codec;
 mod runtime;
 pub use embedded::{EmbeddedCommands, EmbeddedConnection};
-mod function_catalog;
 
 #[cfg(feature = "search")]
 mod search;

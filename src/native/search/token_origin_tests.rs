@@ -36,6 +36,7 @@ fn original_marker_words_keep_weight_and_length_when_postings_share_their_bytes(
             vec![(b"origins".to_vec(), &schema)],
             Vec::<(Vec<u8>, Vec<u8>)>::new(),
             Vec::<(Vec<u8>, Vec<Vec<u8>>)>::new(),
+            1u64,
         ))
         .unwrap();
         store

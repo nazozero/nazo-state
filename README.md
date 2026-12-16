@@ -87,7 +87,7 @@ Each collection is one typed, packed value. Reads can inspect its cardinality or
 
 ## Recovery and deployment
 
-Nazo-State is preparing its first release. Its public API, configuration and on-disk formats may change between development commits. Each build validates crash recovery for its own WAL and checkpoint formats.
+Before the first release, only the current Nazo-State API, configuration and storage formats are supported. Development builds provide no backward compatibility or automatic migration. Use a fresh data directory when the format changes. Recovery rejects unrecognized WAL headers without rewriting the data.
 
 | Entry point | When a mutation returns successfully |
 |---|---|
@@ -120,8 +120,7 @@ target/release/nazo-state-server 127.0.0.1:6380 128 ./state
 Neither the standalone service nor the embedded command API ships a Lua
 interpreter. There is no Cargo feature for scripting. Applications that rely
 on `EVAL`, `EVALSHA`, `FCALL`, their read-only variants, `SCRIPT` or `FUNCTION`
-require a scripting-capable server. See [compatibility](docs/REDIS_COMPATIBILITY.md)
-before migrating stored functions.
+require a scripting-capable server.
 
 ### Service features
 
