@@ -145,24 +145,10 @@ pub(super) fn byte_edit<B: NativeBackend + ?Sized, R>(
         Ok(next)
     };
     #[cfg(feature = "search")]
-    {
-        backend.native_indexed_byte_edit(key, intent, |row| Ok((edit(row)?, ())))?;
-        Ok(result.unwrap())
-    }
+    backend.native_indexed_byte_edit(key, intent, |row| Ok((edit(row)?, ())))?;
     #[cfg(not(feature = "search"))]
-    {
-        backend.native_byte_edit(key, intent, |row| {
-            let next = edit(row)?;
-            nazo_state::native::catalog::bytes(
-                backend.native_opaque_search_catalog(),
-                key,
-                row,
-                &next,
-            )?;
-            Ok((next, ()))
-        })?;
-        Ok(result.unwrap())
-    }
+    nazo_state::native::catalog::byte_edit(backend, key, intent, |row| Ok((edit(row)?, ())))?;
+    Ok(result.unwrap())
 }
 
 #[cfg(not(feature = "search"))]

@@ -167,6 +167,25 @@ pub fn borrowed_update<'a, B: super::NativeBackend + ?Sized, R>(
     })?
 }
 
+/// Reject the document edit without cancelling the business lookup. A Keep
+/// still lets the backend reclaim an expired row when lazy expiry is enabled.
+pub fn byte_edit<B: super::NativeBackend + ?Sized, R>(
+    backend: &B,
+    key: &[u8],
+    intent: super::WriteIntent<'_>,
+    prepare: impl FnOnce(Option<crate::EntryRef<'_, [u8]>>) -> std::io::Result<(crate::ByteEdit, R)>,
+) -> std::io::Result<R> {
+    backend.native_byte_edit(key, intent, |row| {
+        let (next, result) = prepare(row)?;
+        Ok(
+            match bytes(backend.native_opaque_search_catalog(), key, row, &next) {
+                Ok(()) => (next, Ok(result)),
+                Err(error) => (crate::Change::Keep.into(), Err(error)),
+            },
+        )
+    })?
+}
+
 /// Validate logical changes while the caller owns the whole keyspace scope.
 /// Raw snapshot restoration and a deliberate FLUSH use the raw scope API.
 pub fn scope(

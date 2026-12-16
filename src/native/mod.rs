@@ -416,11 +416,7 @@ pub trait NativeBackend {
             })?
         }
         #[cfg(not(feature = "search"))]
-        self.native_byte_edit(key, intent, |row| {
-            let (edit, result) = prepare(row)?;
-            catalog::bytes(self.native_opaque_search_catalog(), key, row, &edit)?;
-            Ok((edit, result))
-        })
+        catalog::byte_edit(self, key, intent, prepare)
     }
     /// Prepared byte edits for types without document secondary indexes.
     /// Backends may safely stage a full private value as their fallback.
