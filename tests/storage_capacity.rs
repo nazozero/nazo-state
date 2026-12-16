@@ -1,6 +1,6 @@
 #![cfg(feature = "persistence")]
 
-use nazo_state::{Change, DurableStore};
+use nazo_state::{Change, DurableStore, MemoryIntrospection};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -145,4 +145,6 @@ fn shrink_rejects_a_failed_journal() {
     std::fs::create_dir(directory.0.join("checkpoint.tmp")).unwrap();
     assert!(store.checkpoint().is_err());
     assert!(store.shrink_to_fit().is_err());
+    assert!(store.memory_allocated().is_err());
+    assert!(store.memory_usage().is_err());
 }

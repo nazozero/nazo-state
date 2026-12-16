@@ -1,18 +1,89 @@
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, header, range, take_array, write_header},
+    packed::{Pack, append, header, range, write_header},
 };
 use std::{collections::BTreeMap, io};
+
+#[cfg(test)]
+mod lifecycle_tests;
+#[cfg(test)]
+mod pop_tests;
+#[cfg(test)]
+mod tests;
+
+mod index;
+use index::Index;
 const ZSET: u8 = b'z';
+
+// Bidirectional ZSET record layout:
+// `[score: f64 LE (8B)][len: u32 LE (4B)][member: len B][len: u32 LE (4B)]`.
+// Mirrors the double-ended length framing in `list/ring.rs` so forward and
+// reverse range queries address from the nearer end with zero intermediate Vec.
+#[inline]
+fn append_record(out: &mut Vec<u8>, member: &[u8], score: f64) -> io::Result<()> {
+    out.extend(score.to_le_bytes());
+    append(out, member)?;
+    out.extend((member.len() as u32).to_le_bytes());
+    Ok(())
+}
+
+#[inline]
 fn next<'a>(data: &mut Pack<'a>) -> io::Result<(&'a [u8], f64)> {
-    let score = f64::from_le_bytes(take_array(&mut data.data)?);
+    let slice = data.data;
+    if slice.len() < 16 {
+        return Err(corrupt());
+    }
+    let score = f64::from_le_bytes(slice[..8].try_into().unwrap());
     if score.is_nan() {
         return Err(corrupt());
     }
-    Ok((data.one()?, score))
+    let len = u32::from_le_bytes(slice[8..12].try_into().unwrap()) as usize;
+    if len > slice.len() - 16 {
+        return Err(corrupt());
+    }
+    let end = 12 + len;
+    let far = u32::from_le_bytes(slice[end..end + 4].try_into().unwrap()) as usize;
+    if far != len {
+        return Err(corrupt());
+    }
+    data.data = &slice[end + 4..];
+    Ok((&slice[12..end], score))
+}
+
+#[inline]
+fn prev<'a>(slice: &mut &'a [u8]) -> io::Result<(&'a [u8], f64)> {
+    let total_len = slice.len();
+    if total_len < 16 {
+        return Err(corrupt());
+    }
+    let len = u32::from_le_bytes(slice[total_len - 4..total_len].try_into().unwrap()) as usize;
+    if len > total_len - 16 {
+        return Err(corrupt());
+    }
+    let start = total_len - (len + 16);
+    let score = f64::from_le_bytes(slice[start..start + 8].try_into().unwrap());
+    if score.is_nan() {
+        return Err(corrupt());
+    }
+    let near = u32::from_le_bytes(slice[start + 8..start + 12].try_into().unwrap()) as usize;
+    if near != len {
+        return Err(corrupt());
+    }
+    let member = &slice[start + 12..start + 12 + len];
+    *slice = &slice[..start];
+    Ok((member, score))
 }
 fn by_member<'a>(mut data: Pack<'a>) -> io::Result<BTreeMap<&'a [u8], f64>> {
     let mut entries = BTreeMap::new();
+    if let Some(index) = Index::open(data)? {
+        for i in 0..data.count {
+            let (name, score) = index.at(i)?;
+            if entries.insert(name, score).is_some() {
+                return Err(corrupt());
+            }
+        }
+        return Ok(entries);
+    }
     for _ in 0..data.count {
         let (member, score) = next(&mut data)?;
         entries.insert(member, score);
@@ -26,15 +97,434 @@ fn write(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
     }
     let mut sorted: Vec<_> = entries.into_iter().collect();
     // Members start in byte order. All scores are non-NaN, -0 normalized to +0.
+    let n = sorted.len();
+    if n >= index::MIN {
+        let size = sorted.iter().map(|(key, _)| 16 + key.len()).sum::<usize>();
+        if index::indexed(n, size) {
+            let mut out = Vec::with_capacity(6 + size);
+            write_header(&mut out, ZSET, n)?;
+            let mut offset = 0u32;
+            for (key, _) in &sorted {
+                out.extend(offset.to_le_bytes());
+                offset += 8 + key.len() as u32;
+            }
+            let mut order: Vec<_> = (0..n as u32).collect();
+            order.sort_by(|&i, &j| sorted[i as usize].1.total_cmp(&sorted[j as usize].1));
+            for i in order {
+                out.extend(i.to_le_bytes());
+            }
+            for (key, score) in sorted {
+                out.extend(score.to_le_bytes());
+                out.extend_from_slice(key);
+            }
+            return Ok(Change::set(out));
+        }
+    }
     sorted.sort_by(|a, b| a.1.total_cmp(&b.1));
     let mut out = header(ZSET, sorted.len())?;
     for (member, score) in sorted {
-        out.extend(score.to_le_bytes());
-        append(&mut out, member)?;
+        append_record(&mut out, member, score)?;
     }
     Ok(Change::set(out))
 }
 
+/// Borrow members and scores from one packed sorted set. Set inputs carry score one.
+pub fn sorted_set_members(
+    value: Option<&[u8]>,
+    allow_set: bool,
+) -> io::Result<BTreeMap<&[u8], f64>> {
+    if allow_set && super::set::expiry::timed(value) {
+        return Err(invalid(
+            "ERR operation not supported on a set with member expirations",
+        ));
+    }
+    if allow_set && matches!(value, Some([super::ESC, b's' | b'S', ..])) {
+        return Ok(super::set_members(value)?
+            .into_iter()
+            .map(|member| (member, 1.))
+            .collect());
+    }
+    by_member(Pack::open(value, ZSET)?)
+}
+
+pub fn encode_sorted_set(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
+    if entries.values().any(|score| score.is_nan()) {
+        return Err(invalid("ERR resulting score is not a number (NaN)"));
+    }
+    write(entries)
+}
+
+/// Bidirectional streaming zero-copy cursor over an ordered packed sorted set.
+pub struct SortedSetIter<'a> {
+    pack: Pack<'a>,
+    remaining: usize,
+    index: Option<Index<'a>>,
+    first: usize,
+}
+
+impl<'a> SortedSetIter<'a> {
+    /// Look up the forward rank and score in the remaining window.
+    pub fn rank(mut self, member: &[u8]) -> io::Result<Option<(usize, f64)>> {
+        if let Some(index) = self.index {
+            let (_, Some(score)) = index.find(member)? else {
+                return Ok(None);
+            };
+            let pos = index.rank(member, score)?;
+            if index.at(pos)?.0 != member {
+                return Err(corrupt());
+            }
+            return Ok((self.first..self.first + self.remaining)
+                .contains(&pos)
+                .then(|| (pos - self.first, score)));
+        }
+        let before = self.remaining;
+        while let Some((name, score)) = self.next_entry()? {
+            if name == member {
+                return Ok(Some((before - self.remaining - 1, score)));
+            }
+        }
+        Ok(None)
+    }
+
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.pack.count
+    }
+
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.pack.count == 0
+    }
+
+    #[inline]
+    pub fn skip_n(&mut self, n: usize) -> io::Result<()> {
+        if n > self.remaining {
+            return Err(corrupt());
+        }
+        if self.index.is_some() {
+            self.first += n;
+            self.remaining -= n;
+            return Ok(());
+        }
+        let mut slice = self.pack.data;
+        for _ in 0..n {
+            if slice.len() < 16 {
+                return Err(corrupt());
+            }
+            let score = f64::from_le_bytes(slice[..8].try_into().unwrap());
+            if score.is_nan() {
+                return Err(corrupt());
+            }
+            let len = u32::from_le_bytes(slice[8..12].try_into().unwrap()) as usize;
+            if len > slice.len() - 16 {
+                return Err(corrupt());
+            }
+            let end = 12 + len;
+            let far = u32::from_le_bytes(slice[end..end + 4].try_into().unwrap()) as usize;
+            if far != len {
+                return Err(corrupt());
+            }
+            slice = &slice[end + 4..];
+        }
+        self.pack.data = slice;
+        self.remaining -= n;
+        Ok(())
+    }
+
+    #[inline]
+    pub fn skip_back(&mut self, n: usize) -> io::Result<()> {
+        if n > self.remaining {
+            return Err(corrupt());
+        }
+        if self.index.is_some() {
+            self.remaining -= n;
+            return Ok(());
+        }
+        let mut slice = self.pack.data;
+        for _ in 0..n {
+            let total_len = slice.len();
+            if total_len < 16 {
+                return Err(corrupt());
+            }
+            let len =
+                u32::from_le_bytes(slice[total_len - 4..total_len].try_into().unwrap()) as usize;
+            if len > total_len - 16 {
+                return Err(corrupt());
+            }
+            let start = total_len - (len + 16);
+            let score = f64::from_le_bytes(slice[start..start + 8].try_into().unwrap());
+            if score.is_nan() {
+                return Err(corrupt());
+            }
+            let near =
+                u32::from_le_bytes(slice[start + 8..start + 12].try_into().unwrap()) as usize;
+            if near != len {
+                return Err(corrupt());
+            }
+            slice = &slice[..start];
+        }
+        self.pack.data = slice;
+        self.remaining -= n;
+        Ok(())
+    }
+
+    /// Narrow the cursor window to its last `n` remaining elements so callers
+    /// can stream tail ranges forward with zero intermediate allocation.
+    #[inline]
+    pub fn narrow_tail(&mut self, n: usize) -> io::Result<()> {
+        if self.index.is_some() {
+            return self.skip_n(self.remaining.checked_sub(n).ok_or_else(corrupt)?);
+        }
+        let full = self.pack.data;
+        self.skip_back(n)?;
+        self.pack.data = &full[self.pack.data.len()..];
+        self.remaining = n;
+        Ok(())
+    }
+
+    /// Narrow the cursor window to its first `n` remaining elements so callers
+    /// can stream head-side reverse ranges backward with zero allocation.
+    #[inline]
+    pub fn narrow_head(&mut self, n: usize) -> io::Result<()> {
+        if self.index.is_some() {
+            return self.skip_back(self.remaining.checked_sub(n).ok_or_else(corrupt)?);
+        }
+        let full = self.pack.data;
+        self.skip_n(n)?;
+        let consumed = full.len() - self.pack.data.len();
+        self.pack.data = &full[..consumed];
+        self.remaining = n;
+        Ok(())
+    }
+
+    #[inline]
+    pub fn next_entry(&mut self) -> io::Result<Option<(&'a [u8], f64)>> {
+        if self.remaining == 0 {
+            return Ok(None);
+        }
+        self.remaining -= 1;
+        if let Some(index) = self.index {
+            self.first += 1;
+            return index.at(self.first - 1).map(Some);
+        }
+        Ok(Some(next(&mut self.pack)?))
+    }
+
+    #[inline]
+    pub fn prev_entry(&mut self) -> io::Result<Option<(&'a [u8], f64)>> {
+        if self.remaining == 0 {
+            return Ok(None);
+        }
+        self.remaining -= 1;
+        if let Some(index) = self.index {
+            return index.at(self.first + self.remaining).map(Some);
+        }
+        Ok(Some(prev(&mut self.pack.data)?))
+    }
+
+    #[inline]
+    pub fn finish(self) -> io::Result<()> {
+        if self.remaining != 0 {
+            return Err(corrupt());
+        }
+        if self.index.is_some() {
+            Ok(())
+        } else {
+            self.pack.done()
+        }
+    }
+}
+
+/// Open a streaming zero-copy cursor over one packed sorted set.
+pub fn sorted_set_stream(value: Option<&[u8]>) -> io::Result<SortedSetIter<'_>> {
+    let pack = Pack::open(value, ZSET)?;
+    let remaining = pack.count;
+    Ok(SortedSetIter {
+        pack,
+        remaining,
+        index: Index::open(pack)?,
+        first: 0,
+    })
+}
+
+/// Iterate the already ordered representation without copying member bytes.
+pub fn sorted_set_rows(value: Option<&[u8]>) -> io::Result<Vec<(&[u8], f64)>> {
+    let mut data = sorted_set_stream(value)?;
+    let mut rows = Vec::with_capacity(data.len());
+    while let Some(row) = data.next_entry()? {
+        rows.push(row)
+    }
+    data.finish()?;
+    Ok(rows)
+}
+
+#[derive(Clone, Copy)]
+pub enum ZMoveCondition {
+    Always,
+    Absent,
+    Present,
+}
+
+pub enum ZMoveSelection<'a> {
+    Rank {
+        reverse: bool,
+        count: usize,
+    },
+    Score {
+        lower: (f64, bool),
+        upper: (f64, bool),
+        count: usize,
+    },
+    Members(&'a [&'a [u8]]),
+}
+
+impl ZMoveSelection<'_> {
+    fn choose<'v>(&self, source: &BTreeMap<&'v [u8], f64>) -> Vec<(&'v [u8], f64)> {
+        if let Self::Members(members) = self {
+            return members
+                .iter()
+                .filter_map(|member| {
+                    source
+                        .get_key_value(*member)
+                        .map(|(&member, &score)| (member, score))
+                })
+                .collect();
+        }
+        let mut rows: Vec<_> = source
+            .iter()
+            .map(|(&member, &score)| (member, score))
+            .collect();
+        rows.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let count = match *self {
+            Self::Rank { reverse, count } => {
+                if reverse {
+                    rows.reverse();
+                }
+                count
+            }
+            Self::Score {
+                lower: (lo, lo_exclusive),
+                upper: (hi, hi_exclusive),
+                count,
+            } => {
+                rows.retain(|(_, score)| {
+                    (*score > lo || !lo_exclusive && *score == lo)
+                        && (*score < hi || !hi_exclusive && *score == hi)
+                });
+                count
+            }
+            Self::Members(_) => unreachable!(),
+        };
+        rows.truncate(count);
+        rows
+    }
+}
+
+impl<B: NativeBackend> Native<B> {
+    /// Move source members and their scores in one storage transaction. Both
+    /// deadlines are preserved and an unchanged destination keeps its WATCH.
+    pub fn zmove(
+        &self,
+        source: &[u8],
+        destination: &[u8],
+        selection: ZMoveSelection<'_>,
+        condition: ZMoveCondition,
+    ) -> io::Result<Vec<(Vec<u8>, f64)>> {
+        match selection {
+            ZMoveSelection::Rank { count: 0, .. } | ZMoveSelection::Score { count: 0, .. } => {
+                return Err(invalid("ERR count should be greater than 0"));
+            }
+            ZMoveSelection::Score { lower, upper, .. } if lower.0.is_nan() || upper.0.is_nan() => {
+                return Err(invalid("ERR min or max is not a float"));
+            }
+            ZMoveSelection::Members([]) => {
+                return Err(invalid("ERR Number of members must be a positive integer"));
+            }
+            _ => {}
+        }
+        let mut keys = [source, destination];
+        keys.sort_unstable();
+        let keys = &keys[..if source == destination { 1 } else { 2 }];
+        // Declaring the destination is bookkeeping; a missing or wrong-type
+        // source must not observe its expiry or its access counter.
+        let capture = crate::AccessNoTouch::enter();
+        self.0.native_transaction_lookup(keys, |entries, expired| {
+            drop(capture);
+            let mut edits: Vec<crate::TransactionEdit> =
+                keys.iter().map(|_| Change::Keep.into()).collect();
+            let mut visited = 0u8;
+            let mut lookup = |index: usize| {
+                visited |= 1 << index;
+                entries[index].map(|mut entry| {
+                    if let Some(access) = entry.access {
+                        entry.access_word = access.observe();
+                    }
+                    entry
+                })
+            };
+            let src = keys.binary_search(&source).unwrap();
+            let dst = keys.binary_search(&destination).unwrap();
+            let result = (|| {
+                let Some(source_entry) = lookup(src) else {
+                    return Ok(Vec::new());
+                };
+                let mut from = sorted_set_members(Some(source_entry.value), false)?;
+                let mut to = sorted_set_members(lookup(dst).map(|entry| entry.value), false)?;
+                if src == dst {
+                    return Ok(Vec::new());
+                }
+                let candidates = selection.choose(&from);
+                let mut moved = Vec::new();
+                let mut target_changed = false;
+                for (member, score) in candidates {
+                    let old = to.get(member).copied();
+                    let accepted = match condition {
+                        ZMoveCondition::Always => true,
+                        ZMoveCondition::Absent => old.is_none(),
+                        ZMoveCondition::Present => old.is_some(),
+                    };
+                    if accepted && from.remove(member).is_some() {
+                        target_changed |= old != Some(score);
+                        to.insert(member, score);
+                        moved.push((member.to_vec(), score));
+                    }
+                }
+                let preserving = |change, index: usize| match change {
+                    Change::Put { value, .. } => Change::Put {
+                        value,
+                        expires_at: entries[index].and_then(|entry| entry.expires_at),
+                    },
+                    other => other,
+                };
+                if !moved.is_empty() {
+                    edits[src] = preserving(write(from)?, src).into();
+                    if target_changed {
+                        edits[dst] = preserving(write(to)?, dst).into();
+                    }
+                }
+                Ok(moved)
+            })();
+            // Errors discard command writes, while an expiry reached during
+            // the lookup remains a real change and must be published.
+            if result.is_err() {
+                for edit in &mut edits {
+                    *edit = Change::Keep.into();
+                }
+            }
+            for (index, edit) in edits.iter_mut().enumerate() {
+                if visited & (1 << index) != 0
+                    && expired(index)
+                    && matches!(edit, crate::TransactionEdit::Value(Change::Keep))
+                {
+                    *edit = Change::Delete.into();
+                }
+            }
+            Ok((edits, result))
+        })?
+    }
+}
+
+#[inline(always)]
 fn edit_one(
     mut pack: Pack<'_>,
     member: &[u8],
@@ -42,7 +532,7 @@ fn edit_one(
 ) -> io::Result<(Change<Vec<u8>>, usize)> {
     let body = pack.data;
     let mut old = None;
-    let mut insertion = None;
+    let mut insertion = 0;
     for _ in 0..pack.count {
         let start = body.len() - pack.data.len();
         let (name, previous_score) = next(&mut pack)?;
@@ -52,10 +542,14 @@ fn edit_one(
             }
             old = Some((start, body.len() - pack.data.len(), previous_score));
         }
-        if insertion.is_none()
-            && score.is_some_and(|s| s.total_cmp(&previous_score).then(member.cmp(name)).is_lt())
-        {
-            insertion = Some(start);
+        // Keep the end of the last row preceding the new rank.
+        if score.is_some_and(|s| {
+            previous_score
+                .total_cmp(&s)
+                .then_with(|| name.cmp(member))
+                .is_lt()
+        }) {
+            insertion = body.len() - pack.data.len();
         }
     }
     pack.done()?;
@@ -72,10 +566,23 @@ fn edit_one(
         return Ok((Change::Delete, removed));
     }
 
-    let insertion = insertion.unwrap_or(body.len());
     let (start, end) = old.map_or((insertion, insertion), |(start, end, _)| (start, end));
-    let extra = score.map_or(0, |_| 12 + member.len());
-    let mut out = Vec::with_capacity(6 + body.len() - (end - start) + extra);
+    let extra = score.map_or(0, |_| 16 + member.len());
+    let size = body.len() - (end - start) + extra;
+    if index::indexed(count, size) {
+        // A real insertion or removal crossed a representation boundary.
+        let mut all = by_member(Pack {
+            count: pack.count,
+            data: body,
+        })?;
+        if let Some(value) = score {
+            all.insert(member, value);
+        } else {
+            all.remove(member);
+        }
+        return Ok((write(all)?, added + removed));
+    }
+    let mut out = Vec::with_capacity(6 + size);
     write_header(&mut out, ZSET, count)?;
     // Copy the unmodified runs around the removed and inserted positions.
     out.extend_from_slice(&body[..start.min(insertion)]);
@@ -83,8 +590,12 @@ fn edit_one(
         out.extend_from_slice(&body[end..insertion]);
     }
     if let Some(score) = score {
-        out.extend(score.to_le_bytes());
-        append(&mut out, member)?;
+        if old.is_some() {
+            out.extend_from_slice(&score.to_le_bytes());
+            out.extend_from_slice(&body[start + 8..end]);
+        } else {
+            append_record(&mut out, member, score)?;
+        }
     }
     if insertion < start {
         out.extend_from_slice(&body[insertion..start]);
@@ -105,11 +616,20 @@ impl<B: NativeBackend> Native<B> {
         if members.iter().any(|m| m.0.is_nan()) {
             return Err(invalid("ERR value is not a valid float"));
         }
-        self.edit(key, |v| {
+        self.edit_bytes(key, super::WriteIntent::All, |v| {
             let pack = Pack::open(v, ZSET)?;
             if let [(score, member)] = members {
                 let score = if *score == 0. { 0. } else { *score };
-                return edit_one(pack, member, Some(score));
+                if pack.count >= index::MIN
+                    && let Some(index) = Index::open(pack)?
+                {
+                    if let Some(edit) = index.edit(member, Some(score))? {
+                        return Ok(edit);
+                    }
+                } else {
+                    let (change, added) = edit_one(pack, member, Some(score))?;
+                    return Ok((change.into(), added));
+                }
             }
             let mut all = by_member(pack)?;
             let before = all.len();
@@ -119,7 +639,10 @@ impl<B: NativeBackend> Native<B> {
                 changed |= all.insert(member, canonical) != Some(canonical);
             }
             let added = all.len() - before;
-            Ok((if changed { write(all)? } else { Change::Keep }, added))
+            Ok((
+                if changed { write(all)? } else { Change::Keep }.into(),
+                added,
+            ))
         })
     }
     pub fn zrem(&self, key: &[u8], members: &[&[u8]]) -> io::Result<usize> {
@@ -129,7 +652,13 @@ impl<B: NativeBackend> Native<B> {
         self.edit(key, |v| {
             let pack = Pack::open(v, ZSET)?;
             if let [member] = members {
-                return edit_one(pack, member, None);
+                if let Some(index) = Index::open(pack)? {
+                    if let Some((crate::ByteEdit::Value(change), n)) = index.edit(member, None)? {
+                        return Ok((change, n));
+                    }
+                } else {
+                    return edit_one(pack, member, None);
+                }
             }
             let mut all = by_member(pack)?;
             let n = members.iter().filter(|&&m| all.remove(m).is_some()).count();
@@ -143,6 +672,11 @@ impl<B: NativeBackend> Native<B> {
     pub fn zscore(&self, key: &[u8], member: &[u8]) -> io::Result<Option<f64>> {
         self.0.native_read(key, |v| {
             let mut data = Pack::open(v, ZSET)?;
+            if data.count >= index::MIN
+                && let Some(index) = Index::open(data)?
+            {
+                return Ok(index.find(member)?.1);
+            }
             for _ in 0..data.count {
                 let (name, score) = next(&mut data)?;
                 if name == member {
@@ -160,14 +694,19 @@ impl<B: NativeBackend> Native<B> {
         mut visit: impl FnMut(&[u8], f64) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
-            let mut data = Pack::open(v, ZSET)?;
-            let bounds = range(data.count, start, stop);
+            let mut iter = sorted_set_stream(v)?;
+            let total = iter.len();
+            let bounds = range(total, start, stop);
             if !bounds.is_empty() {
-                for i in 0..bounds.end {
-                    let (member, score) = next(&mut data)?;
-                    if i >= bounds.start {
-                        visit(member, score)?;
-                    }
+                if bounds.start <= total - bounds.end {
+                    iter.skip_n(bounds.start)?;
+                } else {
+                    iter.skip_back(total - bounds.end)?;
+                    iter.narrow_tail(bounds.len())?;
+                }
+                for _ in 0..bounds.len() {
+                    let (member, score) = iter.next_entry()?.ok_or_else(corrupt)?;
+                    visit(member, score)?;
                 }
             }
             Ok(bounds.len())
@@ -194,4 +733,197 @@ impl<B: NativeBackend> Native<B> {
         })?;
         Ok(members)
     }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct ZAddOptions {
+    pub nx: bool,
+    pub xx: bool,
+    pub gt: bool,
+    pub lt: bool,
+    pub increment: bool,
+}
+
+impl<B: NativeBackend> Native<B> {
+    /// Count insertions and actual score changes independently.
+    pub fn zadd_options(
+        &self,
+        key: &[u8],
+        members: &[(f64, &[u8])],
+        options: ZAddOptions,
+    ) -> io::Result<(usize, usize, Option<f64>)> {
+        self.edit(key, |raw| {
+            let mut map = by_member(Pack::open(raw, ZSET)?)?;
+            let (mut added, mut changed, mut result) = (0, 0, None);
+            for &(score, member) in members {
+                let old = map.get(member).copied();
+                if options.nx && old.is_some() || options.xx && old.is_none() {
+                    continue;
+                }
+                let value = if options.increment {
+                    old.unwrap_or(0.) + score
+                } else {
+                    score
+                };
+                if value.is_nan() {
+                    return Err(invalid("ERR resulting score is not a number (NaN)"));
+                }
+                if old.is_some_and(|old| options.gt && value <= old || options.lt && value >= old) {
+                    continue;
+                }
+                result = Some(value);
+                if old == Some(value) {
+                    continue;
+                }
+                added += usize::from(old.is_none());
+                changed += 1;
+                map.insert(member, if value == 0. { 0. } else { value });
+            }
+            Ok((
+                if changed == 0 {
+                    Change::Keep
+                } else {
+                    write(map)?
+                },
+                (added, changed, result),
+            ))
+        })
+    }
+    pub fn zpop(&self, key: &[u8], count: usize, max: bool) -> io::Result<Vec<(Vec<u8>, f64)>> {
+        self.edit(key, |raw| pop(raw, count, max))
+    }
+
+    pub fn zmpop(
+        &self,
+        source: &[&[u8]],
+        count: usize,
+        max: bool,
+    ) -> io::Result<Option<SortedSetPop>> {
+        if source.is_empty() {
+            return Err(invalid("ERR numkeys should be greater than 0"));
+        }
+        if count == 0 {
+            return Err(invalid("ERR count should be greater than 0"));
+        }
+        let mut keys = source.to_vec();
+        keys.sort_unstable();
+        keys.dedup();
+        self.0.native_transaction(&keys, |entries| {
+            let mut edits: Vec<crate::TransactionEdit> =
+                keys.iter().map(|_| Change::Keep.into()).collect();
+            for key in source {
+                let index = keys.binary_search(key).unwrap();
+                let entry = entries[index];
+                let (mut change, members) = pop(entry.map(|entry| entry.value), count, max)?;
+                if !members.is_empty() {
+                    if let Change::Put { expires_at, .. } = &mut change {
+                        *expires_at = entry.and_then(|entry| entry.expires_at);
+                    }
+                    edits[index] = change.into();
+                    return Ok((edits, Some((key.to_vec(), members))));
+                }
+            }
+            Ok((edits, None))
+        })
+    }
+
+    pub fn zremove_where(
+        &self,
+        key: &[u8],
+        mut remove: impl FnMut(usize, &[u8], f64, usize) -> bool,
+    ) -> io::Result<usize> {
+        self.edit(key, |raw| {
+            let mut pack = sorted_set_stream(raw)?;
+            let mut values = BTreeMap::new();
+            let total = pack.len();
+            for i in 0..total {
+                let (member, score) = pack.next_entry()?.ok_or_else(corrupt)?;
+                if !remove(i, member, score, total) {
+                    values.insert(member, score);
+                }
+            }
+            pack.finish()?;
+            let removed = total - values.len();
+            Ok((
+                if removed == 0 {
+                    Change::Keep
+                } else {
+                    write(values)?
+                },
+                removed,
+            ))
+        })
+    }
+}
+
+pub type SortedSetPop = (Vec<u8>, Vec<(Vec<u8>, f64)>);
+
+type PopChange = (Change<Vec<u8>>, Vec<(Vec<u8>, f64)>);
+fn pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopChange> {
+    let mut pack = Pack::open(raw, ZSET)?;
+    let total = pack.count;
+    let take = count.min(total);
+    if let Some(index) = Index::open(pack)? {
+        let mut result = Vec::with_capacity(take);
+        for i in 0..take {
+            let (name, score) = index.at(if max { total - i - 1 } else { i })?;
+            result.push((name.to_vec(), score));
+        }
+        if take == 0 {
+            return Ok((Change::Keep, result));
+        }
+        let kept = if max { 0..total - take } else { take..total };
+        let change = index.retain(kept)?;
+        return Ok((change, result));
+    }
+    let body = pack.data;
+    let split = if max { total - take } else { take };
+    let mut split_offset = 0;
+    let mut result = Vec::with_capacity(take);
+    for i in 0..total {
+        let (member, score) = next(&mut pack)?;
+        if if max { i >= total - take } else { i < take } {
+            result.push((member.to_vec(), score))
+        }
+        if i + 1 == split {
+            split_offset = body.len() - pack.data.len();
+        }
+    }
+    // Even a no-op validates the complete source before returning. The kept
+    // prefix or suffix is already encoded in the order required by the result.
+    pack.done()?;
+    if max {
+        result.reverse()
+    }
+    Ok((
+        if take == 0 {
+            Change::Keep
+        } else if take == total {
+            Change::Delete
+        } else {
+            let kept = if max {
+                &body[..split_offset]
+            } else {
+                &body[split_offset..]
+            };
+            if index::indexed(total - take, kept.len()) {
+                let mut rest = Pack {
+                    count: total - take,
+                    data: kept,
+                };
+                let mut map = BTreeMap::new();
+                for _ in 0..rest.count {
+                    let (member, score) = next(&mut rest)?;
+                    map.insert(member, score);
+                }
+                rest.done()?;
+                return Ok((write(map)?, result));
+            }
+            let mut out = Vec::with_capacity(6 + kept.len());
+            write_header(&mut out, ZSET, total - take)?;
+            out.extend_from_slice(kept);
+            Change::set(out)
+        },
+        result,
+    ))
 }

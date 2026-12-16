@@ -7,6 +7,15 @@ description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
 publish = false
 
 [features]
+default = ["replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
+replication = ["nazo-state/replication"]
+cluster = ["replication"]
+json = ["nazo-state/json"]
+search = ["nazo-state/search"]
+sentinel = []
+vector = ["nazo-state/vector"]
+timeseries = ["nazo-state/timeseries"]
+probabilistic = ["nazo-state/probabilistic"]
 research-uring = ["dep:io-uring"]
 
 [[example]]
@@ -18,13 +27,25 @@ name = "linux_wal_io"
 required-features = ["research-uring"]
 
 [dependencies]
-nazo-state = { path = "../..", features = ["fixed-clock"] }
+sha1 = "0.10"
+sha2 = "0.10"
+getrandom = { version = "0.3", features = ["std"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+smallvec = "1.15"
+nazo-state = { path = "../..", default-features = false, features = ["fixed-clock", "key-watch"] }
+nazo-regex = { path = "../nazo-regex" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"
 
 [dev-dependencies]
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+
+[build-dependencies]
+# Keep document fields in their pinned wire order independently of any
+# features unified by a consumer of the native crate.
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 io-uring = { version = "0.7.17", optional = true }

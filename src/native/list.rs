@@ -1,44 +1,28 @@
-use super::{
-    Change, Native, NativeBackend, invalid,
-    packed::{Pack, append, header, range},
-};
-use std::io;
-const LIST: u8 = b'l';
+use super::{Change, Native, NativeBackend, invalid, packed::range};
+use std::{borrow::Cow, io};
+mod ring;
+#[cfg(test)]
+mod tests;
+pub(super) use ring::{View as ListView, encode as encode_list};
 
 impl<B: NativeBackend> Native<B> {
     pub fn llen(&self, key: &[u8]) -> io::Result<usize> {
         self.0
-            .native_read(key, |v| Ok(Pack::open(v, LIST)?.count))?
+            .native_read(key, |raw| Ok(ring::Head::open(raw)?.count))?
     }
     pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize> {
-        self.push(key, values, true)
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            ring::push(raw, values, true, false)
+        })
     }
     pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize> {
-        self.push(key, values, false)
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            ring::push(raw, values, false, false)
+        })
     }
-    fn push(&self, key: &[u8], values: &[&[u8]], left: bool) -> io::Result<usize> {
-        if values.is_empty() {
-            return Err(invalid("push requires at least one element"));
-        }
-        self.edit(key, |v| {
-            let data = Pack::open(v, LIST)?;
-            let count = data
-                .count
-                .checked_add(values.len())
-                .ok_or_else(|| invalid("list too large"))?;
-            let mut out = header(LIST, count)?;
-            if left {
-                for value in values.iter().rev() {
-                    append(&mut out, value)?;
-                }
-                out.extend_from_slice(data.data);
-            } else {
-                out.extend_from_slice(data.data);
-                for value in values {
-                    append(&mut out, value)?;
-                }
-            }
-            Ok((Change::set(out), count))
+    pub fn lpush_exists(&self, key: &[u8], values: &[&[u8]], left: bool) -> io::Result<usize> {
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            ring::push(raw, values, left, true)
         })
     }
     pub fn visit_lrange(
@@ -48,27 +32,34 @@ impl<B: NativeBackend> Native<B> {
         stop: i64,
         mut visit: impl FnMut(&[u8]) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.0.native_read(key, |v| {
-            let mut data = Pack::open(v, LIST)?;
-            let bounds = range(data.count, start, stop);
-            if !bounds.is_empty() {
-                for i in 0..bounds.end {
-                    let value = data.one()?;
-                    if i >= bounds.start {
-                        visit(value)?;
-                    }
+        self.0.native_read(key, |raw| {
+            let mut view = ListView::open(raw)?;
+            let bounds = range(view.h.count, start, stop);
+            if bounds.is_empty() {
+                return Ok(0);
+            }
+            if bounds.start <= view.h.count - bounds.end {
+                view.skip_n(true, bounds.start)?;
+                view.visit_forward(bounds.len(), visit)?;
+            } else {
+                view.skip_n(false, view.h.count - bounds.end)?;
+                if bounds.len() == 1 {
+                    visit(&view.one(false)?)?;
+                } else {
+                    view.narrow_tail(bounds.len())?;
+                    view.visit_forward(bounds.len(), visit)?;
                 }
             }
             Ok(bounds.len())
         })?
     }
     pub fn lrange(&self, key: &[u8], start: i64, stop: i64) -> io::Result<Vec<Vec<u8>>> {
-        let mut items = Vec::new();
+        let mut values = Vec::new();
         self.visit_lrange(key, start, stop, |v| {
-            items.push(v.to_vec());
+            values.push(v.to_vec());
             Ok(())
         })?;
-        Ok(items)
+        Ok(values)
     }
     pub fn lindex(&self, key: &[u8], index: i64) -> io::Result<Option<Vec<u8>>> {
         Ok(self.lrange(key, index, index)?.pop())
@@ -80,39 +71,124 @@ impl<B: NativeBackend> Native<B> {
         self.rpop_bounded(key, usize::MAX)
     }
     pub fn lpop_bounded(&self, key: &[u8], max: usize) -> io::Result<Option<Vec<u8>>> {
-        self.pop(key, true, max)
+        self.pop_one(key, true, max)
     }
     pub fn rpop_bounded(&self, key: &[u8], max: usize) -> io::Result<Option<Vec<u8>>> {
-        self.pop(key, false, max)
+        self.pop_one(key, false, max)
     }
-    fn pop(&self, key: &[u8], left: bool, max: usize) -> io::Result<Option<Vec<u8>>> {
-        self.edit(key, |v| {
-            let mut data = Pack::open(v, LIST)?;
-            if data.count == 0 {
-                return Ok((Change::Keep, None));
+    fn pop_one(&self, key: &[u8], left: bool, max: usize) -> io::Result<Option<Vec<u8>>> {
+        self.pop_list(key, 1, |view, _| {
+            let mut budget = usize::MAX;
+            view.pop(left, max, &mut budget).map(Some)
+        })
+    }
+    pub fn lmpop_bounded(
+        &self,
+        key: &[u8],
+        left: bool,
+        count: usize,
+        item_max: usize,
+        mut reply_budget: usize,
+    ) -> io::Result<Vec<Vec<u8>>> {
+        self.pop_list(key, count, |view, count| {
+            let mut values = Vec::with_capacity(count);
+            for _ in 0..count {
+                values.push(view.pop(left, item_max, &mut reply_budget)?);
             }
-            let sequence = data.data;
-            if !left {
-                for _ in 1..data.count {
-                    data.one()?;
-                }
+            Ok(values)
+        })
+    }
+    fn pop_list<R: Default>(
+        &self,
+        key: &[u8],
+        count: usize,
+        take: impl FnOnce(&mut ListView<'_>, usize) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            let mut view = ListView::open(raw)?;
+            let count = count.min(view.h.count);
+            if count == 0 {
+                return Ok((Change::Keep.into(), R::default()));
             }
-            let remaining_len = sequence.len() - data.data.len();
-            let element = data.one()?;
-            if element.len() > max {
-                return Err(invalid("ERR response exceeds configured limit"));
+            let value = take(&mut view, count)?;
+            Ok((ring::retain(raw.unwrap(), view.remaining_head())?, value))
+        })
+    }
+    pub fn ltrim(&self, key: &[u8], first: i64, last: i64) -> io::Result<()> {
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            let mut view = ListView::open(raw)?;
+            let keep = range(view.h.count, first, last);
+            if view.h.count == 0 {
+                return Ok((Change::Keep.into(), ()));
             }
-            let element = element.to_vec();
-            if data.count == 1 {
-                return Ok((Change::Delete, Some(element)));
+            if keep.is_empty() {
+                return Ok((Change::Delete.into(), ()));
             }
-            let mut out = header(LIST, data.count - 1)?;
-            out.extend_from_slice(if left {
-                data.data
+            view.skip_n(true, keep.start)?;
+            view.skip_n(false, view.h.count - keep.end)?;
+            Ok((ring::retain(raw.unwrap(), view.remaining_head())?, ()))
+        })
+    }
+    pub fn lrem(&self, key: &[u8], count: i64, needle: &[u8]) -> io::Result<usize> {
+        self.edit(key, |raw| {
+            let mut values = ListView::open(raw)?.values()?;
+            if count < 0 {
+                values.reverse();
+            }
+            let limit = if count == 0 {
+                u64::MAX
             } else {
-                &sequence[..remaining_len]
+                count.unsigned_abs()
+            };
+            let mut removed = 0u64;
+            values.retain(|v| {
+                if removed < limit && v.as_ref() == needle {
+                    removed += 1;
+                    false
+                } else {
+                    true
+                }
             });
-            Ok((Change::set(out), Some(element)))
+            if count < 0 {
+                values.reverse();
+            }
+            let change = if removed == 0 {
+                Change::Keep
+            } else if values.is_empty() {
+                Change::Delete
+            } else {
+                Change::set(encode_list(&values)?)
+            };
+            Ok((change, removed as usize))
+        })
+    }
+    pub fn lset(&self, key: &[u8], index: i64, value: &[u8]) -> io::Result<()> {
+        self.edit(key, |raw| {
+            let raw = raw.ok_or_else(|| invalid("ERR no such key"))?;
+            let mut values = ListView::open(Some(raw))?.values()?;
+            let at = if index < 0 {
+                values.len() as i128 + i128::from(index)
+            } else {
+                i128::from(index)
+            };
+            if at < 0 || at >= values.len() as i128 {
+                return Err(invalid("ERR index out of range"));
+            }
+            values[at as usize] = Cow::Borrowed(value);
+            Ok((Change::set(encode_list(&values)?), ()))
+        })
+    }
+    pub fn linsert(&self, key: &[u8], pivot: &[u8], value: &[u8], before: bool) -> io::Result<i64> {
+        self.edit(key, |raw| {
+            let mut values = ListView::open(raw)?.values()?;
+            if values.is_empty() {
+                return Ok((Change::Keep, 0));
+            }
+            let Some(at) = values.iter().position(|old| old.as_ref() == pivot) else {
+                return Ok((Change::Keep, -1));
+            };
+            values.insert(at + usize::from(!before), Cow::Borrowed(value));
+            Ok((Change::set(encode_list(&values)?), values.len() as i64))
         })
     }
 }

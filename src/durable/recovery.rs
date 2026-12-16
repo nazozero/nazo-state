@@ -20,6 +20,8 @@ struct Pending {
     final_stamp: Stamp,
     value_len: usize,
     history: History,
+    materialized: bool,
+    last_put: u64,
 }
 
 // The last required frame and the physical predecessor are needed in disjoint
@@ -39,7 +41,8 @@ impl Op<'_> {
             | Self::Deadline { key, .. }
             | Self::Field { key, .. }
             | Self::TimedField { key, .. }
-            | Self::Renew { key, .. } => key,
+            | Self::Renew { key, .. }
+            | Self::Suffix { key, .. } => key,
         }
     }
 }
@@ -88,16 +91,44 @@ impl<'a> Recovery<'a> {
             // The first pass validated the entire locked file. Every update of
             // an unresolved row marked its complete frame; later frames cannot
             // contribute to the bodies or final deadlines we are reconstructing.
+            let mut seq = 0;
             let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
                 byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
+                    seq += 1;
                     if let Some(row) = waiting.get_mut(op.key()) {
-                        rebuild(op, row, self.table, self.mono)?;
+                        rebuild(op, row, self.table, self.mono, seq, false)?;
                     }
                     Ok(())
                 })
             })?;
             if again.is_some() || file.metadata()?.len() != length {
                 return Err(invalid("ordinary WAL prefix changed during recovery"));
+            }
+            // Length-changing redos can reach the required final size from
+            // a skipped base. Replay just those keys from their last full
+            // image. Ordinary fixed-width renewal recovery stays two-pass.
+            let mut missing: HashMap<_, _> = waiting
+                .iter_mut()
+                .filter(|(_, row)| !row.materialized)
+                .map(|(key, row)| (key.as_slice(), row))
+                .collect();
+            if !missing.is_empty() {
+                file.seek(SeekFrom::Start(0))?;
+                let mut seq = 0;
+                let again = crate::journal::scan(file, rebuild_end, &mut |reader, n, crc, _| {
+                    byte_recovery::visit_input(reader, n, crc, &mut self.window, |op| {
+                        seq += 1;
+                        if let Some(row) = missing.get_mut(op.key())
+                            && seq >= row.last_put
+                        {
+                            rebuild(op, row, self.table, self.mono, seq, true)?;
+                        }
+                        Ok(())
+                    })
+                })?;
+                if again.is_some() || file.metadata()?.len() != length {
+                    return Err(invalid("ordinary WAL prefix changed during recovery"));
+                }
             }
             for (key, row) in waiting {
                 if row.history != History::Present(row.value_len, row.final_stamp) {
@@ -126,6 +157,7 @@ fn first(
         key,
         value_len,
         expires_at,
+        no_evict,
     } = op
     {
         // The outer option distinguishes a dead row from a permanent one.
@@ -134,6 +166,9 @@ fn first(
             None => Some(None),
         };
         if table.restore_renewal(key, value_len, deadline, mono)? {
+            if deadline.is_some() {
+                table.restore_no_evict(key, no_evict)?;
+            }
             return Ok(());
         }
         if let Some(row) = waiting.get_mut(key) {
@@ -153,6 +188,8 @@ fn first(
                     final_stamp: expires_at,
                     value_len,
                     history: History::Through(end),
+                    materialized: false,
+                    last_put: 0,
                 },
             );
         }
@@ -180,6 +217,18 @@ fn first(
             }
             Ok(())
         }
+        Operation::Suffix {
+            old_len,
+            prefix,
+            bytes,
+            expires_at,
+            ..
+        } if row.final_stamp == expires_at && old_len == row.value_len && prefix <= old_len => {
+            row.value_len = prefix
+                .checked_add(bytes.len())
+                .ok_or_else(|| invalid("suffix redo length overflow"))?;
+            Ok(())
+        }
         Operation::Field { offset, bytes, .. } if row.final_stamp.is_none() => {
             check_field(row.value_len, offset, bytes.len())
         }
@@ -199,7 +248,14 @@ fn check_field(len: usize, offset: usize, width: usize) -> io::Result<()> {
     }
     Ok(())
 }
-fn rebuild(op: Op<'_>, row: &mut Pending, table: &mut ByteStore, mono: Instant) -> io::Result<()> {
+fn rebuild(
+    op: Op<'_>,
+    row: &mut Pending,
+    table: &mut ByteStore,
+    mono: Instant,
+    seq: u64,
+    force: bool,
+) -> io::Result<()> {
     // A fixed-width edit cannot change size. An older generation of a different
     // size can be validated without ever copying its body into the private table.
     match op {
@@ -207,18 +263,24 @@ fn rebuild(op: Op<'_>, row: &mut Pending, table: &mut ByteStore, mono: Instant) 
             key,
             value,
             expires_at,
+            no_evict,
         } => {
-            if value.len() == row.value_len {
+            let keep = force || value.len() == row.value_len;
+            if keep {
                 table.restore(key, Some(value), None);
-            } else if matches!(row.history, History::Present(len, _) if len == row.value_len) {
+                table.restore_no_evict(key, no_evict)?;
+            } else if row.materialized {
                 table.restore(key, None, None);
             }
+            row.materialized = keep;
+            row.last_put = seq;
             row.history = History::Present(value.len(), expires_at);
         }
         Operation::Delete { key } => {
-            if matches!(row.history, History::Present(len, _) if len == row.value_len) {
+            if row.materialized {
                 table.restore(key, None, None);
             }
+            row.materialized = false;
             row.history = History::Absent;
         }
         Operation::Deadline { expires_at, .. } => {
@@ -231,9 +293,10 @@ fn rebuild(op: Op<'_>, row: &mut Pending, table: &mut ByteStore, mono: Instant) 
             *old = Some(expires_at);
         }
         Operation::Renew {
+            key,
             value_len,
             expires_at,
-            ..
+            no_evict,
         } => {
             let History::Present(len, old) = &mut row.history else {
                 return Err(invalid("renewal lacks a predecessor"));
@@ -242,6 +305,27 @@ fn rebuild(op: Op<'_>, row: &mut Pending, table: &mut ByteStore, mono: Instant) 
                 return Err(invalid("renewal length mismatch"));
             }
             *old = expires_at;
+            if row.materialized {
+                table.restore_no_evict(key, no_evict)?;
+            }
+        }
+        Operation::Suffix {
+            key,
+            old_len,
+            prefix,
+            bytes,
+            expires_at,
+        } => {
+            if row.history != History::Present(old_len, expires_at) || prefix > old_len {
+                return Err(invalid("suffix redo predecessor mismatch"));
+            }
+            if row.materialized {
+                table.restore_suffix(key, old_len, prefix, bytes, None, mono)?;
+            }
+            let len = prefix
+                .checked_add(bytes.len())
+                .ok_or_else(|| invalid("suffix redo length overflow"))?;
+            row.history = History::Present(len, expires_at);
         }
         Operation::Field { key, offset, bytes } => {
             rebuild_field(row, key, offset, bytes, None, table, mono)?
@@ -270,7 +354,7 @@ fn rebuild_field(
     if old != stamp {
         return Err(invalid("field redo lacks a matching predecessor"));
     }
-    if len == row.value_len {
+    if row.materialized {
         table.restore_field(key, offset, bytes, None, mono)
     } else {
         check_field(len, offset, bytes.len())

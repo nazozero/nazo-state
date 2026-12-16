@@ -123,7 +123,7 @@ fn default_sync_creates_extents_and_preserves_existing_wal() -> io::Result<()> {
     let fresh = Temp::new();
     let sync = S::open(&fresh.0)?;
     sync.replace_many_owned(vec![(vec![1], vec![7]), (vec![2], vec![9])])?;
-    assert_eq!(root(&fresh.0), b"NZHYB257");
+    assert_eq!(root(&fresh.0), b"NZSTPAR1");
     drop(sync);
     assert_eq!(
         W::open(&fresh.0)?.read(&[2], |v| v.map(<[u8]>::to_vec))?,

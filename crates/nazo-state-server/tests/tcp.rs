@@ -43,10 +43,24 @@ struct Server {
 
 impl Server {
     fn start(directory: Option<&Path>) -> Self {
+        Self::start_mode(directory, None)
+    }
+
+    fn start_mode(directory: Option<&Path>, mode: Option<&str>) -> Self {
+        Self::with_databases(directory, mode, None)
+    }
+
+    fn with_databases(directory: Option<&Path>, mode: Option<&str>, count: Option<&str>) -> Self {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"));
         cmd.args(["127.0.0.1:0", "8"]).stdout(Stdio::piped());
         if let Some(path) = directory {
             cmd.arg(path);
+            if let Some(mode) = mode {
+                cmd.arg(mode);
+            }
+        }
+        if let Some(count) = count {
+            cmd.args(["--databases", count]);
         }
         let mut child = cmd.spawn().unwrap();
         let mut line = String::new();
@@ -121,7 +135,7 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
                 &[b"DEL", b"missing", b"k", b"k", b""],
                 &[b"MGET", b"k", b""],
             ],
-            b"+OK\r\n+OK\r\n-ERR wrong number of arguments\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
+            b"+OK\r\n+OK\r\n-ERR wrong number of arguments for 'mset' command\r\n*3\r\n$1\r\n\0\r\n$4\r\nlast\r\n$-1\r\n:-1\r\n:2\r\n*2\r\n$-1\r\n$-1\r\n",
         );
         drop(client);
         drop(server);
@@ -137,7 +151,7 @@ fn atomic_writes_keep_pipeline_order_and_the_last_duplicate_value() {
 }
 
 #[test]
-fn ordered_replies_and_transaction_refusal_in_both_modes() {
+fn ordered_replies_and_watch_own_write_in_both_modes() {
     let directory = Directory::new();
     for storage in [None, Some(directory.0.as_path())] {
         let server = Server::start(storage);
@@ -155,21 +169,19 @@ fn ordered_replies_and_transaction_refusal_in_both_modes() {
             ],
             b"+OK\r\n:1\r\n:2\r\n:2\r\n$1\r\nv\r\n:1\r\n",
         );
-        for first in [b"WATCH".as_slice(), b"MULTI"] {
-            let mut batch = server.connect();
-            let request: &[&[u8]] = if first == b"WATCH" {
-                &[first, key]
-            } else {
-                &[first]
-            };
-            expect(
-                &mut batch,
-                &[request, &[b"SET", key, b"changed"]],
-                b"-ERR transactions are not supported; closing connection\r\n",
-            );
-            assert_eq!(batch.read(&mut [0u8; 1]).unwrap(), 0);
-            expect(&mut conn, &[&[b"GET", key]], b"$1\r\nv\r\n");
-        }
+        let mut batch = server.connect();
+        expect(
+            &mut batch,
+            &[
+                &[b"WATCH", key],
+                &[b"SET", key, b"changed"],
+                &[b"MULTI"],
+                &[b"DEL", key],
+                &[b"EXEC"],
+            ],
+            b"+OK\r\n+OK\r\n+OK\r\n+QUEUED\r\n*-1\r\n",
+        );
+        expect(&mut conn, &[&[b"GET", key]], b"$7\r\nchanged\r\n");
     }
 }
 
@@ -450,7 +462,7 @@ fn selection_is_local_and_cannot_alias_even_through_binary_keys_and_recovery() {
     let dir = Directory::new();
     let id = b"18446744073709551615";
     let fake = [b"\xff".as_slice(), &u64::MAX.to_be_bytes(), b"x"].concat();
-    let server = Server::start(Some(&dir.0));
+    let server = Server::with_databases(Some(&dir.0), None, Some("unlimited"));
     let mut selected = server.connect();
     let mut default = server.connect();
     expect(
@@ -480,7 +492,7 @@ fn selection_is_local_and_cannot_alias_even_through_binary_keys_and_recovery() {
         b"+OK\r\n$4\r\nhigh\r\n:0\r\n:1\r\n",
     );
     drop((selected, default, server));
-    let server = Server::start(Some(&dir.0));
+    let server = Server::with_databases(Some(&dir.0), None, Some("unlimited"));
     expect(
         &mut server.connect(),
         &[
@@ -501,7 +513,7 @@ fn string_returning_mutations_reject_collections_without_changing_type_or_ttl() 
         let mut client = server.connect();
         expect(
             &mut client,
-            &[&[b"SELECT", b"9999"], &[b"HSET", b"k", b"f", b"v"]],
+            &[&[b"SELECT", b"9"], &[b"HSET", b"k", b"f", b"v"]],
             b"+OK\r\n:1\r\n",
         );
         let requests: &[&[&[u8]]] = &[
@@ -569,7 +581,7 @@ fn numeric_databases_share_native_and_tcp_checkpoint_contents() {
         store.checkpoint().unwrap();
     }
     {
-        let server = Server::start(Some(&directory.0));
+        let server = Server::with_databases(Some(&directory.0), None, Some("unlimited"));
         expect(
             &mut server.connect(),
             &[
@@ -607,7 +619,7 @@ fn inline_commands_share_selected_db_and_never_recover_malformed_frames_as_write
     let mut conn = server.connect();
     for chunk in [
         b"   \t\r\n\nSEL".as_slice(),
-        b"ECT 20\nSET 'my key' \"a\\x",
+        b"ECT 2\nSET 'my key' \"a\\x",
         b"00\\xff\"\r",
         b"\n",
     ] {
@@ -640,4 +652,31 @@ fn inline_commands_share_selected_db_and_never_recover_malformed_frames_as_write
             b"$-1\r\n",
         );
     }
+}
+
+#[test]
+fn stream_ranges_reverse_borrowed_entries_and_preserve_null_shape() {
+    let server = Server::start(None);
+    let mut client = server.connect();
+    expect(
+        &mut client,
+        &[
+            &[b"XADD", b"s", b"1-0", b"f", b"a"],
+            &[b"XADD", b"s", b"1-1", b"f", b"b"],
+            &[b"XADD", b"s", b"2-0", b"f", b"c"],
+            &[b"XREVRANGE", b"s", b"1", b"(1-0"],
+            &[b"XREVRANGE", b"s", b"+", b"-", b"COUNT", b"0"],
+            &[b"XRANGE", b"missing", b"-", b"+", b"COUNT", b"0"],
+            &[b"MULTI"],
+            &[b"XREVRANGE", b"s", b"+", b"-", b"COUNT", b"1"],
+            &[b"EXEC"],
+        ],
+        concat!(
+            "$3\r\n1-0\r\n$3\r\n1-1\r\n$3\r\n2-0\r\n",
+            "*1\r\n*2\r\n$3\r\n1-1\r\n*2\r\n$1\r\nf\r\n$1\r\nb\r\n",
+            "*-1\r\n*0\r\n+OK\r\n+QUEUED\r\n",
+            "*1\r\n*1\r\n*2\r\n$3\r\n2-0\r\n*2\r\n$1\r\nf\r\n$1\r\nc\r\n",
+        )
+        .as_bytes(),
+    );
 }

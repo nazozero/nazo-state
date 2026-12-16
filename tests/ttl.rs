@@ -100,7 +100,8 @@ fn stale_summaries_and_concurrent_renewal_preserve_the_replacement() {
 #[test]
 fn expiration_setter_waits_for_a_borrow_and_checks_liveness_after_admission() {
     let db = ByteStore::new(1);
-    let deadline = Instant::now() + Duration::from_millis(100);
+    let observed = Instant::now();
+    let deadline = observed + Duration::from_millis(100);
     db.put(b"k", b"v", Some(deadline)).unwrap();
     let (borrowed, acquired) = mpsc::channel();
     let (attempt, attempting) = mpsc::channel();
@@ -109,7 +110,11 @@ fn expiration_setter_waits_for_a_borrow_and_checks_liveness_after_admission() {
         let db = &db;
         let completed = &completed;
         scope.spawn(move || {
-            db.read(b"k", |value| {
+            // A command's fixed observation keeps the initial borrow live even
+            // if this thread is first scheduled after the deadline. The setter
+            // must still wait for the guard and check the real clock afterward.
+            db.read_entry_at(b"k", observed, |entry| {
+                let value = entry.map(|entry| entry.value);
                 assert_eq!(value, Some(&b"v"[..]));
                 borrowed.send(()).unwrap();
                 attempting.recv().unwrap();

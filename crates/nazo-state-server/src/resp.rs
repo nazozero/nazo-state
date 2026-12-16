@@ -1,15 +1,20 @@
 mod inline;
+#[cfg(any(feature = "replication", feature = "timeseries"))]
+mod quoted;
+#[cfg(any(feature = "replication", feature = "timeseries"))]
+pub(crate) fn quoted_args(line: &[u8]) -> std::io::Result<Vec<Vec<u8>>> {
+    quoted::fields(line)
+}
+use crate::limits::MAX_COMMAND_ARGS as ARGS;
 pub use crate::limits::{MAX_BULK, MAX_FRAME};
-const ARGS: usize = 64;
-// The first argument is the verb. All accepted key arrays fit one snapshot.
-const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
-const _: () = assert!(ARGS - 1 <= nazo_state::MAX_WRITE_KEYS);
 
 pub enum Frame {
     Command(usize),
     Inline(usize),
     EmptyLine(usize),
 }
+
+const INLINE_SPANS: usize = 8;
 
 #[derive(Default)]
 pub struct Decoder {
@@ -18,12 +23,115 @@ pub struct Decoder {
     argc: usize,
     filled: usize,
     bulk: Option<usize>,
+    inline_len: usize,
+    inline_spans: [(usize, usize); INLINE_SPANS],
     spans: Vec<(usize, usize)>,
     inline: Option<Box<inline::Inline>>,
 }
 
 impl Decoder {
+    #[inline]
+    fn parse_fast(&mut self, bytes: &[u8]) -> Option<usize> {
+        let len = bytes.len();
+        let start = self.start;
+        let mut pos = start;
+        if pos + 4 > len || bytes[pos] != b'*' {
+            return None;
+        }
+        let argc = bytes[pos + 1].wrapping_sub(b'0') as usize;
+        if argc == 0 || argc > INLINE_SPANS || bytes[pos + 2] != b'\r' || bytes[pos + 3] != b'\n' {
+            return None;
+        }
+        pos += 4;
+        for slot in &mut self.inline_spans[..argc] {
+            if pos + 4 > len || bytes[pos] != b'$' {
+                return None;
+            }
+            let d0 = bytes[pos + 1].wrapping_sub(b'0');
+            if d0 >= 10 {
+                return None;
+            }
+            let mut blen = d0 as usize;
+            pos += 2;
+            if bytes[pos] == b'\r' {
+                if bytes[pos + 1] != b'\n' {
+                    return None;
+                }
+                pos += 2;
+            } else {
+                let d1 = bytes[pos].wrapping_sub(b'0');
+                if d1 >= 10 {
+                    return None;
+                }
+                blen = blen * 10 + d1 as usize;
+                pos += 1;
+                if pos + 2 > len {
+                    return None;
+                }
+                if bytes[pos] == b'\r' {
+                    if bytes[pos + 1] != b'\n' {
+                        return None;
+                    }
+                    pos += 2;
+                } else {
+                    let d2 = bytes[pos].wrapping_sub(b'0');
+                    if d2 >= 10 {
+                        return None;
+                    }
+                    blen = blen * 10 + d2 as usize;
+                    pos += 1;
+                    if pos + 2 > len {
+                        return None;
+                    }
+                    if bytes[pos] == b'\r' {
+                        if bytes[pos + 1] != b'\n' {
+                            return None;
+                        }
+                        pos += 2;
+                    } else {
+                        let d3 = bytes[pos].wrapping_sub(b'0');
+                        if d3 >= 10
+                            || pos + 3 > len
+                            || bytes[pos + 1] != b'\r'
+                            || bytes[pos + 2] != b'\n'
+                        {
+                            return None;
+                        }
+                        blen = blen * 10 + d3 as usize;
+                        pos += 3;
+                    }
+                }
+            }
+            let end = pos + blen;
+            if end + 2 > len || bytes[end] != b'\r' || bytes[end + 1] != b'\n' {
+                return None;
+            }
+            *slot = (pos, end);
+            pos = end + 2;
+        }
+        if pos - start > MAX_FRAME {
+            return None;
+        }
+        self.argc = argc;
+        self.filled = argc;
+        self.inline_len = argc;
+        self.cursor = pos;
+        Some(pos)
+    }
+
+    #[inline]
     pub fn parse(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
+        if self.argc == 0
+            && self.spans.is_empty()
+            && let Some(end) = self.parse_fast(bytes)
+        {
+            return Ok(Some(Frame::Command(end)));
+        }
+        self.parse_slow(bytes)
+    }
+
+    #[inline(never)]
+    fn parse_slow(&mut self, bytes: &[u8]) -> Result<Option<Frame>, &'static str> {
         if self.argc == 0 {
             if bytes.get(self.cursor) == Some(&b'\r') {
                 return match bytes.get(self.cursor + 1) {
@@ -106,23 +214,36 @@ impl Decoder {
         })
     }
 
+    #[inline]
     pub fn command<'a>(&'a self, bytes: &'a [u8]) -> Args<'a> {
-        self.arguments(bytes, self.spans.len() - self.filled..self.spans.len())
+        if self.inline_len != 0 {
+            Args::from_spans(bytes, &self.inline_spans[..self.inline_len])
+        } else {
+            self.arguments(bytes, self.spans.len() - self.filled..self.spans.len())
+        }
     }
 
     pub fn inline_command(&self) -> Args<'_> {
         self.inline.as_ref().expect("parsed inline command").args()
     }
 
+    #[inline]
     pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {
-        Args {
-            bytes,
-            spans: &self.spans[range],
+        if self.inline_len != 0 {
+            debug_assert!(self.spans.is_empty());
+            Args::from_spans(bytes, &self.inline_spans[range])
+        } else {
+            Args::from_spans(bytes, &self.spans[range])
         }
     }
 
     // A buffered group keeps the spans of complete commands until execution.
     pub fn advance(&mut self, end: usize) {
+        if self.inline_len != 0 {
+            self.spans
+                .extend_from_slice(&self.inline_spans[..self.inline_len]);
+            self.inline_len = 0;
+        }
         self.start = end;
         self.cursor = end;
         self.argc = 0;
@@ -130,9 +251,21 @@ impl Decoder {
         self.bulk = None;
     }
 
+    #[inline]
     pub fn consumed(&mut self, end: usize) {
-        self.advance(end);
-        self.spans.clear();
+        self.start = end;
+        self.cursor = end;
+        self.argc = 0;
+        self.filled = 0;
+        self.bulk = None;
+        self.inline_len = 0;
+        if !self.spans.is_empty() {
+            self.spans.clear();
+            // A single wide request must not pin its offset directory on an idle socket.
+            if self.spans.capacity() * size_of::<(usize, usize)>() > crate::RETAIN_BUFFER {
+                self.spans = Vec::new();
+            }
+        }
     }
 
     pub fn compact(&mut self, bytes: &mut Vec<u8>) {
@@ -142,6 +275,10 @@ impl Decoder {
             bytes.truncate(bytes.len() - shift);
             self.start = 0;
             self.cursor -= shift;
+            for (start, end) in &mut self.inline_spans[..self.inline_len] {
+                *start -= shift;
+                *end -= shift;
+            }
             for (start, end) in &mut self.spans {
                 *start -= shift;
                 *end -= shift;
@@ -189,26 +326,51 @@ fn header(buf: &[u8], cursor: usize, marker: u8) -> Result<Option<(usize, usize)
 }
 
 #[derive(Clone, Copy)]
-pub struct Args<'a> {
-    bytes: &'a [u8],
-    spans: &'a [(usize, usize)],
+pub enum Args<'a> {
+    Spans {
+        bytes: &'a [u8],
+        spans: &'a [(usize, usize)],
+    },
+    Borrowed(&'a [&'a [u8]]),
 }
 
 impl<'a> Args<'a> {
-    pub fn get(self, index: usize) -> Option<&'a [u8]> {
-        let &(a, b) = self.spans.get(index)?;
-        Some(&self.bytes[a..b])
+    #[inline]
+    pub(super) fn from_spans(bytes: &'a [u8], spans: &'a [(usize, usize)]) -> Self {
+        Self::Spans { bytes, spans }
     }
+    #[inline]
+    pub fn get(self, index: usize) -> Option<&'a [u8]> {
+        match self {
+            Self::Spans { bytes, spans } => {
+                let &(a, b) = spans.get(index)?;
+                Some(&bytes[a..b])
+            }
+            Self::Borrowed(argv) => argv.get(index).copied(),
+        }
+    }
+    #[inline]
     pub fn at(self, index: usize) -> &'a [u8] {
         self.get(index).expect("command arity checked")
     }
+    #[inline]
     pub fn len(self) -> usize {
-        self.spans.len()
+        match self {
+            Self::Spans { spans, .. } => spans.len(),
+            Self::Borrowed(argv) => argv.len(),
+        }
     }
-    pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> {
-        self.spans[start..]
-            .iter()
-            .map(move |&(a, b)| &self.bytes[a..b])
+    #[inline]
+    pub(crate) fn skip(self, count: usize) -> Self {
+        match self {
+            Self::Spans { bytes, spans } => Self::from_spans(bytes, &spans[count..]),
+            Self::Borrowed(argv) => Self::Borrowed(&argv[count..]),
+        }
+    }
+    #[inline]
+    pub fn tail(self, start: usize) -> impl ExactSizeIterator<Item = &'a [u8]> + Clone {
+        let rest = self.skip(start);
+        (0..rest.len()).map(move |i| rest.at(i))
     }
 }
 
@@ -236,19 +398,80 @@ pub fn nil(version: crate::resp_codec::RespVersion) -> &'static [u8] {
         NIL
     }
 }
+#[inline(always)]
+fn decimal_digits(n: usize) -> usize {
+    if n < 10 {
+        1
+    } else if n < 100 {
+        2
+    } else if n < 1_000 {
+        3
+    } else if n < 10_000 {
+        4
+    } else {
+        n.ilog10() as usize + 1
+    }
+}
+
+#[inline(always)]
+unsafe fn write_len_header_ptr(ptr: *mut u8, marker: u8, n: usize) -> usize {
+    // SAFETY: Caller reserved at least the exact RESP header length at `ptr`.
+    unsafe {
+        *ptr = marker;
+        if n < 10 {
+            *ptr.add(1) = b'0' + n as u8;
+            *ptr.add(2) = b'\r';
+            *ptr.add(3) = b'\n';
+            4
+        } else if n < 100 {
+            *ptr.add(1) = b'0' + (n / 10) as u8;
+            *ptr.add(2) = b'0' + (n % 10) as u8;
+            *ptr.add(3) = b'\r';
+            *ptr.add(4) = b'\n';
+            5
+        } else if n < 1_000 {
+            *ptr.add(1) = b'0' + (n / 100) as u8;
+            let rem = n % 100;
+            *ptr.add(2) = b'0' + (rem / 10) as u8;
+            *ptr.add(3) = b'0' + (rem % 10) as u8;
+            *ptr.add(4) = b'\r';
+            *ptr.add(5) = b'\n';
+            6
+        } else if n < 10_000 {
+            *ptr.add(1) = b'0' + (n / 1_000) as u8;
+            let rem = n % 1_000;
+            *ptr.add(2) = b'0' + (rem / 100) as u8;
+            let rem = rem % 100;
+            *ptr.add(3) = b'0' + (rem / 10) as u8;
+            *ptr.add(4) = b'0' + (rem % 10) as u8;
+            *ptr.add(5) = b'\r';
+            *ptr.add(6) = b'\n';
+            7
+        } else {
+            let mut buf = [0_u8; 24];
+            let hdr = numeric_line(&mut buf, marker, n as i64);
+            std::ptr::copy_nonoverlapping(hdr.as_ptr(), ptr, hdr.len());
+            hdr.len()
+        }
+    }
+}
+
 pub fn array_size_version<V: AsRef<[u8]> + ?Sized>(
     values: &[Option<&V>],
     version: crate::resp_codec::RespVersion,
 ) -> Result<usize, &'static str> {
-    let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
-    let mut size = 3 + digits(values.len());
+    let mut size = 3 + decimal_digits(values.len());
+    let nil_len = nil(version).len();
     for value in values {
         size += match value {
             Some(v) if v.as_ref().len() > MAX_BULK => {
                 return Err("-ERR value exceeds service limit");
             }
-            Some(v) => v.as_ref().len() + digits(v.as_ref().len()) + 5,
-            None => nil(version).len(),
+            Some(v) => {
+                let len = v.as_ref().len();
+                len + decimal_digits(len) + 5
+            }
+            None => nil_len,
         };
         if size > MAX_FRAME {
             return Err("-ERR array reply exceeds service limit");
@@ -279,35 +502,59 @@ pub fn append_array<V: AsRef<[u8]> + ?Sized>(
     version: crate::resp_codec::RespVersion,
 ) {
     out.reserve(size);
-    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', values.len() as i64));
-    for value in values {
-        if let Some(value) = value {
-            let value = value.as_ref();
-            let mut buf = [0; 24];
-            append_bulk(out, numeric_line(&mut buf, b'$', value.len() as i64), value);
-        } else {
-            out.extend_from_slice(nil(version));
+    let base = out.len();
+    let nil_bytes = nil(version);
+    // SAFETY: `reserve(size)` guarantees `size` writable bytes at `out.as_mut_ptr().add(base)`,
+    // and `array_size_version` computed `size` as the exact byte sum of the header and items.
+    unsafe {
+        let mut ptr = out.as_mut_ptr().add(base);
+        let hdr_len = write_len_header_ptr(ptr, b'*', values.len());
+        ptr = ptr.add(hdr_len);
+        for value in values {
+            if let Some(value) = value {
+                let value = value.as_ref();
+                let hlen = write_len_header_ptr(ptr, b'$', value.len());
+                ptr = ptr.add(hlen);
+                std::ptr::copy_nonoverlapping(value.as_ptr(), ptr, value.len());
+                ptr = ptr.add(value.len());
+                *ptr = b'\r';
+                *ptr.add(1) = b'\n';
+                ptr = ptr.add(2);
+            } else {
+                std::ptr::copy_nonoverlapping(nil_bytes.as_ptr(), ptr, nil_bytes.len());
+                ptr = ptr.add(nil_bytes.len());
+            }
         }
+        let written = ptr.offset_from(out.as_mut_ptr().add(base)) as usize;
+        debug_assert_eq!(written, size);
+        out.set_len(base + written);
     }
 }
 
-fn append_bulk(out: &mut Vec<u8>, header: &[u8], value: &[u8]) {
-    out.extend_from_slice(header);
-    out.extend_from_slice(value);
-    out.extend_from_slice(b"\r\n");
-}
-
 /// False means the reply was rejected; a mutating caller must keep its state.
+#[inline]
 pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {
     if let Some(value) = value {
         if value.len() > MAX_BULK {
             error(out, "-ERR value exceeds service limit");
             return false;
         }
-        let mut buf = [0; 24];
-        let header = numeric_line(&mut buf, b'$', value.len() as i64);
-        out.reserve(header.len() + value.len() + 2);
-        append_bulk(out, header, value);
+        let hlen = decimal_digits(value.len()) + 3;
+        let total = hlen + value.len() + 2;
+        out.reserve(total);
+        let base = out.len();
+        // SAFETY: `reserve(total)` guarantees `total` writable bytes starting at `base`.
+        unsafe {
+            let mut ptr = out.as_mut_ptr().add(base);
+            let wrote = write_len_header_ptr(ptr, b'$', value.len());
+            debug_assert_eq!(wrote, hlen);
+            ptr = ptr.add(wrote);
+            std::ptr::copy_nonoverlapping(value.as_ptr(), ptr, value.len());
+            ptr = ptr.add(value.len());
+            *ptr = b'\r';
+            *ptr.add(1) = b'\n';
+            out.set_len(base + total);
+        }
     } else {
         out.extend_from_slice(NIL);
     }
@@ -318,9 +565,115 @@ pub fn int(out: &mut Vec<u8>, value: i64) {
     out.extend_from_slice(numeric_line(&mut [0; 24], b':', value));
 }
 
+pub(super) fn wrong_arity(out: &mut Vec<u8>, name: &[u8]) {
+    out.extend_from_slice(b"-ERR wrong number of arguments for '");
+    #[cfg(feature = "search")]
+    let module = name
+        .get(..3)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"FT."))
+        || name
+            .get(..4)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"_FT."));
+    #[cfg(not(feature = "search"))]
+    let module = false;
+    #[cfg(feature = "vector")]
+    let module = module
+        || [
+            b"VADD".as_slice(),
+            b"VCARD",
+            b"VDIM",
+            b"VEMB",
+            b"VGETATTR",
+            b"VINFO",
+            b"VLINKS",
+            b"VRANDMEMBER",
+            b"VREM",
+            b"VSETATTR",
+            b"VSIM",
+            b"VISMEMBER",
+            b"VRANGE",
+        ]
+        .iter()
+        .any(|command| name.eq_ignore_ascii_case(command));
+    if module {
+        out.extend(name.iter().map(u8::to_ascii_uppercase));
+    } else {
+        out.extend(name.iter().map(u8::to_ascii_lowercase));
+    }
+    out.extend_from_slice(b"' command\r\n");
+}
+
+pub(super) fn unknown_command(out: &mut Vec<u8>, args: Args<'_>) {
+    fn literal(out: &mut Vec<u8>, bytes: &[u8], max: usize) {
+        out.extend(
+            bytes
+                .iter()
+                .take(max)
+                .take_while(|&&b| b != 0)
+                .map(|&b| if matches!(b, b'\r' | b'\n') { b' ' } else { b }),
+        );
+    }
+    let verb = args.at(0);
+    let container = [
+        b"ACL".as_slice(),
+        b"CLIENT".as_slice(),
+        #[cfg(feature = "cluster")]
+        b"CLUSTER",
+        b"MODULE",
+        b"BACKUP",
+        b"BLESS",
+        b"CONFIG",
+        b"HIMPORT",
+        b"XGROUP",
+        b"XINFO",
+        b"COMMAND",
+        b"PUBSUB",
+    ];
+    if let Some(name) = container
+        .iter()
+        .find(|name| verb.eq_ignore_ascii_case(name))
+    {
+        if let Some(subcommand) = args.get(1) {
+            out.extend_from_slice(b"-ERR unknown subcommand '");
+            literal(out, subcommand, 128);
+            out.extend_from_slice(b"'. Try ");
+        } else {
+            out.extend_from_slice(b"-ERR missing subcommand. Try ");
+        }
+        out.extend_from_slice(name);
+        out.extend_from_slice(b" HELP.\r\n");
+        return;
+    }
+    out.extend_from_slice(b"-ERR unknown command '");
+    literal(out, verb, 128);
+    out.push(b'\'');
+    if args.len() > 1 {
+        out.extend_from_slice(b", with args beginning with: ");
+        let start = out.len();
+        for arg in args.tail(1) {
+            let used = out.len() - start;
+            if used >= 128 {
+                break;
+            }
+            out.push(b'\'');
+            literal(out, arg, 128 - used);
+            out.extend_from_slice(b"' ");
+        }
+    }
+    out.extend_from_slice(b"\r\n");
+}
+
 pub fn error(out: &mut Vec<u8>, s: &str) {
     out.extend_from_slice(s.as_bytes());
     out.extend_from_slice(b"\r\n");
+}
+
+#[cfg(any(feature = "replication", feature = "timeseries"))]
+pub(crate) fn command(out: &mut Vec<u8>, args: &[&[u8]]) {
+    out.extend_from_slice(numeric_line(&mut [0; 24], b'*', args.len() as i64));
+    for s in args {
+        bulk(out, Some(s));
+    }
 }
 
 #[cfg(test)]

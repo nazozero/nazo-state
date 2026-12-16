@@ -140,6 +140,7 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
             key: &'a [u8],
             value: &'a [u8],
             expires_at: Option<SystemTime>,
+            no_evict: bool,
         },
         Delete {
             key: &'a [u8],
@@ -156,27 +157,31 @@ fn byte_window_edges_and_repeated_keys_preserve_order_and_deadlines() -> io::Res
                 key: b"k",
                 value: b"first",
                 expires_at: None,
+                no_evict: false,
             },
             Op::Delete { key: b"k" },
             Op::Put {
                 key: b"k",
                 value: &value,
                 expires_at: Some(future),
+                no_evict: false,
             },
             Op::Put {
                 key: b"gone",
                 value: b"live",
                 expires_at: None,
+                no_evict: false,
             },
             Op::Put {
                 key: b"gone",
                 value: b"old",
                 expires_at: Some(UNIX_EPOCH),
+                no_evict: false,
             },
         ])
         .unwrap();
         let bytes = [
-            b"NZSTATE1".as_slice(),
+            b"NZSTWAL1".as_slice(),
             &frame(&payload, crc32fast::hash(&payload)),
         ]
         .concat();
@@ -317,6 +322,7 @@ fn timed_put_frame(value: &[u8; 3], stamp: Duration) -> Vec<u8> {
     payload.extend_from_slice(value);
     payload.push(1); // Some(deadline)
     payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+    payload.push(0); // no_evict = false
     frame(&payload, crc32fast::hash(&payload))
 }
 
@@ -345,9 +351,10 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
         if old != stamp {
             let mut payload = vec![1, 5, 1, b'k', 3, 1]; // Renew, body length 3, Some(deadline)
             payload.extend(postcard::to_stdvec(&(stamp.as_secs(), stamp.subsec_nanos())).unwrap());
+            payload.push(0); // no_evict = false
             renewal = frame(&payload, crc32fast::hash(&payload));
         }
-        let prefix = [b"NZSTATE1".as_slice(), &timed_put_frame(b"abc", old)].concat();
+        let prefix = [b"NZSTWAL1".as_slice(), &timed_put_frame(b"abc", old)].concat();
         let mismatched = [
             prefix.as_slice(),
             &field(old + Duration::from_nanos(1)),
@@ -367,7 +374,7 @@ fn foreign_nanosecond_wal_requires_exact_field_witness_and_survives_checkpoint()
             db.checkpoint()?;
         }
         // A single live row produces exactly one Put in the replacement file.
-        let expected = [b"NZSTATE1".as_slice(), &timed_put_frame(b"azc", stamp)].concat();
+        let expected = [b"NZSTWAL1".as_slice(), &timed_put_frame(b"azc", stamp)].concat();
         assert_eq!(fs::read(&wal)?, expected);
         open()?.read(b"k", |v| assert_eq!(v, Some(b"azc".as_slice())))?;
     }
@@ -385,12 +392,12 @@ fn wal_timestamp_range_rejects_unreadable_deadlines_before_publication() -> io::
     let good = timed_put_frame(b"abc", max);
     let bad = timed_put_frame(b"new", beyond);
     // Even an operation overwritten by a valid row must be decoded and checked.
-    let unreadable = [b"NZSTATE1".as_slice(), &bad, &good].concat();
+    let unreadable = [b"NZSTWAL1".as_slice(), &bad, &good].concat();
     fs::write(&wal, &unreadable)?;
     assert_eq!(open().err().unwrap().kind(), io::ErrorKind::InvalidData);
     assert_eq!(fs::read(&wal)?, unreadable);
 
-    let original = [b"NZSTATE1".as_slice(), &good].concat();
+    let original = [b"NZSTWAL1".as_slice(), &good].concat();
     fs::write(&wal, &original)?;
     let db = open()?;
     let (wall, mono) = clock.sample().unwrap();

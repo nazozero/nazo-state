@@ -1,0 +1,990 @@
+use super::*;
+use crate::{AccessConfig, AccessMode, AccessNoTouch, ByteStore, Change, MemoryIntrospection};
+use std::time::Duration;
+
+// Reconcile the existing table MemoryUsage contract. Process RSS and control
+// allocations outside that contract are measured separately.
+fn check(store: &ByteStore) {
+    let (mut payload, mut keys) = (0, 0);
+    let mut allocated = std::mem::size_of::<ByteStore>()
+        + store.shards.len() * std::mem::size_of::<super::super::Shard>()
+        + std::mem::size_of::<super::super::usage::Totals>()
+        + std::mem::size_of::<super::super::access::Settings>()
+        + 4 * std::mem::size_of::<usize>();
+    for shard in &store.shards {
+        let table = shard.table.read();
+        allocated += table.memory_usage().allocated_bytes;
+        table.short.assert_accounting();
+        assert_eq!(
+            table.heap.allocated,
+            table
+                .heap
+                .rows
+                .iter()
+                .fold(Footprint::default(), |sum, row| sum + row.body.footprint())
+        );
+        assert_eq!(
+            table.long.allocated,
+            table
+                .long
+                .rows
+                .iter()
+                .fold(Footprint::default(), |sum, row| sum + row.body.footprint())
+        );
+        if let Some(access) = &table.heap.access {
+            assert_eq!(access.buckets(), table.heap.rows.num_buckets());
+        }
+        if let Some(access) = &table.long.access {
+            assert_eq!(access.buckets(), table.long.rows.num_buckets());
+        }
+        table
+            .visit_rows(|(key, value, _, _)| {
+                keys += 1;
+                payload += key.len() + value.len();
+                Ok(())
+            })
+            .unwrap();
+    }
+    assert_eq!(store.memory_usage().keys, keys);
+    assert_eq!(store.memory_usage().payload_bytes, payload);
+    assert_eq!(store.memory_usage().allocated_bytes, allocated);
+    assert!(store.memory_usage().peak_bytes >= allocated);
+}
+
+#[test]
+fn direct_deadlines_keep_the_earliest_hint_and_exact_owner_charges() {
+    let db = ByteStore::new(1);
+    let now = Instant::now();
+    let later = now + Duration::from_secs(3600);
+    db.put(b"later", &[7; 64], Some(later)).unwrap();
+    db.put(b"due", &[9; 64], Some(now)).unwrap();
+    check(&db);
+    assert_eq!(db.memory_usage().keys, 2);
+    db.sweep().unwrap();
+    check(&db);
+    assert_eq!(db.memory_usage().keys, 1);
+    assert_eq!(db.take(b"due"), None);
+    assert_eq!(db.take(b"later").unwrap(), [7; 64]);
+    check(&db);
+}
+
+#[test]
+fn publication_accounting_matches_physical_tables_after_guard_exits() {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    let store = ByteStore::new(1);
+    let key = b"long:publication:accounting";
+    let (hash, shard) = store.write_route(key);
+    check(&store);
+    {
+        let mut table = store.shards[shard].table.write();
+        table.upsert(&store.hash, hash, key, b"first", None);
+    }
+    check(&store);
+    {
+        let shared = store.shards[shard].table.read();
+        assert!(store.shards[shard].table.try_write().is_none());
+        drop(shared);
+    }
+    check(&store);
+    {
+        let mut table = store.shards[shard].table.try_write().unwrap();
+        table.upsert(&store.hash, hash, key, &[7; 4096], None);
+    }
+    check(&store);
+    let peak = store.memory_usage().peak_bytes;
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let mut table = store.shards[shard].table.write();
+        table.upsert(&store.hash, hash, key, b"changed before unwind", None);
+        panic!("controlled guard exit after mutation");
+    }));
+    assert!(result.is_err());
+    check(&store);
+    assert!(store.memory_usage().peak_bytes >= peak);
+    assert_eq!(
+        store.try_take(key, |_| Err("callback rejected")),
+        Err("callback rejected")
+    );
+    check(&store);
+    let before = store.memory_usage();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let _: std::io::Result<()> = store.update_borrowed(key, |old| {
+            assert_eq!(old.unwrap().value, b"changed before unwind");
+            panic!("controlled callback exit before mutation");
+        });
+    }));
+    assert!(result.is_err());
+    assert_eq!(store.memory_usage(), before);
+    check(&store);
+    store.delete(key).unwrap();
+    store.shrink_to_fit();
+    check(&store);
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn publication_accounting_covers_exclusive_restore_and_rejection() {
+    let mut store = ByteStore::new(4);
+    let key = b"long:restore:accounting";
+    let now = Instant::now();
+    let deadline = now + Duration::from_secs(60);
+    store.configure_access(config(AccessMode::Lru)).unwrap();
+    store.restore(key, Some(b"abcd"), None);
+    check(&store);
+    store.restore_no_evict(key, true).unwrap();
+    check(&store);
+    store.restore_suffix(key, 4, 2, b"XYZ", None, now).unwrap();
+    check(&store);
+    store.restore_field(key, 1, b"Q", None, now).unwrap();
+    check(&store);
+    store.restore_deadline(key, deadline, now).unwrap();
+    check(&store);
+    assert!(store.restore_renewal(key, 5, Some(None), now).unwrap());
+    check(&store);
+    let before = store.memory_usage();
+    assert!(store.restore_no_evict(b"missing", true).is_err());
+    assert!(store.restore_deadline(b"missing", deadline, now).is_err());
+    assert!(store.restore_suffix(key, 99, 0, b"x", None, now).is_err());
+    assert!(store.restore_field(key, 99, b"x", None, now).is_err());
+    assert!(store.restore_renewal(key, 99, Some(None), now).is_err());
+    assert!(!store.restore_renewal(b"missing", 5, None, now).unwrap());
+    assert_eq!(store.memory_usage(), before);
+    check(&store);
+    assert!(store.restore_renewal(key, 5, None, now).unwrap());
+    check(&store);
+    store.restore(key, None, None);
+    check(&store);
+    store.put(key, &[9; 512], None).unwrap();
+    check(&store);
+    store
+        .configure_access(config(AccessMode::Disabled))
+        .unwrap();
+    check(&store);
+}
+
+#[test]
+fn publication_accounting_records_and_bounds_owner_layout() {
+    use super::super::{Shard, TableLock, usage::Totals};
+    use std::mem::{align_of, size_of};
+    use std::sync::{Arc, atomic::AtomicU64};
+
+    // Model the original inner alignment even after moving it to the shard.
+    #[repr(align(64))]
+    struct PreviousTable {
+        _table: Table,
+    }
+    struct PreviousTableLock {
+        _inner: parking_lot::RwLock<PreviousTable>,
+        _totals: Arc<Totals>,
+    }
+    struct PreviousShard {
+        _table: PreviousTableLock,
+        _short_deadline: AtomicU64,
+        _long_deadline: AtomicU64,
+    }
+    println!(
+        "ACCOUNTING_LAYOUT {{\"table_lock\":{},\"previous_table_lock\":{},\"table_lock_align\":{},\"shard\":{},\"previous_shard\":{},\"shard_align\":{},\"store\":{},\"store_align\":{},\"one_shard_owned\":{},\"many_shards_owned\":{}}}",
+        size_of::<TableLock>(),
+        size_of::<PreviousTableLock>(),
+        align_of::<TableLock>(),
+        size_of::<Shard>(),
+        size_of::<PreviousShard>(),
+        align_of::<Shard>(),
+        size_of::<ByteStore>(),
+        align_of::<ByteStore>(),
+        ByteStore::new(1).memory_usage().allocated_bytes,
+        ByteStore::new(1024).memory_usage().allocated_bytes,
+    );
+    assert_eq!(align_of::<Shard>(), align_of::<PreviousShard>());
+    assert!(size_of::<TableLock>() <= size_of::<PreviousTableLock>());
+    assert!(size_of::<Shard>() <= size_of::<PreviousShard>());
+}
+
+fn config(mode: AccessMode) -> AccessConfig {
+    AccessConfig {
+        mode,
+        lfu_log_factor: 0,
+        lfu_decay_minutes: 0,
+    }
+}
+fn old_word() -> u32 {
+    let now = AccessConfig::modified_word(0) >> 8;
+    ((now.wrapping_sub(10) & 0x00ff_ffff) << 8) | 42
+}
+fn stamp(store: &ByteStore, key: &[u8], word: u32) {
+    let (hash, shard) = store.write_route(key);
+    let table = store.shards[shard].table.read();
+    table.set_access_word(table.find(hash, key).unwrap(), word);
+}
+
+#[test]
+fn owned_capacity_and_payload_follow_layouts_growth_expiry_and_reclaim() {
+    let store = ByteStore::new(4);
+    let baseline = store.memory_usage().allocated_bytes;
+    store.configure_access(config(AccessMode::Lru)).unwrap();
+    let mut rng = 7u64;
+    for step in 0..4000 {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        let id = rng % 173;
+        let key = if id.is_multiple_of(3) {
+            format!("long:memory-accounting:{id}")
+        } else {
+            format!("k{id}")
+        };
+        let length = [0, 4, 17, 64, 106, 107, 108, 257, 4096][(rng as usize >> 8) % 9];
+        match rng % 7 {
+            0 => {
+                store.delete(key.as_bytes()).unwrap();
+            }
+            1 => {
+                store
+                    .update(key.as_bytes(), |_| {
+                        (Change::set(vec![step as u8; length]), ())
+                    })
+                    .unwrap();
+            }
+            2 => {
+                let deadline = Instant::now() - Duration::from_millis(1);
+                store
+                    .put(key.as_bytes(), &vec![4; length], Some(deadline))
+                    .unwrap();
+            }
+            _ => store
+                .put(key.as_bytes(), &vec![step as u8; length], None)
+                .unwrap(),
+        }
+        if step % 31 == 0 {
+            store.sweep_budget(4);
+            check(&store);
+        }
+        if step % 173 == 0 {
+            store.shrink_to_fit();
+            check(&store);
+        }
+    }
+    check(&store);
+    store.sweep_budget(store.shard_count());
+    let mut keys = Vec::new();
+    store
+        .visit_live_rows(|key, _| {
+            keys.push(key.to_vec());
+            Ok(())
+        })
+        .unwrap();
+    for key in keys {
+        store.delete(&key).unwrap();
+    }
+    assert_eq!(store.resident_len(), 0);
+    store
+        .configure_access(config(AccessMode::Disabled))
+        .unwrap();
+    store.shrink_to_fit();
+    check(&store);
+    assert_eq!(store.memory_usage().allocated_bytes, baseline);
+}
+
+#[test]
+fn access_words_survive_rehash_layout_moves_and_respect_lrm_and_no_touch() {
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lrm)).unwrap();
+    let keys: Vec<_> = (0..600)
+        .map(|i| {
+            if i % 3 == 0 {
+                format!("long:access:rehash:key:{i}").into_bytes()
+            } else {
+                format!("k{i}").into_bytes()
+            }
+        })
+        .collect();
+    for key in &keys {
+        store.put(key, b"x", None).unwrap();
+        stamp(&store, key, old_word());
+    }
+    for key in &keys {
+        assert_eq!(store.key_memory(key).unwrap().idle_seconds, 10);
+        store
+            .get(key, |value| assert_eq!(value, Some(b"x".as_slice())))
+            .unwrap();
+        assert_eq!(store.key_memory(key).unwrap().idle_seconds, 10);
+    }
+    store.shrink_to_fit();
+    for key in &keys {
+        assert_eq!(store.key_memory(key).unwrap().idle_seconds, 10);
+    }
+    {
+        let _peek = AccessNoTouch::enter();
+        store.put(&keys[1], &[3; 300], None).unwrap();
+    }
+    assert_eq!(store.key_memory(&keys[1]).unwrap().idle_seconds, 0);
+    assert_eq!(store.key_memory(&keys[1]).unwrap().frequency, 42);
+    store.configure_access(config(AccessMode::Lru)).unwrap();
+    {
+        let _peek = AccessNoTouch::enter();
+        store.get(&keys[2], |_| ()).unwrap();
+    }
+    assert_eq!(store.key_memory(&keys[2]).unwrap().idle_seconds, 10);
+    store.get(&keys[2], |_| ()).unwrap();
+    assert_eq!(store.key_memory(&keys[2]).unwrap().idle_seconds, 0);
+    store.configure_access(config(AccessMode::Lfu)).unwrap();
+    store.get(&keys[3], |_| ()).unwrap();
+    assert_eq!(store.key_memory(&keys[3]).unwrap().frequency, 43);
+    for _ in 0..4 {
+        store.key_memory(&keys[3]);
+    }
+    assert_eq!(store.key_memory(&keys[3]).unwrap().frequency, 43);
+    check(&store);
+}
+
+#[test]
+fn deferred_purge_runs_after_transaction_guards_and_sampling_keeps_metadata() {
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lru)).unwrap();
+    for i in 0..1000 {
+        store.put(format!("k{i}").as_bytes(), b"v", None).unwrap();
+    }
+    for i in 1..1000 {
+        store.delete(format!("k{i}").as_bytes()).unwrap();
+    }
+    let before = store.memory_usage().allocated_bytes;
+    store
+        .transaction_dyn(&[b"k0"], |_| {
+            store.defer_reclaim()?;
+            Ok((vec![Change::Keep], ()))
+        })
+        .unwrap();
+    assert!(store.memory_usage().allocated_bytes < before);
+    crate::native::Native::new(&store)
+        .set_no_evict(b"k0", true)
+        .unwrap();
+    let mut cursor = 0;
+    let mut found = false;
+    loop {
+        let (next, rows) = store.eviction_candidates(cursor, 5).unwrap();
+        for row in rows {
+            assert!(row.metadata.no_evict);
+            assert_eq!(row.key, b"k0");
+            found = true;
+        }
+        cursor = next;
+        if cursor == 0 {
+            break;
+        }
+    }
+    assert!(found);
+    assert!(
+        !crate::native::Native::new(&store)
+            .evict_if_eligible(b"k0", false)
+            .unwrap()
+    );
+    crate::native::Native::new(&store)
+        .set_no_evict(b"k0", false)
+        .unwrap();
+    assert!(
+        !crate::native::Native::new(&store)
+            .evict_if_eligible(b"k0", true)
+            .unwrap()
+    );
+    assert!(
+        crate::native::Native::new(&store)
+            .evict_if_eligible(b"k0", false)
+            .unwrap()
+    );
+    check(&store);
+}
+
+#[test]
+fn borrowed_rewrites_preserve_charges_deadlines_and_eviction_bits() -> std::io::Result<()> {
+    use crate::native::Native;
+    let now = Instant::now();
+    let later = now + Duration::from_secs(90);
+    // Exercise inline, fixed-width, mixed-bank, heap and packed owners.
+    for len in [0, 8, 15, 16, 17, 32] {
+        let store = ByteStore::new(1);
+        let native = Native::new(&store);
+        let key = vec![0x42; len];
+        for n in [
+            0, 1, 8, 20, 21, 35, 36, 49, 50, 51, 64, 65, 81, 106, 107, 2048, 2500, 2048, 0,
+        ] {
+            let v = vec![7; n];
+            store.set(&key, &v);
+            check(&store);
+            native.set_no_evict(&key, true)?;
+            store.put(&key, &v, Some(later))?;
+            let before = store.memory_usage();
+            store.put(&key, &vec![9; n], Some(later + Duration::from_secs(1)))?;
+            assert_eq!(store.memory_usage(), before);
+            check(&store);
+            store.update_borrowed(&key, |prev| {
+                let prev = prev.unwrap();
+                assert_eq!(prev.expires_at, Some(later + Duration::from_secs(1)));
+                assert!(prev.no_evict && prev.value.iter().all(|&x| x == 9));
+                (
+                    crate::Change::Put {
+                        value: v.as_slice(),
+                        expires_at: prev.expires_at,
+                    },
+                    (),
+                )
+            })?;
+            assert_eq!(store.get_owned(&key), Some(v.clone()));
+            store.set(&key, &v);
+            assert_eq!(native.no_evict(&key)?, Some(true));
+            assert_eq!(store.ttl(&key), Some(None));
+            store.put(&key, &v, Some(now))?;
+            native.set(&key, &v)?;
+            assert_eq!(native.no_evict(&key)?, Some(false));
+            assert_eq!(native.get(&key)?, Some(v));
+            check(&store);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn conditional_updates_and_rewrites_preserve_signals_and_access() -> std::io::Result<()> {
+    use crate::native::Native;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let store = ByteStore::new(2);
+    let native = Native::new(&store);
+    let key = b"conditional";
+    native.set(key, b"old")?;
+    let signal = store.change_signal(Arc::from(key.as_slice()));
+    let notified = Arc::new(AtomicUsize::new(0));
+    let seen = notified.clone();
+    signal.attach(Arc::new(move || {
+        seen.fetch_add(1, Ordering::Relaxed);
+    }));
+    #[cfg(feature = "key-watch")]
+    let watches = store.watch_keys(&[key])?;
+    assert!(!native.set_nx(key, b"bad")?);
+    assert_eq!(notified.load(Ordering::Relaxed), 0);
+    #[cfg(feature = "key-watch")]
+    assert!(watches[0].unchanged_at(Instant::now()));
+    native.set(key, b"new")?;
+    assert_eq!(notified.load(Ordering::Relaxed), 1);
+    #[cfg(feature = "key-watch")]
+    assert!(!watches[0].unchanged_at(Instant::now()));
+    for mode in [
+        AccessMode::Lrm,
+        AccessMode::Disabled,
+        AccessMode::Lfu,
+        AccessMode::Disabled,
+    ] {
+        store.configure_access(config(mode))?;
+        if mode != AccessMode::Disabled {
+            stamp(&store, key, old_word());
+        }
+        native.set(key, b"abc")?;
+        if mode == AccessMode::Lrm {
+            assert!(store.key_memory(key).unwrap().idle_seconds < 10);
+        } else if mode == AccessMode::Lfu {
+            assert!(store.key_memory(key).unwrap().frequency > 42);
+        }
+        check(&store);
+    }
+    Ok(())
+}
+
+#[test]
+fn access_transitions_do_not_lose_concurrent_overwrite_deltas() {
+    let store = ByteStore::new(8);
+    std::thread::scope(|scope| {
+        for id in 0..4u8 {
+            let store = &store;
+            scope.spawn(move || {
+                for i in 0..2048 {
+                    let k = [id, (i % 19) as u8];
+                    store.set(&k, &[id; 128][..[64, 65, 31, 127][i % 4]]);
+                    if i % 29 == 0 {
+                        store.delete(&k).unwrap();
+                    }
+                    if i % 17 == 0 {
+                        store.put(&k, b"expired", Some(Instant::now())).unwrap();
+                    }
+                }
+            });
+        }
+        for _ in 0..16 {
+            store.configure_access(config(AccessMode::Lru)).unwrap();
+            store
+                .configure_access(config(AccessMode::Disabled))
+                .unwrap();
+        }
+    });
+    check(&store);
+    store.sweep_budget(store.shard_count());
+    store.shrink_to_fit();
+    check(&store);
+}
+
+#[test]
+fn stable_bucket_preserves_watch_word_and_post_callback_access() -> std::io::Result<()> {
+    for (k, n) in [(b"short".as_slice(), 8), (b"a-longer-id", 64)] {
+        let store = ByteStore::new(1);
+        store.configure_access(config(AccessMode::Lfu))?;
+        store.set(k, &vec![0; n]);
+        #[cfg(feature = "key-watch")]
+        let token = store.watch_keys(&[k])?;
+        stamp(&store, k, old_word());
+        let expected = store.memory_usage();
+        let bytes = vec![9u8; n];
+        let mut calls = 0;
+        store.update_borrowed(k, |row| {
+            calls += 1;
+            let access = row.unwrap().access.unwrap();
+            assert_eq!(access.word() as u8, 43);
+            // Changes through an EntryRef are observable even before replacement.
+            assert_eq!(access.observe() as u8, 44);
+            (Change::set(bytes.as_slice()), ())
+        })?;
+        assert_eq!(calls, 1);
+        #[cfg(feature = "key-watch")]
+        assert!(!token[0].unchanged_at(Instant::now()));
+        assert_eq!(store.key_memory(k).unwrap().frequency, 44);
+        assert_eq!(store.memory_usage(), expected);
+        let no_touch = AccessNoTouch::enter();
+        stamp(&store, k, 0);
+        store.update(k, |_| (Change::set(vec![8; n]), ()))?;
+        assert_eq!(store.key_memory(k).unwrap().frequency, 5);
+        drop(no_touch);
+        assert_eq!(store.get_owned(k), Some(vec![8; n]));
+        check(&store);
+    }
+    Ok(())
+}
+
+#[test]
+fn permanent_resize_observes_one_live_owner_and_can_still_promote() -> std::io::Result<()> {
+    use crate::native::Native;
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lfu))?;
+    let native = Native::new(&store);
+    // One wide bank, first using the key tail, then its box and finally a heap owner.
+    store.set(b"wide", &[1; 64]);
+    let key = b"k";
+    store.set(key, b"x");
+    native.set_no_evict(key, true)?;
+    let mut previous = 1;
+    for size in [15, 16, 64, 65, 2, 0, 66, 67, 107, 4096] {
+        let before = store.memory_usage();
+        #[cfg(feature = "key-watch")]
+        let watch = store.watch_keys(&[key])?;
+        stamp(&store, key, old_word());
+        let bytes = vec![9; size];
+        store.update_borrowed(key, |entry| {
+            let row = entry.unwrap();
+            assert_eq!(row.value.len(), previous);
+            assert!(row.no_evict);
+            assert_eq!(row.access.unwrap().observe() as u8, 44);
+            (Change::set(bytes.as_slice()), ())
+        })?;
+        #[cfg(feature = "key-watch")]
+        assert!(!watch[0].unchanged_at(Instant::now()));
+        let meta = store.key_memory(key).unwrap();
+        assert!(meta.no_evict);
+        assert_eq!(meta.frequency, 44);
+        assert_eq!(
+            store.memory_usage().payload_bytes,
+            before.payload_bytes - previous + size
+        );
+        assert_eq!(store.get_owned(key).unwrap(), bytes);
+        check(&store);
+        previous = size;
+    }
+    Ok(())
+}
+
+#[test]
+fn accounted_replacement_keeps_heap_ownership_and_totals() -> std::io::Result<()> {
+    use crate::native::Native;
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lfu))?;
+    let key = b"owner";
+    store.set(key, &[4; 4096]);
+    store.set(&[2; 64], &[5; 512]);
+    Native::new(&store).set_no_evict(key, true)?;
+    let mut len = 4096;
+    for (index, size) in [4097, 4096, 16384, 4096, 4095, 16385, 511, 4097]
+        .into_iter()
+        .enumerate()
+    {
+        let at = (index % 3 == 1).then(|| Instant::now() + Duration::from_secs(90));
+        let previous = store.memory_usage();
+        #[cfg(feature = "key-watch")]
+        let watch = store.watch_keys(&[key])?;
+        let bytes = vec![(index + 7) as u8; size];
+        let mut count = 0;
+        stamp(&store, key, old_word());
+        let mut visit = |e: Option<crate::EntryRef<'_, [u8]>>| {
+            count += 1;
+            let p = e.unwrap();
+            assert_eq!(p.value.len(), len);
+            assert!(p.no_evict);
+            assert_eq!(p.access.unwrap().observe() as u8, 44);
+        };
+        if index % 2 == 0 {
+            store.update_borrowed(key, |e| {
+                visit(e);
+                (
+                    Change::Put {
+                        value: bytes.as_slice(),
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?;
+        } else {
+            let mut v = Vec::with_capacity(size + 31);
+            v.extend_from_slice(&bytes);
+            store.update(key, |e| {
+                visit(e);
+                (
+                    Change::Put {
+                        value: v,
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?;
+        }
+        assert_eq!(count, 1);
+        check(&store);
+        let after = store.memory_usage();
+        assert_eq!(after.keys, previous.keys);
+        assert_eq!(after.payload_bytes, previous.payload_bytes - len + size);
+        assert!(after.peak_bytes >= previous.peak_bytes.max(after.allocated_bytes));
+        let meta = store.key_memory(key).unwrap();
+        assert_eq!(meta.expires_at, at);
+        assert!(meta.no_evict);
+        assert_eq!(meta.frequency, 44);
+        #[cfg(feature = "key-watch")]
+        assert!(!watch[0].unchanged_at(Instant::now()));
+        assert_eq!(store.get_owned(key).unwrap(), bytes);
+        len = size;
+    }
+    let before = store.memory_usage();
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = store.update(key, |_| -> (Change<Vec<u8>>, ()) {
+            panic!("before replacement")
+        });
+    }));
+    assert!(failure.is_err());
+    assert_eq!(before, store.memory_usage());
+    check(&store);
+    Ok(())
+}
+
+#[test]
+fn vacant_owner_capacity_and_delete_match_physical_rows() {
+    let db = ByteStore::new(4);
+    for n in [64, 0, 32, 65, 80, 115, 4096] {
+        for i in 0u32..96 {
+            let mut key = i.to_le_bytes().to_vec();
+            key.extend_from_slice(&(n as u32).to_be_bytes());
+            db.set(&key, &vec![7; n]);
+            if i < 12 || i % 16 == 0 {
+                check(&db);
+            }
+        }
+        check(&db);
+    }
+    for i in 0u32..96 {
+        for n in [64u32, 0, 32, 65, 80, 115, 4096] {
+            let mut key = i.to_le_bytes().to_vec();
+            key.extend_from_slice(&n.to_be_bytes());
+            assert_eq!(db.take(&key).unwrap().len(), n as usize);
+        }
+    }
+    check(&db);
+}
+
+#[test]
+fn concurrent_owner_phases_preserve_observed_peak_and_exact_totals() {
+    use std::sync::Barrier;
+
+    // Sample each growth phase at the barrier and reconcile against the tables.
+    let store = ByteStore::new(32);
+    let base = store.memory_usage().allocated_bytes;
+    let gate = Barrier::new(17);
+    std::thread::scope(|scope| {
+        for worker in 0u32..16 {
+            let (store, gate) = (&store, &gate);
+            scope.spawn(move || {
+                for round in 0u32..4 {
+                    for item in 0u32..128 {
+                        let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                        store.set(&key, &vec![round as u8; 4096 + item as usize % 2]);
+                    }
+                    gate.wait();
+                    gate.wait();
+                    for item in 0u32..128 {
+                        let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                        assert_eq!(store.take(&key).unwrap().len(), 4096 + item as usize % 2);
+                    }
+                    gate.wait();
+                    gate.wait();
+                }
+            });
+        }
+        let mut high = base;
+        for _ in 0..4 {
+            gate.wait();
+            let actual = base
+                + store
+                    .shards
+                    .iter()
+                    .map(|s| s.table.read().memory_usage().allocated_bytes)
+                    .sum::<usize>();
+            high = high.max(actual);
+            assert_eq!(store.memory_usage().allocated_bytes, actual);
+            gate.wait();
+            gate.wait();
+            check(&store);
+            let view = store.memory_usage();
+            assert_eq!((view.keys, view.payload_bytes), (0, 0));
+            assert_eq!(view.peak_bytes, high);
+            gate.wait();
+        }
+    });
+}
+
+#[test]
+fn overlapping_count_queries_never_invent_an_empty_store() {
+    use std::sync::{
+        Barrier,
+        atomic::{AtomicBool, Ordering},
+    };
+
+    let store = ByteStore::new(32);
+    let gate = Barrier::new(2);
+    let done = AtomicBool::new(false);
+    store.set(&0u32.to_le_bytes(), &[7; 64]);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            gate.wait();
+            for i in 1u32..8192 {
+                store.set(&i.to_le_bytes(), &[7; 64]);
+                assert!(store.take(&(i - 1).to_le_bytes()).is_some());
+            }
+            done.store(true, Ordering::Release);
+        });
+        gate.wait();
+        loop {
+            let view = store.memory_usage();
+            assert!((1..=2).contains(&view.keys), "{view:?}");
+            assert!((68..=136).contains(&view.payload_bytes), "{view:?}");
+            if done.load(Ordering::Acquire) {
+                break;
+            }
+        }
+    });
+    check(&store);
+    assert_eq!(store.memory_usage().keys, 1);
+}
+
+#[test]
+fn alternating_getdel_owners_preserve_physical_peak_with_shared_lanes() {
+    use std::sync::{
+        Barrier,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    // Establish a real peak above the later live population. Hash tables may
+    // legitimately grow while recycling tombstones, so do not require their
+    // final capacity to equal the pre-loop capacity. Reconcile actual physical
+    // tables after every run and keep the independently established peak exact.
+    // More workers than lanes exercise shared balances, with/without queries.
+    for observe in [false, true] {
+        let store = ByteStore::new(32);
+        for size in [64, 4096] {
+            for worker in 0u32..16 {
+                for item in 0u32..128 {
+                    let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                    store.set(&key, &vec![7; size]);
+                }
+            }
+        }
+        check(&store);
+        let high = store.memory_usage();
+        for worker in 0u32..16 {
+            for item in 32u32..128 {
+                let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                assert_eq!(store.take(&key).unwrap(), vec![7; 4096]);
+            }
+        }
+        check(&store);
+        let before = store.memory_usage();
+        assert_eq!(before.peak_bytes, high.peak_bytes);
+        let gate = Barrier::new(17);
+        let completed = AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for worker in 0u32..16 {
+                let (store, gate, completed) = (&store, &gate, &completed);
+                scope.spawn(move || {
+                    let native = crate::native::Native::new(store);
+                    gate.wait();
+                    for round in 0..128 {
+                        let (old, new) = if round % 2 == 0 {
+                            (4096, 64)
+                        } else {
+                            (64, 4096)
+                        };
+                        for item in 0u32..32 {
+                            let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                            let value = native.getdel(&key).unwrap().unwrap();
+                            assert_eq!(value.len(), old);
+                            assert!(value.iter().all(|&b| b == 7));
+                            drop(value);
+                            native.set(&key, &vec![7; new]).unwrap();
+                        }
+                    }
+                    completed.fetch_add(1, Ordering::Release);
+                });
+            }
+            gate.wait();
+            if observe {
+                while completed.load(Ordering::Acquire) != 16 {
+                    let view = store.memory_usage();
+                    assert!(view.allocated_bytes <= high.allocated_bytes, "{view:?}");
+                    assert_eq!(view.peak_bytes, high.peak_bytes);
+                }
+            }
+        });
+        check(&store);
+        let final_usage = store.memory_usage();
+        assert_eq!(final_usage.keys, before.keys);
+        assert_eq!(final_usage.payload_bytes, before.payload_bytes);
+        assert!(final_usage.allocated_bytes <= high.allocated_bytes);
+        assert_eq!(final_usage.peak_bytes, high.peak_bytes);
+        for worker in 0u32..16 {
+            for item in 0u32..32 {
+                let key = [worker.to_le_bytes(), item.to_le_bytes()].concat();
+                assert_eq!(store.get_owned(&key).unwrap(), vec![7; 4096]);
+            }
+        }
+    }
+}
+
+#[test]
+fn widening_preserves_rows_across_target_growth() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.configure_access(config(AccessMode::Lrm))?;
+    let native = crate::native::Native::new(&store);
+    let until = Instant::now() + Duration::from_secs(300);
+    for i in 0..12_u8 {
+        store.set(&[i], &[i; 3]);
+        store.put(&[i], &[i; 3], Some(until))?;
+        native.set_no_evict(&[i], i % 2 == 0)?;
+        stamp(&store, &[i], 1000 + u32::from(i));
+    }
+    for (j, len) in [30, 48, 65, 97].into_iter().enumerate() {
+        store.set(&[24 + j as u8], &vec![5; len]);
+        check(&store);
+        let table = store.shards[0].table.read();
+        assert_eq!(table.short.len(), 13 + j);
+        for i in 0..12_u8 {
+            let hash = store.hash.hash_bytes(&[i]);
+            let bucket = table.find(hash, &[i]).unwrap();
+            assert_eq!(table.access_word(bucket), 1000 + u32::from(i));
+            let row = table.entry(bucket, Instant::now).unwrap();
+            assert_eq!(row.value, &[i; 3]);
+            assert_eq!(row.expires_at, Some(until));
+            assert_eq!(row.no_evict, i % 2 == 0);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn local_charges_follow_owners_and_structural_fallbacks() -> std::io::Result<()> {
+    for mode in [AccessMode::Disabled, AccessMode::Lfu] {
+        let store = ByteStore::new(1);
+        store.configure_access(config(mode))?;
+        let key = b"a";
+        store.set(b"seed", &[1; 64]);
+        store.update_borrowed(key, |old| {
+            assert!(old.is_none());
+            (Change::set(b"".as_slice()), ())
+        })?;
+        check(&store);
+        for len in [1, 64, 0, 16, 66, 67, 106, 107, 4096, 3] {
+            let value = vec![7; len];
+            let old = store.get_owned(key);
+            assert_eq!(store.insert(key, &value), old);
+            check(&store);
+            assert!(store.replace_if_present(key, &[8; 64]));
+            check(&store);
+        }
+        let future = Instant::now() + Duration::from_secs(60);
+        assert!(store.expire(key, Some(future))?);
+        assert!(!store.expire_if(key, None, |_| false)?);
+        check(&store);
+        // Resize before a growth, then overwrite again on the same guard.
+        store.replace_many_slice(&[
+            (key, b"q"),
+            (b"b", &[1; 4096]),
+            (key, b"last"),
+            (b"b", &[9; 4096]),
+        ])?;
+        check(&store);
+        assert_eq!(store.take(key).as_deref(), Some(b"last".as_slice()));
+        assert!(store.delete(b"b")?);
+        check(&store);
+        for key in [
+            b"".as_slice(),
+            b"k",
+            b"0123456789abcdef",
+            b"0123456789abcdefg",
+        ] {
+            for len in [0, 8, 64, 4096] {
+                store.set(key, &vec![4; len]);
+                assert!(store.expire(key, Some(future))?);
+                check(&store);
+                assert_eq!(store.take(key).unwrap(), vec![4; len]);
+                check(&store);
+                store.put(key, &vec![5; len], Some(Instant::now()))?;
+                assert!(!store.delete(key)?);
+                check(&store);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn fixed_pair_and_following_growth_publish_under_the_same_guard() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    store.set(b"a", b"init");
+    #[cfg(feature = "key-watch")]
+    let watch = store.watch_keys(&[b"a"])?;
+    store.try_transaction(&[b"a", b"b"], |entries| {
+        assert_eq!(entries[0].unwrap().value, b"init");
+        Ok(([Change::set(*b"next"), Change::set(*b"more")], ()))
+    })?;
+    #[cfg(feature = "key-watch")]
+    assert!(!watch[0].unchanged_at(Instant::now()));
+    assert_eq!(store.get_owned(b"a").unwrap(), b"next");
+    assert_eq!(store.get_owned(b"b").unwrap(), b"more");
+    check(&store);
+    Ok(())
+}
+
+#[test]
+fn exchanging_boxed_bytes_clears_the_recycled_deadline() -> std::io::Result<()> {
+    let store = ByteStore::new(1);
+    for deadline in [Instant::now() + Duration::from_secs(60), Instant::now()] {
+        store.set(b"k", &[2; 64]);
+        let live = deadline > Instant::now();
+        store.expire(b"k", Some(deadline))?;
+        assert_eq!(store.insert(b"k", &[3; 64]), live.then(|| vec![2; 64]));
+        assert_eq!(store.get_owned(b"k"), Some(vec![3; 64]));
+        assert_eq!(store.key_memory(b"k").unwrap().expires_at, None);
+        check(&store);
+    }
+    Ok(())
+}

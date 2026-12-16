@@ -166,3 +166,38 @@ fn heap_replacement_exposes_only_initialized_value_and_preserves_the_new_deadlin
         );
     }
 }
+
+#[test]
+fn runtime_key_transaction_checks_shape_and_preserves_caller_order() -> std::io::Result<()> {
+    let db = nazo_state::ByteStore::new(4);
+    let keys: [&[u8]; 3] = [b"c", b"a", b"b"];
+    db.transaction_dyn(&keys, |before| {
+        assert!(before.iter().all(Option::is_none));
+        Ok((
+            keys.iter()
+                .map(|key| nazo_state::Change::set(key.to_vec()))
+                .collect(),
+            (),
+        ))
+    })?;
+    let bad_count = db.transaction_dyn(&keys, |_| Ok((vec![nazo_state::Change::Delete], ())));
+    assert_eq!(
+        bad_count.unwrap_err().kind(),
+        std::io::ErrorKind::InvalidInput
+    );
+    let no_commit = db.transaction_dyn::<()>(&keys, |before| {
+        assert_eq!(
+            before
+                .iter()
+                .map(|entry| entry.unwrap().value)
+                .collect::<Vec<_>>(),
+            keys
+        );
+        Err(std::io::Error::other("reject"))
+    });
+    assert!(no_commit.is_err());
+    for key in keys {
+        db.read(key, |row| assert_eq!(row, Some(key)));
+    }
+    Ok(())
+}

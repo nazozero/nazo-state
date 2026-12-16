@@ -16,7 +16,7 @@ const FOLLOWERS: usize = 16;
 #[derive(Default)]
 struct Batch {
     key: Vec<u8>,
-    pending: Vec<Vec<u8>>,
+    pending: Vec<(Vec<u8>, crate::client::tracking::Origin)>,
     active: bool,
     failed: bool,
     issued: u64,
@@ -108,10 +108,14 @@ impl SyncGroup {
             let through = batch.issued;
             drop(batch);
             let leader = Leader(self, false);
-            return leader.finish(put(), through);
+            let result = put();
+            crate::client::tracking::flush_broadcast();
+            return leader.finish(result, through);
         }
         let ticket = batch.issued.checked_add(1).ok_or_else(group_failed)?;
-        batch.pending.push(value.to_vec());
+        batch
+            .pending
+            .push((value.to_vec(), crate::client::tracking::origin()));
         batch.issued = ticket;
 
         loop {
@@ -128,11 +132,20 @@ impl SyncGroup {
                 drop(batch);
                 let leader = Leader(self, false);
                 let key = key.to_vec();
-                let result = if values.len() == 1 {
-                    db.insert(key, values.pop().unwrap()).map(drop)
-                } else {
-                    db.sync_independent_puts(key, values)
+                let origin = crate::client::tracking::Origin {
+                    first: values.first().unwrap().1.first,
+                    last: values.last().unwrap().1.last,
                 };
+                let _origin = crate::client::tracking::origins(origin);
+                let result = if values.len() == 1 {
+                    db.put(&key, &values.pop().unwrap().0, None)
+                } else {
+                    db.sync_independent_puts(
+                        key,
+                        values.into_iter().map(|(value, _)| value).collect(),
+                    )
+                };
+                crate::client::tracking::flush_broadcast();
                 return leader.finish(result, through);
             }
             batch = self.ready.wait(batch).map_err(|_| group_failed())?;

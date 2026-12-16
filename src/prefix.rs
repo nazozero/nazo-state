@@ -10,7 +10,7 @@ use std::{
 };
 const LANES: usize = 4;
 pub(crate) const HEAD: usize = 45;
-pub(crate) const MAGIC: &[u8; 8] = b"NZHYB257";
+pub(crate) const MAGIC: &[u8; 8] = b"NZSTPAR1";
 const MARK: &str = "state.wal";
 const BASE: u32 = 0;
 fn bad(s: &str) -> io::Error {

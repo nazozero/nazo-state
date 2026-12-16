@@ -57,13 +57,15 @@ impl Poller {
         }
     }
 
-    pub(crate) fn closing(&mut self, _fd: RawSocket, index: usize) -> io::Result<()> {
-        // Last socket close removes the epoll watch. A submitted ring poll may
-        // keep its own kernel reference and has to be cancelled explicitly.
-        if let Backend::Ring(ring) = &mut self.0 {
-            ring.change(index, None);
+    pub(crate) fn closing(&mut self, fd: RawSocket, index: usize) -> io::Result<()> {
+        // Duplicate socket descriptors may remain live after this owner closes.
+        match &mut self.0 {
+            Backend::Epoll(ep) => ep.delete(fd, index),
+            Backend::Ring(ring) => {
+                ring.change(index, None);
+                Ok(())
+            }
         }
-        Ok(())
     }
 
     pub(crate) fn wait(&mut self, ms: i32) -> io::Result<usize> {

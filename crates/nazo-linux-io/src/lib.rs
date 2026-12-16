@@ -49,6 +49,11 @@ pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
 }
 
 fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static UNSUPPORTED: AtomicBool = AtomicBool::new(false);
+    if UNSUPPORTED.load(Ordering::Relaxed) {
+        return;
+    }
     static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     let page = *PAGE.get_or_init(|| {
         // SAFETY: sysconf reads a process configuration value and takes no pointer.
@@ -74,8 +79,16 @@ fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     unsafe {
         let start = ptr.add(offset);
         let middle = start.add((len / page / 2) * page);
-        if libc::mincore(middle.cast(), page, &mut resident) == 0 && resident & 1 == 0 {
-            libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE);
+        if libc::mincore(middle.cast(), page, &mut resident) == 0
+            && resident & 1 == 0
+            && libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE) != 0
+            && matches!(
+                std::io::Error::last_os_error().raw_os_error(),
+                Some(libc::EINVAL | libc::ENOSYS)
+            )
+        {
+            // This is an optional hint. Do not cache transient memory pressure.
+            UNSUPPORTED.store(true, Ordering::Relaxed);
         }
     }
 }
@@ -91,4 +104,28 @@ pub fn is_memory_filesystem(fd: BorrowedFd<'_>) -> bool {
         libc::fstatfs(fd.as_raw_fd(), stat.as_mut_ptr()) == 0
             && matches!(stat.assume_init().f_type as u32, TMPFS_MAGIC | RAMFS_MAGIC)
     }
+}
+
+/// Monotonic ticks for whole-second access ages, never command deadlines.
+#[inline]
+pub fn monotonic_tick() -> std::time::Duration {
+    use std::sync::atomic::{AtomicI32, Ordering};
+
+    // Both clocks use the same origin. After a fallback, switching back
+    // to a lagging tick could appear to wrap the 24-bit access second.
+    static CLOCK: AtomicI32 = AtomicI32::new(libc::CLOCK_MONOTONIC_COARSE);
+    let clock = CLOCK.load(Ordering::Acquire);
+    let mut t = std::mem::MaybeUninit::<libc::timespec>::uninit();
+    // SAFETY: both calls use the ABI's timespec. Only read a successful output.
+    let t = unsafe {
+        if libc::clock_gettime(clock, t.as_mut_ptr()) != 0 {
+            CLOCK.store(libc::CLOCK_MONOTONIC, Ordering::Release);
+            assert_eq!(
+                libc::clock_gettime(libc::CLOCK_MONOTONIC, t.as_mut_ptr()),
+                0
+            );
+        }
+        t.assume_init()
+    };
+    std::time::Duration::new(t.tv_sec as u64, t.tv_nsec as u32)
 }

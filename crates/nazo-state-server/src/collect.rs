@@ -79,6 +79,7 @@ impl Keys {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn execute(
     db: &impl BatchStore,
     id: u64,
@@ -87,6 +88,7 @@ pub(super) fn execute(
     input: &[u8],
     remaining: usize,
     out: &mut Vec<u8>,
+    record: &crate::client::Record,
 ) -> io::Result<Option<(usize, usize)>> {
     let Some(first_keys) = Keys::of(first) else {
         return Ok(None);
@@ -100,7 +102,7 @@ pub(super) fn execute(
     let mut next = Decoder::default();
     let mut offset = 0;
     let mut arguments = 0;
-    let window = &input[..input.len().min(crate::REPLY_BATCH)];
+    let window = &input[..input.len().min(BATCH_BYTES)];
     while parsed.len() < remaining && offset < window.len() {
         next.advance(offset);
         let Ok(Some(Frame::Command(end))) = next.parse(window) else {
@@ -140,8 +142,11 @@ pub(super) fn execute(
     // Prefixing preserves order within a database. The private batch indexes logical
     // keys while the journal and the shared shards receive their physical names.
     let count = nazo_state::DatabaseId(id).with_keys(&keys, |physical| {
-        crate::pipeline::run(db, commands, &keys, physical, out, version)
+        crate::pipeline::run(db, commands, &keys, physical, out, version, record)
     })?;
+    if count == 0 {
+        return Ok(None);
+    }
     let extra = count - 1;
     let bytes = if extra == 0 { 0 } else { parsed[extra - 1].2 };
     Ok(Some((bytes, extra)))

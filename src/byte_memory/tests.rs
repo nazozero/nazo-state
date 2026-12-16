@@ -78,6 +78,43 @@ fn owned_take_preserves_heap_allocation_and_key_boundaries() {
 }
 
 #[test]
+fn delete_and_take_publish_once_for_live_owners_and_settle_usage() {
+    use std::sync::Arc;
+    let db = ByteStore::new(1);
+    for (key_len, value_len) in [(8, 8), (16, 64), (16, 4096), (17, 64)] {
+        let key = vec![42; key_len];
+        let v = vec![3; value_len];
+        for take in [false, true] {
+            for observe in [false, true] {
+                db.set(&key, &v);
+                let calls = Arc::new(AtomicUsize::new(0));
+                let signal = observe.then(|| {
+                    let signal = db.change_signal(Arc::from(key.as_slice()));
+                    let n = calls.clone();
+                    signal.attach(Arc::new(move || {
+                        n.fetch_add(1, Ordering::Relaxed);
+                    }));
+                    signal
+                });
+                if take {
+                    assert_eq!(db.take(&key).as_deref(), Some(v.as_slice()));
+                } else {
+                    assert!(db.delete(&key).unwrap());
+                }
+                assert!(!db.delete(&key).unwrap());
+                assert_eq!(calls.load(Ordering::Relaxed), usize::from(observe));
+                let usage = db.memory_usage();
+                assert_eq!((usage.keys, usage.payload_bytes), (0, 0));
+                drop(signal);
+            }
+        }
+        db.put(&key, &v, Some(Instant::now())).unwrap();
+        assert!(!db.delete(&key).unwrap());
+        assert_eq!(db.memory_usage().keys, 0);
+    }
+}
+
+#[test]
 fn widening_and_sweeping_preserve_each_deadline() {
     let db = ByteStore::new(1);
     let now = Instant::now();
@@ -104,6 +141,105 @@ fn widening_and_sweeping_preserve_each_deadline() {
     let h = db.hash.hash_bytes(b"c".as_slice());
     assert!(db.shards[0].table.read().find(h, b"c").is_none());
     assert_eq!(db.take(b"a").unwrap(), b"a");
+}
+
+#[test]
+fn typed_pair_inherits_only_live_eviction_protection_in_caller_order() {
+    for shards in [1, 8] {
+        let db = std::sync::Arc::new(ByteStore::new(shards));
+        let first = 0u64;
+        let route = |k: u64| db.write_route(&k.to_le_bytes()).1;
+        let second = (1u64..)
+            .find(|&k| shards == 1 || route(k) != route(first))
+            .unwrap();
+        let typed = crate::TypedStore::<u64, u64>::from_bytes(db.clone());
+        for k in [first, second] {
+            let key = k.to_le_bytes();
+            db.set(&key, &k.to_le_bytes());
+            let (h, shard) = db.write_route(&key);
+            let mut table = db.shards[shard].table.write();
+            let bucket = table.find(h, &key).unwrap();
+            table.set_no_evict(bucket, true);
+        }
+        db.expire(&first.to_le_bytes(), Some(Instant::now()))
+            .unwrap();
+        typed
+            .transaction([&second, &first], |[live, due]| {
+                assert_eq!(live.unwrap().value, second);
+                assert!(due.is_none());
+                Ok(([Change::set(11), Change::set(22)], ()))
+            })
+            .unwrap();
+        for (k, expected, protected) in [(first, 22u64, false), (second, 11u64, true)] {
+            db.read_entry(&k.to_le_bytes(), |entry| {
+                let row = entry.unwrap();
+                assert_eq!(row.value, expected.to_le_bytes());
+                assert_eq!(row.no_evict, protected);
+                assert_eq!(row.expires_at, None);
+            });
+        }
+    }
+}
+
+#[test]
+fn heap_exchange_preserves_live_protection_and_settles_before_return() {
+    for expired in [false, true] {
+        let db = ByteStore::new(1);
+        let key = b"resident";
+        let at = Instant::now() + std::time::Duration::from_secs(60);
+        db.put(key, &[1; 64], Some(at)).unwrap();
+        let h = db.hash.hash_bytes(key.as_slice());
+        {
+            let mut table = db.shards[0].table.write();
+            let bucket = table.find(h, key).unwrap();
+            assert!(matches!(bucket, table::Bucket::Heap(_)));
+            table.set_no_evict(bucket, true);
+        }
+        if expired {
+            assert!(db.expire(key, Some(Instant::now())).unwrap());
+        }
+        let before = db.memory_usage();
+        let old = db.insert(key, &[2; 48]);
+        assert_eq!(old, (!expired).then(|| vec![1; 64]));
+        let after = db.memory_usage();
+        assert_eq!(after.keys, 1);
+        assert_eq!(after.payload_bytes, key.len() + 48);
+        assert_eq!(after.allocated_bytes + 16, before.allocated_bytes);
+        assert_eq!(after.peak_bytes, before.peak_bytes);
+        db.read_entry(key, |entry| {
+            let row = entry.unwrap();
+            assert_eq!(row.value, &[2; 48]);
+            assert_eq!(row.expires_at, None);
+            assert_eq!(row.no_evict, !expired);
+        });
+        assert!(db.insert(b"new", b"").is_none());
+        assert_eq!(db.memory_usage().keys, 2);
+        assert_eq!(db.take(b"new"), Some(Vec::new()));
+    }
+}
+
+#[test]
+fn heap_exchange_counts_capacity_and_length_independently() {
+    let db = ByteStore::new(1);
+    let key = b"owned";
+    let mut first = Vec::with_capacity(288);
+    first.resize(256, 1);
+    let ptr = first.as_ptr();
+    assert!(db.insert_bytes(key, first).is_none());
+    let before = db.memory_usage();
+    let old = db.insert_bytes(key, vec![2; 256]).unwrap();
+    assert_eq!(old.as_ptr(), ptr);
+    let smaller = db.memory_usage();
+    assert_eq!(smaller.payload_bytes, before.payload_bytes);
+    assert_eq!(smaller.allocated_bytes + 32, before.allocated_bytes);
+    let mut shorter = Vec::with_capacity(256);
+    shorter.resize(224, 3);
+    assert_eq!(db.insert_bytes(key, shorter), Some(vec![2; 256]));
+    let after = db.memory_usage();
+    assert_eq!(after.allocated_bytes, smaller.allocated_bytes);
+    assert_eq!(after.payload_bytes + 32, smaller.payload_bytes);
+    assert_eq!(after.peak_bytes, before.peak_bytes);
+    assert_eq!(db.take(key), Some(vec![3; 224]));
 }
 
 #[test]
@@ -347,6 +483,18 @@ fn reading_and_changing_expiration_never_reconstructs_the_value() {
     ] {
         db.set(key, &vec![7; len]);
         let ptr = db.read(key, |v| v.unwrap().as_ptr());
+        let usage = db.memory_usage();
+        let table_bytes = || db.shards[0].table.read().memory_usage().allocated_bytes;
+        let initial = table_bytes();
+        let check = || {
+            let now = db.memory_usage();
+            assert_eq!(now.keys, usage.keys);
+            assert_eq!(now.payload_bytes, usage.payload_bytes);
+            assert_eq!(
+                now.allocated_bytes + initial,
+                usage.allocated_bytes + table_bytes()
+            );
+        };
         let reply = db
             .try_update_expiration(key, |entry| {
                 let e = entry.unwrap();
@@ -356,6 +504,13 @@ fn reading_and_changing_expiration_never_reconstructs_the_value() {
             .unwrap();
         assert_eq!(reply, vec![7; len]);
         assert_eq!(db.expiration(key), Some(Some(future)));
+        check();
+        db.try_update_expiration(key, |_| Ok::<_, ()>((None, ())))
+            .unwrap();
+        check();
+        db.try_update_expiration(key, |_| Ok::<_, ()>((Some(future), ())))
+            .unwrap();
+        check();
         let rejected = db.try_update_expiration(key, |_| Err::<(Option<Instant>, ()), _>(3));
         assert_eq!(rejected, Err(3));
         assert_eq!(db.expiration(key), Some(Some(future)));
@@ -754,7 +909,10 @@ fn equal_hashes_still_compare_the_whole_key() {
         t.upsert(&hash, h, b, b"b", None);
         assert_eq!(t.read(h, a), Some(b"a".as_slice()));
         assert_eq!(t.read(h, b), Some(b"b".as_slice()));
-        assert_eq!(t.take(h, a).0.as_deref(), Some(b"a".as_slice()));
+        assert_eq!(
+            t.take::<true>(h, a, |_| {}).0.as_deref(),
+            Some(b"a".as_slice())
+        );
         assert_eq!(t.read(h, b), Some(b"b".as_slice()));
     }
 }
@@ -769,7 +927,7 @@ fn journaled_exchange_keeps_the_precommit_predecessor_and_its_deadline_handle_is
         let until = Instant::now() + Duration::from_millis(15);
         store.put(b"k", &val, Some(until)).unwrap();
         let actual = store
-            .exchange_committed(b"k", Change::set(vec![17; size]), |_| {
+            .exchange_committed(b"k", Change::set(vec![17; size]), |_, _| {
                 std::thread::sleep(
                     until.saturating_duration_since(Instant::now()) + Duration::from_millis(1),
                 );
@@ -805,7 +963,7 @@ fn failed_field_commit_restores_all_bytes_and_the_original_deadline() {
                         *s = [23, 42];
                         Ok(())
                     },
-                    |value, deadline| {
+                    |value, deadline, _| {
                         assert_eq!(&value[3..5], &[23, 42]);
                         assert_eq!(deadline, Some(at));
                         if panic_in_commit {
@@ -938,4 +1096,61 @@ fn permanent_only_sweeps_preserve_the_position_for_the_first_deadline() {
     let stats = store.sweep_budget(1);
     assert_eq!((stats.shards, stats.removed), (1, 1));
     assert_eq!(store.resident_len(), 0);
+}
+
+#[test]
+fn deadline_peek_tracks_expiry_across_storage_widths() {
+    let store = ByteStore::new(4);
+    let now = Instant::now();
+    let at = now + std::time::Duration::from_secs(60);
+    for (n, len) in [(3, 5), (8, 64), (12, 4096), (24, 128)] {
+        let key = vec![42; n];
+        assert_eq!(store.peek_expiration_at(&key, now), None);
+        store.set(&key, b"permanent");
+        assert_eq!(store.peek_expiration_at(&key, now), Some(None));
+        #[cfg(feature = "key-watch")]
+        let watches = store.watch_keys(&[&key]).unwrap();
+        assert!(store.try_native_put(&key, &vec![1; len], Some(at)));
+        #[cfg(feature = "key-watch")]
+        assert!(!watches[0].unchanged_at(now));
+        assert_eq!(store.peek_expiration_at(&key, now), Some(Some(at)));
+        assert_eq!(store.peek_expiration_at(&key, at), None);
+        // A future observation filters the row but must not retire it before real time.
+        assert_eq!(store.expiration(&key), Some(Some(at)));
+        assert!(store.try_native_put(&key, b"expired", Some(now)));
+        assert_eq!(store.peek_expiration_at(&key, now), None);
+        assert_eq!(store.expiration(&key), None);
+    }
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn single_native_removal_honors_watch_and_expiry_pause() {
+    let store = ByteStore::new(4);
+    for n in [3, 12, 24] {
+        let k = vec![b'k'; n];
+        let keys = [k.as_slice()];
+        store.set(&k, &[5; 4096]);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 1);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 0);
+        store.set(&k, b"live");
+        let watches = store.watch_keys(&keys).unwrap();
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 1);
+        assert!(!watches[0].unchanged_at(Instant::now()));
+        drop(watches);
+        let at = Instant::now();
+        store.put(&k, b"due", Some(at)).unwrap();
+        store.set_expiry_pause(u64::MAX);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 0);
+        assert_eq!(
+            store.peek_expiration_at(&k, at - std::time::Duration::from_secs(1)),
+            Some(Some(at))
+        );
+        store.set_expiry_pause(0);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 0);
+        assert_eq!(
+            store.peek_expiration_at(&k, at - std::time::Duration::from_secs(1)),
+            None
+        );
+    }
 }

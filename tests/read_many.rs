@@ -7,6 +7,31 @@ use std::{
 };
 
 #[test]
+fn runtime_native_reads_span_more_than_sixty_four_keys_without_splitting_the_snapshot()
+-> io::Result<()> {
+    for shards in [1, 65536] {
+        let db = ByteStore::new(shards);
+        let native = nazo_state::native::Native::new(&db);
+        let keys: Vec<_> = (0..257u32).map(|i| i.to_le_bytes()).collect();
+        let values: Vec<_> = (0..257u32).map(|i| vec![0xff, (i % 251) as u8]).collect();
+        let pairs: Vec<_> = keys
+            .iter()
+            .zip(&values)
+            .map(|(key, value)| (key.as_slice(), value.as_slice()))
+            .collect();
+        native.mset(&pairs)?;
+        let refs: Vec<_> = keys.iter().rev().map(|key| key.as_slice()).collect();
+        native.mread(&refs, |rows| {
+            assert_eq!(rows.len(), keys.len());
+            for (row, expected) in rows.iter().zip(values.iter().rev()) {
+                assert_eq!(*row, Some(expected.as_slice()));
+            }
+        })?;
+    }
+    Ok(())
+}
+
+#[test]
 fn all_arities_preserve_positions_at_both_shard_extremes() -> io::Result<()> {
     assert_eq!(MAX_READ_KEYS, 64);
     for shards in [1, 65536] {

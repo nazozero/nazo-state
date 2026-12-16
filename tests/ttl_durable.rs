@@ -321,9 +321,11 @@ fn rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal() {
     );
     assert!(ran);
     assert_eq!(directory.wal(), before);
-    assert_eq!(store.ttl(b"k").unwrap(), None);
+    // Inspect residency before an observing read can reclaim the expired row.
     assert_eq!(store.resident_len().unwrap(), 1);
     assert_eq!(store.sweep(1).unwrap().removed, 1);
+    assert_eq!(store.resident_len().unwrap(), 0);
+    assert_eq!(store.ttl(b"k").unwrap(), None);
 }
 
 #[test]

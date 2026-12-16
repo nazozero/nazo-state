@@ -32,7 +32,7 @@ impl Drop for Directory {
 
 fn frame_tags(dir: &Path) -> Vec<u8> {
     let bytes = fs::read(dir.join("state.wal")).unwrap();
-    assert_eq!(&bytes[..8], b"NZSTATE1");
+    assert_eq!(&bytes[..8], b"NZSTWAL1");
     let mut rest = &bytes[8..];
     let mut tags = Vec::new();
     while !rest.is_empty() {
@@ -66,13 +66,17 @@ fn compact_expiration_uses_only_proven_predecessors() {
         assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
         store.set_expiration(key, Some(later)).unwrap();
         store.set_expiration(key, Some(soon)).unwrap();
-        assert_eq!(&frame_tags(&dir.0)[5..], [2, 5]);
+        // The default opener now keeps one exact clock mapping. Its second
+        // deadline shortens the persisted predecessor under that same mapping.
+        assert_eq!(&frame_tags(&dir.0)[5..], [2, 2]);
         store.checkpoint().unwrap();
         assert_eq!(frame_tags(&dir.0), [0]);
     }
     let store = WriteStore::open_with_shards(&dir.0, 1).unwrap();
     assert!(store.read(key, |v| v == Some(&body[..])).unwrap());
-    assert!(store.ttl(key).unwrap().flatten().is_some());
+    store
+        .read_entry(key, |row| assert_eq!(row.unwrap().expires_at, Some(soon)))
+        .unwrap();
 }
 
 #[test]
@@ -137,7 +141,7 @@ fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
     let at = Instant::now() + Duration::from_secs(3600);
     {
         let db = nazo_state::DurableStore::open_parallel_with_shards(&d.0, 4).unwrap();
-        assert_eq!(&fs::read(d.0.join("state.wal")).unwrap()[..8], b"NZHYB257");
+        assert_eq!(&fs::read(d.0.join("state.wal")).unwrap()[..8], b"NZSTPAR1");
         db.put(b"timed", &body, None).unwrap();
         db.put(b"untimed", &body, None).unwrap();
         db.checkpoint().unwrap();

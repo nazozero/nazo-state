@@ -37,6 +37,7 @@ impl Cut {
 /// alive while any of those references exist. Hash table and vector capacities
 /// may retain their high-water marks. Scans visit dense logical rows only.
 #[derive(Default)]
+#[repr(align(64))]
 pub struct MemoryShard {
     positions: Table<SharedSlot>,
     hash: RandomState,

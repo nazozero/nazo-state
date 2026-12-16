@@ -60,6 +60,16 @@ impl NazoState {
         subscription
     }
 
+    /// Subscribe to a binary Redis glob on the same instance-wide broker.
+    pub fn psubscribe(&self, pattern: &[u8], byte_budget: usize) -> crate::pubsub::Subscription {
+        let mut subscription = self
+            .channels
+            .get_or_init(Default::default)
+            .subscriber(byte_budget, || {});
+        subscription.psubscribe(pattern);
+        subscription
+    }
+
     fn with_collection<R>(&self, name: &str, open: impl FnOnce(&mut Collection) -> R) -> R {
         let mut collections = self.collections.lock();
         if let Some(existing) = collections.get_mut(name) {

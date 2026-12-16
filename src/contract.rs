@@ -2,6 +2,19 @@ use std::{fmt, time::Instant};
 
 /// An immutable entry observed by an update or transaction.
 pub struct EntryRef<'a, V: ?Sized> {
+    /// Storage bytes backing this view: its occupied row/slot and owned buffer
+    /// capacities. Shared table slack is accounted for by MemoryUsage instead.
+    /// Zero is reserved for externally supplied views without allocation data.
+    pub allocated_bytes: usize,
+    /// Protection from eviction; ordinary value replacement preserves this key metadata.
+    pub no_evict: bool,
+    /// Volatile access metadata. Zero means that access tracking is disabled.
+    /// This shares the padding of the borrowed view and never enlarges stored rows.
+    pub access_word: u32,
+    /// A borrowed access counter, valid under the same row guard as the value.
+    /// Transaction runtimes use this to record each logical read without
+    /// acquiring a storage lock again.
+    pub access: Option<crate::AccessRef<'a>>,
     pub value: &'a V,
     pub expires_at: Option<Instant>,
 }
@@ -36,6 +49,75 @@ impl<V> Change<V> {
             value,
             expires_at: Some(deadline),
         }
+    }
+}
+
+/// A byte transaction may replace a value or edit only its deadline.
+#[derive(Debug)]
+pub enum TransactionEdit {
+    Value(Change<Vec<u8>>),
+    /// Apply prepared fixed-length replacements to a live predecessor. Its
+    /// expiration and eviction protection remain unchanged. The owning
+    /// transaction validates every patch before journaling or publishing any
+    /// edit; access state is volatile and is never part of recovery.
+    Patch {
+        patch: crate::BytePatch,
+        access: crate::AccessMetadata,
+    },
+    /// Replace a complete object, explicitly transferring its key metadata.
+    Put {
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        /// Volatile access state of a private command image; never journaled.
+        access: crate::AccessMetadata,
+    },
+    /// Change eviction protection of an existing key without copying its value.
+    Metadata {
+        expires_at: Option<Instant>,
+        no_evict: bool,
+    },
+    /// Invalidate observers without changing the value, deadline or WAL. This
+    /// models a write-open operation even when its subsequent edit is a no-op.
+    Touch,
+    Expiration(Option<Instant>),
+    /// Persist a different representation of the same logical value. The key
+    /// must exist and its deadline must be preserved. WATCH remains valid.
+    Representation {
+        value: Vec<u8>,
+        expires_at: Option<Instant>,
+    },
+}
+
+impl From<Change<Vec<u8>>> for TransactionEdit {
+    fn from(value: Change<Vec<u8>>) -> Self {
+        Self::Value(value)
+    }
+}
+
+impl TransactionEdit {
+    pub(crate) fn validate(
+        edits: &[Self],
+        rows: &[Option<EntryRef<'_, [u8]>>],
+    ) -> std::io::Result<()> {
+        if edits.len() != rows.len()
+            || edits.iter().zip(rows).any(|(edit, row)| match edit {
+                Self::Expiration(_) | Self::Metadata { .. } => row.is_none(),
+                Self::Representation { expires_at, .. } => {
+                    row.is_none_or(|entry| entry.expires_at != *expires_at)
+                }
+                Self::Patch { patch, .. } => {
+                    row.is_none_or(|entry| patch.validate(entry.value).is_err())
+                }
+                Self::Value(_) | Self::Put { .. } | Self::Touch => false,
+            })
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "invalid transaction edits",
+            ));
+        }
+        Ok(())
     }
 }
 

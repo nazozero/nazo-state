@@ -25,8 +25,11 @@ def request(sock, args, expected):
 
 
 @contextlib.contextmanager
-def running(binary, env):
-    with subprocess.Popen([binary, "127.0.0.1:0", "2"], stdout=subprocess.PIPE, env=env) as process:
+def running(binary, env, *, cpu=None):
+    command = [binary, "127.0.0.1:0", "2"]
+    if cpu is not None:
+        command = ["taskset", "-c", str(cpu), *command]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, env=env) as process:
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(process.stdout, selectors.EVENT_READ)
@@ -90,10 +93,11 @@ def check_subscription_wake(binary, preload):
         arm = Path(tmp) / "arm"
         hits = Path(tmp) / "hits"
         env = dict(os.environ, LD_PRELOAD=str(preload), NAZO_TEST_ARM=str(arm), NAZO_TEST_HITS=str(hits))
-        with running(binary, env) as (_, address), socket.create_connection(address, 3) as sub, socket.create_connection(address, 3) as pub:
-            request(sub, (b"PING",), b"+PONG\r\n")
-            request(pub, (b"PING",), b"+PONG\r\n")
-            arm.write_text(f"add {errno.ENOSPC} 4")
+        # Admission now creates the wake socket on the first connection. Arm
+        # before accepting it and keep both clients on the same reactor.
+        arm.write_text(f"wake-add {errno.ENOSPC} 4")
+        cpu = min(os.sched_getaffinity(0))
+        with running(binary, env, cpu=cpu) as (_, address), socket.create_connection(address, 3) as sub, socket.create_connection(address, 3) as pub:
             sub.sendall(frame(b"SUBSCRIBE", b"chan"))
             with sub.makefile("rb") as reader:
                 ack = b"*3\r\n$9\r\nsubscribe\r\n$4\r\nchan\r\n:1\r\n"
@@ -112,7 +116,7 @@ def check_subscription_wake(binary, preload):
                 request(pub, (b"PUBLISH", b"chan", b"again"), b":1\r\n")
                 push = frame(b"message", b"chan", b"again")
                 assert reader.read(len(push)) == push
-                assert hits.read_text().splitlines() == [f"add {errno.ENOSPC}"] * 4
+                assert hits.read_text().splitlines() == [f"wake-add {errno.ENOSPC}"] * 4
 
 
 def main():

@@ -53,7 +53,7 @@ impl Backend for ByteStore {
         offset: usize,
         edit: impl FnOnce(&mut [u8; N]) -> io::Result<()>,
     ) -> io::Result<bool> {
-        self.edit_field(key, offset, edit, |_, _| Ok(()))
+        self.edit_field(key, offset, edit, |_, _, _| Ok(()))
     }
     fn put_bytes(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         self.set(key, value);

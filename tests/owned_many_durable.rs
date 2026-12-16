@@ -37,6 +37,7 @@ enum Operation {
         key: Vec<u8>,
         value: Vec<u8>,
         expires_at: Option<SystemTime>,
+        no_evict: bool,
     },
     Delete {
         key: Vec<u8>,
@@ -45,7 +46,7 @@ enum Operation {
 
 fn frames(path: &Path) -> Vec<Vec<Operation>> {
     let wal = fs::read(path.join("state.wal")).unwrap();
-    assert_eq!(&wal[..8], b"NZSTATE1");
+    assert_eq!(&wal[..8], b"NZSTWAL1");
     let mut at = 8;
     let mut result = vec![];
     while at < wal.len() {
@@ -58,7 +59,9 @@ fn frames(path: &Path) -> Vec<Vec<Operation>> {
         at += 20;
         let payload = &wal[at..at + len as usize];
         assert_eq!(crc32fast::hash(payload), crc);
-        result.push(postcard::from_bytes(payload).unwrap());
+        let (operations, remaining) = postcard::take_from_bytes(payload).unwrap();
+        assert!(remaining.is_empty(), "unconsumed WAL payload bytes");
+        result.push(operations);
         at += len as usize;
     }
     result
@@ -130,6 +133,7 @@ fn old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone(
                 key,
                 value,
                 expires_at: None,
+                no_evict: false,
             } => (key[0], value[0]),
             other => panic!("unexpected replacement record {other:?}"),
         })
