@@ -224,6 +224,8 @@ impl Engine for Memory {
         Ok(Memory::read_entry_no_expire_at(self, key, at, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+        // Only a search-enabled service may let the core interpret index catalogs.
+        #[cfg(feature = "search")]
         if at.is_none() {
             return self.native_put(key, val);
         }
