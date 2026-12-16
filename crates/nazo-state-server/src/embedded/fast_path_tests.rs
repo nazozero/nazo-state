@@ -308,8 +308,30 @@ fn idle_connections_stay_lazy_and_thread_exit_retires_stats() {
     assert!(!reset.contains("cmdstat_get:"), "{reset}");
 }
 
+// Signal before scope joins its workers, including when a controller assertion fails.
+// Paused commands can still leave via the finite CLIENT PAUSE deadline.
+struct StopOnExit<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl Drop for StopOnExit<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::Release);
+    }
+}
+
+fn wait_for_progress(mut ready: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !ready() {
+        assert!(
+            Instant::now() < deadline,
+            "pause test worker made no progress"
+        );
+        std::thread::yield_now();
+    }
+}
+
 #[test]
 fn pause_write_and_all_linearizability_under_fast_path_contention() {
+    use std::sync::OnceLock;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
     let store = ByteStore::new(64);
@@ -318,82 +340,68 @@ fn pause_write_and_all_linearizability_under_fast_path_contention() {
     assert_eq!(ctl.command(&[b"SET", b"k", b"v"]).unwrap(), b"+OK\r\n");
 
     let stop = AtomicBool::new(false);
-    let write_paused = AtomicBool::new(false);
-    let all_paused = AtomicBool::new(false);
-    let write_seq = AtomicU64::new(0);
-    let read_seq = AtomicU64::new(0);
-
+    let completed = [const { AtomicU64::new(0) }; 4];
+    let records = [const { OnceLock::new() }; 4];
     std::thread::scope(|scope| {
-        let mut workers = Vec::new();
-        for t in 0..4_usize {
+        let _stop = StopOnExit(&stop);
+        for (t, (counter, record)) in completed.iter().zip(&records).enumerate() {
             let rt = &runtime;
             let stop = &stop;
-            let write_paused = &write_paused;
-            let all_paused = &all_paused;
-            let write_seq = &write_seq;
-            let read_seq = &read_seq;
-            workers.push(scope.spawn(move || {
+            scope.spawn(move || {
                 let mut w = rt.connect(RespVersion::Resp2);
+                record.get_or_init(|| w.client.session.record.clone());
                 let key = format!("pk:{t}");
                 let mut i = 0_u64;
-                while !stop.load(Ordering::Relaxed) {
+                while !stop.load(Ordering::Acquire) {
                     if t < 2 {
                         assert_eq!(
-                            w.command(&[b"SET", key.as_bytes(), b"val"]).unwrap(),
+                            w.command(&[b"SET", key.as_bytes(), &i.to_le_bytes()])
+                                .unwrap(),
                             b"+OK\r\n"
                         );
-                        write_seq.fetch_add(1, Ordering::Release);
-                        // A write that finishes while WRITE or ALL pause is published
-                        // could only have started before pause finished; the controller
-                        // snapshots write_seq AFTER PAUSE returns +OK and verifies zero
-                        // further increments while paused.
-                        let _ = write_paused.load(Ordering::Relaxed);
                     } else {
                         assert_eq!(w.command(&[b"GET", b"k"]).unwrap(), b"$1\r\nv\r\n");
-                        read_seq.fetch_add(1, Ordering::Release);
-                        let _ = all_paused.load(Ordering::Relaxed);
                     }
                     i += 1;
+                    counter.store(i, Ordering::Release);
                 }
-                i
-            }));
+            });
         }
 
-        while write_seq.load(Ordering::Acquire) < 20 || read_seq.load(Ordering::Acquire) < 20 {
-            std::thread::yield_now();
-        }
-
+        let counts = || completed.each_ref().map(|n| n.load(Ordering::Acquire));
+        let values = || [store.get_owned(b"pk:0"), store.get_owned(b"pk:1")];
+        wait_for_progress(|| counts().iter().all(|&n| n >= 20));
         for round in 0..12 {
-            let mode: &[u8] = if round % 2 == 0 { b"WRITE" } else { b"ALL" };
+            let all = round % 2 != 0;
+            let mode: &[u8] = if all { b"ALL" } else { b"WRITE" };
             assert_eq!(
-                ctl.command(&[b"CLIENT", b"PAUSE", b"500", mode]).unwrap(),
+                ctl.command(&[b"CLIENT", b"PAUSE", b"2000", mode]).unwrap(),
                 b"+OK\r\n"
             );
-            // Allow any worker that returned from `command()` just before PAUSE
-            // finished to bump its local test counter, then snapshot.
-            std::thread::sleep(Duration::from_millis(2));
-            let w0 = write_seq.load(Ordering::Acquire);
-            let r0 = read_seq.load(Ordering::Acquire);
-            write_paused.store(true, Ordering::Release);
-            if mode == b"ALL" {
-                all_paused.store(true, Ordering::Release);
+            // Check actual mutations from PAUSE acknowledgement onward. A worker
+            // can be descheduled between returning from command and reporting it.
+            let frozen = values();
+            let start = counts();
+            let blocked = if all { 4 } else { 2 };
+            let waiting = || {
+                records[..blocked]
+                    .iter()
+                    .all(|record| record.get().unwrap().waiting.load(Ordering::Acquire))
+            };
+            wait_for_progress(|| {
+                waiting() && (all || (counts()[2] > start[2] + 1 && counts()[3] > start[3] + 1))
+            });
+            let parked = counts();
+            // At most one pre-pause reply per worker can still be unreported.
+            for i in 0..blocked {
+                assert!(parked[i] <= start[i] + 1, "command admitted during pause");
             }
             std::thread::sleep(Duration::from_millis(8));
-            let w1 = write_seq.load(Ordering::Acquire);
-            let r1 = read_seq.load(Ordering::Acquire);
-            assert_eq!(w0, w1, "write completed during CLIENT PAUSE {round}");
-            if mode == b"ALL" {
-                assert_eq!(r0, r1, "read completed during CLIENT PAUSE ALL {round}");
-            }
-            write_paused.store(false, Ordering::Release);
-            all_paused.store(false, Ordering::Release);
+            assert_eq!(values(), frozen, "mutation during CLIENT PAUSE {round}");
+            assert_eq!(&counts()[..blocked], &parked[..blocked]);
+            assert!(waiting());
             assert_eq!(ctl.command(&[b"CLIENT", b"UNPAUSE"]).unwrap(), b"+OK\r\n");
-            std::thread::sleep(Duration::from_millis(2));
-        }
-
-        stop.store(true, Ordering::Release);
-        for w in workers {
-            assert!(w.join().unwrap() > 0);
+            wait_for_progress(|| counts().iter().zip(parked).all(|(&n, old)| n > old));
         }
     });
 }
@@ -428,23 +436,25 @@ fn membarrier_expedited_failure_downgrades_safely() {
     }
     let stop = AtomicBool::new(false);
     let writes = AtomicU64::new(0);
+    let record = std::sync::OnceLock::new();
     std::thread::scope(|scope| {
         let rt = &runtime;
+        let _stop = StopOnExit(&stop);
         let stop_ref = &stop;
         let writes_ref = &writes;
+        let slot = &record;
         let worker = scope.spawn(move || {
             let mut w = rt.connect(RespVersion::Resp2);
-            while !stop_ref.load(Ordering::Relaxed) {
+            slot.get_or_init(|| w.client.session.record.clone());
+            while !stop_ref.load(Ordering::Acquire) {
                 assert_eq!(w.command(&[b"SET", b"mk", b"v"]).unwrap(), b"+OK\r\n");
                 writes_ref.fetch_add(1, Ordering::Release);
             }
         });
-        while writes.load(Ordering::Acquire) < 10 {
-            std::thread::yield_now();
-        }
+        wait_for_progress(|| writes.load(Ordering::Acquire) >= 10);
         crate::client::pause::FORCE_EXPEDITED_FAILURE_FOR_TEST.store(true, Ordering::SeqCst);
         assert_eq!(
-            ctl.command(&[b"CLIENT", b"PAUSE", b"500", b"WRITE"])
+            ctl.command(&[b"CLIENT", b"PAUSE", b"2000", b"WRITE"])
                 .unwrap(),
             b"+OK\r\n"
         );
@@ -454,7 +464,7 @@ fn membarrier_expedited_failure_downgrades_safely() {
             !crate::client::pause::membarrier_enabled(),
             "runtime expedited failure must permanently downgrade membarrier mode"
         );
-        std::thread::sleep(Duration::from_millis(2));
+        wait_for_progress(|| record.get().unwrap().waiting.load(Ordering::Acquire));
         let w0 = writes.load(Ordering::Acquire);
         std::thread::sleep(Duration::from_millis(8));
         let w1 = writes.load(Ordering::Acquire);
