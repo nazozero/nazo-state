@@ -22,6 +22,7 @@ mod inner {
     static MULT: AtomicU64 = AtomicU64::new(0);
     static TICKS_2US: AtomicU64 = AtomicU64::new(0);
     static TICKS_8US: AtomicU64 = AtomicU64::new(0);
+    static TICKS_250US: AtomicU64 = AtomicU64::new(0);
     static TICKS_1MS: AtomicU64 = AtomicU64::new(0);
 
     #[inline(always)]
@@ -77,6 +78,7 @@ mod inner {
                         MULT.store(mult, Ordering::Relaxed);
                         TICKS_2US.store(ticks_for_ns(2_000), Ordering::Relaxed);
                         TICKS_8US.store(ticks_for_ns(8_000), Ordering::Relaxed);
+                        TICKS_250US.store(ticks_for_ns(250_000), Ordering::Relaxed);
                         TICKS_1MS.store(ticks_for_ns(1_000_000), Ordering::Relaxed);
                         STATE.store(READY, Ordering::Release);
                         return true;
@@ -105,6 +107,11 @@ mod inner {
     #[inline(always)]
     pub(super) fn ticks_8us() -> u64 {
         TICKS_8US.load(Ordering::Relaxed)
+    }
+
+    #[inline(always)]
+    pub(super) fn ticks_250us() -> u64 {
+        TICKS_250US.load(Ordering::Relaxed)
     }
 
     #[inline(always)]
@@ -144,6 +151,10 @@ mod inner {
         0
     }
     #[inline(always)]
+    pub(super) fn ticks_250us() -> u64 {
+        0
+    }
+    #[inline(always)]
     pub(super) fn ticks_1ms() -> u64 {
         0
     }
@@ -171,6 +182,11 @@ pub(crate) fn ticks_2us() -> u64 {
 #[inline(always)]
 pub(crate) fn ticks_8us() -> u64 {
     inner::ticks_8us()
+}
+
+#[inline(always)]
+pub(crate) fn ticks_250us() -> u64 {
+    inner::ticks_250us()
 }
 
 #[inline(always)]
@@ -221,7 +237,8 @@ mod tests {
             );
             assert!(ticks_2us() > 0);
             assert!(ticks_8us() >= ticks_2us());
-            assert!(ticks_1ms() > ticks_8us());
+            assert!(ticks_250us() > ticks_8us());
+            assert!(ticks_1ms() > ticks_250us());
         }
     }
 }

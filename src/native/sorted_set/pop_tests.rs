@@ -14,8 +14,7 @@ fn original_pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopCh
         if if max { i >= total - take } else { i < take } {
             result.push((member.to_vec(), score))
         } else {
-            out.extend_from_slice(&score.to_le_bytes());
-            append(&mut out, member)?
+            append_record(&mut out, member, score)?;
         }
     }
     pack.done()?;
@@ -37,8 +36,7 @@ fn original_pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopCh
 fn encoded(rows: &[(&[u8], f64)]) -> Vec<u8> {
     let mut raw = header(ZSET, rows.len()).unwrap();
     for &(member, score) in rows {
-        raw.extend_from_slice(&score.to_le_bytes());
-        append(&mut raw, member).unwrap();
+        append_record(&mut raw, member, score).unwrap();
     }
     raw
 }

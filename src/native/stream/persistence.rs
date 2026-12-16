@@ -256,6 +256,7 @@ pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
             append(&mut names, name)?;
         }
         let mut tombstones = Vec::new();
+        let body_before = out.len();
         for row in &source.entries {
             if row.deleted {
                 write_entry(&mut tombstones, row)?;
@@ -263,6 +264,7 @@ pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
                 write_entry(&mut out, row)?;
             }
         }
+        let body_bytes = out.len() - body_before;
         let mut leaf = index.checked_sub(1).map_or(0, |previous| {
             branch_depth(image.nodes[previous].master, source.master)
         });
@@ -277,6 +279,7 @@ pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
             total: source.entries.len(),
             live,
             bytes: source.encoded_bytes,
+            body_bytes,
             names: &names,
             tombstones: Cow::Owned(tombstones),
             removed: Default::default(),

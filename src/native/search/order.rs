@@ -1618,12 +1618,34 @@ pub fn move_between<B: NativeBackend + ?Sized, R>(
     transaction_mode(backend, keys, Transfer::Move, run)
 }
 
+type BatchRun<'a> =
+    dyn FnMut(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<TransactionEdit>, ())> + 'a;
+type UpdateRun<'a> = dyn FnMut(Option<EntryRef<'_, [u8]>>) -> (Change<Vec<u8>>, ()) + 'a;
+
 fn transaction_mode<B: NativeBackend + ?Sized, R>(
     backend: &B,
     keys: &[&[u8]],
     transfer: Transfer,
     run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<TransactionEdit>, R)>,
 ) -> io::Result<R> {
+    let mut run = Some(run);
+    let mut out = None;
+    let mut adapt = |entries: &[Option<EntryRef<'_, [u8]>>]| {
+        let (edits, value) = run.take().unwrap()(entries)?;
+        out = Some(value);
+        Ok((edits, ()))
+    };
+    transaction_mode_inner(backend, keys, transfer, &mut adapt as &mut BatchRun<'_>)?;
+    Ok(out.unwrap())
+}
+
+#[inline(never)]
+fn transaction_mode_inner<B: NativeBackend + ?Sized>(
+    backend: &B,
+    keys: &[&[u8]],
+    transfer: Transfer,
+    run: &mut BatchRun<'_>,
+) -> io::Result<()> {
     let Some(cache) = backend.native_search_cache() else {
         return backend.native_transaction(keys, run);
     };
@@ -1691,7 +1713,48 @@ pub fn update<B: NativeBackend + ?Sized, R>(
     };
     let generation = cache.generation();
     let mut edit = Some(edit);
-    if let Some(plan) = cache.plan(key) {
+    let plan = cache.plan(key);
+    if plan.is_none() {
+        let result = backend.native_update(key, |entry| {
+            if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
+                return (Change::Keep, None);
+            }
+            let (change, result) = edit.take().unwrap()(entry);
+            (change, Some(result))
+        })?;
+        if let Some(result) = result {
+            return Ok(result);
+        }
+    }
+    let mut out = None;
+    let mut adapt = |entry: Option<EntryRef<'_, [u8]>>| {
+        let (change, result) = edit.take().unwrap()(entry);
+        out = Some(result);
+        (change, ())
+    };
+    update_indexed_slow(
+        backend,
+        cache,
+        key,
+        intent,
+        plan,
+        &mut adapt as &mut UpdateRun<'_>,
+    )?;
+    Ok(out.unwrap())
+}
+
+#[cold]
+#[inline(never)]
+fn update_indexed_slow<B: NativeBackend + ?Sized>(
+    backend: &B,
+    cache: &Cache,
+    key: &[u8],
+    intent: Intent<'_>,
+    plan: Option<Plan>,
+    edit: &mut UpdateRun<'_>,
+) -> io::Result<()> {
+    let mut edit = Some(edit);
+    if let Some(plan) = plan {
         let attempt = backend.native_transaction_observed(
             &plan.keys(),
             plan.source_position(),
@@ -1708,17 +1771,6 @@ pub fn update<B: NativeBackend + ?Sized, R>(
         match attempt {
             Err(error) if error.kind() == io::ErrorKind::WouldBlock && edit.is_some() => {}
             result => return result,
-        }
-    } else {
-        let result = backend.native_update(key, |entry| {
-            if cache.generation() != generation || (generation != 0 && cache.matches(key)) {
-                return (Change::Keep, None);
-            }
-            let (change, result) = edit.take().unwrap()(entry);
-            (change, Some(result))
-        })?;
-        if let Some(result) = result {
-            return Ok(result);
         }
     }
     backend.native_search_scope(|read| {

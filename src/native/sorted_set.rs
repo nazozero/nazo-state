@@ -1,6 +1,6 @@
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, header, range, take_array, write_header},
+    packed::{Pack, append, header, range, write_header},
 };
 use std::{collections::BTreeMap, io};
 
@@ -12,12 +12,64 @@ mod pop_tests;
 mod tests;
 
 const ZSET: u8 = b'z';
+
+// Bidirectional ZSET record layout:
+// `[score: f64 LE (8B)][len: u32 LE (4B)][member: len B][len: u32 LE (4B)]`.
+// Mirrors the double-ended length framing in `list/ring.rs` so forward and
+// reverse range queries address from the nearer end with zero intermediate Vec.
+#[inline]
+fn append_record(out: &mut Vec<u8>, member: &[u8], score: f64) -> io::Result<()> {
+    out.extend(score.to_le_bytes());
+    append(out, member)?;
+    out.extend((member.len() as u32).to_le_bytes());
+    Ok(())
+}
+
+#[inline]
 fn next<'a>(data: &mut Pack<'a>) -> io::Result<(&'a [u8], f64)> {
-    let score = f64::from_le_bytes(take_array(&mut data.data)?);
+    let slice = data.data;
+    if slice.len() < 16 {
+        return Err(corrupt());
+    }
+    let score = f64::from_le_bytes(slice[..8].try_into().unwrap());
     if score.is_nan() {
         return Err(corrupt());
     }
-    Ok((data.one()?, score))
+    let len = u32::from_le_bytes(slice[8..12].try_into().unwrap()) as usize;
+    if len > slice.len() - 16 {
+        return Err(corrupt());
+    }
+    let end = 12 + len;
+    let far = u32::from_le_bytes(slice[end..end + 4].try_into().unwrap()) as usize;
+    if far != len {
+        return Err(corrupt());
+    }
+    data.data = &slice[end + 4..];
+    Ok((&slice[12..end], score))
+}
+
+#[inline]
+fn prev<'a>(slice: &mut &'a [u8]) -> io::Result<(&'a [u8], f64)> {
+    let total_len = slice.len();
+    if total_len < 16 {
+        return Err(corrupt());
+    }
+    let len = u32::from_le_bytes(slice[total_len - 4..total_len].try_into().unwrap()) as usize;
+    if len > total_len - 16 {
+        return Err(corrupt());
+    }
+    let start = total_len - (len + 16);
+    let score = f64::from_le_bytes(slice[start..start + 8].try_into().unwrap());
+    if score.is_nan() {
+        return Err(corrupt());
+    }
+    let near = u32::from_le_bytes(slice[start + 8..start + 12].try_into().unwrap()) as usize;
+    if near != len {
+        return Err(corrupt());
+    }
+    let member = &slice[start + 12..start + 12 + len];
+    *slice = &slice[..start];
+    Ok((member, score))
 }
 fn by_member<'a>(mut data: Pack<'a>) -> io::Result<BTreeMap<&'a [u8], f64>> {
     let mut entries = BTreeMap::new();
@@ -37,8 +89,7 @@ fn write(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
     sorted.sort_by(|a, b| a.1.total_cmp(&b.1));
     let mut out = header(ZSET, sorted.len())?;
     for (member, score) in sorted {
-        out.extend(score.to_le_bytes());
-        append(&mut out, member)?;
+        append_record(&mut out, member, score)?;
     }
     Ok(Change::set(out))
 }
@@ -67,6 +118,143 @@ pub fn encode_sorted_set(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec
         return Err(invalid("ERR resulting score is not a number (NaN)"));
     }
     write(entries)
+}
+
+/// Bidirectional streaming zero-copy cursor over an ordered packed sorted set.
+pub struct SortedSetIter<'a> {
+    pack: Pack<'a>,
+    remaining: usize,
+}
+
+impl<'a> SortedSetIter<'a> {
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.pack.count
+    }
+
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.pack.count == 0
+    }
+
+    #[inline]
+    pub fn skip_n(&mut self, n: usize) -> io::Result<()> {
+        if n > self.remaining {
+            return Err(corrupt());
+        }
+        let mut slice = self.pack.data;
+        for _ in 0..n {
+            if slice.len() < 16 {
+                return Err(corrupt());
+            }
+            let score = f64::from_le_bytes(slice[..8].try_into().unwrap());
+            if score.is_nan() {
+                return Err(corrupt());
+            }
+            let len = u32::from_le_bytes(slice[8..12].try_into().unwrap()) as usize;
+            if len > slice.len() - 16 {
+                return Err(corrupt());
+            }
+            let end = 12 + len;
+            let far = u32::from_le_bytes(slice[end..end + 4].try_into().unwrap()) as usize;
+            if far != len {
+                return Err(corrupt());
+            }
+            slice = &slice[end + 4..];
+        }
+        self.pack.data = slice;
+        self.remaining -= n;
+        Ok(())
+    }
+
+    #[inline]
+    pub fn skip_back(&mut self, n: usize) -> io::Result<()> {
+        if n > self.remaining {
+            return Err(corrupt());
+        }
+        let mut slice = self.pack.data;
+        for _ in 0..n {
+            let total_len = slice.len();
+            if total_len < 16 {
+                return Err(corrupt());
+            }
+            let len =
+                u32::from_le_bytes(slice[total_len - 4..total_len].try_into().unwrap()) as usize;
+            if len > total_len - 16 {
+                return Err(corrupt());
+            }
+            let start = total_len - (len + 16);
+            let score = f64::from_le_bytes(slice[start..start + 8].try_into().unwrap());
+            if score.is_nan() {
+                return Err(corrupt());
+            }
+            let near =
+                u32::from_le_bytes(slice[start + 8..start + 12].try_into().unwrap()) as usize;
+            if near != len {
+                return Err(corrupt());
+            }
+            slice = &slice[..start];
+        }
+        self.pack.data = slice;
+        self.remaining -= n;
+        Ok(())
+    }
+
+    /// Narrow the cursor window to its last `n` remaining elements so callers
+    /// can stream tail ranges forward with zero intermediate allocation.
+    #[inline]
+    pub fn narrow_tail(&mut self, n: usize) -> io::Result<()> {
+        let full = self.pack.data;
+        self.skip_back(n)?;
+        self.pack.data = &full[self.pack.data.len()..];
+        self.remaining = n;
+        Ok(())
+    }
+
+    /// Narrow the cursor window to its first `n` remaining elements so callers
+    /// can stream head-side reverse ranges backward with zero allocation.
+    #[inline]
+    pub fn narrow_head(&mut self, n: usize) -> io::Result<()> {
+        let full = self.pack.data;
+        self.skip_n(n)?;
+        let consumed = full.len() - self.pack.data.len();
+        self.pack.data = &full[..consumed];
+        self.remaining = n;
+        Ok(())
+    }
+
+    #[inline]
+    pub fn next_entry(&mut self) -> io::Result<Option<(&'a [u8], f64)>> {
+        if self.remaining == 0 {
+            return Ok(None);
+        }
+        self.remaining -= 1;
+        Ok(Some(next(&mut self.pack)?))
+    }
+
+    #[inline]
+    pub fn prev_entry(&mut self) -> io::Result<Option<(&'a [u8], f64)>> {
+        if self.remaining == 0 {
+            return Ok(None);
+        }
+        self.remaining -= 1;
+        Ok(Some(prev(&mut self.pack.data)?))
+    }
+
+    #[inline]
+    pub fn finish(self) -> io::Result<()> {
+        if self.remaining != 0 {
+            return Err(corrupt());
+        }
+        self.pack.done()
+    }
+}
+
+/// Open a streaming zero-copy cursor over one packed sorted set.
+pub fn sorted_set_stream(value: Option<&[u8]>) -> io::Result<SortedSetIter<'_>> {
+    let pack = Pack::open(value, ZSET)?;
+    let remaining = pack.count;
+    Ok(SortedSetIter { pack, remaining })
 }
 
 /// Iterate the already ordered representation without copying member bytes.
@@ -285,7 +473,7 @@ fn edit_one(
 
     let insertion = insertion.unwrap_or(body.len());
     let (start, end) = old.map_or((insertion, insertion), |(start, end, _)| (start, end));
-    let extra = score.map_or(0, |_| 12 + member.len());
+    let extra = score.map_or(0, |_| 16 + member.len());
     let mut out = Vec::with_capacity(6 + body.len() - (end - start) + extra);
     write_header(&mut out, ZSET, count)?;
     // Copy the unmodified runs around the removed and inserted positions.
@@ -294,8 +482,7 @@ fn edit_one(
         out.extend_from_slice(&body[end..insertion]);
     }
     if let Some(score) = score {
-        out.extend(score.to_le_bytes());
-        append(&mut out, member)?;
+        append_record(&mut out, member, score)?;
     }
     if insertion < start {
         out.extend_from_slice(&body[insertion..start]);
@@ -371,14 +558,19 @@ impl<B: NativeBackend> Native<B> {
         mut visit: impl FnMut(&[u8], f64) -> io::Result<()>,
     ) -> io::Result<usize> {
         self.0.native_read(key, |v| {
-            let mut data = Pack::open(v, ZSET)?;
-            let bounds = range(data.count, start, stop);
+            let mut iter = sorted_set_stream(v)?;
+            let total = iter.len();
+            let bounds = range(total, start, stop);
             if !bounds.is_empty() {
-                for i in 0..bounds.end {
-                    let (member, score) = next(&mut data)?;
-                    if i >= bounds.start {
-                        visit(member, score)?;
-                    }
+                if bounds.start <= total - bounds.end {
+                    iter.skip_n(bounds.start)?;
+                } else {
+                    iter.skip_back(total - bounds.end)?;
+                    iter.narrow_tail(bounds.len())?;
+                }
+                for _ in 0..bounds.len() {
+                    let (member, score) = iter.next_entry()?.ok_or_else(corrupt)?;
+                    visit(member, score)?;
                 }
             }
             Ok(bounds.len())

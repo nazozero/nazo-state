@@ -72,7 +72,7 @@ mod sorted_set;
 pub use sort::{SortOptions, SortResult, sort_changes};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
-    sorted_set_members, sorted_set_rows,
+    sorted_set_members, sorted_set_rows, sorted_set_stream,
 };
 mod increment;
 mod stream;

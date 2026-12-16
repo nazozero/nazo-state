@@ -126,9 +126,13 @@ impl<'a> Peer<'a> {
         self.connection.buffered = true;
     }
     fn step(&mut self, db: &Memory) {
+        let mut turn = TurnState {
+            membarrier: client::pause::membarrier_enabled(),
+            ..TurnState::default()
+        };
         assert!(
             self.connection
-                .step_with_session(db, 0, false, &mut self.delivery, 0)
+                .step_with_session(db, 0, false, &mut self.delivery, 0, &mut turn)
                 .unwrap()
         );
     }

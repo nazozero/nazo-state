@@ -27,7 +27,7 @@ pub(super) fn run<E: Engine>(
             resp::wrong_arity(out, name);
             return Ok(true);
         }
-        if !E::ATOMIC_COMMANDS {
+        if !engine.atomic_commands() {
             return Err(invalid(
                 "ERR atomic commands unavailable in this persistence mode",
             ));
@@ -82,7 +82,7 @@ pub(super) fn run<E: Engine>(
     };
     let source: Vec<_> = a.tail(first).take(length).collect();
     if store {
-        if !E::ATOMIC_COMMANDS {
+        if !engine.atomic_commands() {
             return Err(invalid(
                 "ERR atomic commands unavailable in this persistence mode",
             ));

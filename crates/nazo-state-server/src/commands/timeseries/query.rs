@@ -160,7 +160,7 @@ fn topology<E: Engine>(engine: &E) -> io::Result<Option<(&Coordinator, Topology)
     if !topology.distributed() {
         return Ok(None);
     }
-    if E::STAGED {
+    if engine.is_staged() {
         return Err(crate::timeseries_cluster::denied_context());
     }
     Ok(Some((coordinator, topology)))

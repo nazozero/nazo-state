@@ -210,7 +210,7 @@ impl State {
             {
                 order::drop_index_changes(read, image.as_deref().unwrap(), name, database)?
             } else if !changed {
-                if E::STAGED {
+                if db.is_staged() {
                     Vec::new()
                 } else {
                     order::rescan(
@@ -219,7 +219,7 @@ impl State {
                         db.search_indexing_options(),
                     )?
                 }
-            } else if E::STAGED || options.scan == Scan::Skip {
+            } else if db.is_staged() || options.scan == Scan::Skip {
                 order::catalog_changes_without_scan(read, image.as_deref())?
             } else if force_scan {
                 order::catalog_changes_rescan(
@@ -257,7 +257,7 @@ impl State {
         {
             self.pending_scans.remove(name);
         }
-        if E::STAGED
+        if db.is_staged()
             && options.scan != Scan::Skip
             && let Some((name, _)) = add
         {

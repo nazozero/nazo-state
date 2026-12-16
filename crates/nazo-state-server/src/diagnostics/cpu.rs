@@ -1,5 +1,5 @@
 //! CPU checkpoints for slow-command estimates.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Sample {
     pub(super) micros: u64,
 }
@@ -118,6 +118,16 @@ pub(crate) struct Window {
 }
 
 impl Window {
+    #[inline(always)]
+    pub(crate) fn clear(&mut self) {
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        {
+            if !matches!(self.last, Last::None) {
+                self.last = Last::None;
+            }
+        }
+    }
+
     #[cfg(any(target_os = "linux", target_os = "android"))]
     #[inline(always)]
     pub(crate) fn start_ticks(
@@ -233,4 +243,6 @@ fn cpu_sample_has_one_connection_thread_and_fixed_origin() {
     assert_eq!(a.at(t, || sample(8)).unwrap().micros, 8);
     assert!(a.at(t2, || None).is_none());
     assert_eq!(a.at(t2, || sample(9)).unwrap().micros, 9);
+    a.clear();
+    assert_eq!(a.at(t2, || sample(10)).unwrap().micros, 10);
 }

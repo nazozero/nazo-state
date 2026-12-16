@@ -49,6 +49,17 @@ impl Catalog {
         args: Args<'_>,
         version: RespVersion,
     ) -> io::Result<crate::search_cluster::query::Plan> {
+        self.query_plan_dyn(&crate::engine::DynEngineRef(db), args, version)
+    }
+    #[cfg(feature = "cluster")]
+    #[cold]
+    #[inline(never)]
+    fn query_plan_dyn(
+        &self,
+        db: &crate::engine::DynEngineRef<'_>,
+        args: Args<'_>,
+        version: RespVersion,
+    ) -> io::Result<crate::search_cluster::query::Plan> {
         if args.len() < 3 {
             return Err(invalid(
                 "ERR wrong number of arguments for 'FT.SEARCH' command",
@@ -72,6 +83,16 @@ impl Catalog {
     /// contacted. Remote internal execution trusts this originating check.
     #[cfg(feature = "cluster")]
     pub(crate) fn authorize(&self, db: &impl Engine, args: Args<'_>) -> io::Result<bool> {
+        self.authorize_dyn(&crate::engine::DynEngineRef(db), args)
+    }
+    #[cfg(feature = "cluster")]
+    #[cold]
+    #[inline(never)]
+    fn authorize_dyn(
+        &self,
+        db: &crate::engine::DynEngineRef<'_>,
+        args: Args<'_>,
+    ) -> io::Result<bool> {
         if args.at(0).eq_ignore_ascii_case(b"FT.CREATE") {
             return Ok(true);
         }
@@ -82,6 +103,19 @@ impl Catalog {
     pub(super) fn sweep(
         &self,
         db: &impl Engine,
+        #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
+    ) -> io::Result<()> {
+        self.sweep_dyn(
+            &crate::engine::DynEngineRef(db),
+            #[cfg(feature = "replication")]
+            primary,
+        )
+    }
+    #[cold]
+    #[inline(never)]
+    fn sweep_dyn(
+        &self,
+        db: &crate::engine::DynEngineRef<'_>,
         #[cfg(feature = "replication")] primary: &crate::replication::primary::Primary,
     ) -> io::Result<()> {
         if !db.lazy_expiry_enabled()
@@ -176,7 +210,7 @@ impl Scope<'_> {
         }
         self.used.set(true);
         run_in(
-            db,
+            &crate::engine::DynEngineRef(db),
             id,
             a,
             version,
@@ -350,7 +384,7 @@ fn execute<E: Engine>(
             "NOPERM User does not have the required permissions to query the index",
         ));
     }
-    if !E::STAGED && db.lazy_expiry_enabled() {
+    if !db.is_staged() && db.lazy_expiry_enabled() {
         state.expire(
             db,
             #[cfg(feature = "replication")]
@@ -878,7 +912,7 @@ pub(super) fn run(
     }
     let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     run_in(
-        db,
+        &crate::engine::DynEngineRef(db),
         id,
         a,
         version,
@@ -906,7 +940,7 @@ pub(crate) fn run_shard(
 ) -> io::Result<()> {
     let mut state = catalog.state.lock().unwrap_or_else(|p| p.into_inner());
     run_in(
-        db,
+        &crate::engine::DynEngineRef(db),
         id,
         args,
         version,
@@ -921,9 +955,11 @@ pub(crate) fn run_shard(
     Ok(())
 }
 
+#[cold]
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn run_in<E: Engine>(
-    db: &E,
+fn run_in(
+    db: &crate::engine::DynEngineRef<'_>,
     id: DatabaseId,
     a: Args<'_>,
     version: RespVersion,
@@ -952,7 +988,9 @@ fn run_in<E: Engine>(
     );
     #[cfg(feature = "replication")]
     let effect_start = out.len();
-    let tracking = E::STAGED.then(|| crate::client::tracking::read(a, true));
+    let tracking = db
+        .is_staged()
+        .then(|| crate::client::tracking::read(a, true));
     let result = (|| {
         let start = out.len();
         let mut retries = 0;

@@ -287,7 +287,7 @@ impl<'a> Prepared<'a> {
         key: &[u8],
         value: &[u8],
     ) -> Option<Option<Vec<u8>>> {
-        if self.guard.needs_write_observation()
+        if self.guard.needs_external_observation()
             || !self.guard.plain_short(key)
             || super::ByteStore::search_metadata_key(key)
         {
@@ -454,7 +454,7 @@ impl super::ByteStore {
     ) -> (Option<Vec<u8>>, bool) {
         use std::borrow::Cow;
         if key.len() > super::table::SHORT_KEY
-            || pending.needs_write_observation()
+            || pending.needs_external_observation()
             || Self::search_metadata_key(key)
         {
             return self.exchange_observed(pending, h, key, value);
@@ -553,7 +553,11 @@ impl super::ByteStore {
         // A successful reuse changes at most the payload length. On a miss or
         // promotion, pass the original lookup to the accounting guard.
         let found = if !observed && !Self::search_metadata_key(key) {
-            match pending.guard.overwrite_in_place(h, key, val, at) {
+            let check_expiry = NATIVE && self.expiry_pause_armed();
+            match pending
+                .guard
+                .overwrite_in_place(h, key, val, at, check_expiry)
+            {
                 Ok((prev, expired)) => {
                     if NATIVE && expired {
                         let _ = self.lazy_expiry_enabled();
@@ -651,7 +655,7 @@ impl TableWrite<'_> {
         if self.guard.needs_external_observation() {
             return self.upsert(hash, h, key, v, None);
         }
-        match self.guard.overwrite_in_place(h, key, v, None) {
+        match self.guard.overwrite_in_place(h, key, v, None, false) {
             Ok((old, _)) => {
                 if old != v.len() && self.before.is_none() {
                     self.totals.resize(old, v.len());

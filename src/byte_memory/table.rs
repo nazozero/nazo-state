@@ -338,14 +338,24 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
         at: Option<Instant>,
         accept: F,
     ) -> bool {
-        let Some(row) = self.rows.find_mut(h, |row| row.body.matches_key(key)) else {
+        let Ok(mut entry) = self.rows.find_entry(h, |row| row.body.matches_key(key)) else {
             return false;
         };
-        let old = row.expires_at.get();
-        if old.is_some_and(|d| Instant::now() >= d) || !accept(old) {
+        let bucket = entry.bucket_index();
+        let old = entry.get().expires_at.get();
+        if old.is_some_and(|d| Instant::now() >= d) {
             return false;
         }
-        row.expires_at = D::store(at);
+        if let Some(access) = &self.access {
+            access.observe(bucket);
+        }
+        if !accept(old) {
+            return false;
+        }
+        entry.get_mut().expires_at = D::store(at);
+        if let Some(access) = &self.access {
+            access.modified(bucket);
+        }
         true
     }
     fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
@@ -846,10 +856,11 @@ impl Table {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
+        check_expiry: bool,
     ) -> Result<(usize, bool), Option<Bucket>> {
         if k.len() <= SHORT_KEY {
             if !self.short.is_empty() {
-                match self.short.overwrite::<true>(h, k, v, at) {
+                match self.short.overwrite::<true>(h, k, v, at, check_expiry) {
                     Ok(res) => return Ok(res),
                     Err(Some(i)) => return Err(Some(Bucket::Short(i))),
                     Err(None) => {}
@@ -864,7 +875,16 @@ impl Table {
                 return Err(Some(Bucket::Heap(bucket)));
             }
             let len = row.body.data.len();
-            let expired = row.expires_at.is_some_and(|t| t <= Instant::now());
+            let expired = row.expires_at.is_some_and(|t| {
+                (row.body.no_evict()
+                    || check_expiry
+                    || self
+                        .heap
+                        .access
+                        .as_ref()
+                        .is_some_and(|a| a.is_lfu() || (a.word(bucket) & 0xff) != 5))
+                    && t <= Instant::now()
+            });
             if expired {
                 row.body.set_no_evict(false);
             }
@@ -1184,15 +1204,24 @@ impl Table {
         value: std::borrow::Cow<'a, [u8]>,
         changed: impl FnOnce(Footprint, Footprint),
     ) -> Result<Exchange, std::borrow::Cow<'a, [u8]>> {
-        let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(key)) else {
+        let Ok(mut entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key)) else {
             return Err(value);
         };
-        Ok(Self::swap_heap(
+        let bucket = entry.bucket_index();
+        let res = Self::swap_heap(
             &mut self.heap.allocated,
-            row,
+            entry.get_mut(),
             Heap::bounded(value.into_owned()),
             changed,
-        ))
+        );
+        if let Some(access) = &self.heap.access {
+            if res.1 {
+                access.on_overwrite(bucket);
+            } else {
+                access.reset(bucket);
+            }
+        }
+        Ok(res)
     }
 
     pub(super) fn exchange_heap(
@@ -1554,25 +1583,6 @@ impl Table {
         at: Option<Instant>,
         accept: F,
     ) -> bool {
-        if self.heap.access.is_some() {
-            let _ = self.locate(h, key, Instant::now);
-        }
-        let changed = self.expire_if_inner(h, key, at, accept);
-        if changed
-            && self.heap.access.is_some()
-            && let Some(bucket) = self.find(h, key)
-        {
-            self.modified(bucket);
-        }
-        changed
-    }
-    pub(super) fn expire_if_inner<F: FnOnce(Option<Instant>) -> bool>(
-        &mut self,
-        h: u64,
-        key: &[u8],
-        at: Option<Instant>,
-        accept: F,
-    ) -> bool {
         if key.len() > SHORT_KEY {
             return self.long.expire_if(h, key, at, accept);
         }
@@ -1754,7 +1764,7 @@ impl<L: LongStorage> Table<L> {
             return self.put(hasher, h, None, k, v, at);
         }
         if k.len() <= SHORT_KEY && self.short.fits(k, v) {
-            if self.short.overwrite::<false>(h, k, v, at).is_ok() {
+            if self.short.overwrite::<false>(h, k, v, at, false).is_ok() {
                 self.touch(k);
                 return None;
             }

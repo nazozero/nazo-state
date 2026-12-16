@@ -289,7 +289,17 @@ impl<'a> StreamRecords<'a> {
         high: (Id, bool),
         count: Option<usize>,
     ) -> io::Result<Self> {
-        if count != Some(0) {
+        if count != Some(0) && pack.count != 0 {
+            if lo != (0, 0) || exclude {
+                let (base, _) = nodes::split(pack.data)?;
+                let (body, layout) = nodes::split(base)?;
+                let (offset, skipped) = nodes::seek_offset(layout, body.len(), lo, exclude)?;
+                if skipped > pack.count {
+                    return Err(corrupt());
+                }
+                pack.data = &body[offset..];
+                pack.count -= skipped;
+            }
             while pack.count != 0 {
                 let mut after = pack.data;
                 let id = read_id(&mut after)?;
@@ -306,6 +316,21 @@ impl<'a> StreamRecords<'a> {
     }
 
     fn last(mut pack: Pack<'a>) -> io::Result<Self> {
+        if pack.count > 1 {
+            let (base, _) = nodes::split(pack.data)?;
+            let (body, layout) = nodes::split(base)?;
+            if let Some(tail) = nodes::peek_last(layout)? {
+                let offset = body
+                    .len()
+                    .checked_sub(tail.body_bytes)
+                    .ok_or_else(corrupt)?;
+                if tail.live > pack.count {
+                    return Err(corrupt());
+                }
+                pack.data = &body[offset..];
+                pack.count = tail.live;
+            }
+        }
         while pack.count > 1 {
             read_id(&mut pack.data)?;
             pack.one()?;
@@ -523,6 +548,7 @@ impl<B: NativeBackend> Native<B> {
             meta.write(&mut out);
             let (body, layout) = nodes::split(base)?;
             out.extend_from_slice(body);
+            let record_start = out.len();
             push_id(&mut out, next);
             // A length prefix for the entire record permits range scans to skip
             // unrelated entries without traversing or decoding their fields.
@@ -538,7 +564,16 @@ impl<B: NativeBackend> Native<B> {
             let len = u32::try_from(out.len() - len_at - 4)
                 .map_err(|_| invalid("stream record too large"))?;
             out[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
-            nodes::append_node(&mut out, layout, next, fields, config, payload)?;
+            let record_bytes = out.len() - record_start;
+            nodes::append_node(
+                &mut out,
+                layout,
+                next,
+                fields,
+                config,
+                payload,
+                record_bytes,
+            )?;
             if let Some((mut state, producer, token)) = registry {
                 state.insert(producer, token, next);
                 state.encode(&mut out)?;
@@ -701,7 +736,7 @@ impl<B: NativeBackend> Native<B> {
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<Option<usize>> {
         self.0.native_read(key, |v| {
-            let (_, mut pack) = open(v)?;
+            let (_, pack) = open(v)?;
             if count == Some(0) {
                 return Ok(v.is_none().then_some(0));
             }
@@ -715,28 +750,53 @@ impl<B: NativeBackend> Native<B> {
                 return Ok(Some(visited));
             }
 
-            // The packed records have forward lengths. Retain only the newest
-            // matching borrowed slices; do not decode or copy skipped fields.
+            // Walk the node directory backward using each node's physical byte
+            // span so tail XREVRANGE never scans unrelated earlier nodes.
             let cap = count.unwrap_or(usize::MAX);
-            let mut records = VecDeque::new();
-            for _ in 0..pack.count {
-                let id = read_id(&mut pack.data)?;
-                if id > range.high.0 || (range.high.1 && id == range.high.0) {
+            if pack.count == 0 {
+                return Ok(Some(0));
+            }
+            let (base, _) = nodes::split(pack.data)?;
+            let (body, layout) = nodes::split(base)?;
+            let mut visited = 0usize;
+            let mut node_end = layout.len();
+            let mut body_end = body.len();
+            let mut node_records = smallvec::SmallVec::<[(Id, &[u8]); 64]>::new();
+            while node_end != 0 && visited < cap {
+                let span = nodes::peek_backward(layout, node_end)?;
+                let body_start = body_end.checked_sub(span.body_bytes).ok_or_else(corrupt)?;
+                node_end = span.pos;
+                if span.last < range.low.0 || (range.low.1 && span.last == range.low.0) {
                     break;
                 }
-                let record = pack.one()?;
-                if id < range.low.0 || (range.low.1 && id == range.low.0) {
+                if span.first > range.high.0 || (range.high.1 && span.first == range.high.0) {
+                    body_end = body_start;
                     continue;
                 }
-                if records.len() == cap {
-                    records.pop_front();
+                node_records.clear();
+                let mut slice = Pack {
+                    count: span.live,
+                    data: &body[body_start..body_end],
+                };
+                for _ in 0..span.live {
+                    let id = read_id(&mut slice.data)?;
+                    if id > range.high.0 || (range.high.1 && id == range.high.0) {
+                        break;
+                    }
+                    let record = slice.one()?;
+                    if id < range.low.0 || (range.low.1 && id == range.low.0) {
+                        continue;
+                    }
+                    node_records.push((id, record));
                 }
-                records.try_reserve(1).map_err(io::Error::other)?;
-                records.push_back((id, record));
-            }
-            let visited = records.len();
-            for (id, record) in records.into_iter().rev() {
-                visit(&display(id), stream_fields(record)?)?;
+                for &(id, record) in node_records.iter().rev() {
+                    visit(&display(id), stream_fields(record)?)?;
+                    visited += 1;
+                    if visited == cap {
+                        break;
+                    }
+                }
+                body_end = body_start;
             }
             Ok(Some(visited))
         })?
@@ -853,21 +913,164 @@ impl<B: NativeBackend> Native<B> {
         if ids.is_empty() {
             return Err(invalid("XDEL requires at least one ID"));
         }
-        let ids = ids
-            .iter()
-            .map(|s| parse(s, 0))
-            .collect::<io::Result<BTreeSet<_>>>()?;
+        let mut targets = smallvec::SmallVec::<[Id; 8]>::with_capacity(ids.len());
+        for s in ids {
+            targets.push(parse(s, 0)?);
+        }
+        if targets.len() > 1 {
+            targets.sort_unstable();
+            targets.dedup();
+        }
         self.edit(key, |v| {
             let (meta, pack) = open(v)?;
-            let (Some(mut out), removed) =
-                remove_records(meta, pack, true, |id, _node| ids.contains(&id))?
+            let dir = groups::split(v)?.1;
+            let (Some(mut out), removed) = remove_sorted_ids(meta, pack, &targets, dir.len())?
             else {
                 return Ok((Change::Keep, 0));
             };
-            groups::suffix(&mut out, groups::split(v)?.1);
+            groups::suffix(&mut out, dir);
             Ok((Change::set(out), removed))
         })
     }
+}
+
+/// Position-invariant XDEL: addresses only the stream nodes overlapping
+/// `targets` via each node's physical `body_bytes` span, copying all untouched
+/// body and directory bytes verbatim.
+fn remove_sorted_ids(
+    mut meta: StreamMeta,
+    pack: Pack<'_>,
+    targets: &[Id],
+    groups_len: usize,
+) -> io::Result<(Option<Vec<u8>>, usize)> {
+    if pack.count == 0 || targets.is_empty() || targets[0] > meta.last {
+        return Ok((None, 0));
+    }
+    let (base, registry) = nodes::split(pack.data)?;
+    let (body, layout) = nodes::split(base)?;
+    let mut target_idx = 0usize;
+    let (mut pos, mut body_pos) = if let Some(tail) = nodes::peek_last(layout)?
+        && targets[0] >= tail.first
+    {
+        let start = body
+            .len()
+            .checked_sub(tail.body_bytes)
+            .ok_or_else(corrupt)?;
+        (tail.pos, start)
+    } else {
+        (0, 0)
+    };
+    let mut body_run_start = 0usize;
+    let mut retained_body = smallvec::SmallVec::<[&[u8]; 4]>::new();
+    let mut layout_prefix = 0usize;
+    let mut layout_parts = smallvec::SmallVec::<[(bool, usize, usize); 4]>::new();
+    let mut patched_nodes = Vec::new();
+    let mut node_removed = smallvec::SmallVec::<[&[u8]; 4]>::new();
+    let mut removed = 0usize;
+    let mut removed_len = 0usize;
+    let mut layout_out_len = 0usize;
+
+    while target_idx < targets.len() && pos < layout.len() {
+        let span = nodes::peek_forward(layout, pos)?;
+        let node_end = body_pos
+            .checked_add(span.body_bytes)
+            .filter(|&end| end <= body.len())
+            .ok_or_else(corrupt)?;
+        while target_idx < targets.len() && targets[target_idx] < span.first {
+            target_idx += 1;
+        }
+        if target_idx == targets.len() {
+            break;
+        }
+        if targets[target_idx] > span.last {
+            body_pos = node_end;
+            pos = span.next_pos;
+            continue;
+        }
+
+        // Only scan the records inside this overlapping node.
+        node_removed.clear();
+        let mut cursor = Pack {
+            count: span.live,
+            data: &body[body_pos..node_end],
+        };
+        let mut rec_offset = body_pos;
+        for _ in 0..span.live {
+            let start = cursor.data;
+            let id = read_id(&mut cursor.data)?;
+            while target_idx < targets.len() && targets[target_idx] < id {
+                target_idx += 1;
+            }
+            if target_idx == targets.len() || targets[target_idx] > span.last {
+                break;
+            }
+            cursor.one()?;
+            let rec_len = start.len() - cursor.data.len();
+            if targets[target_idx] == id {
+                node_removed.push(&start[..rec_len]);
+                meta.max_deleted = meta.max_deleted.max(id);
+                if body_run_start < rec_offset {
+                    retained_body.push(&body[body_run_start..rec_offset]);
+                }
+                body_run_start = rec_offset + rec_len;
+                removed += 1;
+                removed_len += rec_len;
+                target_idx += 1;
+            }
+            rec_offset += rec_len;
+        }
+        if !node_removed.is_empty() {
+            if layout_prefix < span.pos {
+                layout_parts.push((false, layout_prefix, span.pos));
+                layout_out_len += span.pos - layout_prefix;
+            }
+            let mut slice = &layout[span.pos..span.next_pos];
+            let mut node = nodes::Node::decode(&mut slice)?;
+            for &rec in &node_removed {
+                node.remove(rec)?;
+            }
+            if node.live != 0 {
+                let pstart = patched_nodes.len();
+                node.write(&mut patched_nodes)?;
+                let pend = patched_nodes.len();
+                layout_parts.push((true, pstart, pend));
+                layout_out_len += pend - pstart;
+            }
+            layout_prefix = span.next_pos;
+        }
+        body_pos = node_end;
+        pos = span.next_pos;
+    }
+    if removed == 0 {
+        return Ok((None, 0));
+    }
+    let layout_tail = &layout[layout_prefix..];
+    layout_out_len += layout_tail.len();
+    let body_out_len = body.len() - removed_len;
+    let total_reserve = body_out_len
+        .saturating_add(layout_out_len)
+        .saturating_add(registry.len())
+        .saturating_add(groups_len)
+        .saturating_add(16);
+    let mut out = stream_header(pack.count - removed, meta, total_reserve)?;
+    for span in retained_body {
+        out.extend_from_slice(span);
+    }
+    out.extend_from_slice(&body[body_run_start..]);
+    let layout_start = out.len();
+    for (is_patched, s, e) in layout_parts {
+        if is_patched {
+            out.extend_from_slice(&patched_nodes[s..e]);
+        } else {
+            out.extend_from_slice(&layout[s..e]);
+        }
+    }
+    out.extend_from_slice(layout_tail);
+    nodes::finish(&mut out, layout_start)?;
+    let reg_start = out.len();
+    out.extend_from_slice(registry);
+    nodes::finish(&mut out, reg_start)?;
+    Ok((Some(out), removed))
 }
 
 // Copy only the retained contiguous spans; field payloads stay opaque.

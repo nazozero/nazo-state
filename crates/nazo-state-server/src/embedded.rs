@@ -39,6 +39,7 @@ impl<'a> EmbeddedCommands<'a> {
         Self::new(Storage::Sync(PersistedView::borrowed(store)))
     }
     fn new(store: Storage<'a>) -> Self {
+        crate::client::pause::init_membarrier();
         let broker = PubSub::default();
         let waiters = Waiters {
             databases: DatabaseLimit::Sparse,
@@ -186,12 +187,13 @@ impl EmbeddedConnection<'_, '_> {
         let mut out = Vec::new();
         let mut ctx = crate::session::unified::UnifiedCtx {
             waiters: delivery.waiters,
-            cpu,
+            cpu: Some(cpu),
             last_cmd_id,
             shard: None,
             turn_cpu: None,
             tsc_ready: false,
             ticks_2us: 0,
+            membarrier: crate::client::pause::membarrier_enabled(),
             embedded_tick: Some(clock),
         };
         let executed = match store {

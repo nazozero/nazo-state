@@ -386,6 +386,18 @@ pub(crate) fn execute(
     out: &mut Vec<u8>,
     ver: RespVersion,
 ) -> io::Result<bool> {
+    execute_dyn(&crate::engine::DynEngineRef(db), name, args, out, ver)
+}
+
+#[cold]
+#[inline(never)]
+fn execute_dyn(
+    db: &crate::engine::DynEngineRef<'_>,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    ver: RespVersion,
+) -> io::Result<bool> {
     if builtin_help(args, out) {
         return Ok(true);
     }
@@ -1109,7 +1121,7 @@ fn dispatch<E: Engine>(
             let Some(coordinator) = adapter.0.time_series_cluster() else {
                 return Ok(false);
             };
-            let blocked = if E::STAGED {
+            let blocked = if adapter.0.is_staged() {
                 Some("-ERR Blocking module command called from transaction")
             } else {
                 None

@@ -247,7 +247,7 @@ pub(super) fn execute<E: Engine>(
         catalog_written: Cell::new(false),
     };
     let result = id.with_key(a.at(2), |physical| {
-        if E::STAGED {
+        if db.is_staged() {
             mutation.apply(db, state, physical)
         } else {
             db.command_scope(|read| {

@@ -428,10 +428,12 @@ impl Registry {
         }
         millis
     }
+    #[inline]
     pub(crate) fn observe(&self, record: &Record) {
-        record
-            .seen
-            .store(self.tick.load(Ordering::Relaxed), Ordering::Relaxed);
+        let tick = self.tick.load(Ordering::Relaxed);
+        if record.seen.load(Ordering::Relaxed) != tick {
+            record.seen.store(tick, Ordering::Relaxed);
+        }
     }
     pub(crate) fn idle_expired(&self, record: &Record, seconds: u64) -> bool {
         if seconds == 0

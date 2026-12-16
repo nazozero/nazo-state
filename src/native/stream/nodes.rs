@@ -10,10 +10,23 @@ pub(super) struct Node<'a> {
     pub total: usize,
     pub live: usize,
     pub bytes: usize,
+    pub body_bytes: usize,
     pub names: &'a [u8],
     pub tombstones: Cow<'a, [u8]>,
     pub removed: smallvec::SmallVec<[&'a [u8]; 2]>,
 }
+
+#[derive(Clone, Copy)]
+pub(super) struct NodeSpan {
+    pub pos: usize,
+    pub next_pos: usize,
+    pub first: Id,
+    pub last: Id,
+    pub live: usize,
+    pub body_bytes: usize,
+}
+
+const NODE_HEADER_BYTES: usize = 69;
 
 fn int_width(value: i64) -> usize {
     match value {
@@ -66,7 +79,7 @@ pub(super) fn split(data: &[u8]) -> io::Result<(&[u8], &[u8])> {
 }
 
 impl<'a> Node<'a> {
-    fn decode(input: &mut &'a [u8]) -> io::Result<Self> {
+    pub(super) fn decode(input: &mut &'a [u8]) -> io::Result<Self> {
         let size = u32::from_le_bytes(take_array(input)?);
         let (mut body, rest) = input.split_at_checked(size as usize).ok_or_else(corrupt)?;
         *input = rest;
@@ -81,6 +94,8 @@ impl<'a> Node<'a> {
             usize::try_from(u64::from_le_bytes(take_array(&mut body)?)).map_err(|_| corrupt())?;
         let [leaf] = take_array(&mut body)?;
         let bytes =
+            usize::try_from(u64::from_le_bytes(take_array(&mut body)?)).map_err(|_| corrupt())?;
+        let body_bytes =
             usize::try_from(u64::from_le_bytes(take_array(&mut body)?)).map_err(|_| corrupt())?;
         let name_bytes = u32::from_le_bytes(take_array(&mut body)?) as usize;
         let (names, tombstones) = body.split_at_checked(name_bytes).ok_or_else(corrupt)?;
@@ -99,6 +114,7 @@ impl<'a> Node<'a> {
             live,
             leaf,
             bytes,
+            body_bytes,
             names,
             tombstones: Cow::Borrowed(tombstones),
             removed: Default::default(),
@@ -110,8 +126,10 @@ impl<'a> Node<'a> {
             .iter()
             .map(|record| record.len())
             .sum::<usize>();
-        let size = u32::try_from(61 + self.names.len() + self.tombstones.len() + removed_bytes)
-            .map_err(|_| invalid("stream node too large"))?;
+        let size = u32::try_from(
+            NODE_HEADER_BYTES + self.names.len() + self.tombstones.len() + removed_bytes,
+        )
+        .map_err(|_| invalid("stream node too large"))?;
         let name_bytes =
             u32::try_from(self.names.len()).map_err(|_| invalid("stream node too large"))?;
         out.extend(size.to_le_bytes());
@@ -121,6 +139,7 @@ impl<'a> Node<'a> {
         out.extend((self.live as u64).to_le_bytes());
         out.push(self.leaf);
         out.extend((self.bytes as u64).to_le_bytes());
+        out.extend((self.body_bytes as u64).to_le_bytes());
         out.extend(name_bytes.to_le_bytes());
         out.extend_from_slice(self.names);
         out.extend_from_slice(&self.tombstones);
@@ -134,6 +153,10 @@ impl<'a> Node<'a> {
     pub(super) fn remove(&mut self, record: &'a [u8]) -> io::Result<()> {
         let before = int_width(self.live as i64) + int_width((self.total - self.live) as i64);
         self.live = self.live.checked_sub(1).ok_or_else(corrupt)?;
+        self.body_bytes = self
+            .body_bytes
+            .checked_sub(record.len())
+            .ok_or_else(corrupt)?;
         let after = int_width(self.live as i64) + int_width((self.total - self.live) as i64);
         self.bytes = self
             .bytes
@@ -143,6 +166,111 @@ impl<'a> Node<'a> {
         self.removed.push(record);
         Ok(())
     }
+}
+
+#[inline]
+fn read_span_at(layout: &[u8], pos: usize, size: usize) -> io::Result<NodeSpan> {
+    if size < NODE_HEADER_BYTES {
+        return Err(corrupt());
+    }
+    let next_pos = pos
+        .checked_add(8)
+        .and_then(|n| n.checked_add(size))
+        .filter(|&end| end <= layout.len())
+        .ok_or_else(corrupt)?;
+    let trailer = u32::from_le_bytes(layout[next_pos - 4..next_pos].try_into().unwrap()) as usize;
+    if trailer != size {
+        return Err(corrupt());
+    }
+    let first = (
+        u64::from_le_bytes(layout[pos + 4..pos + 12].try_into().unwrap()),
+        u64::from_le_bytes(layout[pos + 12..pos + 20].try_into().unwrap()),
+    );
+    let last = (
+        u64::from_le_bytes(layout[pos + 20..pos + 28].try_into().unwrap()),
+        u64::from_le_bytes(layout[pos + 28..pos + 36].try_into().unwrap()),
+    );
+    let live = usize::try_from(u64::from_le_bytes(
+        layout[pos + 44..pos + 52].try_into().unwrap(),
+    ))
+    .map_err(|_| corrupt())?;
+    let body_bytes = usize::try_from(u64::from_le_bytes(
+        layout[pos + 61..pos + 69].try_into().unwrap(),
+    ))
+    .map_err(|_| corrupt())?;
+    if live == 0 || first > last {
+        return Err(corrupt());
+    }
+    Ok(NodeSpan {
+        pos,
+        next_pos,
+        first,
+        last,
+        live,
+        body_bytes,
+    })
+}
+
+#[inline]
+pub(super) fn peek_forward(layout: &[u8], pos: usize) -> io::Result<NodeSpan> {
+    let size_bytes: [u8; 4] = layout
+        .get(pos..pos + 4)
+        .ok_or_else(corrupt)?
+        .try_into()
+        .unwrap();
+    let size = u32::from_le_bytes(size_bytes) as usize;
+    read_span_at(layout, pos, size)
+}
+
+#[inline]
+pub(super) fn peek_backward(layout: &[u8], end: usize) -> io::Result<NodeSpan> {
+    if end < 8 || end > layout.len() {
+        return Err(corrupt());
+    }
+    let size = u32::from_le_bytes(layout[end - 4..end].try_into().unwrap()) as usize;
+    let pos = end
+        .checked_sub(size.checked_add(8).ok_or_else(corrupt)?)
+        .ok_or_else(corrupt)?;
+    let lead = u32::from_le_bytes(layout[pos..pos + 4].try_into().unwrap()) as usize;
+    if lead != size {
+        return Err(corrupt());
+    }
+    read_span_at(layout, pos, size)
+}
+
+#[inline]
+pub(super) fn peek_last(layout: &[u8]) -> io::Result<Option<NodeSpan>> {
+    if layout.is_empty() {
+        return Ok(None);
+    }
+    peek_backward(layout, layout.len()).map(Some)
+}
+
+/// Skip all leading nodes whose `last` is strictly before `(lo, exclude)`.
+/// Returns `(body_byte_offset, skipped_live_entries)`.
+pub(super) fn seek_offset(
+    layout: &[u8],
+    body_len: usize,
+    lo: Id,
+    exclude: bool,
+) -> io::Result<(usize, usize)> {
+    let mut pos = 0;
+    let mut body_offset = 0usize;
+    let mut skipped = 0usize;
+    while pos < layout.len() {
+        let span = peek_forward(layout, pos)?;
+        if span.last < lo || (exclude && span.last == lo) {
+            body_offset = body_offset
+                .checked_add(span.body_bytes)
+                .filter(|&off| off <= body_len)
+                .ok_or_else(corrupt)?;
+            skipped = skipped.checked_add(span.live).ok_or_else(corrupt)?;
+            pos = span.next_pos;
+        } else {
+            break;
+        }
+    }
+    Ok((body_offset, skipped))
 }
 
 pub(super) fn decode(mut bytes: &[u8]) -> io::Result<Vec<Node<'_>>> {
@@ -167,6 +295,7 @@ pub(super) fn append_node(
     fields: &[(&[u8], &[u8])],
     config: StreamConfig,
     payload: usize,
+    record_bytes: usize,
 ) -> io::Result<()> {
     let start = out.len();
     let max_bytes = match config.node_max_bytes {
@@ -242,6 +371,7 @@ pub(super) fn append_node(
                 live: 0,
                 leaf,
                 bytes: header,
+                body_bytes: 0,
                 names: &names,
                 tombstones: Cow::Borrowed(&[]),
                 removed: Default::default(),
@@ -270,6 +400,10 @@ pub(super) fn append_node(
         .ok_or_else(|| invalid("stream node too large"))?;
     node.total += 1;
     node.live += 1;
+    node.body_bytes = node
+        .body_bytes
+        .checked_add(record_bytes)
+        .ok_or_else(|| invalid("stream node too large"))?;
     node.last = id;
     node.write(out)?;
     finish(out, start)

@@ -860,7 +860,7 @@ impl Delivery<'_> {
         out: &mut Vec<u8>,
         version: RespVersion,
     ) -> io::Result<(bool, Option<u64>)> {
-        if !E::ATOMIC_COMMANDS {
+        if !db.atomic_commands() {
             return Err(invalid(
                 "ERR multiple streams or blocking not supported in this mode",
             ));
@@ -890,7 +890,7 @@ pub(super) fn read<E: Engine>(
     version: RespVersion,
 ) -> io::Result<()> {
     let request = Read::parse(args)?;
-    if !E::STAGED && request.block.is_some() && !request.has_history() {
+    if !db.is_staged() && request.block.is_some() && !request.has_history() {
         return Err(invalid("ERR blocking stream read requires a connection"));
     }
     request.run(db, out, version)

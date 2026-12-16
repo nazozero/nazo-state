@@ -44,23 +44,19 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |raw| {
             let mut view = ListView::open(raw)?;
             let bounds = range(view.h.count, start, stop);
+            if bounds.is_empty() {
+                return Ok(0);
+            }
             if bounds.start <= view.h.count - bounds.end {
-                for _ in 0..bounds.start {
-                    view.one(true)?;
-                }
-                for _ in bounds.clone() {
-                    visit(&view.one(true)?)?;
-                }
+                view.skip_n(true, bounds.start)?;
+                view.visit_forward(bounds.len(), visit)?;
             } else {
-                for _ in bounds.end..view.h.count {
-                    view.one(false)?;
-                }
-                let mut values = Vec::with_capacity(bounds.len());
-                for _ in bounds.clone() {
-                    values.push(view.one(false)?);
-                }
-                for value in values.iter().rev() {
-                    visit(value)?;
+                view.skip_n(false, view.h.count - bounds.end)?;
+                if bounds.len() == 1 {
+                    visit(&view.one(false)?)?;
+                } else {
+                    view.narrow_tail(bounds.len())?;
+                    view.visit_forward(bounds.len(), visit)?;
                 }
             }
             Ok(bounds.len())
@@ -137,12 +133,8 @@ impl<B: NativeBackend> Native<B> {
             if keep.is_empty() {
                 return Ok((Change::Delete.into(), ()));
             }
-            for _ in 0..keep.start {
-                view.one(true)?;
-            }
-            for _ in keep.end..view.h.count {
-                view.one(false)?;
-            }
+            view.skip_n(true, keep.start)?;
+            view.skip_n(false, view.h.count - keep.end)?;
             Ok((ring::retain(raw.unwrap(), view.remaining_head())?, ()))
         })
     }

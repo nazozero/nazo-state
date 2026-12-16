@@ -680,7 +680,7 @@ pub(super) fn execute<E: Engine>(
             );
         }
         b"TS.MADD" if n >= 4 && (n - 1).is_multiple_of(3) => {
-            if E::ATOMIC_COMMANDS && !E::STAGED {
+            if engine.atomic_commands() && !engine.is_staged() {
                 let mut dependencies = Vec::<Vec<u8>>::new();
                 loop {
                     let mut keys: Vec<_> = a

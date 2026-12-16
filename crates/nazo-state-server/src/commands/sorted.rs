@@ -139,39 +139,70 @@ pub(super) fn run(
             float(out, value.unwrap(), ver);
         }
         b"ZMSCORE" if n >= 3 => {
-            // A single native read returns one consistent source snapshot.
-            let rows = db.zrange_withscores(key, 0, -1)?;
-            count(out, b'*', n - 2);
-            for member in a.tail(2) {
-                if let Some((_, v)) = rows.iter().find(|(m, _)| m == member) {
-                    float(out, *v, ver)
-                } else {
-                    out.extend_from_slice(resp::nil(ver))
+            // A single native read returns one consistent source snapshot without cloning members.
+            db.backend().native_read(key, |value| {
+                let mut iter = nazo_state::native::sorted_set_stream(value)?;
+                let wanted = n - 2;
+                let mut found: smallvec::SmallVec<[Option<f64>; 8]> =
+                    smallvec::smallvec![None; wanted];
+                let mut remaining = wanted;
+                while remaining != 0
+                    && let Some((member, score)) = iter.next_entry()?
+                {
+                    for (slot, target) in found.iter_mut().zip(a.tail(2)) {
+                        if slot.is_none() && member == target {
+                            *slot = Some(score);
+                            remaining -= 1;
+                        }
+                    }
                 }
-            }
+                count(out, b'*', wanted);
+                for slot in found {
+                    if let Some(v) = slot {
+                        float(out, v, ver);
+                    } else {
+                        out.extend_from_slice(resp::nil(ver));
+                    }
+                }
+                Ok::<_, io::Error>(())
+            })??;
         }
         b"ZRANK" | b"ZREVRANK"
             if n == 3 || n == 4 && a.at(3).eq_ignore_ascii_case(b"WITHSCORE") =>
         {
-            let mut rows = db.zrange_withscores(key, 0, -1)?;
-            if name == b"ZREVRANK" {
-                rows.reverse()
-            }
-            if let Some((i, (_, s))) = rows.iter().enumerate().find(|(_, v)| v.0 == a.at(2)) {
-                if n == 4 {
-                    count(out, b'*', 2)
+            let target = a.at(2);
+            let rev = name == b"ZREVRANK";
+            db.backend().native_read(key, |value| {
+                let mut iter = nazo_state::native::sorted_set_stream(value)?;
+                let total = iter.len();
+                let mut hit = None;
+                for idx in 0..total {
+                    let Some((member, score)) = iter.next_entry()? else {
+                        break;
+                    };
+                    if member == target {
+                        let rank = if rev { total - 1 - idx } else { idx };
+                        hit = Some((rank, score));
+                        break;
+                    }
                 }
-                int(out, i as i64);
-                if n == 4 {
-                    float(out, *s, ver)
-                }
-            } else {
-                out.extend_from_slice(if n == 4 && ver == RespVersion::Resp2 {
-                    b"*-1\r\n"
+                if let Some((rank, score)) = hit {
+                    if n == 4 {
+                        count(out, b'*', 2);
+                    }
+                    int(out, rank as i64);
+                    if n == 4 {
+                        float(out, score, ver);
+                    }
                 } else {
-                    resp::nil(ver)
-                })
-            }
+                    out.extend_from_slice(if n == 4 && ver == RespVersion::Resp2 {
+                        b"*-1\r\n"
+                    } else {
+                        resp::nil(ver)
+                    });
+                }
+                Ok::<_, io::Error>(())
+            })??;
         }
         b"ZPOPMIN" | b"ZPOPMAX" if n == 2 || n == 3 => {
             let take = a
@@ -231,11 +262,8 @@ pub(super) fn run(
             if n >= 4 =>
         {
             let selection = RangeSelection::parse(name, a, 2, false)?;
-            db.backend().native_read(key, |value| {
-                let rows = selection.rows(value)?;
-                emit_borrowed(out, &rows, selection.withscores, ver);
-                Ok::<_, io::Error>(())
-            })??;
+            db.backend()
+                .native_read(key, |value| selection.emit(value, out, ver))??;
         }
         b"ZADD" | b"ZINCRBY" | b"ZMSCORE" | b"ZRANK" | b"ZREVRANK" | b"ZPOPMIN" | b"ZPOPMAX"
         | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
@@ -323,29 +351,180 @@ impl<'a> RangeSelection<'a> {
         })
     }
 
-    pub(super) fn rows<'v>(&self, value: Option<&'v [u8]>) -> io::Result<Vec<(&'v [u8], f64)>> {
-        let mut rows = nazo_state::native::sorted_set_rows(value)?;
-        if self.reverse {
-            rows.reverse();
-        }
-        match &self.bounds {
-            RangeBounds::Rank(lo, hi) => {
-                let range = rank_range(rows.len(), *lo, *hi);
-                rows.truncate(range.end);
-                rows.drain(..range.start);
+    pub(super) fn emit(
+        &self,
+        value: Option<&[u8]>,
+        out: &mut Vec<u8>,
+        ver: RespVersion,
+    ) -> io::Result<()> {
+        if let RangeBounds::Rank(lo, hi) = self.bounds {
+            let mut iter = nazo_state::native::sorted_set_stream(value)?;
+            let total = iter.len();
+            let range = rank_range(total, lo, hi);
+            let nested = self.withscores && ver == RespVersion::Resp3;
+            let len = range.len();
+            if len == 0 {
+                count(out, b'*', 0);
+                return Ok(());
             }
-            RangeBounds::Values(lo, hi) => rows.retain(|(member, score)| {
-                lo.accepts(member, *score, true) && hi.accepts(member, *score, false)
-            }),
-        }
-        if let Some((offset, count)) = self.limit {
-            if offset < 0 {
-                rows.clear();
-            } else {
-                rows.drain(..(offset as usize).min(rows.len()));
-                if count >= 0 {
-                    rows.truncate(count as usize);
+            if !self.reverse {
+                if range.start <= total - range.end {
+                    iter.skip_n(range.start)?;
+                } else {
+                    iter.skip_back(total - range.end)?;
+                    iter.narrow_tail(len)?;
                 }
+                count(
+                    out,
+                    b'*',
+                    len * if self.withscores && !nested { 2 } else { 1 },
+                );
+                for _ in 0..len {
+                    let Some((member, score)) = iter.next_entry()? else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "corrupt sorted set",
+                        ));
+                    };
+                    if nested {
+                        count(out, b'*', 2);
+                    }
+                    bulk(out, Some(member));
+                    if self.withscores {
+                        float(out, score, ver);
+                    }
+                }
+                return Ok(());
+            }
+            if range.start <= total - range.end {
+                iter.skip_back(range.start)?;
+            } else {
+                iter.skip_n(total - range.end)?;
+                iter.narrow_head(len)?;
+            }
+            count(
+                out,
+                b'*',
+                len * if self.withscores && !nested { 2 } else { 1 },
+            );
+            for _ in 0..len {
+                let Some((member, score)) = iter.prev_entry()? else {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "corrupt sorted set",
+                    ));
+                };
+                if nested {
+                    count(out, b'*', 2);
+                }
+                bulk(out, Some(member));
+                if self.withscores {
+                    float(out, score, ver);
+                }
+            }
+            return Ok(());
+        }
+        let rows = self.rows(value)?;
+        emit_borrowed(out, &rows, self.withscores, ver);
+        Ok(())
+    }
+
+    pub(super) fn rows<'v>(&self, value: Option<&'v [u8]>) -> io::Result<Vec<(&'v [u8], f64)>> {
+        if let RangeBounds::Rank(lo, hi) = self.bounds {
+            let mut iter = nazo_state::native::sorted_set_stream(value)?;
+            let total = iter.len();
+            let range = rank_range(total, lo, hi);
+            let len = range.len();
+            if len == 0 {
+                return Ok(Vec::new());
+            }
+            let mut rows = Vec::with_capacity(len);
+            if !self.reverse {
+                if range.start <= total - range.end {
+                    iter.skip_n(range.start)?;
+                } else {
+                    iter.skip_back(total - range.end)?;
+                    iter.narrow_tail(len)?;
+                }
+                for _ in 0..len {
+                    let Some(row) = iter.next_entry()? else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "corrupt sorted set",
+                        ));
+                    };
+                    rows.push(row);
+                }
+            } else {
+                if range.start <= total - range.end {
+                    iter.skip_back(range.start)?;
+                } else {
+                    iter.skip_n(total - range.end)?;
+                    iter.narrow_head(len)?;
+                }
+                for _ in 0..len {
+                    let Some(row) = iter.prev_entry()? else {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidData,
+                            "corrupt sorted set",
+                        ));
+                    };
+                    rows.push(row);
+                }
+            }
+            return Ok(rows);
+        }
+        let RangeBounds::Values(lo, hi) = &self.bounds else {
+            unreachable!()
+        };
+        let mut iter = nazo_state::native::sorted_set_stream(value)?;
+        if let Some((offset, count)) = self.limit
+            && (offset < 0 || count == 0)
+        {
+            return Ok(Vec::new());
+        }
+        let mut skip = self.limit.map_or(0usize, |(o, _)| o as usize);
+        let take = self.limit.and_then(|(_, c)| (c >= 0).then_some(c as usize));
+        let mut rows = Vec::new();
+        if !self.reverse {
+            while let Some((member, score)) = iter.next_entry()? {
+                if !hi.accepts(member, score, false) {
+                    if matches!(hi, Bound::Score(_, _)) {
+                        break;
+                    }
+                    continue;
+                }
+                if !lo.accepts(member, score, true) {
+                    continue;
+                }
+                if skip != 0 {
+                    skip -= 1;
+                    continue;
+                }
+                rows.push((member, score));
+                if take.is_some_and(|limit| rows.len() >= limit) {
+                    break;
+                }
+            }
+            return Ok(rows);
+        }
+        while let Some((member, score)) = iter.prev_entry()? {
+            if !lo.accepts(member, score, true) {
+                if matches!(lo, Bound::Score(_, _)) {
+                    break;
+                }
+                continue;
+            }
+            if !hi.accepts(member, score, false) {
+                continue;
+            }
+            if skip != 0 {
+                skip -= 1;
+                continue;
+            }
+            rows.push((member, score));
+            if take.is_some_and(|limit| rows.len() >= limit) {
+                break;
             }
         }
         Ok(rows)

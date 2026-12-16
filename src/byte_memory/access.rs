@@ -400,6 +400,10 @@ impl Default for Settings {
     }
 }
 impl Settings {
+    #[inline]
+    pub(super) fn enabled(&self) -> bool {
+        self.mode.load(Ordering::Relaxed) != 0
+    }
     pub(super) fn config(&self) -> AccessConfig {
         AccessConfig {
             mode: match self.mode.load(Ordering::Relaxed) {
@@ -458,6 +462,10 @@ impl Access {
     #[inline]
     pub(super) fn reset(&self, index: usize) {
         self.set(index, self.settings.initial());
+    }
+    #[inline]
+    pub(super) fn is_lfu(&self) -> bool {
+        self.settings.mode.load(Ordering::Relaxed) == 2
     }
     #[inline]
     pub(super) fn on_overwrite(&self, index: usize) {

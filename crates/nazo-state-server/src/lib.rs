@@ -81,6 +81,15 @@ const MAINTENANCE: Duration = Duration::from_millis(50);
 const WAIT_LIMIT: Duration = Duration::from_secs(10);
 const SYNC_TURN: Duration = Duration::from_micros(250);
 
+#[derive(Clone, Copy, Default)]
+struct TurnState<'a> {
+    shard: Option<&'a diagnostics::ThreadShard>,
+    cpu: Option<diagnostics::Sample>,
+    tsc_ready: bool,
+    ticks_2us: u64,
+    membarrier: bool,
+}
+
 struct Connection {
     socket: TcpStream,
     rx: Vec<u8>,
@@ -88,7 +97,6 @@ struct Connection {
     decoder: Decoder,
     extended: Option<Box<resp_codec::Decoder>>,
     session: session::Session,
-    cpu: diagnostics::Window,
     last_cmd_id: u16,
     pushes: bool,
     sent: usize,
@@ -367,7 +375,6 @@ impl Connection {
             decoder: Decoder::default(),
             extended: None,
             session,
-            cpu: Default::default(),
             last_cmd_id: u16::MAX,
             pushes: false,
             sent: 0,
@@ -511,6 +518,10 @@ impl Connection {
 
     #[cfg(test)]
     fn step<E: Engine>(&mut self, db: &E, events: i16, exclusive: bool) -> io::Result<bool> {
+        let mut turn = TurnState {
+            membarrier: client::pause::membarrier_enabled(),
+            ..TurnState::default()
+        };
         self.step_with_session(
             db,
             events,
@@ -520,6 +531,7 @@ impl Connection {
                 &session::Waiters::default(),
             ),
             0,
+            &mut turn,
         )
     }
     fn step_with_session<E: Engine>(
@@ -529,6 +541,7 @@ impl Connection {
         exclusive: bool,
         delivery: &mut session::Delivery<'_>,
         slot: usize,
+        turn: &mut TurnState<'_>,
     ) -> io::Result<bool> {
         if self
             .session
@@ -626,25 +639,6 @@ impl Connection {
             };
 
             let mut remaining = COMMAND_BUDGET;
-            let stats = &delivery.waiters.clients.diagnostics;
-            let turn_shard = stats.current_thread_shard();
-            let tsc_ready = diagnostics::clock::ready();
-            let ticks_2us = if tsc_ready {
-                diagnostics::clock::ticks_2us()
-            } else {
-                0
-            };
-            let turn_cpu = if (stats.obs_flags() & diagnostics::OBS_CPU_TRACKING) != 0 {
-                if tsc_ready {
-                    let mut now_tsc = diagnostics::clock::read_tsc();
-                    self.cpu
-                        .start_ticks(true, &mut now_tsc, diagnostics::clock::ticks_8us())
-                } else {
-                    self.cpu.start(true, Instant::now())
-                }
-            } else {
-                None
-            };
             while remaining > 0 {
                 remaining -= 1;
                 if self.decoder.start == self.rx.len() {
@@ -731,15 +725,16 @@ impl Connection {
                 let executed = if !(E::MAY_BLOCK && !trailing && remaining > 0) {
                     let mut ctx = session::unified::UnifiedCtx {
                         waiters: delivery.waiters,
-                        cpu: &mut self.cpu,
+                        cpu: None,
                         last_cmd_id: &mut self.last_cmd_id,
-                        shard: turn_shard,
-                        turn_cpu,
-                        tsc_ready,
-                        ticks_2us,
+                        shard: turn.shard,
+                        turn_cpu: turn.cpu,
+                        tsc_ready: turn.tsc_ready,
+                        ticks_2us: turn.ticks_2us,
+                        membarrier: turn.membarrier,
                         embedded_tick: None,
                     };
-                    match self.session.try_execute_unified::<true, _>(
+                    let res = self.session.try_execute_unified::<true, _>(
                         db,
                         args,
                         &mut self.tx,
@@ -756,7 +751,9 @@ impl Connection {
                                 version,
                             )
                         },
-                    ) {
+                    );
+                    turn.cpu = ctx.turn_cpu;
+                    match res {
                         Ok(done) => done,
                         Err(error) => {
                             self.tx.truncate(response_start);
@@ -802,6 +799,11 @@ impl Connection {
                             control: slow_control,
                             quit: slow_quit,
                         } => {
+                            if turn.cpu.is_some()
+                                && let Some(fresh) = diagnostics::latest_cpu_sample()
+                            {
+                                turn.cpu = Some(fresh);
+                            }
                             direct = slow_direct;
                             borrowed_reply = slow_borrowed;
                             control = slow_control;
@@ -1130,6 +1132,9 @@ fn validate_capability_options(options: &[std::ffi::OsString]) -> Result<(), &'s
 
 /// Run the standalone TCP service using the process command-line arguments.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
+    // Register private expedited membarrier while the process is still
+    // single-threaded so Linux skips multi-thread synchronize_rcu() on first command.
+    client::pause::init_membarrier();
     let mut args = std::env::args_os().skip(1);
     let address: SocketAddr = args
         .next()

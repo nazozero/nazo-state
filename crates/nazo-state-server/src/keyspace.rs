@@ -41,7 +41,7 @@ pub(super) fn swap<E: Engine + ?Sized>(
                     },
                     None => Change::Delete.into(),
                 };
-                if E::STAGED {
+                if engine.is_staged() {
                     changed.push(key.clone());
                 }
                 edits.push((key, change));

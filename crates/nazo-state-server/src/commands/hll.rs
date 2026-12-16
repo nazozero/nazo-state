@@ -132,7 +132,7 @@ pub(super) fn run<E: Engine>(
                 engine.read_many_dyn(&keys, |values| merge(values).map(|h| h.estimate()))??;
             int(out, value as i64);
         } else {
-            if !E::ATOMIC_COMMANDS {
+            if !engine.atomic_commands() {
                 return Err(invalid(
                     "ERR atomic commands unavailable in this persistence mode",
                 ));

@@ -616,6 +616,7 @@ impl<B: Body> Bank<B> {
         v: &[u8],
         at: Option<Instant>,
         time: &mut Deadlines,
+        check_expiry: bool,
     ) -> Result<(usize, bool), Option<usize>> {
         let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(k)) else {
             return Err(None);
@@ -631,8 +632,15 @@ impl<B: Body> Bank<B> {
         {
             return Err(Some(bucket));
         }
-        let expired =
-            deadline != PERMANENT && row.expiry(time).is_some_and(|t| t <= Instant::now());
+        let expired = deadline != PERMANENT
+            && (row.body.no_evict()
+                || check_expiry
+                || (REUSE
+                    && self
+                        .access
+                        .as_ref()
+                        .is_some_and(|a| a.is_lfu() || (a.word(bucket) & 0xff) != 5)))
+            && row.expiry(time).is_some_and(|t| t <= Instant::now());
         if expired {
             row.body.set_no_evict(false);
         }
@@ -707,15 +715,23 @@ impl<B: Body> Bank<B> {
         let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(k)) else {
             return Err(accept);
         };
-
+        let bucket = entry.bucket_index();
         let old = entry.get().expiry(time);
-        if old.is_some_and(|d| Instant::now() >= d) || !accept(old) {
+        if old.is_some_and(|d| Instant::now() >= d) {
+            return Ok(false);
+        }
+        if let Some(access) = &self.access {
+            access.observe(bucket);
+        }
+        if !accept(old) {
             return Ok(false);
         }
         entry.get_mut().assign(time, at);
         if let Some(at) = at {
-            let bucket = entry.bucket_index();
             self.remember_deadline(bucket, at, time);
+        }
+        if let Some(access) = &self.access {
+            access.modified(bucket);
         }
         Ok(true)
     }
@@ -758,7 +774,7 @@ impl<B: Body> Bank<B> {
         row.assign(time, None);
         Some(true)
     }
-    fn exchange<const RETURN_OLD: bool>(
+    fn exchange<const RETURN_OLD: bool, const TRACK_ACCESS: bool>(
         &mut self,
         h: u64,
         k: &[u8],
@@ -766,12 +782,17 @@ impl<B: Body> Bank<B> {
         time: &mut Deadlines,
         changed: impl FnOnce(super::Footprint, super::Footprint),
     ) -> Option<Option<Vec<u8>>> {
-        let row = self.rows.find_mut(h, |r| r.body.matches(k))?;
+        let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(k)) else {
+            return None;
+        };
+        let bucket = entry.bucket_index();
+        let row = entry.get_mut();
         let mut before = row.body.footprint();
         let mut released = 0;
+        let mut live = true;
         let old = if RETURN_OLD {
             let id = row.body.stored_deadline();
-            let live = if id == PERMANENT {
+            live = if id == PERMANENT {
                 true
             } else {
                 // Only a keyed deadline drops a separate allocation.
@@ -797,6 +818,13 @@ impl<B: Body> Bank<B> {
         before.allocated += released;
         if before != after {
             changed(before, after);
+        }
+        if TRACK_ACCESS && let Some(access) = &self.access {
+            if live {
+                access.on_overwrite(bucket);
+            } else {
+                access.reset(bucket);
+            }
         }
         Some(old)
     }
@@ -1025,7 +1053,7 @@ impl Compact {
         if !self.fits(k, v) {
             return None;
         }
-        visit!(&mut self.width, bank => bank.exchange::<RETURN_OLD>(h,k,v,&mut self.time,changed))
+        visit!(&mut self.width, bank => bank.exchange::<RETURN_OLD, true>(h,k,v,&mut self.time,changed))
     }
     pub(super) fn memory_usage(&self) -> super::super::MemoryUsage {
         let (table, payload) = visit!(&self.width, bank => (bank.rows.allocation_size()+bank.access.as_ref().map_or(0,|a|a.bytes()+std::mem::size_of::<Access>()), bank.allocated));
@@ -1083,7 +1111,7 @@ impl Compact {
         visit!(&mut self.width,b=>b.replace_if_present(h,k,v,&mut self.time))
     }
     pub(super) fn exchange(&mut self, h: u64, k: &[u8], v: &[u8]) -> Option<Option<Vec<u8>>> {
-        visit!(&mut self.width,b=>b.exchange::<true>(h,k,v,&mut self.time,|_,_|{}))
+        visit!(&mut self.width,b=>b.exchange::<true, false>(h,k,v,&mut self.time,|_,_|{}))
     }
     pub(super) fn find(&self, h: u64, k: &[u8]) -> Option<usize> {
         visit!(&self.width,b=>b.find(h,k))
@@ -1168,8 +1196,9 @@ impl Compact {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
+        check_expiry: bool,
     ) -> Result<(usize, bool), Option<usize>> {
-        visit!(&mut self.width, bank => bank.overwrite::<REUSE>(h, k, v, at, &mut self.time))
+        visit!(&mut self.width, bank => bank.overwrite::<REUSE>(h, k, v, at, &mut self.time, check_expiry))
     }
     pub(super) fn admit(&mut self, h: &RandomState, k: &[u8], v: &[u8], can_widen: bool) -> bool {
         let room = self.width.room(k.len());

@@ -3,10 +3,8 @@ use super::{ByteStore, Table, clock};
 use crate::{DuplicateKey, EntryRef, TransactionEdit};
 use std::{io, time::Instant};
 
-#[cfg(debug_assertions)]
 type ScopeCallback<'a> =
     dyn FnMut(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, ())> + 'a;
-#[cfg(debug_assertions)]
 type ScopeCommit<'a> =
     dyn FnMut(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()> + 'a;
 
@@ -158,33 +156,29 @@ impl ByteStore {
         published: impl FnOnce(),
     ) -> io::Result<R> {
         let _reclaim = super::access::ReclaimOnExit(self);
-        #[cfg(not(debug_assertions))]
-        return self.transaction_scope_core(physical, run, commit, published);
-        #[cfg(debug_assertions)]
-        {
-            let mut result = None;
-            let mut run = Some(run);
-            let mut commit = Some(commit);
-            let mut published = Some(published);
-            let mut edit = |read: &dyn TransactionRead| {
-                let (edits, value) = run.take().unwrap()(read)?;
-                result = Some(value);
-                Ok((edits, ()))
-            };
-            let mut commit = |read: &dyn TransactionRead, edits: &[(Vec<u8>, TransactionEdit)]| {
-                commit.take().unwrap()(read, edits)
-            };
-            let mut publish = || published.take().unwrap()();
-            self.transaction_scope_core(
-                physical,
-                &mut edit as &mut ScopeCallback<'_>,
-                &mut commit as &mut ScopeCommit<'_>,
-                &mut publish as &mut dyn FnMut(),
-            )?;
-            Ok(result.unwrap())
-        }
+        let mut result = None;
+        let mut run = Some(run);
+        let mut commit = Some(commit);
+        let mut published = Some(published);
+        let mut edit = |read: &dyn TransactionRead| {
+            let (edits, value) = run.take().unwrap()(read)?;
+            result = Some(value);
+            Ok((edits, ()))
+        };
+        let mut commit = |read: &dyn TransactionRead, edits: &[(Vec<u8>, TransactionEdit)]| {
+            commit.take().unwrap()(read, edits)
+        };
+        let mut publish = || published.take().unwrap()();
+        self.transaction_scope_core(
+            physical,
+            &mut edit as &mut ScopeCallback<'_>,
+            &mut commit as &mut ScopeCommit<'_>,
+            &mut publish as &mut dyn FnMut(),
+        )?;
+        Ok(result.unwrap())
     }
 
+    #[inline(never)]
     fn transaction_scope_core<R>(
         &self,
         physical: bool,

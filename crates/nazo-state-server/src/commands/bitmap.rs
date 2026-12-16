@@ -251,7 +251,7 @@ pub(super) fn run<E: Engine>(
         keys.push(a.at(2));
         keys.sort_unstable();
         keys.dedup();
-        if keys.len() > nazo_state::MAX_WRITE_KEYS || !E::ATOMIC_COMMANDS {
+        if keys.len() > nazo_state::MAX_WRITE_KEYS || !engine.atomic_commands() {
             return Err(invalid(
                 "ERR atomic write exceeds limits for this storage mode",
             ));

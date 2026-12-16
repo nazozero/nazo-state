@@ -218,4 +218,20 @@ fn main() {
     )
     .unwrap();
     fs::write(output.join("command_metadata.rs"), generated).expect("command metadata output");
+    println!("cargo:rerun-if-changed=layout-linux.lds");
+    println!("cargo:rerun-if-env-changed=NAZO_DISABLE_LAYOUT_SCRIPT");
+    println!("cargo:rerun-if-env-changed=CARGO_ENCODED_RUSTFLAGS");
+    let rustflags = env::var("CARGO_ENCODED_RUSTFLAGS")
+        .or_else(|_| env::var("RUSTFLAGS"))
+        .unwrap_or_default();
+    let uses_mold = rustflags.contains("mold");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+        && env::var_os("NAZO_DISABLE_LAYOUT_SCRIPT").is_none()
+        && !uses_mold
+    {
+        let dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+        if !dir.contains(',') {
+            println!("cargo:rustc-link-arg-bin=nazo-state-server=-Wl,-T,{dir}/layout-linux.lds");
+        }
+    }
 }

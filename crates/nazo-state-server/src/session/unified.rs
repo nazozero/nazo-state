@@ -27,7 +27,7 @@ pub(crate) struct EmbeddedClock {
 
 pub(crate) struct UnifiedCtx<'a> {
     pub waiters: &'a Waiters,
-    pub cpu: &'a mut Window,
+    pub cpu: Option<&'a mut Window>,
     pub last_cmd_id: &'a mut u16,
     /// Pre-resolved thread-local diagnostics shard for TCP turns (avoids TLS
     /// lookup per pipelined command); `None` for single-shot embedded calls.
@@ -39,6 +39,8 @@ pub(crate) struct UnifiedCtx<'a> {
     pub tsc_ready: bool,
     /// Cached `clock::ticks_2us()` for TCP turns.
     pub ticks_2us: u64,
+    /// Cached `pause::membarrier_enabled()` for this turn/call.
+    pub membarrier: bool,
     /// Optional 1 ms TSC tick/sweep gate and cached access second for embedded
     /// connections (TCP reactors tick and refresh the access clock per poll turn).
     pub embedded_tick: Option<&'a mut EmbeddedClock>,
@@ -84,7 +86,7 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let activity = waiters.clients.fast_activity(record);
+        let activity = waiters.clients.fast_activity_with(record, ctx.membarrier);
         let mut active = waiters.modes.raw();
         let monitor_token = if active != 0 {
             if (active & modes::MEM_UNINIT) != 0 {
@@ -171,7 +173,7 @@ impl Session {
             id: client_id,
             ..
         } = self;
-        let activity = waiters.clients.fast_activity(record);
+        let activity = waiters.clients.fast_activity_with(record, ctx.membarrier);
         let mut active = waiters.modes.raw();
         let monitor_token = if active != 0 {
             if (active & modes::MEM_UNINIT) != 0 {
@@ -313,8 +315,10 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
         let obs_flags = stats.obs_flags();
         let cpu_start = if IS_TCP {
             ctx.turn_cpu
-        } else if (obs_flags & OBS_CPU_TRACKING) != 0 {
-            ctx.cpu.start_ticks(true, &mut t0, clock::ticks_8us())
+        } else if (obs_flags & OBS_CPU_TRACKING) != 0
+            && let Some(cpu) = ctx.cpu.as_deref_mut()
+        {
+            cpu.start_ticks(true, &mut t0, clock::ticks_8us())
         } else {
             None
         };
@@ -343,7 +347,7 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
         } else {
             (out.as_slice(), 0)
         };
-        stats.record_fast_ticks(
+        if let Some(fresh) = stats.record_fast_ticks(
             cmd,
             delta,
             obs_flags,
@@ -354,7 +358,10 @@ fn execute_unified_admitted<const IS_TCP: bool, E: Engine>(
             record,
             cpu_start,
             if IS_TCP { ctx.shard } else { None },
-        );
+        ) && IS_TCP
+        {
+            ctx.turn_cpu = Some(fresh);
+        }
         Ok(true)
     } else {
         execute_unified_instant::<IS_TCP, E>(
@@ -462,8 +469,10 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         let obs_flags = stats.obs_flags();
         let cpu_start = if IS_TCP {
             ctx.turn_cpu
-        } else if (obs_flags & OBS_CPU_TRACKING) != 0 {
-            ctx.cpu.start_ticks(true, &mut t0, clock::ticks_8us())
+        } else if (obs_flags & OBS_CPU_TRACKING) != 0
+            && let Some(cpu) = ctx.cpu.as_deref_mut()
+        {
+            cpu.start_ticks(true, &mut t0, clock::ticks_8us())
         } else {
             None
         };
@@ -493,7 +502,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         } else {
             (out.as_slice(), 0)
         };
-        stats.record_extra_ticks(
+        if let Some(fresh) = stats.record_extra_ticks(
             cmd_id,
             delta,
             obs_flags,
@@ -504,7 +513,10 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
             record,
             cpu_start,
             if IS_TCP { ctx.shard } else { None },
-        );
+        ) && IS_TCP
+        {
+            ctx.turn_cpu = Some(fresh);
+        }
         Ok(true)
     } else {
         let mut now = std::time::Instant::now();
@@ -529,8 +541,10 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         }
         let cpu_start = if IS_TCP {
             ctx.turn_cpu
+        } else if let Some(cpu) = ctx.cpu.as_deref_mut() {
+            cpu.start(stats.cpu_tracking_enabled(), now)
         } else {
-            ctx.cpu.start(stats.cpu_tracking_enabled(), now)
+            None
         };
         execute_native_scoped::<IS_TCP, E>(
             &named,
@@ -555,7 +569,7 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
         } else {
             out.get(start..).unwrap_or_default()
         };
-        stats.record_extra_nanos(
+        if let Some(fresh) = stats.record_extra_nanos(
             cmd_id,
             nanos,
             args,
@@ -563,7 +577,10 @@ fn execute_native_admitted<const IS_TCP: bool, E: Engine>(
             extra_bytes,
             record,
             cpu_start,
-        );
+        ) && IS_TCP
+        {
+            ctx.turn_cpu = Some(fresh);
+        }
         Ok(true)
     }
 }
@@ -816,8 +833,10 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     let stats = &waiters.clients.diagnostics;
     let cpu_start = if IS_TCP {
         ctx.turn_cpu
+    } else if let Some(cpu) = ctx.cpu.as_deref_mut() {
+        cpu.start(stats.cpu_tracking_enabled(), now)
     } else {
-        ctx.cpu.start(stats.cpu_tracking_enabled(), now)
+        None
     };
     let direct = execute_scoped::<IS_TCP, E>(
         named,
@@ -841,6 +860,11 @@ fn execute_unified_instant<const IS_TCP: bool, E: Engine>(
     } else {
         out.get(start..).unwrap_or_default()
     };
-    stats.record_fast_nanos(cmd, nanos, args, reply_slice, direct, record, cpu_start);
+    if let Some(fresh) =
+        stats.record_fast_nanos(cmd, nanos, args, reply_slice, direct, record, cpu_start)
+        && IS_TCP
+    {
+        ctx.turn_cpu = Some(fresh);
+    }
     Ok(())
 }

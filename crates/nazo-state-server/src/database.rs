@@ -404,6 +404,12 @@ impl<E: Engine> Engine for Database<'_, E> {
             .with_key(key, |key| self.engine.indexed_update(key, intent, edit))
     }
     const STAGED: bool = E::STAGED;
+    fn is_staged(&self) -> bool {
+        self.engine.is_staged()
+    }
+    fn atomic_commands(&self) -> bool {
+        self.engine.atomic_commands()
+    }
     fn command_time(&self) -> Instant {
         self.engine.command_time()
     }

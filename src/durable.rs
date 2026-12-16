@@ -366,6 +366,13 @@ impl PersistentStore<true> {
         Self::open_default::<false>(path.as_ref(), shards, true)
     }
 }
+type DurableEditsFn<'a> =
+    dyn FnMut(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<Vec<crate::TransactionEdit>> + 'a;
+type DurableObservedEditsFn<'a> =
+    dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<Vec<crate::TransactionEdit>> + 'a;
+type DurableScopeFn<'a> = dyn FnMut(&dyn crate::TransactionRead) -> io::Result<Vec<(Vec<u8>, crate::TransactionEdit)>>
+    + 'a;
+
 impl<const SYNC: bool> PersistentStore<SYNC> {
     #[doc(hidden)]
     pub fn opaque_search_catalog(&self) -> bool {
@@ -1166,31 +1173,46 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        let mut out = None;
+        let mut edit = Some(edit);
+        let mut published = Some(published);
+        let mut adapt = |entries: &[Option<EntryRef<'_, [u8]>>]| {
+            let (edits, value) = edit.take().unwrap()(entries)?;
+            out = Some(value);
+            Ok(edits)
+        };
+        let mut publish = || published.take().unwrap()();
+        self.transaction_edits_with_publish_inner(keys, &mut adapt, &mut publish)?;
+        Ok(out.unwrap())
+    }
+
+    #[inline(never)]
+    fn transaction_edits_with_publish_inner(
+        &self,
+        keys: &[&[u8]],
+        edit: &mut DurableEditsFn<'_>,
+        published: &mut dyn FnMut(),
+    ) -> io::Result<()> {
         self.healthy()?;
-        let mut rejected = None;
-        let result = self.inner.try_transaction_with_publish(
+        self.inner.try_transaction_with_publish(
             keys,
             |entries| {
                 self.healthy()?;
-                let (edits, result) = edit(entries)?;
-                let committed = crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
+                let edits = edit(entries)?;
+                crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
                     self.append_transaction_edits(
                         keys.iter()
                             .copied()
                             .zip(entries.iter().copied())
                             .zip(edits.iter()),
                     )
-                });
-                if let Err(error) = committed {
-                    rejected = Some(result);
-                    return Err(error);
-                }
-                Ok((edits, result))
+                })?;
+                Ok((edits, ()))
             },
             published,
         )?;
         self.healthy()?;
-        Ok(result)
+        Ok(())
     }
 
     /// Same WAL-before-publication contract, with physical-expiry observations
@@ -1204,6 +1226,26 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        let mut edit = Some(edit);
+        let mut published = Some(published);
+        let mut out = None;
+        let mut adapt = |entries: &[Option<EntryRef<'_, [u8]>>], expired| {
+            let (edits, value) = edit.take().unwrap()(entries, expired)?;
+            out = Some(value);
+            Ok(edits)
+        };
+        let mut publish = || published.take().unwrap()();
+        self.transaction_observed_with_publish_inner(keys, &mut adapt, &mut publish)?;
+        Ok(out.unwrap())
+    }
+
+    #[inline(never)]
+    fn transaction_observed_with_publish_inner(
+        &self,
+        keys: &[&[u8]],
+        edit: &mut DurableObservedEditsFn<'_>,
+        published: &mut dyn FnMut(),
+    ) -> io::Result<()> {
         if keys.len() > crate::MAX_WRITE_KEYS {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -1211,30 +1253,25 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             ));
         }
         self.healthy()?;
-        let mut rejected = None;
-        let result = self.inner.try_transaction_observed_with_publish(
+        self.inner.try_transaction_observed_with_publish(
             keys,
             |entries, expired| {
                 self.healthy()?;
-                let (edits, result) = edit(entries, expired)?;
-                let committed = crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
+                let edits = edit(entries, expired)?;
+                crate::TransactionEdit::validate(&edits, entries).and_then(|()| {
                     self.append_transaction_edits(
                         keys.iter()
                             .copied()
                             .zip(entries.iter().copied())
                             .zip(edits.iter()),
                     )
-                });
-                if let Err(error) = committed {
-                    rejected = Some(result);
-                    return Err(error);
-                }
-                Ok((edits, result))
+                })?;
+                Ok((edits, ()))
             },
             published,
         )?;
         self.healthy()?;
-        Ok(result)
+        Ok(())
     }
 
     /// Atomically discover keys, borrow rows and commit all resulting edits.
@@ -1282,12 +1319,32 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         ) -> io::Result<(Vec<(Vec<u8>, crate::TransactionEdit)>, R)>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        let mut run = Some(run);
+        let mut published = Some(published);
+        let mut out = None;
+        let mut adapt = |read: &dyn crate::TransactionRead| {
+            let (edits, value) = run.take().unwrap()(read)?;
+            out = Some(value);
+            Ok(edits)
+        };
+        let mut publish = || published.take().unwrap()();
+        self.transaction_scope_mode_inner(physical, &mut adapt, &mut publish)?;
+        Ok(out.unwrap())
+    }
+
+    #[inline(never)]
+    fn transaction_scope_mode_inner(
+        &self,
+        physical: bool,
+        run: &mut DurableScopeFn<'_>,
+        published: &mut dyn FnMut(),
+    ) -> io::Result<()> {
         self.healthy()?;
-        let result = self.inner.transaction_scope_mode_after(
+        self.inner.transaction_scope_mode_after(
             physical,
             |read| {
                 self.healthy()?;
-                run(read)
+                Ok((run(read)?, ()))
             },
             |read, edits| {
                 self.append_transaction_edits(
@@ -1299,7 +1356,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             published,
         )?;
         self.healthy()?;
-        Ok(result)
+        Ok(())
     }
 
     fn append_transaction_edits<'a>(

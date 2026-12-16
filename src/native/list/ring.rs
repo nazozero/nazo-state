@@ -112,14 +112,191 @@ impl<'a> View<'a> {
             remaining: h.count,
         })
     }
+    #[inline]
+    pub fn skip_n(&mut self, left: bool, count: usize) -> io::Result<()> {
+        if count == 0 {
+            return Ok(());
+        }
+        if count > self.remaining {
+            return Err(corrupt());
+        }
+        let body = &self.raw[HEADER..];
+        let cap = self.h.capacity;
+        let head = self.h.head;
+        let mut front = self.front;
+        let mut back = self.back;
+        if head + back <= cap {
+            let mut slice = &body[head + front..head + back];
+            if left {
+                for _ in 0..count {
+                    if slice.len() < 8 {
+                        return Err(corrupt());
+                    }
+                    let n = u32::from_le_bytes(slice[..4].try_into().unwrap()) as usize;
+                    if n > slice.len() - 8 {
+                        return Err(corrupt());
+                    }
+                    let total = n + 8;
+                    let far =
+                        u32::from_le_bytes(slice[total - 4..total].try_into().unwrap()) as usize;
+                    if far != n {
+                        return Err(corrupt());
+                    }
+                    slice = &slice[total..];
+                }
+                front = back - slice.len();
+            } else {
+                for _ in 0..count {
+                    let len = slice.len();
+                    if len < 8 {
+                        return Err(corrupt());
+                    }
+                    let n = u32::from_le_bytes(slice[len - 4..len].try_into().unwrap()) as usize;
+                    if n > len - 8 {
+                        return Err(corrupt());
+                    }
+                    let start = len - (n + 8);
+                    let far =
+                        u32::from_le_bytes(slice[start..start + 4].try_into().unwrap()) as usize;
+                    if far != n {
+                        return Err(corrupt());
+                    }
+                    slice = &slice[..start];
+                }
+                back = front + slice.len();
+            }
+            self.front = front;
+            self.back = back;
+            self.remaining -= count;
+            if self.remaining == 0 && self.front != self.back {
+                return Err(corrupt());
+            }
+            return Ok(());
+        }
+        for _ in 0..count {
+            let avail = back - front;
+            if avail < 8 {
+                return Err(corrupt());
+            }
+            let pos = {
+                let off = if left { front } else { back - 4 };
+                let at = head + off;
+                if at >= cap { at - cap } else { at }
+            };
+            let n = if pos + 4 <= cap {
+                u32::from_le_bytes(body[pos..pos + 4].try_into().unwrap()) as usize
+            } else {
+                length(self.raw, pos)
+            };
+            let total = n
+                .checked_add(8)
+                .filter(|&t| t <= avail)
+                .ok_or_else(corrupt)?;
+            let at = if left { front } else { back - total };
+            let other_off = if left { at + 4 + n } else { at };
+            let other_pos = {
+                let p = head + other_off;
+                if p >= cap { p - cap } else { p }
+            };
+            let far = if other_pos + 4 <= cap {
+                u32::from_le_bytes(body[other_pos..other_pos + 4].try_into().unwrap()) as usize
+            } else {
+                length(self.raw, other_pos)
+            };
+            if far != n {
+                return Err(corrupt());
+            }
+            if left {
+                front += total;
+            } else {
+                back -= total;
+            }
+        }
+        self.front = front;
+        self.back = back;
+        self.remaining -= count;
+        if self.remaining == 0 && self.front != self.back {
+            return Err(corrupt());
+        }
+        Ok(())
+    }
+
+    /// Narrow the view to the last `count` remaining elements so callers can
+    /// emit tail ranges in forward order without allocating an intermediate Vec.
+    #[inline]
+    pub fn narrow_tail(&mut self, count: usize) -> io::Result<()> {
+        if count == 0 {
+            self.front = self.back;
+            self.remaining = 0;
+            return Ok(());
+        }
+        let end = self.back;
+        self.skip_n(false, count)?;
+        self.front = self.back;
+        self.back = end;
+        self.remaining = count;
+        Ok(())
+    }
+
+    /// Visit the next `count` elements from the front in ascending order,
+    /// avoiding wrap math and `Cow` wrapping in the contiguous case.
+    #[inline]
+    pub fn visit_forward(
+        &mut self,
+        count: usize,
+        mut visit: impl FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        if count == 0 {
+            return Ok(());
+        }
+        if count > self.remaining {
+            return Err(corrupt());
+        }
+        let body = &self.raw[HEADER..];
+        if self.h.head + self.back <= self.h.capacity {
+            let mut slice = &body[self.h.head + self.front..self.h.head + self.back];
+            for _ in 0..count {
+                if slice.len() < 8 {
+                    return Err(corrupt());
+                }
+                let n = u32::from_le_bytes(slice[..4].try_into().unwrap()) as usize;
+                if n > slice.len() - 8 {
+                    return Err(corrupt());
+                }
+                let total = n + 8;
+                let far = u32::from_le_bytes(slice[total - 4..total].try_into().unwrap()) as usize;
+                if far != n {
+                    return Err(corrupt());
+                }
+                visit(&slice[4..4 + n])?;
+                slice = &slice[total..];
+            }
+            self.front = self.back - slice.len();
+            self.remaining -= count;
+            if self.remaining == 0 && self.front != self.back {
+                return Err(corrupt());
+            }
+            return Ok(());
+        }
+        for _ in 0..count {
+            visit(&self.one(true)?)?;
+        }
+        Ok(())
+    }
+
     pub fn one(&mut self, left: bool) -> io::Result<Cow<'a, [u8]>> {
         if self.remaining == 0 || self.back - self.front < 8 {
             return Err(corrupt());
         }
-        let n = if left {
-            length(self.raw, self.h.position(self.front))
+        let body = &self.raw[HEADER..];
+        let cap = self.h.capacity;
+        let near_pos = self
+            .h
+            .position(if left { self.front } else { self.back - 4 });
+        let n = if near_pos + 4 <= cap {
+            u32::from_le_bytes(body[near_pos..near_pos + 4].try_into().unwrap()) as usize
         } else {
-            length(self.raw, self.h.position(self.back - 4))
+            length(self.raw, near_pos)
         };
         let total = n
             .checked_add(8)
@@ -127,14 +304,20 @@ impl<'a> View<'a> {
             .ok_or_else(corrupt)?;
         let at = if left { self.front } else { self.back - total };
         // The length was read from the near end. Validate the far end.
-        let other = if left { at + 4 + n } else { at };
-        if length(self.raw, self.h.position(other)) != n {
+        let other_pos = self.h.position(if left { at + 4 + n } else { at });
+        let far = if other_pos + 4 <= cap {
+            u32::from_le_bytes(body[other_pos..other_pos + 4].try_into().unwrap()) as usize
+        } else {
+            length(self.raw, other_pos)
+        };
+        if far != n {
             return Err(corrupt());
         }
-        let (a, b) = parts(self.raw, self.h.position(at + 4), n);
-        let value = if b.is_empty() {
-            Cow::Borrowed(a)
+        let data_pos = self.h.position(at + 4);
+        let value = if data_pos + n <= cap {
+            Cow::Borrowed(&body[data_pos..data_pos + n])
         } else {
+            let (a, b) = parts(self.raw, data_pos, n);
             let mut out = Vec::with_capacity(n);
             out.extend(a);
             out.extend(b);

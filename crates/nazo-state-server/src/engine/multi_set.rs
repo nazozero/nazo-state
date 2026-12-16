@@ -69,7 +69,7 @@ pub(super) fn execute<E: Engine>(db: &E, a: Args<'_>, out: &mut Vec<u8>) -> io::
     let mut keys: Vec<_> = a.tail(start).step_by(2).take(n).collect();
     keys.sort_unstable();
     keys.dedup();
-    if !E::ATOMIC_COMMANDS {
+    if !db.atomic_commands() {
         error(
             out,
             "-ERR atomic write exceeds limits for this storage mode",

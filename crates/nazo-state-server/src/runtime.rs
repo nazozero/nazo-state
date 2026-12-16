@@ -18,16 +18,24 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     #[cfg(feature = "replication")]
     let follower = Arc::<crate::replication::follower::Follower>::default();
     #[cfg(feature = "cluster")]
-    let cluster = crate::cluster::Cluster::open(
-        address,
-        broker.clone(),
-        shards.clone(),
-        primary.clone(),
-        follower.clone(),
-    )?;
+    let cluster = if crate::cluster::CONFIG.get().is_some() {
+        crate::cluster::Cluster::open(
+            address,
+            broker.clone(),
+            shards.clone(),
+            primary.clone(),
+            follower.clone(),
+        )?
+    } else {
+        None
+    };
     let waiters = Arc::new(Waiters {
         #[cfg(feature = "sentinel")]
-        sentinel: crate::sentinel::Sentinel::open(address, broker.clone())?,
+        sentinel: if crate::sentinel::enabled() {
+            crate::sentinel::Sentinel::open(address, broker.clone())?
+        } else {
+            None
+        },
         channels: broker,
         #[cfg(feature = "cluster")]
         cluster,
@@ -56,7 +64,9 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     #[cfg(feature = "timeseries")]
     crate::timeseries_cluster::bind(&db, &waiters)?;
     #[cfg(all(feature = "search", feature = "cluster"))]
-    crate::search_cluster::bind(&db, &waiters)?;
+    if waiters.cluster.is_some() {
+        crate::search_cluster::bind(&db, &waiters)?;
+    }
     #[cfg(feature = "cluster")]
     if let Some(cluster) = waiters.cluster.as_ref() {
         cluster.resume()?;

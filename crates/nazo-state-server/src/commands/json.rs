@@ -43,7 +43,7 @@ pub(super) fn mset<E: crate::engine::Engine>(
     if keys.len() > nazo_state::MAX_WRITE_KEYS {
         return Err(super::invalid("ERR too many keys"));
     }
-    if !E::ATOMIC_COMMANDS {
+    if !engine.atomic_commands() {
         return Err(super::invalid(
             "ERR atomic commands unavailable in this persistence mode",
         ));

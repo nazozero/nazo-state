@@ -152,6 +152,7 @@ pub(crate) struct Pause {
 pub(crate) struct FastActivity<'a> {
     record: &'a Record,
     pause: &'a Pause,
+    membarrier: bool,
 }
 
 pub(crate) struct MonitorToken<'a>(&'a Registry);
@@ -167,21 +168,25 @@ impl Drop for MonitorToken<'_> {
 
 impl<'a> FastActivity<'a> {
     #[inline(always)]
-    pub(crate) fn enter(record: &'a Record, pause: &'a Pause) -> Self {
-        if membarrier_enabled() {
+    pub(crate) fn enter_with(record: &'a Record, pause: &'a Pause, membarrier: bool) -> Self {
+        if membarrier {
             record.executing.store(true, Ordering::Relaxed);
             compiler_fence(Ordering::SeqCst);
         } else {
             record.executing.store(true, Ordering::SeqCst);
         }
-        Self { record, pause }
+        Self {
+            record,
+            pause,
+            membarrier,
+        }
     }
 }
 
 impl Drop for FastActivity<'_> {
     #[inline(always)]
     fn drop(&mut self) {
-        if membarrier_enabled() {
+        if self.membarrier {
             compiler_fence(Ordering::SeqCst);
             self.record.executing.store(false, Ordering::Release);
             compiler_fence(Ordering::SeqCst);
@@ -739,8 +744,12 @@ impl Registry {
     }
 
     #[inline(always)]
-    pub(crate) fn fast_activity<'a>(&'a self, record: &'a Record) -> FastActivity<'a> {
-        FastActivity::enter(record, &self.pause)
+    pub(crate) fn fast_activity_with<'a>(
+        &'a self,
+        record: &'a Record,
+        membarrier: bool,
+    ) -> FastActivity<'a> {
+        FastActivity::enter_with(record, &self.pause, membarrier)
     }
 
     #[cold]

@@ -8,6 +8,9 @@ use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
 use std::io;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
+mod dyn_engine;
+pub(crate) use dyn_engine::DynEngineRef;
+
 pub use crate::memory::Memory;
 #[cfg(test)]
 #[path = "engine_tests.rs"]
@@ -354,6 +357,14 @@ pub trait Engine {
 
     const ATOMIC_COMMANDS: bool = false;
     const STAGED: bool = false;
+    #[inline]
+    fn is_staged(&self) -> bool {
+        Self::STAGED
+    }
+    #[inline]
+    fn atomic_commands(&self) -> bool {
+        Self::ATOMIC_COMMANDS
+    }
     fn flush(&self, selected: Option<nazo_state::DatabaseId>) -> io::Result<()> {
         crate::keyspace::flush(self, selected)
     }
@@ -1491,7 +1502,7 @@ pub(crate) fn execute_observed<E: Engine>(
     #[cfg(feature = "replication")]
     let effects =
         crate::replication::effects::Command::capture(db, db.replication_database(), args);
-    let read = crate::client::tracking::read(args, E::STAGED);
+    let read = crate::client::tracking::read(args, db.is_staged());
     let start = out.len();
     let result = match word {
         Some(name) => execute_inner(db, args, name, out, version, emit),

@@ -4,7 +4,6 @@ use crate::{Change, DuplicateKey, EntryRef, OwnedBytes};
 use smallvec::SmallVec;
 use std::{io, time::Instant};
 
-#[cfg(debug_assertions)]
 type TransactionCallback<'a, C> =
     dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, ())> + 'a;
 
@@ -815,30 +814,26 @@ impl ByteStore {
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
         let _reclaim = super::access::ReclaimOnExit(self);
-        #[cfg(not(debug_assertions))]
-        return self.try_transaction_observed_core(keys, f, published);
-        #[cfg(debug_assertions)]
-        {
-            // Keep debug archives bounded without changing the optimized call
-            // path. Both adapters execute the same locking/publication kernel.
-            let mut result = None;
-            let mut f = Some(f);
-            let mut published = Some(published);
-            let mut edit = |entries: &[Option<EntryRef<'_, [u8]>>], expired| {
-                let (changes, value) = f.take().unwrap()(entries, expired)?;
-                result = Some(value);
-                Ok((changes, ()))
-            };
-            let mut publish = || published.take().unwrap()();
-            self.try_transaction_observed_core(
-                keys,
-                &mut edit as &mut TransactionCallback<'_, C>,
-                &mut publish as &mut dyn FnMut(),
-            )?;
-            Ok(result.unwrap())
-        }
+        // Erase callback, publication hook and result type so the locking and
+        // publication kernel is monomorphized per change container, not per caller.
+        let mut result = None;
+        let mut f = Some(f);
+        let mut published = Some(published);
+        let mut edit = |entries: &[Option<EntryRef<'_, [u8]>>], expired| {
+            let (changes, value) = f.take().unwrap()(entries, expired)?;
+            result = Some(value);
+            Ok((changes, ()))
+        };
+        let mut publish = || published.take().unwrap()();
+        self.try_transaction_observed_core(
+            keys,
+            &mut edit as &mut TransactionCallback<'_, C>,
+            &mut publish as &mut dyn FnMut(),
+        )?;
+        Ok(result.unwrap())
     }
 
+    #[inline(never)]
     fn try_transaction_observed_core<R, C, W: OwnedBytes, T: Into<RowChange<W>>>(
         &self,
         keys: &[&[u8]],

@@ -22,6 +22,7 @@ pub(super) fn serve(
     db: impl EngineSource + Send + Sync + 'static,
     limit: usize,
 ) -> io::Result<()> {
+    client::pause::init_membarrier();
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
     let broker = nazo_state::pubsub::PubSub::default();
@@ -77,6 +78,7 @@ pub(super) fn run<E: Engine>(
     let mut resume_replies = false;
     let mut previous_turn = Instant::now();
     let mut input = Vec::new();
+    let mut cpu = diagnostics::Window::default();
 
     ready_to_accept()?;
     loop {
@@ -136,7 +138,7 @@ pub(super) fn run<E: Engine>(
             accept_resume
                 .map_or(next_sweep, |at| at.min(next_sweep))
                 .min(pubsub.deadlines.first().map_or(next_sweep, |&(at, _)| at))
-                .saturating_duration_since(Instant::now())
+                .saturating_duration_since(now)
                 .as_nanos()
                 .div_ceil(1_000_000)
                 .max(1) as i32
@@ -219,6 +221,37 @@ pub(super) fn run<E: Engine>(
         } else {
             None
         };
+        let mut turn = if !running.is_empty() {
+            let stats = &waiters.clients.diagnostics;
+            let shard = stats.current_thread_shard();
+            let tsc_ready = diagnostics::clock::ready();
+            let ticks_2us = if tsc_ready {
+                diagnostics::clock::ticks_2us()
+            } else {
+                0
+            };
+            let turn_cpu = if (stats.obs_flags() & diagnostics::OBS_CPU_TRACKING) != 0 {
+                if tsc_ready {
+                    let mut now_tsc = diagnostics::clock::read_tsc();
+                    cpu.start_ticks(true, &mut now_tsc, diagnostics::clock::ticks_250us())
+                } else {
+                    cpu.start(true, now)
+                }
+            } else {
+                cpu.clear();
+                None
+            };
+            TurnState {
+                shard,
+                cpu: turn_cpu,
+                tsc_ready,
+                ticks_2us,
+                membarrier: client::pause::membarrier_enabled(),
+            }
+        } else {
+            TurnState::default()
+        };
+        let initial_turn_cpu = turn.cpu;
         for index in running.drain(..) {
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);
@@ -232,7 +265,7 @@ pub(super) fn run<E: Engine>(
             if peer.rx.capacity() == 0 {
                 peer.rx = std::mem::take(&mut input);
             }
-            let result = peer.step_with_session(db, mask, exclusive, &mut pubsub, index);
+            let result = peer.step_with_session(db, mask, exclusive, &mut pubsub, index, &mut turn);
             if peer.rx.capacity() == RECEIVE && peer.rx.is_empty() {
                 input = std::mem::take(&mut peer.rx);
             }
@@ -260,6 +293,9 @@ pub(super) fn run<E: Engine>(
                 owned_replies += usize::from(peer.coalescing);
                 schedule(index, 0, &mut pending, &mut queued, &mut ready);
             }
+        }
+        if turn.cpu != initial_turn_cpu {
+            cpu.clear();
         }
         resume_replies = !resumed && owned_replies > 1 && owned_replies == ready.len();
         // All old event tokens and locally queued entries for closed peers have

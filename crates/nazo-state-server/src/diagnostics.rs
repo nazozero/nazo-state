@@ -165,6 +165,10 @@ impl Window {
     }
 }
 
+pub(crate) fn latest_cpu_sample() -> Option<cpu::Sample> {
+    CPU.get()
+}
+
 /// Engine dispatch can be nested under the same wire command. Only the owner
 /// measures that command; an EXEC child has a distinct argument vector.
 pub(crate) struct Probe {
@@ -950,7 +954,7 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
-    ) {
+    ) -> Option<cpu::Sample> {
         let shard = match cached_shard {
             Some(s) => s,
             None => match self.current_thread_shard() {
@@ -964,7 +968,7 @@ impl Stats {
                         extra_reply_bytes,
                         cpu_start,
                     );
-                    return;
+                    return CPU.get();
                 }
             },
         };
@@ -979,7 +983,7 @@ impl Stats {
             shard.touched_fast.store(mask | bit, Release);
         }
         if reply.first() == Some(&b'-') {
-            self.record_fast_failed(
+            return self.record_fast_failed(
                 &shard.fast[slot],
                 cmd.id(),
                 delta_ticks,
@@ -989,7 +993,6 @@ impl Stats {
                 client,
                 cpu_start,
             );
-            return;
         }
         let c = &shard.fast[slot];
         LocalCounter::add_relaxed(&c.ticks, delta_ticks);
@@ -999,7 +1002,7 @@ impl Stats {
             } else {
                 LocalCounter::add_relaxed(&c.other_calls, 1);
             }
-            return;
+            return None;
         }
         self.record_fast_slow(
             c,
@@ -1010,7 +1013,7 @@ impl Stats {
             reply.len().saturating_add(extra_reply_bytes),
             client,
             cpu_start,
-        );
+        )
     }
 
     #[inline]
@@ -1027,7 +1030,7 @@ impl Stats {
         client: &Record,
         cpu_start: Option<cpu::Sample>,
         cached_shard: Option<&ThreadShard>,
-    ) {
+    ) -> Option<cpu::Sample> {
         let shard = match cached_shard {
             Some(s) => s,
             None => match self.current_thread_shard() {
@@ -1041,7 +1044,7 @@ impl Stats {
                         extra_reply_bytes,
                         cpu_start,
                     );
-                    return;
+                    return CPU.get();
                 }
             },
         };
@@ -1058,11 +1061,19 @@ impl Stats {
                 extra_reply_bytes,
                 cpu_start,
             );
-            return;
+            return CPU.get();
         };
         if reply.first() == Some(&b'-') {
-            self.record_fast_failed(c, cmd_id, delta_ticks, true, args, reply, client, cpu_start);
-            return;
+            return self.record_fast_failed(
+                c,
+                cmd_id,
+                delta_ticks,
+                true,
+                args,
+                reply,
+                client,
+                cpu_start,
+            );
         }
         LocalCounter::add_relaxed(&c.ticks, delta_ticks);
         if (flags & (OBS_SLOW_LT_2 | OBS_HOT_ACTIVE)) == 0 && delta_ticks < ticks_2us {
@@ -1071,7 +1082,7 @@ impl Stats {
             } else {
                 LocalCounter::add_relaxed(&c.other_calls, 1);
             }
-            return;
+            return None;
         }
         self.record_fast_slow(
             c,
@@ -1082,7 +1093,7 @@ impl Stats {
             reply.len().saturating_add(extra_reply_bytes),
             client,
             cpu_start,
-        );
+        )
     }
 
     #[inline]
@@ -1096,7 +1107,7 @@ impl Stats {
         extra_reply_bytes: usize,
         client: &Record,
         cpu_start: Option<cpu::Sample>,
-    ) {
+    ) -> Option<cpu::Sample> {
         let Some(shard) = self.current_thread_shard() else {
             self.record_fallback(
                 client,
@@ -1106,7 +1117,7 @@ impl Stats {
                 extra_reply_bytes,
                 cpu_start,
             );
-            return;
+            return CPU.get();
         };
         let target_gen = self.reset_gen.load(Relaxed);
         if shard.generation.load(Relaxed) != target_gen {
@@ -1121,11 +1132,11 @@ impl Stats {
                 extra_reply_bytes,
                 cpu_start,
             );
-            return;
+            return CPU.get();
         };
         if reply.first() == Some(&b'-') {
-            self.record_fast_failed(c, cmd_id, nanos, false, args, reply, client, cpu_start);
-            return;
+            return self
+                .record_fast_failed(c, cmd_id, nanos, false, args, reply, client, cpu_start);
         }
         let flags = self.obs_flags.load(Relaxed);
         LocalCounter::add_relaxed(&c.nanos, nanos);
@@ -1135,7 +1146,7 @@ impl Stats {
             } else {
                 LocalCounter::add_relaxed(&c.other_calls, 1);
             }
-            return;
+            return None;
         }
         self.record_fast_slow(
             c,
@@ -1146,7 +1157,7 @@ impl Stats {
             reply.len().saturating_add(extra_reply_bytes),
             client,
             cpu_start,
-        );
+        )
     }
 
     #[inline]
@@ -1160,7 +1171,7 @@ impl Stats {
         extra_reply_bytes: usize,
         client: &Record,
         cpu_start: Option<cpu::Sample>,
-    ) {
+    ) -> Option<cpu::Sample> {
         let Some(shard) = self.current_thread_shard() else {
             self.record_fallback(
                 client,
@@ -1170,7 +1181,7 @@ impl Stats {
                 extra_reply_bytes,
                 cpu_start,
             );
-            return;
+            return CPU.get();
         };
         let target_gen = self.reset_gen.load(Relaxed);
         if shard.generation.load(Relaxed) != target_gen {
@@ -1183,7 +1194,7 @@ impl Stats {
             shard.touched_fast.store(mask | bit, Release);
         }
         if reply.first() == Some(&b'-') {
-            self.record_fast_failed(
+            return self.record_fast_failed(
                 &shard.fast[slot],
                 cmd.id(),
                 nanos,
@@ -1193,7 +1204,6 @@ impl Stats {
                 client,
                 cpu_start,
             );
-            return;
         }
         let flags = self.obs_flags.load(Relaxed);
         let c = &shard.fast[slot];
@@ -1204,7 +1214,7 @@ impl Stats {
             } else {
                 LocalCounter::add_relaxed(&c.other_calls, 1);
             }
-            return;
+            return None;
         }
         self.record_fast_slow(
             c,
@@ -1215,7 +1225,7 @@ impl Stats {
             reply.len().saturating_add(extra_reply_bytes),
             client,
             cpu_start,
-        );
+        )
     }
 
     #[cold]
@@ -1251,9 +1261,9 @@ impl Stats {
         reply: &[u8],
         client: &Record,
         cpu_start: Option<cpu::Sample>,
-    ) {
+    ) -> Option<cpu::Sample> {
         if self.record_error(args, reply) {
-            return;
+            return None;
         }
         let flags = self.obs_flags.load(Relaxed);
         LocalCounter::add_relaxed(&c.failures, 1);
@@ -1273,7 +1283,7 @@ impl Stats {
             reply.len(),
             client,
             cpu_start,
-        );
+        )
     }
 
     #[cold]
@@ -1288,7 +1298,7 @@ impl Stats {
         reply_bytes: usize,
         client: &Record,
         cpu_start: Option<cpu::Sample>,
-    ) {
+    ) -> Option<cpu::Sample> {
         let tracking = (flags & OBS_TRACKING) != 0;
         if tracking && nanos < 2_000 {
             LocalCounter::add_relaxed(&c.hist0, 1);
@@ -1305,12 +1315,23 @@ impl Stats {
         }
         let micros = nanos / 1_000;
         let threshold = self.slow_us.load(Relaxed);
+        let mut refreshed_cpu = None;
         if threshold >= 0
             && micros >= threshold as u64
             && self.slow_len.load(Relaxed) != 0
             && !names()[usize::from(cmd_id)].skip_slowlog
         {
-            self.slow_entry(client, args, micros, cpu_start);
+            refreshed_cpu = self.slow_entry(client, args, micros, cpu_start);
+        }
+        if refreshed_cpu.is_none()
+            && micros >= 250
+            && cpu_start.is_some()
+            && self.cpu_tracking.load(Relaxed)
+        {
+            refreshed_cpu = cpu::sample();
+            if let Some(now) = refreshed_cpu {
+                CPU.set(Some(now));
+            }
         }
         let latency_ms = self.latency_ms.load(Relaxed);
         if latency_ms != 0 && micros / 1000 >= latency_ms {
@@ -1319,6 +1340,7 @@ impl Stats {
         if (flags & OBS_HOT_ACTIVE) != 0 {
             self.note_hot(args, micros, reply_bytes);
         }
+        refreshed_cpu
     }
 
     pub(crate) fn options(&self) -> Options {
@@ -1430,7 +1452,7 @@ impl Stats {
         args: Args<'_>,
         micros: u64,
         cpu_start: Option<cpu::Sample>,
-    ) {
+    ) -> Option<cpu::Sample> {
         let (argc, max_bytes) = {
             let options = self.options.lock().unwrap();
             (args.len().min(options.slow_argc), options.slow_string)
@@ -1455,6 +1477,7 @@ impl Stats {
             })
             .collect();
         let (address, name) = client.slow_identity();
+        let mut fresh_cpu = None;
         let entry = Slow {
             id: self.next_id.fetch_add(1, Relaxed),
             seconds: unix_millis() / 1000,
@@ -1469,6 +1492,7 @@ impl Stats {
                         cpu::sample().map(|now| {
                             let used = now.micros.saturating_sub(start.micros).min(micros);
                             CPU.set(Some(now));
+                            fresh_cpu = Some(now);
                             if micros.saturating_sub(used) >= 10_000 {
                                 self.off_cpu_events.fetch_add(1, Relaxed);
                             }
@@ -1484,6 +1508,7 @@ impl Stats {
         self.slow_sum.fetch_add(micros, Relaxed);
         self.slow_max.fetch_max(micros, Relaxed);
         self.retain_slow(entry);
+        fresh_cpu
     }
     fn retain_slow(&self, entry: Slow) {
         // CONFIG may have shrunk or disabled the log while we copied the
@@ -2561,4 +2586,39 @@ fn embedded_observer_lends_one_owner_and_restores_it_on_unwind() {
     drop(scope);
     assert!(CPU.get().is_none());
     assert!(CONTEXT.with_borrow(Option::is_none));
+}
+
+#[test]
+fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
+    let stats = Arc::new(Stats::default());
+    let client = Record::new(1);
+    let args = Args::Borrowed(&[b"GET", b"k"]);
+    let start = cpu::Sample { micros: 0 };
+    // Simulate a >= 10ms slow command: record_fast_nanos must return the fresh
+    // post-command CPU sample so a subsequent command in the same reactor turn
+    // does not inherit the first command's CPU usage.
+    let fresh = stats.record_fast_nanos(
+        crate::engine::FastCmd::Get,
+        15_000_000,
+        args,
+        b"$1\r\nv\r\n",
+        0,
+        &client,
+        Some(start),
+    );
+    let fresh = fresh.expect("slow command should return refreshed CPU sample");
+    assert_eq!(latest_cpu_sample(), Some(fresh));
+    // A subsequent 15ms off-CPU command starting from `fresh` must record an
+    // off_cpu_events increment because elapsed CPU since `fresh` is ~0.
+    let before = stats.off_cpu_events.load(Relaxed);
+    let _ = stats.record_fast_nanos(
+        crate::engine::FastCmd::Get,
+        15_000_000,
+        args,
+        b"$1\r\nv\r\n",
+        0,
+        &client,
+        Some(fresh),
+    );
+    assert!(stats.off_cpu_events.load(Relaxed) > before);
 }

@@ -318,6 +318,12 @@ impl ByteStore {
             .get()
             .is_some_and(|q| q.replica.load(Ordering::Acquire))
     }
+    #[inline]
+    pub(crate) fn expiry_pause_armed(&self) -> bool {
+        self.native_expiry
+            .get()
+            .is_some_and(|queue| queue.pause_until.load(Ordering::Acquire) != 0)
+    }
     pub(crate) fn lazy_expiry_enabled(&self) -> bool {
         self.native_expiry.get().is_none_or(|queue| {
             #[cfg(feature = "replication")]

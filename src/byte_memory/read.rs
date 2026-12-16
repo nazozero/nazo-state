@@ -4,6 +4,9 @@ use super::{ByteStore, HashBytes, NEVER, Table, clock};
 use crate::{EntryRef, MAX_READ_KEYS};
 use std::{io, sync::atomic::Ordering, time::Instant};
 
+type SnapshotVisit<'a> = dyn FnMut(&[Option<&[u8]>]) + 'a;
+type SnapshotExpiredVisit<'a> = dyn FnMut(&[Option<&[u8]>], bool) + 'a;
+
 impl ByteStore {
     pub(super) fn read_routed<R>(
         &self,
@@ -97,7 +100,10 @@ impl ByteStore {
         if let [key] = keys {
             return Ok(self.read(key, |value| read(&[value])));
         }
-        let _access_clock = super::access::ClockGuard::enter_if_uncached();
+        let _access_clock = self
+            .access
+            .enabled()
+            .then(super::access::ClockGuard::enter_if_uncached);
         match self.read_many_borrowed(keys, |values, expired| {
             if expired && self.lazy_expiry_enabled() {
                 Err(read)
@@ -106,7 +112,14 @@ impl ByteStore {
             }
         }) {
             Ok(value) => Ok(value),
-            Err(read) => Ok(self.reclaimed_snapshot(keys, read)),
+            Err(read) => {
+                let mut read = Some(read);
+                let mut out = None;
+                self.reclaimed_snapshot_dyn(keys, &mut |values| {
+                    out = Some(read.take().unwrap()(values));
+                });
+                Ok(out.unwrap())
+            }
         }
     }
 
@@ -146,6 +159,17 @@ impl ByteStore {
         if keys.len() <= MAX_READ_KEYS {
             return self.with_snapshot::<MAX_READ_KEYS, _>(keys, read);
         }
+        let mut read = Some(read);
+        let mut out = None;
+        self.read_many_large_dyn(keys, &mut |values, expired| {
+            out = Some(read.take().unwrap()(values, expired));
+        });
+        out.unwrap()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn read_many_large_dyn(&self, keys: &[&[u8]], read: &mut SnapshotExpiredVisit<'_>) {
         let mut routes: Vec<_> = keys
             .iter()
             .enumerate()
@@ -177,7 +201,7 @@ impl ByteStore {
                 &mut expired,
             );
         }
-        read(&views, expired)
+        read(&views, expired);
     }
 
     #[inline]
@@ -211,7 +235,9 @@ impl ByteStore {
         read(&views[..keys.len()], expired)
     }
 
-    fn reclaimed_snapshot<R>(&self, keys: &[&[u8]], read: impl FnOnce(&[Option<&[u8]>]) -> R) -> R {
+    #[cold]
+    #[inline(never)]
+    fn reclaimed_snapshot_dyn(&self, keys: &[&[u8]], read: &mut SnapshotVisit<'_>) {
         let mut routes: Vec<_> = keys
             .iter()
             .enumerate()
@@ -249,9 +275,8 @@ impl ByteStore {
         for (_, index, hash) in routes {
             views[index] = guards[positions[index]].read_at(hash, keys[index], clock::fixed(&at));
         }
-        let result = read(&views);
+        read(&views);
         drop(guards);
         drop(retired);
-        result
     }
 }
