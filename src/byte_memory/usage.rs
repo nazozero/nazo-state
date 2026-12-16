@@ -430,6 +430,17 @@ impl<'a> Prepared<'a> {
             self.guard.finish_access_at(bucket, word, true);
         }
     }
+    #[inline(always)]
+    pub(super) fn exchange_equal(
+        mut self,
+        store: &super::ByteStore,
+        key: &[u8],
+        i: usize,
+        value: &mut Vec<u8>,
+    ) {
+        self.guard.exchange_equal(i, value);
+        store.finish_patch(&mut self.guard, key, super::table::Bucket::Heap(i));
+    }
     pub(super) fn patch(
         mut self,
         store: &super::ByteStore,
@@ -537,7 +548,7 @@ impl super::ByteStore {
                     return false;
                 }
                 if observed {
-                    self.put_observed((h, pending), key, val);
+                    self.put_observed((h, pending), key, val, at);
                     return true;
                 }
             }

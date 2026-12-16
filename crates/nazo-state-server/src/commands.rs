@@ -766,15 +766,20 @@ fn dispatch<E: Engine>(
             })?
         }
         b"SETNX" if n == 3 => int(out, i64::from(db.set_nx(key(), a.at(2))?)),
-        b"XDEL" if n >= 3 => int(out, db.xdel(key(), &tail())? as i64),
+        b"XDEL" if n == 3 => int(out, db.xdel(key(), &[a.at(2)])? as i64),
+        b"XDEL" if n > 3 => int(out, db.xdel(key(), &tail())? as i64),
         b"TYPE" if n == 2 => {
             let _peek = nazo_state::AccessNoTouch::enter();
             out.push(b'+');
             error(out, db.key_type(key())?);
         }
         b"HSET" | b"HMSET" if n >= 4 && n.is_multiple_of(2) => {
-            let fields: Vec<_> = (2..n).step_by(2).map(|i| (a.at(i), a.at(i + 1))).collect();
-            let changed = db.hset_multiple(key(), &fields)?;
+            let changed = if n == 4 {
+                db.hset(key(), a.at(2), a.at(3))?
+            } else {
+                let fields: Vec<_> = (2..n).step_by(2).map(|i| (a.at(i), a.at(i + 1))).collect();
+                db.hset_multiple(key(), &fields)?
+            };
             if name == b"HMSET" {
                 out.extend_from_slice(resp::OK)
             } else {

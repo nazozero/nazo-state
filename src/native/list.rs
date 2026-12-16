@@ -1,5 +1,4 @@
 use super::{Change, Native, NativeBackend, invalid, packed::range};
-use crate::ByteEdit;
 use std::{borrow::Cow, io};
 mod ring;
 #[cfg(test)]
@@ -7,32 +6,24 @@ mod tests;
 pub(super) use ring::{View as ListView, encode as encode_list};
 
 impl<B: NativeBackend> Native<B> {
-    fn edit_list_bytes<R>(
-        &self,
-        key: &[u8],
-        prepare: impl FnOnce(Option<&[u8]>) -> io::Result<(ByteEdit, R)>,
-    ) -> io::Result<R> {
-        self.0
-            .native_indexed_byte_edit(key, super::WriteIntent::PreserveType, |entry| {
-                let (mut edit, result) = prepare(entry.map(|entry| entry.value))?;
-                if let ByteEdit::Value(Change::Put { expires_at, .. }) = &mut edit {
-                    *expires_at = entry.and_then(|entry| entry.expires_at);
-                }
-                Ok((edit, result))
-            })
-    }
     pub fn llen(&self, key: &[u8]) -> io::Result<usize> {
         self.0
             .native_read(key, |raw| Ok(ring::Head::open(raw)?.count))?
     }
     pub fn lpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize> {
-        self.edit_list_bytes(key, |raw| ring::push(raw, values, true, false))
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            ring::push(raw, values, true, false)
+        })
     }
     pub fn rpush(&self, key: &[u8], values: &[&[u8]]) -> io::Result<usize> {
-        self.edit_list_bytes(key, |raw| ring::push(raw, values, false, false))
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            ring::push(raw, values, false, false)
+        })
     }
     pub fn lpush_exists(&self, key: &[u8], values: &[&[u8]], left: bool) -> io::Result<usize> {
-        self.edit_list_bytes(key, |raw| ring::push(raw, values, left, true))
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
+            ring::push(raw, values, left, true)
+        })
     }
     pub fn visit_lrange(
         &self,
@@ -113,7 +104,7 @@ impl<B: NativeBackend> Native<B> {
         count: usize,
         take: impl FnOnce(&mut ListView<'_>, usize) -> io::Result<R>,
     ) -> io::Result<R> {
-        self.edit_list_bytes(key, |raw| {
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
             let mut view = ListView::open(raw)?;
             let count = count.min(view.h.count);
             if count == 0 {
@@ -124,7 +115,7 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn ltrim(&self, key: &[u8], first: i64, last: i64) -> io::Result<()> {
-        self.edit_list_bytes(key, |raw| {
+        self.edit_bytes(key, super::WriteIntent::PreserveType, |raw| {
             let mut view = ListView::open(raw)?;
             let keep = range(view.h.count, first, last);
             if view.h.count == 0 {

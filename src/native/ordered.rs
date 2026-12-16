@@ -13,6 +13,7 @@ const OFFSET_BYTES: usize = size_of::<u64>();
 pub(super) struct Ordered<'a> {
     pub pack: Pack<'a>,
     index: &'a [u8],
+    slots: bool,
 }
 
 impl<'a> Ordered<'a> {
@@ -51,40 +52,70 @@ impl<'a> Ordered<'a> {
         } else {
             &[]
         };
-        if pack.count > pack.data.len() / 4 {
+        if (!indexed && tag == b'h' && pack.count >= INDEX_MIN) || pack.count > pack.data.len() / 4
+        {
             return Err(corrupt());
         }
-        Ok(Self { pack, index })
+        Ok(Self {
+            pack,
+            index,
+            slots: indexed && tag == b'h',
+        })
     }
 
+    #[inline(always)]
     pub fn find<const N: usize>(self, name: &[u8]) -> io::Result<Option<[&'a [u8]; N]>> {
-        let mut pack = self.pack;
-        let mut end = pack.count;
-        if !self.index.is_empty() {
-            // Find the last indexed block whose first key is <= the requested key.
-            let mut low = 0;
-            let mut high = self.index.len() / OFFSET_BYTES;
-            while low < high {
-                let mid = low.midpoint(high);
-                let mut probe = self.block(mid + 1)?;
-                if probe.one()? <= name {
-                    low = mid + 1;
-                } else {
-                    high = mid;
+        if self.index.is_empty() {
+            let mut pack = self.pack;
+            for _ in 0..pack.count {
+                let record = take::<N>(&mut pack, false)?;
+                match record[0].cmp(name) {
+                    Ordering::Less => continue,
+                    Ordering::Equal => return Ok(Some(record)),
+                    Ordering::Greater => break,
                 }
             }
-            if low != 0 {
-                pack = self.block(low)?;
-            }
-            end = (end - low * STRIDE).min(STRIDE);
+            return Ok(None);
+        }
+        let (mut pack, start) = self.locate(name)?;
+        let end = (pack.count - start).min(STRIDE);
+        // Only the first block lacks a lower bound in the sparse index.
+        if start == 0 && {
+            let mut first = pack;
+            first.one()?
+        } > name
+        {
+            return Ok(None);
         }
         for _ in 0..end {
-            let record = take::<N>(&mut pack)?;
-            if record[0] >= name {
-                return Ok((record[0] == name).then_some(record));
+            let record = take::<N>(&mut pack, self.slots)?;
+            if record[0] == name {
+                return Ok(Some(record));
             }
         }
         Ok(None)
+    }
+
+    #[inline(always)]
+    fn locate(self, name: &[u8]) -> io::Result<(Pack<'a>, usize)> {
+        let mut low: usize = 0;
+        let mut high = self.index.len() / OFFSET_BYTES;
+        while low < high {
+            let mid = low.midpoint(high);
+            if self.block(mid + 1)?.one()? <= name {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        Ok((
+            if low == 0 {
+                self.pack
+            } else {
+                self.block(low)?
+            },
+            low * STRIDE,
+        ))
     }
 
     fn block(self, number: usize) -> io::Result<Pack<'a>> {
@@ -93,6 +124,132 @@ impl<'a> Ordered<'a> {
             u64::from_le_bytes(self.index[index..index + OFFSET_BYTES].try_into().unwrap());
         let data = self.pack.data.get(offset as usize..).ok_or_else(corrupt)?;
         Ok(Pack { data, ..self.pack })
+    }
+
+    /// A field replacement cannot change ranks. Only offsets after the
+    /// replaced value move, and only when the payload size changes.
+    #[inline]
+    pub fn replace_value(
+        self,
+        raw: &[u8],
+        previous: &[u8],
+        value: &[u8],
+    ) -> io::Result<crate::ByteEdit> {
+        let start = previous.as_ptr().addr() - raw.as_ptr().addr();
+        if value.len() == previous.len() {
+            // Publish even an empty field replacement for watchers.
+            let (offset, bytes) = if value.is_empty() {
+                (start - 4, &[0u8; 4][..])
+            } else {
+                (start, value)
+            };
+            return Ok(crate::ByteEdit::Patch(crate::BytePatch::single(
+                raw.len(),
+                offset,
+                bytes,
+            )?));
+        }
+        self.resize_value(raw, start, previous.len(), value)
+    }
+    #[inline(never)]
+    fn resize_value(
+        self,
+        raw: &[u8],
+        start: usize,
+        old: usize,
+        value: &[u8],
+    ) -> io::Result<crate::ByteEdit> {
+        let capacity = old
+            + if self.slots {
+                raw[start - 5] as usize
+            } else {
+                0
+            };
+        if self.slots
+            && let Some(gap) = capacity.checked_sub(value.len()).filter(|g| *g <= MAX_GAP)
+        {
+            let mut patch = crate::BytePatch::new(raw.len());
+            let mut header = [0; 5];
+            header[0] = gap as u8;
+            header[1..].copy_from_slice(&(value.len() as u32).to_le_bytes());
+            patch.replace(start - 5, &header)?;
+            patch.replace(start, value)?;
+            patch.replace(start + value.len(), &[0; MAX_GAP][..gap])?;
+            return Ok(crate::ByteEdit::Patch(patch));
+        }
+        let mut out = Vec::with_capacity(raw.len() - capacity + value.len());
+        out.extend_from_slice(&raw[..start - 4]);
+        if self.slots {
+            out[start - 5] = 0;
+        }
+        packed::append(&mut out, value)?;
+        out.extend_from_slice(&raw[start + capacity..]);
+        let base = raw.len() - self.pack.data.len();
+        for slot in out[6..base]
+            .as_chunks_mut::<OFFSET_BYTES>()
+            .0
+            .iter_mut()
+            .rev()
+        {
+            let offset = u64::from_le_bytes(*slot) as usize;
+            if offset < start - base {
+                break;
+            }
+            if offset > self.pack.data.len() || offset < start - base + capacity {
+                return Err(corrupt());
+            }
+            slot.copy_from_slice(&((offset - capacity + value.len()) as u64).to_le_bytes());
+        }
+        Ok(Change::set(out).into())
+    }
+
+    // Insert or remove a field without decoding and rewriting surviving rows.
+    // Offsets before the edit stay valid. Walk only the suffix to re-index it.
+    fn splice_field<const N: usize>(
+        self,
+        name: &[u8],
+        fields: Option<[&[u8]; N]>,
+        count: usize,
+    ) -> io::Result<Change<Vec<u8>>> {
+        let (mut pack, mut rank) = self.locate(name)?;
+        while rank < pack.count {
+            let mut next = pack;
+            if next.one()? >= name {
+                break;
+            }
+            slot(&mut next)?;
+            pack = next;
+            rank += 1;
+        }
+        let data = self.pack.data;
+        let prefix = data.len() - pack.data.len();
+        if fields.is_none() {
+            if pack.one()? != name {
+                return Err(corrupt());
+            }
+            slot(&mut pack)?;
+        }
+        let payload = prefix + fields.as_ref().map_or(0, |v| record_size(v) + 1) + pack.data.len();
+        let mut writer = Writer::new(b'h', count, payload)?;
+        let copied = rank.saturating_sub(1) / STRIDE * OFFSET_BYTES;
+        writer.out[6..6 + copied].copy_from_slice(&self.index[..copied]);
+        writer.out.extend_from_slice(&data[..prefix]);
+        writer.written = rank;
+        if let Some(row) = fields {
+            writer.push(row)?;
+        }
+        writer.out.extend_from_slice(pack.data);
+        for i in writer.written..count {
+            if i != 0 && i.is_multiple_of(STRIDE) {
+                let at = 6 + (i / STRIDE - 1) * OFFSET_BYTES;
+                let offset = (payload - pack.data.len()) as u64;
+                writer.out[at..at + OFFSET_BYTES].copy_from_slice(&offset.to_le_bytes());
+            }
+            pack.one()?;
+            slot(&mut pack)?;
+        }
+        pack.done()?;
+        Ok(writer.finish())
     }
 
     /// Rewrite a single entry without allocating a temporary tree. Records
@@ -115,6 +272,9 @@ impl<'a> Ordered<'a> {
         if count == 0 {
             return Ok((Change::Delete, removed));
         }
+        if self.slots && count >= INDEX_MIN && added + removed == 1 {
+            return Ok((self.splice_field(name, replacement, count)?, 1));
+        }
         let old_size = previous.as_ref().map_or(0, record_size);
         let new_size = replacement.as_ref().map_or(0, record_size);
         let payload = (self.pack.data.len() - old_size)
@@ -125,7 +285,7 @@ impl<'a> Ordered<'a> {
         let mut insert = replacement;
         let mut last: Option<&[u8]> = None;
         for _ in 0..pack.count {
-            let record = take::<N>(&mut pack)?;
+            let record = take::<N>(&mut pack, self.slots)?;
             if last.is_some_and(|last| last >= record[0]) {
                 return Err(corrupt());
             }
@@ -151,10 +311,34 @@ impl<'a> Ordered<'a> {
     }
 }
 
-fn take<'a, const N: usize>(pack: &mut Pack<'a>) -> io::Result<[&'a [u8]; N]> {
+// Indexed hashes can reuse up to 31 bytes left by a shorter overwrite.
+// Only the value has a slack byte. Keys, timed fields and small hashes don't.
+const MAX_GAP: usize = 31;
+pub(super) fn hash_value<'a>(pack: &mut Pack<'a>, plain: bool) -> io::Result<&'a [u8]> {
+    if !plain || pack.count < INDEX_MIN {
+        return pack.one();
+    }
+    slot(pack)
+}
+fn slot<'a>(pack: &mut Pack<'a>) -> io::Result<&'a [u8]> {
+    let (head, data) = pack.data.split_first_chunk::<5>().ok_or_else(corrupt)?;
+    let gap = head[0] as usize;
+    let len = u32::from_le_bytes(head[1..].try_into().unwrap()) as usize;
+    if gap > MAX_GAP {
+        return Err(corrupt());
+    }
+    pack.data = data.get(len + gap..).ok_or_else(corrupt)?;
+    let value = &data[..len];
+    Ok(value)
+}
+fn take<'a, const N: usize>(pack: &mut Pack<'a>, slots: bool) -> io::Result<[&'a [u8]; N]> {
     let mut fields = [&[][..]; N];
-    for field in &mut fields {
-        *field = pack.one()?;
+    for (i, field) in fields.iter_mut().enumerate() {
+        *field = if slots && i == 1 {
+            slot(pack)?
+        } else {
+            pack.one()?
+        };
     }
     Ok(fields)
 }
@@ -207,7 +391,10 @@ impl Writer {
                 .ok_or_else(corrupt)?
                 .copy_from_slice(&offset.to_le_bytes());
         }
-        for field in fields {
+        for (i, field) in fields.into_iter().enumerate() {
+            if i == 1 && self.out[1] == b'H' {
+                self.out.push(0);
+            }
             packed::append(&mut self.out, field)?;
         }
         self.written += 1;

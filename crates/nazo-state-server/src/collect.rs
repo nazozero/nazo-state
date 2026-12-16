@@ -102,7 +102,7 @@ pub(super) fn execute(
     let mut next = Decoder::default();
     let mut offset = 0;
     let mut arguments = 0;
-    let window = &input[..input.len().min(crate::REPLY_BATCH)];
+    let window = &input[..input.len().min(BATCH_BYTES)];
     while parsed.len() < remaining && offset < window.len() {
         next.advance(offset);
         let Ok(Some(Frame::Command(end))) = next.parse(window) else {

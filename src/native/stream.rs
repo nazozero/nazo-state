@@ -1,6 +1,6 @@
 use super::{
     Change, Native, NativeBackend, corrupt, invalid,
-    packed::{Pack, append, header, take_array, write_header},
+    packed::{Pack, append, take_array, write_header},
 };
 use std::{
     collections::{BTreeSet, VecDeque},
@@ -64,6 +64,9 @@ impl<'a> Iterator for StreamFieldsRef<'a> {
 }
 // The pre-release x/X layout did not carry the XINFO metadata.
 const STREAM: u8 = b'y';
+// Tag/count, stream metadata, and the unused suffix before any group directory.
+pub(super) const HEADER: usize = 6 + 40 + 4;
+const MAX_SPARE: usize = 8192;
 
 // Lexicographic integer comparison orders (timestamp, sequence).
 type Id = (u64, u64);
@@ -221,12 +224,13 @@ impl StreamMeta {
 // Reserve the final packed stream once, including the count and last ID.
 fn stream_header(count: usize, meta: StreamMeta, records_len: usize) -> io::Result<Vec<u8>> {
     let len = records_len
-        .checked_add(6 + 40)
+        .checked_add(HEADER)
         .ok_or_else(|| invalid("stream too large"))?;
     let mut out = Vec::new();
     out.try_reserve_exact(len).map_err(io::Error::other)?;
     write_header(&mut out, STREAM, count)?;
     meta.write(&mut out);
+    out.extend(0u32.to_le_bytes());
     Ok(out)
 }
 fn first_id(records: Pack<'_>) -> io::Result<Id> {
@@ -271,6 +275,13 @@ fn open(v: Option<&[u8]>) -> io::Result<(StreamMeta, Pack<'_>)> {
     } else {
         StreamMeta::default()
     };
+    if v.is_some() {
+        let spare = u32::from_le_bytes(take_array(&mut pack.data)?) as usize;
+        if spare > MAX_SPARE {
+            return Err(corrupt());
+        }
+        pack.data = &pack.data[..pack.data.len().checked_sub(spare).ok_or_else(corrupt)?];
+    }
     if meta.added < pack.count as u64 || meta.max_deleted > meta.last {
         return Err(corrupt());
     }
@@ -509,10 +520,10 @@ impl<B: NativeBackend> Native<B> {
         };
         let config = self.0.native_stream_config();
         // The read/modify/write closure decides the ID under the key's lock.
-        self.edit(key, |v| {
+        self.edit_bytes(key, super::WriteIntent::All, |v| {
             let (mut meta, pack) = open(v)?;
             if options.no_create && v.is_none() {
-                return Ok((Change::Keep, None));
+                return Ok((Change::Keep.into(), None));
             }
             let (base, raw_registry) = nodes::split(pack.data)?;
             let token = options.producer.map(|p| p.token(fields)).transpose()?;
@@ -526,7 +537,7 @@ impl<B: NativeBackend> Native<B> {
                 if let Some(old) = state.lookup(producer.producer, token) {
                     state.duplicates = state.duplicates.saturating_add(1);
                     let out = idempotency::replace(meta, pack, groups::split(v)?.1, &state)?;
-                    return Ok((Change::set(out), Some(display(old))));
+                    return Ok((Change::set(out).into(), Some(display(old))));
                 }
                 registry = Some((state, producer.producer, token));
             }
@@ -544,10 +555,40 @@ impl<B: NativeBackend> Native<B> {
                 .count
                 .checked_add(1)
                 .ok_or_else(|| invalid("stream too large"))?;
-            let mut out = header(STREAM, count)?;
-            meta.write(&mut out);
             let (body, layout) = nodes::split(base)?;
-            out.extend_from_slice(body);
+            // Reuse the encoded extent as a size estimate, including the
+            // directory and groups. A new tail node can still grow the buffer.
+            let record_size = 24 + 8 * fields.len() + payload;
+            let (.., groups) = groups::split(v)?;
+            // The live record prefix is immutable on append. Prepare just the
+            // new record and trailing directory when the row has room. The
+            // same checked byte edit is used for publication and replay.
+            let growable = body.len() >= 4096
+                && options.trim.is_none()
+                && options.producer.is_none()
+                && groups.is_empty();
+            let spare = if growable {
+                (body.len() / 16).min(MAX_SPARE)
+            } else {
+                0
+            };
+            let physical = v.map_or(0, |row| row.len());
+            let available = physical.saturating_sub(HEADER + pack.data.len());
+            let partial = growable && available >= record_size;
+            let prefix = if partial { 0 } else { body.len() };
+            let mut out = stream_header(
+                count,
+                meta,
+                pack.data.len() - body.len()
+                    + prefix
+                    + record_size
+                    + groups.len()
+                    + 4
+                    + if partial { 0 } else { spare },
+            )?;
+            if !partial {
+                out.extend_from_slice(body);
+            }
             let record_start = out.len();
             push_id(&mut out, next);
             // A length prefix for the entire record permits range scans to skip
@@ -584,13 +625,32 @@ impl<B: NativeBackend> Native<B> {
                 out.extend_from_slice(raw_registry);
                 nodes::finish(&mut out, start)?;
             }
-            groups::suffix(&mut out, groups::split(v)?.1);
+            if partial {
+                let used = body.len() + out.len();
+                if let Some(left) = physical.checked_sub(used) {
+                    out[HEADER - 4..HEADER].copy_from_slice(&(left as u32).to_le_bytes());
+                    let mut patch = crate::BytePatch::new(physical);
+                    patch.replace(0, &out[..HEADER])?;
+                    patch.replace(HEADER + body.len(), &out[HEADER..])?;
+                    return Ok((crate::ByteEdit::Patch(patch), Some(display(next))));
+                }
+                // A new directory node can exhaust the remaining space.
+                let tail = out;
+                out = stream_header(count, meta, body.len() + tail.len() - HEADER + spare)?;
+                out.extend_from_slice(body);
+                out.extend_from_slice(&tail[HEADER..]);
+            }
+            if spare != 0 {
+                out[HEADER - 4..HEADER].copy_from_slice(&(spare as u32).to_le_bytes());
+                out.resize(out.len() + spare, 0);
+            }
+            groups::suffix(&mut out, groups);
             if let Some(target) = options.trim
                 && let (Some(trimmed), _) = trim(Some(&out), target, options.policy)?
             {
                 out = trimmed;
             }
-            Ok((Change::set(out), Some(display(next))))
+            Ok((Change::set(out).into(), Some(display(next))))
         })
     }
     pub fn xcfgset(

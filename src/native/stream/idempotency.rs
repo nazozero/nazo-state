@@ -186,7 +186,7 @@ pub(super) fn replace(
     let mut out = stream_header(records.count, meta, records.data.len())?;
     out.extend_from_slice(base);
     if base.is_empty() {
-        nodes::finish(&mut out, 46)?;
+        nodes::finish(&mut out, super::HEADER)?;
     }
     registry.encode(&mut out)?;
     groups::suffix(&mut out, groups);

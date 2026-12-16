@@ -70,7 +70,7 @@ pub(super) fn split(value: Option<&[u8]>) -> io::Result<(Option<&[u8]>, &[u8])> 
     }
     let (value, size) = bytes.split_last_chunk::<4>().ok_or_else(corrupt)?;
     let n = u32::from_le_bytes(*size) as usize;
-    if n == 0 || value.len() < 46 + n {
+    if n == 0 || value.len() < super::HEADER + n {
         return Err(corrupt());
     }
     let (base, groups) = value.split_at(value.len() - n);

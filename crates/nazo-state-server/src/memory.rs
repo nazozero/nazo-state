@@ -226,22 +226,28 @@ impl Engine for Memory {
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
         // Only a search-enabled service may let the core interpret index catalogs.
         #[cfg(feature = "search")]
-        if at.is_none() {
-            return self.native_put(key, val);
+        {
+            match at {
+                Some(deadline) => self.native_put_until(key, val, deadline),
+                None => self.native_put(key, val),
+            }
         }
-        crate::indexing::borrowed_update(self, key, |_| {
-            (
-                Change::Put {
-                    value: val,
-                    expires_at: at,
-                },
-                (),
-            )
-        })?;
-        if nazo_state::native::has_subexpiry(val) {
-            self.native_note_subexpiry(key);
+        #[cfg(not(feature = "search"))]
+        {
+            crate::indexing::borrowed_update(self, key, |_| {
+                (
+                    Change::Put {
+                        value: val,
+                        expires_at: at,
+                    },
+                    (),
+                )
+            })?;
+            if nazo_state::native::has_subexpiry(val) {
+                self.native_note_subexpiry(key);
+            }
+            Ok(())
         }
-        Ok(())
     }
     fn byte_edit<R>(
         &self,
@@ -299,6 +305,9 @@ impl Engine for Memory {
         Ok(())
     }
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
+        #[cfg(feature = "search")]
+        return self.remove_many_borrowed(&[key]).map(|count| count != 0);
+        #[cfg(not(feature = "search"))]
         crate::indexing::update(self, key, nazo_state::native::WriteIntent::All, |old| {
             (
                 if old.is_some() {
@@ -311,8 +320,7 @@ impl Engine for Memory {
         })
     }
     fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
-        let _peek = nazo_state::AccessNoTouch::enter();
-        self.entry(key, |row| row.map(|entry| entry.expires_at))
+        Ok(self.peek_expiration_at(key, self.command_time()))
     }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
         let _peek = nazo_state::AccessNoTouch::enter();

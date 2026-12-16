@@ -376,6 +376,7 @@ pub trait NativeBackend {
     /// Retain the document-index admission barrier for prepared byte edits.
     /// Unindexed keys use the delta path; a matching source or catalog race
     /// falls back to the existing atomic source-and-postings update.
+    #[inline(always)]
     fn native_indexed_byte_edit<R>(
         &self,
         key: &[u8],
@@ -628,6 +629,7 @@ macro_rules! forward_backend {
             ) -> io::Result<R> {
                 (**self).native_update(key, f)
             }
+    #[inline(always)]
             fn native_indexed_byte_edit<R>(
                 &self,
                 key: &[u8],
@@ -806,16 +808,9 @@ impl NativeBackend for ByteStore {
         at: Option<Instant>,
         accept: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<bool>,
     ) -> io::Result<bool> {
-        self.native_transaction(&[key], |rows| {
-            let accepted = accept(rows[0])? && rows[0].is_some();
-            let edit = if accepted && at.is_some_and(|at| at <= self.native_time_instant()) {
-                Change::Delete.into()
-            } else if accepted && rows[0].unwrap().expires_at != at {
-                crate::TransactionEdit::Expiration(at)
-            } else {
-                Change::Keep.into()
-            };
-            Ok((vec![edit], accepted))
+        self.edit_expiration::<true, _, _>(key, self.native_lazy_expiry_enabled(), |entry| {
+            let accepted = accept(entry)? && entry.is_some();
+            Ok((accepted.then_some(at), accepted))
         })
     }
     fn native_entry<R>(
@@ -1010,7 +1005,7 @@ impl NativeBackend for ByteStore {
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
         #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
-        if self.try_native_put(key, value) {
+        if self.try_native_put(key, value, None) {
             return Ok(());
         }
         self.put_with_catalog(key, value)
@@ -1018,6 +1013,27 @@ impl NativeBackend for ByteStore {
 }
 
 impl ByteStore {
+    /// Store an encoded native value with a deadline, maintaining active indexes.
+    #[cfg(feature = "search")]
+    pub fn native_put_until(&self, key: &[u8], value: &[u8], at: Instant) -> io::Result<()> {
+        if self.try_native_put(key, value, Some(at)) {
+            return Ok(());
+        }
+        search::order::borrowed_update(self, key, |_| {
+            (
+                Change::Put {
+                    value,
+                    expires_at: Some(at),
+                },
+                (),
+            )
+        })?;
+        if has_subexpiry(value) {
+            self.note_subexpiry(key);
+        }
+        Ok(())
+    }
+
     // Index maintenance can require a full transaction. Keep its preparation
     // off the stack of ordinary native writes when no catalog is active.
     #[inline(never)]
@@ -1413,7 +1429,7 @@ pub(crate) fn stream_directory_offset(value: &[u8]) -> Option<usize> {
     let (data, size) = value.split_last_chunk::<4>()?;
     let directory_size = u32::from_le_bytes(*size) as usize;
     let offset = data.len().checked_sub(directory_size)?;
-    (directory_size != 0 && offset >= 46).then_some(offset)
+    (directory_size != 0 && offset >= stream::HEADER).then_some(offset)
 }
 
 /// Logical Redis type of a live physical value.
@@ -1486,6 +1502,20 @@ impl<B: NativeBackend> Native<B> {
         f: impl FnOnce(Option<&[u8]>) -> io::Result<(Change<Vec<u8>>, R)>,
     ) -> io::Result<R> {
         self.edit_with_intent(key, WriteIntent::All, f)
+    }
+    fn edit_bytes<R>(
+        &self,
+        key: &[u8],
+        intent: WriteIntent<'_>,
+        prepare: impl FnOnce(Option<&[u8]>) -> io::Result<(crate::ByteEdit, R)>,
+    ) -> io::Result<R> {
+        self.0.native_indexed_byte_edit(key, intent, |entry| {
+            let (mut edit, result) = prepare(entry.map(|entry| entry.value))?;
+            if let crate::ByteEdit::Value(Change::Put { expires_at, .. }) = &mut edit {
+                *expires_at = entry.and_then(|entry| entry.expires_at);
+            }
+            Ok((edit, result))
+        })
     }
     fn edit_with_intent<R>(
         &self,

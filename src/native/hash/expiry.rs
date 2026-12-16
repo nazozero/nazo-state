@@ -73,7 +73,7 @@ pub(in crate::native) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> 
     let mut fields = BTreeMap::new();
     for _ in 0..raw.count {
         let key = raw.one()?;
-        let value = raw.one()?;
+        let value = ordered::hash_value(&mut raw, !timed)?;
         let expires = if timed { deadline(raw.one()?)? } else { 0 };
         fields.insert(key, Field { value, expires });
     }
@@ -480,7 +480,7 @@ pub fn visit_hash_fields(
     let mut count = 0;
     for _ in 0..raw.count {
         let key = raw.one()?;
-        let value = raw.one()?;
+        let value = ordered::hash_value(&mut raw, !timed)?;
         let expires = if timed { deadline(raw.one()?)? } else { 0 };
         if expires == 0 || expires >= now {
             emit(key, value, (expires != 0).then_some(expires))?;

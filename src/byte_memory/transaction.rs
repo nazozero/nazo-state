@@ -783,6 +783,12 @@ impl ByteStore {
     where
         C: AsRef<[T]> + IntoIterator<Item = T>,
     {
+        // A plain pair has no publication callback or expired-row mask to
+        // erase. Keep its typed result in the original call frame.
+        if let [a, b] = keys {
+            let _reclaim = super::access::ReclaimOnExit(self);
+            return self.try_pair([a, b], |rows, _| f(rows), || {});
+        }
         self.try_transaction_with_publish(keys, f, || {})
     }
 

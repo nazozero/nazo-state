@@ -173,20 +173,10 @@ pub(super) fn run(
             let target = a.at(2);
             let rev = name == b"ZREVRANK";
             db.backend().native_read(key, |value| {
-                let mut iter = nazo_state::native::sorted_set_stream(value)?;
+                let iter = nazo_state::native::sorted_set_stream(value)?;
                 let total = iter.len();
-                let mut hit = None;
-                for idx in 0..total {
-                    let Some((member, score)) = iter.next_entry()? else {
-                        break;
-                    };
-                    if member == target {
-                        let rank = if rev { total - 1 - idx } else { idx };
-                        hit = Some((rank, score));
-                        break;
-                    }
-                }
-                if let Some((rank, score)) = hit {
+                if let Some((idx, score)) = iter.rank(target)? {
+                    let rank = if rev { total - 1 - idx } else { idx };
                     if n == 4 {
                         count(out, b'*', 2);
                     }

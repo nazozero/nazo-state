@@ -627,7 +627,11 @@ impl<B: Body> Bank<B> {
         let deadline = row.body.stored_deadline();
         if REUSE
             && (!row.body.reusable(v.len())
-                || (deadline == PERMANENT && at.is_some())
+                // Claiming a free or already reserved slot leaves the allocation
+                // unchanged. Growth and overflow keys require the accounting guard.
+                || (deadline == PERMANENT && at.is_some()
+                    && time.free >= B::DEADLINE_LIMIT
+                    && time.slots.len() >= time.slots.capacity().min(B::DEADLINE_LIMIT as usize))
                 || (deadline == BY_KEY && at.is_none()))
         {
             return Err(Some(bucket));

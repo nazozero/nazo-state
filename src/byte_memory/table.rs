@@ -1073,6 +1073,16 @@ impl Table {
         self.short.resize_resident(i, old, v);
     }
     #[inline(always)]
+    // Only the owner changes. Length, reserved bytes and deadline stay fixed.
+    pub(super) fn exchange_equal(&mut self, i: usize, value: &mut Vec<u8>) {
+        let data = &mut self.heap.rows.get_bucket_mut(i).unwrap().body.data;
+        debug_assert_eq!(data.len(), value.len());
+        debug_assert_eq!(data.capacity(), value.capacity());
+        std::mem::swap(data, value);
+    }
+    pub(super) fn heap_capacity(&self, i: usize) -> usize {
+        self.heap.rows.get_bucket(i).unwrap().body.data.capacity()
+    }
     pub(super) fn value_mut(&mut self, bucket: Bucket) -> &mut [u8] {
         match bucket {
             Bucket::Short(i) => self.short.value_mut(i),

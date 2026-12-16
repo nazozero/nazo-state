@@ -26,15 +26,31 @@ impl From<Change<Vec<u8>>> for ByteEdit {
 pub struct BytePatch {
     value_len: usize,
     spans: SmallVec<[(usize, usize, usize); 3]>,
-    bytes: Vec<u8>,
+    bytes: SmallVec<[u8; 32]>,
 }
 
 impl BytePatch {
+    #[inline]
+    pub(crate) fn single(value_len: usize, offset: usize, bytes: &[u8]) -> io::Result<Self> {
+        if bytes.len() > 32 {
+            let mut patch = Self::new(value_len);
+            patch.replace(offset, bytes)?;
+            return Ok(patch);
+        }
+        if offset > value_len || bytes.len() > value_len - offset {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        Ok(Self {
+            value_len,
+            spans: SmallVec::from_slice(&[(offset, 0, bytes.len())]),
+            bytes: SmallVec::from_slice(bytes),
+        })
+    }
     pub fn new(value_len: usize) -> Self {
         Self {
             value_len,
             spans: SmallVec::new(),
-            bytes: Vec::new(),
+            bytes: SmallVec::new(),
         }
     }
 
@@ -93,7 +109,7 @@ impl BytePatch {
         if at != bytes.len() {
             return Err(io::ErrorKind::InvalidInput.into());
         }
-        patch.bytes = bytes;
+        patch.bytes = SmallVec::from_vec(bytes);
         Ok(patch)
     }
     pub fn validate(&self, value: &[u8]) -> io::Result<()> {

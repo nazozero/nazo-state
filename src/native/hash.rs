@@ -13,7 +13,7 @@ fn all(data: Pack<'_>) -> io::Result<BTreeMap<&[u8], &[u8]>> {
     let mut items = data;
     let mut map = BTreeMap::new();
     for _ in 0..items.count {
-        map.insert(items.one()?, items.one()?);
+        map.insert(items.one()?, ordered::hash_value(&mut items, true)?);
     }
     items.done()?;
     Ok(map)
@@ -53,11 +53,12 @@ impl<B: NativeBackend> Native<B> {
             for _ in 0..data.count {
                 let name = data.one()?;
                 let value = data.one()?;
-                if name == field {
-                    return Ok(Some(read.take().unwrap()(Some(value))));
-                }
-                if name > field {
-                    break;
+                match name.cmp(field) {
+                    std::cmp::Ordering::Less => continue,
+                    std::cmp::Ordering::Equal => {
+                        return Ok(Some(read.take().unwrap()(Some(value))));
+                    }
+                    std::cmp::Ordering::Greater => break,
                 }
             }
             Ok(Some(read.take().unwrap()(None)))
@@ -77,7 +78,7 @@ impl<B: NativeBackend> Native<B> {
         if fields.is_empty() {
             return Err(invalid("HSET requires at least one field and value"));
         }
-        self.edit_with_intent(key, super::WriteIntent::HashPairs(fields), |v| {
+        self.edit_bytes(key, super::WriteIntent::HashPairs(fields), |v| {
             if expiry::timed(v) {
                 let mut map = expiry::fields(v)?;
                 let before = map.len();
@@ -85,17 +86,17 @@ impl<B: NativeBackend> Native<B> {
                     map.insert(key, expiry::Field { value, expires: 0 });
                 }
                 let added = map.len() - before;
-                return Ok((expiry::write_fields(map)?, added));
+                return Ok((expiry::write_fields(map)?.into(), added));
             }
             let old = Ordered::open(v, HASH)?;
             if let [(field, value)] = fields {
+                if let Some(raw) = v
+                    && let Some([_, previous]) = old.find::<2>(field)?
+                {
+                    return Ok((old.replace_value(raw, previous, value)?, 0));
+                }
                 let (change, count) = old.edit_one(HASH, field, Some([*field, *value]))?;
-                let change = if matches!(change, Change::Keep) {
-                    Change::set(v.unwrap().to_vec())
-                } else {
-                    change
-                };
-                return Ok((change, count));
+                return Ok((change.into(), count));
             }
             let mut map = all(old.pack)?;
             let before = map.len();
@@ -103,7 +104,7 @@ impl<B: NativeBackend> Native<B> {
                 map.insert(k, v);
             }
             let added = map.len() - before;
-            Ok((write(map)?, added))
+            Ok((write(map)?.into(), added))
         })
     }
     pub fn hlen(&self, key: &[u8]) -> io::Result<usize> {
@@ -155,7 +156,7 @@ impl<B: NativeBackend> Native<B> {
             }
             let mut data = Ordered::open(v, HASH)?.pack;
             for _ in 0..data.count {
-                visit(data.one()?, data.one()?)?;
+                visit(data.one()?, ordered::hash_value(&mut data, true)?)?;
             }
             data.done()?;
             Ok(data.count)

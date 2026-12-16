@@ -49,6 +49,11 @@ pub fn prefault_cold(bytes: &mut [std::mem::MaybeUninit<u8>]) {
 }
 
 fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static UNSUPPORTED: AtomicBool = AtomicBool::new(false);
+    if UNSUPPORTED.load(Ordering::Relaxed) {
+        return;
+    }
     static PAGE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     let page = *PAGE.get_or_init(|| {
         // SAFETY: sysconf reads a process configuration value and takes no pointer.
@@ -74,8 +79,16 @@ fn prefault_interior(bytes: &mut [std::mem::MaybeUninit<u8>]) {
     unsafe {
         let start = ptr.add(offset);
         let middle = start.add((len / page / 2) * page);
-        if libc::mincore(middle.cast(), page, &mut resident) == 0 && resident & 1 == 0 {
-            libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE);
+        if libc::mincore(middle.cast(), page, &mut resident) == 0
+            && resident & 1 == 0
+            && libc::madvise(start.cast(), len, libc::MADV_POPULATE_WRITE) != 0
+            && matches!(
+                std::io::Error::last_os_error().raw_os_error(),
+                Some(libc::EINVAL | libc::ENOSYS)
+            )
+        {
+            // This is an optional hint. Do not cache transient memory pressure.
+            UNSUPPORTED.store(true, Ordering::Relaxed);
         }
     }
 }

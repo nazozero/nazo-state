@@ -23,6 +23,7 @@ impl<'a> Pack<'a> {
         let count = u32::from_le_bytes(take_array(&mut data)?) as usize;
         Ok(Self { count, data })
     }
+    #[inline(always)]
     pub fn one(&mut self) -> io::Result<&'a [u8]> {
         let len = u32::from_le_bytes(take_array(&mut self.data)?) as usize;
         let (value, rest) = self.data.split_at_checked(len).ok_or_else(corrupt)?;

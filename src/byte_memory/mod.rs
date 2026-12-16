@@ -575,18 +575,24 @@ impl ByteStore {
         self.store_bytes_if::<false>(key, val, at);
     }
 
-    pub(crate) fn try_native_put(&self, key: &[u8], val: &[u8]) -> bool {
+    pub(crate) fn try_native_put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> bool {
         #[cfg(feature = "search")]
         if self.search.generation() != 0 {
             return false;
         }
-        self.store_bytes_if::<true>(key, val, None)
+        self.store_bytes_if::<true>(key, val, at)
     }
     // Keep observed mutation and callback state out of the unobserved frame.
     // Paused expiration can resume when the predecessor is observed expired.
     #[cfg(feature = "search")]
     #[inline(never)]
-    fn put_observed(&self, pending: (u64, usage::Prepared<'_>), key: &[u8], val: &[u8]) {
+    fn put_observed(
+        &self,
+        pending: (u64, usage::Prepared<'_>),
+        key: &[u8],
+        val: &[u8],
+        at: Option<Instant>,
+    ) {
         self.update_prepared(
             pending,
             key,
@@ -597,7 +603,13 @@ impl ByteStore {
                 if crate::native::has_subexpiry(val) {
                     self.note_subexpiry(key)
                 }
-                (Change::set(val), ())
+                (
+                    Change::Put {
+                        value: val,
+                        expires_at: at,
+                    },
+                    (),
+                )
             },
             table::Heap::replace_value,
             Table::put,
@@ -1021,7 +1033,14 @@ impl ByteStore {
     }
 
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
-        let (h, mut guard) = self.prepare_write(key);
+        self.delete_prepared(key, self.prepare_write(key))
+    }
+
+    fn delete_prepared(
+        &self,
+        key: &[u8],
+        (h, mut guard): (u64, usage::Prepared<'_>),
+    ) -> io::Result<bool> {
         if !guard.needs_external_observation() && !Self::search_metadata_key(key) {
             let (live, retired) = guard.take::<false>(h, key);
             drop(guard);
@@ -1050,15 +1069,35 @@ impl ByteStore {
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> Result<(Option<Instant>, R), E>,
     ) -> Result<R, E> {
-        let h = self.hash.hash_bytes(key);
-        let shard = &self.shards[self.shard_id(h)];
+        self.edit_expiration::<false, _, _>(key, false, |entry| {
+            f(entry).map(|(at, result)| (Some(at), result))
+        })
+    }
+
+    // None leaves the live row untouched, Some(None) clears its deadline.
+    // Native commands also retire a previously expired row after a successful
+    // callback, unless lazy expiration is paused.
+    pub(crate) fn edit_expiration<const RECLAIM: bool, R, E>(
+        &self,
+        key: &[u8],
+        reap: bool,
+        f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> Result<(Option<Option<Instant>>, R), E>,
+    ) -> Result<R, E> {
+        // Only the native transaction entry supports deferred reclamation.
+        let _reclaim = RECLAIM.then(|| access::ReclaimOnExit(self));
+        let (h, id) = self.write_route(key);
+        let shard = &self.shards[id];
         let mut table = shard.table.prepare();
-        let Some((bucket, Some(entry))) = table.locate(h, key, Instant::now) else {
-            return f(None).map(|(_, r)| r);
+        let Some((bucket, entry)) = table.locate(h, key, Instant::now) else {
+            return f(None).map(|(_, result)| result);
         };
-        let old = entry.expires_at;
-        let (at, result) = f(Some(entry))?;
-        if at.is_some_and(|time| Instant::now() >= time) {
+        let (requested, result) = f(entry)?;
+        let (old, at) = match (entry, requested) {
+            (Some(row), Some(at)) => (row.expires_at, at),
+            (None, _) if reap => (None, None),
+            _ => return Ok(result),
+        };
+        if entry.is_none() || at.is_some_and(|time| Instant::now() >= time) {
             let mut table = table.track();
             table.touch(key);
             let retired = table.remove(bucket);
@@ -1074,6 +1113,24 @@ impl ByteStore {
     /// Return the live key's deadline, or a present inner None for a permanent value.
     pub fn expiration(&self, key: &[u8]) -> Option<Option<Instant>> {
         self.read_deadline(key, |at, _| at)
+    }
+
+    /// Inspect a deadline at command time without observing a value or touching LRU/LFU.
+    pub fn peek_expiration_at(&self, key: &[u8], now: Instant) -> Option<Option<Instant>> {
+        let hash = self.hash.hash_bytes(key);
+        let table = self.shards[self.shard_id(hash)].table.read();
+        let deadline = table.deadline(hash, key)?;
+        if deadline.is_some_and(|at| at <= now) {
+            if self.lazy_expiry_enabled() {
+                drop(table);
+                let _peek = AccessNoTouch::enter();
+                return self.reclaimed_entry(hash, key, Some(now), |row| {
+                    row.map(|entry| entry.expires_at)
+                });
+            }
+            return None;
+        }
+        Some(deadline)
     }
 
     /// Remaining lifetime of a live key, measured under its shared guard.
@@ -1192,7 +1249,7 @@ impl ByteStore {
     #[cfg(not(feature = "search"))]
     pub(crate) fn try_native_replace_many(&self, entries: &[(&[u8], &[u8])]) -> io::Result<bool> {
         if let [(key, value)] = entries {
-            return Ok(self.try_native_put(key, value));
+            return Ok(self.try_native_put(key, value, None));
         }
         if entries.len() > MAX_WRITE_KEYS {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "too many keys"));
@@ -1339,6 +1396,20 @@ impl ByteStore {
 
     fn remove_key_slice<K: AsRef<[u8]>>(&self, keys: &[K]) -> io::Result<usize> {
         if let [key] = keys {
+            #[cfg(feature = "search")]
+            {
+                let key = key.as_ref();
+                let pending = self.prepare_write(key);
+                // Admit and remove under the same shard guard. Catalog changes,
+                // paused expiry and observers retain the indexed update protocol.
+                if self.search.generation() == 0
+                    && self.lazy_expiry_enabled()
+                    && !pending.1.needs_external_observation()
+                    && !Self::search_metadata_key(key)
+                {
+                    return self.delete_prepared(key, pending).map(usize::from);
+                }
+            }
             #[cfg(feature = "search")]
             return crate::native::search::order::update(
                 self,

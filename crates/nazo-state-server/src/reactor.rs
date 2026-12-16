@@ -55,13 +55,15 @@ pub(super) fn run<E: Engine>(
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
     // stable as CONFIG SET maxclients grows the table.
     let initial = limit.clamp(1, 256) + 2;
+    // Keep the readiness batch independent of the number of allocated sessions.
+    let slots = initial.min(6);
     let mut peers: Vec<Option<(Connection, Option<admission::Permit>)>> =
-        (0..initial).map(|_| None).collect();
-    let mut free: Vec<_> = (2..initial).rev().collect();
+        (0..slots).map(|_| None).collect();
+    let mut free: Vec<_> = (2..slots).rev().collect();
     let mut ready = Vec::with_capacity(initial);
     let mut running = Vec::with_capacity(initial);
-    let mut queued = vec![false; initial];
-    let mut pending = vec![0; initial];
+    let mut queued = vec![false; slots];
+    let mut pending = vec![0; slots];
     // Drop registrations before their sockets, including on an early error.
     let mut pubsub = session::Delivery::new(broker, waiters);
     let mut poller = Poller::new(initial)?;

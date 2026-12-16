@@ -1097,3 +1097,60 @@ fn permanent_only_sweeps_preserve_the_position_for_the_first_deadline() {
     assert_eq!((stats.shards, stats.removed), (1, 1));
     assert_eq!(store.resident_len(), 0);
 }
+
+#[test]
+fn deadline_peek_tracks_expiry_across_storage_widths() {
+    let store = ByteStore::new(4);
+    let now = Instant::now();
+    let at = now + std::time::Duration::from_secs(60);
+    for (n, len) in [(3, 5), (8, 64), (12, 4096), (24, 128)] {
+        let key = vec![42; n];
+        assert_eq!(store.peek_expiration_at(&key, now), None);
+        store.set(&key, b"permanent");
+        assert_eq!(store.peek_expiration_at(&key, now), Some(None));
+        #[cfg(feature = "key-watch")]
+        let watches = store.watch_keys(&[&key]).unwrap();
+        assert!(store.try_native_put(&key, &vec![1; len], Some(at)));
+        #[cfg(feature = "key-watch")]
+        assert!(!watches[0].unchanged_at(now));
+        assert_eq!(store.peek_expiration_at(&key, now), Some(Some(at)));
+        assert_eq!(store.peek_expiration_at(&key, at), None);
+        // A future observation filters the row but must not retire it before real time.
+        assert_eq!(store.expiration(&key), Some(Some(at)));
+        assert!(store.try_native_put(&key, b"expired", Some(now)));
+        assert_eq!(store.peek_expiration_at(&key, now), None);
+        assert_eq!(store.expiration(&key), None);
+    }
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn single_native_removal_honors_watch_and_expiry_pause() {
+    let store = ByteStore::new(4);
+    for n in [3, 12, 24] {
+        let k = vec![b'k'; n];
+        let keys = [k.as_slice()];
+        store.set(&k, &[5; 4096]);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 1);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 0);
+        store.set(&k, b"live");
+        let watches = store.watch_keys(&keys).unwrap();
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 1);
+        assert!(!watches[0].unchanged_at(Instant::now()));
+        drop(watches);
+        let at = Instant::now();
+        store.put(&k, b"due", Some(at)).unwrap();
+        store.set_expiry_pause(u64::MAX);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 0);
+        assert_eq!(
+            store.peek_expiration_at(&k, at - std::time::Duration::from_secs(1)),
+            Some(Some(at))
+        );
+        store.set_expiry_pause(0);
+        assert_eq!(store.remove_many_borrowed(&keys).unwrap(), 0);
+        assert_eq!(
+            store.peek_expiration_at(&k, at - std::time::Duration::from_secs(1)),
+            None
+        );
+    }
+}

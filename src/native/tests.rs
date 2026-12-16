@@ -827,3 +827,139 @@ fn competing_getdel_calls_transfer_exactly_one_owner() -> io::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn hash_overwrite_preserves_sparse_offsets_and_key_deadline() -> std::io::Result<()> {
+    let store = crate::ByteStore::new(4);
+    let db = super::Native::new(&store);
+    let key = b"indexed";
+    let mut expected = std::collections::BTreeMap::new();
+    for i in 0..=128u8 {
+        let field = vec![0, i, 255];
+        db.hset(key, &field, b"")?;
+        expected.insert(field, Vec::new());
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
+    assert!(store.expire(key, Some(deadline))?);
+    for len in [0, 1, 33, 33, 0, 3] {
+        for i in [0, 15, 16, 17, 31, 63, 64, 127, 128] {
+            let field = vec![0, i, 255];
+            let value = vec![i; len];
+            assert_eq!(db.hset(key, &field, &value)?, 0);
+            expected.insert(field, value);
+            for (name, want) in &expected {
+                assert_eq!(db.hget(key, name)?.as_ref(), Some(want));
+            }
+            assert_eq!(store.expiration(key), Some(Some(deadline)));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn stream_tail_edits_preserve_records_through_growth_and_deletion() -> io::Result<()> {
+    let store = ByteStore::new(2);
+    let db = Native::new(&store);
+    let mut reused = 0;
+    let mut size = 0;
+    for i in 1..=1024u32 {
+        let id = format!("{i}-0");
+        assert_eq!(
+            db.xadd(b"log", id.as_bytes(), &[(b"f", &i.to_le_bytes())])?,
+            id.as_bytes()
+        );
+        let current = store.get(b"log", |row| row.unwrap().len())?;
+        reused += usize::from(current == size);
+        size = current;
+    }
+    assert!(reused > 512);
+    assert_eq!(db.xdel(b"log", &[b"1-0", b"511-0", b"1024-0"])?, 3);
+    db.xadd(b"log", b"1025-0", &[(b"f", &1025u32.to_le_bytes())])?;
+    let rows = db.xrange(b"log", b"-", b"+", None)?;
+    assert_eq!(rows.len(), 1022);
+    for ((id, fields), i) in rows
+        .iter()
+        .zip((2..=1025u32).filter(|i| ![511, 1024].contains(i)))
+    {
+        assert_eq!(id, format!("{i}-0").as_bytes());
+        assert_eq!(fields[0].1, i.to_le_bytes());
+    }
+    Ok(())
+}
+
+#[test]
+fn indexed_rank_updates_and_repacking_match_reference() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    let mut map = std::collections::BTreeMap::new();
+    let name = |i: usize| {
+        if i == 0 {
+            Vec::new()
+        } else {
+            let mut x = i.to_le_bytes().to_vec();
+            x.resize(8 + i % 31, 255);
+            x
+        }
+    };
+    for i in 0..280 {
+        let k = name((i * 73) % 280);
+        let score = (i % 9) as f64;
+        assert_eq!(db.zadd(b"z", &k, score)?, 1);
+        map.insert(k, score);
+    }
+    for i in 0..1024 {
+        let k = name(i * 37 % 280);
+        let s = match i % 19 {
+            0 => f64::INFINITY,
+            1 => f64::NEG_INFINITY,
+            _ => (i % 13) as f64 - 6.,
+        };
+        assert_eq!(db.zadd(b"z", &k, s)?, 0);
+        assert_eq!(db.zscore(b"z", &k)?, Some(s));
+        map.insert(k, s);
+        if i % 73 == 0 {
+            let mut expected: Vec<_> = map.clone().into_iter().collect();
+            expected.sort_by(|a, b| a.1.total_cmp(&b.1));
+            assert_eq!(db.zrange_withscores(b"z", 0, -1)?, expected);
+            assert_eq!(db.zrange_withscores(b"z", -17, -2)?, expected[263..279]);
+        }
+    }
+    for i in 0..32 {
+        let k = name(i);
+        map.remove(&k);
+        assert_eq!(db.zrem(b"z", &[&k])?, 1);
+    }
+    let mut expected: Vec<_> = map.into_iter().collect();
+    expected.sort_by(|a, b| a.1.total_cmp(&b.1));
+    for (count, max) in [(19, true), (101, false), (1, false), (127, true)] {
+        let pop: Vec<_> = if max {
+            expected.drain(expected.len() - count..).rev().collect()
+        } else {
+            expected.drain(..count).collect()
+        };
+        assert_eq!(db.zpop(b"z", count, max)?, pop);
+        assert_eq!(db.zrange_withscores(b"z", 0, -1)?, expected);
+    }
+    Ok(())
+}
+
+#[test]
+fn indexed_hash_reuses_shortened_slots_without_exposing_padding() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    for i in 0..145u8 {
+        db.hset(b"h", &[i], &[i; 32])?;
+    }
+    for n in [1, 0, 17, 3, 32, 63, 33, 32, 1, 0] {
+        for i in [0, 15, 16, 31, 32, 64, 144] {
+            let value = vec![i; n];
+            assert_eq!(db.hset(b"h", &[i], &value)?, 0);
+            assert_eq!(db.hget(b"h", &[i])?, Some(value));
+        }
+        assert_eq!(db.hgetall(b"h")?.len(), 145);
+        assert_eq!(db.hget(b"h", &[17])?, Some(vec![17; 32]));
+    }
+    for i in 0..90u8 {
+        assert_eq!(db.hdel(b"h", &[&[i]])?, 1);
+    }
+    assert_eq!(db.hget(b"h", &[144])?, Some(Vec::new()));
+    Ok(())
+}

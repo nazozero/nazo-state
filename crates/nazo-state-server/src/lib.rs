@@ -431,8 +431,7 @@ impl Connection {
     fn read_group_tail(&mut self) {
         let limit = crate::collect::BATCH_BYTES
             .saturating_sub(self.rx.len() - self.decoder.start)
-            .min(MAX_FRAME - self.rx.len())
-            .min(REPLY_BATCH);
+            .min(MAX_FRAME - self.rx.len());
         if limit > 0
             && let Ok(available) = native_io::bytes_available(&self.socket)
             && available > 0
@@ -721,50 +720,51 @@ impl Connection {
                 let mut control = false;
                 let mut quit = false;
                 let direct_allowed = !E::MAY_BLOCK && trailing;
-                let executed = if !(E::MAY_BLOCK && !trailing && remaining > 0) {
-                    let mut ctx = session::unified::UnifiedCtx {
-                        waiters: delivery.waiters,
-                        cpu: None,
-                        last_cmd_id: &mut self.last_cmd_id,
-                        shard: turn.shard,
-                        turn_cpu: turn.cpu,
-                        tsc_ready: turn.tsc_ready,
-                        ticks_2us: turn.ticks_2us,
-                        membarrier: turn.membarrier,
-                        embedded_tick: None,
-                    };
-                    let res = self.session.try_execute_unified::<true, _>(
-                        db,
-                        args,
-                        &mut self.tx,
-                        &mut ctx,
-                        |out, reply, version| {
-                            emit_wire_reply(
-                                &self.socket,
-                                &mut self.release_tx,
-                                direct_allowed,
-                                &mut direct,
-                                &mut borrowed_reply,
-                                out,
-                                reply,
-                                version,
-                            )
-                        },
-                    );
-                    turn.cpu = ctx.turn_cpu;
-                    match res {
-                        Ok(done) => done,
-                        Err(error) => {
-                            self.tx.truncate(response_start);
-                            resp::error(&mut self.tx, "-MISCONF storage operation failed");
-                            eprintln!("storage: {error}");
-                            quit = true;
-                            true
+                let executed =
+                    if !(E::MAY_BLOCK && !trailing && remaining > 0 && db.grouped_input()) {
+                        let mut ctx = session::unified::UnifiedCtx {
+                            waiters: delivery.waiters,
+                            cpu: None,
+                            last_cmd_id: &mut self.last_cmd_id,
+                            shard: turn.shard,
+                            turn_cpu: turn.cpu,
+                            tsc_ready: turn.tsc_ready,
+                            ticks_2us: turn.ticks_2us,
+                            membarrier: turn.membarrier,
+                            embedded_tick: None,
+                        };
+                        let res = self.session.try_execute_unified::<true, _>(
+                            db,
+                            args,
+                            &mut self.tx,
+                            &mut ctx,
+                            |out, reply, version| {
+                                emit_wire_reply(
+                                    &self.socket,
+                                    &mut self.release_tx,
+                                    direct_allowed,
+                                    &mut direct,
+                                    &mut borrowed_reply,
+                                    out,
+                                    reply,
+                                    version,
+                                )
+                            },
+                        );
+                        turn.cpu = ctx.turn_cpu;
+                        match res {
+                            Ok(done) => done,
+                            Err(error) => {
+                                self.tx.truncate(response_start);
+                                resp::error(&mut self.tx, "-MISCONF storage operation failed");
+                                eprintln!("storage: {error}");
+                                quit = true;
+                                true
+                            }
                         }
-                    }
-                } else {
-                    false
-                };
+                    } else {
+                        false
+                    };
                 if !executed {
                     self.last_cmd_id = u16::MAX;
                     match step_slow_command(
