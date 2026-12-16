@@ -1,6 +1,8 @@
 //! Publish local deltas under the table guard. Aggregate only on observation.
 use super::Table;
-use parking_lot::{RwLock, RwLockReadGuard, RwLockUpgradableReadGuard, RwLockWriteGuard};
+#[cfg(feature = "persistence")]
+use parking_lot::RwLockUpgradableReadGuard;
+use parking_lot::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::{
     ops::{Deref, DerefMut},
     sync::{
@@ -213,13 +215,15 @@ impl TableLock {
     pub(crate) fn try_read(&self) -> Option<RwLockReadGuard<'_, Table>> {
         self.inner.try_read()
     }
-    #[cfg(test)]
+    #[cfg(all(test, feature = "persistence"))]
     pub(crate) fn try_upgradable_read(&self) -> Option<RwLockUpgradableReadGuard<'_, Table>> {
         self.inner.try_upgradable_read()
     }
+    #[cfg(feature = "persistence")]
     pub(crate) fn upgradable_read(&self) -> RwLockUpgradableReadGuard<'_, Table> {
         self.inner.upgradable_read()
     }
+    #[cfg(feature = "persistence")]
     pub(crate) fn is_locked_exclusive(&self) -> bool {
         self.inner.is_locked_exclusive()
     }
@@ -241,6 +245,7 @@ impl TableLock {
             totals: &self.totals,
         }
     }
+    #[cfg(feature = "persistence")]
     pub(super) fn get_mut(&mut self) -> TableEdit<'_> {
         let table = self.inner.get_mut();
         let before = table.memory_usage();
@@ -524,7 +529,7 @@ impl super::ByteStore {
         let (h, id) = self.write_route(key);
         let s = &self.shards[id];
         let mut pending = s.table.prepare();
-        let observed = pending.needs_write_observation();
+        let observed = pending.needs_external_observation();
         if NATIVE {
             #[cfg(feature = "search")]
             {
@@ -549,7 +554,10 @@ impl super::ByteStore {
         // promotion, pass the original lookup to the accounting guard.
         let found = if !observed && !Self::search_metadata_key(key) {
             match pending.guard.overwrite_in_place(h, key, val, at) {
-                Ok(prev) => {
+                Ok((prev, expired)) => {
+                    if NATIVE && expired {
+                        let _ = self.lazy_expiry_enabled();
+                    }
                     self.note(s, key, at);
                     if prev != val.len() {
                         pending.totals.resize(prev, val.len());
@@ -599,7 +607,14 @@ impl super::ByteStore {
         let s = &self.shards[self.shard_id(h)];
         let mut t = pending.track();
         let retired = match found {
-            Some(bucket) => t.put(&self.hash, h, bucket, key, val, at),
+            Some(bucket) => {
+                if let Some(pos) = bucket
+                    && t.has_access()
+                {
+                    let _ = t.entry(pos, std::time::Instant::now);
+                }
+                t.put(&self.hash, h, bucket, key, val, at)
+            }
             None => t.upsert(&self.hash, h, key, val, at),
         };
         self.note_search_catalog(key, Some(val));
@@ -633,11 +648,11 @@ impl TableWrite<'_> {
         key: &[u8],
         v: &[u8],
     ) -> Option<Vec<u8>> {
-        if self.guard.needs_write_observation() {
+        if self.guard.needs_external_observation() {
             return self.upsert(hash, h, key, v, None);
         }
         match self.guard.overwrite_in_place(h, key, v, None) {
-            Ok(old) => {
+            Ok((old, _)) => {
                 if old != v.len() && self.before.is_none() {
                     self.totals.resize(old, v.len());
                 }
@@ -673,22 +688,26 @@ impl<const HEAP_ONLY: bool> Drop for TableWrite<'_, HEAP_ONLY> {
         self.totals.publish(before, now);
     }
 }
+#[cfg(feature = "persistence")]
 pub(super) struct TableEdit<'a> {
     table: &'a mut Table,
     totals: &'a Account,
     before: MemoryUsage,
 }
+#[cfg(feature = "persistence")]
 impl Deref for TableEdit<'_> {
     type Target = Table;
     fn deref(&self) -> &Table {
         self.table
     }
 }
+#[cfg(feature = "persistence")]
 impl DerefMut for TableEdit<'_> {
     fn deref_mut(&mut self) -> &mut Table {
         self.table
     }
 }
+#[cfg(feature = "persistence")]
 impl Drop for TableEdit<'_> {
     fn drop(&mut self) {
         self.totals.publish(self.before, self.table.memory_usage());

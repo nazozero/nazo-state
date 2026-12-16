@@ -168,6 +168,7 @@ pub(crate) struct Manager {
     options: Mutex<Options>,
     initialized: OnceLock<()>,
     limit: AtomicUsize,
+    modes: OnceLock<crate::modes::Modes>,
     cursor: Mutex<u64>,
     random: AtomicU64,
     evicted: AtomicU64,
@@ -179,6 +180,7 @@ impl Default for Manager {
             limit: AtomicUsize::new(options.limit),
             options: Mutex::new(options),
             initialized: OnceLock::new(),
+            modes: OnceLock::new(),
             cursor: Mutex::new(0),
             random: AtomicU64::new(0x9e3779b97f4a7c15),
             evicted: AtomicU64::new(0),
@@ -186,6 +188,9 @@ impl Default for Manager {
     }
 }
 impl Manager {
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+    }
     pub(crate) fn options(&self) -> Options {
         self.options.lock().unwrap().clone()
     }
@@ -200,6 +205,9 @@ impl Manager {
                     view.track_memory_limit(options.limit != 0);
                 }
                 let _ = self.initialized.set(());
+                if let Some(modes) = self.modes.get() {
+                    modes.clear(crate::modes::MEM_UNINIT, Ordering::Release);
+                }
             }
         }
         Ok(())
@@ -212,6 +220,9 @@ impl Manager {
             view.track_memory_limit(limit != 0);
         }
         *options = next;
+        if let Some(modes) = self.modes.get() {
+            modes.set_to(crate::modes::MEMORY_LIMIT, limit != 0, Ordering::Release);
+        }
         self.limit.store(limit, Ordering::Release);
         Ok(())
     }
@@ -224,24 +235,25 @@ impl Manager {
             None => Ok(db.memory_usage()?.allocated_bytes),
         }
     }
-    pub(crate) fn over_limit(&self, db: &impl Engine, _waiters: &Waiters) -> io::Result<bool> {
+    pub(crate) fn preflight(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<Pressure> {
         let limit = self.limit.load(Ordering::Acquire);
         if limit == 0 || crate::replay::replaying() {
-            return Ok(false);
-        }
-        #[cfg(feature = "replication")]
-        if _waiters.follower.active() && self.options.lock().unwrap().replica_ignore {
-            return Ok(false);
-        }
-        Ok(Self::allocated(db)? > limit)
-    }
-    pub(crate) fn preflight(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<Pressure> {
-        if !self.enabled() || crate::replay::replaying() {
             return Ok(Pressure::default());
         }
-        if !self.over_limit(db, waiters)? {
+        #[cfg(feature = "replication")]
+        if (waiters.modes.raw() & crate::modes::FOLLOWER) != 0
+            && waiters.follower.active()
+            && self.options.lock().unwrap().replica_ignore
+        {
             return Ok(Pressure::enter(false));
         }
+        if Self::allocated(db)? <= limit {
+            return Ok(Pressure::enter(false));
+        }
+        self.preflight_evict(db, waiters)
+    }
+    #[cold]
+    fn preflight_evict(&self, db: &impl Engine, waiters: &Waiters) -> io::Result<Pressure> {
         // Eviction precedes the user command's replication scope. In particular
         // evicting an INCR predecessor must publish DEL before replaying INCR.
         #[cfg(feature = "replication")]
@@ -549,8 +561,7 @@ fn memory_stats(m: MemoryUsage, v: RespVersion, out: &mut Vec<u8>) {
     );
 }
 pub(crate) fn deny_oom(a: Args<'_>) -> bool {
-    crate::commands::acl_metadata(a)
-        .is_some_and(|(_, row)| row.details().flags().contains(&"denyoom"))
+    crate::commands::acl_metadata(a).is_some_and(|(_, row)| row.deny_oom)
 }
 fn number(out: &mut Vec<u8>, v: u64) {
     resp::int(out, v.min(i64::MAX as u64) as i64);

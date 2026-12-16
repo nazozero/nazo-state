@@ -139,6 +139,7 @@ fn manager() -> Manager {
         options: Mutex::new(options),
         initialized: OnceLock::new(),
         limit: AtomicUsize::new(0),
+        modes: OnceLock::new(),
         cursor: Mutex::new(0),
         random: AtomicU64::new(0x9e3779b97f4a7c15),
         evicted: AtomicU64::new(0),

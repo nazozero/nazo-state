@@ -3,6 +3,7 @@ pub(crate) mod dispatch;
 pub(crate) mod info;
 pub(crate) mod pubsub;
 mod route;
+pub(crate) mod unified;
 use crate::{
     admission::{WakeStream, wake_pair},
     native_io::{RawSocket, raw_socket},
@@ -40,8 +41,8 @@ impl Wake {
     }
 }
 
-#[derive(Default)]
 pub(super) struct Waiters {
+    pub(super) modes: crate::modes::Modes,
     pub(super) embedded_sweep: std::sync::atomic::AtomicU64,
     pub(super) config: crate::config::Config,
     pub(super) memory: crate::memory_controls::Manager,
@@ -78,7 +79,87 @@ pub(super) struct Waiters {
     pub(super) streams: Arc<crate::blocking_stream::Broker>,
 }
 
+impl Default for Waiters {
+    fn default() -> Self {
+        let memory = crate::memory_controls::Manager::default();
+        let mut initial = crate::modes::MEM_UNINIT;
+        if memory.enabled() {
+            initial |= crate::modes::MEMORY_LIMIT;
+        }
+        if crate::acl::OPTIONS
+            .get()
+            .is_some_and(|o| o.password.is_some() || o.file.is_some())
+        {
+            initial |= crate::modes::ACL_RESTRICTED;
+        }
+        #[cfg(feature = "sentinel")]
+        if crate::sentinel::enabled() {
+            initial |= crate::modes::SENTINEL;
+        }
+        let modes = crate::modes::Modes::new(initial);
+        let waiters = Self {
+            modes,
+            embedded_sweep: Default::default(),
+            config: Default::default(),
+            memory,
+            migrations: Default::default(),
+            shutdown: Default::default(),
+            #[cfg(feature = "replication")]
+            failover: Default::default(),
+            #[cfg(feature = "timeseries")]
+            timeseries: Default::default(),
+            #[cfg(all(feature = "search", feature = "cluster"))]
+            search_cluster: Default::default(),
+            persistence: Default::default(),
+            clients: Default::default(),
+            tracking: Default::default(),
+            acl: Default::default(),
+            debugger: Default::default(),
+            #[cfg(feature = "vector")]
+            vector_single_threaded: Default::default(),
+            #[cfg(feature = "cluster")]
+            cluster: None,
+            #[cfg(feature = "sentinel")]
+            sentinel: None,
+            shards: Default::default(),
+            channels: Default::default(),
+            server_info: Default::default(),
+            #[cfg(feature = "replication")]
+            primary: Default::default(),
+            #[cfg(feature = "replication")]
+            follower: Default::default(),
+            databases: Default::default(),
+            search: Default::default(),
+            lists: Default::default(),
+            streams: Default::default(),
+        };
+        waiters.bind_modes();
+        waiters
+    }
+}
+
 impl Waiters {
+    pub(crate) fn bind_modes(&self) {
+        self.clients.bind_modes(&self.modes);
+        self.memory.bind_modes(&self.modes);
+        self.tracking.bind_modes(&self.modes);
+        self.acl.bind_modes(&self.modes);
+        #[cfg(feature = "replication")]
+        {
+            self.primary.bind_modes(&self.modes);
+            self.follower.bind_modes(&self.modes);
+        }
+        #[cfg(feature = "cluster")]
+        if self.cluster.is_some() {
+            self.modes
+                .set(crate::modes::CLUSTER, std::sync::atomic::Ordering::Release);
+        }
+        #[cfg(feature = "sentinel")]
+        if self.sentinel.is_some() || crate::sentinel::enabled() {
+            self.modes
+                .set(crate::modes::SENTINEL, std::sync::atomic::Ordering::Release);
+        }
+    }
     // Replication can exist without Cluster. Its local Search calls retain
     // normal history capture; no distributed owner or RPC inspection is needed.
     #[cfg(feature = "replication")]
@@ -334,19 +415,20 @@ struct Subscriber {
 }
 pub(super) struct Session {
     pub(super) record: Arc<crate::client::Record>,
-    pub(super) replies: crate::client::ReplyState,
-    reply_handled: bool,
-    last_client: bool,
-    wait_timeout: Vec<u8>,
-    wait_pause: Option<crate::client::pause::Wait>,
-    auth: crate::acl::Auth,
-    local: bool,
     pub(super) db: u64,
-    pub(super) version: RespVersion,
+    id: i64,
     sub: Option<Box<Subscriber>>,
     shard_sub: Option<Box<Subscriber>>,
     transaction: Option<Box<crate::transaction::Transaction>>,
+    pub(super) replies: crate::client::ReplyState,
+    pub(super) version: RespVersion,
+    reply_handled: bool,
+    last_client: bool,
+    local: bool,
     pub(super) wait: Option<Box<Blocked>>,
+    auth: crate::acl::Auth,
+    wait_timeout: Vec<u8>,
+    wait_pause: Option<crate::client::pause::Wait>,
     watches: Option<Box<crate::transaction::Watches>>,
     himports: crate::himport::Fieldsets,
     #[cfg(feature = "cluster")]
@@ -364,7 +446,6 @@ pub(super) struct Session {
     #[cfg(feature = "replication")]
     pub(super) write_offset: i64,
     name: Vec<u8>,
-    id: i64,
 }
 
 impl Default for Session {
@@ -498,6 +579,15 @@ impl Session {
         self.record = record;
         self
     }
+    #[inline(always)]
+    pub(super) fn is_fast_plain(&self) -> bool {
+        self.transaction.is_none()
+            && self.sub.is_none()
+            && self.shard_sub.is_none()
+            && self.replies.is_default()
+            && !self.reply_handled
+    }
+
     pub(super) fn finish_command(&mut self, out: &mut Vec<u8>, start: usize) {
         if !std::mem::take(&mut self.reply_handled) {
             self.replies.filter(out, start);

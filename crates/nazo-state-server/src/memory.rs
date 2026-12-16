@@ -224,6 +224,9 @@ impl Engine for Memory {
         Ok(Memory::read_entry_no_expire_at(self, key, at, read))
     }
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
+        if at.is_none() {
+            return self.native_put(key, val);
+        }
         crate::indexing::borrowed_update(self, key, |_| {
             (
                 Change::Put {

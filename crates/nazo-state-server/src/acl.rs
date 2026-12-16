@@ -57,6 +57,7 @@ impl User {
 pub(crate) struct Acl {
     users: RwLock<BTreeMap<Vec<u8>, Arc<User>>>,
     log: Mutex<VecDeque<Log>>,
+    modes: OnceLock<crate::modes::Modes>,
 }
 impl Default for Acl {
     fn default() -> Self {
@@ -64,6 +65,7 @@ impl Default for Acl {
         Self {
             users: RwLock::new(BTreeMap::from([(user.name.clone(), user)])),
             log: Mutex::default(),
+            modes: OnceLock::new(),
         }
     }
 }
@@ -466,7 +468,16 @@ pub(crate) fn current_multi(args: Args<'_>, out: &mut Vec<u8>) -> bool {
 }
 
 impl Acl {
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+    }
+    fn mark_restricted(&self) {
+        if let Some(modes) = self.modes.get() {
+            modes.set(crate::modes::ACL_RESTRICTED, Ordering::Release);
+        }
+    }
     pub(crate) fn set_password(&self, password: &[u8]) {
+        self.mark_restricted();
         let user = self.users.read().unwrap()[b"default".as_slice()].clone();
         let mut settings = user.settings.read().unwrap().clone();
         settings.passwords.clear();
@@ -485,6 +496,9 @@ impl Acl {
     }
     pub(crate) fn configure(&self) -> io::Result<()> {
         if let Some(options) = OPTIONS.get() {
+            if options.password.is_some() || options.file.is_some() {
+                self.mark_restricted();
+            }
             if let Some(password) = &options.password {
                 let user = self.users.read().unwrap()[b"default".as_slice()].clone();
                 let mut settings = user.settings.read().unwrap().clone();
@@ -532,6 +546,7 @@ impl Acl {
         records.truncate(128);
     }
     fn load(&self, path: &std::path::Path) -> io::Result<()> {
+        self.mark_restricted();
         let text = std::fs::read(path)?;
         let mut loaded = BTreeMap::new();
         for raw in text.split(|b| *b == b'\n') {
@@ -670,6 +685,7 @@ impl Acl {
                         ),
                     ),
                     Ok(()) => {
+                        self.mark_restricted();
                         if let Some(user) = users.get(name) {
                             user.replace(settings);
                         } else {
@@ -725,6 +741,7 @@ impl Acl {
                 let mut count = 0;
                 for name in args.tail(2) {
                     if let Some(user) = users.remove(name) {
+                        self.mark_restricted();
                         user.deleted.store(true, Ordering::Release);
                         count += 1;
                     }

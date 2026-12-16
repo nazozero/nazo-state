@@ -476,6 +476,7 @@ impl Drop for Background {
 
 // Preserve the existing optional Memory RDB startup import. A native durable
 // store has already recovered its own WAL and must never be replaced here.
+#[cold]
 fn recover(db: &impl Engine, shared: &Waiters, options: &Options) -> io::Result<()> {
     if !db.native_durable() {
         let path = options.directory.join(&options.filename);
@@ -506,6 +507,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
     crate::shutdown::bind(db, shared)?;
     Ok(())
 }
+#[cold]
 fn run_job(db: &impl Engine, shared: &Waiters, epoch: u64) -> io::Result<()> {
     let owner = &shared.persistence;
     let options = owner.options();

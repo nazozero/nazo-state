@@ -1,6 +1,6 @@
 //! CPU checkpoints for slow-command estimates.
 #[derive(Clone, Copy)]
-pub(super) struct Sample {
+pub(crate) struct Sample {
     pub(super) micros: u64,
 }
 
@@ -77,19 +77,99 @@ pub(super) fn sample() -> Option<Sample> {
     None
 }
 
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn thread_token() -> u64 {
+    use std::{
+        cell::Cell,
+        sync::atomic::{AtomicU64, Ordering::Relaxed},
+    };
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    thread_local! {
+        static TOKEN: Cell<u64> = const { Cell::new(0) };
+    }
+    let id = TOKEN.get();
+    if id != 0 {
+        return id;
+    }
+    #[cold]
+    fn assign() -> u64 {
+        let next = NEXT.fetch_add(1, Relaxed);
+        TOKEN.set(next);
+        next
+    }
+    assign()
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[derive(Default)]
+enum Last {
+    #[default]
+    None,
+    Instant(u64, std::time::Instant, Sample),
+    Tsc(u64, u64, Sample),
+}
+
 // Only an embedded connection has this window. The server already shares a
 // start across a reactor turn. Elapsed latency is always measured per command.
 #[derive(Default)]
 pub(crate) struct Window {
     #[cfg(any(target_os = "linux", target_os = "android"))]
-    last: Option<(std::thread::ThreadId, std::time::Instant, Sample)>,
+    last: Last,
 }
 
 impl Window {
     #[cfg(any(target_os = "linux", target_os = "android"))]
-    pub(super) fn start(&mut self, enabled: bool, now: std::time::Instant) -> Option<Sample> {
+    #[inline(always)]
+    pub(crate) fn start_ticks(
+        &mut self,
+        enabled: bool,
+        now_tsc: &mut u64,
+        ticks_8us: u64,
+    ) -> Option<Sample> {
         if !enabled {
-            self.last = None;
+            if !matches!(self.last, Last::None) {
+                self.last = Last::None;
+            }
+            return None;
+        }
+        let owner = thread_token();
+        if let Last::Tsc(id, at, sample) = self.last
+            && owner == id
+            && super::clock::elapsed_ticks(at, *now_tsc) < ticks_8us
+        {
+            return Some(sample);
+        }
+        self.refresh_ticks(owner, now_tsc)
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cold]
+    fn refresh_ticks(&mut self, owner: u64, now_tsc: &mut u64) -> Option<Sample> {
+        let sample = sample();
+        let after = super::clock::read_tsc();
+        *now_tsc = after;
+        self.last = match sample {
+            Some(s) => Last::Tsc(owner, after, s),
+            None => Last::None,
+        };
+        sample
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    #[inline(always)]
+    pub(crate) fn start_ticks(
+        &mut self,
+        enabled: bool,
+        _now_tsc: &mut u64,
+        _ticks_8us: u64,
+    ) -> Option<Sample> {
+        enabled.then(sample).flatten()
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub(crate) fn start(&mut self, enabled: bool, now: std::time::Instant) -> Option<Sample> {
+        if !enabled {
+            self.last = Last::None;
             return None;
         }
         self.at(now, sample)
@@ -101,12 +181,8 @@ impl Window {
         now: std::time::Instant,
         read: impl FnOnce() -> Option<Sample>,
     ) -> Option<Sample> {
-        // current() clones a Thread handle. Only its immutable ID is needed.
-        thread_local! {
-            static ID: std::thread::ThreadId = std::thread::current().id();
-        }
-        let owner = ID.with(|id| *id);
-        if let Some((id, at, sample)) = self.last
+        let owner = thread_token();
+        if let Last::Instant(id, at, sample) = self.last
             && owner == id
             && now
                 .checked_duration_since(at)
@@ -115,12 +191,15 @@ impl Window {
             return Some(sample);
         }
         let sample = read();
-        self.last = sample.map(|s| (owner, now, s));
+        self.last = match sample {
+            Some(s) => Last::Instant(owner, now, s),
+            None => Last::None,
+        };
         sample
     }
 
     #[cfg(not(any(target_os = "linux", target_os = "android")))]
-    pub(super) fn start(&mut self, enabled: bool, _now: std::time::Instant) -> Option<Sample> {
+    pub(crate) fn start(&mut self, enabled: bool, _now: std::time::Instant) -> Option<Sample> {
         enabled.then(sample).flatten()
     }
 }

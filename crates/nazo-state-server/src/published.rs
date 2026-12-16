@@ -16,6 +16,7 @@ use std::{
 pub(super) struct Published<const SYNC: bool>(PublishFirstStore<SYNC>);
 
 impl<const SYNC: bool> Published<SYNC> {
+    #[cold]
     pub(super) fn open(path: &Path) -> io::Result<Self> {
         let store = PublishFirstStore::open_with_shards_and_clock(
             path,

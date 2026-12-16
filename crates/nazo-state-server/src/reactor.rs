@@ -16,6 +16,7 @@ fn schedule(
     }
 }
 
+#[cold]
 pub(super) fn serve(
     listener: TcpListener,
     db: impl EngineSource + Send + Sync + 'static,
@@ -86,7 +87,9 @@ pub(super) fn run<E: Engine>(
 
         waiters.clients.tick(now);
         #[cfg(feature = "replication")]
-        waiters.primary.flush_getack(&waiters.clients);
+        if (waiters.modes.raw() & crate::modes::PRIMARY) != 0 {
+            waiters.primary.flush_getack(&waiters.clients);
+        }
         if accept_resume.is_some_and(|at| now >= at) {
             match poller.add(source.fd(), 0, READ) {
                 Ok(()) => accept_resume = None,
@@ -211,6 +214,11 @@ pub(super) fn run<E: Engine>(
         }
         std::mem::swap(&mut running, &mut ready);
         let mut owned_replies = 0;
+        let _access_clock = if !running.is_empty() {
+            Some(nazo_state::AccessConfig::enter_live_clock())
+        } else {
+            None
+        };
         for index in running.drain(..) {
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);

@@ -97,6 +97,7 @@ impl ByteStore {
         if let [key] = keys {
             return Ok(self.read(key, |value| read(&[value])));
         }
+        let _access_clock = super::access::ClockGuard::enter_if_uncached();
         match self.read_many_borrowed(keys, |values, expired| {
             if expired && self.lazy_expiry_enabled() {
                 Err(read)

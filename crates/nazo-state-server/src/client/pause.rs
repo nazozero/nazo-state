@@ -10,11 +10,94 @@ use crate::{
 use std::io;
 use std::{
     sync::{
-        Arc, Mutex, MutexGuard, TryLockError,
-        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering},
+        Arc, Mutex, MutexGuard, OnceLock, TryLockError,
+        atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering, compiler_fence},
     },
     time::{Duration, Instant, UNIX_EPOCH},
 };
+
+const UNINITIALIZED: u8 = 0;
+const STRONG: u8 = 1;
+const PRIVATE: u8 = 2;
+#[cfg(target_os = "linux")]
+const GLOBAL: u8 = 3;
+static MEMBARRIER: AtomicU8 = AtomicU8::new(UNINITIALIZED);
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) static FORCE_EXPEDITED_FAILURE_FOR_TEST: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn init_membarrier() {
+    if MEMBARRIER.load(Ordering::Relaxed) != UNINITIALIZED {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    let enabled = {
+        const CMD_QUERY: libc::c_int = 0;
+        const CMD_PRIVATE_EXPEDITED: libc::c_int = 8;
+        const CMD_REGISTER_PRIVATE_EXPEDITED: libc::c_int = 16;
+        unsafe {
+            let mask = libc::syscall(libc::SYS_membarrier, CMD_QUERY, 0);
+            mask > 0
+                && (mask as libc::c_int & CMD_PRIVATE_EXPEDITED) != 0
+                && libc::syscall(libc::SYS_membarrier, CMD_REGISTER_PRIVATE_EXPEDITED, 0) == 0
+                && libc::syscall(libc::SYS_membarrier, CMD_PRIVATE_EXPEDITED, 0) == 0
+        }
+    };
+    #[cfg(not(target_os = "linux"))]
+    let enabled = false;
+    // Concurrent registrations can finish after another thread has already
+    // fallen back. Only the first probe may publish an initial strategy.
+    let _ = MEMBARRIER.compare_exchange(
+        UNINITIALIZED,
+        if enabled { PRIVATE } else { STRONG },
+        Ordering::Release,
+        Ordering::Relaxed,
+    );
+}
+
+#[inline(always)]
+pub(crate) fn membarrier_enabled() -> bool {
+    MEMBARRIER.load(Ordering::Relaxed) == PRIVATE
+}
+
+/// After a private barrier fails, future entrants use strong stores. A worker
+/// may already have selected a relaxed store and been descheduled before it.
+/// Keep issuing global barriers on the cold control path for that case, even
+/// when another instance is still in the middle of its own fallback.
+#[cold]
+fn membarrier_expedited() {
+    #[cfg(target_os = "linux")]
+    match MEMBARRIER.load(Ordering::SeqCst) {
+        PRIVATE => {
+            const CMD_PRIVATE_EXPEDITED: libc::c_int = 8;
+            #[cfg(test)]
+            let inject = FORCE_EXPEDITED_FAILURE_FOR_TEST.swap(false, Ordering::SeqCst);
+            #[cfg(not(test))]
+            let inject = false;
+            if !inject
+                && unsafe { libc::syscall(libc::SYS_membarrier, CMD_PRIVATE_EXPEDITED, 0) } == 0
+            {
+                return;
+            }
+            MEMBARRIER.store(GLOBAL, Ordering::SeqCst);
+            return global_barrier();
+        }
+        GLOBAL => return global_barrier(),
+        _ => {}
+    }
+    std::sync::atomic::fence(Ordering::SeqCst);
+}
+
+#[cfg(target_os = "linux")]
+fn global_barrier() {
+    const CMD_GLOBAL: libc::c_int = 1;
+    // Never acknowledge an exclusive transition without ordering prior entrants.
+    if unsafe { libc::syscall(libc::SYS_membarrier, CMD_GLOBAL, 0) } != 0 {
+        panic!(
+            "Linux membarrier fallback failed: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+}
 
 const ALL: u64 = 1 << 63;
 const DEADLINE: u64 = ALL - 1;
@@ -61,8 +144,57 @@ pub(crate) struct Pause {
     shutdown: AtomicU64,
     #[cfg(feature = "replication")]
     failover: AtomicU64,
+    modes: OnceLock<crate::modes::Modes>,
     control: Mutex<()>,
     controller: Mutex<Option<std::thread::Thread>>,
+}
+
+pub(crate) struct FastActivity<'a> {
+    record: &'a Record,
+    pause: &'a Pause,
+}
+
+pub(crate) struct MonitorToken<'a>(&'a Registry);
+
+impl Drop for MonitorToken<'_> {
+    #[cold]
+    fn drop(&mut self) {
+        if self.0.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0 {
+            self.0.wake_waiting();
+        }
+    }
+}
+
+impl<'a> FastActivity<'a> {
+    #[inline(always)]
+    pub(crate) fn enter(record: &'a Record, pause: &'a Pause) -> Self {
+        if membarrier_enabled() {
+            record.executing.store(true, Ordering::Relaxed);
+            compiler_fence(Ordering::SeqCst);
+        } else {
+            record.executing.store(true, Ordering::SeqCst);
+        }
+        Self { record, pause }
+    }
+}
+
+impl Drop for FastActivity<'_> {
+    #[inline(always)]
+    fn drop(&mut self) {
+        if membarrier_enabled() {
+            compiler_fence(Ordering::SeqCst);
+            self.record.executing.store(false, Ordering::Release);
+            compiler_fence(Ordering::SeqCst);
+            if self.pause.transition.load(Ordering::Relaxed) {
+                self.pause.unpark_controller();
+            }
+        } else {
+            self.record.executing.store(false, Ordering::SeqCst);
+            if self.pause.transition.load(Ordering::SeqCst) {
+                self.pause.unpark_controller();
+            }
+        }
+    }
 }
 
 pub(crate) enum Admission<'a> {
@@ -104,6 +236,24 @@ fn millis(at: Instant) -> u64 {
 }
 
 impl Pause {
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+    }
+
+    #[inline]
+    fn set_mode(&self, bits: u32, enabled: bool, order: Ordering) {
+        if let Some(modes) = self.modes.get() {
+            modes.set_to(bits, enabled, order);
+        }
+    }
+
+    #[cold]
+    fn unpark_controller(&self) {
+        if let Some(controller) = self.controller.lock().unwrap().as_ref() {
+            controller.unpark();
+        }
+    }
+
     fn acquire_monitor(&self) -> bool {
         let mut observed = self.monitor.load(Ordering::Acquire);
         loop {
@@ -149,9 +299,13 @@ impl Pause {
             return false;
         }
         if state & DEADLINE <= millis(Instant::now()) {
-            let _ = self
+            if self
                 .state
-                .compare_exchange(state, 0, Ordering::AcqRel, Ordering::Acquire);
+                .compare_exchange(state, 0, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
+                self.set_mode(crate::modes::PAUSE_STATE, false, Ordering::Release);
+            }
             return false;
         }
         writes || state & ALL != 0
@@ -241,18 +395,30 @@ impl Wait {
 
 impl Drop for Activity<'_> {
     fn drop(&mut self) {
-        self.record.executing.store(false, Ordering::SeqCst);
-        if let Some(registry) = self.monitor
-            && self.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0
-        {
-            registry.wake_waiting();
-        }
-        if self.pause.transition.load(Ordering::SeqCst) {
-            // unpark retains a permit if completion races the controller's
-            // final scan. No reactor waits for the control mutex just to leave
-            // an activity cell.
-            if let Some(controller) = self.pause.controller.lock().unwrap().as_ref() {
-                controller.unpark();
+        if membarrier_enabled() {
+            compiler_fence(Ordering::SeqCst);
+            self.record.executing.store(false, Ordering::Release);
+            compiler_fence(Ordering::SeqCst);
+            if let Some(registry) = self.monitor
+                && self.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0
+            {
+                registry.wake_waiting();
+            }
+            if self.pause.transition.load(Ordering::Relaxed) {
+                self.pause.unpark_controller();
+            }
+        } else {
+            self.record.executing.store(false, Ordering::SeqCst);
+            if let Some(registry) = self.monitor
+                && self.pause.monitor.swap(0, Ordering::AcqRel) & 2 != 0
+            {
+                registry.wake_waiting();
+            }
+            if self.pause.transition.load(Ordering::SeqCst) {
+                // unpark retains a permit if completion races the controller's
+                // final scan. No reactor waits for the control mutex just to leave
+                // an activity cell.
+                self.pause.unpark_controller();
             }
         }
     }
@@ -263,6 +429,9 @@ impl Drop for Exclusive<'_> {
             .pause
             .transition
             .store(false, Ordering::SeqCst);
+        self.registry
+            .pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
         *self.registry.pause.controller.lock().unwrap() = None;
         drop(self.control.take());
         for client in self.registry.live() {
@@ -290,8 +459,12 @@ impl Registry {
             control: Some(control),
         };
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
         self.pause.transition.store(true, Ordering::SeqCst);
+        membarrier_expedited();
         self.await_activities();
+        membarrier_expedited();
         // Exclusive's existing Drop reopens the transient gate and wakes
         // waiters; CLIENT PAUSE and failover/shutdown generations stay intact.
         Ok(exclusive)
@@ -299,14 +472,21 @@ impl Registry {
 
     #[cfg(feature = "replication")]
     pub(crate) fn failover_request(&self, generation: u64) {
+        self.pause
+            .set_mode(crate::modes::FAILOVER, generation != 0, Ordering::SeqCst);
         self.pause.failover.store(generation, Ordering::SeqCst);
     }
     #[cfg(feature = "replication")]
     pub(crate) fn failover_cancel(&self, generation: u64) {
-        let _ =
+        if self
+            .pause
+            .failover
+            .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
             self.pause
-                .failover
-                .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst);
+                .set_mode(crate::modes::FAILOVER, false, Ordering::Release);
+        }
         self.wake_waiting();
     }
     #[cfg(feature = "replication")]
@@ -318,10 +498,16 @@ impl Registry {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
         self.pause.transition.store(true, Ordering::SeqCst);
+        membarrier_expedited();
         self.await_activities();
+        membarrier_expedited();
         db.set_expiry_pause(DEADLINE);
         self.pause.transition.store(false, Ordering::SeqCst);
+        self.pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
         *self.pause.controller.lock().unwrap() = None;
         self.wake_waiting();
     }
@@ -334,6 +520,8 @@ impl Registry {
             .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
         {
+            self.pause
+                .set_mode(crate::modes::FAILOVER, false, Ordering::Release);
             db.set_expiry_pause(if self.pause.lifecycle_pending() {
                 DEADLINE
             } else {
@@ -343,6 +531,8 @@ impl Registry {
         }
     }
     pub(crate) fn shutdown_request(&self, generation: u64) {
+        self.pause
+            .set_mode(crate::modes::SHUTDOWN, generation != 0, Ordering::SeqCst);
         self.pause.shutdown.store(generation, Ordering::SeqCst);
     }
     pub(crate) fn shutdown_quiesce(&self, db: &impl Engine, generation: u64, finishing: bool) {
@@ -351,11 +541,17 @@ impl Registry {
             return;
         }
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
+        self.pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
         self.pause.transition.store(true, Ordering::SeqCst);
+        membarrier_expedited();
         self.await_activities();
+        membarrier_expedited();
         db.set_expiry_pause(DEADLINE);
         if !finishing {
             self.pause.transition.store(false, Ordering::SeqCst);
+            self.pause
+                .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
             *self.pause.controller.lock().unwrap() = None;
         }
         self.wake_waiting();
@@ -368,6 +564,8 @@ impl Registry {
             .compare_exchange(generation, 0, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
         {
+            self.pause
+                .set_mode(crate::modes::SHUTDOWN, false, Ordering::Release);
             db.set_expiry_pause(if self.pause.lifecycle_pending() {
                 DEADLINE
             } else {
@@ -375,6 +573,8 @@ impl Registry {
             });
 
             self.pause.transition.store(false, Ordering::SeqCst);
+            self.pause
+                .set_mode(crate::modes::PAUSE_TRANSITION, false, Ordering::Release);
             *self.pause.controller.lock().unwrap() = None;
             self.wake_waiting();
         }
@@ -538,13 +738,28 @@ impl Registry {
         )
     }
 
+    #[inline(always)]
+    pub(crate) fn fast_activity<'a>(&'a self, record: &'a Record) -> FastActivity<'a> {
+        FastActivity::enter(record, &self.pause)
+    }
+
+    #[cold]
+    pub(crate) fn try_acquire_monitor(&self) -> Option<MonitorToken<'_>> {
+        self.pause.acquire_monitor().then(|| MonitorToken(self))
+    }
+
     pub(crate) fn admit_command<'a>(
         &'a self,
         record: &'a Record,
         barrier: Barrier,
         classify: impl Fn() -> Option<Classification>,
     ) -> Admission<'a> {
-        record.executing.store(true, Ordering::SeqCst);
+        if membarrier_enabled() {
+            record.executing.store(true, Ordering::Relaxed);
+            compiler_fence(Ordering::SeqCst);
+        } else {
+            record.executing.store(true, Ordering::SeqCst);
+        }
         let mut activity = Activity {
             record,
             pause: &self.pause,
@@ -553,11 +768,19 @@ impl Registry {
         // Classification is cold: no catalog lookup or command-clock sample
         // is needed while admission is open and no pause is configured.
 
-        if (self.pause.transition.load(Ordering::SeqCst)
-            || self.pause.lifecycle_pending()
-            || self.pause.state.load(Ordering::Acquire) != 0)
-            && let Some(class) = classify()
-        {
+        let paused = if let Some(modes) = self.pause.modes.get() {
+            (modes.raw()
+                & (crate::modes::PAUSE_TRANSITION
+                    | crate::modes::PAUSE_STATE
+                    | crate::modes::SHUTDOWN
+                    | crate::modes::FAILOVER))
+                != 0
+        } else {
+            self.pause.transition.load(Ordering::SeqCst)
+                || self.pause.lifecycle_pending()
+                || self.pause.state.load(Ordering::Acquire) != 0
+        };
+        if paused && let Some(class) = classify() {
             let writes = class.writes;
             if barrier.blocked(&self.pause, writes) {
                 drop(activity);
@@ -625,10 +848,14 @@ impl Registry {
         // another; an overlapping command either waits or is awaited.
         *self.pause.controller.lock().unwrap() = Some(std::thread::current());
 
+        self.pause
+            .set_mode(crate::modes::PAUSE_TRANSITION, true, Ordering::SeqCst);
         self.pause.transition.store(true, Ordering::SeqCst);
+        membarrier_expedited();
         #[cfg(test)]
         crate::turn_admission_tests::transition_published();
         self.await_activities();
+        membarrier_expedited();
         Admission::Exclusive {
             _exclusive: Exclusive {
                 registry: self,
@@ -669,6 +896,11 @@ impl Registry {
             } else {
                 pending.state & DEADLINE
             });
+            self.pause.set_mode(
+                crate::modes::PAUSE_STATE,
+                pending.state != 0,
+                Ordering::Release,
+            );
             self.pause.state.store(pending.state, Ordering::Release);
         }
     }

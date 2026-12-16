@@ -11,6 +11,11 @@ pub(crate) struct ReplyState {
 }
 
 impl ReplyState {
+    #[inline(always)]
+    pub(crate) fn is_default(&self) -> bool {
+        !self.off && !self.skip && !self.next
+    }
+
     pub(crate) fn enabled(&self) -> bool {
         !self.off && !self.skip
     }

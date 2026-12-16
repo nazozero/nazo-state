@@ -640,6 +640,7 @@ pub(super) struct Persisted<const SYNC: bool> {
     grouped_pipeline: bool,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
+    #[cold]
     pub(super) fn open(
         path: std::path::PathBuf,
         _clients: usize,
@@ -1141,6 +1142,26 @@ impl SetOptions<'_> {
 
 fn set_options<'a>(db: &impl Engine, args: Args<'a>) -> Syntax<SetOptions<'a>> {
     let mut opt = SetOptions::default();
+    if args.len() == 4 {
+        let arg = args.at(3);
+        if is(arg, b"NX") {
+            opt.nx = true;
+            return Ok(opt);
+        }
+        if is(arg, b"XX") {
+            opt.xx = true;
+            return Ok(opt);
+        }
+        if is(arg, b"GET") {
+            opt.get = true;
+            return Ok(opt);
+        }
+        if is(arg, b"KEEPTTL") {
+            opt.keep = true;
+            return Ok(opt);
+        }
+        return Err(SYNTAX);
+    }
     let mut time: Option<(&[u8], &[u8])> = None;
     let mut tail = args.tail(3);
     while let Some(arg) = tail.next() {
@@ -1251,11 +1272,16 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
 
 // Wide reads have already been routed separately. Keep the wire-only scratch
 // array out of the shared dispatcher and use borrowed arguments as-is.
-#[inline(never)]
+#[inline(always)]
 fn with_read_keys<R>(args: Args<'_>, read: impl FnOnce(&[&[u8]]) -> R) -> R {
     if let Args::Borrowed(argv) = args {
         return read(&argv[1..]);
     }
+    with_read_keys_wire(args, read)
+}
+
+#[inline(never)]
+fn with_read_keys_wire<R>(args: Args<'_>, read: impl FnOnce(&[&[u8]]) -> R) -> R {
     let mut keys = [b"".as_slice(); nazo_state::MAX_READ_KEYS];
     let keys = &mut keys[..args.len() - 1];
     for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
@@ -1419,6 +1445,7 @@ pub fn execute_version(
 }
 
 impl ReadReply<'_> {
+    #[inline(always)]
     pub(crate) fn append(self, out: &mut Vec<u8>, version: RespVersion) {
         match self {
             Self::Value { bytes, .. } => {
@@ -1490,6 +1517,28 @@ pub(crate) fn execute_observed<E: Engine>(
     result
 }
 
+/// Single authoritative execution for extended (non-core) `Route::Native` commands
+/// invoked through the unified Embedded/TCP pipeline.
+#[inline(never)]
+pub(crate) fn execute_native_unified<E: Engine>(
+    db: &E,
+    name: &[u8],
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<()> {
+    let start = out.len();
+    let result = execute_inner(db, args, name, out, version, |out, reply| emit(out, reply));
+    #[cfg(not(feature = "search"))]
+    let result = crate::indexing::reply(result, out, start, false);
+    if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
+        out.truncate(start);
+        out.extend_from_slice(b"_\r\n");
+    }
+    result.map(|_| ())
+}
+
 fn execute_inner<E: Engine>(
     db: &E,
     args: Args<'_>,
@@ -1502,6 +1551,13 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
+    if let Some(cmd) = fast_cmd(name) {
+        execute_core(db, cmd, args, out, version, |out, reply, _| {
+            emit(out, reply);
+            0
+        })?;
+        return Ok(false);
+    }
     match name {
         b"LOLWUT" => {
             crate::lolwut::run(args, version, out);
@@ -1528,49 +1584,8 @@ fn execute_inner<E: Engine>(
             crate::resp::int(out, n);
             return Ok(false);
         }
-        b"GET" => {
-            if exact(2) {
-                return db.get(unary(), |value| {
-                    match value.map(decode_string).transpose() {
-                        Ok(v) => emit(
-                            out,
-                            ReadReply::Value {
-                                bytes: v,
-                                detached: false,
-                            },
-                        ),
-                        Err(_) => error(out, WRONGTYPE),
-                    }
-                    false
-                });
-            }
-        }
-        b"SET" => {
-            if exact(3) {
-                db.put(unary(), &encode_string(args.at(2)), None)?;
-                out.extend_from_slice(OK);
-                return Ok(false);
-            }
-            if n > 3 {
-                match set_options(db, args) {
-                    Ok(opt) => store(db, out, unary(), args.at(2), opt)?,
-                    Err(msg) => expiry_error(out, msg, verb),
-                }
-                return Ok(false);
-            }
-        }
         b"PUBLISH" | b"SPUBLISH" | b"PUBSUB" => {
             crate::pubsub::command(db, args, out)?;
-            return Ok(false);
-        }
-        b"PING" => {
-            match n {
-                1 => out.extend_from_slice(b"+PONG\r\n"),
-                2 => {
-                    bulk(out, Some(unary()));
-                }
-                _ => crate::resp::wrong_arity(out, verb),
-            }
             return Ok(false);
         }
         b"DIGEST" => {
@@ -1583,52 +1598,7 @@ fn execute_inner<E: Engine>(
             conditional::delete(db, args, out)?;
             return Ok(false);
         }
-        b"ECHO" => {
-            if exact(2) {
-                bulk(out, Some(unary()));
-                return Ok(false);
-            }
-        }
-        b"STRLEN" => {
-            if exact(2) {
-                db.get(unary(), |value| {
-                    match value.map(decode_string).transpose() {
-                        Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),
-                        Err(_) => error(out, WRONGTYPE),
-                    }
-                })?;
-                return Ok(false);
-            }
-        }
-        b"DEL" | b"UNLINK" | b"GETDEL" => {
-            if exact(2) {
-                if name != b"GETDEL" {
-                    int(out, i64::from(db.delete(unary())?));
-                } else {
-                    db.getdel(unary(), out, |out, value| {
-                        emit(
-                            out,
-                            ReadReply::Value {
-                                bytes: value,
-                                detached: true,
-                            },
-                        )
-                    })?;
-                }
-                return Ok(false);
-            }
-            if n > 2 && name != b"GETDEL" {
-                if n - 1 > nazo_state::MAX_WRITE_KEYS {
-                    wide::remove(db, args, out)?;
-                    return Ok(false);
-                }
-                let count = db.remove_many(args.tail(1))?;
-                int(out, count as i64);
-                return Ok(false);
-            }
-        }
-        b"EXISTS" | b"TOUCH" => {
-            let _peek = (name == b"EXISTS").then(nazo_state::AccessNoTouch::enter);
+        b"TOUCH" => {
             if exact(2) {
                 out.extend_from_slice(if db.contains_key(unary())? {
                     b":1\r\n"
@@ -1682,67 +1652,6 @@ fn execute_inner<E: Engine>(
                 return Ok(false);
             }
         }
-        b"TTL" | b"PTTL" => {
-            if exact(2) {
-                let now = db.command_time();
-                let result = match db.expiration(unary())? {
-                    None => -2,
-                    Some(None) => -1,
-                    Some(Some(deadline)) => {
-                        let epoch_ms = |instant| {
-                            clock()
-                                .sample_at(instant)
-                                .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
-                                .map(|d| d.as_millis())
-                                .ok_or_else(|| io::Error::other("invalid expiry clock"))
-                        };
-                        let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
-                        let units = if name == b"TTL" {
-                            (ms + 500) / 1000
-                        } else {
-                            ms
-                        };
-                        let Ok(value) = i64::try_from(units) else {
-                            error(out, "-ERR TTL exceeds protocol integer range");
-                            return Ok(false);
-                        };
-                        value
-                    }
-                };
-                int(out, result);
-                return Ok(false);
-            }
-        }
-        b"PERSIST" => {
-            if exact(2) {
-                int(
-                    out,
-                    i64::from(db.expire_if(unary(), None, |old| old.is_some())?),
-                );
-                return Ok(false);
-            }
-        }
-        b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => {
-            if n >= 3 {
-                let unit: &[u8] = if name == b"EXPIRE" {
-                    b"EX"
-                } else if name == b"PEXPIRE" {
-                    b"PX"
-                } else if name == b"EXPIREAT" {
-                    b"EXAT"
-                } else {
-                    b"PXAT"
-                };
-                expire(db, args, out, unit)?;
-                return Ok(false);
-            }
-        }
-        b"GETEX" => {
-            if n >= 2 {
-                getex(db, args, out)?;
-                return Ok(false);
-            }
-        }
         b"GETSET" => {
             if exact(3) {
                 let options = SetOptions {
@@ -1750,36 +1659,6 @@ fn execute_inner<E: Engine>(
                     ..SetOptions::default()
                 };
                 store(db, out, unary(), args.at(2), options)?;
-                return Ok(false);
-            }
-        }
-        b"SETEX" | b"PSETEX" => {
-            if exact(4) {
-                let unit = if name == b"SETEX" { b"EX" } else { b"PX" };
-                let mut options = SetOptions::default();
-                match options.set_deadline(db.command_time(), unit, args.at(2)) {
-                    Ok(()) => store(db, out, unary(), args.at(3), options)?,
-                    Err(msg) => expiry_error(out, msg, verb),
-                }
-                return Ok(false);
-            }
-        }
-        b"INCR" | b"DECR" | b"INCRBY" | b"DECRBY" => {
-            let by = name == b"INCRBY" || name == b"DECRBY";
-            if n == if by { 3 } else { 2 } {
-                match if by { number(args.at(2)) } else { Ok(1) } {
-                    Ok(i64::MIN) if name == b"DECRBY" => {
-                        error(out, "-ERR decrement would overflow")
-                    }
-                    Ok(delta) => counter(
-                        db,
-                        out,
-                        unary(),
-                        delta,
-                        name == b"DECR" || name == b"DECRBY",
-                    )?,
-                    Err(msg) => error(out, msg),
-                }
                 return Ok(false);
             }
         }
@@ -1807,38 +1686,9 @@ fn execute_inner<E: Engine>(
             }
             return Ok(false);
         }
-        b"MGET" => {
-            if n >= 2 {
-                if n - 1 > nazo_state::MAX_READ_KEYS {
-                    wide::read(db, args, out, true, emit)?;
-                    return Ok(false);
-                }
-                let ops = nazo_state::native::Native::new(crate::commands::Adapter(db));
-                with_read_keys(args, |keys| {
-                    ops.mread(keys, |rows| emit(out, ReadReply::Array(rows)))
-                })?;
-                return Ok(false);
-            }
-        }
         b"MSETEX" | b"MSETNX" => {
             multi_set::execute(db, args, out)?;
             return Ok(false);
-        }
-        b"MSET" => {
-            if n >= 3 && !n.is_multiple_of(2) {
-                if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
-                    wide::set(db, args, out)?;
-                    return Ok(false);
-                }
-                let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
-                let pairs = &mut pairs[..n / 2];
-                for (i, pair) in pairs.iter_mut().enumerate() {
-                    *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
-                }
-                nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
-                out.extend_from_slice(OK);
-                return Ok(false);
-            }
         }
         b"QUIT" => {
             out.extend_from_slice(OK);
@@ -1894,4 +1744,542 @@ fn execute_inner<E: Engine>(
     }
     crate::resp::wrong_arity(out, verb);
     Ok(false)
+}
+
+pub(crate) const FAST_CMD_COUNT: usize = 25;
+
+pub(crate) const FAST_CMD_IDS: [u16; FAST_CMD_COUNT] = {
+    use crate::commands::metadata::id;
+    [
+        id::PING,
+        id::GET,
+        id::SET,
+        id::EXISTS,
+        id::DEL,
+        id::UNLINK,
+        id::GETDEL,
+        id::INCR,
+        id::DECR,
+        id::INCRBY,
+        id::DECRBY,
+        id::SETEX,
+        id::PSETEX,
+        id::GETEX,
+        id::EXPIRE,
+        id::PEXPIRE,
+        id::EXPIREAT,
+        id::PEXPIREAT,
+        id::TTL,
+        id::PTTL,
+        id::PERSIST,
+        id::MGET,
+        id::MSET,
+        id::STRLEN,
+        id::ECHO,
+    ]
+};
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum FastCmd {
+    Ping = 0,
+    Get = 1,
+    Set = 2,
+    Exists = 3,
+    Del = 4,
+    Unlink = 5,
+    Getdel = 6,
+    Incr = 7,
+    Decr = 8,
+    Incrby = 9,
+    Decrby = 10,
+    Setex = 11,
+    Psetex = 12,
+    Getex = 13,
+    Expire = 14,
+    Pexpire = 15,
+    Expireat = 16,
+    Pexpireat = 17,
+    Ttl = 18,
+    Pttl = 19,
+    Persist = 20,
+    Mget = 21,
+    Mset = 22,
+    Strlen = 23,
+    Echo = 24,
+}
+
+impl FastCmd {
+    #[inline(always)]
+    pub(crate) fn slot(self) -> usize {
+        self as usize
+    }
+
+    #[inline(always)]
+    pub(crate) fn id(self) -> u16 {
+        FAST_CMD_IDS[self as usize]
+    }
+
+    #[inline(always)]
+    pub(crate) fn needs_command_clock(self, argc: usize) -> bool {
+        matches!(
+            self,
+            Self::Setex
+                | Self::Psetex
+                | Self::Getex
+                | Self::Expire
+                | Self::Pexpire
+                | Self::Expireat
+                | Self::Pexpireat
+                | Self::Ttl
+                | Self::Pttl
+        ) || (self == Self::Set && argc >= 5)
+    }
+
+    #[inline(always)]
+    pub(crate) fn touches_storage(self) -> bool {
+        !matches!(self, Self::Ping | Self::Echo)
+    }
+
+    #[inline(always)]
+    pub(crate) fn is_write(self) -> bool {
+        !matches!(
+            self,
+            Self::Ping
+                | Self::Echo
+                | Self::Get
+                | Self::Exists
+                | Self::Ttl
+                | Self::Pttl
+                | Self::Mget
+                | Self::Strlen
+        )
+    }
+
+    #[inline(always)]
+    pub(crate) fn deny_oom(self) -> bool {
+        matches!(
+            self,
+            Self::Set
+                | Self::Incr
+                | Self::Decr
+                | Self::Incrby
+                | Self::Decrby
+                | Self::Setex
+                | Self::Psetex
+                | Self::Mset
+        )
+    }
+}
+
+/// ASCII case-insensitive recognition for the 25 core commands.
+/// Every target byte is an uppercase ASCII letter (`0x41..=0x5A`), whose only
+/// two preimages under `& 0xDF` are the uppercase and lowercase ASCII letters.
+#[inline(always)]
+pub(crate) fn fast_cmd(verb: &[u8]) -> Option<FastCmd> {
+    const PING: u32 = u32::from_ne_bytes(*b"PING");
+    const MGET: u32 = u32::from_ne_bytes(*b"MGET");
+    const MSET: u32 = u32::from_ne_bytes(*b"MSET");
+    const INCR: u32 = u32::from_ne_bytes(*b"INCR");
+    const DECR: u32 = u32::from_ne_bytes(*b"DECR");
+    const PTTL: u32 = u32::from_ne_bytes(*b"PTTL");
+    const ECHO: u32 = u32::from_ne_bytes(*b"ECHO");
+    match verb.len() {
+        3 => match [verb[0] & 0xDF, verb[1] & 0xDF, verb[2] & 0xDF] {
+            [b'G', b'E', b'T'] => Some(FastCmd::Get),
+            [b'S', b'E', b'T'] => Some(FastCmd::Set),
+            [b'D', b'E', b'L'] => Some(FastCmd::Del),
+            [b'T', b'T', b'L'] => Some(FastCmd::Ttl),
+            _ => None,
+        },
+        4 => match u32::from_ne_bytes([verb[0], verb[1], verb[2], verb[3]]) & 0xDFDF_DFDF {
+            PING => Some(FastCmd::Ping),
+            MGET => Some(FastCmd::Mget),
+            MSET => Some(FastCmd::Mset),
+            INCR => Some(FastCmd::Incr),
+            DECR => Some(FastCmd::Decr),
+            PTTL => Some(FastCmd::Pttl),
+            ECHO => Some(FastCmd::Echo),
+            _ => None,
+        },
+        _ => fast_cmd_long(verb),
+    }
+}
+
+#[inline]
+fn fast_cmd_long(verb: &[u8]) -> Option<FastCmd> {
+    match verb.len() {
+        5 => {
+            if verb.eq_ignore_ascii_case(b"SETEX") {
+                Some(FastCmd::Setex)
+            } else if verb.eq_ignore_ascii_case(b"GETEX") {
+                Some(FastCmd::Getex)
+            } else {
+                None
+            }
+        }
+        6 => {
+            let head = u32::from_ne_bytes([verb[0], verb[1], verb[2], verb[3]]) & 0xDFDF_DFDF;
+            let tail = u16::from_ne_bytes([verb[4], verb[5]]) & 0xDFDF;
+            const fn k6(s: &[u8; 6]) -> (u32, u16) {
+                (
+                    u32::from_ne_bytes([s[0], s[1], s[2], s[3]]),
+                    u16::from_ne_bytes([s[4], s[5]]),
+                )
+            }
+            const EXISTS: (u32, u16) = k6(b"EXISTS");
+            const GETDEL: (u32, u16) = k6(b"GETDEL");
+            const EXPIRE: (u32, u16) = k6(b"EXPIRE");
+            const INCRBY: (u32, u16) = k6(b"INCRBY");
+            const DECRBY: (u32, u16) = k6(b"DECRBY");
+            const PSETEX: (u32, u16) = k6(b"PSETEX");
+            const UNLINK: (u32, u16) = k6(b"UNLINK");
+            const STRLEN: (u32, u16) = k6(b"STRLEN");
+            match (head, tail) {
+                EXISTS => Some(FastCmd::Exists),
+                GETDEL => Some(FastCmd::Getdel),
+                EXPIRE => Some(FastCmd::Expire),
+                INCRBY => Some(FastCmd::Incrby),
+                DECRBY => Some(FastCmd::Decrby),
+                PSETEX => Some(FastCmd::Psetex),
+                UNLINK => Some(FastCmd::Unlink),
+                STRLEN => Some(FastCmd::Strlen),
+                _ => None,
+            }
+        }
+        7 => {
+            if verb.eq_ignore_ascii_case(b"PERSIST") {
+                Some(FastCmd::Persist)
+            } else if verb.eq_ignore_ascii_case(b"PEXPIRE") {
+                Some(FastCmd::Pexpire)
+            } else {
+                None
+            }
+        }
+        8 if verb.eq_ignore_ascii_case(b"EXPIREAT") => Some(FastCmd::Expireat),
+        9 if verb.eq_ignore_ascii_case(b"PEXPIREAT") => Some(FastCmd::Pexpireat),
+        _ => None,
+    }
+}
+
+/// Single authoritative execution for all 25 core commands, shared across
+/// Embedded, TCP, and the slow path (`execute_inner`).
+/// Returns direct-sent reply bytes (`0` when all reply bytes are buffered in `out`).
+#[inline(always)]
+pub(crate) fn execute_core<E: Engine>(
+    db: &E,
+    cmd: FastCmd,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, RespVersion) -> usize,
+) -> io::Result<usize> {
+    let n = args.len();
+    match cmd {
+        FastCmd::Ping if n == 1 => {
+            out.extend_from_slice(b"+PONG\r\n");
+            Ok(0)
+        }
+        FastCmd::Get if n == 2 => db.get(args.at(1), |value| {
+            match value.map(decode_string).transpose() {
+                Ok(Some(bytes)) => emit(
+                    out,
+                    ReadReply::Value {
+                        bytes: Some(bytes),
+                        detached: false,
+                    },
+                    version,
+                ),
+                Ok(None) => {
+                    out.extend_from_slice(crate::resp::nil(version));
+                    0
+                }
+                Err(_) => {
+                    error(out, WRONGTYPE);
+                    0
+                }
+            }
+        }),
+        FastCmd::Set if n == 3 => {
+            db.put(args.at(1), &encode_string(args.at(2)), None)?;
+            out.extend_from_slice(OK);
+            Ok(0)
+        }
+        FastCmd::Mget if n >= 2 && n - 1 <= nazo_state::MAX_READ_KEYS => {
+            with_read_keys(args, |keys| {
+                db.read_many_dyn(keys, |rows| {
+                    if rows.iter().flatten().all(|v| match decode_string(v) {
+                        Ok(s) => s.len() == v.len(),
+                        Err(_) => false,
+                    }) {
+                        return emit(out, ReadReply::Array(rows), version);
+                    }
+                    let mut decoded = [None; nazo_state::MAX_READ_KEYS];
+                    for (slot, row) in decoded.iter_mut().zip(rows) {
+                        *slot = row.and_then(|s| decode_string(s).ok());
+                    }
+                    emit(out, ReadReply::Array(&decoded[..rows.len()]), version)
+                })
+            })
+        }
+        FastCmd::Exists if n >= 2 && n - 1 <= nazo_state::MAX_READ_KEYS => {
+            let _peek = nazo_state::AccessNoTouch::enter();
+            if n == 2 {
+                out.extend_from_slice(if db.contains_key(args.at(1))? {
+                    b":1\r\n"
+                } else {
+                    b":0\r\n"
+                });
+            } else {
+                int(out, exists(db, args)?);
+            }
+            Ok(0)
+        }
+        FastCmd::Del if n == 2 => {
+            int(out, i64::from(db.delete(args.at(1))?));
+            Ok(0)
+        }
+        _ => {
+            let mut emit_once = Some(emit);
+            let mut direct = 0;
+            let mut dyn_emit = |out: &mut Vec<u8>, reply: ReadReply<'_>| {
+                if let Some(f) = emit_once.take() {
+                    direct = f(out, reply, version);
+                }
+            };
+            execute_core_extended(db, cmd, args, out, version, &mut dyn_emit)?;
+            Ok(direct)
+        }
+    }
+}
+
+/// Pipeline-safe core execution wrapper for unified Embedded and TCP callers.
+/// Handles opaque-search catalog errors (when `search` feature is off);
+/// RESP3 null normalization is handled inline in `execute_core` and `execute_core_extended`.
+#[inline(always)]
+pub(crate) fn execute_core_reply<E: Engine>(
+    db: &E,
+    cmd: FastCmd,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>, RespVersion) -> usize,
+) -> io::Result<usize> {
+    #[cfg(not(feature = "search"))]
+    let start = out.len();
+    let result = execute_core(db, cmd, args, out, version, emit);
+    #[cfg(not(feature = "search"))]
+    let result = crate::indexing::reply(result, out, start, 0);
+    result
+}
+
+#[inline(never)]
+fn execute_core_extended<E: Engine>(
+    db: &E,
+    cmd: FastCmd,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    version: RespVersion,
+    emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<()> {
+    let start = out.len();
+    execute_core_extended_inner(db, cmd, args, out, emit)?;
+    if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
+        out.truncate(start);
+        out.extend_from_slice(b"_\r\n");
+    }
+    Ok(())
+}
+
+#[inline(always)]
+fn execute_core_extended_inner<E: Engine>(
+    db: &E,
+    cmd: FastCmd,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
+) -> io::Result<()> {
+    let n = args.len();
+    match cmd {
+        FastCmd::Ping => {
+            match n {
+                1 => out.extend_from_slice(b"+PONG\r\n"),
+                2 => {
+                    bulk(out, Some(args.at(1)));
+                }
+                _ => crate::resp::wrong_arity(out, args.at(0)),
+            }
+            return Ok(());
+        }
+        FastCmd::Get => {}
+        FastCmd::Set => {
+            if n > 3 {
+                match set_options(db, args) {
+                    Ok(opt) => store(db, out, args.at(1), args.at(2), opt)?,
+                    Err(msg) => expiry_error(out, msg, args.at(0)),
+                }
+                return Ok(());
+            }
+        }
+        FastCmd::Mget => {
+            if n >= 2 {
+                wide::read(db, args, out, true, emit)?;
+                return Ok(());
+            }
+        }
+        FastCmd::Exists => {
+            if n >= 2 {
+                let _peek = nazo_state::AccessNoTouch::enter();
+                wide::read(db, args, out, false, emit)?;
+                return Ok(());
+            }
+        }
+        FastCmd::Del | FastCmd::Unlink => {
+            if n == 2 {
+                int(out, i64::from(db.delete(args.at(1))?));
+                return Ok(());
+            }
+            if n > 2 {
+                if n - 1 > nazo_state::MAX_WRITE_KEYS {
+                    wide::remove(db, args, out)?;
+                    return Ok(());
+                }
+                let count = db.remove_many(args.tail(1))?;
+                int(out, count as i64);
+                return Ok(());
+            }
+        }
+        FastCmd::Getdel => {
+            if n == 2 {
+                db.getdel(args.at(1), out, |out, value| {
+                    emit(
+                        out,
+                        ReadReply::Value {
+                            bytes: value,
+                            detached: true,
+                        },
+                    )
+                })?;
+                return Ok(());
+            }
+        }
+        FastCmd::Incr | FastCmd::Decr | FastCmd::Incrby | FastCmd::Decrby => {
+            let by = matches!(cmd, FastCmd::Incrby | FastCmd::Decrby);
+            let subtract = matches!(cmd, FastCmd::Decr | FastCmd::Decrby);
+            if n == if by { 3 } else { 2 } {
+                match if by { number(args.at(2)) } else { Ok(1) } {
+                    Ok(i64::MIN) if cmd == FastCmd::Decrby => {
+                        error(out, "-ERR decrement would overflow")
+                    }
+                    Ok(delta) => counter(db, out, args.at(1), delta, subtract)?,
+                    Err(msg) => error(out, msg),
+                }
+                return Ok(());
+            }
+        }
+        FastCmd::Setex | FastCmd::Psetex => {
+            if n == 4 {
+                let unit = if cmd == FastCmd::Setex { b"EX" } else { b"PX" };
+                let mut options = SetOptions::default();
+                match options.set_deadline(db.command_time(), unit, args.at(2)) {
+                    Ok(()) => store(db, out, args.at(1), args.at(3), options)?,
+                    Err(msg) => expiry_error(out, msg, args.at(0)),
+                }
+                return Ok(());
+            }
+        }
+        FastCmd::Getex => {
+            if n >= 2 {
+                getex(db, args, out)?;
+                return Ok(());
+            }
+        }
+        FastCmd::Expire | FastCmd::Pexpire | FastCmd::Expireat | FastCmd::Pexpireat => {
+            if n >= 3 {
+                let unit: &[u8] = match cmd {
+                    FastCmd::Expire => b"EX",
+                    FastCmd::Pexpire => b"PX",
+                    FastCmd::Expireat => b"EXAT",
+                    _ => b"PXAT",
+                };
+                expire(db, args, out, unit)?;
+                return Ok(());
+            }
+        }
+        FastCmd::Ttl | FastCmd::Pttl => {
+            if n == 2 {
+                let now = db.command_time();
+                let result = match db.expiration(args.at(1))? {
+                    None => -2,
+                    Some(None) => -1,
+                    Some(Some(deadline)) => {
+                        let epoch_ms = |instant| {
+                            clock()
+                                .sample_at(instant)
+                                .and_then(|(wall, _)| wall.duration_since(UNIX_EPOCH).ok())
+                                .map(|d| d.as_millis())
+                                .ok_or_else(|| io::Error::other("invalid expiry clock"))
+                        };
+                        let ms = epoch_ms(deadline)?.saturating_sub(epoch_ms(now)?);
+                        let units = if cmd == FastCmd::Ttl {
+                            (ms + 500) / 1000
+                        } else {
+                            ms
+                        };
+                        let Ok(value) = i64::try_from(units) else {
+                            error(out, "-ERR TTL exceeds protocol integer range");
+                            return Ok(());
+                        };
+                        value
+                    }
+                };
+                int(out, result);
+                return Ok(());
+            }
+        }
+        FastCmd::Persist => {
+            if n == 2 {
+                int(
+                    out,
+                    i64::from(db.expire_if(args.at(1), None, |old| old.is_some())?),
+                );
+                return Ok(());
+            }
+        }
+        FastCmd::Mset => {
+            if n >= 3 && !n.is_multiple_of(2) {
+                if n / 2 > nazo_state::MAX_WRITE_KEYS / 2 {
+                    wide::set(db, args, out)?;
+                    return Ok(());
+                }
+                let mut pairs = [(&[][..], &[][..]); nazo_state::MAX_WRITE_KEYS / 2];
+                let pairs = &mut pairs[..n / 2];
+                for (i, pair) in pairs.iter_mut().enumerate() {
+                    *pair = (args.at(1 + i * 2), args.at(2 + i * 2));
+                }
+                nazo_state::native::Native::new(crate::commands::Adapter(db)).mset(pairs)?;
+                out.extend_from_slice(OK);
+                return Ok(());
+            }
+        }
+        FastCmd::Strlen => {
+            if n == 2 {
+                db.get(args.at(1), |value| {
+                    match value.map(decode_string).transpose() {
+                        Ok(v) => int(out, v.map_or(0, |v| v.len() as i64)),
+                        Err(_) => error(out, WRONGTYPE),
+                    }
+                })?;
+                return Ok(());
+            }
+        }
+        FastCmd::Echo => {
+            if n == 2 {
+                bulk(out, Some(args.at(1)));
+                return Ok(());
+            }
+        }
+    }
+    crate::resp::wrong_arity(out, args.at(0));
+    Ok(())
 }

@@ -25,6 +25,7 @@ mod limits;
 mod lolwut;
 mod memory;
 mod memory_controls;
+mod modes;
 mod native_io;
 mod persistence;
 mod pipeline;
@@ -87,6 +88,8 @@ struct Connection {
     decoder: Decoder,
     extended: Option<Box<resp_codec::Decoder>>,
     session: session::Session,
+    cpu: diagnostics::Window,
+    last_cmd_id: u16,
     pushes: bool,
     sent: usize,
     closing: bool,
@@ -95,6 +98,66 @@ struct Connection {
     release_tx: bool,
     blocked: Option<Instant>,
     partial: Option<Instant>,
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline(always)]
+fn emit_wire_reply(
+    socket: &TcpStream,
+    release_tx: &mut bool,
+    direct_allowed: bool,
+    direct: &mut Option<io::Result<()>>,
+    borrowed_reply: &mut bool,
+    out: &mut Vec<u8>,
+    reply: ReadReply<'_>,
+    version: resp_codec::RespVersion,
+) -> usize {
+    let mut direct_reply_bytes = 0;
+    match reply {
+        ReadReply::Array(values) => match resp::array_size_version(values, version) {
+            Ok(size) if direct_allowed && out.is_empty() && size >= DIRECT_BULK => {
+                direct_reply_bytes = size;
+                *direct = Some(send_large_array(socket, out, values, size, version));
+                // A short write must not turn an oversized array into an idle buffer.
+                *release_tx = size > RETAIN_BUFFER && !out.is_empty();
+            }
+            Ok(size) => resp::append_array(out, values, size, version),
+            Err(msg) => error(out, msg),
+        },
+        ReadReply::Value {
+            bytes: value,
+            detached,
+        } => {
+            *borrowed_reply = !detached;
+            if direct_allowed
+                && let Some(bytes) = value
+                && bytes.len() <= resp::MAX_BULK
+                && (bytes.len() >= DIRECT_BULK
+                    || (detached && out.len() + bytes.len() >= DIRECT_BULK))
+            {
+                direct_reply_bytes = bytes.len()
+                    + 2
+                    + resp::numeric_line(&mut [0; 24], b'$', bytes.len() as i64).len();
+                *direct = Some(send_large_bulk(socket, out, bytes));
+            } else {
+                resp::bulk(out, value);
+            }
+        }
+    }
+    direct_reply_bytes
+}
+
+enum SlowOutcome {
+    Continue,
+    Break,
+    #[cfg(feature = "replication")]
+    Close,
+    Executed {
+        direct: Option<io::Result<()>>,
+        borrowed_reply: bool,
+        control: bool,
+        quit: bool,
+    },
 }
 
 /// Borrow transport state for this turn only. Buffered in-process sessions
@@ -158,43 +221,16 @@ impl Reply for WireReply<'_> {
         if !self.enabled {
             return 0;
         }
-        let mut direct_reply_bytes = 0;
-        match reply {
-            ReadReply::Array(values) => {
-                match resp::array_size_version(values, version) {
-                    Ok(size) if self.direct_allowed && out.is_empty() && size >= DIRECT_BULK => {
-                        direct_reply_bytes = size;
-                        self.direct =
-                            Some(send_large_array(self.socket, out, values, size, version));
-                        // A short write must not turn an oversized array into an idle buffer.
-                        *self.release_tx = size > RETAIN_BUFFER && !out.is_empty();
-                    }
-                    Ok(size) => resp::append_array(out, values, size, version),
-                    Err(msg) => error(out, msg),
-                }
-            }
-            ReadReply::Value {
-                bytes: value,
-                detached,
-            } => {
-                self.borrowed_reply = !detached;
-                if self.direct_allowed
-                    && let Some(bytes) = value
-                    && bytes.len() <= resp::MAX_BULK
-                    && (bytes.len() >= DIRECT_BULK
-                        || (detached && out.len() + bytes.len() >= DIRECT_BULK))
-                {
-                    direct_reply_bytes = bytes.len()
-                        + 2
-                        + resp::numeric_line(&mut [0; 24], b'$', bytes.len() as i64).len();
-                    self.direct = Some(send_large_bulk(self.socket, out, bytes));
-                } else {
-                    resp::bulk(out, value);
-                }
-            }
-        }
-
-        direct_reply_bytes
+        emit_wire_reply(
+            self.socket,
+            self.release_tx,
+            self.direct_allowed,
+            &mut self.direct,
+            &mut self.borrowed_reply,
+            out,
+            reply,
+            version,
+        )
     }
     fn failed(&mut self, out: &mut Vec<u8>, start: usize, error: io::Error) -> io::Result<bool> {
         out.truncate(start);
@@ -206,6 +242,8 @@ impl Reply for WireReply<'_> {
 
 /// Try one nonblocking scatter/gather send while the read guard pins the value.
 /// Pending bytes become connection-owned before the guard is released.
+#[cold]
+#[inline(never)]
 fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) -> io::Result<()> {
     let mut header = [0; 24];
     let header = resp::numeric_line(&mut header, b'$', value.len() as i64);
@@ -255,6 +293,8 @@ fn send_large_bulk(mut socket: impl Write, pending: &mut Vec<u8>, value: &[u8]) 
 }
 
 // The caller has checked every size limit before emitting the array prefix.
+#[cold]
+#[inline(never)]
 fn send_large_array<V: AsRef<[u8]> + ?Sized>(
     mut socket: impl Write,
     pending: &mut Vec<u8>,
@@ -327,6 +367,8 @@ impl Connection {
             decoder: Decoder::default(),
             extended: None,
             session,
+            cpu: Default::default(),
+            last_cmd_id: u16::MAX,
             pushes: false,
             sent: 0,
             closing: false,
@@ -500,13 +542,6 @@ impl Connection {
             }
         }
         delivery.waiters.clients.observe(&self.session.record);
-        let record = self.session.record.clone();
-        let _diagnostics = diagnostics::enter(
-            &delivery.waiters.clients,
-            &record,
-            #[cfg(feature = "cluster")]
-            &delivery.waiters.cluster,
-        );
         if events & native_io::ERROR != 0 {
             return Ok(false);
         }
@@ -518,6 +553,13 @@ impl Connection {
             }
         }
         if self.session.wait.is_some() {
+            let record = self.session.record.clone();
+            let _diagnostics = diagnostics::enter(
+                &delivery.waiters.clients,
+                &record,
+                #[cfg(feature = "cluster")]
+                &delivery.waiters.cluster,
+            );
             if events & native_io::HUP != 0 {
                 return Ok(false);
             }
@@ -568,7 +610,12 @@ impl Connection {
         let eof = self.closing;
         // Yield only between complete commands. Memory mode skips the clock read.
         let turn_start = E::MAY_BLOCK.then(Instant::now);
-        if !eof || self.decoder.start < self.rx.len() {
+        if self.decoder.start == self.rx.len() {
+            if !eof {
+                self.rx.clear();
+                self.decoder.consumed(0);
+            }
+        } else {
             let request_start = self.decoder.start;
             let reply_budget = if E::MAY_BLOCK {
                 DIRECT_BULK
@@ -579,6 +626,25 @@ impl Connection {
             };
 
             let mut remaining = COMMAND_BUDGET;
+            let stats = &delivery.waiters.clients.diagnostics;
+            let turn_shard = stats.current_thread_shard();
+            let tsc_ready = diagnostics::clock::ready();
+            let ticks_2us = if tsc_ready {
+                diagnostics::clock::ticks_2us()
+            } else {
+                0
+            };
+            let turn_cpu = if (stats.obs_flags() & diagnostics::OBS_CPU_TRACKING) != 0 {
+                if tsc_ready {
+                    let mut now_tsc = diagnostics::clock::read_tsc();
+                    self.cpu
+                        .start_ticks(true, &mut now_tsc, diagnostics::clock::ticks_8us())
+                } else {
+                    self.cpu.start(true, Instant::now())
+                }
+            } else {
+                None
+            };
             while remaining > 0 {
                 remaining -= 1;
                 if self.decoder.start == self.rx.len() {
@@ -657,206 +723,91 @@ impl Connection {
                     None if inline => self.decoder.inline_command(),
                     None => self.decoder.command(&self.rx),
                 };
-                let _clock = command_clock::CommandClock::enter();
-                if !self.session.accept(delivery.waiters, args, &mut self.tx) {
-                    self.session.finish_command(&mut self.tx, response_start);
-                    self.decoder.consumed(end);
-                    self.buffered = end < self.rx.len();
-                    continue;
-                }
-                let _authority = self.session.authority_scope();
-                #[cfg(feature = "cluster")]
-                let asking = self.session.asking;
-                let waiters = delivery.waiters;
-
-                let admission = self.session.admit(waiters, &record, args);
-                let _admission = match admission {
-                    client::pause::Admission::Blocked(pause) => {
-                        #[cfg(feature = "cluster")]
-                        {
-                            self.session.asking = asking;
-                        }
-                        if let Some(at) = pause.deadline() {
-                            delivery.deadlines.insert((at, slot));
-                        }
-                        self.session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
-                        self.session.register_wait(args, delivery, slot)?;
-                        self.buffered = false;
-                        break;
-                    }
-                    admitted => admitted,
-                };
-
-                #[cfg(feature = "cluster")]
-                if let Some(cluster) = delivery.waiters.cluster.as_ref() {
-                    let before = self.tx.len();
-                    let route = cluster.route(
-                        args,
-                        self.session.asking,
-                        self.session.readonly,
-                        self.session.route_keys(args),
-                        &mut self.tx,
-                    );
-                    self.session.asking = false;
-                    match route {
-                        cluster::Route::Local => {}
-
-                        cluster::Route::Migration(migration) => {
-                            let at = Instant::now();
-                            migration.resolve(
-                                |key| db.routing_entry(key, at, |entry| entry.is_some()),
-                                &mut self.tx,
-                            )?;
-                        }
-                    }
-                    if self.tx.len() != before {
-                        self.session
-                            .reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
-                        diagnostics::rejected(
-                            args,
-                            self.tx.get(response_start..).unwrap_or_default(),
-                        );
-                        self.session.finish_command(&mut self.tx, response_start);
-                        self.decoder.consumed(end);
-                        self.buffered = end < self.rx.len();
-                        continue;
-                    }
-                }
-
-                #[cfg(feature = "replication")]
-                if !self.session.replica_permits(waiters, args, &mut self.tx) {
-                    self.session.finish_command(&mut self.tx, response_start);
-                    self.decoder.consumed(end);
-                    self.buffered = end < self.rx.len();
-                    continue;
-                }
-                #[cfg(feature = "replication")]
-                if (args.at(0).eq_ignore_ascii_case(b"PSYNC")
-                    || args.at(0).eq_ignore_ascii_case(b"SYNC"))
-                    && self.session.can_sync()
-                {
-                    let required = if args.at(0).eq_ignore_ascii_case(b"SYNC") {
-                        1
-                    } else {
-                        3
+                let mut direct: Option<io::Result<()>> = None;
+                let mut borrowed_reply = false;
+                let mut control = false;
+                let mut quit = false;
+                let direct_allowed = !E::MAY_BLOCK && trailing;
+                let executed = if !(E::MAY_BLOCK && !trailing && remaining > 0) {
+                    let mut ctx = session::unified::UnifiedCtx {
+                        waiters: delivery.waiters,
+                        cpu: &mut self.cpu,
+                        last_cmd_id: &mut self.last_cmd_id,
+                        shard: turn_shard,
+                        turn_cpu,
+                        tsc_ready,
+                        ticks_2us,
+                        embedded_tick: None,
                     };
-                    let handoff = args.at(0).eq_ignore_ascii_case(b"PSYNC")
-                        && args.len() == 4
-                        && args.at(3).eq_ignore_ascii_case(b"FAILOVER");
-                    if args.len() != required && !handoff {
-                        resp::wrong_arity(&mut self.tx, args.at(0));
-                        diagnostics::rejected(
-                            args,
-                            self.tx.get(response_start..).unwrap_or_default(),
-                        );
-                        self.session.finish_command(&mut self.tx, response_start);
-                        self.decoder.consumed(end);
-                        self.buffered = end < self.rx.len();
-                        continue;
-                    }
-                    if !self.tx.is_empty() {
-                        self.buffered = true;
-                        break;
-                    }
-                    let failure = if waiters.failover.active() {
-                        Some("-NOMASTERLINK Can't SYNC while failing over".to_owned())
-                    } else if handoff {
-                        waiters
-                            .follower
-                            .promote_failover(args.at(1))
-                            .err()
-                            .map(|e| format!("-ERR {e}"))
-                    } else {
-                        None
-                    };
-                    if let Some(error) = failure {
-                        resp::error(&mut self.tx, &error);
-                        self.session.finish_command(&mut self.tx, response_start);
-                        self.decoder.consumed(end);
-                        self.buffered = end < self.rx.len();
-                        continue;
-                    }
-                    match delivery.waiters.primary.attach(
+                    match self.session.try_execute_unified::<true, _>(
                         db,
-                        &self.socket,
-                        self.session.replica_port,
                         args,
-                        self.session.replica_options,
-                        self.session.replica_ip.clone(),
-                        self.session.record.clone(),
+                        &mut self.tx,
+                        &mut ctx,
+                        |out, reply, version| {
+                            emit_wire_reply(
+                                &self.socket,
+                                &mut self.release_tx,
+                                direct_allowed,
+                                &mut direct,
+                                &mut borrowed_reply,
+                                out,
+                                reply,
+                                version,
+                            )
+                        },
                     ) {
-                        Ok(()) => {
-                            self.session.detach_replica(waiters);
-                            return Ok(false);
+                        Ok(done) => done,
+                        Err(error) => {
+                            self.tx.truncate(response_start);
+                            resp::error(&mut self.tx, "-MISCONF storage operation failed");
+                            eprintln!("storage: {error}");
+                            quit = true;
+                            true
                         }
-                        Err(e) => {
-                            self.tx.extend_from_slice(b"-ERR ");
-                            resp::error(&mut self.tx, &e.to_string());
-                            self.session.finish_command(&mut self.tx, response_start);
+                    }
+                } else {
+                    false
+                };
+                if !executed {
+                    self.last_cmd_id = u16::MAX;
+                    match step_slow_command(
+                        &self.socket,
+                        &mut self.release_tx,
+                        &mut self.tx,
+                        &mut self.session,
+                        &mut self.buffered,
+                        db,
+                        args,
+                        &self.rx,
+                        self.decoder.start,
+                        &mut end,
+                        &mut remaining,
+                        trailing,
+                        response_start,
+                        delivery,
+                        slot,
+                    )? {
+                        SlowOutcome::Continue => {
                             self.decoder.consumed(end);
                             self.buffered = end < self.rx.len();
                             continue;
                         }
+                        SlowOutcome::Break => break,
+                        #[cfg(feature = "replication")]
+                        SlowOutcome::Close => return Ok(false),
+                        SlowOutcome::Executed {
+                            direct: slow_direct,
+                            borrowed_reply: slow_borrowed,
+                            control: slow_control,
+                            quit: slow_quit,
+                        } => {
+                            direct = slow_direct;
+                            borrowed_reply = slow_borrowed;
+                            control = slow_control;
+                            quit = slow_quit;
+                        }
                     }
-                }
-
-                if !self
-                    .session
-                    .memory_permits(db, waiters, args, &mut self.tx)?
-                {
-                    self.session.finish_command(&mut self.tx, response_start);
-                    self.decoder.consumed(end);
-                    self.buffered = end < self.rx.len();
-                    continue;
-                }
-                let _access = nazo_state::AccessNoTouch::client(
-                    record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
-                );
-                #[cfg(feature = "replication")]
-                let history = waiters.history(db, args);
-                #[cfg(feature = "cluster")]
-                if let Some(cluster) = delivery.waiters.cluster.as_ref()
-                    && cluster.paused()
-                    && self.session.may_write(args)
-                {
-                    let pause = cluster.wait();
-                    delivery.deadlines.insert((pause.deadline(), slot));
-                    self.session.wait = Some(Box::new(session::Blocked::Pause(pause)));
-                    self.session.asking = asking;
-                    self.session.register_wait(args, delivery, slot)?;
-                    self.buffered = false;
-                    break;
-                }
-                let mut wire = WireReply {
-                    socket: &self.socket,
-                    release_tx: &mut self.release_tx,
-                    direct_allowed: !E::MAY_BLOCK && trailing,
-                    enabled: self.session.replies.enabled(),
-                    direct: None,
-                    borrowed_reply: false,
-                    input: &self.rx,
-                    start: self.decoder.start,
-                    end: &mut end,
-                    remaining: &mut remaining,
-                    waiters,
-                };
-                let (control, quit) = self.session.run_command(
-                    Command { db, args, slot },
-                    delivery,
-                    &mut self.tx,
-                    #[cfg(feature = "replication")]
-                    history,
-                    &mut wire,
-                )?;
-                let WireReply {
-                    direct,
-                    borrowed_reply,
-                    ..
-                } = wire;
-                if self.session.wait.is_some() {
-                    self.session.register_wait(args, delivery, slot)?;
-                } else {
-                    self.session.finish_command(&mut self.tx, response_start);
                 }
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
@@ -922,6 +873,213 @@ impl Connection {
         self.flush()?;
         Ok(!self.closing || !self.tx.is_empty())
     }
+}
+
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn step_slow_command<E: Engine>(
+    socket: &TcpStream,
+    release_tx: &mut bool,
+    tx: &mut Vec<u8>,
+    session: &mut session::Session,
+    buffered: &mut bool,
+    db: &E,
+    args: resp::Args<'_>,
+    input: &[u8],
+    decoder_start: usize,
+    end: &mut usize,
+    remaining: &mut usize,
+    trailing: bool,
+    response_start: usize,
+    delivery: &mut session::Delivery<'_>,
+    slot: usize,
+) -> io::Result<SlowOutcome> {
+    let record = session.record.clone();
+    let _diagnostics = diagnostics::enter(
+        &delivery.waiters.clients,
+        &record,
+        #[cfg(feature = "cluster")]
+        &delivery.waiters.cluster,
+    );
+    let _clock = command_clock::CommandClock::enter();
+    if !session.accept(delivery.waiters, args, tx) {
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
+    let _authority = session.authority_scope();
+    #[cfg(feature = "cluster")]
+    let asking = session.asking;
+    let waiters = delivery.waiters;
+
+    let admission = session.admit(waiters, &record, args);
+    let _admission = match admission {
+        client::pause::Admission::Blocked(pause) => {
+            #[cfg(feature = "cluster")]
+            {
+                session.asking = asking;
+            }
+            if let Some(at) = pause.deadline() {
+                delivery.deadlines.insert((at, slot));
+            }
+            session.wait = Some(Box::new(session::Blocked::ClientPause(pause)));
+            session.register_wait(args, delivery, slot)?;
+            *buffered = false;
+            return Ok(SlowOutcome::Break);
+        }
+        admitted => admitted,
+    };
+
+    #[cfg(feature = "cluster")]
+    if let Some(cluster) = delivery.waiters.cluster.as_ref() {
+        let before = tx.len();
+        let route = cluster.route(
+            args,
+            session.asking,
+            session.readonly,
+            session.route_keys(args),
+            tx,
+        );
+        session.asking = false;
+        match route {
+            cluster::Route::Local => {}
+            cluster::Route::Migration(migration) => {
+                let at = Instant::now();
+                migration.resolve(|key| db.routing_entry(key, at, |entry| entry.is_some()), tx)?;
+            }
+        }
+        if tx.len() != before {
+            session.reject_routing(args.at(0).eq_ignore_ascii_case(b"EXEC"));
+            diagnostics::rejected(args, tx.get(response_start..).unwrap_or_default());
+            session.finish_command(tx, response_start);
+            return Ok(SlowOutcome::Continue);
+        }
+    }
+
+    #[cfg(feature = "replication")]
+    if !session.replica_permits(waiters, args, tx) {
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
+    #[cfg(feature = "replication")]
+    if (args.at(0).eq_ignore_ascii_case(b"PSYNC") || args.at(0).eq_ignore_ascii_case(b"SYNC"))
+        && session.can_sync()
+    {
+        let required = if args.at(0).eq_ignore_ascii_case(b"SYNC") {
+            1
+        } else {
+            3
+        };
+        let handoff = args.at(0).eq_ignore_ascii_case(b"PSYNC")
+            && args.len() == 4
+            && args.at(3).eq_ignore_ascii_case(b"FAILOVER");
+        if args.len() != required && !handoff {
+            resp::wrong_arity(tx, args.at(0));
+            diagnostics::rejected(args, tx.get(response_start..).unwrap_or_default());
+            session.finish_command(tx, response_start);
+            return Ok(SlowOutcome::Continue);
+        }
+        if !tx.is_empty() {
+            *buffered = true;
+            return Ok(SlowOutcome::Break);
+        }
+        let failure = if waiters.failover.active() {
+            Some("-NOMASTERLINK Can't SYNC while failing over".to_owned())
+        } else if handoff {
+            waiters
+                .follower
+                .promote_failover(args.at(1))
+                .err()
+                .map(|e| format!("-ERR {e}"))
+        } else {
+            None
+        };
+        if let Some(error) = failure {
+            resp::error(tx, &error);
+            session.finish_command(tx, response_start);
+            return Ok(SlowOutcome::Continue);
+        }
+        match delivery.waiters.primary.attach(
+            db,
+            socket,
+            session.replica_port,
+            args,
+            session.replica_options,
+            session.replica_ip.clone(),
+            session.record.clone(),
+        ) {
+            Ok(()) => {
+                session.detach_replica(waiters);
+                return Ok(SlowOutcome::Close);
+            }
+            Err(e) => {
+                tx.extend_from_slice(b"-ERR ");
+                resp::error(tx, &e.to_string());
+                session.finish_command(tx, response_start);
+                return Ok(SlowOutcome::Continue);
+            }
+        }
+    }
+
+    if !session.memory_permits(db, waiters, args, tx)? {
+        session.finish_command(tx, response_start);
+        return Ok(SlowOutcome::Continue);
+    }
+    let _access = nazo_state::AccessNoTouch::client(
+        record.no_touch.load(std::sync::atomic::Ordering::Relaxed),
+    );
+    #[cfg(feature = "replication")]
+    let history = waiters.history(db, args);
+    #[cfg(feature = "cluster")]
+    if let Some(cluster) = delivery.waiters.cluster.as_ref()
+        && cluster.paused()
+        && session.may_write(args)
+    {
+        let pause = cluster.wait();
+        delivery.deadlines.insert((pause.deadline(), slot));
+        session.wait = Some(Box::new(session::Blocked::Pause(pause)));
+        session.asking = asking;
+        session.register_wait(args, delivery, slot)?;
+        *buffered = false;
+        return Ok(SlowOutcome::Break);
+    }
+    let mut wire = WireReply {
+        socket,
+        release_tx,
+        direct_allowed: !E::MAY_BLOCK && trailing,
+        enabled: session.replies.enabled(),
+        direct: None,
+        borrowed_reply: false,
+        input,
+        start: decoder_start,
+        end,
+        remaining,
+        waiters,
+    };
+    let (control, quit) = session.run_command(
+        Command { db, args, slot },
+        delivery,
+        tx,
+        #[cfg(feature = "replication")]
+        history,
+        &mut wire,
+    )?;
+    let WireReply {
+        direct,
+        borrowed_reply,
+        ..
+    } = wire;
+    if session.wait.is_some() {
+        session.register_wait(args, delivery, slot)?;
+    } else {
+        session.finish_command(tx, response_start);
+    }
+    Ok(SlowOutcome::Executed {
+        direct,
+        borrowed_reply,
+        control,
+        quit,
+    })
 }
 
 fn cluster_configured() -> bool {
@@ -1343,26 +1501,38 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or("sync");
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) => match policy {
-            "sync" | "sync-group" => admission::serve(
-                socket,
-                Persisted::<true>::open(path, clients, policy == "sync-group")?,
-                clients,
-            )?,
-            "write" | "write-group" => reactor::serve(
-                socket,
-                Persisted::<false>::open(path, clients, policy == "write-group")?,
-                clients,
-            )?,
-            "sync-published" => {
-                admission::serve(socket, published::Published::<true>::open(&path)?, clients)?
-            }
-            "write-published" => {
-                admission::serve(socket, published::Published::<false>::open(&path)?, clients)?
-            }
-            _ => return Err("unknown persistence mode".into()),
-        },
+        Some(path) => serve_durable(socket, path, policy, clients)?,
         None => admission::serve(socket, Memory::default(), clients)?,
+    }
+    Ok(())
+}
+
+#[cold]
+#[inline(never)]
+fn serve_durable(
+    socket: TcpListener,
+    path: PathBuf,
+    policy: &str,
+    clients: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    match policy {
+        "sync" | "sync-group" => admission::serve(
+            socket,
+            Persisted::<true>::open(path, clients, policy == "sync-group")?,
+            clients,
+        )?,
+        "write" | "write-group" => reactor::serve(
+            socket,
+            Persisted::<false>::open(path, clients, policy == "write-group")?,
+            clients,
+        )?,
+        "sync-published" => {
+            admission::serve(socket, published::Published::<true>::open(&path)?, clients)?
+        }
+        "write-published" => {
+            admission::serve(socket, published::Published::<false>::open(&path)?, clients)?
+        }
+        _ => return Err("unknown persistence mode".into()),
     }
     Ok(())
 }

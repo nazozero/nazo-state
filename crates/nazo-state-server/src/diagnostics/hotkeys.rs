@@ -189,7 +189,7 @@ impl Stats {
         };
         s.expire();
         if !s.active {
-            self.hot_active.store(false, Relaxed);
+            self.set_hot_active(false);
             return;
         }
         let Ok(keys) = crate::commands::key_arguments(a, 0) else {
@@ -249,7 +249,7 @@ impl Stats {
         let mut state = self.hot.lock().unwrap();
         if let Some(s) = state.as_mut() {
             s.expire();
-            self.hot_active.store(s.active, Relaxed);
+            self.set_hot_active(s.active);
         }
         let sub = a.at(1);
         if sub.eq_ignore_ascii_case(b"HELP") {
@@ -410,7 +410,7 @@ impl Stats {
                 selected_bytes: 0,
                 sampled_bytes: 0,
             });
-            self.hot_active.store(true, Relaxed);
+            self.set_hot_active(true);
             out.extend_from_slice(resp::OK);
         } else if sub.eq_ignore_ascii_case(b"STOP") && a.len() == 2 {
             if let Some(s) = state.as_mut()
@@ -418,7 +418,7 @@ impl Stats {
             {
                 s.active = false;
                 s.elapsed_ms = s.start.elapsed().as_millis() as u64;
-                self.hot_active.store(false, Relaxed);
+                self.set_hot_active(false);
                 out.extend_from_slice(resp::OK);
             } else {
                 out.extend_from_slice(resp::nil(v));
@@ -442,7 +442,7 @@ impl Stats {
                 );
             } else {
                 *state = None;
-                self.hot_active.store(false, Relaxed);
+                self.set_hot_active(false);
                 out.extend_from_slice(resp::OK);
             }
         } else if [b"GET".as_slice(), b"STOP", b"RESET"]

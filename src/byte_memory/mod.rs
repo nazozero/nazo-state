@@ -528,7 +528,7 @@ impl ByteStore {
         key: &[u8],
         validate: impl FnOnce(&[u8]) -> Result<(), E>,
     ) -> Result<Option<Vec<u8>>, E> {
-        if !guard.needs_write_observation()
+        if !guard.needs_external_observation()
             && guard.plain_short(key)
             && !Self::search_metadata_key(key)
         {
@@ -946,7 +946,7 @@ impl ByteStore {
                 }
                 if index.is_none()
                     && expires_at.is_none()
-                    && !guard.needs_write_observation()
+                    && !guard.needs_external_observation()
                     && !Self::search_metadata_key(key)
                     && guard.insert_resident(&self.hash, h, key, value.as_ref(), None)
                 {
@@ -1022,7 +1022,7 @@ impl ByteStore {
 
     pub fn delete(&self, key: &[u8]) -> io::Result<bool> {
         let (h, mut guard) = self.prepare_write(key);
-        if !guard.needs_write_observation() && !Self::search_metadata_key(key) {
+        if !guard.needs_external_observation() && !Self::search_metadata_key(key) {
             let (live, retired) = guard.take::<false>(h, key);
             drop(guard);
             drop(retired);

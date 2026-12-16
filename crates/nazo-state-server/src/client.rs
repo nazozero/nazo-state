@@ -305,6 +305,11 @@ impl Record {
     }
 
     #[inline]
+    pub(crate) fn note_command_id(&self, index: usize) {
+        self.last_command.store(index, Ordering::Release);
+    }
+
+    #[inline]
     pub(crate) fn note_command(&self, args: Args<'_>) {
         if self.cached_command(args.at(0)).is_none()
             && let Some((index, _)) = crate::commands::metadata::resolve(args)
@@ -389,6 +394,10 @@ impl Record {
     }
 }
 impl Registry {
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        self.pause.bind_modes(modes);
+        self.diagnostics.monitors.bind_modes(modes);
+    }
     pub(super) fn register_embedded(&self, record: &Arc<Record>) -> EmbeddedSlot {
         self.register(record);
         EmbeddedSlot {
@@ -397,6 +406,7 @@ impl Registry {
         }
     }
     pub(crate) fn register(&self, record: &Arc<Record>) {
+        pause::init_membarrier();
         let origin = *self.origin.get_or_init(Instant::now);
         let _ = record.registration.set(Registration {
             origin,

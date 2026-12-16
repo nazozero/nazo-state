@@ -512,6 +512,7 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn grouped_input(&self) -> bool {
         self.engine.grouped_input()
     }
+    #[inline]
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.get(k, read))
     }
@@ -555,12 +556,15 @@ impl<E: Engine> Engine for Database<'_, E> {
         self.id
             .with_key(key, |k| self.engine.update_borrowed(k, edit))
     }
+    #[inline]
     fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
         self.id.with_key(key, |k| self.engine.contains_key(k))
     }
+    #[inline]
     fn put(&self, key: &[u8], val: &[u8], at: Option<Instant>) -> io::Result<()> {
         self.id.with_key(key, |k| self.engine.put(k, val, at))
     }
+    #[inline]
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
         self.id.with_key(key, |k| self.engine.delete(k))
     }

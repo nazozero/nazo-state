@@ -125,11 +125,12 @@ fn main() {
             let has = |flag: &str| flags.iter().any(|value| value == flag);
             writeln!(
                 generated,
-                "Metadata {{ detail: {detail}, lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, allow_busy: {}, no_auth: {}, #[cfg(test)] no_script: {} }},",
+                "Metadata {{ detail: {detail}, lookup: {name:?}, display: {:?}, arity: {}, family: {family}, skip_slowlog: {}, writes: {}, deny_oom: {}, allow_busy: {}, no_auth: {}, #[cfg(test)] no_script: {} }},",
                 row[0].as_str().expect("command name"),
                 row[1].as_i64().expect("command arity"),
                 has("skip_slowlog"),
                 has("write") || has("may_replicate"),
+                has("denyoom"),
                 has("allow_busy"),
                 has("no_auth"),
                 has("noscript"),
@@ -156,6 +157,47 @@ fn main() {
             catalog.keys().map(String::len).max().unwrap()
         )
         .unwrap();
+        if constant == "COMMANDS" {
+            writeln!(generated, "pub(crate) mod id {{").unwrap();
+            for (const_name, lookup) in [
+                ("PING", "ping"),
+                ("GET", "get"),
+                ("SET", "set"),
+                ("EXISTS", "exists"),
+                ("DEL", "del"),
+                ("UNLINK", "unlink"),
+                ("GETDEL", "getdel"),
+                ("INCR", "incr"),
+                ("DECR", "decr"),
+                ("INCRBY", "incrby"),
+                ("DECRBY", "decrby"),
+                ("SETEX", "setex"),
+                ("PSETEX", "psetex"),
+                ("GETEX", "getex"),
+                ("EXPIRE", "expire"),
+                ("PEXPIRE", "pexpire"),
+                ("EXPIREAT", "expireat"),
+                ("PEXPIREAT", "pexpireat"),
+                ("TTL", "ttl"),
+                ("PTTL", "pttl"),
+                ("PERSIST", "persist"),
+                ("MGET", "mget"),
+                ("MSET", "mset"),
+                ("STRLEN", "strlen"),
+                ("ECHO", "echo"),
+            ] {
+                let index = catalog
+                    .keys()
+                    .position(|k| k == lookup)
+                    .unwrap_or_else(|| panic!("missing core command {lookup} in catalog"));
+                writeln!(
+                    generated,
+                    "    pub(crate) const {const_name}: u16 = {index};"
+                )
+                .unwrap();
+            }
+            writeln!(generated, "}}\n").unwrap();
+        }
     }
     fragments.finish(&output, &mut generated);
     writeln!(generated, "static DOC_TOKENS: &[u16] = &{tokens:?};").unwrap();

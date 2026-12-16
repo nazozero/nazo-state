@@ -9,7 +9,7 @@ use std::{
     marker::PhantomData,
     rc::Rc,
     sync::{
-        Arc, Mutex, Weak,
+        Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicBool, Ordering},
     },
     time::{SystemTime, UNIX_EPOCH},
@@ -18,9 +18,13 @@ use std::{
 #[derive(Default)]
 pub(crate) struct Hub {
     active: AtomicBool,
+    modes: OnceLock<crate::modes::Modes>,
     subscribers: Mutex<BTreeMap<i64, Weak<Record>>>,
 }
 impl Hub {
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+    }
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)
     }
@@ -30,6 +34,9 @@ impl Hub {
             return false;
         }
         subscribers.insert(record.id, Arc::downgrade(record));
+        if let Some(modes) = self.modes.get() {
+            modes.set(crate::modes::MONITOR, Ordering::Release);
+        }
         self.active.store(true, Ordering::Release);
         true
     }
@@ -37,8 +44,11 @@ impl Hub {
         record.monitor.store(false, Ordering::Release);
         let mut subscribers = self.subscribers.lock().unwrap();
         subscribers.remove(&record.id);
-        self.active
-            .store(!subscribers.is_empty(), Ordering::Release);
+        let active = !subscribers.is_empty();
+        if let Some(modes) = self.modes.get() {
+            modes.set_to(crate::modes::MONITOR, active, Ordering::Release);
+        }
+        self.active.store(active, Ordering::Release);
     }
     pub(crate) fn feed(&self, record: &Record, args: Args<'_>, database: Option<u64>) {
         if !self.active() {
@@ -69,6 +79,9 @@ impl Hub {
             })
         });
         if subscribers.is_empty() {
+            if let Some(modes) = self.modes.get() {
+                modes.clear(crate::modes::MONITOR, Ordering::Release);
+            }
             self.active.store(false, Ordering::Release);
             return;
         }

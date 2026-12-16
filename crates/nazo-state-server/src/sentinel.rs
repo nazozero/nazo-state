@@ -382,6 +382,7 @@ fn arity(out: &mut Vec<u8>, sub: &[u8]) {
 }
 
 impl Sentinel {
+    #[cold]
     pub(crate) fn open(
         address: SocketAddr,
         channels: nazo_state::pubsub::PubSub,

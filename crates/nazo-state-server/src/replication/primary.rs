@@ -89,6 +89,7 @@ fn merge_dirty(target: &mut BTreeMap<Vec<u8>, Ownership>, next: BTreeMap<Vec<u8>
 #[derive(Default)]
 pub(crate) struct Primary {
     active: AtomicBool,
+    modes: OnceLock<crate::modes::Modes>,
     pending_ack: AtomicBool,
     published_offset: AtomicI64,
     published_first: AtomicI64,
@@ -370,9 +371,18 @@ impl Primary {
         );
         self.published_offset.store(state.offset, Ordering::Release);
     }
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+        if self.active() {
+            modes.set(crate::modes::PRIMARY, Ordering::Release);
+        }
+    }
     pub(crate) fn enable(self: &Arc<Self>, db: &impl Engine) -> io::Result<()> {
         if !self.active() {
             self.ensure_observer(db)?;
+            if let Some(modes) = self.modes.get() {
+                modes.set(crate::modes::PRIMARY, Ordering::Release);
+            }
             self.active.store(true, Ordering::Release);
         }
         Ok(())

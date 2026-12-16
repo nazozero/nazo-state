@@ -616,10 +616,11 @@ impl<B: Body> Bank<B> {
         v: &[u8],
         at: Option<Instant>,
         time: &mut Deadlines,
-    ) -> Result<usize, Option<usize>> {
+    ) -> Result<(usize, bool), Option<usize>> {
         let Ok(mut entry) = self.rows.find_entry(h, |r| r.body.matches(k)) else {
             return Err(None);
         };
+        let bucket = entry.bucket_index();
         let row = entry.get_mut();
         let old = row.body.value().len();
         let deadline = row.body.stored_deadline();
@@ -628,9 +629,11 @@ impl<B: Body> Bank<B> {
                 || (deadline == PERMANENT && at.is_some())
                 || (deadline == BY_KEY && at.is_none()))
         {
-            return Err(Some(entry.bucket_index()));
+            return Err(Some(bucket));
         }
-        if row.body.no_evict() && row.expiry(time).is_some_and(|t| t <= Instant::now()) {
+        let expired =
+            deadline != PERMANENT && row.expiry(time).is_some_and(|t| t <= Instant::now());
+        if expired {
             row.body.set_no_evict(false);
         }
         if old == v.len() {
@@ -646,11 +649,17 @@ impl<B: Body> Bank<B> {
         if deadline != PERMANENT || at.is_some() {
             row.assign(time, at);
             if let Some(at) = at {
-                let i = entry.bucket_index();
-                self.remember_deadline(i, at, time);
+                self.remember_deadline(bucket, at, time);
             }
         }
-        Ok(old)
+        if REUSE && let Some(access) = &self.access {
+            if expired {
+                access.reset(bucket);
+            } else {
+                access.on_overwrite(bucket);
+            }
+        }
+        Ok((old, expired))
     }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
         self.allocated = super::Footprint::default();
@@ -711,11 +720,19 @@ impl<B: Body> Bank<B> {
         Ok(true)
     }
     fn contains(&self, h: u64, k: &[u8], time: &Deadlines, permanent: bool) -> bool {
-        if self.access.is_some() {
-            return self
-                .find(h, k)
-                .and_then(|i| self.entry(i, time, Instant::now))
-                .is_some();
+        if let Some(access) = &self.access {
+            let Some(i) = self.find(h, k) else {
+                return false;
+            };
+            let row = self.rows.get_bucket(i).unwrap();
+            if !permanent
+                && row.body.stored_deadline() != PERMANENT
+                && row.expiry(time).is_some_and(|d| Instant::now() >= d)
+            {
+                return false;
+            }
+            access.observe(i);
+            return true;
         }
         let Some(row) = self.rows.find(h, |r| r.body.matches(k)) else {
             return false;
@@ -793,11 +810,16 @@ impl<B: Body> Bank<B> {
         time: &Deadlines,
         now: impl FnOnce() -> Instant,
     ) -> Option<&[u8]> {
-        if self.access.is_some() {
-            return self
-                .find(h, k)
-                .and_then(|i| self.entry(i, time, now))
-                .map(|row| row.value);
+        if let Some(access) = &self.access {
+            let i = self.find(h, k)?;
+            let row = self.rows.get_bucket(i).unwrap();
+            if row.body.stored_deadline() != PERMANENT
+                && row.expiry(time).is_some_and(|at| now() >= at)
+            {
+                return None;
+            }
+            access.observe(i);
+            return Some(row.body.value());
         }
         let row = self.rows.find(h, |r| r.body.matches(k))?;
 
@@ -1078,6 +1100,7 @@ impl Compact {
     pub(super) fn deadline(&self, h: u64, key: &[u8]) -> Option<Option<Instant>> {
         visit!(&self.width, bank => bank.rows.find(h, |row| row.body.matches(key)).map(|row| row.expiry(&self.time)))
     }
+    #[cfg(feature = "persistence")]
     pub(super) fn no_evict(&self, index: usize) -> bool {
         visit!(&self.width, bank => bank.rows.get_bucket(index).unwrap().body.no_evict())
     }
@@ -1145,7 +1168,7 @@ impl Compact {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Result<usize, Option<usize>> {
+    ) -> Result<(usize, bool), Option<usize>> {
         visit!(&mut self.width, bank => bank.overwrite::<REUSE>(h, k, v, at, &mut self.time))
     }
     pub(super) fn admit(&mut self, h: &RandomState, k: &[u8], v: &[u8], can_widen: bool) -> bool {
@@ -1219,7 +1242,12 @@ impl Compact {
             let Ok(entry) = bank.rows.find_entry(h, |r| r.body.matches(key)) else {
                 return Ok(None);
             };
-            validate(entry.get().body.value())?;
+            if let Err(err) = validate(entry.get().body.value()) {
+                if let Some(access) = &bank.access {
+                    access.observe(entry.bucket_index());
+                }
+                return Err(err);
+            }
             let body = entry.remove().0.body;
             let charge = body.footprint();
             bank.allocated -= charge;

@@ -48,6 +48,7 @@ pub(crate) struct Metadata {
     pub(crate) family: bool,
     pub(crate) skip_slowlog: bool,
     pub(crate) writes: bool,
+    pub(crate) deny_oom: bool,
     pub(crate) allow_busy: bool,
     pub(crate) no_auth: bool,
     #[cfg(test)]
@@ -208,6 +209,7 @@ mod tests {
                 );
                 assert_eq!(metadata.skip_slowlog, has("skip_slowlog"));
                 assert_eq!(metadata.writes, has("write") || has("may_replicate"));
+                assert_eq!(metadata.deny_oom, has("denyoom"));
                 assert_eq!(metadata.allow_busy, has("allow_busy"));
                 assert_eq!(metadata.no_auth, has("no_auth"));
                 assert_eq!(metadata.no_script, has("noscript"));

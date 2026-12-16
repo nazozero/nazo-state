@@ -349,11 +349,14 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
         true
     }
     fn lookup(&self, h: u64, k: &[u8], now: impl FnOnce() -> Instant) -> Option<&[u8]> {
-        if self.access.is_some() {
-            return self
-                .find(h, k)
-                .and_then(|i| self.entry(i, now))
-                .map(|row| row.value);
+        if let Some(access) = &self.access {
+            let i = self.find(h, k)?;
+            let row = self.rows.get_bucket(i).unwrap();
+            if row.expires_at.get().is_some_and(|at| now() >= at) {
+                return None;
+            }
+            access.observe(i);
+            return Some(row.body.value());
         }
         self.rows
             .find(h, |r| r.body.matches_key(k))
@@ -795,12 +798,20 @@ impl Table {
     }
 
     #[inline]
-    pub(super) fn needs_write_observation(&self) -> bool {
+    pub(super) fn has_access(&self) -> bool {
+        self.heap.access.is_some()
+    }
+    #[inline]
+    pub(super) fn needs_external_observation(&self) -> bool {
         #[cfg(feature = "key-watch")]
         if self.watches.has_listeners() {
             return true;
         }
-        self.heap.access.is_some() || !self.signals.is_empty()
+        !self.signals.is_empty()
+    }
+    #[inline]
+    pub(super) fn needs_write_observation(&self) -> bool {
+        self.heap.access.is_some() || self.needs_external_observation()
     }
     #[inline]
     pub(super) fn insert_resident(
@@ -835,11 +846,11 @@ impl Table {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Result<usize, Option<Bucket>> {
+    ) -> Result<(usize, bool), Option<Bucket>> {
         if k.len() <= SHORT_KEY {
             if !self.short.is_empty() {
                 match self.short.overwrite::<true>(h, k, v, at) {
-                    Ok(len) => return Ok(len),
+                    Ok(res) => return Ok(res),
                     Err(Some(i)) => return Err(Some(Bucket::Short(i))),
                     Err(None) => {}
                 }
@@ -847,12 +858,14 @@ impl Table {
             let Ok(mut e) = self.heap.rows.find_entry(h, |r| r.body.matches_key(k)) else {
                 return Err(None);
             };
+            let bucket = e.bucket_index();
             let row = e.get_mut();
             if !row.body.reusable(v.len()) {
-                return Err(Some(Bucket::Heap(e.bucket_index())));
+                return Err(Some(Bucket::Heap(bucket)));
             }
             let len = row.body.data.len();
-            if row.body.no_evict() && row.expires_at.is_some_and(|t| t <= Instant::now()) {
+            let expired = row.expires_at.is_some_and(|t| t <= Instant::now());
+            if expired {
                 row.body.set_no_evict(false);
             }
             if at.is_some() || row.expires_at.is_some() {
@@ -866,17 +879,28 @@ impl Table {
                 row.body.data.extend_from_slice(v);
                 self.heap.allocated.payload = self.heap.allocated.payload - len + v.len();
             }
-            Ok(len)
+            if let Some(access) = &self.heap.access {
+                if expired {
+                    access.reset(bucket);
+                } else {
+                    access.on_overwrite(bucket);
+                }
+            }
+            Ok((len, expired))
         } else {
             let Ok(mut e) = self.long.rows.find_entry(h, |r| r.body.matches_key(k)) else {
                 return Err(None);
             };
+            let bucket = e.bucket_index();
             let row = e.get_mut();
             if row.expires_at.is_some() || at.is_some() || row.body.value().len() != v.len() {
-                return Err(Some(Bucket::Long(e.bucket_index())));
+                return Err(Some(Bucket::Long(bucket)));
             }
             row.body.value_mut().copy_from_slice(v);
-            Ok(v.len())
+            if let Some(access) = &self.long.access {
+                access.on_overwrite(bucket);
+            }
+            Ok((v.len(), false))
         }
     }
 
@@ -1482,8 +1506,8 @@ impl Table {
         key: &[u8],
         removed: impl FnOnce(Footprint),
     ) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
-        // DEL enters this path only after excluding observers under this guard.
-        debug_assert!(RETURN || !self.needs_write_observation());
+        // DEL enters this path only after excluding external observers under this guard.
+        debug_assert!(RETURN || !self.needs_external_observation());
         let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
             if !self.short.is_empty()
                 && let Some((old, charge)) = self.short.take_key::<RETURN>(h, key)
@@ -1857,7 +1881,12 @@ impl<L: LongStorage> Table<L> {
             && let Ok(entry) = self.heap.rows.find_entry(h, |r| r.body.matches_key(key))
         {
             debug_assert!(entry.get().expires_at.is_none());
-            validate(&entry.get().body.data)?;
+            if let Err(err) = validate(&entry.get().body.data) {
+                if let Some(access) = &self.heap.access {
+                    access.observe(entry.bucket_index());
+                }
+                return Err(err);
+            }
             let body = entry.remove().0.body;
             let charge = body.footprint();
             self.heap.allocated -= charge;

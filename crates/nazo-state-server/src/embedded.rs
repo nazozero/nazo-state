@@ -66,6 +66,13 @@ impl<'a> EmbeddedCommands<'a> {
                 slot,
                 closed: false,
                 cpu: Default::default(),
+                clock: crate::session::unified::EmbeddedClock {
+                    last_ms_tsc: 0,
+                    ticks_1ms: 0,
+                    ticks_2us: 0,
+                    last_access_sec: 0,
+                },
+                last_cmd_id: u16::MAX,
             },
         }
     }
@@ -90,6 +97,8 @@ struct Client<'runtime> {
     slot: crate::client::EmbeddedSlot,
     closed: bool,
     cpu: crate::diagnostics::Window,
+    clock: crate::session::unified::EmbeddedClock,
+    last_cmd_id: u16,
 }
 impl EmbeddedConnection<'_, '_> {
     /// Borrow binary-safe arguments for this call. Queued work owns its inputs.
@@ -102,15 +111,12 @@ impl EmbeddedConnection<'_, '_> {
                 "invalid argument count",
             ));
         }
-        let mut bytes = 0;
+        let mut bytes = 0_usize;
         for arg in argv {
-            if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - bytes {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "command too large",
-                ));
-            }
-            bytes += arg.len();
+            bytes = bytes.saturating_add(arg.len());
+        }
+        if bytes > crate::resp::MAX_BULK {
+            validate_command_size(argv)?;
         }
         self.execute(Args::Borrowed(argv))
     }
@@ -164,6 +170,53 @@ impl EmbeddedConnection<'_, '_> {
         {
             return Err(io::ErrorKind::NotConnected.into());
         }
+        let Self {
+            store,
+            client:
+                Client {
+                    delivery,
+                    session,
+                    cpu,
+                    clock,
+                    last_cmd_id,
+                    ..
+                },
+            ..
+        } = self;
+        let mut out = Vec::new();
+        let mut ctx = crate::session::unified::UnifiedCtx {
+            waiters: delivery.waiters,
+            cpu,
+            last_cmd_id,
+            shard: None,
+            turn_cpu: None,
+            tsc_ready: false,
+            ticks_2us: 0,
+            embedded_tick: Some(clock),
+        };
+        let executed = match store {
+            Storage::Memory(db) => session.try_execute_unified::<false, _>(
+                *db,
+                args,
+                &mut out,
+                &mut ctx,
+                |out, reply, version| {
+                    reply.append(out, version);
+                    0
+                },
+            )?,
+            Storage::Sync(db) => try_execute_persisted(session, db, args, &mut out, &mut ctx)?,
+            Storage::Write(db) => try_execute_persisted(session, db, args, &mut out, &mut ctx)?,
+        };
+        if executed {
+            return Ok(out);
+        }
+        self.execute_slow(args)
+    }
+
+    #[cold]
+    fn execute_slow(&mut self, args: Args<'_>) -> io::Result<Vec<u8>> {
+        self.client.last_cmd_id = u16::MAX;
         let _diagnostics = self.observation.enter();
         match self.store {
             Storage::Memory(db) => self.client.dispatch(*db, args),
@@ -171,6 +224,35 @@ impl EmbeddedConnection<'_, '_> {
             Storage::Write(db) => self.client.dispatch(db, args),
         }
     }
+}
+
+#[cold]
+fn validate_command_size(argv: &[&[u8]]) -> io::Result<()> {
+    let mut bytes = 0_usize;
+    for arg in argv {
+        if arg.len() > crate::resp::MAX_BULK || arg.len() > crate::resp::MAX_FRAME - bytes {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "command too large",
+            ));
+        }
+        bytes += arg.len();
+    }
+    Ok(())
+}
+
+#[inline(never)]
+fn try_execute_persisted(
+    session: &mut Session,
+    db: &impl Engine,
+    args: Args<'_>,
+    out: &mut Vec<u8>,
+    ctx: &mut crate::session::unified::UnifiedCtx<'_>,
+) -> io::Result<bool> {
+    session.try_execute_unified::<false, _>(db, args, out, ctx, |out, reply, version| {
+        reply.append(out, version);
+        0
+    })
 }
 
 impl Client<'_> {
@@ -189,6 +271,7 @@ impl Client<'_> {
             closed,
             cpu,
             slot,
+            ..
         } = self;
         // The registration outlives every admission, including a blocked command.
         let record = slot.record();
@@ -295,3 +378,6 @@ mod search_tests;
 
 #[cfg(test)]
 mod patch_tests;
+
+#[cfg(test)]
+mod fast_path_tests;

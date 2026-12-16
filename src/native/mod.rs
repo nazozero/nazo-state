@@ -11,7 +11,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[cfg(all(test, not(feature = "search")))]
+#[cfg(all(test, not(feature = "search"), feature = "persistence"))]
 pub(crate) mod admission_test_hook;
 mod array;
 mod bitmap;
@@ -441,7 +441,7 @@ pub trait NativeBackend {
         Native::new(self).getdel_indexed(key)
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
-        #[cfg(all(test, not(feature = "search")))]
+        #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
         self.native_indexed_update(key, WriteIntent::All, |_| (Change::set(value.to_vec()), ()))
     }
@@ -935,7 +935,7 @@ impl NativeBackend for ByteStore {
     fn native_put_many(&self, pairs: &[(&[u8], &[u8])]) -> io::Result<()> {
         #[cfg(not(feature = "search"))]
         {
-            #[cfg(test)]
+            #[cfg(all(test, feature = "persistence"))]
             admission_test_hook::run(admission_test_hook::Point::BeforeMany);
             // Keep oversized positional inputs on the existing deduplicating
             // transaction and preserve its backend-specific admission rules.
@@ -943,7 +943,7 @@ impl NativeBackend for ByteStore {
             if pairs.len() > crate::MAX_WRITE_KEYS || !self.try_native_replace_many(pairs)? {
                 return opaque_replace_many(self, pairs);
             }
-            return Ok(());
+            Ok(())
         }
         #[cfg(feature = "search")]
         self.replace_many_slice(pairs)
@@ -1008,7 +1008,7 @@ impl NativeBackend for ByteStore {
         Ok(value)
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
-        #[cfg(all(test, not(feature = "search")))]
+        #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
         admission_test_hook::run(admission_test_hook::Point::BeforePut);
         if self.try_native_put(key, value) {
             return Ok(());

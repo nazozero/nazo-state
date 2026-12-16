@@ -38,6 +38,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
         follower,
         ..Default::default()
     });
+    waiters.bind_modes();
     #[cfg(feature = "cluster")]
     waiters.follower.bind_service(&waiters)?;
     let _ = waiters.server_info.set((crate::identity::new(), port));

@@ -627,6 +627,7 @@ impl Cluster {
         let state = source.lock().unwrap();
         (0..16384).filter(|slot| owns(&state.own, *slot)).collect()
     }
+    #[cold]
     pub(crate) fn open(
         address: SocketAddr,
         broker: PubSub,

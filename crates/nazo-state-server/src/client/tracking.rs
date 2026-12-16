@@ -14,7 +14,7 @@ use std::{
     mem::ManuallyDrop,
     ops::Bound::{Included, Unbounded},
     sync::{
-        Arc, Mutex, Weak,
+        Arc, Mutex, OnceLock, Weak,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
@@ -461,6 +461,7 @@ pub(crate) struct Hub {
     state: Mutex<State>,
     enabled: AtomicBool,
     registered: AtomicBool,
+    modes: OnceLock<crate::modes::Modes>,
     initialize: Mutex<()>,
     max_keys: AtomicUsize,
 }
@@ -470,6 +471,7 @@ impl Default for Hub {
             state: Mutex::default(),
             enabled: AtomicBool::new(false),
             registered: AtomicBool::new(false),
+            modes: OnceLock::new(),
             initialize: Mutex::new(()),
             max_keys: AtomicUsize::new(1_000_000),
         }
@@ -486,6 +488,9 @@ impl Drop for Registration {
     }
 }
 impl Hub {
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+    }
     pub(crate) fn ensure(self: &Arc<Self>, db: &impl Engine) -> io::Result<Registration> {
         {
             let mut state = self.state.lock().unwrap();
@@ -515,6 +520,9 @@ impl Hub {
         let mut state = self.state.lock().unwrap();
         state.observer = Some(observer);
         state.preparations += 1;
+        if let Some(modes) = self.modes.get() {
+            modes.set(crate::modes::TRACKING, Ordering::Release);
+        }
         self.registered.store(true, Ordering::Release);
         Ok(Registration(self.clone()))
     }
@@ -605,6 +613,13 @@ impl Hub {
     }
     fn update_enabled(&self, state: &mut State) {
         let enabled = !state.clients.is_empty() || !state.keys.is_empty();
+        if let Some(modes) = self.modes.get() {
+            modes.set_to(
+                crate::modes::TRACKING,
+                enabled || state.preparations > 0,
+                Ordering::Release,
+            );
+        }
         self.enabled.store(enabled, Ordering::Release);
         if !enabled && state.preparations == 0 {
             self.registered.store(false, Ordering::Release);

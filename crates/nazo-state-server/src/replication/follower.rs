@@ -46,6 +46,7 @@ type Start = Box<dyn Fn(u64, SocketAddr) -> io::Result<()> + Send + Sync>;
 type SetRole = Box<dyn Fn(bool) + Send + Sync>;
 pub(crate) struct Follower {
     active: AtomicBool,
+    modes: OnceLock<crate::modes::Modes>,
     serve_stale: AtomicBool,
     coordinating: AtomicBool,
     requested_ack: AtomicBool,
@@ -62,6 +63,7 @@ impl Default for Follower {
     fn default() -> Self {
         Self {
             active: AtomicBool::new(false),
+            modes: OnceLock::new(),
             serve_stale: AtomicBool::new(*INITIAL_SERVE_STALE.get().unwrap_or(&true)),
             coordinating: AtomicBool::new(false),
             requested_ack: AtomicBool::new(false),
@@ -218,6 +220,12 @@ impl Follower {
     pub(crate) fn offset(&self) -> i64 {
         self.state.lock().unwrap().offset
     }
+    pub(crate) fn bind_modes(&self, modes: &crate::modes::Modes) {
+        let _ = self.modes.set(modes.clone());
+        if self.active() {
+            modes.set(crate::modes::FOLLOWER, Ordering::Release);
+        }
+    }
     pub(crate) fn active(&self) -> bool {
         self.active.load(Ordering::Acquire)
     }
@@ -293,6 +301,9 @@ impl Follower {
             state.replid = id;
             state.offset = offset;
         }
+        if let Some(modes) = self.modes.get() {
+            modes.set_to(crate::modes::FOLLOWER, target.is_some(), Ordering::Release);
+        }
         self.active.store(target.is_some(), Ordering::Release);
         drop(state);
         if let Some(addr) = target {
@@ -302,6 +313,9 @@ impl Follower {
                 .ok_or_else(|| io::Error::other("replication transport unavailable"))?;
             if let Err(e) = start(epoch, addr) {
                 self.state.lock().unwrap().upstream = None;
+                if let Some(modes) = self.modes.get() {
+                    modes.clear(crate::modes::FOLLOWER, Ordering::Release);
+                }
                 self.active.store(false, Ordering::Release);
                 if let Some(set_role) = self.set_role.get() {
                     set_role(false);
