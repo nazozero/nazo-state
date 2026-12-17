@@ -7442,8 +7442,8 @@
       "sha256": "907b34dd9a0a7865bac8a4db8b62f99fb941f807e7597ac75fef5403d700eb6e"
     },
     "src/byte_memory/table/resident/hash.rs": {
-      "bytes": 40206,
-      "sha256": "280b5f4cf255b5b35aa97a5c7e17b3499804d5434cdfc1a194409ec70e16c4ed"
+      "bytes": 40685,
+      "sha256": "24f5d382efb785b5f930e859aa509fa855ed98a05ba501cfbb4cc309eaa89436"
     },
     "src/byte_memory/table/slot_index.rs": {
       "bytes": 2000,

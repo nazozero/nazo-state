@@ -157,22 +157,6 @@ impl NativeHash {
         }
         self.deadline(k, value.map_or(0, |v| v.1));
     }
-    fn append(&mut self, k: &[u8], v: &[u8], expiry: u64) {
-        if self
-            .leaves
-            .last()
-            .is_none_or(|l| l.offsets.len() >= INITIAL_ITEMS)
-        {
-            self.leaves.push(HashLeaf::default());
-        }
-        let l = self.leaves.last_mut().unwrap();
-        self.storage -= l.cap();
-        l.push(k, v);
-        self.storage += l.cap();
-        self.bytes += 4 + k.len() + v.len();
-        self.count += 1;
-        self.deadline(k, expiry)
-    }
     fn promote(
         raw: &[u8],
         suffix: &[u8],
@@ -187,15 +171,37 @@ impl NativeHash {
             return None;
         }
         let mut new = Self::empty(suffix, totals);
+        // Collect one leaf of borrowed pairs before allocating its two arrays.
+        // The input may mix tiny fields and large blobs, so size each independently.
+        new.leaves.reserve_exact(n.div_ceil(INITIAL_ITEMS));
+        let mut group = Vec::with_capacity(INITIAL_ITEMS);
+        let mut last = None;
+        let mut bytes = 0;
         crate::native::visit_hash_fields(raw, 0, |k, v, expiry| {
-            if new
-                .leaves
-                .last()
-                .is_some_and(|l| l.pair(l.offsets.len() - 1).0 >= k)
-            {
+            if last.is_some_and(|name| name >= k) {
                 return Err(io::ErrorKind::InvalidData.into());
             }
-            new.append(k, v, expiry.unwrap_or(0));
+            last = Some(k);
+            group.push((k, v));
+            bytes += 4 + k.len() + v.len();
+            new.count += 1;
+            if let Some(at) = expiry {
+                new.deadline(k, at);
+            }
+            if group.len() == INITIAL_ITEMS || new.count == n {
+                let mut leaf = HashLeaf {
+                    data: Vec::with_capacity(bytes),
+                    offsets: Vec::with_capacity(group.len()),
+                    ..Default::default()
+                };
+                for (field, value) in group.drain(..) {
+                    leaf.push(field, value);
+                }
+                new.storage += leaf.cap();
+                new.bytes += bytes;
+                new.leaves.push(leaf);
+                bytes = 0;
+            }
             Ok(())
         })
         .ok()?;
