@@ -61,11 +61,26 @@ struct Locked<'a> {
     peers: &'a SetPeers,
     store: &'a ByteStore,
     tables: &'a [&'a Table],
+    subset: &'a [usize],
     empty: std::cell::OnceCell<Box<super::NativeSet>>,
     at: Instant,
     physical: bool,
 }
 
+// Only an internal document plan may restrict a scope. The public
+// TransactionRead callback always owns all shards.
+fn slot(ids: &[usize], id: usize) -> usize {
+    if ids.is_empty() {
+        id
+    } else {
+        ids.binary_search(&id).expect("undeclared document shard")
+    }
+}
+impl Locked<'_> {
+    fn table(&self, id: usize) -> &Table {
+        self.tables[slot(self.subset, id)]
+    }
+}
 impl TransactionRead for Locked<'_> {
     fn permits_set_delta(&self, key: &[u8]) -> bool {
         !ByteStore::search_metadata_key(key) && !self.store.set_delta_blocked(key)
@@ -74,7 +89,7 @@ impl TransactionRead for Locked<'_> {
         self.peers.get_or_init(|| {
             keys.filter_map(|key| {
                 let (hash, id) = self.store.write_route(key);
-                let t = self.tables[id];
+                let t = self.table(id);
                 let b = t.find(hash, key)?;
                 if ByteStore::search_metadata_key(key) {
                     return None;
@@ -101,7 +116,7 @@ impl TransactionRead for Locked<'_> {
     }
     fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
         let (hash, id) = self.store.write_route(key);
-        let t = self.tables[id];
+        let t = self.table(id);
         if let Some(b) = t.find(hash, key)
             && let Some(row) = t.scope_set(
                 b,
@@ -118,7 +133,7 @@ impl TransactionRead for Locked<'_> {
     }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         let (hash, shard) = self.store.write_route(key);
-        let t = self.tables[shard];
+        let t = self.table(shard);
         if let Some(b) = t.find(hash, key)
             && let Some(s) = t.resident(b)
             && !s.has_terms()
@@ -140,12 +155,12 @@ impl TransactionRead for Locked<'_> {
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         let (hash, shard) = self.store.write_route(key);
         if self.physical {
-            let table = self.tables[shard];
+            let table = self.table(shard);
             return table
                 .find(hash, key)
                 .map(|bucket| table.physical_entry(bucket));
         }
-        self.tables[shard]
+        self.table(shard)
             .locate(hash, key, clock::fixed(&self.at))
             .and_then(|(_, entry)| entry)
     }
@@ -157,7 +172,7 @@ impl TransactionRead for Locked<'_> {
             return (self.entry(key), false);
         }
         let (hash, shard) = self.store.write_route(key);
-        match self.tables[shard].locate(hash, key, clock::fixed(&self.at)) {
+        match self.table(shard).locate(hash, key, clock::fixed(&self.at)) {
             Some((_, entry)) => (entry, entry.is_none()),
             None => (None, false),
         }
@@ -287,6 +302,7 @@ impl ByteStore {
         let mut publish = || published.take().unwrap()();
         self.transaction_scope_core(
             physical,
+            &[],
             &mut edit as &mut ScopeCallback<'_>,
             &mut commit as &mut ScopeCommit<'_>,
             &mut publish as &mut dyn FnMut(),
@@ -295,9 +311,10 @@ impl ByteStore {
     }
 
     #[inline(never)]
-    fn transaction_scope_core<R>(
+    pub(super) fn transaction_scope_core<R>(
         &self,
         physical: bool,
+        subset: &[usize],
         run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
         published: impl FnOnce(),
@@ -306,12 +323,20 @@ impl ByteStore {
         // its owner before the guards so errors release every lock first.
         let mut pending = None;
         let mut peers = SetPeers::new();
-        let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
+        let mut tables: Vec<_> = if subset.is_empty() {
+            self.shards.iter().map(|s| s.table.write()).collect()
+        } else {
+            subset
+                .iter()
+                .map(|&i| self.shards[i].table.write())
+                .collect()
+        };
         let views: Vec<_> = tables.iter().map(|table| &**table).collect();
         let read = Locked {
             peers: &peers,
             store: self,
             tables: &views,
+            subset,
             empty: Default::default(),
             at: Instant::now(),
             physical,
@@ -351,7 +376,7 @@ impl ByteStore {
         let mut retired = Vec::new();
         for ((key, mut edit), no_evict) in edits.into_iter().zip(protection) {
             let route = self.write_route(&key);
-            let table = &mut tables[route.1];
+            let table = &mut tables[slot(subset, route.1)];
             let bucket = table.find(route.0, &key);
             // Reuse a validated directory on first access. Never install a
             // speculative base on failure, deletion or a byte replacement.

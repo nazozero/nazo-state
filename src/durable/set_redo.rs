@@ -135,7 +135,7 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
             return Some(Err(e));
         }
         self.inner
-            .edit_hash_index(
+            .edit_hash_index::<true>(
                 key,
                 self.fixed_deadline_mapping(),
                 &mut |h, at| {
@@ -144,6 +144,23 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
                 },
                 |effects, before, after, at, protect| {
                     self.append_hash(key, effects, before, after, at, protect)
+                },
+                #[cfg(feature = "search")]
+                |edit| {
+                    self.inner.edit_document(
+                        key,
+                        self.fixed_deadline_mapping(),
+                        edit,
+                        || crate::native::NativeBackend::native_time_millis(self),
+                        |read, edits| {
+                            self.healthy()?;
+                            self.append_transaction_edits(
+                                edits.iter().map(|(k, e)| {
+                                    ((k.as_slice(), e.scope_predecessor(read, k)), e)
+                                }),
+                            )
+                        },
+                    )
                 },
             )
             .map(|r| r.and_then(|()| self.healthy()))

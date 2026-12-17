@@ -183,4 +183,29 @@ fn indexed_field_overlay_projects_filter_dependencies_after_each_child() {
         ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:0\r\n");
         ask(&mut c, &query(b"@tag:{blue}"), count);
     }
+    ask(
+        &mut c,
+        &[b"HPEXPIRE", b"doc:x", b"60000", b"FIELDS", b"1", b"tag"],
+        b"*1\r\n:1\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"HPERSIST", b"doc:x", b"FIELDS", b"1", b"tag"],
+        b"*1\r\n:1\r\n",
+    );
+    ask(&mut c, &[b"HDEL", b"doc:x", b"tag"], b":1\r\n");
+    ask(&mut c, &query(b"@tag:{blue}"), b"*1\r\n:0\r\n");
+    ask(&mut c, &[b"HSET", b"doc:x", b"tag", b"red"], b":1\r\n");
+    store
+        .transaction_scope(|read| {
+            nazo_state::DatabaseId(0).with_key(b"doc:x", |key| {
+                assert!(matches!(
+                    read.scope_entry(key),
+                    nazo_state::native::ScopeEntry::Hash { .. }
+                ));
+            });
+            Ok((Vec::new(), ()))
+        })
+        .unwrap();
+    ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:1\r\n");
 }

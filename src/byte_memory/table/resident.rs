@@ -1145,6 +1145,9 @@ impl ByteStore {
         if let Some(s) = t.resident(b) {
             return Some(f(SetView::Resident(s)));
         }
+        if let Some(h) = t.resident_hash(b) {
+            return Some(f(SetView::Hash(h)));
+        }
         let raw = match b {
             Bucket::Heap(i) => t.heap.rows.get_bucket(i)?.body.value(),
             Bucket::Long(i) => t.long.rows.get_bucket(i)?.body.value(),
@@ -2154,6 +2157,10 @@ impl SetBackend for Batch<'_> {
         Some((v.count.get(), v.deadline.get()))
     }
     fn visit_resident(&self, k: &[u8], f: &mut dyn FnMut(SetView)) -> io::Result<()> {
+        if let Some(h) = self.hash_row(k) {
+            h.read(&mut |v| f(SetView::Hash(v)));
+            return Ok(());
+        }
         let Some(view) = self.active(k) else {
             return Ok(());
         };

@@ -365,7 +365,10 @@ use crate::native::{FieldEdits, FieldState, HashEdit, HashView};
 // Promotion is the first edit of an already populated byte row. The lower
 // threshold is deliberately separate to avoid oscillating at a page edge.
 const HASH_PROMOTE: usize = 256;
-const HASH_DEMOTE: usize = HASH_PROMOTE / 2;
+// A persisted field edit also pays for encoding and validating its redo.
+// Promote earlier for redo and leave room for deletions before demotion.
+const HASH_REDO: usize = HASH_PROMOTE / 2;
+const HASH_DEMOTE: usize = HASH_REDO / 2;
 impl HashView for NativeHash {
     fn directory(&self) -> Option<&NativeHash> {
         Some(self)
@@ -503,6 +506,15 @@ impl Table {
         key: &[u8],
         totals: &Arc<Totals>,
     ) -> Option<Box<NativeHash>> {
+        self.prepare_hash_min(b, key, totals, HASH_PROMOTE)
+    }
+    fn prepare_hash_min(
+        &self,
+        b: Bucket,
+        key: &[u8],
+        totals: &Arc<Totals>,
+        minimum: usize,
+    ) -> Option<Box<NativeHash>> {
         if self.is_container(b) || matches!(b, Bucket::Short(_)) {
             return None;
         }
@@ -511,7 +523,7 @@ impl Table {
         } else {
             &[]
         };
-        NativeHash::promote(self.physical_entry(b).value, suffix, totals, HASH_PROMOTE)
+        NativeHash::promote(self.physical_entry(b).value, suffix, totals, minimum)
     }
 }
 impl ByteStore {
@@ -628,12 +640,103 @@ impl ByteStore {
         drop((old, retired));
         Some(Ok(added))
     }
-    pub(crate) fn edit_hash_index(
+    // Resolve dependencies before invoking the editor. A catalog race may
+    // retry via the ordinary encoded path only until the first invocation.
+    #[cfg(feature = "search")]
+    #[inline(never)]
+    pub(crate) fn edit_document(
+        &self,
+        key: &[u8],
+        fixed: bool,
+        edit: &mut HashEdit<'_>,
+        now: impl FnOnce() -> u64,
+        commit: impl FnOnce(
+            &dyn crate::TransactionRead,
+            &[(Vec<u8>, crate::TransactionEdit)],
+        ) -> io::Result<()>,
+    ) -> Option<io::Result<()>> {
+        use crate::native::search::order::CATALOG;
+        let plan = self.search_cache().plan(key)?;
+        let mut ids: Vec<_> = plan.keys().iter().map(|k| self.write_route(k).1).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let _reclaim = crate::byte_memory::access::ReclaimOnExit(self);
+        self.transaction_scope_core(
+            false,
+            &ids,
+            |read| {
+                if !read.permits_set_delta(key)
+                    || !plan.current(read.entry(CATALOG).map(|e| e.value))
+                {
+                    return Ok((Vec::new(), false));
+                }
+                read.prepare_set_peers(&mut std::iter::once(key));
+                let ScopeEntry::Hash {
+                    base,
+                    expires_at,
+                    no_evict,
+                    access,
+                } = read.scope_entry(key)
+                else {
+                    return Ok((Vec::new(), false));
+                };
+                if expires_at.is_some() && !fixed {
+                    return Ok((Vec::new(), false));
+                }
+                let now = now();
+                let mut pending = Pending::new(0, key, base, expires_at, no_evict, access, |_| {});
+                pending.projection = Some(Box::new(Projection {
+                    plan,
+                    now,
+                    fields: Default::default(),
+                }));
+                pending.edit(edit)?;
+                let mut changes = Vec::new();
+                if pending.changed.get() {
+                    let projection = pending.projection.as_ref().unwrap();
+                    let keys = projection.plan.keys();
+                    let entries: Vec<_> = keys
+                        .iter()
+                        .map(|&k| if k == key { None } else { read.entry(k) })
+                        .collect();
+                    let mut expired = 0;
+                    base.due(now, &mut |_| expired += 1);
+                    let fields = projection.fields.take();
+                    let records = pending.with(|v| {
+                        projection.plan.field_changes(
+                            &entries,
+                            now,
+                            v,
+                            &fields,
+                            base.count > expired,
+                        )
+                    })?;
+                    for (k, action) in keys.into_iter().zip(records) {
+                        if k != key
+                            && !matches!(action, crate::TransactionEdit::Value(crate::Change::Keep))
+                        {
+                            changes.push((k.to_vec(), action));
+                        }
+                    }
+                }
+                if let Some(e) = pending.effect()? {
+                    changes.push((key.to_vec(), e));
+                }
+                Ok((changes, true))
+            },
+            commit,
+            || {},
+        )
+        .map(|done| done.then_some(()))
+        .transpose()
+    }
+    pub(crate) fn edit_hash_index<const REDO: bool>(
         &self,
         key: &[u8],
         fixed: bool,
         edit: &mut HashEdit<'_>,
         submit: impl FnOnce(&FieldEdits, usize, usize, Option<Instant>, bool) -> io::Result<()>,
+        #[cfg(feature = "search")] indexed: impl FnOnce(&mut HashEdit<'_>) -> Option<io::Result<()>>,
     ) -> Option<io::Result<()>> {
         if Self::search_metadata_key(key) {
             return None;
@@ -643,7 +746,13 @@ impl ByteStore {
         let mut retired = None;
         let mut prepared = None;
         let guard = self.shards[id].table.prepare();
-        if self.set_needs_index(key) || self.set_delta_blocked(key) {
+        if self.set_needs_index(key) {
+            #[cfg(feature = "search")]
+            {
+                drop(guard);
+                return indexed(edit);
+            }
+            #[cfg(not(feature = "search"))]
             return None;
         }
         let b = guard.find(hash, key)?;
@@ -654,7 +763,12 @@ impl ByteStore {
         let base = if let Some(h) = guard.resident_hash(b) {
             h
         } else {
-            prepared.insert(guard.prepare_hash(b, key, &self.totals)?)
+            prepared.insert(guard.prepare_hash_min(
+                b,
+                key,
+                &self.totals,
+                if REDO { HASH_REDO } else { HASH_PROMOTE },
+            )?)
         };
         let ops = match edit(base, at) {
             Ok(ops) => ops,
@@ -724,7 +838,7 @@ impl ByteStore {
             return Err(invalid());
         }
         if t.resident_hash(b).is_none() {
-            let Some(h) = t.prepare_hash(b, key, &self.totals) else {
+            let Some(h) = t.prepare_hash_min(b, key, &self.totals, HASH_REDO) else {
                 return Ok(false);
             };
             t.install_directory(b, Container::Hash(*h));

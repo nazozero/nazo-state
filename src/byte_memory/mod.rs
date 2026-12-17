@@ -505,6 +505,12 @@ impl ByteStore {
         // An owned read does not need a second, pinned canonical image.
         self.visit_set_index(key, |view| match view {
             crate::native::SetView::Resident(set) => Some(set.owned_value()),
+            crate::native::SetView::Hash(h) => {
+                let h = h.directory().expect("physical store has no overlays");
+                let mut v = Vec::with_capacity(h.canonical_len());
+                h.write_fields(&mut v).expect("infallible write to vec");
+                Some(v)
+            }
             crate::native::SetView::Bytes(v) => v.map(<[u8]>::to_vec),
             crate::native::SetView::Overlay(..) => unreachable!(),
         })

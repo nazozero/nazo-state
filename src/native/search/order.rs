@@ -521,8 +521,8 @@ pub struct Plan {
 
 enum SourceChange<'a> {
     Encoded(Change<Vec<u8>>),
-    // Admission proves that at least one permanent field survives all
-    // children. Both predecessor and successor are live Hash documents.
+    // The editor proved there is a live field. Reindex on recreation
+    // even if the changed field is not referenced by the schema.
     LiveHash(&'a dyn crate::native::HashView),
 }
 
@@ -534,27 +534,42 @@ impl Plan {
         view: &dyn crate::native::HashView,
         names: &[Vec<u8>],
     ) -> io::Result<()> {
-        let names: Vec<_> = names.iter().map(Vec::as_slice).collect();
         backend.native_transaction(&self.keys(), |rows| {
-            let catalog = self
-                .keys
-                .binary_search_by(|k| k.as_slice().cmp(CATALOG))
-                .unwrap();
-            if rows[catalog].map(|e| e.value) != Some(self.registry.image.as_slice()) {
-                return Err(io::ErrorKind::WouldBlock.into());
-            }
-            Ok((
-                self.changes(
-                    rows,
-                    Intent::HashFields(&names),
-                    now,
-                    SourceChange::LiveHash(view),
-                    &[],
-                    None,
-                )?,
-                (),
-            ))
+            Ok((self.field_changes(rows, now, view, names, true)?, ()))
         })
+    }
+    pub(crate) fn current(&self, raw: Option<&[u8]>) -> bool {
+        raw == Some(self.registry.image.as_slice())
+    }
+    pub(crate) fn field_changes(
+        &self,
+        rows: &[Option<EntryRef<'_, [u8]>>],
+        now: u64,
+        view: &dyn crate::native::HashView,
+        names: &[Vec<u8>],
+        was_live: bool,
+    ) -> io::Result<Vec<TransactionEdit>> {
+        let names: Vec<_> = names.iter().map(Vec::as_slice).collect();
+        let catalog = self
+            .keys
+            .binary_search_by(|k| k.as_slice().cmp(CATALOG))
+            .unwrap();
+        if !self.current(rows[catalog].map(|e| e.value)) {
+            return Err(io::ErrorKind::WouldBlock.into());
+        }
+        let intent = if was_live {
+            Intent::HashFields(&names)
+        } else {
+            Intent::All
+        };
+        let mut due = 0;
+        view.due(now, &mut |_| due += 1);
+        let change = if view.count() > due {
+            SourceChange::LiveHash(view)
+        } else {
+            SourceChange::Encoded(Change::Delete)
+        };
+        self.changes(rows, intent, now, change, &[], None)
     }
     pub fn from_catalog(
         raw: Option<&[u8]>,

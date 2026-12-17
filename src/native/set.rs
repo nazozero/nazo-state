@@ -135,6 +135,7 @@ impl<B: NativeBackend> Native<B> {
             let v = match view {
                 SetView::Overlay(_, _, n) => return Ok(n),
                 SetView::Resident(s) => return Ok(s.count()),
+                SetView::Hash(_) => return Err(super::wrong_type()),
                 SetView::Bytes(v) => v,
             };
             Ok(Ordered::open(v, if expiry::timed(v) { b'u' } else { SET })?
@@ -164,6 +165,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                     return Ok(Some(s.contains(member)));
                 }
+                SetView::Hash(_) => return Err(super::wrong_type()),
                 SetView::Bytes(v) => v,
             };
             if expiry::timed(v) {
@@ -240,6 +242,7 @@ impl<B: NativeBackend> Native<B> {
                 }
                 return Ok(n);
             }
+            SetView::Hash(_) => return Err(super::wrong_type()),
             SetView::Bytes(v) => v,
         };
         if expiry::timed(v) {
@@ -317,6 +320,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                     return Ok(Some(members.iter().map(|m| s.contains(m)).collect()));
                 }
+                SetView::Hash(_) => return Err(super::wrong_type()),
                 SetView::Bytes(raw) => raw,
             };
             if expiry::timed(raw) {
@@ -446,6 +450,7 @@ pub trait StagedMembers {
 }
 #[doc(hidden)]
 pub enum SetView<'a> {
+    Hash(&'a dyn super::HashView),
     Bytes(Option<&'a [u8]>),
     Resident(&'a super::NativeSet),
     Overlay(
@@ -570,7 +575,22 @@ impl SetBackend for crate::ByteStore {
         })
     }
     fn edit_hash(&self, key: &[u8], edit: &mut super::HashEdit<'_>) -> Option<io::Result<()>> {
-        self.edit_hash_index(key, true, edit, |_, _, _, _, _| Ok(()))
+        self.edit_hash_index::<false>(
+            key,
+            true,
+            edit,
+            |_, _, _, _, _| Ok(()),
+            #[cfg(feature = "search")]
+            |edit| {
+                self.edit_document(
+                    key,
+                    true,
+                    edit,
+                    || super::NativeBackend::native_time_millis(self),
+                    |_, _| Ok(()),
+                )
+            },
+        )
     }
     fn stages_deadlines(&self) -> bool {
         true
