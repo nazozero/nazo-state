@@ -463,12 +463,18 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             self.allocated = self.allocated - row.body.footprint() + next.body.footprint();
             return Some(std::mem::replace(row, next));
         }
-        let row: Row<B, D> = Row::new(key, value, at);
+        self.insert_body(hasher, hash, B::new(key, value), at);
+        None
+    }
+    fn insert_body(&mut self, hasher: &RandomState, hash: u64, body: B, at: Option<Instant>) {
+        let row = Row {
+            body,
+            expires_at: D::store(at),
+        };
         self.allocated += row.body.footprint();
         access::insert(&mut self.rows, &mut self.access, hash, row, |r| {
             hasher.hash_bytes(r.body.key())
         });
-        None
     }
 
     fn remove(&mut self, bucket: usize) -> Row<B, D> {

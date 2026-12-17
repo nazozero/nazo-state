@@ -369,3 +369,43 @@ fn rotating_shrunken_list_keeps_order_across_partial_ends() -> io::Result<()> {
     assert_eq!(db.lrange(k, 0, -1)?, values[..8]);
     Ok(())
 }
+
+#[test]
+fn bulk_creation_and_direct_push_share_list_order_and_raw_access() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let vals: Vec<_> = (0..259u32).map(|i| i.to_be_bytes()).collect();
+    let args: Vec<_> = vals.iter().map(|v| v.as_slice()).collect();
+    for (key, left) in [
+        (b"k".as_slice(), false),
+        (b"a key longer than sixteen bytes", true),
+    ] {
+        assert_eq!(db.lpush_exists(key, &args, left)?, 0);
+        assert_eq!(
+            if left {
+                db.lpush(key, &args)?
+            } else {
+                db.rpush(key, &args)?
+            },
+            args.len()
+        );
+        let mut expected = args.clone();
+        if left {
+            expected.reverse()
+        }
+        let raw = store.get_owned(key).unwrap();
+        assert!(db.lpush(key, &[]).is_err());
+        assert_eq!(store.get_owned(key).unwrap(), raw);
+        assert_eq!(db.lrange(key, 0, -1)?, expected);
+        db.lpush(key, &[b"", b"front"])?;
+        db.rpush(key, &[b"end"])?;
+        expected.splice(0..0, [b"front".as_slice(), b""]);
+        expected.push(b"end");
+        let bytes = store.get_owned(key).unwrap();
+        assert_ne!(bytes, raw);
+        store.set(b"copy", &bytes);
+        assert_eq!(db.lrange(b"copy", 0, -1)?, expected);
+        assert_eq!(db.lrange(key, 0, -1)?, expected);
+    }
+    Ok(())
+}

@@ -416,6 +416,11 @@ impl Page {
         let w = k.len() + 8;
         if b - a != w {
             self.resize_slot(i, b - a, w);
+            // A swap removal can grow a full page by just one byte. Keep the
+            // same bounded reserve as appends instead of doubling the page.
+            if w > b - a && self.data.capacity() - self.data.len() < w - (b - a) {
+                self.data.reserve_exact((w - (b - a)).max(128));
+            }
             self.data.splice(a + 8..b, k.iter().copied());
             if self.data.capacity() > self.data.len() * 2 + 256 {
                 self.data.shrink_to_fit()

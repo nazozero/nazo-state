@@ -16,6 +16,22 @@ struct Block {
     reversed: bool,
 }
 impl Block {
+    fn with_capacity(count: usize, bytes: usize) -> Self {
+        Self {
+            data: Vec::with_capacity(bytes),
+            ends: Vec::with_capacity(count),
+            reversed: false,
+        }
+    }
+    fn extend(&mut self, v: &[u8]) {
+        self.data.extend_from_slice(v);
+        self.ends.push(self.data.len());
+    }
+    fn compact(&mut self) {
+        if self.data.capacity() > self.data.len() + WIDTH {
+            self.data.shrink_to_fit();
+        }
+    }
     fn allocated(&self) -> usize {
         self.data.capacity() + self.ends.capacity() * size_of::<usize>()
     }
@@ -94,31 +110,19 @@ impl Pages {
         };
         // Size leaf data from the actual records. Reserving for the largest value
         // in a heterogeneous block would multiply its size by WIDTH.
-        let mut offsets = Vec::new();
-        let mut data = Vec::new();
-        let count = r.h.count;
-        let mut remaining = count;
-        r.visit_forward(count, |value| {
-            if offsets.is_empty() {
-                offsets.reserve_exact(remaining.min(WIDTH));
-            }
-            data.extend_from_slice(value);
-            offsets.push(data.len());
-            remaining -= 1;
-            if offsets.len() == WIDTH || remaining == 0 {
-                data.shrink_to_fit();
-                let leaf = Block {
-                    data: std::mem::take(&mut data),
-                    ends: std::mem::take(&mut offsets),
-                    reversed: false,
-                };
-                p.used += leaf.data.len() + 8 * leaf.ends.len();
-                p.count += leaf.ends.len();
-                p.allocated += leaf.allocated();
-                p.blocks.push_back(leaf);
-            }
-            Ok(())
-        })?;
+        // Estimate once from the mean, without reserving for a whole page
+        // of outliers. Boundaries and both record lengths are checked by Ring.
+        let width = (r.h.used.div_ceil(r.h.count) - 8).min(64);
+        while p.count < r.h.count {
+            let count = (r.h.count - p.count).min(WIDTH);
+            let mut leaf = Block::with_capacity(count, count * width);
+            r.visit_forward(count, |value| {
+                leaf.extend(value);
+                Ok(())
+            })?;
+            leaf.compact();
+            p.add_block(false, leaf);
+        }
         if p.used != r.h.used {
             return Err(corrupt());
         }
@@ -156,6 +160,16 @@ impl Pages {
         let b = &self.blocks[b];
         &b.data[b.bounds(i)]
     }
+    fn add_block(&mut self, left: bool, b: Block) {
+        self.used += b.data.len() + 8 * b.ends.len();
+        self.count += b.ends.len();
+        self.allocated += b.allocated();
+        if left {
+            self.blocks.push_front(b)
+        } else {
+            self.blocks.push_back(b)
+        }
+    }
     fn push(&mut self, left: bool, v: &[u8]) {
         if (if left {
             self.blocks.front()
@@ -181,8 +195,7 @@ impl Pages {
         .unwrap();
         self.allocated -= b.allocated();
         b.orient(left);
-        b.data.extend_from_slice(v);
-        b.ends.push(b.data.len());
+        b.extend(v);
         self.allocated += b.allocated();
         self.count += 1;
         self.used += 8 + v.len()
@@ -473,10 +486,7 @@ impl Patch {
         if count == 0 {
             return Err(corrupt());
         }
-        let total = values.iter().try_fold(self.used, |n, v| {
-            u32::try_from(v.len()).map_err(|_| invalid("list element too large"))?;
-            n.checked_add(8 + v.len()).ok_or_else(corrupt)
-        })?;
+        let total = push_size(self.used, values)?;
         self.parts.reserve(values.len());
         self.log.reserve(5 + total - self.used - 4 * values.len());
         self.log.push(130 + u8::from(left));
@@ -639,14 +649,73 @@ impl Patch {
 type Resolve<'a> = dyn FnMut(&mut Patch, &Pages) -> io::Result<()> + 'a;
 #[doc(hidden)]
 pub struct Edit<'a>(&'a mut Resolve<'a>);
-impl Edit<'_> {
-    pub(crate) fn promote(&self, raw: &[u8], compact: bool) -> Option<bool> {
-        let head = Head::open(Some(raw)).ok()?;
-        if compact && head.count < 128 {
-            return None;
+const PROMOTE: usize = 128;
+pub(crate) fn promote(raw: &[u8], compact: bool) -> Option<bool> {
+    let head = Head::open(Some(raw)).ok()?;
+    (!compact || head.count >= PROMOTE).then_some(true)
+}
+
+#[doc(hidden)]
+pub struct Push<'a> {
+    values: &'a [&'a [u8]],
+    left: bool,
+    exists: bool,
+    result: &'a mut usize,
+}
+impl Push<'_> {
+    pub(crate) fn stage(self, p: &mut Patch, b: &Pages) -> io::Result<bool> {
+        if p.count == 0 && self.exists {
+            return Ok(false);
         }
-        Some(true)
+        if self.values.is_empty() {
+            return Err(invalid("push requires at least one element"));
+        }
+        if let [v] = self.values {
+            p.splice(b, if self.left { 0 } else { p.count }, 0, Some(v))?;
+        } else {
+            p.push_many(self.left, self.values)?;
+        }
+        *self.result = p.count;
+        Ok(true)
     }
+    pub(crate) fn creates(&self) -> bool {
+        !self.exists && self.values.len() >= PROMOTE
+    }
+    // Memory owns the shard for the entire operation. No redo buffer or
+    // piece table is needed once every fallible check has completed.
+    pub(crate) fn validate(&self, p: &Pages) -> io::Result<()> {
+        if self.values.is_empty() {
+            return Err(invalid("push requires at least one element"));
+        }
+        push_size(p.used, self.values).map(|_| ())
+    }
+    pub(crate) fn append(self, p: &mut Pages) -> Option<Box<[u8]>> {
+        if p.count == 0 {
+            p.blocks.reserve(self.values.len().div_ceil(WIDTH));
+            for chunk in self.values.chunks(WIDTH) {
+                let mut b = Block::with_capacity(chunk.len(), chunk.iter().map(|v| v.len()).sum());
+                b.reversed = self.left;
+                for v in chunk {
+                    b.extend(v)
+                }
+                p.add_block(self.left, b);
+            }
+        } else {
+            for &v in self.values {
+                p.push(self.left, v)
+            }
+        }
+
+        *self.result = p.count;
+        p.original_size = 0;
+        p.original.take()
+    }
+}
+fn push_size(used: usize, values: &[&[u8]]) -> io::Result<usize> {
+    values.iter().try_fold(used, |n, v| {
+        u32::try_from(v.len()).map_err(|_| invalid("list element too large"))?;
+        n.checked_add(8 + v.len()).ok_or_else(corrupt)
+    })
 }
 impl<B: super::NativeBackend> super::Native<B> {
     fn list_change<R>(
@@ -672,20 +741,17 @@ impl<B: super::NativeBackend> super::Native<B> {
         left: bool,
         exists: bool,
     ) -> Option<io::Result<usize>> {
-        self.list_change(key, |p, b| {
-            if p.count == 0 && exists {
-                return Ok(0);
-            }
-            if values.is_empty() {
-                return Err(invalid("push requires at least one element"));
-            }
-            if let [v] = values {
-                p.splice(b, if left { 0 } else { p.count }, 0, Some(v))?
-            } else {
-                p.push_many(left, values)?
-            }
-            Ok(p.count)
-        })
+        let mut result = 0;
+        let done = self.0.native_set_store()?.edit_sequence(
+            key,
+            super::super::SequenceEdit::Push(Push {
+                values,
+                left,
+                exists,
+                result: &mut result,
+            }),
+        )?;
+        Some(done.map(|_| result))
     }
     pub(super) fn pop_page(
         &self,

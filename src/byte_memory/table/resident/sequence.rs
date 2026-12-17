@@ -172,7 +172,46 @@ impl ByteStore {
         if self.set_needs_index(key) {
             return None;
         }
-        let b = guard.find(hash, key)?;
+        let Some(b) = guard.find(hash, key) else {
+            if check.is_some() {
+                return None;
+            }
+            let SequenceEdit::Push(push) = edit else {
+                return None;
+            };
+            if !push.creates() {
+                return None;
+            }
+            let mut pages = Default::default();
+            if let Err(e) = push.validate(&pages) {
+                return Some(Err(e));
+            }
+            push.append(&mut pages);
+            let long = key.len() > SHORT_KEY;
+            let owner = Box::new(Container::Sequence(NativeSequence {
+                pages: Pages::List(pages),
+                suffix: if long { key.into() } else { Box::default() },
+                image: OnceLock::new(),
+                totals: self.totals.clone(),
+            }));
+            let mut t = guard.track();
+            let word = t.capture_access(None);
+            t.touch(key);
+            if long {
+                let bytes = Payload::Native(owner);
+                let body = Packed {
+                    value_len: bytes.len() - key.len(),
+                    bytes,
+                };
+                t.long.insert_body(&self.hash, hash, body, None);
+            } else {
+                let mut body = Heap::owned(key, Vec::new());
+                body.data = Payload::Native(owner);
+                t.heap.insert_body(&self.hash, hash, body, None);
+            }
+            t.finish_access(hash, key, word, true);
+            return Some(Ok(()));
+        };
         let at = guard.set_deadline_at(b);
         if at.is_some_and(|d| !fixed || d <= Instant::now()) {
             return None;
@@ -183,6 +222,26 @@ impl ByteStore {
             return Some(Err(e));
         }
         let base = if let Some(h) = guard.resident_sequence(b) {
+            if check.is_none()
+                && let Pages::List(p) = &h.pages
+                && let SequenceEdit::Push(push) = edit
+            {
+                if let Err(e) = push.validate(p) {
+                    return Some(Err(e));
+                }
+                let mut t = guard.track();
+                retired = t.mutate_sequence(b, |h| {
+                    let Pages::List(p) = &mut h.pages else {
+                        unreachable!()
+                    };
+                    push.append(p)
+                });
+                t.modified(b);
+                t.touch(key);
+                drop(t);
+                drop(retired);
+                return Some(Ok(()));
+            }
             h
         } else {
             if guard.is_container(b) {

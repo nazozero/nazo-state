@@ -7,12 +7,13 @@ use std::io;
 pub enum SequenceEdit<'a, 'b> {
     Stream(&'a mut stream::StreamEdit<'b>),
     List(&'a mut list::Edit<'b>),
+    Push(list::Push<'a>),
 }
 impl SequenceEdit<'_, '_> {
     pub(crate) fn promote(&self, raw: &[u8], compact: bool) -> Option<bool> {
         match self {
             Self::Stream(e) => e.promote(raw, compact),
-            Self::List(e) => e.promote(raw, compact),
+            Self::List(_) | Self::Push(_) => list::promote(raw, compact),
         }
     }
 }
@@ -133,6 +134,7 @@ impl Patch {
         match (self, base, edit) {
             (Self::Stream(p), Pages::Stream(b), SequenceEdit::Stream(e)) => p.edit(b, e),
             (Self::List(p), Pages::List(b), SequenceEdit::List(e)) => p.edit(b, e),
+            (Self::List(p), Pages::List(b), SequenceEdit::Push(e)) => e.stage(p, b),
             _ => Err(wrong_type()),
         }
     }

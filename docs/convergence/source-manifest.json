@@ -7426,8 +7426,8 @@
       "sha256": "793790a8151626cdb2c9b45f6cd0847e3bfb51c8d42a12b4b78694dcdc71f6f0"
     },
     "src/byte_memory/table.rs": {
-      "bytes": 68912,
-      "sha256": "0c0ac41259e58f8643b9db4120ba17e6eebeef8184ad77c494d65eaa03ba353d"
+      "bytes": 69113,
+      "sha256": "c568f23d363dddc959f9d0ffe062d2a30aeb8933e8bff012c04d3aa60c38b4b9"
     },
     "src/byte_memory/table/compact.rs": {
       "bytes": 63157,
@@ -7446,12 +7446,12 @@
       "sha256": "f316801bbc162d16fc0bbebda4a23cf14d29e92fca731fbd45239553c16c70a2"
     },
     "src/byte_memory/table/resident/ranks.rs": {
-      "bytes": 22340,
-      "sha256": "36e952e583b9bfa2f245148c2307df79ed1851b66ecdbf1d0c01d5c218fc509a"
+      "bytes": 22657,
+      "sha256": "f1fc98d8e2bc1635ef64c6105f796341add12203dfd3c3fbd9505579494996bc"
     },
     "src/byte_memory/table/resident/sequence.rs": {
-      "bytes": 11563,
-      "sha256": "04604d843ac8bc9197369a042a1989890bb1ae1aebd3dc8415066f3a3f842ba0"
+      "bytes": 13747,
+      "sha256": "f63b19fb10507bf8f1b0d76c0dd3994295efaf6a663c85eb31d98a5027867aac"
     },
     "src/byte_memory/table/resident/zset.rs": {
       "bytes": 23111,
@@ -7682,16 +7682,16 @@
       "sha256": "cea2a97e28016b0606bbc883a55cb0dafd604e7e95f72ed87a1d4750d469e89f"
     },
     "src/native/list/pages.rs": {
-      "bytes": 27708,
-      "sha256": "f38cebf73e31257906533f30c8232112541d875cc579c7880bf77d991d14e3f4"
+      "bytes": 29829,
+      "sha256": "63cc1554658cab727ef172040283d0f9c53fbd2c2ce04fd63ca1ab17638e379a"
     },
     "src/native/list/ring.rs": {
       "bytes": 16702,
       "sha256": "7c45deb3bff49713be70a6e2354e8358b3461522429b26cf5de5e1665ca3e87c"
     },
     "src/native/list/tests.rs": {
-      "bytes": 13737,
-      "sha256": "955f3dc0c27dfeec36fefce6a4bad40f2cd862faffa7b0e26b9f887415edc8f8"
+      "bytes": 15129,
+      "sha256": "fd4a1e0dd28724db658375ce2e2a8e326e0dd0ae044deba74fd7d1cbb665c49f"
     },
     "src/native/metadata.rs": {
       "bytes": 1974,
@@ -7946,8 +7946,8 @@
       "sha256": "53d81a57e5b31a17410703e2797acf471ff1c6e0924d8b3dc07b9c0f149ca577"
     },
     "src/native/sequence.rs": {
-      "bytes": 4695,
-      "sha256": "9bf5b5412eca6ee22f9f7f12b760393f0689a4a1db122b663611a2ac761667ad"
+      "bytes": 4826,
+      "sha256": "48124e3f273b615507914185d14bdd2570fa2edc3fefafa0a6bf4ea0fb015f1c"
     },
     "src/native/set.rs": {
       "bytes": 23156,
