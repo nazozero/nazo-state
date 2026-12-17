@@ -2152,9 +2152,12 @@ impl SetBackend for Batch<'_> {
         Some(true)
     }
     fn staged_set(&self, k: &[u8]) -> Option<(usize, Option<Instant>)> {
-        let v = self.active(k)?;
-        v.observe();
-        Some((v.count.get(), v.deadline.get()))
+        if let Some(v) = self.active(k) {
+            v.observe();
+            Some((v.count.get(), v.deadline.get()))
+        } else {
+            self.hash_row(k).map(hash::Pending::metadata)
+        }
     }
     fn visit_resident(&self, k: &[u8], f: &mut dyn FnMut(SetView)) -> io::Result<()> {
         if let Some(h) = self.hash_row(k) {

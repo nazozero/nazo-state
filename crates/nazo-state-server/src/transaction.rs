@@ -99,9 +99,12 @@ enum Keys {
     Fields(usize),
     Intersection,
     Metadata,
+    Remove,
     Deadline,
     ReadBytes,
-    Store,
+    Store {
+        only_if_absent: bool,
+    },
     Counted,
     Bitmap,
     #[cfg(any(feature = "json", feature = "timeseries"))]
@@ -115,6 +118,21 @@ enum Keys {
     AllButLast,
     BlockingList,
     Streams,
+}
+
+impl Keys {
+    // Once a hash is proven to survive all edits, these operations need
+    // only its type and metadata. SET NX cannot replace a live hash.
+    fn accepts_field_overlay(&self) -> bool {
+        matches!(
+            self,
+            Self::Metadata
+                | Self::ReadBytes
+                | Self::Store {
+                    only_if_absent: true
+                }
+        )
+    }
 }
 
 fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
@@ -372,8 +390,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"WAITAOF" => (Keys::None, n == 4),
         b"TIME" => (Keys::None, n == 1),
         b"PING" => (Keys::None, true),
-        b"EXISTS" | b"DEL" | b"UNLINK" => (Keys::Metadata, n >= 2),
-        b"MGET" => (Keys::Metadata, n >= 2),
+        b"DEL" | b"UNLINK" => (Keys::Remove, n >= 2),
+        b"EXISTS" | b"MGET" => (Keys::Metadata, n >= 2),
         b"TOUCH" => (Keys::All, n >= 2),
         b"BZPOPMIN" | b"BZPOPMAX" => (Keys::BlockingList, n >= 3),
         b"BZMOVE" => (Keys::BlockingList, n >= 5),
@@ -404,7 +422,12 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         #[cfg(feature = "vector")]
         b"VREM" => (one, n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
-        b"SET" => (Keys::Store, n >= 3),
+        b"SET" => (
+            Keys::Store {
+                only_if_absent: n == 4 && a.at(3).eq_ignore_ascii_case(b"NX"),
+            },
+            n >= 3,
+        ),
         b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
         b"LPUSH" | b"RPUSH" | b"ZREM" | b"XDEL" => (one, n >= 3),
         b"HSET" | b"HMSET" => (
@@ -865,7 +888,8 @@ impl Transaction {
                         | Keys::Fields(_)
                         | Keys::SetMove
                         | Keys::Intersection
-                        | Keys::Store
+                        | Keys::Store { .. }
+                        | Keys::Remove
                         | Keys::Metadata
                         | Keys::ReadBytes
                 )
@@ -933,10 +957,10 @@ impl Transaction {
                     Keys::Members(_)
                     | Keys::Fields(_)
                     | Keys::Deadline
-                    | Keys::Store
+                    | Keys::Store { .. }
                     | Keys::ReadBytes => qualified.push((selected, args.at(1))),
                     Keys::One(index) => qualified.push((selected, args.at(index))),
-                    Keys::Metadata | Keys::Intersection | Keys::All => {
+                    Keys::Metadata | Keys::Remove | Keys::Intersection | Keys::All => {
                         qualified.extend(args.tail(1).map(|key| (selected, key)))
                     }
                     #[cfg(feature = "json")]
@@ -1416,6 +1440,9 @@ fn member_plan(
             };
             continue;
         }
+        if kind.accepts_field_overlay() {
+            continue;
+        }
         if *role == Fields {
             *role = Bytes;
             continue;
@@ -1435,7 +1462,7 @@ fn member_plan(
                     };
                 }
             }
-            Keys::Metadata | Keys::ReadBytes | Keys::Store => {}
+            Keys::Remove | Keys::Store { .. } => {}
             Keys::Deadline if can_renew => {}
             _ => *role = Bytes,
         }
@@ -1443,9 +1470,11 @@ fn member_plan(
     // A joint operation needs a consistent view of its inputs. Only build
     // the dependency graph on a conflict. Propagate the raw-byte requirement
     // through that component, never through the rest of EXEC.
-    // Metadata or raw operations on the same row must see prior effects.
+    // A field overlay always retains a live base (the edit bound is
+    // checked before staging). Metadata, string type checks and SET NX
+    // can therefore use its cardinality and deadline in either order.
     for (key, kind) in declarations {
-        if !matches!(kind, Keys::Fields(_)) {
+        if !matches!(kind, Keys::Fields(_)) && !kind.accepts_field_overlay() {
             let i = keys.binary_search(key).ok()?;
             if roles[i] == Fields {
                 roles[i] = Bytes

@@ -565,3 +565,50 @@ fn cursor_capacity_belongs_to_one_live_index_and_is_released_on_close() {
         cursor(&connection.command(&start).unwrap());
     }
 }
+
+#[test]
+fn staged_hash_metadata_survives_mixed_reads_and_conditional_stores() {
+    for index in [false, true] {
+        let store = ByteStore::new(8);
+        let db = EmbeddedCommands::memory(&store);
+        let mut c = db.connect(RespVersion::Resp2);
+        for i in 0u32..512 {
+            assert_eq!(
+                c.command(&[b"HSET", b"doc", &i.to_be_bytes(), b"0"])
+                    .unwrap(),
+                b":1\r\n"
+            );
+        }
+        if index {
+            assert_eq!(
+                c.command(&[b"FT.CREATE", b"idx", b"SCHEMA", b"tag", b"TAG"])
+                    .unwrap(),
+                b"+OK\r\n"
+            );
+        }
+        let mut run = |args: &[&[u8]]| c.command(args).unwrap();
+        assert_eq!(run(&[b"WATCH", b"doc"]), b"+OK\r\n");
+        assert_eq!(run(&[b"MULTI"]), b"+OK\r\n");
+        for cmd in [
+            &[b"EXISTS".as_slice(), b"doc", b"missing", b"doc"][..],
+            &[b"HSET", b"doc", b"tag", b"red"],
+            &[b"TYPE", b"doc"],
+            &[b"PTTL", b"doc"],
+            &[b"SET", b"doc", b"no", b"nx"],
+            &[b"MGET", b"doc", b"missing"],
+            &[b"HLEN", b"doc"],
+        ] {
+            assert_eq!(run(cmd), b"+QUEUED\r\n");
+        }
+        assert_eq!(
+            run(&[b"EXEC"]),
+            b"*7\r\n:2\r\n:1\r\n+hash\r\n:-1\r\n$-1\r\n*2\r\n$-1\r\n$-1\r\n:513\r\n"
+        );
+        if index {
+            assert_eq!(
+                run(&[b"FT.SEARCH", b"idx", b"@tag:{red}", b"NOCONTENT"]),
+                b"*2\r\n:1\r\n$3\r\ndoc\r\n"
+            );
+        }
+    }
+}

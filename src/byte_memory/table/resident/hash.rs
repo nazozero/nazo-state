@@ -991,10 +991,14 @@ impl<'a> Pending<'a> {
             count: self.count.get(),
         })
     }
-    pub(super) fn read(&self, read: &mut dyn FnMut(&dyn HashView)) {
+    pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
         if let Some(a) = &self.access {
             a.reference().observe();
         }
+        (self.count.get(), self.deadline)
+    }
+    pub(super) fn read(&self, read: &mut dyn FnMut(&dyn HashView)) {
+        self.metadata();
         self.with(read)
     }
     pub(super) fn edit(&self, edit: &mut HashEdit<'_>) -> io::Result<()> {
