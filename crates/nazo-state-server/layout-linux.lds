@@ -7,6 +7,22 @@
  * Compatible with GNU ld (BFD) and LLD; skipped automatically when `mold` or
  * `NAZO_DISABLE_LAYOUT_SCRIPT` is configured in build.rs. */
 SECTIONS {
+  /* Group the standard runtime and drop glue separately from each
+   * feature's code to limit the pages faulted by common startup paths. */
+  .text.nazo_aux : {
+    *(.text.*4core*3ptr*13drop_in_place*)
+    *(.text.*3std*3sys*)
+    *(.text.*3std*6thread*)
+    *(.text.*3std*2io*)
+    *(.text.*3std*3net*)
+    *(.text.*3std*4sync*)
+    *(.text.*3std*4time*)
+    *(.text.*3std*2fs*)
+    *(.text.*3std*5alloc*)
+    *(.text.*3std*3env*)
+    *(.text.*3std*4path*)
+    *(.text.*3std*7process*)
+  }
   .text.nazo_cold : {
     *(.text.*bson*)
     *(.text.*ciborium*)

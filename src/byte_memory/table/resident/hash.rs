@@ -92,7 +92,9 @@ impl NativeHash {
             k,
             |l| l.high,
             |l| l.offsets.len(),
-            |l, i| l.pair(i).0,
+            // A key carries its own length. Only fetching the value needs
+            // the next record's offset.
+            |l, i| HashLeaf::unpack(&l.data[l.offsets[i]..]).0,
         )
     }
     pub(crate) fn field(&self, k: &[u8]) -> Option<(&[u8], u64)> {
@@ -1121,6 +1123,55 @@ impl<'a> Pending<'a> {
 mod tests {
     use super::*;
     use crate::native::{HashCondition, HashDeadline, HashExpireCondition, Native};
+    #[test]
+    fn timed_hash_single_and_repeated_edits_agree_across_sizes() {
+        use HashExpireCondition::{Always, Nx};
+        for n in [8, 63, 64, 128, 256] {
+            let db = ByteStore::new(4);
+            let api = Native::new(&db);
+            let keys: Vec<_> = (0u32..n).map(u32::to_be_bytes).collect();
+            let pairs: Vec<_> = keys
+                .iter()
+                .map(|k| (k.as_slice(), b"value".as_slice()))
+                .collect();
+            api.hset_multiple(b"h", &pairs).unwrap();
+            let name = pairs[n as usize / 2].0;
+            let at = 2_000_000_000_000;
+            assert_eq!(api.hfield_expire(b"h", &[name], Some(at), Nx).unwrap(), [1]);
+            assert_eq!(
+                api.hfield_expire(b"h", &[name], Some(at + 1), Nx).unwrap(),
+                [0]
+            );
+            assert_eq!(
+                api.hfield_ttls(b"h", &[name], true, false).unwrap(),
+                [at as i64]
+            );
+            assert_eq!(
+                api.hfield_expire(b"h", &[name], Some(at + 2), Always)
+                    .unwrap(),
+                [1]
+            );
+            assert_eq!(
+                api.hfield_ttls(b"h", &[name, pairs[0].0], true, false)
+                    .unwrap(),
+                [(at + 2) as i64, -1]
+            );
+            assert_eq!(
+                api.hfield_expire(b"h", &[name, name], None, Always)
+                    .unwrap(),
+                [1, -1]
+            );
+            assert_eq!(
+                api.hfield_expire(b"h", &[name], Some(1), Always).unwrap(),
+                [2]
+            );
+            assert_eq!(
+                api.hfield_expire(b"h", &[name], Some(at), Always).unwrap(),
+                [-2]
+            );
+        }
+    }
+
     #[test]
     fn sparse_hash_promotes_splits_and_demotes_without_reusing_a_stale_image() {
         for key in [b"h".as_slice(), b"long binary hash key\0\xff"] {

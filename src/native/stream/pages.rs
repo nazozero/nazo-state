@@ -17,9 +17,12 @@ struct Removed {
     order: smallvec::SmallVec<[u8; 8]>,
     bytes: usize,
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Page {
-    live: usize,
+    // Both counts are bounded by the stream format. A zero stride means
+    // variable-length records. No per-record offsets or on-disk fields.
+    live: u32,
+    stride: u32,
     body: Arc<Body>,
     removed: Option<Box<Removed>>,
 }
@@ -42,9 +45,14 @@ impl<'a> Records<'a> {
     }
 }
 impl Page {
-    fn new(live: usize, data: Box<[u8]>, layout: Box<[u8]>) -> Self {
+    fn live(&self) -> usize {
+        self.live as usize
+    }
+
+    fn new(live: usize, data: Box<[u8]>, layout: Box<[u8]>, stride: usize) -> Self {
         Self {
-            live,
+            live: u32::try_from(live).expect("page is bounded by the stream count"),
+            stride: u32::try_from(stride).unwrap_or(0),
             body: Arc::new(Body { data, layout }),
             removed: None,
         }
@@ -68,13 +76,64 @@ impl Page {
     fn records(&self) -> Records<'_> {
         Records {
             pack: Pack {
-                count: self.live + self.removed.as_ref().map_or(0, |d| d.order.len()),
+                count: self.live() + self.removed.as_ref().map_or(0, |d| d.order.len()),
                 data: &self.body.data,
             },
             mask: self.removed.as_ref().map_or(0, |d| d.mask),
             pos: 0,
         }
     }
+    // Only validated, equally sized records admit random access. The
+    // deletion bitmap refers to physical offsets, even after a seek.
+    fn seek(&self, lower: Id) -> io::Result<(Records<'_>, usize)> {
+        let mut rows = self.records();
+        let stride = self.stride as usize;
+        if stride == 0 || rows.pack.count <= 4 || lower == (0, 0) {
+            return Ok((rows, self.live()));
+        }
+        let mut lo = 0;
+        let mut hi = rows.pack.count;
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if read_id(&mut &rows.pack.data[mid * stride..])? < lower {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        rows.pos = lo;
+        rows.pack.data = &rows.pack.data[lo * stride..];
+        rows.pack.count -= lo;
+        rows.mask = rows.mask.checked_shr(lo as u32).unwrap_or(0);
+        let left = rows.pack.count - rows.mask.count_ones() as usize;
+        Ok((rows, left))
+    }
+    fn position(&self, id: Id) -> io::Result<Option<(usize, usize, usize)>> {
+        let (mut rows, left) = self.seek(id)?;
+        for _ in 0..left {
+            let (got, fields) = rows.next()?;
+            if got > id {
+                break;
+            }
+            if got == id {
+                return Ok(Some((
+                    rows.pos - 1,
+                    20 + fields.len(),
+                    rows.pack.data.len(),
+                )));
+            }
+        }
+        Ok(None)
+    }
+
+    fn mark(&mut self, slot: usize, bytes: usize) {
+        let removed = self.removed.get_or_insert_with(Default::default);
+        removed.mask |= 1 << slot;
+        removed.order.push(slot as u8);
+        removed.bytes += bytes;
+        self.live -= 1;
+    }
+
     fn canonical(&self) -> io::Result<std::borrow::Cow<'_, Body>> {
         let Some(del) = &self.removed else {
             return Ok(std::borrow::Cow::Borrowed(&self.body));
@@ -134,12 +193,15 @@ pub struct StreamView<'a> {
     patch: Option<&'a Patch>,
 }
 type Resolve<'a> = dyn FnMut(StreamView<'_>) -> io::Result<Vec<u8>> + 'a;
+pub(super) enum Action<'a> {
+    Resolve(&'a mut Resolve<'a>),
+    Delete(&'a [Id], &'a mut usize),
+}
 /// Only the stream evaluator constructs replay bytes. Callers cannot supply a
 /// partially valid sequence of edits to an already staged transaction.
 pub struct StreamEdit<'a> {
-    pub(super) targets: &'a [Id],
+    pub(super) action: Action<'a>,
     pub(super) trim: Option<(StreamTrim, &'a mut usize)>,
-    pub(super) resolve: &'a mut Resolve<'a>,
 }
 impl StreamEdit<'_> {
     pub(crate) fn promote(&self, raw: &[u8], compact: bool) -> Option<bool> {
@@ -149,10 +211,10 @@ impl StreamEdit<'_> {
         if compact && pack.count < 512 && raw.len() < 16384 {
             return None;
         }
-        if let [id] = self.targets {
+        if let Action::Delete([id], _) = &self.action {
             // A negative probe must not build a directory for the whole stream.
             let mut r = StreamRecords::seek(pack, (*id, false), (*id, false), Some(1)).ok()?;
-            if r.next().transpose().ok()?.is_none() {
+            if r.next_raw().transpose().ok()?.is_none() {
                 return Some(false);
             }
         }
@@ -163,7 +225,76 @@ fn record<'a>(pack: &mut Pack<'a>) -> io::Result<(Id, &'a [u8])> {
     let id = read_id(&mut pack.data)?;
     Ok((id, pack.one()?))
 }
+// A single mark is resolved while the sequence is exclusively reserved.
+// No page is replaced or touched until the normal commit callback succeeds.
+pub(crate) struct Mark {
+    page: Id,
+    id: Id,
+    slot: usize,
+    bytes: usize,
+}
+
+pub(crate) enum DeletePlan {
+    General,
+    Missing,
+    Mark(Mark),
+}
+
+impl Mark {
+    pub(crate) fn log(&self) -> [u8; 17] {
+        let mut log = [0; 17];
+        log[1..9].copy_from_slice(&self.id.0.to_le_bytes());
+        log[9..].copy_from_slice(&self.id.1.to_le_bytes());
+        log
+    }
+}
+
 impl Pages {
+    pub(crate) fn plan(&self, edit: &mut StreamEdit<'_>) -> io::Result<DeletePlan> {
+        if edit.trim.is_some() {
+            return Ok(DeletePlan::General);
+        }
+        let Action::Delete([id], removed) = &mut edit.action else {
+            return Ok(DeletePlan::General);
+        };
+        **removed = 0;
+        let Some((&key, p)) = self.pages.range(..=*id).next_back() else {
+            return Ok(DeletePlan::Missing);
+        };
+        if p.live() == 1 || p.records().pack.count > 128 {
+            return Ok(DeletePlan::General);
+        }
+        let Some((slot, bytes, _)) = p.position(*id)? else {
+            return Ok(DeletePlan::Missing);
+        };
+        if self.head.layout + bytes > u32::MAX as usize {
+            return Err(invalid("stream node directory too large"));
+        }
+        **removed = 1;
+        Ok(DeletePlan::Mark(Mark {
+            page: key,
+            id: *id,
+            slot,
+            bytes,
+        }))
+    }
+
+    pub(crate) fn marked_len(&self) -> usize {
+        self.head.len - self.head.spare
+    }
+
+    pub(crate) fn publish_mark(&mut self, mark: Mark) {
+        let p = Arc::make_mut(self.pages.get_mut(&mark.page).unwrap());
+        self.head.extra -= p.extra();
+        p.mark(mark.slot, mark.bytes);
+        self.head.extra += p.extra();
+        self.head.layout += mark.bytes;
+        self.head.len = self.marked_len();
+        self.head.spare = 0;
+        self.head.count -= 1;
+        self.head.meta.max_deleted = self.head.meta.max_deleted.max(mark.id);
+    }
+
     pub(crate) fn load(raw: &[u8]) -> io::Result<Self> {
         let (meta, pack) = open(Some(raw))?;
         let (v, groups) = groups::split(Some(raw))?;
@@ -198,8 +329,12 @@ impl Pages {
                 count: node.live,
                 data,
             };
+            let mut stride = data.len().checked_div(node.live).unwrap_or(0);
             for _ in 0..node.live {
                 let (id, fields) = record(&mut records)?;
+                if fields.len() + 20 != stride {
+                    stride = 0;
+                }
                 if id <= last || id < node.first || id > node.last {
                     return Err(corrupt());
                 }
@@ -219,6 +354,7 @@ impl Pages {
                     node.live,
                     data.into(),
                     start[..start.len() - layout.len()].into(),
+                    stride,
                 )),
             );
             body = rest;
@@ -327,8 +463,8 @@ impl<'a> StreamView<'a> {
         let mut cursor = self.find(id, true).or_else(|| self.find(id, false));
         while let Some(k) = cursor {
             let page = self.get(k).ok_or_else(corrupt)?;
-            let mut rows = page.records();
-            for _ in 0..page.live {
+            let (mut rows, left) = page.seek(id)?;
+            for _ in 0..left {
                 let (x, value) = rows.next()?;
                 if x > id {
                     return Ok(Some((x, stream_fields(value)?)));
@@ -413,9 +549,9 @@ impl<'a> StreamView<'a> {
                 break;
             }
             let page = self.get(i).unwrap();
-            let mut pack = page.records();
+            let (mut pack, left) = page.seek(r.low.0)?;
             back.clear();
-            for _ in 0..page.live {
+            for _ in 0..left {
                 let (id, fields) = pack.next()?;
                 if id < r.low.0 || id == r.low.0 && r.low.1 {
                     continue;
@@ -426,7 +562,7 @@ impl<'a> StreamView<'a> {
                 if rev {
                     back.push((id, fields));
                 } else {
-                    f(&display(id), stream_fields(fields)?)?;
+                    f(id_bytes(id, &mut [0; 41]), stream_fields(fields)?)?;
                     found += 1;
                     if found == cap {
                         return Ok(Some(found));
@@ -434,7 +570,7 @@ impl<'a> StreamView<'a> {
                 }
             }
             for &(id, fields) in back.iter().rev() {
-                f(&display(id), stream_fields(fields)?)?;
+                f(id_bytes(id, &mut [0; 41]), stream_fields(fields)?)?;
                 found += 1;
                 if found == cap {
                     return Ok(Some(found));
@@ -459,27 +595,6 @@ impl StreamView<'_> {
     pub(super) fn last(self) -> Id {
         self.header().meta.last
     }
-    pub(super) fn deletions(self, targets: &[Id]) -> io::Result<Vec<u8>> {
-        let mut out = Vec::new();
-        for &id in targets {
-            let Some(k) = self.find(id, true) else {
-                continue;
-            };
-            let page = self.get(k).unwrap();
-            let mut p = page.records();
-            for _ in 0..page.live {
-                let (x, _) = p.next()?;
-                if x == id {
-                    out.push(0);
-                    push_id(&mut out, id);
-                }
-                if x >= id {
-                    break;
-                }
-            }
-        }
-        Ok(out)
-    }
 }
 pub(super) fn registry_log(out: &mut Vec<u8>, state: &idempotency::Registry<'_>) -> io::Result<()> {
     let mut record = Vec::new();
@@ -493,7 +608,16 @@ pub(super) fn addition(
     fields: &[(&[u8], &[u8])],
     config: StreamConfig,
 ) -> io::Result<Vec<u8>> {
-    let mut out = vec![1];
+    // Tag, node limits, ID, record length and field count, then length-prefixed pairs.
+    let capacity = fields
+        .iter()
+        .try_fold(41usize, |n, (k, v)| {
+            n.checked_add(8)?.checked_add(k.len())?.checked_add(v.len())
+        })
+        .filter(|&n| n - 37 <= u32::MAX as usize)
+        .ok_or_else(|| invalid("stream record too large"))?;
+    let mut out = Vec::with_capacity(capacity);
+    out.push(1);
     out.extend(config.node_max_bytes.to_le_bytes());
     out.extend(config.node_max_entries.to_le_bytes());
     push_id(&mut out, next);
@@ -540,49 +664,45 @@ impl Patch {
         Ok(())
     }
     fn delete(&mut self, base: &Pages, id: Id) -> io::Result<()> {
+        // Replay may only contain successful deletions.
+        self.try_delete(base, id)?.then_some(()).ok_or_else(corrupt)
+    }
+    fn try_delete(&mut self, base: &Pages, id: Id) -> io::Result<bool> {
         let v = base.view(Some(self));
-        let k = v.find(id, true).ok_or_else(corrupt)?;
+        let Some(k) = v.find(id, true) else {
+            return Ok(false);
+        };
         let p = v.get(k).unwrap();
-        let mut rows = p.records();
-        for _ in 0..p.live {
-            let (got, fields) = rows.next()?;
-            if got != id {
-                continue;
-            }
-            let next = if p.live == 1 {
-                None
-            } else {
-                let end = rows.pack.data;
-                if p.records().pack.count <= 128 {
-                    let mut removed = p.removed.clone().unwrap_or_default();
-                    let pos = rows.pos - 1;
-                    removed.mask |= 1 << pos;
-                    removed.order.push(pos as u8);
-                    removed.bytes += 20 + fields.len();
-                    Some(Page {
-                        body: p.body.clone(),
-                        removed: Some(removed),
-                        live: p.live - 1,
-                    })
-                } else {
-                    // User-configured nodes can exceed the default 100 entries.
-                    let mut node = nodes::Node::decode(&mut &*p.body.layout)?;
-                    let pos = p.body.data.len() - end.len() - 20 - fields.len();
-                    node.remove(&p.body.data[pos..pos + 20 + fields.len()])?;
-                    let mut layout = Vec::with_capacity(p.body.layout.len() + 20 + fields.len());
-                    node.write(&mut layout)?;
-                    let mut data = Vec::with_capacity(node.body_bytes);
-                    data.extend_from_slice(&p.body.data[..pos]);
-                    data.extend_from_slice(end);
-                    Some(Page::new(node.live, data.into(), layout.into()))
-                }
-            };
-            self.set(base, k, next)?;
-            self.head.count -= 1;
-            self.head.meta.max_deleted = self.head.meta.max_deleted.max(id);
-            return Ok(());
-        }
-        Err(corrupt())
+        let Some((slot, bytes, tail)) = p.position(id)? else {
+            return Ok(false);
+        };
+        let next = if p.live() == 1 {
+            None
+        } else if p.records().pack.count <= 128 {
+            let mut page = p.clone();
+            page.mark(slot, bytes);
+            Some(page)
+        } else {
+            // User-configured nodes can exceed the default 100 entries.
+            let mut node = nodes::Node::decode(&mut &*p.body.layout)?;
+            let pos = p.body.data.len() - tail - bytes;
+            node.remove(&p.body.data[pos..pos + bytes])?;
+            let mut layout = Vec::with_capacity(p.body.layout.len() + bytes);
+            node.write(&mut layout)?;
+            let mut data = Vec::with_capacity(node.body_bytes);
+            data.extend_from_slice(&p.body.data[..pos]);
+            data.extend_from_slice(&p.body.data[pos + bytes..]);
+            Some(Page::new(
+                node.live,
+                data.into(),
+                layout.into(),
+                p.stride as usize,
+            ))
+        };
+        self.set(base, k, next)?;
+        self.head.count -= 1;
+        self.head.meta.max_deleted = self.head.meta.max_deleted.max(id);
+        Ok(true)
     }
     // Resolve approximate trim (including node boundaries, LIMIT and MINID)
     // exactly once. Replay consumes only the count of live records removed.
@@ -594,17 +714,19 @@ impl Patch {
             let page = view.get(k).ok_or_else(corrupt)?;
             let span = nodes::peek_forward(&page.body.layout, 0)?;
             let whole = match target.threshold {
-                StreamThreshold::MaxLen(n) => self.head.count - take >= page.live.saturating_add(n),
+                StreamThreshold::MaxLen(n) => {
+                    self.head.count - take >= page.live().saturating_add(n)
+                }
                 StreamThreshold::MinId(ms, seq) => span.last < (ms, seq),
             };
             if let Some(limit) = target.approximate_limit
-                && (!whole || limit != 0 && take + page.live > limit)
+                && (!whole || limit != 0 && take + page.live() > limit)
             {
                 break;
             }
             if !whole {
                 let mut records = page.records();
-                for _ in 0..page.live {
+                for _ in 0..page.live() {
                     let id = records.next()?.0;
                     if match target.threshold {
                         StreamThreshold::MaxLen(n) => self.head.count - take <= n,
@@ -615,7 +737,7 @@ impl Patch {
                     take += 1;
                 }
             } else {
-                take += page.live
+                take += page.live()
             }
             cursor = if let Some(seq) = k.1.checked_add(1) {
                 (k.0, seq)
@@ -637,8 +759,8 @@ impl Patch {
             let view = base.view(Some(self));
             let key = view.find(cursor, false).ok_or_else(corrupt)?;
             let page = view.get(key).ok_or_else(corrupt)?;
-            if n >= page.live {
-                let count = page.live;
+            if n >= page.live() {
+                let count = page.live();
                 cursor = if key.1 == u64::MAX {
                     (key.0.saturating_add(1), 0)
                 } else {
@@ -667,7 +789,12 @@ impl Patch {
             return Err(invalid("ERR Elements are too large to be stored"));
         }
         let v = base.view(Some(self));
-        let tail = v.find(self.head.meta.last, true).and_then(|k| v.get(k));
+        let tail = if self.changed.is_empty() {
+            base.pages.last_key_value().map(|(_, p)| p.as_ref())
+        } else {
+            v.find(self.head.meta.last, true).and_then(|k| v.get(k))
+        };
+        let tail_stride = tail.map_or(0, |p| p.stride as usize);
         let tail = tail.map(Page::canonical).transpose()?;
         let tail = tail.as_deref();
         let dir = tail.map_or(&[][..], |p| p.layout.as_ref());
@@ -685,7 +812,15 @@ impl Patch {
                     data.extend_from_slice(&tail.ok_or_else(corrupt)?.data);
                 }
                 data.extend_from_slice(bytes);
-                break (span.first, Page::new(span.live, data.into(), row.into()));
+                let stride = if span.first == id || tail_stride == bytes.len() {
+                    bytes.len()
+                } else {
+                    0
+                };
+                break (
+                    span.first,
+                    Page::new(span.live, data.into(), row.into(), stride),
+                );
             }
             if row != dir {
                 previous = Some((
@@ -694,6 +829,7 @@ impl Patch {
                         span.live,
                         tail.ok_or_else(corrupt)?.data.clone(),
                         row.into(),
+                        tail_stride,
                     ),
                 ));
             }
@@ -772,8 +908,26 @@ impl Patch {
         Ok(())
     }
     pub(crate) fn edit(&mut self, base: &Pages, edit: &mut StreamEdit<'_>) -> io::Result<bool> {
-        let mut bytes = (edit.resolve)(base.view(Some(self)))?;
-        self.apply(base, &bytes)?;
+        let mut bytes = match &mut edit.action {
+            Action::Resolve(resolve) => {
+                let bytes = resolve(base.view(Some(self)))?;
+                self.apply(base, &bytes)?;
+                bytes
+            }
+            Action::Delete(ids, removed) => {
+                // Resolve and stage each sorted, unique target in one page walk.
+                let mut bytes = Vec::new();
+                for &id in ids.iter() {
+                    if self.try_delete(base, id)? {
+                        bytes.reserve(17);
+                        bytes.push(0);
+                        push_id(&mut bytes, id);
+                    }
+                }
+                **removed = bytes.len() / 17;
+                bytes
+            }
+        };
         // A duplicate IDMP token updates just its duplicate count. In
         // particular it must not re-execute the original trim policy.
         if bytes.first() != Some(&4)
@@ -796,5 +950,73 @@ impl Patch {
             self.log.extend(bytes);
         }
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn direct_marks_match_staged_replay() {
+        let db = crate::ByteStore::new(1);
+        let api = crate::native::Native::new(&db);
+        for i in 1..=64 {
+            api.xadd(b"x", format!("{i}-0").as_bytes(), &[(b"k", b"v")])
+                .unwrap();
+        }
+        let load = || db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
+        let (mut live, mut other) = (load(), load());
+        for i in (2..60).step_by(2) {
+            let mut n = 0;
+            let ids = [(i, 0)];
+            let mut req = StreamEdit {
+                action: Action::Delete(&ids, &mut n),
+                trim: None,
+            };
+            let DeletePlan::Mark(mark) = live.plan(&mut req).unwrap() else {
+                panic!()
+            };
+            let mut patch = other.patch();
+            patch.apply(&other, &mark.log()).unwrap();
+            other.publish(&patch);
+            live.publish_mark(mark);
+            assert!(matches!(live.plan(&mut req).unwrap(), DeletePlan::Missing));
+            assert_eq!(n, 0);
+            let mut a = Vec::new();
+            live.write(&mut a).unwrap();
+            let mut b = Vec::new();
+            other.write(&mut b).unwrap();
+            assert_eq!(a, b);
+            assert_eq!(live.len(), a.len());
+        }
+    }
+    #[test]
+    fn only_live_deletes_enter_redo_and_replay_is_strict() {
+        let db = crate::ByteStore::new(1);
+        let api = crate::native::Native::new(&db);
+        for id in [(1, 0), (3, 1), (u64::MAX, u64::MAX)] {
+            let name = format!("{}-{}", id.0, id.1);
+            assert_eq!(
+                api.xadd(b"x", name.as_bytes(), &[(b"k", b"v")]).unwrap(),
+                name.as_bytes()
+            );
+        }
+        let base = db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
+        let mut edit = base.patch();
+        let mut count = 0;
+        edit.edit(
+            &base,
+            &mut StreamEdit {
+                action: Action::Delete(&[(0, 1), (1, 0), (2, 0), (3, 1), (3, 2)], &mut count),
+                trim: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(count, 2);
+        let mut replay = base.patch();
+        replay.apply(&base, &edit.log).unwrap();
+        assert_eq!(base.view(Some(&replay)).count(), 1);
+        assert!(replay.apply(&base, &edit.log).is_err());
+        assert_eq!(api.xdel(b"x", &[b"3-1", b"2-0", b"3-1"]).unwrap(), 1);
     }
 }

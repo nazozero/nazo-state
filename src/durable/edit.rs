@@ -50,6 +50,26 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     ByteEdit::Patch(patch) if patch.is_empty() => Ok(()),
                     ByteEdit::Patch(patch) => {
                         let entry = entry.expect("validated byte patch predecessor");
+                        if matches!(entry.value, [crate::native::ESC, b'e' | b'E', ..])
+                            && (entry.expires_at.is_none() || self.fixed_deadline_mapping())
+                            && let Some((field, until)) =
+                                crate::native::ordered::deadline_effect(entry.value, patch)
+                        {
+                            let mut edits = crate::native::FieldEdits::new();
+                            edits.push((
+                                field.to_vec(),
+                                crate::native::FieldState::Expiration(until),
+                            ));
+                            let len = entry.value.len();
+                            return self.append_hash(
+                                key,
+                                &edits,
+                                len,
+                                len,
+                                entry.expires_at,
+                                entry.no_evict,
+                            );
+                        }
                         if matches!(
                             entry.value,
                             [crate::native::ESC, b'h' | b'H' | b'e' | b'E' | b'z', ..]

@@ -100,22 +100,19 @@ impl<'a> Ordered<'a> {
     fn locate(self, name: &[u8]) -> io::Result<(Pack<'a>, usize)> {
         let mut low: usize = 0;
         let mut high = self.index.len() / OFFSET_BYTES;
+        let mut block = self.pack;
         while low < high {
             let mid = low.midpoint(high);
-            if self.block(mid + 1)?.one()? <= name {
+            let next = self.block(mid + 1)?;
+            let mut probe = next;
+            if probe.one()? <= name {
                 low = mid + 1;
+                block = next;
             } else {
                 high = mid;
             }
         }
-        Ok((
-            if low == 0 {
-                self.pack
-            } else {
-                self.block(low)?
-            },
-            low * STRIDE,
-        ))
+        Ok((block, low * STRIDE))
     }
 
     fn block(self, number: usize) -> io::Result<Pack<'a>> {
@@ -418,6 +415,47 @@ pub(crate) fn index_size(count: usize) -> usize {
     }
 }
 
+/// Recover a logical deadline effect only when re-encoding would produce
+/// exactly the patched bytes. Raw callers can also supply noncanonical data.
+#[cfg(feature = "persistence")]
+pub(crate) fn deadline_effect<'a>(
+    raw: &'a [u8],
+    patch: &crate::BytePatch,
+) -> Option<(&'a [u8], u64)> {
+    let mut spans = patch.segments();
+    let (offset, bytes) = spans.next()?;
+    let until = u64::from_le_bytes(bytes.try_into().ok()?);
+    if until == 0 || spans.next().is_some() {
+        return None;
+    }
+    let ordered = Ordered::open(Some(raw), b'e').ok()?;
+    let mut pack = ordered.pack;
+    if ordered.index.len() != index_size(pack.count) {
+        return None;
+    }
+    let mut field = None;
+    let mut prev = None;
+    for i in 0..pack.count {
+        if !ordered.index.is_empty()
+            && i != 0
+            && i.is_multiple_of(STRIDE)
+            && ordered.block(i / STRIDE).ok()?.data.len() != pack.data.len()
+        {
+            return None;
+        }
+        let [name, _, stamp] = take::<3>(&mut pack, false).ok()?;
+        if stamp.len() != 8 || prev.is_some_and(|last| last >= name) {
+            return None;
+        }
+        prev = Some(name);
+        if raw.len() - pack.data.len() - stamp.len() == offset {
+            field = Some(name);
+        }
+    }
+    pack.done().ok()?;
+    Some((field?, until))
+}
+
 pub(crate) struct Writer {
     out: Vec<u8>,
     data_start: usize,
@@ -481,4 +519,27 @@ pub(super) fn write<'a, const N: usize>(
         writer.push(record)?;
     }
     Ok(writer.finish())
+}
+
+#[cfg(all(test, feature = "persistence"))]
+#[test]
+fn deadline_effect_checks_span_and_index() {
+    let mut w = Writer::new(b'e', 128, 0).unwrap();
+    for i in 0u32..128 {
+        w.push([i.to_be_bytes().as_slice(), b"v", &1u64.to_le_bytes()])
+            .unwrap();
+    }
+    let Change::Put { mut value, .. } = w.finish() else {
+        unreachable!()
+    };
+    let pos = value.len() - 8;
+    let patch = crate::BytePatch::single(value.len(), pos, &2_u64.to_le_bytes()).unwrap();
+    assert_eq!(
+        deadline_effect(&value, &patch),
+        Some((127u32.to_be_bytes().as_slice(), 2))
+    );
+    let bad = crate::BytePatch::single(value.len(), pos - 1, &2_u64.to_le_bytes()).unwrap();
+    assert_eq!(deadline_effect(&value, &bad), None);
+    value[6] ^= 1;
+    assert_eq!(deadline_effect(&value, &patch), None);
 }

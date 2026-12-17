@@ -1,5 +1,6 @@
 use super::HashBytes;
 use super::access::{self, Access};
+use std::sync::atomic::AtomicU32;
 #[derive(Clone, Copy)]
 struct Short<const N: usize> {
     header: u32,
@@ -198,6 +199,10 @@ impl Deadlines {
     }
 }
 trait Body: Sized + Storage {
+    const INLINE_ACCESS: bool = false;
+    fn access<'a>(&'a self, a: &'a Access, index: usize) -> access::AccessRef<'a> {
+        a.reference(index)
+    }
     const DEADLINE_LIMIT: u32 = BY_KEY;
     fn reusable(&self, n: usize) -> bool;
     fn overwrite(&mut self, v: &[u8]);
@@ -315,6 +320,9 @@ impl<const N: usize> Body for Short<N> {
 struct Wide<const N: usize> {
     key: [u8; 16],
     data: Option<Box<[u8; N]>>,
+    // The pointer already rounds this row up to 32 bytes. Carry the full
+    // access clock in that padding so it moves with its owner on rehash.
+    stamp: AtomicU32,
     header: u32,
 }
 const WIDE_SHIFT: u32 = 12;
@@ -367,6 +375,7 @@ impl<const N: usize> Storage for Wide<N> {
         Self {
             key,
             data,
+            stamp: AtomicU32::new(0),
             header: (k.len() as u32) | ((v.len() as u32) << 5),
         }
     }
@@ -391,6 +400,10 @@ impl<const N: usize> Storage for Wide<N> {
     }
 }
 impl<const N: usize> Body for Wide<N> {
+    const INLINE_ACCESS: bool = true;
+    fn access<'a>(&'a self, a: &'a Access, _: usize) -> access::AccessRef<'a> {
+        a.inline(&self.stamp)
+    }
     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
     fn reusable(&self, n: usize) -> bool {
         if self.data.is_some() {
@@ -408,7 +421,10 @@ impl<const N: usize> Body for Wide<N> {
             self.header = (self.header & NO_EVICT) | k.len() as u32 | ((v.len() as u32) << 5);
             return Self::owned(old, len);
         }
-        self.replace_body(k, v)
+        let stamp = *self.stamp.get_mut();
+        let old = self.replace_body(k, v);
+        *self.stamp.get_mut() = stamp;
+        old
     }
     fn overwrite(&mut self, v: &[u8]) {
         let start = (self.header & 31) as usize;
@@ -494,7 +510,7 @@ impl Width {
         visit!(self,bank=> {
             let target = bank.put(hasher, hash, None, kv, at, time);
             if protected { bank.rows.get_bucket_mut(target).unwrap().body.set_no_evict(true); }
-            if let Some(stamp) = stamp { bank.access.as_ref().unwrap().set(target, stamp); }
+            if let Some(stamp) = stamp { bank.cell(target).unwrap().set(stamp); }
         });
     }
 }
@@ -516,6 +532,42 @@ impl<B: Body> Default for Bank<B> {
     }
 }
 impl<B: Body> Bank<B> {
+    fn enable_access(&mut self, settings: std::sync::Arc<access::Settings>) {
+        if self.access.is_some() {
+            return;
+        }
+        let slots = if B::INLINE_ACCESS {
+            0
+        } else {
+            self.rows.num_buckets()
+        };
+        let a = Box::new(Access::new(settings, slots));
+        if B::INLINE_ACCESS {
+            for row in &self.rows {
+                row.body.access(&a, 0).reset();
+            }
+        }
+        self.access = Some(a);
+    }
+    #[inline]
+    fn cell(&self, i: usize) -> Option<access::AccessRef<'_>> {
+        self.access
+            .as_ref()
+            .map(|a| self.rows.get_bucket(i).unwrap().body.access(a, i))
+    }
+    fn access_bytes(&self) -> usize {
+        usize::from(!B::INLINE_ACCESS && self.access.is_some()) * size_of::<u32>()
+    }
+    fn shrink(&mut self, hash: &RandomState) {
+        if B::INLINE_ACCESS {
+            self.rows
+                .shrink_to_fit(|row| hash.hash_bytes(row.body.key()));
+        } else {
+            access::shrink(&mut self.rows, &mut self.access, |row| {
+                hash.hash_bytes(row.body.key())
+            });
+        }
+    }
     #[inline(always)]
     fn entry(
         &self,
@@ -525,12 +577,12 @@ impl<B: Body> Bank<B> {
     ) -> Option<EntryRef<'_, [u8]>> {
         let mut row = self.rows.get_bucket(i).unwrap().entry(time, now);
         if let Some(row) = &mut row
-            && let Some(access) = &self.access
+            && let Some(cell) = self.cell(i)
         {
-            access.observe(i);
-            row.allocated_bytes += std::mem::size_of::<u32>();
-            row.access_word = access.word(i);
-            row.access = Some(access.reference(i));
+            cell.read_touch();
+            row.allocated_bytes += self.access_bytes();
+            row.access_word = cell.word();
+            row.access = Some(cell);
         }
         row
     }
@@ -640,10 +692,9 @@ impl<B: Body> Bank<B> {
             && (row.body.no_evict()
                 || check_expiry
                 || (REUSE
-                    && self
-                        .access
-                        .as_ref()
-                        .is_some_and(|a| a.is_lfu() || (a.word(bucket) & 0xff) != 5)))
+                    && self.access.as_ref().is_some_and(|a| {
+                        a.is_lfu() || (row.body.access(a, bucket).word() & 0xff) != 5
+                    })))
             && row.expiry(time).is_some_and(|t| t <= Instant::now());
         if expired {
             row.body.set_no_evict(false);
@@ -664,11 +715,11 @@ impl<B: Body> Bank<B> {
                 self.remember_deadline(bucket, at, time);
             }
         }
-        if REUSE && let Some(access) = &self.access {
+        if REUSE && let Some(access) = self.cell(bucket) {
             if expired {
-                access.reset(bucket);
+                access.reset();
             } else {
-                access.on_overwrite(bucket);
+                access.on_overwrite();
             }
         }
         Ok((old, expired))
@@ -676,14 +727,17 @@ impl<B: Body> Bank<B> {
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
         self.allocated = super::Footprint::default();
         if let Some(access) = &self.access {
-            visit!(next,b=> {if b.access.is_none(){b.access=Some(Box::new(Access::new(access.settings.clone(),b.rows.num_buckets())));}});
+            visit!(next,b=> {b.enable_access(access.settings.clone())});
         }
         for index in 0..self.rows.num_buckets() {
             let Ok(entry) = self.rows.get_bucket_entry(index) else {
                 continue;
             };
             let mut item = entry.remove().0;
-            let stamp = self.access.as_ref().map(|a| a.word(index));
+            let stamp = self
+                .access
+                .as_ref()
+                .map(|a| item.body.access(a, index).word());
             let at = item.expiry(time);
             let protected = item.body.no_evict();
             item.assign(time, None);
@@ -725,7 +779,7 @@ impl<B: Body> Bank<B> {
             return Ok(false);
         }
         if let Some(access) = &self.access {
-            access.observe(bucket);
+            entry.get().body.access(access, bucket).read_touch();
         }
         if !accept(old) {
             return Ok(false);
@@ -734,8 +788,8 @@ impl<B: Body> Bank<B> {
         if let Some(at) = at {
             self.remember_deadline(bucket, at, time);
         }
-        if let Some(access) = &self.access {
-            access.modified(bucket);
+        if let Some(cell) = self.cell(bucket) {
+            cell.modified();
         }
         Ok(true)
     }
@@ -751,7 +805,7 @@ impl<B: Body> Bank<B> {
             {
                 return false;
             }
-            access.observe(i);
+            row.body.access(access, i).read_touch();
             return true;
         }
         let Some(row) = self.rows.find(h, |r| r.body.matches(k)) else {
@@ -823,11 +877,11 @@ impl<B: Body> Bank<B> {
         if before != after {
             changed(before, after);
         }
-        if TRACK_ACCESS && let Some(access) = &self.access {
+        if TRACK_ACCESS && let Some(access) = self.cell(bucket) {
             if live {
-                access.on_overwrite(bucket);
+                access.on_overwrite();
             } else {
-                access.reset(bucket);
+                access.reset();
             }
         }
         Some(old)
@@ -842,6 +896,20 @@ impl<B: Body> Bank<B> {
         time: &Deadlines,
         now: impl FnOnce() -> Instant,
     ) -> Option<&[u8]> {
+        // For an embedded access word the matching row itself is
+        // sufficient. No bucket index or second table access is needed.
+        if B::INLINE_ACCESS {
+            let row = self.rows.find(h, |r| r.body.matches(k))?;
+            if row.body.stored_deadline() != PERMANENT
+                && row.expiry(time).is_some_and(|at| now() >= at)
+            {
+                return None;
+            }
+            if let Some(access) = &self.access {
+                row.body.access(access, 0).read_touch();
+            }
+            return Some(row.body.value());
+        }
         if let Some(access) = &self.access {
             let i = self.find(h, k)?;
             let row = self.rows.get_bucket(i).unwrap();
@@ -850,7 +918,7 @@ impl<B: Body> Bank<B> {
             {
                 return None;
             }
-            access.observe(i);
+            row.body.access(access, i).read_touch();
             return Some(row.body.value());
         }
         let row = self.rows.find(h, |r| r.body.matches(k))?;
@@ -884,9 +952,15 @@ impl<B: Body> Bank<B> {
             let mut row = Item { body: B::new(k, v) };
             self.allocated += row.body.footprint();
             row.assign(time, at);
-            access::insert(&mut self.rows, &mut self.access, h, row, |r| {
-                hasher.hash_bytes(r.body.key())
-            })
+            let hash_row = |r: &Item<B>| hasher.hash_bytes(r.body.key());
+            if B::INLINE_ACCESS {
+                if let Some(a) = &self.access {
+                    row.body.access(a, 0).reset();
+                }
+                self.rows.insert_unique(h, row, hash_row).bucket_index()
+            } else {
+                access::insert(&mut self.rows, &mut self.access, h, row, hash_row)
+            }
         };
         if let Some(at) = at {
             self.remember_deadline(bucket, at, time);
@@ -1030,21 +1104,21 @@ impl Compact {
     }
 
     pub(super) fn configure_access(&mut self, settings: Option<std::sync::Arc<access::Settings>>) {
-        visit!(&mut self.width,bank=>match settings {None=>bank.access=None,Some(settings) if bank.access.is_none()=>bank.access=Some(Box::new(Access::new(settings,bank.rows.num_buckets()))),_=>{}});
+        visit!(&mut self.width,bank=>match settings {None=>bank.access=None,Some(settings)=>bank.enable_access(settings)});
     }
     pub(super) fn access_word(&self, index: usize) -> u32 {
-        visit!(&self.width,bank=>bank.access.as_ref().map_or(0,|a|a.word(index)))
+        visit!(&self.width,bank=>bank.cell(index).map_or(0,|a|a.word()))
     }
     pub(super) fn set_access_word(&self, index: usize, word: u32) {
-        visit!(&self.width,bank=>if let Some(a)=&bank.access{a.set(index,word)});
+        visit!(&self.width,bank=>if let Some(a)=bank.cell(index){a.set(word)});
     }
     pub(super) fn modified(&self, index: usize) {
-        visit!(&self.width,bank=>if let Some(a)=&bank.access{a.modified(index)});
+        visit!(&self.width,bank=>if let Some(a)=bank.cell(index){a.modified()});
     }
     pub(super) fn key_memory(&self, index: usize) -> (usize, Option<(u64, u8)>, &'static str) {
         visit!(&self.width,bank=> {
             let row=bank.rows.get_bucket(index).unwrap();
-            (row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(),bank.access.as_ref().map(|a|a.summary(index)),"compact")
+            (row.allocated_bytes()+bank.access_bytes(),bank.cell(index).map(|a|a.summary()),"compact")
         })
     }
     pub(super) fn exchange_resident<const RETURN_OLD: bool>(
@@ -1079,7 +1153,7 @@ impl Compact {
     pub(super) fn assert_accounting(&self) {
         visit!(&self.width,bank=>{
             assert_eq!(bank.allocated,bank.rows.iter().fold(super::Footprint::default(),|sum,row|sum+row.body.footprint()));
-            if let Some(access)=&bank.access{assert_eq!(access.buckets(),bank.rows.num_buckets());}
+            if let Some(access)=&bank.access{assert_eq!(access.buckets(),if bank.access_bytes()==0 {0} else {bank.rows.num_buckets()});}
         });
         if let Some(x) = &self.time.excess {
             assert_eq!(
@@ -1098,7 +1172,7 @@ impl Compact {
             self.width = Width::B24(Bank::default());
             self.configure_access(settings);
         } else {
-            visit!(&mut self.width, bank => access::shrink(&mut bank.rows,&mut bank.access,|row| hash.hash_bytes(row.body.key())));
+            visit!(&mut self.width, bank => bank.shrink(hash));
         }
         if self.time.slots.is_empty() {
             self.time.slots.shrink_to_fit();
@@ -1168,7 +1242,7 @@ impl Compact {
     pub(super) fn physical_entry(&self, i: usize) -> EntryRef<'_, [u8]> {
         visit!(&self.width, bank => {
             let row = bank.rows.get_bucket(i).unwrap();
-            EntryRef { allocated_bytes: row.allocated_bytes()+usize::from(bank.access.is_some())*std::mem::size_of::<u32>(), access: bank.access.as_ref().map(|a|a.reference(i)), access_word: bank.access.as_ref().map_or(0,|a|a.word(i)), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
+            EntryRef { allocated_bytes: row.allocated_bytes()+bank.access_bytes(), access: bank.cell(i), access_word: bank.cell(i).map_or(0,|a|a.word()), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
         })
     }
     // A vacant insertion below capacity cannot rehash. With no deadline,
@@ -1277,7 +1351,7 @@ impl Compact {
             };
             if let Err(err) = validate(entry.get().body.value()) {
                 if let Some(access) = &bank.access {
-                    access.observe(entry.bucket_index());
+                    entry.get().body.access(access,entry.bucket_index()).read_touch();
                 }
                 return Err(err);
             }

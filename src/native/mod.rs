@@ -779,6 +779,21 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
     })
 }
 
+// In-place patches register in finish_patch. A replacement can add the first field deadline.
+fn note_hash_expiry(
+    db: &impl NativeBackend,
+    key: &[u8],
+    intent: WriteIntent<'_>,
+    edit: &crate::ByteEdit,
+) {
+    if matches!(intent, WriteIntent::HashFields(_))
+        && let crate::ByteEdit::Value(Change::Put { value, .. }) = edit
+        && has_subexpiry(value)
+    {
+        db.native_note_subexpiry(key);
+    }
+}
+
 impl NativeBackend for ByteStore {
     #[inline]
     fn native_hash_read<R>(
@@ -1049,13 +1064,14 @@ impl NativeBackend for ByteStore {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
-        _intent: WriteIntent<'_>,
+        intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_after(
             key,
             |entry, expired| {
                 let (mut edit, result) = prepare(entry)?;
+                note_hash_expiry(self, key, intent, &edit);
                 if expired
                     && self.native_lazy_expiry_enabled()
                     && matches!(edit, crate::ByteEdit::Value(Change::Keep))
@@ -1397,11 +1413,12 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
-        _intent: WriteIntent<'_>,
+        intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_observed(key, |entry, expired| {
             let (mut edit, result) = prepare(entry)?;
+            note_hash_expiry(self, key, intent, &edit);
             if expired
                 && self.native_lazy_expiry_enabled()
                 && matches!(edit, crate::ByteEdit::Value(Change::Keep))

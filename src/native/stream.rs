@@ -201,7 +201,28 @@ fn stream_fields(mut record: &[u8]) -> io::Result<StreamFieldsRef<'_>> {
 }
 
 fn display(id: Id) -> Vec<u8> {
-    format!("{}-{}", id.0, id.1).into_bytes()
+    id_bytes(id, &mut [0; 41]).to_vec()
+}
+
+// Two decimal u64 components and the separator. Visitors borrow the stack
+// buffer; only callers returning owned IDs need to allocate.
+fn id_bytes(id: Id, buf: &mut [u8; 41]) -> &[u8] {
+    let mut i = buf.len();
+    for mut part in [id.1, id.0] {
+        if i < buf.len() {
+            i -= 1;
+            buf[i] = b'-';
+        }
+        loop {
+            i -= 1;
+            buf[i] = b'0' + (part % 10) as u8;
+            part /= 10;
+            if part == 0 {
+                break;
+            }
+        }
+    }
+    &buf[i..]
 }
 fn push_id(out: &mut Vec<u8>, id: Id) {
     out.extend(id.0.to_le_bytes());
@@ -357,6 +378,12 @@ impl<'a> StreamRecords<'a> {
 impl<'a> Iterator for StreamRecords<'a> {
     type Item = io::Result<(Vec<u8>, StreamFieldsRef<'a>)>;
     fn next(&mut self) -> Option<Self::Item> {
+        self.next_raw()
+            .map(|row| row.map(|(id, fields)| (display(id), fields)))
+    }
+}
+impl<'a> StreamRecords<'a> {
+    fn next_raw(&mut self) -> Option<io::Result<(Id, StreamFieldsRef<'a>)>> {
         if self.pack.count == 0 {
             return None;
         }
@@ -366,7 +393,7 @@ impl<'a> Iterator for StreamRecords<'a> {
             if id > self.high.0 || (self.high.1 && id == self.high.0) {
                 return Ok(None);
             }
-            Ok(Some((display(id), stream_fields(self.pack.one()?)?)))
+            Ok(Some((id, stream_fields(self.pack.one()?)?)))
         })();
         if !matches!(item, Ok(Some(_))) {
             self.pack.count = 0;
@@ -499,9 +526,8 @@ impl<B: NativeBackend> Native<B> {
             && let Some(r) = store.edit_stream(
                 key,
                 &mut pages::StreamEdit {
-                    targets: &[],
                     trim: Some((target, &mut count)),
-                    resolve: &mut |_| Ok(Vec::new()),
+                    action: pages::Action::Resolve(&mut |_| Ok(Vec::new())),
                 },
             )
         {
@@ -542,9 +568,8 @@ impl<B: NativeBackend> Native<B> {
             if let Some(r) = store.edit_stream(
                 key,
                 &mut pages::StreamEdit {
-                    targets: &[],
                     trim: options.trim.map(|t| (t, &mut trimmed)),
-                    resolve: &mut |view| {
+                    action: pages::Action::Resolve(&mut |view| {
                         let token = options.producer.map(|p| p.token(fields)).transpose()?;
                         let mut registry = None;
                         if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
@@ -566,7 +591,7 @@ impl<B: NativeBackend> Native<B> {
                             pages::registry_log(&mut log, &state)?;
                         }
                         Ok(log)
-                    },
+                    }),
                 },
             ) {
                 return r.map(|_| result);
@@ -864,9 +889,10 @@ impl<B: NativeBackend> Native<B> {
             }
             if !descending {
                 let mut visited = 0;
-                for record in StreamRecords::seek(pack, range.low, range.high, count)? {
+                let mut records = StreamRecords::seek(pack, range.low, range.high, count)?;
+                while let Some(record) = records.next_raw() {
                     let (id, fields) = record?;
-                    visit(&id, fields)?;
+                    visit(id_bytes(id, &mut [0; 41]), fields)?;
                     visited += 1;
                 }
                 return Ok(Some(visited));
@@ -912,7 +938,7 @@ impl<B: NativeBackend> Native<B> {
                     node_records.push((id, record));
                 }
                 for &(id, record) in node_records.iter().rev() {
-                    visit(&display(id), stream_fields(record)?)?;
+                    visit(id_bytes(id, &mut [0; 41]), stream_fields(record)?)?;
                     visited += 1;
                     if visited == cap {
                         break;
@@ -1048,13 +1074,8 @@ impl<B: NativeBackend> Native<B> {
             && let Some(r) = store.edit_stream(
                 key,
                 &mut pages::StreamEdit {
-                    targets: &targets,
+                    action: pages::Action::Delete(&targets, &mut removed),
                     trim: None,
-                    resolve: &mut |view| {
-                        let bytes = view.deletions(&targets)?;
-                        removed = bytes.len() / 17;
-                        Ok(bytes)
-                    },
                 },
             )
         {

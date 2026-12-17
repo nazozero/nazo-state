@@ -437,9 +437,8 @@ impl<B: NativeBackend> Native<B> {
             && let Some(done) = store.edit_stream(
                 key,
                 &mut pages::StreamEdit {
-                    targets: &[],
                     trim: None,
-                    resolve: &mut |view| {
+                    action: pages::Action::Resolve(&mut |view| {
                         let mut all = open_directory(view.groups())?;
                         let (changed, r) = run.take().ok_or_else(corrupt)?(
                             view.meta(),
@@ -453,7 +452,7 @@ impl<B: NativeBackend> Native<B> {
                             append(&mut log, &encode_directory(&all)?)?
                         }
                         Ok(log)
-                    },
+                    }),
                 },
             )
         {
@@ -904,7 +903,7 @@ impl<B: NativeBackend> Native<B> {
                 if let Some(count) = count {
                     p.deliveries = count;
                 }
-                visit(&display(id), fields)?;
+                visit(id_bytes(id, &mut [0; 41]), fields)?;
                 changed = true;
                 n += 1;
             }
@@ -1085,7 +1084,7 @@ impl<B: NativeBackend> Native<B> {
                 for (_, time, _, id, fields) in ready.into_iter().take(count) {
                     let p = g.pending.get_mut(&id).expect("borrowed PEL candidate");
                     if !visit(
-                        &display(id),
+                        id_bytes(id, &mut [0; 41]),
                         Some(fields),
                         Some((at.saturating_sub(time), p.deliveries)),
                     )? {
@@ -1105,7 +1104,7 @@ impl<B: NativeBackend> Native<B> {
                         continue;
                     }
                     let fields = raw.fields(id)?;
-                    if !visit(&display(id), fields, None)? {
+                    if !visit(id_bytes(id, &mut [0; 41]), fields, None)? {
                         break;
                     }
                     pending.deliveries = pending.deliveries.saturating_add(1).min(i64::MAX as u64);
@@ -1122,7 +1121,7 @@ impl<B: NativeBackend> Native<B> {
                 let mut raw = records;
                 while n<count {
                     let Some((id,fields))=raw.after(g.last)? else{break};
-                    if !visit(&display(id), Some(fields), min_idle.map(|_| (0, 0)))? {
+                    if !visit(id_bytes(id, &mut [0; 41]), Some(fields), min_idle.map(|_| (0, 0)))? {
                         break;
                     }
                     if !request.no_ack {

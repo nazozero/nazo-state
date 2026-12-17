@@ -249,55 +249,67 @@ fn block(t: &Link, mut i: usize) -> (usize, &Ids) {
         }
     }
 }
-fn rank(t: &Link, cmp: impl Fn(u32) -> Ordering) -> usize {
-    let mut i = 0;
-    let mut x = t.as_ref();
-    while let Some(n) = x {
-        if cmp(n.rows.at(0)).is_gt() {
-            x = n.left.as_ref();
-            continue;
-        }
-        i += len(&n.left);
-        if !cmp(n.rows.at(n.rows.len() - 1)).is_lt() {
-            // Each member occurs exactly once. A successful probe needs
-            // neither the rest of a lower-bound search nor a second lookup.
-            let (mut lo, mut hi) = (0, n.rows.len());
-            while lo < hi {
-                let mid = lo.midpoint(hi);
-                match cmp(n.rows.at(mid)) {
-                    Ordering::Less => lo = mid + 1,
-                    Ordering::Greater => hi = mid,
-                    Ordering::Equal => return i + mid,
-                }
+// The last row bounds the entire left subtree. Descending right
+// only needs one comparison. On a hit return both rank and row id.
+#[inline]
+fn locate(t: &Link, cmp: impl Fn(u32) -> Ordering) -> (usize, Option<u32>) {
+    let mut base = 0;
+    let mut link = t.as_ref();
+    while let Some(n) = link {
+        let i = base + len(&n.left);
+        let last = n.rows.len() - 1;
+        let hi = n.rows.at(last);
+        match cmp(hi) {
+            Ordering::Less => {
+                base = i + last + 1;
+                link = n.right.as_ref();
+                continue;
             }
-            return i + lo;
+            Ordering::Equal => return (i + last, Some(hi)),
+            Ordering::Greater => {}
         }
-        i += n.rows.len();
-        x = n.right.as_ref();
+        let first = n.rows.at(0);
+        match cmp(first) {
+            Ordering::Greater => {
+                link = n.left.as_ref();
+                continue;
+            }
+            Ordering::Equal => return (i, Some(first)),
+            Ordering::Less => {}
+        }
+        let (mut a, mut b) = (1, last);
+        while a < b {
+            let mid = a.midpoint(b);
+            let id = n.rows.at(mid);
+            match cmp(id) {
+                Ordering::Less => a = mid + 1,
+                Ordering::Greater => b = mid,
+                Ordering::Equal => return (i + mid, Some(id)),
+            }
+        }
+        return (i + a, None);
     }
-    i
+    (base, None)
 }
-fn rename(tree: &mut Link, r: usize, id: u32) {
-    let n = tree.as_mut().unwrap();
-    let l = len(&n.left);
-    if r < l {
-        rename(&mut n.left, r, id)
-    } else if r < l + n.rows.len() {
-        n.rows.expand()[r - l] = id
+// Renumbering a dense row changes no ranks or heights. Only expanding
+// a consecutive run can change the bytes accounted to an ancestor.
+fn rename(t: &mut Link, pos: usize, id: u32) -> usize {
+    let n = t.as_mut().unwrap();
+    let left = len(&n.left);
+    let delta = if pos < left {
+        rename(&mut n.left, pos, id)
+    } else if pos >= left + n.rows.len() {
+        rename(&mut n.right, pos - left - n.rows.len(), id)
     } else {
-        rename(&mut n.right, r - l - n.rows.len(), id)
-    }
-    fix(n);
+        let before = n.rows.capacity();
+        n.rows.expand()[pos - left] = id;
+        n.rows.capacity() - before
+    };
+    n.allocated += delta * size_of::<u32>();
+    delta
 }
 const LIMIT: usize = 256;
-fn prefix(k: &[u8]) -> u64 {
-    if let Some(b) = k.first_chunk() {
-        return u64::from_be_bytes(*b);
-    }
-    let mut b = [0; 8];
-    b[..k.len()].copy_from_slice(k);
-    u64::from_be_bytes(b)
-}
+use super::{compare_name, prefix};
 // Equal-sized rows are addressed by multiplication. Mixed pages only
 // need offsets within a single page, never offsets into the entire set.
 enum Layout {
@@ -469,43 +481,25 @@ impl<const B: usize> Ranks<B> {
     }
     pub(super) fn rank(&self, k: &[u8], s: f64) -> usize {
         let word = prefix(k);
-        rank(&self.tree, |id| {
+        locate(&self.tree, |id| {
             let (m, x) = self.entry(id);
-            x.total_cmp(&s)
-                .then_with(|| prefix(m).cmp(&word).then_with(|| m.cmp(k)))
+            x.total_cmp(&s).then_with(|| compare_name(m, k, word))
         })
+        .0
     }
     pub(super) fn find(&self, k: &[u8]) -> (usize, Option<u32>) {
         let word = prefix(k);
-        let mut pos = 0;
-        let mut link = self.names.as_ref();
-        while let Some(n) = link {
-            let cmp = |id| {
-                let (m, _) = self.entry(id);
-                prefix(m).cmp(&word).then_with(|| m.cmp(k))
-            };
-            if cmp(n.rows.at(0)).is_gt() {
-                link = n.left.as_ref();
-                continue;
-            }
-            pos += len(&n.left);
-            if cmp(n.rows.at(n.rows.len() - 1)).is_lt() {
-                pos += n.rows.len();
-                link = n.right.as_ref();
-                continue;
-            }
-            let (mut a, mut b) = (0, n.rows.len());
-            while a < b {
-                let i = a.midpoint(b);
-                match cmp(n.rows.at(i)) {
-                    Ordering::Less => a = i + 1,
-                    Ordering::Greater => b = i,
-                    Ordering::Equal => return (pos + i, Some(n.rows.at(i))),
-                }
-            }
-            return (pos + a, None);
+        locate(&self.names, |id| compare_name(self.entry(id).0, k, word))
+    }
+    // Both directories point into the same dense arena. A matching
+    // row id proves the rank without a second variable-length key search.
+    fn existing_rank(&self, pos: usize, id: u32) -> usize {
+        let (start, rows) = self.block(pos);
+        if rows.at(pos - start) == id {
+            return pos;
         }
-        (pos, None)
+        let (k, s) = self.entry(id);
+        self.rank(k, s)
     }
     pub(super) fn score(&self, k: &[u8]) -> Option<f64> {
         self.find(k).1.map(|id| self.entry(id).1)
@@ -521,7 +515,7 @@ impl<const B: usize> Ranks<B> {
             if old == s {
                 return false;
             }
-            let r = self.rank(k, old);
+            let r = self.existing_rank(pos, id);
             let neighbor = if old < s { r + 1 } else { r.wrapping_sub(1) };
             let to = if neighbor >= self.len() || {
                 let (m, x) = self.nth(neighbor);
@@ -567,16 +561,14 @@ impl<const B: usize> Ranks<B> {
         true
     }
     pub(super) fn remove_at(&mut self, k: &[u8], pos: usize, id: u32) {
-        let s = self.entry(id).1;
-        let r = self.rank(k, s);
+        let r = self.existing_rank(pos, id);
         remove(&mut self.names, pos);
         remove(&mut self.tree, r);
         self.width -= k.len() + 16;
         let last = self.len();
         if last != id as usize {
-            let (m, s) = self.entry(last as u32);
-            let r = self.rank(m, s);
-            let (j, _) = self.find(m);
+            let (j, _) = self.find(self.entry(last as u32).0);
+            let r = self.existing_rank(j, last as u32);
             rename(&mut self.names, j, id);
             rename(&mut self.tree, r, id);
             let (prior, tail) = self.pages.split_last_mut().unwrap();

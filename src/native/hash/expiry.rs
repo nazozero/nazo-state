@@ -346,7 +346,26 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
-        self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
+        let decide = |old: u64| {
+            if let Some(at) = expires {
+                if !crate::native::field_expiry::condition_allows(old, at, condition) {
+                    0
+                } else if at <= now {
+                    2
+                } else {
+                    1
+                }
+            } else if old == 0 {
+                -1
+            } else if old < now {
+                -2
+            } else {
+                1
+            }
+        };
+        let intent = WriteIntent::HashFields(names);
+        let new_at = expires.unwrap_or(0);
+        let apply = |fields: &mut Fields<'_>, _: WriteIntent<'_>| {
             let mut changed = false;
             let mut results = Vec::with_capacity(names.len());
             for &name in names {
@@ -354,36 +373,68 @@ impl<B: NativeBackend> Native<B> {
                     results.push(-2);
                     continue;
                 };
-                let code = if let Some(expires) = expires {
-                    let allow = crate::native::field_expiry::condition_allows(
-                        field.expires,
-                        expires,
-                        condition,
-                    );
-                    if !allow {
-                        0
-                    } else if expires <= now {
-                        fields.remove(name);
-                        changed = true;
-                        2
-                    } else {
-                        field.expires = expires;
-                        changed = true;
-                        1
-                    }
-                } else if field.expired(now) {
-                    -2
-                } else if field.expires == 0 {
-                    -1
-                } else {
-                    field.expires = 0;
-                    changed = true;
-                    1
-                };
+                let code = decide(field.expires);
+                if code == 2 {
+                    fields.remove(name);
+                } else if code == 1 {
+                    field.expires = new_at;
+                }
+                changed |= code > 0;
                 results.push(code);
             }
             Ok((changed, results))
-        })
+        };
+        // A single new_at change needs neither a working map nor a second
+        // lookup. Repeated names in a multi-field request see prior edits.
+        if let &[name] = names {
+            if let Some(result) = self.resident_edit(key, |h| {
+                let code = h.field(name).map_or(-2, |(_, old)| decide(old));
+                let mut edits = FieldEdits::new();
+                if code > 0 {
+                    let state = if code == 2 {
+                        FieldState::Absent
+                    } else {
+                        FieldState::Expiration(new_at)
+                    };
+                    edits.push((name.to_vec(), state));
+                }
+                Ok((edits, vec![code]))
+            }) {
+                return result;
+            }
+            self.edit_bytes(key, intent, |raw| {
+                // Timed packed hashes already reserve a u64 per field. A
+                // renewal changes neither offsets nor the ordered directory.
+                // A removal or persist may change the representation.
+                if let Some(value) = raw
+                    && timed(raw)
+                    && new_at > now
+                {
+                    let Some([_, _, stamp]) = Ordered::find_indexed::<3>(raw, EXPIRING, name)?
+                    else {
+                        return Ok((Change::Keep.into(), vec![-2]));
+                    };
+                    let code = decide(deadline(stamp)?);
+                    if code != 1 {
+                        return Ok((Change::Keep.into(), vec![code]));
+                    }
+                    let offset = stamp.as_ptr().addr() - value.as_ptr().addr();
+                    let patch =
+                        crate::BytePatch::single(value.len(), offset, &new_at.to_le_bytes())?;
+                    return Ok((crate::ByteEdit::Patch(patch), vec![code]));
+                }
+                let mut map = fields(raw)?;
+                let (changed, result) = apply(&mut map, intent)?;
+                let change = if changed {
+                    write_fields(map)?
+                } else {
+                    Change::Keep
+                };
+                Ok((change.into(), result))
+            })
+        } else {
+            self.edit_selected(key, intent, apply)
+        }
     }
     pub fn hfield_ttls(
         &self,

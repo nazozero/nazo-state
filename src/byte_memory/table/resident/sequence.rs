@@ -158,7 +158,7 @@ impl ByteStore {
         key: &[u8],
         fixed: bool,
         check: Option<&dyn Fn() -> io::Result<()>>,
-        edit: SequenceEdit<'_, '_>,
+        mut edit: SequenceEdit<'_, '_>,
         submit: impl FnOnce(&[u8], usize, usize, Option<Instant>, bool) -> io::Result<()>,
     ) -> Option<io::Result<()>> {
         if Self::search_metadata_key(key) {
@@ -222,6 +222,43 @@ impl ByteStore {
             return Some(Err(e));
         }
         let base = if let Some(h) = guard.resident_sequence(b) {
+            if let Pages::Stream(stream) = &h.pages
+                && let SequenceEdit::Stream(request) = &mut edit
+            {
+                use crate::native::stream::pages::DeletePlan;
+                match stream.plan(request) {
+                    Err(e) => return Some(Err(e)),
+                    Ok(DeletePlan::General) => {}
+                    Ok(DeletePlan::Missing) => {
+                        guard.track().observe_set(b);
+                        return Some(Ok(()));
+                    }
+                    Ok(DeletePlan::Mark(mark)) => {
+                        if let Err(e) = submit(
+                            &mark.log(),
+                            stream.len(),
+                            stream.marked_len(),
+                            at,
+                            guard.bucket_protected(b),
+                        ) {
+                            return Some(Err(e));
+                        }
+                        let mut t = guard.track();
+                        retired = t.mutate_sequence(b, |h| {
+                            let Pages::Stream(stream) = &mut h.pages else {
+                                unreachable!()
+                            };
+                            stream.publish_mark(mark);
+                            None
+                        });
+                        t.modified(b);
+                        t.touch(key);
+                        drop(t);
+                        drop(retired);
+                        return Some(Ok(()));
+                    }
+                }
+            }
             if check.is_none()
                 && let Pages::List(p) = &h.pages
                 && let SequenceEdit::Push(push) = edit

@@ -102,6 +102,18 @@ fn prefix(x: &[u8]) -> u64 {
     buf[..x.len()].copy_from_slice(x);
     u64::from_be_bytes(buf)
 }
+// A tied word proves equality through the shorter prefix, even
+// when the word contains zero padding. Only the suffix remains.
+#[inline]
+fn compare_name(y: &[u8], x: &[u8], word: u64) -> std::cmp::Ordering {
+    prefix(y).cmp(&word).then_with(|| {
+        if x.len().min(y.len()) <= size_of::<u64>() {
+            y.len().cmp(&x.len())
+        } else {
+            y[8..].cmp(&x[8..])
+        }
+    })
+}
 // Narrow by an order-preserving prefix before dereferencing a leaf.
 // Resolve ties using the full binary name, including trailing zeroes.
 #[inline]
@@ -116,15 +128,27 @@ fn locate_name<L>(
         return (0, Err(0));
     }
     let word = prefix(x);
-    let i = leaves
-        .partition_point(|l| high(l) < word || (high(l) == word && get(l, count(l) - 1) < x))
-        .min(leaves.len() - 1);
-    let l = &leaves[i];
+    // Directory words are in key order. Dereference a leaf only for a
+    // prefix tie, including variable length names ending in zero bytes.
+    let mut i = leaves.partition_point(|l| high(l) < word);
+    if let Some(l) = leaves.get(i)
+        && high(l) == word
+        && get(l, count(l) - 1) < x
+    {
+        i += 1;
+        i += leaves[i..].partition_point(|l| high(l) == word && get(l, count(l) - 1) < x);
+    }
+    // The directory has already compared the last upper bound, including
+    // tied suffixes. A past-end key belongs after that leaf's final row.
+    let Some(l) = leaves.get(i) else {
+        let last = leaves.len() - 1;
+        return (last, Err(count(&leaves[last])));
+    };
     let (mut left, mut right) = (0, count(l));
     while left < right {
         let mid = (left + right) / 2;
         let y = get(l, mid);
-        match prefix(y).cmp(&word).then_with(|| y.cmp(x)) {
+        match compare_name(y, x, word) {
             std::cmp::Ordering::Less => left = mid + 1,
             std::cmp::Ordering::Greater => right = mid,
             std::cmp::Ordering::Equal => return (i, Ok(mid)),
