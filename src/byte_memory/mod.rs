@@ -48,6 +48,7 @@ pub(crate) mod signals;
 pub(crate) mod snapshot;
 mod table;
 pub(crate) use table::resident::NativeHash;
+pub(crate) use table::resident::{Ids, NativeZSet};
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 #[cfg(feature = "persistence")]
 pub(crate) use table::{MemberEdit, MemberGroup};
@@ -55,6 +56,7 @@ pub(crate) enum SnapshotValue<'a> {
     Bytes(&'a [u8]),
     Set(&'a NativeSet),
     Hash(&'a table::resident::NativeHash),
+    ZSet(&'a table::resident::NativeZSet),
 }
 impl<'a> SnapshotValue<'a> {
     fn as_bytes(&self) -> &'a [u8] {
@@ -62,6 +64,7 @@ impl<'a> SnapshotValue<'a> {
             Self::Bytes(v) => v,
             Self::Set(s) => s.borrow_members(),
             Self::Hash(s) => s.borrow_fields(),
+            Self::ZSet(s) => s.borrow_zset(),
         }
     }
 }
@@ -505,6 +508,7 @@ impl ByteStore {
         // An owned read does not need a second, pinned canonical image.
         self.visit_set_index(key, |view| match view {
             crate::native::SetView::Resident(set) => Some(set.owned_value()),
+            crate::native::SetView::Scores(z) => z.owned_value(),
             crate::native::SetView::Hash(h) => {
                 let h = h.directory().expect("physical store has no overlays");
                 let mut v = Vec::with_capacity(h.canonical_len());

@@ -32,7 +32,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     ByteEdit::Value(change @ Change::Put { value, .. })
                         if matches!(
                             value.as_slice(),
-                            [crate::native::ESC, b'h' | b'H' | b'e' | b'E', ..]
+                            [crate::native::ESC, b'h' | b'H' | b'e' | b'E' | b'z', ..]
                         ) =>
                     {
                         if let Some(op) =
@@ -52,7 +52,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         let entry = entry.expect("validated byte patch predecessor");
                         if matches!(
                             entry.value,
-                            [crate::native::ESC, b'h' | b'H' | b'e' | b'E', ..]
+                            [crate::native::ESC, b'h' | b'H' | b'e' | b'E' | b'z', ..]
                         ) {
                             let mut value = entry.value.to_vec();
                             patch.apply_validated(&mut value);

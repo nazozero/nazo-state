@@ -75,8 +75,10 @@ mod suggest;
 pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
 mod snapshot;
 mod sort;
-mod sorted_set;
+pub(crate) mod sorted_set;
 pub use sort::{SortOptions, SortResult, sort_changes};
+#[doc(hidden)]
+pub use sorted_set::{ScoreEdit, ScoreEdits, ScoreView, SortedSetIter};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
     sorted_set_members, sorted_set_rows, sorted_set_stream,
@@ -1566,6 +1568,7 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
         self.0.native_set_read(key, |view| match view {
+            SetView::Scores(_) => Ok("zset"),
             SetView::Hash(_) => Ok("hash"),
             SetView::Bytes(value) => value.map_or(Ok("none"), value_type),
             SetView::Overlay(_, _, 0) => Ok("none"),

@@ -97,6 +97,7 @@ enum Keys {
     SetMove,
     Members(usize),
     Fields(usize),
+    Scores(usize),
     PurgeFields,
     Intersection,
     Metadata,
@@ -288,13 +289,27 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"MIGRATE" => (Keys::Scope, n >= 6),
         b"TRIMSLOTS" => (Keys::Scope, n >= 5),
         b"PFCOUNT" | b"PFMERGE" => (Keys::All, n >= 2),
-        b"ZINCRBY" | b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX"
-        | b"ZREMRANGEBYRANK" => (one, n == 4),
-        b"ZMSCORE" => (one, n >= 3),
-        b"ZRANK" | b"ZREVRANK" => (one, n == 3 || n == 4),
-        b"ZPOPMIN" | b"ZPOPMAX" => (one, n == 2 || n == 3),
+        b"ZINCRBY" => (Keys::Scores(1), n == 4),
+        b"ZCARD" => (Keys::Scores(0), n == 2),
+        b"ZSCORE" => (Keys::Scores(0), n == 3),
+        b"ZREM" => (Keys::Scores(n.saturating_sub(2)), n >= 3),
+        b"ZCOUNT" | b"ZLEXCOUNT" | b"ZREMRANGEBYSCORE" | b"ZREMRANGEBYLEX" | b"ZREMRANGEBYRANK" => {
+            (one, n == 4)
+        }
+        b"ZMSCORE" => (Keys::Scores(0), n >= 3),
+        b"ZRANK" | b"ZREVRANK" => (Keys::Scores(0), n == 3 || n == 4),
+        b"ZPOPMIN" | b"ZPOPMAX" => (
+            Keys::Scores(if n == 2 {
+                1
+            } else {
+                a.get(2)
+                    .and_then(|v| std::str::from_utf8(v).ok()?.parse().ok())
+                    .unwrap_or(usize::MAX)
+            }),
+            n == 2 || n == 3,
+        ),
         b"ZRANGE" | b"ZREVRANGE" | b"ZRANGEBYSCORE" | b"ZREVRANGEBYSCORE" | b"ZRANGEBYLEX"
-        | b"ZREVRANGEBYLEX" => (one, n >= 4),
+        | b"ZREVRANGEBYLEX" => (Keys::Scores(0), n >= 4),
         b"SMOVE" => (Keys::SetMove, n == 4),
         b"ZRANGESTORE" => (Keys::Pair, n >= 5),
         b"ZMOVE" => (Keys::Pair, n >= 4),
@@ -415,12 +430,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
         b"GETRANGE" => (Keys::ReadBytes, n == 4),
         b"GETBIT" => (Keys::ReadBytes, n == 3),
-        b"INCR" | b"DECR" | b"GETDEL" | b"LLEN" | b"ZCARD" | b"XLEN" => (one, n == 2),
+        b"INCR" | b"DECR" | b"GETDEL" | b"LLEN" | b"XLEN" => (one, n == 2),
         #[cfg(feature = "vector")]
         b"VCARD" | b"VDIM" => (one, n == 2),
-        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"LINDEX" | b"ZSCORE" => {
-            (one, n == 3)
-        }
+        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"LINDEX" => (one, n == 3),
         #[cfg(feature = "vector")]
         b"VREM" => (one, n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
@@ -431,12 +444,12 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             n >= 3,
         ),
         b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
-        b"LPUSH" | b"RPUSH" | b"ZREM" | b"XDEL" => (one, n >= 3),
+        b"LPUSH" | b"RPUSH" | b"XDEL" => (one, n >= 3),
         b"HSET" | b"HMSET" => (
             Keys::Fields((n / 2).saturating_sub(1)),
             n >= 4 && n.is_multiple_of(2),
         ),
-        b"ZADD" => (one, n >= 4),
+        b"ZADD" => (Keys::Scores(n / 2), n >= 4),
         b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
 
         b"PERSIST" => (Keys::Deadline, n == 2),
@@ -887,6 +900,7 @@ impl Transaction {
                 matches!(
                     cmd.keys,
                     Keys::Members(_)
+                        | Keys::Scores(_)
                         | Keys::Fields(_)
                         | Keys::PurgeFields
                         | Keys::SetMove
@@ -958,6 +972,7 @@ impl Transaction {
                         }
                     }
                     Keys::Members(_)
+                    | Keys::Scores(_)
                     | Keys::Fields(_)
                     | Keys::PurgeFields
                     | Keys::Deadline
@@ -1435,6 +1450,15 @@ fn member_plan(
     let mut bound = 0usize;
     for (key, kind) in declarations {
         let role = &mut roles[keys.binary_search(key).ok()?];
+        if let Keys::Scores(n) = kind {
+            bound = bound.checked_add(*n)?;
+            *role = if matches!(*role, Value | Scores) {
+                Scores
+            } else {
+                Bytes
+            };
+            continue;
+        }
         if matches!(kind, Keys::Fields(_) | Keys::PurgeFields) {
             if let Keys::Fields(n) = kind {
                 bound = bound.checked_add(*n)?;
@@ -1450,7 +1474,7 @@ fn member_plan(
         if kind.accepts_field_overlay() {
             continue;
         }
-        if role.uses_fields() {
+        if role.uses_fields() || *role == Scores {
             *role = Bytes;
             continue;
         }
@@ -1483,7 +1507,7 @@ fn member_plan(
     for (key, kind) in declarations {
         if !matches!(kind, Keys::Fields(_) | Keys::PurgeFields) && !kind.accepts_field_overlay() {
             let i = keys.binary_search(key).ok()?;
-            if roles[i].uses_fields() {
+            if (roles[i].uses_fields() || roles[i] == Scores) && !matches!(kind, Keys::Scores(_)) {
                 roles[i] = Bytes
             }
         }

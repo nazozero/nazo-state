@@ -115,6 +115,27 @@ pub(super) fn replay_set(
     }
 }
 impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
+    fn edit_scores(
+        &self,
+        key: &[u8],
+        edit: &mut crate::native::ScoreEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        if let Err(e) = self.healthy() {
+            return Some(Err(e));
+        }
+        self.inner.edit_zset_index(
+            key,
+            self.fixed_deadline_mapping(),
+            &mut |v, at| {
+                self.healthy()?;
+                edit(v, at)
+            },
+            |ops, before, after, at, protect| {
+                self.healthy()?;
+                self.append(&[self.score_operation(key, ops, before, after, at, protect)?])
+            },
+        )
+    }
     fn read_hash(
         &self,
         key: &[u8],
@@ -272,6 +293,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         };
         if matches!(value.0, [crate::native::ESC, b'h' | b'H' | b'e' | b'E', ..]) {
             return self.hash_delta(old, op, at);
+        }
+        if matches!(value.0, [crate::native::ESC, b'z', ..]) {
+            return self.score_delta(old, op, at);
         }
         if !matches!(value.0, [crate::native::ESC, b's' | b'S' | b'u' | b'U', ..]) {
             return None;

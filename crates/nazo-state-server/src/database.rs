@@ -162,6 +162,18 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
         self.id
             .with_key(key, |k| backend.put_hash_field(k, field, value))
     }
+    fn store_score(&self, key: &[u8], m: &[u8], s: Option<f64>) -> Option<io::Result<usize>> {
+        let b = self.engine.set_backend()?;
+        self.id.with_key(key, |k| b.store_score(k, m, s))
+    }
+    fn edit_scores(
+        &self,
+        key: &[u8],
+        edit: &mut nazo_state::native::ScoreEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.edit_scores(k, edit))
+    }
     fn read_hash(
         &self,
         key: &[u8],

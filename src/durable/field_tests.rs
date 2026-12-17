@@ -286,3 +286,55 @@ fn hash_delta_round_trip_across_promotion_checkpoint_and_demotion() -> io::Resul
     }
     std::fs::remove_dir_all(dir)
 }
+
+#[test]
+fn terminal_scores_replay_across_promotion_pop_and_checkpoint() -> io::Result<()> {
+    use crate::native::{Native, ZAddOptions};
+    let dir = std::env::temp_dir().join(format!("nazo-score-redo-{}", std::process::id()));
+    let k = b"long key\0binary zset\xff";
+    let keys: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    let vals: Vec<_> = keys
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (i as f64, m.as_slice()))
+        .collect();
+    let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let scores = Native::new(&db);
+        scores.zadd_multiple(k, &vals[..8])?;
+        scores.zadd_multiple(k, &vals[8..])?;
+        let before = size()?;
+        assert_eq!(
+            scores
+                .zadd_options(
+                    k,
+                    &[(-513.125, &keys[511])],
+                    ZAddOptions {
+                        increment: true,
+                        ..Default::default()
+                    }
+                )?
+                .2,
+            Some(-2.125)
+        );
+        assert!(size()? - before < 128);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let scores = Native::new(&db);
+        assert_eq!(scores.zscore(k, &keys[511])?, Some(-2.125));
+        assert_eq!(scores.zpop(k, 1, false)?, [(keys[511].to_vec(), -2.125)]);
+        db.checkpoint()?;
+        assert_eq!(scores.zpop(k, 480, true)?.len(), 480);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let scores = Native::new(&db);
+        assert_eq!(scores.zcard(k)?, 31);
+        assert_eq!(scores.zrange(k, 0, -1)?, &keys[..31]);
+    }
+    std::fs::remove_dir_all(dir)
+}

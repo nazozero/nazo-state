@@ -614,3 +614,54 @@ fn staged_hash_metadata_survives_mixed_reads_and_conditional_stores() {
         }
     }
 }
+
+#[test]
+fn staged_scores_mix_with_indexed_fields_and_qualified_keys() {
+    let store = ByteStore::new(8);
+    let engine = EmbeddedCommands::memory(&store);
+    let mut conn = engine.connect(RespVersion::Resp2);
+    let mut q = |a: &[&[u8]]| conn.command(a).unwrap();
+    assert_eq!(
+        q(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"tag",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    for j in 0..256 {
+        let key = j.to_string();
+        assert_eq!(
+            q(&[b"ZADD", b"z", key.as_bytes(), key.as_bytes()]),
+            b":1\r\n"
+        );
+    }
+    assert_eq!(q(&[b"WATCH", b"z"]), b"+OK\r\n");
+    assert_eq!(q(&[b"MULTI"]), b"+OK\r\n");
+    for command in [
+        &[b"ZINCRBY".as_slice(), b"z", b"-6.5", b"6"][..],
+        &[b"ZREM", b"z", b"1"],
+        &[b"ZRANK", b"z", b"0"],
+        &[b"ZMSCORE", b"z", b"6", b"1"],
+        &[b"ZRANGE", b"z", b"0", b"2"],
+        &[b"HSET", b"doc:a", b"tag", b"blue"],
+        &[b"SELECT", b"2"],
+        &[b"SET", b"z", b"other"],
+        &[b"SELECT", b"0"],
+        &[b"ZCARD", b"z"],
+    ] {
+        assert_eq!(q(command), b"+QUEUED\r\n");
+    }
+    assert_eq!(q(&[b"EXEC"]),b"*10\r\n$4\r\n-0.5\r\n:1\r\n:1\r\n*2\r\n$4\r\n-0.5\r\n$-1\r\n*3\r\n$1\r\n6\r\n$1\r\n0\r\n$1\r\n2\r\n:1\r\n+OK\r\n+OK\r\n+OK\r\n:255\r\n");
+    assert_eq!(
+        q(&[b"FT.SEARCH", b"idx", b"@tag:{blue}", b"NOCONTENT"]),
+        b"*2\r\n:1\r\n$5\r\ndoc:a\r\n"
+    );
+}

@@ -389,7 +389,10 @@ impl Transaction {
                 for (key, role) in candidates {
                     let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
-                    if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. }) {
+                    if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
+                        || (*role == super::RowUse::Scores)
+                            != matches!(entry, ScopeEntry::Scores { .. })
+                    {
                         joint_ready &= !joint;
                         continue;
                     }

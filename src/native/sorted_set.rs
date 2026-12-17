@@ -11,7 +11,7 @@ mod pop_tests;
 #[cfg(test)]
 mod tests;
 
-mod index;
+pub(crate) mod index;
 use index::Index;
 const ZSET: u8 = b'z';
 
@@ -95,30 +95,62 @@ fn write(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec<u8>>> {
     if entries.is_empty() {
         return Ok(Change::Delete);
     }
-    let mut sorted: Vec<_> = entries.into_iter().collect();
-    // Members start in byte order. All scores are non-NaN, -0 normalized to +0.
-    let n = sorted.len();
-    if n >= index::MIN {
-        let size = sorted.iter().map(|(key, _)| 16 + key.len()).sum::<usize>();
-        if index::indexed(n, size) {
-            let mut out = Vec::with_capacity(6 + size);
-            write_header(&mut out, ZSET, n)?;
-            let mut offset = 0u32;
-            for (key, _) in &sorted {
-                out.extend(offset.to_le_bytes());
-                offset += 8 + key.len() as u32;
-            }
-            let mut order: Vec<_> = (0..n as u32).collect();
-            order.sort_by(|&i, &j| sorted[i as usize].1.total_cmp(&sorted[j as usize].1));
-            for i in order {
-                out.extend(i.to_le_bytes());
-            }
-            for (key, score) in sorted {
-                out.extend(score.to_le_bytes());
-                out.extend_from_slice(key);
-            }
-            return Ok(Change::set(out));
+    write_sorted(entries.into_iter().collect())
+}
+// Write the canonical two directories from an already unique, name-ordered
+// source. The common case of monotone scores needs no sorting scratch.
+fn indexed_image<'a>(
+    n: usize,
+    row: impl Fn(usize) -> (&'a [u8], f64),
+) -> io::Result<Option<Change<Vec<u8>>>> {
+    if n < index::MIN {
+        return Ok(None);
+    }
+    let mut size = 0;
+    let mut previous = f64::NEG_INFINITY;
+    let mut ordered = true;
+    for i in 0..n {
+        let (key, s) = row(i);
+        size += 16 + key.len();
+        ordered &= previous <= s;
+        previous = s;
+    }
+    if !index::indexed(n, size) {
+        return Ok(None);
+    }
+    let mut out = Vec::with_capacity(6 + size);
+    write_header(&mut out, ZSET, n)?;
+    let mut offset = 0u32;
+    for i in 0..n {
+        out.extend(offset.to_le_bytes());
+        offset += 8 + row(i).0.len() as u32;
+    }
+    if ordered {
+        for i in 0..n as u32 {
+            out.extend(i.to_le_bytes())
         }
+    } else {
+        let mut order: Vec<_> = (0..n as u32).collect();
+        order.sort_unstable_by(|&i, &j| {
+            row(i as usize)
+                .1
+                .total_cmp(&row(j as usize).1)
+                .then(i.cmp(&j))
+        });
+        for i in order {
+            out.extend(i.to_le_bytes())
+        }
+    }
+    for i in 0..n {
+        let (key, score) = row(i);
+        out.extend(score.to_le_bytes());
+        out.extend_from_slice(key);
+    }
+    Ok(Some(Change::set(out)))
+}
+fn write_sorted(mut sorted: Vec<(&[u8], f64)>) -> io::Result<Change<Vec<u8>>> {
+    if let Some(image) = indexed_image(sorted.len(), |i| sorted[i])? {
+        return Ok(image);
     }
     sorted.sort_by(|a, b| a.1.total_cmp(&b.1));
     let mut out = header(ZSET, sorted.len())?;
@@ -155,7 +187,10 @@ pub fn encode_sorted_set(entries: BTreeMap<&[u8], f64>) -> io::Result<Change<Vec
 }
 
 /// Bidirectional streaming zero-copy cursor over an ordered packed sorted set.
+#[derive(Clone, Copy)]
 pub struct SortedSetIter<'a> {
+    resident: Option<&'a dyn ScoreView>,
+    block: Option<(usize, &'a crate::byte_memory::Ids)>,
     pack: Pack<'a>,
     remaining: usize,
     index: Option<Index<'a>>,
@@ -163,8 +198,45 @@ pub struct SortedSetIter<'a> {
 }
 
 impl<'a> SortedSetIter<'a> {
+    fn resident_at(&mut self, z: &'a dyn ScoreView, i: usize) -> (&'a [u8], f64) {
+        let Some(z) = z.resident() else {
+            return z.nth(i);
+        };
+        let (start, block) = match self.block {
+            Some((first, b)) if i.wrapping_sub(first) < b.len() => (first, b),
+            _ => *self.block.insert(z.block(i)),
+        };
+        z.by_id(block.at(i - start))
+    }
+    /// Look up a member in the remaining window. For an untrimmed cursor this
+    /// uses the name directory alone, without traversing the rank directory.
+    pub fn score(mut self, member: &[u8]) -> io::Result<Option<f64>> {
+        if self.first == 0 && self.remaining == self.pack.count {
+            if let Some(z) = self.resident {
+                return Ok(z.score(member));
+            }
+            if let Some(index) = self.index {
+                return Ok(index.find(member)?.1);
+            }
+        }
+        while let Some((m, s)) = self.next_entry()? {
+            if m == member {
+                return Ok(Some(s));
+            }
+        }
+        Ok(None)
+    }
     /// Look up the forward rank and score in the remaining window.
     pub fn rank(mut self, member: &[u8]) -> io::Result<Option<(usize, f64)>> {
+        if let Some(z) = self.resident {
+            let Some(s) = z.score(member) else {
+                return Ok(None);
+            };
+            let i = z.rank_of(member, s);
+            return Ok((self.first..self.first + self.remaining)
+                .contains(&i)
+                .then(|| (i - self.first, s)));
+        }
         if let Some(index) = self.index {
             let (_, Some(score)) = index.find(member)? else {
                 return Ok(None);
@@ -201,7 +273,7 @@ impl<'a> SortedSetIter<'a> {
         if n > self.remaining {
             return Err(corrupt());
         }
-        if self.index.is_some() {
+        if self.index.is_some() || self.resident.is_some() {
             self.first += n;
             self.remaining -= n;
             return Ok(());
@@ -236,7 +308,7 @@ impl<'a> SortedSetIter<'a> {
         if n > self.remaining {
             return Err(corrupt());
         }
-        if self.index.is_some() {
+        if self.index.is_some() || self.resident.is_some() {
             self.remaining -= n;
             return Ok(());
         }
@@ -272,7 +344,7 @@ impl<'a> SortedSetIter<'a> {
     /// can stream tail ranges forward with zero intermediate allocation.
     #[inline]
     pub fn narrow_tail(&mut self, n: usize) -> io::Result<()> {
-        if self.index.is_some() {
+        if self.index.is_some() || self.resident.is_some() {
             return self.skip_n(self.remaining.checked_sub(n).ok_or_else(corrupt)?);
         }
         let full = self.pack.data;
@@ -286,7 +358,7 @@ impl<'a> SortedSetIter<'a> {
     /// can stream head-side reverse ranges backward with zero allocation.
     #[inline]
     pub fn narrow_head(&mut self, n: usize) -> io::Result<()> {
-        if self.index.is_some() {
+        if self.index.is_some() || self.resident.is_some() {
             return self.skip_back(self.remaining.checked_sub(n).ok_or_else(corrupt)?);
         }
         let full = self.pack.data;
@@ -303,6 +375,10 @@ impl<'a> SortedSetIter<'a> {
             return Ok(None);
         }
         self.remaining -= 1;
+        if let Some(z) = self.resident {
+            self.first += 1;
+            return Ok(Some(self.resident_at(z, self.first - 1)));
+        }
         if let Some(index) = self.index {
             self.first += 1;
             return index.at(self.first - 1).map(Some);
@@ -316,6 +392,9 @@ impl<'a> SortedSetIter<'a> {
             return Ok(None);
         }
         self.remaining -= 1;
+        if let Some(z) = self.resident {
+            return Ok(Some(self.resident_at(z, self.first + self.remaining)));
+        }
         if let Some(index) = self.index {
             return index.at(self.first + self.remaining).map(Some);
         }
@@ -327,7 +406,7 @@ impl<'a> SortedSetIter<'a> {
         if self.remaining != 0 {
             return Err(corrupt());
         }
-        if self.index.is_some() {
+        if self.index.is_some() || self.resident.is_some() {
             Ok(())
         } else {
             self.pack.done()
@@ -340,6 +419,8 @@ pub fn sorted_set_stream(value: Option<&[u8]>) -> io::Result<SortedSetIter<'_>> 
     let pack = Pack::open(value, ZSET)?;
     let remaining = pack.count;
     Ok(SortedSetIter {
+        resident: None,
+        block: None,
         pack,
         remaining,
         index: Index::open(pack)?,
@@ -616,6 +697,19 @@ impl<B: NativeBackend> Native<B> {
         if members.iter().any(|m| m.0.is_nan()) {
             return Err(invalid("ERR value is not a valid float"));
         }
+        if let [(score, m)] = members
+            && let Some(r) = self
+                .0
+                .native_set_store()
+                .and_then(|s| s.store_score(key, m, Some(if *score == 0. { 0. } else { *score })))
+        {
+            return r;
+        }
+        if let Some(r) = self.change_scores(key, |z| {
+            score_changes(z, members, ZAddOptions::default()).map(|(ops, r)| (ops, r.0))
+        }) {
+            return r;
+        }
         self.edit_bytes(key, super::WriteIntent::All, |v| {
             let pack = Pack::open(v, ZSET)?;
             if let [(score, member)] = members {
@@ -630,6 +724,28 @@ impl<B: NativeBackend> Native<B> {
                     let (change, added) = edit_one(pack, member, Some(score))?;
                     return Ok((change.into(), added));
                 }
+            }
+            if pack.count == 0 && pack.data.is_empty() {
+                if members.len() >= index::MIN
+                    && members.windows(2).all(|pair| pair[0].1 < pair[1].1)
+                    && let Some(image) = indexed_image(members.len(), |i| {
+                        let (s, k) = members[i];
+                        (k, if s == 0. { 0. } else { s })
+                    })?
+                {
+                    return Ok((image.into(), members.len()));
+                }
+                // A batch of new scores needs only references until its final image is written.
+                // Stable ordering retains the last score for repeated names.
+                let mut rows: Vec<_> = members
+                    .iter()
+                    .rev()
+                    .map(|&(s, k)| (k, if s == 0. { 0. } else { s }))
+                    .collect();
+                rows.sort_by_key(|x| x.0);
+                rows.dedup_by_key(|x| x.0);
+                let added = rows.len();
+                return Ok((write_sorted(rows)?.into(), added));
             }
             let mut all = by_member(pack)?;
             let before = all.len();
@@ -649,6 +765,27 @@ impl<B: NativeBackend> Native<B> {
         if members.is_empty() {
             return Err(invalid("ZREM requires at least one member"));
         }
+        if let [m] = members
+            && let Some(r) = self
+                .0
+                .native_set_store()
+                .and_then(|s| s.store_score(key, m, None))
+        {
+            return r;
+        }
+        if let Some(r) = self.change_scores(key, |z| {
+            let mut seen = std::collections::BTreeSet::new();
+            let ops = members
+                .iter()
+                .copied()
+                .filter(|m| (members.len() == 1 || seen.insert(*m)) && z.score(m).is_some())
+                .map(|k| (k.to_vec(), None))
+                .collect::<ScoreEdits>();
+            let n = ops.len();
+            Ok((ops, n))
+        }) {
+            return r;
+        }
         self.edit(key, |v| {
             let pack = Pack::open(v, ZSET)?;
             if let [member] = members {
@@ -666,11 +803,19 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn zcard(&self, key: &[u8]) -> io::Result<usize> {
-        self.0
-            .native_read(key, |v| Ok(Pack::open(v, ZSET)?.count))?
+        self.read_scores(key, |v| match v {
+            super::SetView::Scores(z) => Ok(z.count()),
+            super::SetView::Bytes(v) => Ok(Pack::open(v, ZSET)?.count),
+            _ => Err(super::wrong_type()),
+        })
     }
     pub fn zscore(&self, key: &[u8], member: &[u8]) -> io::Result<Option<f64>> {
-        self.0.native_read(key, |v| {
+        self.read_scores(key, |src| {
+            let v = match src {
+                super::SetView::Scores(z) => return Ok(z.score(member)),
+                super::SetView::Bytes(v) => v,
+                _ => return Err(super::wrong_type()),
+            };
             let mut data = Pack::open(v, ZSET)?;
             if data.count >= index::MIN
                 && let Some(index) = Index::open(data)?
@@ -684,7 +829,7 @@ impl<B: NativeBackend> Native<B> {
                 }
             }
             Ok(None)
-        })?
+        })
     }
     pub fn visit_zrange(
         &self,
@@ -693,11 +838,14 @@ impl<B: NativeBackend> Native<B> {
         stop: i64,
         mut visit: impl FnMut(&[u8], f64) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.0.native_read(key, |v| {
-            let mut iter = sorted_set_stream(v)?;
+        self.with_sorted_set(key, |mut iter| {
             let total = iter.len();
             let bounds = range(total, start, stop);
-            if !bounds.is_empty() {
+            if bounds.len() > 1
+                && let Some(z) = iter.resident.and_then(ScoreView::resident)
+            {
+                z.visit_range(bounds.clone(), visit)?;
+            } else if !bounds.is_empty() {
                 if bounds.start <= total - bounds.end {
                     iter.skip_n(bounds.start)?;
                 } else {
@@ -710,7 +858,7 @@ impl<B: NativeBackend> Native<B> {
                 }
             }
             Ok(bounds.len())
-        })?
+        })
     }
     pub fn zrange_withscores(
         &self,
@@ -752,6 +900,9 @@ impl<B: NativeBackend> Native<B> {
         members: &[(f64, &[u8])],
         options: ZAddOptions,
     ) -> io::Result<(usize, usize, Option<f64>)> {
+        if let Some(r) = self.change_scores(key, |z| score_changes(z, members, options)) {
+            return r;
+        }
         self.edit(key, |raw| {
             let mut map = by_member(Pack::open(raw, ZSET)?)?;
             let (mut added, mut changed, mut result) = (0, 0, None);
@@ -790,6 +941,18 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn zpop(&self, key: &[u8], count: usize, max: bool) -> io::Result<Vec<(Vec<u8>, f64)>> {
+        if let Some(r) = self.change_scores(key, |z| {
+            let mut ops = ScoreEdits::new();
+            let mut out = Vec::with_capacity(count.min(z.count()));
+            for i in 0..count.min(z.count()) {
+                let (k, s) = z.nth(if max { z.count() - i - 1 } else { i });
+                ops.push((k.to_vec(), None));
+                out.push((k.to_vec(), s));
+            }
+            Ok((ops, out))
+        }) {
+            return r;
+        }
         self.edit(key, |raw| pop(raw, count, max))
     }
 
@@ -926,4 +1089,122 @@ fn pop(raw: Option<&[u8]>, count: usize, max: bool) -> io::Result<PopChange> {
         },
         result,
     ))
+}
+
+#[doc(hidden)]
+pub trait ScoreView {
+    fn owned_value(&self) -> Option<Vec<u8>> {
+        None
+    }
+    fn resident(&self) -> Option<&crate::byte_memory::NativeZSet> {
+        None
+    }
+    fn score(&self, k: &[u8]) -> Option<f64>;
+    fn nth(&self, i: usize) -> (&[u8], f64);
+    fn count(&self) -> usize;
+    fn rank_of(&self, k: &[u8], s: f64) -> usize;
+}
+#[doc(hidden)]
+pub type ScoreEdits = smallvec::SmallVec<[(Vec<u8>, Option<f64>); 1]>;
+#[doc(hidden)]
+pub type ScoreEdit<'a> =
+    dyn FnMut(&dyn ScoreView, Option<std::time::Instant>) -> io::Result<ScoreEdits> + 'a;
+impl<B: NativeBackend> Native<B> {
+    fn read_scores<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(super::SetView<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut f = Some(f);
+        self.0.native_set_read(key, |v| f.take().unwrap()(v))
+    }
+    fn change_scores<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(&dyn ScoreView) -> io::Result<(ScoreEdits, R)>,
+    ) -> Option<io::Result<R>> {
+        let mut f = Some(f);
+        let mut result = None;
+        let status = self.0.native_set_store()?.edit_scores(key, &mut |v, _| {
+            let (ops, r) = f.take().unwrap()(v)?;
+            result = Some(r);
+            Ok(ops)
+        })?;
+        Some(status.map(|()| result.unwrap()))
+    }
+    pub fn with_sorted_set<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(SortedSetIter<'_>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.read_scores(key, |source| match source {
+            super::SetView::Scores(z) => f(SortedSetIter {
+                resident: Some(z),
+                block: None,
+                index: None,
+                first: 0,
+                remaining: z.count(),
+                pack: Pack {
+                    data: &[],
+                    count: z.count(),
+                },
+            }),
+            super::SetView::Bytes(v) => f(sorted_set_stream(v)?),
+            _ => Err(super::wrong_type()),
+        })
+    }
+}
+
+type ScoreResult = (usize, usize, Option<f64>);
+fn score_changes(
+    z: &dyn ScoreView,
+    members: &[(f64, &[u8])],
+    opt: ZAddOptions,
+) -> io::Result<(ScoreEdits, ScoreResult)> {
+    let mut changes = BTreeMap::new();
+    let mut ops = ScoreEdits::new();
+    let (mut added, mut changed, mut result) = (0, 0, None);
+    for &(s, k) in members {
+        let old = changes.get(k).copied().or_else(|| z.score(k));
+        if opt.nx && old.is_some() || opt.xx && old.is_none() {
+            continue;
+        }
+        let v = if opt.increment {
+            old.unwrap_or(0.) + s
+        } else {
+            s
+        };
+        if v.is_nan() {
+            return Err(invalid("ERR resulting score is not a number (NaN)"));
+        }
+        if old.is_some_and(|a| opt.gt && v <= a || opt.lt && v >= a) {
+            continue;
+        }
+        result = Some(v);
+        if old == Some(v) {
+            continue;
+        }
+        added += usize::from(old.is_none());
+        changed += 1;
+        let v = if v == 0. { 0. } else { v };
+        if members.len() == 1 {
+            ops.push((k.to_vec(), Some(v)))
+        } else {
+            changes.insert(k, v);
+        }
+    }
+    ops.extend(changes.into_iter().map(|(k, v)| (k.to_vec(), Some(v))));
+    Ok((ops, (added, changed, result)))
+}
+
+pub(crate) fn compact_edit(
+    raw: &[u8],
+    k: &[u8],
+    s: Option<f64>,
+) -> Option<io::Result<(Change<Vec<u8>>, usize)>> {
+    let pack = Pack::open(Some(raw), ZSET).ok()?;
+    if pack.count >= index::MIN {
+        return None;
+    }
+    Some(edit_one(pack, k, s))
 }

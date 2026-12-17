@@ -96,6 +96,8 @@ impl TransactionRead for Locked<'_> {
                 }
                 let temp = if let Some(s) = t.prepare_set(b, key, &self.store.totals, 1) {
                     Container::Set(*s)
+                } else if let Some(z) = t.prepare_zset(b, key, &self.store.totals) {
+                    Container::ZSet(*z)
                 } else {
                     Container::Hash(*t.prepare_hash(b, key, &self.store.totals)?)
                 };
@@ -223,7 +225,9 @@ impl TransactionEdit {
             | Self::Value(crate::Change::Keep | crate::Change::Delete)
             | Self::Touch => None,
             Self::Put { .. } => match read.scope_entry(key) {
-                super::ScopeEntry::Set { .. } | super::ScopeEntry::Hash { .. } => None,
+                super::ScopeEntry::Scores { .. }
+                | super::ScopeEntry::Set { .. }
+                | super::ScopeEntry::Hash { .. } => None,
                 super::ScopeEntry::Bytes(row) => row,
             },
             _ => read.entry(key),
@@ -386,7 +390,7 @@ impl ByteStore {
             {
                 if map.get(&key).is_some_and(|slot| match &**slot {
                     Container::Set(s) => s.should_promote(),
-                    Container::Hash(_) => true,
+                    Container::Hash(_) | Container::ZSet(_) => true,
                 }) {
                     let native = map.remove(&key).unwrap();
                     let previous =
