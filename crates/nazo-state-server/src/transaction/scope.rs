@@ -389,8 +389,7 @@ impl Transaction {
                 for (key, role) in candidates {
                     let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
-                    if (*role == super::RowUse::Fields) != matches!(entry, ScopeEntry::Hash { .. })
-                    {
+                    if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. }) {
                         joint_ready &= !joint;
                         continue;
                     }
@@ -407,7 +406,11 @@ impl Transaction {
                     {
                         entry = empty;
                     }
-                    if entry.can_stage(bound, backend.stages_deadlines()) {
+                    if entry.can_stage(
+                        bound,
+                        backend.stages_deadlines(),
+                        *role == super::RowUse::PurgeFields,
+                    ) {
                         bases.push((key, joint, entry, indexed));
                     } else if joint {
                         joint_ready = false;

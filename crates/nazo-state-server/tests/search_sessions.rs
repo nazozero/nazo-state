@@ -597,12 +597,14 @@ fn staged_hash_metadata_survives_mixed_reads_and_conditional_stores() {
             &[b"SET", b"doc", b"no", b"nx"],
             &[b"MGET", b"doc", b"missing"],
             &[b"HLEN", b"doc"],
+            &[b"HSCAN", b"doc", b"512", b"COUNT", b"1"],
+            &[b"HRANDFIELD", b"doc", b"0"],
         ] {
             assert_eq!(run(cmd), b"+QUEUED\r\n");
         }
         assert_eq!(
             run(&[b"EXEC"]),
-            b"*7\r\n:2\r\n:1\r\n+hash\r\n:-1\r\n$-1\r\n*2\r\n$-1\r\n$-1\r\n:513\r\n"
+            b"*9\r\n:2\r\n:1\r\n+hash\r\n:-1\r\n$-1\r\n*2\r\n$-1\r\n$-1\r\n:513\r\n*2\r\n$1\r\n0\r\n*2\r\n$3\r\ntag\r\n$3\r\nred\r\n*0\r\n"
         );
         if index {
             assert_eq!(

@@ -97,6 +97,7 @@ enum Keys {
     SetMove,
     Members(usize),
     Fields(usize),
+    PurgeFields,
     Intersection,
     Metadata,
     Remove,
@@ -264,8 +265,10 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             n == 2 || n == 3,
         ),
         b"SRANDMEMBER" => (one, n == 2 || n == 3),
-        b"HRANDFIELD" | b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
-        b"HSCAN" | b"SSCAN" | b"ZSCAN" => (one, n >= 3),
+        b"HRANDFIELD" => (Keys::PurgeFields, (2..=4).contains(&n)),
+        b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
+        b"HSCAN" => (Keys::Fields(0), n >= 3),
+        b"SSCAN" | b"ZSCAN" => (one, n >= 3),
         b"BITOP" => (Keys::Bitmap, n >= 4),
         b"BITROAROP" if crate::replay::replaying() => (Keys::Bitmap, n >= 4),
         b"BITCONVERT" if crate::replay::replaying() => (one, n == 2),
@@ -304,10 +307,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" | b"ZUNION" | b"ZINTER" | b"ZDIFF"
         | b"ZINTERCARD" => (Keys::Counted, n >= 3),
         b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => (Keys::SketchMerge, n >= 4),
-        b"HKEYS" | b"HVALS" => (one, n == 2),
         b"HIMPORT" => (Keys::HashImport, n >= 2),
         b"HSTRLEN" | b"HGET" | b"HEXISTS" => (Keys::Fields(1), n == 3),
-        b"HLEN" | b"HGETALL" => (Keys::Fields(0), n == 2),
+        b"HLEN" | b"HGETALL" | b"HKEYS" | b"HVALS" => (Keys::Fields(0), n == 2),
         b"HMGET" | b"HDEL" => (Keys::Fields(n.saturating_sub(2)), n >= 3),
         b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" => (Keys::Fields(1), n == 4),
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => {
@@ -886,6 +888,7 @@ impl Transaction {
                     cmd.keys,
                     Keys::Members(_)
                         | Keys::Fields(_)
+                        | Keys::PurgeFields
                         | Keys::SetMove
                         | Keys::Intersection
                         | Keys::Store { .. }
@@ -956,6 +959,7 @@ impl Transaction {
                     }
                     Keys::Members(_)
                     | Keys::Fields(_)
+                    | Keys::PurgeFields
                     | Keys::Deadline
                     | Keys::Store { .. }
                     | Keys::ReadBytes => qualified.push((selected, args.at(1))),
@@ -1431,19 +1435,22 @@ fn member_plan(
     let mut bound = 0usize;
     for (key, kind) in declarations {
         let role = &mut roles[keys.binary_search(key).ok()?];
-        if let Keys::Fields(n) = kind {
-            bound = bound.checked_add(*n)?;
-            *role = if matches!(*role, Value | Fields) {
-                Fields
-            } else {
-                Bytes
+        if matches!(kind, Keys::Fields(_) | Keys::PurgeFields) {
+            if let Keys::Fields(n) = kind {
+                bound = bound.checked_add(*n)?;
+            }
+            *role = match *role {
+                Value | Fields if matches!(kind, Keys::PurgeFields) => PurgeFields,
+                Value | Fields => Fields,
+                PurgeFields => PurgeFields,
+                _ => Bytes,
             };
             continue;
         }
         if kind.accepts_field_overlay() {
             continue;
         }
-        if *role == Fields {
+        if role.uses_fields() {
             *role = Bytes;
             continue;
         }
@@ -1474,9 +1481,9 @@ fn member_plan(
     // checked before staging). Metadata, string type checks and SET NX
     // can therefore use its cardinality and deadline in either order.
     for (key, kind) in declarations {
-        if !matches!(kind, Keys::Fields(_)) && !kind.accepts_field_overlay() {
+        if !matches!(kind, Keys::Fields(_) | Keys::PurgeFields) && !kind.accepts_field_overlay() {
             let i = keys.binary_search(key).ok()?;
-            if roles[i] == Fields {
+            if roles[i].uses_fields() {
                 roles[i] = Bytes
             }
         }

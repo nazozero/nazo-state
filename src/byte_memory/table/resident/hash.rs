@@ -397,6 +397,17 @@ impl HashView for NativeHash {
 }
 
 impl NativeHash {
+    pub(super) fn can_stage(&self, bound: usize, may_purge: bool) -> bool {
+        // A lazy purge can remove every timed field in one operation.
+        // A surviving permanent field also keeps the key metadata valid.
+        let reserved = if may_purge {
+            self.terms.as_ref().map_or(0, |t| t.items.len())
+        } else {
+            0
+        };
+        self.count.saturating_sub(reserved) > bound
+            && self.count.saturating_add(bound) <= u32::MAX as usize
+    }
     pub(super) fn projected(&self, edits: &FieldEdits) -> io::Result<usize> {
         let mut count = self.count;
         let mut timed = self.terms.as_ref().map_or(0, |t| t.items.len());

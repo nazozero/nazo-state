@@ -475,8 +475,14 @@ pub enum RowUse {
     // Single-row commands can also execute on an existing non-set byte row.
     MemberOrBytes,
     Fields,
+    PurgeFields,
     // Direct calls and joint operations require every member view.
     Members,
+}
+impl RowUse {
+    pub fn uses_fields(self) -> bool {
+        matches!(self, Self::Fields | Self::PurgeFields)
+    }
 }
 #[doc(hidden)]
 pub struct SetPlan<'a> {

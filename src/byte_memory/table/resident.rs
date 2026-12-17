@@ -1430,14 +1430,12 @@ pub enum ScopeEntry<'a> {
     },
 }
 impl ScopeEntry<'_> {
-    pub fn can_stage(&self, bound: usize, allow_deadlines: bool) -> bool {
+    pub fn can_stage(&self, bound: usize, allow_deadlines: bool, may_purge: bool) -> bool {
         if let Self::Hash {
             base, expires_at, ..
         } = self
         {
-            return base.count > bound
-                && base.count.saturating_add(bound) <= u32::MAX as usize
-                && (expires_at.is_none() || allow_deadlines);
+            return base.can_stage(bound, may_purge) && (expires_at.is_none() || allow_deadlines);
         }
         matches!(self,Self::Set{base,expires_at,no_evict,..}
             if base.count().saturating_add(bound)<=u32::MAX as usize
@@ -1896,7 +1894,7 @@ impl<'a> ScopedSets<'a> {
         }
     }
     pub fn bind(&mut self, key: &'a [u8], entry: ScopeEntry<'a>, now: u64, bound: usize) -> bool {
-        if !entry.can_stage(bound, true) {
+        if !entry.can_stage(bound, true, false) {
             return false;
         }
         let row = self.batch.views.len() + self.batch.hashes.len();
@@ -1960,12 +1958,17 @@ impl<'a> ScopedSets<'a> {
         let ScopeEntry::Hash { base, .. } = &entry else {
             return false;
         };
-        if base
-            .count
-            .saturating_sub(base.terms.as_ref().map_or(0, |t| t.items.len()))
-            <= bound
-        {
-            return false;
+        // The document projection is evaluated at the fixed transaction
+        // time. A future deadline is not a deletion. Only inspect the
+        // expired heap prefix if permanent fields alone are insufficient.
+        if !base.can_stage(bound, true) {
+            let mut expired = 0;
+            if let Some(terms) = &base.terms {
+                terms.visit_due(0, now, &mut |_| expired += 1);
+            }
+            if base.count.saturating_sub(expired) <= bound {
+                return false;
+            }
         }
         let Some(plan) = cache.plan(key) else {
             return false;
@@ -2533,7 +2536,7 @@ impl ByteStore {
             let pos = ids.binary_search(&id).ok()?;
             let t = &guards[pos];
             let slot = t.find(hash, k);
-            if intent == RowUse::Fields
+            if intent.uses_fields()
                 && let Some(b) = slot
                 && t.resident_hash(b).is_some()
             {
@@ -2544,7 +2547,8 @@ impl ByteStore {
                 }
                 continue;
             }
-            if matches!(intent, RowUse::Bytes | RowUse::Fields)
+            if intent == RowUse::Bytes
+                || intent.uses_fields()
                 || (intent == RowUse::Value && slot.and_then(|b| t.resident(b)).is_none())
             {
                 if let Some(b) = slot
@@ -2611,11 +2615,10 @@ impl ByteStore {
             if resident.next_if(|l| l.0 == i).is_none() {
                 let (h, id) = routes[i];
                 let t = &guards[ids.binary_search(&id).ok()?];
-                if member_keys[i] == RowUse::Fields
+                if member_keys[i].uses_fields()
                     && let Some(b) = t.find(h, physical[i])
                     && let Some(base) = t.resident_hash(b)
-                    && base.count > bound
-                    && base.count.saturating_add(bound) <= u32::MAX as usize
+                    && base.can_stage(bound, member_keys[i] == RowUse::PurgeFields)
                 {
                     batch.hashes.push(hash::Pending::new(
                         i,
