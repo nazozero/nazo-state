@@ -394,9 +394,9 @@ impl Transaction {
                         joint_ready &= !joint;
                         continue;
                     }
-                    if !read.permits_set_delta(key)
-                        || (db.search_matches(key) && !matches!(entry, ScopeEntry::Set { .. }))
-                    {
+                    let indexed =
+                        matches!(entry, ScopeEntry::Hash { .. }) && db.search_matches(key);
+                    if !read.permits_set_delta(key) || (indexed && search.is_some()) {
                         joint_ready &= !joint;
                         continue;
                     }
@@ -408,7 +408,7 @@ impl Transaction {
                         entry = empty;
                     }
                     if entry.can_stage(bound, backend.stages_deadlines()) {
-                        bases.push((key, joint, entry));
+                        bases.push((key, joint, entry, indexed));
                     } else if joint {
                         joint_ready = false;
                     }
@@ -421,8 +421,25 @@ impl Transaction {
                 } else {
                     0
                 };
-                for (key, joint, entry) in bases {
-                    if (!joint || joint_ready) && sets.bind(key, entry, now, bound) {
+                for (key, joint, entry, indexed) in bases {
+                    if joint && !joint_ready {
+                        continue;
+                    }
+                    let bound_row = if indexed {
+                        #[cfg(feature = "search")]
+                        {
+                            db.search_cache().is_some_and(|cache| {
+                                sets.bind_document(key, entry, now, bound, cache)
+                            })
+                        }
+                        #[cfg(not(feature = "search"))]
+                        {
+                            false
+                        }
+                    } else {
+                        sets.bind(key, entry, now, bound)
+                    };
+                    if bound_row {
                         rows.indexes.insert(key.clone(), rows.rows.changes.len());
                         rows.rows.original.to_mut().push(None);
                         rows.rows.changes.push(Change::Keep.into());
@@ -692,6 +709,8 @@ impl Transaction {
                         }
                     }
                 }
+                #[cfg(feature = "search")]
+                sets.project_documents(&crate::commands::Adapter(&staged))?;
                 replies.filter(&mut reply, reply_start);
                 if reply.len() > resp::MAX_FRAME {
                     return Err(io::Error::other("transaction result exceeds service limit"));

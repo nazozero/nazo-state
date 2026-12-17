@@ -44,6 +44,9 @@ impl Filter {
     pub fn source(&self) -> &[u8] {
         &self.source
     }
+    pub(super) fn properties(&self) -> &[Vec<u8>] {
+        &self.compiled.properties
+    }
     pub fn references(&self, name: &[u8]) -> bool {
         self.compiled
             .properties

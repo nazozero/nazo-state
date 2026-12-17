@@ -308,7 +308,7 @@ impl Cache {
                 .is_some_and(|keys| keys.contains(key))
     }
 
-    fn plan(&self, key: &[u8]) -> Option<Plan> {
+    pub(crate) fn plan(&self, key: &[u8]) -> Option<Plan> {
         if self.generation() == 0 || !self.matches(key) {
             return None;
         }
@@ -519,7 +519,43 @@ pub struct Plan {
     keys: Vec<Vec<u8>>,
 }
 
+enum SourceChange<'a> {
+    Encoded(Change<Vec<u8>>),
+    // Admission proves that at least one permanent field survives all
+    // children. Both predecessor and successor are live Hash documents.
+    LiveHash(&'a dyn crate::native::HashView),
+}
+
 impl Plan {
+    pub(crate) fn stage_fields(
+        &self,
+        backend: &impl NativeBackend,
+        now: u64,
+        view: &dyn crate::native::HashView,
+        names: &[Vec<u8>],
+    ) -> io::Result<()> {
+        let names: Vec<_> = names.iter().map(Vec::as_slice).collect();
+        backend.native_transaction(&self.keys(), |rows| {
+            let catalog = self
+                .keys
+                .binary_search_by(|k| k.as_slice().cmp(CATALOG))
+                .unwrap();
+            if rows[catalog].map(|e| e.value) != Some(self.registry.image.as_slice()) {
+                return Err(io::ErrorKind::WouldBlock.into());
+            }
+            Ok((
+                self.changes(
+                    rows,
+                    Intent::HashFields(&names),
+                    now,
+                    SourceChange::LiveHash(view),
+                    &[],
+                    None,
+                )?,
+                (),
+            ))
+        })
+    }
     pub fn from_catalog(
         raw: Option<&[u8]>,
         key: &[u8],
@@ -590,7 +626,14 @@ impl Plan {
         let (change, result) = edit.take().unwrap()(old);
         let change = crate::native::expire_noop(change, expired);
         Ok((
-            self.changes(entries, intent, now_ms, change, &[], None)?,
+            self.changes(
+                entries,
+                intent,
+                now_ms,
+                SourceChange::Encoded(change),
+                &[],
+                None,
+            )?,
             result,
         ))
     }
@@ -600,7 +643,7 @@ impl Plan {
         entries: &[Option<EntryRef<'_, [u8]>>],
         intent: Intent<'_>,
         now_ms: u64,
-        change: Change<Vec<u8>>,
+        change: SourceChange<'_>,
         preserved: &[Record],
         detected_type: Option<Option<DocumentKind>>,
     ) -> io::Result<Vec<TransactionEdit>> {
@@ -612,10 +655,12 @@ impl Plan {
         let source = position(&self.source);
         let old = entries[source];
         let mut changes: Vec<_> = (0..entries.len()).map(|_| Change::Keep).collect();
-        if !matches!(change, Change::Keep) {
+        use projection::Source;
+        if !matches!(change, SourceChange::Encoded(Change::Keep)) {
             let logical = logical_key(&self.source).unwrap();
             let new = match &change {
-                Change::Put { value, .. } => Some(value.as_slice()),
+                SourceChange::Encoded(Change::Put { value, .. }) => Some(Source::Encoded(value)),
+                SourceChange::LiveHash(v) => Some(Source::LiveHash(*v)),
                 _ => None,
             };
             for (name, schema) in &self.registry.indices {
@@ -624,7 +669,12 @@ impl Plan {
                 let existing = docs
                     .iter()
                     .position(|r| r.index == *name && r.document == self.source);
-                if !matches_live_type(schema, new, now_ms)? {
+                let live = match new {
+                    Some(Source::LiveHash(_)) => schema.source == DocumentKind::Hash,
+                    Some(Source::Encoded(v)) => matches_live_type(schema, Some(v), now_ms)?,
+                    None => false,
+                };
+                if !live {
                     if let Some(i) = existing {
                         docs.remove(i);
                         changes[doc_position] = encode(&docs)?;
@@ -653,7 +703,8 @@ impl Plan {
                     continue;
                 }
                 if existing.is_some()
-                    && matches_live_type(schema, old.map(|e| e.value), now_ms)?
+                    && (matches!(new, Some(Source::LiveHash(_)))
+                        || matches_live_type(schema, old.map(|e| e.value), now_ms)?)
                     && !touches(schema, intent)
                 {
                     continue;
@@ -666,7 +717,7 @@ impl Plan {
                     index: name.clone(),
                     document: self.source.clone(),
                     display: logical.to_vec(),
-                    projection: projection::capture(
+                    projection: projection::capture_from(
                         schema,
                         logical,
                         new.unwrap(),
@@ -683,7 +734,9 @@ impl Plan {
                 changes[doc_position] = encode(&docs)?;
             }
         }
-        changes[source] = change;
+        if let SourceChange::Encoded(change) = change {
+            changes[source] = change;
+        }
         Ok(changes.into_iter().map(Into::into).collect())
     }
 }
@@ -1369,7 +1422,7 @@ impl BatchPlan {
                 &rows,
                 intent,
                 now_ms,
-                change,
+                SourceChange::Encoded(change),
                 preserved,
                 if source_index == 1 {
                     detected_type

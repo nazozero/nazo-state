@@ -153,6 +153,22 @@ pub(super) fn capture(
     now: u64,
     options: IndexingOptions,
 ) -> io::Result<Vec<u8>> {
+    capture_from(schema, key, Source::Encoded(raw), now, options)
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Source<'a> {
+    Encoded(&'a [u8]),
+    LiveHash(&'a dyn crate::native::HashView),
+}
+
+pub(super) fn capture_from(
+    schema: &Schema,
+    key: &[u8],
+    source: Source<'_>,
+    now: u64,
+    options: IndexingOptions,
+) -> io::Result<Vec<u8>> {
     let mut out = MAGIC.to_vec();
     if options.min_stem < 2 || options.min_phonetic == 0 {
         return Err(invalid("ERR invalid minimum stem length"));
@@ -170,17 +186,41 @@ pub(super) fn capture(
     match schema.source {
         DocumentKind::Hash => {
             let mut fields = BTreeMap::new();
-            super::super::visit_hash_fields(raw, now, |field, value, expires| {
-                if schema.options.references(field)
-                    || schema
+            match source {
+                Source::Encoded(raw) => {
+                    super::super::visit_hash_fields(raw, now, |field, value, expires| {
+                        if schema.options.references(field)
+                            || schema.fields.iter().any(|f| {
+                                f.source == field && (!f.options.noindex || f.options.sortable)
+                            })
+                        {
+                            fields.insert(field.to_vec(), (value.to_vec(), expires));
+                        }
+                        Ok(())
+                    })?;
+                }
+                Source::LiveHash(view) => {
+                    // Read precisely the projection dependencies. In particular a
+                    // FILTER may refer to fields absent from the public schema.
+                    let opts = &schema.options;
+                    let names = schema
                         .fields
                         .iter()
-                        .any(|f| f.source == field && (!f.options.noindex || f.options.sortable))
-                {
-                    fields.insert(field.to_vec(), (value.to_vec(), expires));
+                        .filter(|f| !f.options.noindex || f.options.sortable)
+                        .map(|f| &f.source)
+                        .chain(opts.language_field.iter())
+                        .chain(opts.score_field.iter())
+                        .chain(opts.payload_field.iter())
+                        .chain(opts.filter.iter().flat_map(|f| f.properties()));
+                    for name in names {
+                        if let Some((v, t)) = view.field(name)
+                            && (t == 0 || t >= now)
+                        {
+                            fields.insert(name.clone(), (v.to_vec(), (t != 0).then_some(t)));
+                        }
+                    }
                 }
-                Ok(())
-            })?;
+            }
             metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
                 filter.evaluate(&|name| {
                     if name == b"__key" {
@@ -245,6 +285,9 @@ pub(super) fn capture(
             }
         }
         DocumentKind::Json => {
+            let Source::Encoded(raw) = source else {
+                return Err(corrupt());
+            };
             let value = json::document(raw)?;
             metadata.admitted = schema.options.filter.as_ref().is_none_or(|filter| {
                 filter.evaluate(&|name| {

@@ -19,9 +19,13 @@ impl HashLeaf {
     fn end(&self, i: usize) -> usize {
         self.offsets.get(i + 1).copied().unwrap_or(self.data.len())
     }
+    #[inline]
+    fn unpack(bytes: &[u8]) -> (&[u8], &[u8]) {
+        let (header, body) = bytes.split_first_chunk::<4>().unwrap();
+        body.split_at(u32::from_le_bytes(*header) as usize)
+    }
     fn pair(&self, i: usize) -> (&[u8], &[u8]) {
-        let bytes = &self.data[self.offsets[i]..self.end(i)];
-        bytes[4..].split_at(u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize)
+        Self::unpack(&self.data[self.offsets[i]..self.end(i)])
     }
     fn split(&mut self) -> Self {
         let pos = self.offsets.len() / 2;
@@ -212,8 +216,19 @@ impl NativeHash {
             return None;
         }
         for leaf in &self.leaves {
-            for i in 0..leaf.offsets.len() {
-                let (k, v) = leaf.pair(i);
+            if leaf.offsets.is_empty() {
+                continue;
+            }
+            let mut start = 0;
+            for end in leaf
+                .offsets
+                .iter()
+                .copied()
+                .skip(1)
+                .chain([leaf.data.len()])
+            {
+                let (k, v) = HashLeaf::unpack(&leaf.data[start..end]);
+                start = end;
                 if let Err(e) = emit(k, v) {
                     return Some(Err(e));
                 }
@@ -482,7 +497,12 @@ impl Table {
             }
         }
     }
-    fn prepare_hash(&self, b: Bucket, key: &[u8], totals: &Arc<Totals>) -> Option<Box<NativeHash>> {
+    pub(in crate::byte_memory) fn prepare_hash(
+        &self,
+        b: Bucket,
+        key: &[u8],
+        totals: &Arc<Totals>,
+    ) -> Option<Box<NativeHash>> {
         if self.is_container(b) || matches!(b, Bucket::Short(_)) {
             return None;
         }
@@ -743,6 +763,14 @@ pub(super) struct Pending<'a> {
     edits: std::cell::RefCell<Changes>,
     count: std::cell::Cell<usize>,
     changed: std::cell::Cell<bool>,
+    #[cfg(feature = "search")]
+    pub(super) projection: Option<Box<Projection>>,
+}
+#[cfg(feature = "search")]
+pub(super) struct Projection {
+    pub plan: crate::native::search::order::Plan,
+    pub now: u64,
+    pub fields: std::cell::RefCell<Vec<Vec<u8>>>,
 }
 struct View<'a> {
     base: &'a NativeHash,
@@ -832,9 +860,11 @@ impl<'a> Pending<'a> {
             edits: Default::default(),
             count: base.count.into(),
             changed: Default::default(),
+            #[cfg(feature = "search")]
+            projection: None,
         }
     }
-    fn with<R>(&self, f: impl FnOnce(&dyn HashView) -> R) -> R {
+    pub(super) fn with<R>(&self, f: impl FnOnce(&dyn HashView) -> R) -> R {
         f(&View {
             base: self.base,
             edits: &self.edits.borrow(),
@@ -854,6 +884,12 @@ impl<'a> Pending<'a> {
                 a.reference().observe();
             }
             return Ok(());
+        }
+        #[cfg(feature = "search")]
+        if let Some(p) = &self.projection {
+            p.fields
+                .borrow_mut()
+                .extend(ops.iter().map(|(k, _)| k.clone()));
         }
         for (k, state) in ops {
             let existed = self.with(|h| h.field(&k).is_some());
@@ -893,6 +929,17 @@ impl<'a> Pending<'a> {
             return Ok(Some(crate::Change::Delete.into()));
         }
         let ops: FieldEdits = self.edits.take().into_iter().collect();
+        #[cfg(feature = "search")]
+        let projected = if let Some(p) = &self.projection {
+            if !p.fields.borrow().is_empty() {
+                return Err(io::Error::other("unstaged document projection"));
+            }
+            true
+        } else {
+            false
+        };
+        #[cfg(not(feature = "search"))]
+        let projected = false;
         let after = self.base.projected(&ops)?;
         let timed = ops
             .iter()
@@ -907,6 +954,7 @@ impl<'a> Pending<'a> {
                     ops,
                     after,
                     previous,
+                    projected,
                 },
                 previous: self.deadline,
                 deadline: self.deadline,

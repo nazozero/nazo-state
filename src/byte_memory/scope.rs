@@ -55,7 +55,8 @@ pub trait TransactionRead {
     -> io::Result<()>;
 }
 
-type SetPeers = std::cell::OnceCell<std::collections::BTreeMap<Vec<u8>, Box<super::NativeSet>>>;
+use super::table::resident::Container;
+type SetPeers = std::cell::OnceCell<std::collections::BTreeMap<Vec<u8>, Box<Container>>>;
 struct Locked<'a> {
     peers: &'a SetPeers,
     store: &'a ByteStore,
@@ -78,8 +79,12 @@ impl TransactionRead for Locked<'_> {
                 if ByteStore::search_metadata_key(key) {
                     return None;
                 }
-                let temp = t.prepare_set(b, key, &self.store.totals, 1)?;
-                Some((key.to_vec(), temp))
+                let temp = if let Some(s) = t.prepare_set(b, key, &self.store.totals, 1) {
+                    Container::Set(*s)
+                } else {
+                    Container::Hash(*t.prepare_hash(b, key, &self.store.totals)?)
+                };
+                Some((key.to_vec(), Box::new(temp)))
             })
             .collect()
         });
@@ -321,10 +326,11 @@ impl ByteStore {
         let mut protection = Vec::with_capacity(edits.len());
         for (key, edit) in edits {
             if let TransactionEdit::ContainerDelta(delta) = edit {
-                // The checked predecessor and result are both Sets. Even under
-                // a matching prefix neither is an indexable HASH/JSON document.
-                // An opaque catalog or a reserved row still forbids this edit.
-                if !read.permits_set_delta(key) || (delta.hash() && self.set_needs_index(key)) {
+                // A Set never enters the document index. A matching Hash
+                // must have staged its secondary records in this same scope.
+                if !read.permits_set_delta(key)
+                    || (delta.needs_projection() && self.set_needs_index(key))
+                {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,
                         "index requires document staging",
@@ -353,12 +359,18 @@ impl ByteStore {
             if matches!(edit, TransactionEdit::ContainerDelta(_))
                 && let Some(map) = peers.get_mut()
             {
-                if map.get(&key).is_some_and(|slot| slot.should_promote()) {
+                if map.get(&key).is_some_and(|slot| match &**slot {
+                    Container::Set(s) => s.should_promote(),
+                    Container::Hash(_) => true,
+                }) {
                     let native = map.remove(&key).unwrap();
-                    let previous = table.install_set(bucket.expect("validated set"), *native);
+                    let previous =
+                        table.install_directory(bucket.expect("validated container"), *native);
                     retired.push(super::table::RetiredPayload::Raw(previous));
                 } else {
-                    temp = map.get_mut(&key).map(Box::as_mut);
+                    if let Some(Container::Set(s)) = map.get_mut(&key).map(Box::as_mut) {
+                        temp = Some(s)
+                    }
                 }
             }
             if !self.prepare_compact_edit(table, bucket, &key, temp, &mut edit) {

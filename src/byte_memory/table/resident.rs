@@ -986,7 +986,11 @@ impl Table {
     pub(in crate::byte_memory) fn install_set(&mut self, b: Bucket, base: NativeSet) -> Vec<u8> {
         self.install_directory(b, Container::Set(base))
     }
-    fn install_directory(&mut self, b: Bucket, base: Container) -> Vec<u8> {
+    pub(in crate::byte_memory) fn install_directory(
+        &mut self,
+        b: Bucket,
+        base: Container,
+    ) -> Vec<u8> {
         match b {
             Bucket::Heap(row) => {
                 let bank = &mut self.heap;
@@ -1449,9 +1453,14 @@ impl Table {
         &'a self,
         b: Bucket,
         store: &ByteStore,
-        compact: Option<&'a NativeSet>,
+        compact: Option<&'a Container>,
     ) -> Option<ScopeEntry<'a>> {
-        if let Some(base) = self.resident_hash(b) {
+        let (hash, set) = match compact {
+            Some(Container::Hash(h)) => (Some(h), None),
+            Some(Container::Set(s)) => (None, Some(s)),
+            None => (self.resident_hash(b), self.resident(b)),
+        };
+        if let Some(base) = hash {
             return Some(ScopeEntry::Hash {
                 base,
                 expires_at: self.set_deadline_at(b),
@@ -1460,7 +1469,7 @@ impl Table {
             });
         }
         Some(ScopeEntry::Set {
-            base: compact.or_else(|| self.resident(b))?,
+            base: set?,
             expires_at: self.set_deadline_at(b),
             no_evict: self.bucket_protected(b),
             access: store.local_access(self.access_word(b)),
@@ -1547,6 +1556,7 @@ enum Effects {
         ops: crate::native::FieldEdits,
         after: usize,
         previous: Vec<Option<(Vec<u8>, u64)>>,
+        projected: bool,
     },
 }
 impl ContainerDelta {
@@ -1556,8 +1566,14 @@ impl ContainerDelta {
         };
         ops
     }
-    pub(in crate::byte_memory) fn hash(&self) -> bool {
-        matches!(self.effects, Effects::Fields { .. })
+    pub(in crate::byte_memory) fn needs_projection(&self) -> bool {
+        matches!(
+            self.effects,
+            Effects::Fields {
+                projected: false,
+                ..
+            }
+        )
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn fields(&self) -> Option<hash::HashGroup<'_>> {
@@ -1577,6 +1593,7 @@ impl ContainerDelta {
             ops,
             after,
             previous,
+            ..
         } = &self.effects
         {
             if let ScopeEntry::Hash {
@@ -1927,6 +1944,53 @@ impl<'a> ScopedSets<'a> {
         });
         self.batch.select_rows(0..row + 1);
         true
+    }
+    #[cfg(feature = "search")]
+    pub fn bind_document(
+        &mut self,
+        key: &'a [u8],
+        entry: ScopeEntry<'a>,
+        now: u64,
+        bound: usize,
+        cache: &crate::native::search::order::Cache,
+    ) -> bool {
+        let ScopeEntry::Hash { base, .. } = &entry else {
+            return false;
+        };
+        if base
+            .count
+            .saturating_sub(base.terms.as_ref().map_or(0, |t| t.items.len()))
+            <= bound
+        {
+            return false;
+        }
+        let Some(plan) = cache.plan(key) else {
+            return false;
+        };
+        if !self.bind(key, entry, now, bound) {
+            return false;
+        }
+        self.batch.hashes.last_mut().unwrap().projection = Some(Box::new(hash::Projection {
+            plan,
+            now,
+            fields: Default::default(),
+        }));
+        true
+    }
+    /// Update document IDs in child execution order, before another child
+    /// can observe the staged buckets. The primary remains a field delta.
+    #[cfg(feature = "search")]
+    pub fn project_documents(&self, staging: &impl crate::native::NativeBackend) -> io::Result<()> {
+        for hash in &self.batch.hashes {
+            if let Some(p) = &hash.projection
+                && !p.fields.borrow().is_empty()
+            {
+                let mut fields = p.fields.borrow_mut();
+                hash.with(|v| p.plan.stage_fields(staging, p.now, v, &fields))?;
+                fields.clear();
+            }
+        }
+        Ok(())
     }
     pub fn backend(&self) -> Option<&dyn SetBackend> {
         (!self.batch.views.is_empty() || !self.batch.hashes.is_empty()).then_some(&self.batch)
