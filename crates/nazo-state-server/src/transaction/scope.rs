@@ -304,7 +304,7 @@ impl Transaction {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
         self,
-        candidates: &[Vec<u8>],
+        candidates: &[(Vec<u8>, bool)],
         bound: usize,
         db: &impl Engine,
         connection_db: &mut u64,
@@ -375,27 +375,43 @@ impl Transaction {
             if let Some(backend) = db.set_backend()
                 && (cfg!(feature = "search") || !db.opaque_search_catalog())
             {
-                for key in candidates {
+                use nazo_state::native::ScopeEntry;
+                // No joint command may see only half of a move/intersection.
+                // Missing peers borrow one immutable empty base for this scope.
+                let mut joint_ready = true;
+                let mut bases = Vec::new();
+                for (key, joint) in candidates {
                     if db.search_matches(key) {
+                        joint_ready &= !joint;
                         continue;
                     }
-                    let entry = read.scope_entry(key);
-                    if let nazo_state::native::ScopeEntry::Set { expires_at, .. } = &entry
-                        && (expires_at.is_none() || backend.stages_deadlines())
+                    let mut entry = read.scope_entry(key);
+                    if *joint
+                        && matches!(entry, ScopeEntry::Bytes(None))
+                        && !read.expired(key)
+                        && let Some(empty) = read.vacant_set()
                     {
-                        let now = if db.lazy_expiry_enabled() {
-                            crate::engine::clock()
-                                .sample_at(read.command_time())
-                                .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
-                                .map_or(u64::MAX, |t| t.as_millis() as u64)
-                        } else {
-                            0
-                        };
-                        if sets.bind(key, entry, now, bound) {
-                            rows.indexes.insert(key.clone(), rows.rows.changes.len());
-                            rows.rows.original.to_mut().push(None);
-                            rows.rows.changes.push(Change::Keep.into());
-                        }
+                        entry = empty;
+                    }
+                    if entry.can_stage(bound, backend.stages_deadlines()) {
+                        bases.push((key, *joint, entry));
+                    } else if *joint {
+                        joint_ready = false;
+                    }
+                }
+                let now = if !bases.is_empty() && db.lazy_expiry_enabled() {
+                    crate::engine::clock()
+                        .sample_at(read.command_time())
+                        .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(u64::MAX, |t| t.as_millis() as u64)
+                } else {
+                    0
+                };
+                for (key, joint, entry) in bases {
+                    if (!joint || joint_ready) && sets.bind(key, entry, now, bound) {
+                        rows.indexes.insert(key.clone(), rows.rows.changes.len());
+                        rows.rows.original.to_mut().push(None);
+                        rows.rows.changes.push(Change::Keep.into());
                     }
                 }
             }

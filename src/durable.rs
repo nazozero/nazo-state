@@ -1407,19 +1407,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 Ok((run(read)?, ()))
             },
             |read, edits| {
-                self.append_transaction_edits(edits.iter().map(|(key, edit)| {
-                    (
-                        (
-                            key.as_slice(),
-                            if matches!(edit, crate::TransactionEdit::ContainerDelta(_)) {
-                                None
-                            } else {
-                                read.entry(key)
-                            },
-                        ),
-                        edit,
-                    )
-                }))
+                self.append_transaction_edits(
+                    edits.iter().map(|(key, edit)| {
+                        ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
+                    }),
+                )
             },
             published,
         )?;

@@ -20,6 +20,11 @@ pub trait TransactionRead {
     fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
         super::ScopeEntry::Bytes(self.entry(key))
     }
+    /// Empty predecessor for a missing peer of a multi-set operation.
+    /// Implementations without overlay support use their normal byte path.
+    fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
+        None
+    }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         crate::native::SetView::Bytes(self.entry(key).map(|entry| entry.value))
     }
@@ -44,11 +49,22 @@ pub trait TransactionRead {
 struct Locked<'a> {
     store: &'a ByteStore,
     tables: &'a [&'a Table],
+    empty: std::cell::OnceCell<Box<super::NativeSet>>,
     at: Instant,
     physical: bool,
 }
 
 impl TransactionRead for Locked<'_> {
+    fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
+        Some(super::ScopeEntry::Set {
+            base: self
+                .empty
+                .get_or_init(|| super::NativeSet::empty(&[], &self.store.totals)),
+            expires_at: None,
+            no_evict: false,
+            access: self.store.local_access(0),
+        })
+    }
     fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
         let (hash, id) = self.store.write_route(key);
         let t = self.tables[id];
@@ -138,6 +154,27 @@ impl TransactionRead for Locked<'_> {
             })?;
         }
         Ok(())
+    }
+}
+
+impl TransactionEdit {
+    // A complete replacement owns its metadata. Diffing it against a discarded
+    // native collection would serialize every deleted member on a reset.
+    pub(crate) fn scope_predecessor<'a>(
+        &self,
+        read: &'a dyn TransactionRead,
+        key: &[u8],
+    ) -> Option<EntryRef<'a, [u8]>> {
+        match self {
+            Self::ContainerDelta(_)
+            | Self::Value(crate::Change::Keep | crate::Change::Delete)
+            | Self::Touch => None,
+            Self::Put { .. } => match read.scope_entry(key) {
+                super::ScopeEntry::Set { .. } => None,
+                super::ScopeEntry::Bytes(row) => row,
+            },
+            _ => read.entry(key),
+        }
     }
 }
 
@@ -235,6 +272,7 @@ impl ByteStore {
         let read = Locked {
             store: self,
             tables: &views,
+            empty: Default::default(),
             at: Instant::now(),
             physical,
         };
@@ -258,7 +296,7 @@ impl ByteStore {
                 protection.push(false);
                 continue;
             }
-            let row = read.entry(key);
+            let row = edit.scope_predecessor(&read, key);
             TransactionEdit::validate(std::slice::from_ref(edit), &[row])?;
             protection.push(row.is_some_and(|row| row.no_evict));
         }

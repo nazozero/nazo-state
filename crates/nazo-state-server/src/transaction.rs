@@ -1280,8 +1280,11 @@ impl Transaction {
                 if let Some((roles, bound)) = member_plan(&declarations, &qualified, true) {
                     limit = bound;
                     for (&(id, k), role) in qualified.iter().zip(roles) {
-                        if role == RowUse::MemberOrBytes {
-                            candidates.push(DatabaseId(id).with_key(k, |k| k.to_vec()));
+                        if role != RowUse::Bytes {
+                            candidates.push((
+                                DatabaseId(id).with_key(k, |k| k.to_vec()),
+                                role == RowUse::Members,
+                            ));
                         }
                     }
                     candidates.sort_unstable();

@@ -642,7 +642,7 @@ impl NativeSet {
     pub(crate) fn count(&self) -> usize {
         self.count
     }
-    fn empty(suffix: &[u8], totals: &Arc<Totals>) -> Box<Self> {
+    pub(in crate::byte_memory) fn empty(suffix: &[u8], totals: &Arc<Totals>) -> Box<Self> {
         Box::new(Self {
             terms: None,
             suffix: suffix.into(),
@@ -1273,6 +1273,12 @@ pub enum ScopeEntry<'a> {
     },
 }
 impl ScopeEntry<'_> {
+    pub fn can_stage(&self, bound: usize, allow_deadlines: bool) -> bool {
+        matches!(self,Self::Set{base,expires_at,no_evict,..}
+            if base.count().saturating_add(bound)<=u32::MAX as usize
+            && (expires_at.is_none() || allow_deadlines)
+            && (base.count()>bound || (!no_evict && expires_at.is_none())))
+    }
     pub(in crate::byte_memory) fn deadline(&self) -> Option<Instant> {
         match self {
             Self::Bytes(r) => r.and_then(|e| e.expires_at),
@@ -1596,6 +1602,9 @@ impl<'a> ScopedSets<'a> {
         }
     }
     pub fn bind(&mut self, key: &'a [u8], entry: ScopeEntry<'a>, now: u64, bound: usize) -> bool {
+        if !entry.can_stage(bound, true) {
+            return false;
+        }
         let ScopeEntry::Set {
             base,
             expires_at,
@@ -1605,11 +1614,6 @@ impl<'a> ScopedSets<'a> {
         else {
             return false;
         };
-        if base.count().saturating_add(bound) > u32::MAX as usize
-            || (base.count() <= bound && (no_evict || expires_at.is_some()))
-        {
-            return false;
-        }
         let row = self.batch.views.len();
 
         self.batch.views.push(Overlay {
