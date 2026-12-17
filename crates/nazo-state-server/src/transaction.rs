@@ -1289,13 +1289,10 @@ impl Transaction {
                     limit = bound;
                     for (&(id, k), role) in qualified.iter().zip(roles) {
                         if role != RowUse::Bytes {
-                            candidates.push((
-                                DatabaseId(id).with_key(k, |k| k.to_vec()),
-                                role == RowUse::Members,
-                            ));
+                            candidates.push((DatabaseId(id).with_key(k, |k| k.to_vec()), role));
                         }
                     }
-                    candidates.sort_unstable();
+                    candidates.sort_unstable_by(|a, b| a.0.cmp(&b.0));
                 }
                 return self.execute_scoped(
                     &candidates,

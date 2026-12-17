@@ -304,7 +304,7 @@ impl Transaction {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
         self,
-        candidates: &[(Vec<u8>, bool)],
+        candidates: &[(Vec<u8>, super::RowUse)],
         bound: usize,
         db: &impl Engine,
         connection_db: &mut u64,
@@ -381,12 +381,13 @@ impl Transaction {
                 read.prepare_set_peers(
                     &mut candidates
                         .iter()
-                        .filter(|(_, joint)| *joint)
+                        .filter(|(_, role)| *role != super::RowUse::Value)
                         .map(|(key, _)| key.as_slice()),
                 );
                 let mut joint_ready = true;
                 let mut bases = Vec::new();
-                for (key, joint) in candidates {
+                for (key, role) in candidates {
+                    let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
                     if !read.permits_set_delta(key)
                         || (db.search_matches(key) && !matches!(entry, ScopeEntry::Set { .. }))
@@ -394,7 +395,7 @@ impl Transaction {
                         joint_ready &= !joint;
                         continue;
                     }
-                    if *joint
+                    if joint
                         && matches!(entry, ScopeEntry::Bytes(None))
                         && !read.expired(key)
                         && let Some(empty) = read.vacant_set()
@@ -402,8 +403,8 @@ impl Transaction {
                         entry = empty;
                     }
                     if entry.can_stage(bound, backend.stages_deadlines()) {
-                        bases.push((key, *joint, entry));
-                    } else if *joint {
+                        bases.push((key, joint, entry));
+                    } else if joint {
                         joint_ready = false;
                     }
                 }

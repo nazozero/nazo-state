@@ -639,6 +639,9 @@ struct RetiredSet {
 const PROMOTE: usize = 64;
 const DEMOTE: usize = 32;
 impl NativeSet {
+    pub(in crate::byte_memory) fn should_promote(&self) -> bool {
+        self.count >= PROMOTE
+    }
     pub(crate) fn count(&self) -> usize {
         self.count
     }
@@ -713,12 +716,7 @@ impl NativeSet {
         }
         Some(s)
     }
-    pub(in crate::byte_memory) fn promote(
-        raw: &[u8],
-        suffix: &[u8],
-        totals: &Arc<Totals>,
-        min: usize,
-    ) -> Option<Box<Self>> {
+    fn promote(raw: &[u8], suffix: &[u8], totals: &Arc<Totals>, min: usize) -> Option<Box<Self>> {
         if matches!(raw, [crate::native::ESC, b'u' | b'U', ..]) {
             return Self::promote_timed(raw, suffix, totals, min);
         }
@@ -764,10 +762,13 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
         let raw = bytes.as_ref();
         let image = &raw[..raw.len() - suffix.len()];
         let native = NativeSet::promote(image, suffix, totals, minimum)?;
+        Some(self.install_set(native))
+    }
+    fn install_set(&mut self, native: Box<NativeSet>) -> Vec<u8> {
         let Self::Raw(old) = std::mem::replace(self, Self::Set(native)) else {
             unreachable!()
         };
-        Some(old.into())
+        old.into()
     }
     fn edit(
         &mut self,
@@ -874,25 +875,62 @@ impl Table {
             }
         }
     }
+    pub(in crate::byte_memory) fn prepare_set(
+        &self,
+        b: Bucket,
+        key: &[u8],
+        totals: &Arc<Totals>,
+        minimum: usize,
+    ) -> Option<Box<NativeSet>> {
+        if self.resident(b).is_some() {
+            return None;
+        }
+        let raw = self.physical_entry(b).value;
+        if !matches!(raw, [crate::native::ESC, b's' | b'S' | b'u' | b'U', ..]) {
+            return None;
+        }
+        let suffix = if matches!(b, Bucket::Long(_)) {
+            key
+        } else {
+            &[]
+        };
+        NativeSet::promote(raw, suffix, totals, minimum)
+    }
     fn promote_set(&mut self, b: Bucket, k: &[u8], totals: &Arc<Totals>) -> Option<Vec<u8>> {
+        let base = self.prepare_set(b, k, totals, PROMOTE)?;
+        Some(self.install_set(b, base))
+    }
+    pub(in crate::byte_memory) fn install_set(
+        &mut self,
+        b: Bucket,
+        base: Box<NativeSet>,
+    ) -> Vec<u8> {
         match b {
             Bucket::Heap(row) => {
                 let bank = &mut self.heap;
-                let body = &mut bank.rows.get_bucket_mut(row)?.body;
+                let body = &mut bank
+                    .rows
+                    .get_bucket_mut(row)
+                    .expect("validated set predecessor")
+                    .body;
                 let before = body.footprint();
-                let prior = body.data.promote(&[], totals, PROMOTE)?;
+                let prior = body.data.install_set(base);
                 bank.allocated = bank.allocated - before + body.footprint();
-                Some(prior)
+                prior
             }
             Bucket::Long(row) => {
                 let bank = &mut self.long;
-                let body = &mut bank.rows.get_bucket_mut(row)?.body;
+                let body = &mut bank
+                    .rows
+                    .get_bucket_mut(row)
+                    .expect("validated set predecessor")
+                    .body;
                 let before = body.footprint();
-                let prior = body.bytes.promote(k, totals, PROMOTE)?;
+                let prior = body.bytes.install_set(base);
                 bank.allocated = bank.allocated - before + body.footprint();
-                Some(prior)
+                prior
             }
-            Bucket::Short(_) => None,
+            Bucket::Short(_) => unreachable!("indexed set exceeds inline capacity"),
         }
     }
     fn bucket_protected(&self, b: Bucket) -> bool {
@@ -2785,6 +2823,63 @@ mod tests {
         }
     }
 
+    #[test]
+    fn scoped_first_edit_adopts_the_directory_only_after_commit() {
+        let db = ByteStore::new(4);
+        let native = Native::new(&db);
+        let members: Vec<_> = (0_u32..512).map(u32::to_be_bytes).collect();
+        let names: Vec<_> = members.iter().map(|x| x.as_slice()).collect();
+        for key in [b"s".as_slice(), b"packed key beyond sixteen bytes"] {
+            native.sadd(key, &names).unwrap();
+            let raw = db.get_owned(key).unwrap();
+            assert!(db.read_set_index(key, |_| ()).is_none());
+            for fail in [true, false] {
+                let result = db.transaction_scope_after(
+                    |read| {
+                        read.prepare_set_peers(&mut std::iter::once(key));
+                        let mut sets = ScopedSets::new(|_| {});
+                        assert!(sets.bind(key, read.scope_entry(key), 0, 1));
+                        assert_eq!(
+                            sets.backend()
+                                .unwrap()
+                                .change_set_index(key, &[b"x"], true)
+                                .unwrap()?,
+                            1
+                        );
+                        let mut edits = Vec::new();
+                        sets.finish(|_, e| edits.push((key.to_vec(), e)))?;
+                        Ok((edits, ()))
+                    },
+                    |_, edits| {
+                        assert!(matches!(
+                            &edits[0].1,
+                            crate::TransactionEdit::ContainerDelta(_)
+                        ));
+                        if fail {
+                            Err(io::Error::other("refuse publication"))
+                        } else {
+                            Ok(())
+                        }
+                    },
+                    || {},
+                );
+                assert_eq!(result.is_err(), fail);
+                if fail {
+                    assert!(db.read_set_index(key, |_| ()).is_none());
+                    assert_eq!(db.get_owned(key).unwrap(), raw);
+                }
+            }
+            assert_eq!(
+                db.read_set_index(key, |s| (s.count(), s.image.get().is_none())),
+                Some((513, true))
+            );
+            assert!(native.sismember(key, b"x").unwrap());
+            assert_eq!(native.scard(key).unwrap(), 513);
+            let encoded = db.get_owned(key).unwrap();
+            db.set(key, &encoded);
+            assert_eq!(native.scard(key).unwrap(), 513);
+        }
+    }
     #[test]
     fn overlapping_images_and_demotion() {
         let db = ByteStore::new(4);
