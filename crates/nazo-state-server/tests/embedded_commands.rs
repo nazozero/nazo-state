@@ -353,3 +353,153 @@ fn queued_binary_arguments_outlive_the_callers_slices() {
         assert_eq!(c.command(&[b"DEL", key, b"z\xff"]).unwrap(), b":2\r\n");
     }
 }
+
+#[test]
+fn staged_set_replacement_transfers_protection_only_until_delete() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    for deleted in [false, true] {
+        let k: &[u8] = if deleted { b"reused" } else { b"kept" };
+        for i in 0u32..128 {
+            assert_eq!(
+                c.command(&[b"SADD", k, &i.to_be_bytes()]).unwrap(),
+                b":1\r\n"
+            );
+        }
+        assert_eq!(
+            c.command(&[b"BLESS", b"SET", k, b"NO-EVICT"]).unwrap(),
+            b":1\r\n"
+        );
+        assert_eq!(c.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+        let mut queue = |op: &[&[u8]]| assert_eq!(c.command(op).unwrap(), b"+QUEUED\r\n");
+        queue(&[b"SADD", k, b"x"]);
+        queue(&[b"SET", k, b"a"]);
+        if deleted {
+            queue(&[b"DEL", k]);
+            queue(&[b"SET", k, b"b"]);
+        }
+        let expected: &[u8] = if deleted {
+            b"*4\r\n:1\r\n+OK\r\n:1\r\n+OK\r\n"
+        } else {
+            b"*2\r\n:1\r\n+OK\r\n"
+        };
+        assert_eq!(c.command(&[b"EXEC"]).unwrap(), expected);
+        let flag: &[u8] = if deleted {
+            b"*0\r\n"
+        } else {
+            b"*1\r\n$8\r\nNO-EVICT\r\n"
+        };
+        assert_eq!(c.command(&[b"BLESS", b"GET", k]).unwrap(), flag);
+    }
+}
+
+#[test]
+fn selected_databases_have_independent_set_deltas() {
+    let memory = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&memory);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let k = b"\xff\0same".as_slice();
+    let queue: &[&[&[u8]]] = &[
+        &[b"SADD", k, b"a"],
+        &[b"SET", k, b"lost", b"NX"],
+        &[b"SELECT", b"1"],
+        &[b"SADD", k, b"b"],
+        &[b"SISMEMBER", k, b"a"],
+        &[b"TYPE", k],
+        &[b"SELECT", b"0"],
+        &[b"SISMEMBER", k, b"b"],
+        &[b"SET", k, b"str", b"XX"],
+        &[b"TYPE", k],
+        &[b"SELECT", b"1"],
+        &[b"SCARD", k],
+    ];
+    assert_eq!(c.command(&[b"MULTI"]).unwrap(), b"+OK\r\n");
+    for args in queue {
+        assert_eq!(c.command(args).unwrap(), b"+QUEUED\r\n");
+    }
+    assert_eq!(c.command(&[b"EXEC"]).unwrap(),b"*12\r\n:1\r\n$-1\r\n+OK\r\n:1\r\n:0\r\n+set\r\n+OK\r\n:0\r\n+OK\r\n+string\r\n+OK\r\n:1\r\n");
+    assert_eq!(c.command(&[b"SISMEMBER", k, b"b"]).unwrap(), b":1\r\n");
+    c.command(&[b"SELECT", b"0"]).unwrap();
+    assert_eq!(c.command(&[b"GET", k]).unwrap(), b"$3\r\nstr\r\n");
+}
+
+#[test]
+fn staged_string_reads_validate_arguments_before_testing_the_resident_type() {
+    let db = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&db);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let queue: &[&[&[u8]]] = &[
+        &[b"SADD", b"s", b"a", b"b"],
+        &[b"SMOVE", b"s", b"d", b"a"],
+        &[b"GETRANGE", b"d", b"bad", b"0"],
+        &[b"GETRANGE", b"d", b"0", b"0"],
+        &[b"GETBIT", b"s", b"0"],
+        &[b"GET", b"s"],
+        &[b"STRLEN", b"d"],
+        &[b"SET", b"s", b"x"],
+        &[b"MGET", b"d", b"s", b"d"],
+        &[b"GETRANGE", b"s", b"0", b"0"],
+    ];
+    c.command(&[b"MULTI"]).unwrap();
+    for args in queue {
+        assert_eq!(c.command(args).unwrap(), b"+QUEUED\r\n");
+    }
+    let reply = String::from_utf8(c.command(&[b"EXEC"]).unwrap()).unwrap();
+    assert!(reply.starts_with("*10\r\n:2\r\n:1\r\n-ERR "), "{reply}");
+    assert_eq!(reply.matches("-WRONGTYPE ").count(), 4, "{reply}");
+    assert!(
+        reply.ends_with("+OK\r\n*3\r\n$-1\r\n$1\r\nx\r\n$-1\r\n$1\r\nx\r\n"),
+        "{reply}"
+    );
+}
+
+#[test]
+fn byte_consumers_follow_only_their_own_move_chain() {
+    let db = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&db);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let queue: &[&[&[u8]]] = &[
+        &[b"SADD", b"a", b"x"],
+        &[b"SMOVE", b"a", b"b", b"x"],
+        &[b"SADD", b"independent", b"y"],
+        &[b"SMOVE", b"b", b"c", b"x"],
+        &[b"SUNION", b"c"],
+        &[b"SCARD", b"independent"],
+    ];
+    c.command(&[b"MULTI"]).unwrap();
+    for args in queue {
+        assert_eq!(c.command(args).unwrap(), b"+QUEUED\r\n");
+    }
+    assert_eq!(
+        c.command(&[b"EXEC"]).unwrap(),
+        b"*6\r\n:1\r\n:1\r\n:1\r\n:1\r\n*1\r\n$1\r\nx\r\n:1\r\n"
+    );
+}
+
+#[test]
+fn unrelated_wrong_type_does_not_abort_the_batch_or_hide_a_later_replacement() {
+    let db = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&db);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    c.command(&[b"SET", b"x", b"foo"]).unwrap();
+    c.command(&[b"MULTI"]).unwrap();
+    let queue: &[&[&[u8]]] = &[
+        &[b"SADD", b"s", b"new"],
+        &[b"SADD", b"x", b"bar"],
+        &[b"GET", b"x"],
+        &[b"DEL", b"x"],
+        &[b"SADD", b"x", b"bar"],
+        &[b"SCARD", b"s"],
+        &[b"SISMEMBER", b"x", b"bar"],
+    ];
+    for args in queue {
+        assert_eq!(c.command(args).unwrap(), b"+QUEUED\r\n");
+    }
+    let reply = String::from_utf8(c.command(&[b"EXEC"]).unwrap()).unwrap();
+    assert!(reply.starts_with("*7\r\n:1\r\n-WRONGTYPE "), "{reply}");
+    assert!(
+        reply.ends_with("$3\r\nfoo\r\n:1\r\n:1\r\n:1\r\n:1\r\n"),
+        "{reply}"
+    );
+}

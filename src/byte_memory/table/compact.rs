@@ -1284,7 +1284,7 @@ impl Compact {
             let body = entry.remove().0.body;
             let charge = body.footprint();
             bank.allocated -= charge;
-            Ok(Some((body.into_value(), charge)))
+            Ok(Some((super::Payload::Raw(body.into_value()), charge)))
         })
     }
     pub(super) fn take_live_at(&mut self, i: usize) -> Vec<u8> {

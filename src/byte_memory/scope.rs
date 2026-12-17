@@ -16,6 +16,9 @@ pub type TransactionVisitor<'a> = dyn FnMut(&[u8], EntryRef<'_, [u8]>) -> io::Re
 /// unchanged until the callback returns its edits. The callback must use this
 /// view for all reads and must not re-enter the owning store.
 pub trait TransactionRead {
+    fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
+        crate::native::SetView::Bytes(self.entry(key).map(|entry| entry.value))
+    }
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>>;
     /// True only for a physically present, expired row in this same snapshot.
     /// This is an observation; it must not reclaim or publish an event.
@@ -42,6 +45,27 @@ struct Locked<'a> {
 }
 
 impl TransactionRead for Locked<'_> {
+    fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
+        let (hash, shard) = self.store.write_route(key);
+        let t = self.tables[shard];
+        if let Some(b) = t.find(hash, key)
+            && let Some(s) = t.resident(b)
+            && !s.has_terms()
+        {
+            if !self.physical {
+                if t.deadline(hash, key)
+                    .flatten()
+                    .is_some_and(|at| at <= self.at)
+                {
+                    return crate::native::SetView::Bytes(None);
+                }
+                t.observe_set(b);
+            }
+            return crate::native::SetView::Resident(s);
+        }
+        crate::native::SetView::Bytes(self.entry(key).map(|e| e.value))
+    }
+
     fn entry(&self, key: &[u8]) -> Option<EntryRef<'_, [u8]>> {
         let (hash, shard) = self.store.write_route(key);
         if self.physical {

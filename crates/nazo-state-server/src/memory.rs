@@ -7,6 +7,9 @@ use std::io;
 use std::time::Instant;
 
 impl Engine for Memory {
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        Some(self)
+    }
     fn opaque_search_catalog(&self) -> bool {
         self.native_opaque_search_catalog()
     }

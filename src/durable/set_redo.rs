@@ -1,0 +1,302 @@
+use super::{Bytes, Operation, PersistentStore, invalid};
+use crate::{ByteStore, byte_memory::MemberEdit};
+use std::io;
+
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    fn append_members(
+        &self,
+        key: &[u8],
+        delta: &[MemberEdit<'_>],
+        deadline: Option<std::time::Instant>,
+    ) -> io::Result<()> {
+        let expires_at = if let Some(at) = deadline {
+            let (wall, mono) = self.times()?;
+            if at <= mono {
+                return self.append(&[Operation::Delete { key: Bytes(key) }]);
+            }
+            super::absolute_deadline(Some(at), wall, mono)?
+        } else {
+            None
+        };
+        let records: smallvec::SmallVec<[_; 1]> = delta
+            .iter()
+            .map(|op| Operation::SetMember {
+                key: Bytes(key),
+                member: Bytes(op.member),
+                add: op.state.live(),
+                before: op.before,
+                after: op.after,
+                expires_at,
+            })
+            .collect();
+        self.append(&records)
+    }
+}
+
+pub(super) fn replay_set(
+    table: &ByteStore,
+    key: &[u8],
+    member: &[u8],
+    add: bool,
+    before: usize,
+    after: usize,
+) -> io::Result<()> {
+    let mut verify = |ops: &[MemberEdit], _: Option<std::time::Instant>| {
+        if ops.len() == 1 && (ops[0].before, ops[0].after) == (before, after) {
+            Ok(())
+        } else {
+            Err(invalid("set redo length mismatch"))
+        }
+    };
+    match table.edit_set_index(key, &[member], add, Some((false, &mut verify)), true, None) {
+        Some(Ok(1)) => Ok(()),
+        _ => Err(invalid("set redo lacks a matching predecessor")),
+    }
+}
+impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
+    fn stages_deadlines(&self) -> bool {
+        self.fixed_deadline_mapping() && self.ordinary_wal()
+    }
+    fn stage_set(
+        &self,
+        plan: crate::native::SetPlan<'_>,
+        run: &mut crate::native::SetRun<'_>,
+    ) -> Option<io::Result<()>> {
+        let physical = plan.physical;
+        self.inner.stage_members(
+            plan,
+            self.fixed_deadline_mapping(),
+            &mut |view, rows| {
+                self.healthy()?;
+                run(view, rows)
+            },
+            |groups, original, bytes| {
+                self.healthy()?;
+                let mut ops = Vec::new();
+                for group in groups {
+                    let (key, edits, deadline, timed) =
+                        (group.key, &group.edits, group.deadline, group.timed);
+                    if edits.is_empty() && group.renew.is_none() {
+                        continue;
+                    }
+                    let expires_at = match deadline {
+                        None => None,
+                        Some(at) => {
+                            let (wall, mono) = self.times()?;
+                            if at <= mono {
+                                ops.push(Operation::Delete { key: Bytes(key) });
+                                continue;
+                            }
+                            super::absolute_deadline(Some(at), wall, mono)?
+                        }
+                    };
+                    // Replay may already have discarded the old, now expired
+                    // predecessor. Ordinary recovery resolves Renew before any
+                    // following member effects in this same atomic frame.
+                    if let Some((value_len, no_evict)) = group.renew {
+                        ops.push(Operation::Renew {
+                            key: Bytes(key),
+                            value_len,
+                            expires_at,
+                            no_evict,
+                        });
+                    }
+                    if edits.is_empty() {
+                        continue;
+                    }
+                    if let Some(no_evict) = timed {
+                        ops.push(Operation::SetDelta {
+                            key: Bytes(key),
+                            prior: Some(edits[0].before),
+                            len: edits.last().unwrap().after,
+                            expires_at,
+                            no_evict,
+                            edits: edits
+                                .iter()
+                                .map(|e| (Bytes(e.member), e.state.stamp()))
+                                .collect(),
+                        });
+                        continue;
+                    }
+                    ops.extend(edits.iter().map(|op| Operation::SetMember {
+                        key: Bytes(key),
+                        member: Bytes(op.member),
+                        add: op.state.live(),
+                        before: op.before,
+                        after: op.after,
+                        expires_at,
+                    }));
+                }
+                self.append_combined(
+                    physical
+                        .iter()
+                        .copied()
+                        .zip(original.iter().copied())
+                        .zip(bytes),
+                    ops,
+                )
+            },
+        )
+    }
+    fn intersection(
+        &self,
+        keys: &[&[u8]],
+        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Option<usize>> {
+        self.healthy()?;
+        self.inner
+            .resident_intersection(keys, || self.healthy(), visit)
+    }
+    fn pop_resident(
+        &self,
+        key: &[u8],
+        random: &mut dyn FnMut(usize) -> usize,
+        out: &mut Vec<u8>,
+    ) -> Option<io::Result<usize>> {
+        if let Err(e) = self.healthy() {
+            return Some(Err(e));
+        }
+        let mut commit = |ops: &[MemberEdit], at| self.append_members(key, ops, at);
+        self.inner
+            .edit_set_index(
+                key,
+                &[],
+                false,
+                Some((self.fixed_deadline_mapping(), &mut commit)),
+                false,
+                Some((random, out)),
+            )
+            .map(|r| r.and_then(|n| self.healthy().map(|()| n)))
+    }
+    fn visit_resident(
+        &self,
+        key: &[u8],
+        visit: &mut dyn FnMut(crate::native::SetView),
+    ) -> io::Result<()> {
+        self.healthy()?;
+        self.inner
+            .visit_set_index(key, |s| self.healthy().map(|()| visit(s)))
+            .transpose()?;
+        Ok(())
+    }
+    fn change_set_index(&self, key: &[u8], xs: &[&[u8]], add: bool) -> Option<io::Result<usize>> {
+        if let Err(e) = self.healthy() {
+            return Some(Err(e));
+        }
+        let mut commit = |ops: &[MemberEdit], at| self.append_members(key, ops, at);
+        self.inner
+            .edit_set_index(
+                key,
+                xs,
+                add,
+                Some((self.fixed_deadline_mapping(), &mut commit)),
+                false,
+                None,
+            )
+            .map(|r| r.and_then(|n| self.healthy().map(|()| n)))
+    }
+}
+
+// Only canonical Set images can be replaced by logical effects. Raw byte
+// updates (including unrecognized encodings) must round-trip byte for byte.
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn set_delta<'a>(
+        &self,
+        old: Option<crate::EntryRef<'a, [u8]>>,
+        op: &super::WalOp<'a>,
+        at: Option<std::time::Instant>,
+    ) -> Option<super::WalOp<'a>> {
+        let Operation::Put {
+            key,
+            value,
+            expires_at,
+            no_evict,
+        } = *op
+        else {
+            return None;
+        };
+        if !matches!(value.0, [crate::native::ESC, b's' | b'S' | b'u' | b'U', ..]) {
+            return None;
+        }
+        let after = crate::native::set_expirations(Some(value.0)).ok()?;
+        let crate::Change::Put {
+            value: canonical, ..
+        } = crate::native::encode_set_expirations(&after).ok()?
+        else {
+            return None;
+        };
+        if canonical != value.0 {
+            return None;
+        }
+        let before = old
+            .filter(|r| r.expires_at == at && (at.is_none() || self.fixed_deadline_mapping()))
+            .and_then(|r| {
+                crate::native::set_expirations(Some(r.value))
+                    .ok()
+                    .map(|m| (r.value.len(), m))
+            });
+        let (prior, base) =
+            before.map_or_else(|| (None, Default::default()), |(n, b)| (Some(n), b));
+        let mut edits = Vec::new();
+        for (&name, &stamp) in &after {
+            if base.get(name) != Some(&stamp) {
+                edits.push((Bytes(name), Some(stamp)));
+            }
+        }
+        for &name in base.keys() {
+            if !after.contains_key(name) {
+                edits.push((Bytes(name), None));
+            }
+        }
+        Some(Operation::SetDelta {
+            key,
+            prior,
+            len: value.0.len(),
+            edits,
+            expires_at,
+            no_evict,
+        })
+    }
+}
+pub(super) fn apply_delta(
+    table: &mut ByteStore,
+    key: &[u8],
+    prior: Option<usize>,
+    len: usize,
+    edits: &[(&[u8], Option<u64>)],
+    deadline: Option<std::time::Instant>,
+    no_evict: bool,
+) -> io::Result<()> {
+    if let Some(before) = prior
+        && table.restore_set_delta(key, before, deadline, edits, len, no_evict)?
+    {
+        return Ok(());
+    }
+    let value = table.with_set_predecessor(key, prior, deadline, |old| {
+        let mut members = crate::native::set_expirations(old)?;
+        for &(name, stamp) in edits {
+            match stamp {
+                Some(ms) => {
+                    if members.insert(name, ms) == Some(ms) {
+                        return Err(invalid("unchanged set member"));
+                    }
+                }
+                None => {
+                    if members.remove(name).is_none() {
+                        return Err(invalid("absent set member"));
+                    }
+                }
+            }
+        }
+        let crate::Change::Put { value, .. } = crate::native::encode_set_expirations(&members)?
+        else {
+            return Err(invalid("empty set delta"));
+        };
+        if value.len() != len {
+            return Err(invalid("set delta length mismatch"));
+        }
+        Ok(value)
+    })?;
+    table.restore(key, Some(&value), deadline);
+    table.restore_no_evict(key, no_evict)
+}

@@ -6,6 +6,7 @@ use crate::{
     resp::{self, Args, error},
     resp_codec::RespVersion,
 };
+use nazo_state::native::RowUse;
 use nazo_state::{Change, DatabaseId, EntryRef, KeyWatch, TransactionEdit};
 use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 
@@ -92,6 +93,12 @@ enum Keys {
     Alternating,
     CountedPairs,
     SetMove,
+    Members(usize),
+    Intersection,
+    Metadata,
+    Deadline,
+    ReadBytes,
+    Store,
     Counted,
     Bitmap,
     #[cfg(any(feature = "json", feature = "timeseries"))]
@@ -220,7 +227,18 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"AROP" => (one, n >= 5),
         b"ARGREP" => (one, n >= 6),
         b"ARINFO" => (one, n >= 2),
-        b"SRANDMEMBER" | b"SPOP" => (one, n == 2 || n == 3),
+        b"SPOP" => (
+            Keys::Members(if n == 3 {
+                std::str::from_utf8(a.at(2))
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(usize::MAX)
+            } else {
+                1
+            }),
+            n == 2 || n == 3,
+        ),
+        b"SRANDMEMBER" => (one, n == 2 || n == 3),
         b"HRANDFIELD" | b"ZRANDMEMBER" => (one, (2..=4).contains(&n)),
         b"HSCAN" | b"SSCAN" | b"ZSCAN" => (one, n >= 3),
         b"BITOP" => (Keys::Bitmap, n >= 4),
@@ -254,8 +272,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"ZMOVE" => (Keys::Pair, n >= 4),
         b"ZMOVEMEMBER" => (Keys::Pair, n >= 6),
         b"ZMPOP" => (Keys::Counted, n >= 4),
-        b"SMISMEMBER" => (one, n >= 3),
-        b"SINTER" | b"SUNION" | b"SDIFF" => (Keys::All, n >= 2),
+        b"SMISMEMBER" => (Keys::Members(0), n >= 3),
+        b"SINTER" => (Keys::Intersection, n >= 2),
+        b"SUNION" | b"SDIFF" => (Keys::All, n >= 2),
         b"SINTERSTORE" | b"SUNIONSTORE" | b"SDIFFSTORE" => (Keys::All, n >= 3),
         b"SINTERCARD" | b"SUNIONCARD" | b"SDIFFCARD" | b"ZUNION" | b"ZINTER" | b"ZDIFF"
         | b"ZINTERCARD" => (Keys::Counted, n >= 3),
@@ -264,10 +283,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"HIMPORT" => (Keys::HashImport, n >= 2),
         b"HSTRLEN" => (one, n == 3),
         b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => (one, n >= 6),
-        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => (one, n >= 6),
-        b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" | b"SADDEX" => {
-            (one, n >= 5)
+        b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => (Keys::Members(n), n >= 6),
+        b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" => {
+            (Keys::Members(n), n >= 5)
         }
+        b"SADDEX" => (Keys::Members(n), n >= 5),
         b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
         | b"HGETDEL" => (one, n >= 5),
         b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" | b"LSET" | b"LTRIM" | b"LREM" => (one, n == 4),
@@ -340,7 +360,9 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"WAITAOF" => (Keys::None, n == 4),
         b"TIME" => (Keys::None, n == 1),
         b"PING" => (Keys::None, true),
-        b"MGET" | b"DEL" | b"UNLINK" | b"TOUCH" | b"EXISTS" => (Keys::All, n >= 2),
+        b"EXISTS" | b"DEL" | b"UNLINK" => (Keys::Metadata, n >= 2),
+        b"MGET" => (Keys::Metadata, n >= 2),
+        b"TOUCH" => (Keys::All, n >= 2),
         b"BZPOPMIN" | b"BZPOPMAX" => (Keys::BlockingList, n >= 3),
         b"BZMOVE" => (Keys::BlockingList, n >= 5),
         b"BZMPOP" => (Keys::BlockingList, n >= 5),
@@ -355,27 +377,42 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"BLMPOP" => (Keys::BlockingList, n >= 5),
         b"MSETEX" => (Keys::CountedPairs, n >= 4),
         b"MSET" | b"MSETNX" => (Keys::Alternating, n >= 3 && !n.is_multiple_of(2)),
-        b"GET" | b"TTL" | b"PTTL" | b"STRLEN" | b"INCR" | b"DECR" | b"GETDEL" | b"TYPE"
-        | b"HLEN" | b"HGETALL" | b"LLEN" | b"SCARD" | b"SMEMBERS" | b"ZCARD" | b"XLEN" => {
+        b"TTL" | b"PTTL" | b"TYPE" => (Keys::Metadata, n == 2),
+        b"SCARD" | b"SMEMBERS" => (Keys::Members(0), n == 2),
+        b"SISMEMBER" => (Keys::Members(0), n == 3),
+        b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
+        b"GETRANGE" => (Keys::ReadBytes, n == 4),
+        b"GETBIT" => (Keys::ReadBytes, n == 3),
+        b"INCR" | b"DECR" | b"GETDEL" | b"HLEN" | b"HGETALL" | b"LLEN" | b"ZCARD" | b"XLEN" => {
             (one, n == 2)
         }
         #[cfg(feature = "vector")]
         b"VCARD" | b"VDIM" => (one, n == 2),
         b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"HGET" | b"HEXISTS"
-        | b"LINDEX" | b"SISMEMBER" | b"ZSCORE" | b"GETBIT" => (one, n == 3),
+        | b"LINDEX" | b"ZSCORE" => (one, n == 3),
         #[cfg(feature = "vector")]
         b"VREM" => (one, n == 3),
-        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"GETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
-        b"SET" | b"LPUSH" | b"RPUSH" | b"SADD" | b"SREM" | b"ZREM" | b"HDEL" | b"XDEL" => {
-            (one, n >= 3)
-        }
+        b"SETEX" | b"PSETEX" | b"SETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
+        b"SET" => (Keys::Store, n >= 3),
+        b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
+        b"LPUSH" | b"RPUSH" | b"ZREM" | b"HDEL" | b"XDEL" => (one, n >= 3),
         b"HSET" | b"HMSET" => (one, n >= 4 && n.is_multiple_of(2)),
         b"ZADD" => (one, n >= 4),
         b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
 
-        b"DUMP" | b"PERSIST" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
+        b"PERSIST" => (Keys::Deadline, n == 2),
+        b"DUMP" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
         b"GETEX" => (one, n >= 2),
         b"RESTORE" | b"RESTORE-ASKING" => (one, n >= 4),
+        b"EXPIRE" | b"PEXPIRE"
+            if n >= 3
+                && std::str::from_utf8(a.at(2))
+                    .ok()
+                    .and_then(|s| s.parse::<i64>().ok())
+                    .is_some_and(|v| v > 0) =>
+        {
+            (Keys::Deadline, true)
+        }
         b"EXPIRE" | b"PEXPIRE" | b"EXPIREAT" | b"PEXPIREAT" => (one, n >= 3),
         #[cfg(feature = "vector")]
         b"VADD" => (one, n >= 5),
@@ -801,6 +838,20 @@ impl Transaction {
             let mut missing = None;
             let mut delayed = Vec::new();
             let mut qualified = Vec::new();
+            // Keep each declaration tied to the same parsed SELECT / ACL decision
+            // as lock acquisition, including identical names in different DBs.
+            let mut declarations = Vec::new();
+            let has_members = self.commands.iter().any(|cmd| {
+                matches!(
+                    cmd.keys,
+                    Keys::Members(_)
+                        | Keys::SetMove
+                        | Keys::Intersection
+                        | Keys::Store
+                        | Keys::Metadata
+                        | Keys::ReadBytes
+                )
+            });
             #[cfg(feature = "timeseries")]
             qualified.extend(discovered.iter().map(|(id, key)| (*id, key.as_slice())));
             let mut selected = *connection_db;
@@ -812,6 +863,7 @@ impl Transaction {
                 if !crate::acl::current_allowed(args) {
                     continue;
                 }
+                let start = qualified.len();
                 match command.keys {
                     Keys::Select => {
                         let selected_id = if waiters.cluster_mode() {
@@ -859,8 +911,13 @@ impl Transaction {
                             qualified.push((selected, target));
                         }
                     }
+                    Keys::Members(_) | Keys::Deadline | Keys::Store | Keys::ReadBytes => {
+                        qualified.push((selected, args.at(1)))
+                    }
                     Keys::One(index) => qualified.push((selected, args.at(index))),
-                    Keys::All => qualified.extend(args.tail(1).map(|key| (selected, key))),
+                    Keys::Metadata | Keys::Intersection | Keys::All => {
+                        qualified.extend(args.tail(1).map(|key| (selected, key)))
+                    }
                     #[cfg(feature = "json")]
                     Keys::AllButLast => qualified
                         .extend(args.tail(1).take(args.len() - 2).map(|key| (selected, key))),
@@ -899,11 +956,17 @@ impl Transaction {
                     }
                     Keys::BlockingList => blocking.push((i, selected, Operation::parse(args))),
                 }
+                if has_members {
+                    declarations.extend(qualified[start..].iter().map(|&id| (id, &command.keys)));
+                }
             }
             for (i, db, op) in &blocking {
                 if let Ok(op) = op {
                     qualified.extend(op.declare(self.commands[*i].args()).map(|key| (*db, key)));
                 }
+            }
+            if !blocking.is_empty() {
+                declarations.clear();
             }
             qualified.sort_unstable();
             qualified.dedup();
@@ -922,19 +985,6 @@ impl Transaction {
                         .count()
                         > spare
                 });
-            if wide {
-                return self.execute_scoped(
-                    db,
-                    connection_db,
-                    fieldsets,
-                    connection_replies,
-                    connection,
-                    watches,
-                    waiters,
-                    subscriptions,
-                    out,
-                );
-            }
             let keys: Vec<_> = qualified.iter().map(|&(_, key)| key).collect();
             let mut reply = Vec::new();
             let mut replies = *connection_replies;
@@ -948,7 +998,7 @@ impl Transaction {
             }
             let mut reply_start = reply.len();
             let mut final_db = *connection_db;
-            let mut search_scope = false;
+            let mut needs_scope = false;
             let mut commit = |physical: &[&[u8]]| {
                 let mut locked = Vec::new();
                 let physical = if watches.is_some() {
@@ -965,9 +1015,12 @@ impl Transaction {
                     physical
                 };
                 let _tracking = crate::client::tracking::atomic();
-                db.commit_observed(physical, |original, expired| {
+                let mut run = |original: &[Option<EntryRef<'_, [u8]>>],
+                               expired: u64,
+                               set: Option<&dyn nazo_state::native::SetBackend>|
+                 -> io::Result<_> {
                     if physical.iter().any(|key| db.search_matches(key)) {
-                        search_scope = true;
+                        needs_scope = true;
                         return Ok((
                             (0..original.len()).map(|_| Change::Keep.into()).collect(),
                             (false, Vec::new()),
@@ -1008,10 +1061,14 @@ impl Transaction {
                     let mut rows = AtomicRows::new(original, at)
                         .with_expired(expired)
                         .with_tracking(&keys);
+                    rows.members = set;
                     let mut blocking = blocking.iter().map(|(_, _, op)| op);
                     let mut current = *connection_db;
                     let mut range = db_range(&qualified, current);
                     rows.offset = range.start;
+                    if let Some(set) = set {
+                        set.select_rows(range.clone());
+                    }
                     for command in &self.commands {
                         replies.filter(&mut reply, reply_start);
                         reply_start = reply.len();
@@ -1056,6 +1113,9 @@ impl Transaction {
                                     current = id;
                                     monitor.database(current);
                                     range = db_range(&qualified, current);
+                                    if let Some(set) = set {
+                                        set.select_rows(range.clone());
+                                    }
                                     rows.offset = range.start;
                                     reply.extend_from_slice(resp::OK);
                                 }
@@ -1115,8 +1175,9 @@ impl Transaction {
                             }
                             false
                         } else {
-                            execute_version(
+                            match execute_version(
                                 &Staged::new(keys, &mut rows)
+                                    .with_set(set)
                                     .with_lazy_expiry(db.lazy_expiry_enabled())
                                     .with_array_config(db.array_config())
                                     .with_index_state(db)
@@ -1128,7 +1189,17 @@ impl Transaction {
                                 args,
                                 &mut reply,
                                 ver,
-                            )?
+                            ) {
+                                Err(e)
+                                    if matches!(command.keys, Keys::ReadBytes)
+                                        && e.kind() == io::ErrorKind::InvalidInput =>
+                                {
+                                    reply.truncate(reply_start);
+                                    crate::commands::native_error(&mut reply, &e);
+                                    false
+                                }
+                                result => result?,
+                            }
                         };
                         replies.filter(&mut reply, reply_start);
                         if close || reply.len() > resp::MAX_FRAME {
@@ -1140,7 +1211,50 @@ impl Transaction {
                     replies.filter(&mut reply, reply_start);
                     final_db = current;
                     Ok((rows.finish_edits(), (true, rows.list_pushes)))
-                })
+                };
+                let mut staged_result = None;
+                if !keys.is_empty()
+                    && !physical.iter().any(|key| db.search_matches(key))
+                    && let Some(backend) = db.set_backend()
+                    && let Some((member_keys, bound)) =
+                        member_plan(&declarations, &qualified, backend.stages_deadlines())
+                    && let Some(result) = backend.stage_set(
+                        nazo_state::native::SetPlan {
+                            resident_only: false,
+                            millis: &|| {
+                                if !db.lazy_expiry_enabled() {
+                                    return 0;
+                                }
+                                crate::engine::clock()
+                                    .sample_at(crate::command_clock::now())
+                                    .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
+                                    .map_or(u64::MAX, |t| t.as_millis() as u64)
+                            },
+                            member_keys: &member_keys,
+                            physical,
+                            logical: &keys,
+                            bound,
+                            changed: |key| {
+                                crate::client::tracking::prepare_change(key, false).commit()
+                            },
+                            published: crate::client::tracking::published,
+                        },
+                        &mut |overlay, original| {
+                            let (edits, result) = run(original, 0, Some(overlay))?;
+                            staged_result = Some(result);
+                            Ok(edits)
+                        },
+                    )
+                {
+                    return result.map(|_| staged_result.expect("staged transaction executed"));
+                }
+                // Wide transactions cannot use the bounded owned-row API.
+                // No command has run if the resident overlay declined.
+                if wide {
+                    needs_scope = true;
+                    return Ok((false, Vec::new()));
+                }
+                db.commit_observed(physical, |original, expired| run(original, expired, None))
             };
             let (committed, mut list_pushes) = match (qualified.first(), qualified.last()) {
                 (Some(&(first, _)), Some(&(last, _))) if first != last => {
@@ -1154,7 +1268,7 @@ impl Transaction {
                 _ => DatabaseId(qualified.first().map_or(*connection_db, |p| p.0))
                     .with_keys(&keys, commit)?,
             };
-            if search_scope {
+            if needs_scope {
                 return self.execute_scoped(
                     db,
                     connection_db,
@@ -1239,6 +1353,73 @@ fn client_control(args: Args<'_>) -> bool {
             .is_some_and(|sub| sub.eq_ignore_ascii_case(b"KILL"))
 }
 
+// The queue's key declaration is the authority for the view a command needs.
+// Do not speculate or retry a command after any of its effects have run.
+type Declaration<'a> = ((u64, &'a [u8]), &'a Keys);
+fn member_plan(
+    declarations: &[Declaration<'_>],
+    keys: &[(u64, &[u8])],
+    can_renew: bool,
+) -> Option<(smallvec::SmallVec<[RowUse; 16]>, usize)> {
+    if declarations.is_empty() {
+        return None;
+    }
+    use RowUse::*;
+    let mut roles = smallvec::SmallVec::<[RowUse; 16]>::from_elem(Value, keys.len());
+    let mut bound = 0usize;
+    for (key, kind) in declarations {
+        let role = &mut roles[keys.binary_search(key).ok()?];
+        match kind {
+            Keys::Members(_) | Keys::SetMove | Keys::Intersection => {
+                bound = bound.checked_add(match kind {
+                    Keys::Members(n) => *n,
+                    Keys::SetMove => 1,
+                    _ => 0,
+                })?;
+                if matches!(*role, Value | MemberOrBytes) {
+                    *role = if matches!(kind, Keys::Members(_)) {
+                        MemberOrBytes
+                    } else {
+                        Members
+                    };
+                }
+            }
+            Keys::Metadata | Keys::ReadBytes | Keys::Store => {}
+            Keys::Deadline if can_renew => {}
+            _ => *role = Bytes,
+        }
+    }
+    // A joint operation needs a consistent view of its inputs. Only build
+    // the dependency graph on a conflict. Propagate the raw-byte requirement
+    // through that component, never through the rest of EXEC.
+    if declarations.iter().any(|(key, kind)| {
+        matches!(kind, Keys::SetMove | Keys::Intersection)
+            && keys.binary_search(key).is_ok_and(|i| roles[i] == Bytes)
+    }) {
+        let mut edges = vec![Vec::new(); keys.len()];
+        for args in declarations.chunk_by(|a, b| std::ptr::eq(a.1, b.1)) {
+            if matches!(args[0].1, Keys::SetMove | Keys::Intersection) {
+                let first = keys.binary_search(&args[0].0).ok()?;
+                for (k, _) in &args[1..] {
+                    let other = keys.binary_search(k).ok()?;
+                    edges[first].push(other);
+                    edges[other].push(first);
+                }
+            }
+        }
+        let mut pending: Vec<_> = (0..keys.len()).filter(|&i| roles[i] == Bytes).collect();
+        while let Some(i) = pending.pop() {
+            for &j in &edges[i] {
+                if roles[j] != Bytes {
+                    roles[j] = Bytes;
+                    pending.push(j);
+                }
+            }
+        }
+    }
+    roles.iter().any(|&r| r != Bytes).then_some((roles, bound))
+}
+
 fn db_range(keys: &[(u64, &[u8])], db: u64) -> std::ops::Range<usize> {
     keys.partition_point(|&(id, _)| id < db)..keys.partition_point(|&(id, _)| id <= db)
 }
@@ -1250,6 +1431,7 @@ impl Command {
 }
 
 pub(super) struct AtomicRows<'a> {
+    members: Option<&'a dyn nazo_state::native::SetBackend>,
     original: Cow<'a, [Option<EntryRef<'a, [u8]>>]>,
     pub(super) changes: Vec<TransactionEdit>,
     // Allocated only for keys whose private image consists entirely of bounded
@@ -1268,6 +1450,7 @@ pub(super) struct AtomicRows<'a> {
 impl<'a> AtomicRows<'a> {
     pub(super) fn new(original: &'a [Option<EntryRef<'a, [u8]>>], at: Instant) -> Self {
         Self {
+            members: None,
             original: Cow::Borrowed(original),
             patches: BTreeMap::new(),
             at,
@@ -1504,6 +1687,13 @@ impl Rows for AtomicRows<'_> {
                     no_evict,
                     access,
                 },
+                Change::Delete
+                    if self
+                        .members
+                        .is_some_and(|s| s.clear_replacement(self.offset + index)) =>
+                {
+                    Change::Keep.into()
+                }
                 other => other.into(),
             };
             tracking.commit();

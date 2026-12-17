@@ -40,6 +40,9 @@ pub trait Engine {
     fn opaque_search_catalog(&self) -> bool {
         false
     }
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        None
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         None
     }
@@ -725,6 +728,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn opaque_search_catalog(&self) -> bool {
         self.store.native_opaque_search_catalog()
     }
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        Some(self.store)
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(self.store)
     }
@@ -1226,6 +1232,32 @@ fn store(
         out.extend_from_slice(OK);
         return Ok(());
     }
+    if db.is_staged()
+        && let Some((count, deadline)) = db.set_backend().and_then(|s| s.staged_set(key))
+    {
+        let exists = count != 0;
+        if exists && (opt.get || opt.condition.is_some()) {
+            error(out, WRONGTYPE);
+            return Ok(());
+        }
+        let accepted = !(opt.nx && exists || opt.xx && !exists)
+            && opt
+                .condition
+                .is_none_or(|(cmp, wanted)| cmp.accepts(None, wanted) == Ok(true));
+        if opt.get {
+            string_bulk(out, None);
+        } else {
+            out.extend_from_slice(if accepted { OK } else { NIL });
+        }
+        if accepted {
+            if opt.due {
+                db.delete(key)?;
+            } else {
+                db.put(key, value, if opt.keep { deadline } else { opt.until })?;
+            }
+        }
+        return Ok(());
+    }
     if opt.xx && !opt.get && !opt.keep && opt.until.is_none() {
         let changed = db.replace_if_present(key, value)?;
         out.extend_from_slice(if changed { OK } else { NIL });
@@ -1273,6 +1305,13 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     if args.tail(2).all(|key| key == first) {
         let count = (args.len() - 1) as i64;
         return Ok(if db.contains_key(first)? { count } else { 0 });
+    }
+    // EXEC already owns the physical write set. Count occurrences, including
+    // duplicates, without asking for a value or acquiring another lock.
+    if db.is_staged() && db.set_backend().is_some() {
+        return args
+            .tail(1)
+            .try_fold(0i64, |n, key| Ok(n + i64::from(db.contains_key(key)?)));
     }
     with_read_keys(args, |keys| {
         db.read_many_dyn(keys, |values| {
@@ -2151,7 +2190,9 @@ fn execute_core_extended_inner<E: Engine>(
                 return Ok(());
             }
             if n > 2 {
-                if n - 1 > nazo_state::MAX_WRITE_KEYS {
+                if n - 1 > nazo_state::MAX_WRITE_KEYS
+                    && !(db.is_staged() && db.set_backend().is_some())
+                {
                     wide::remove(db, args, out)?;
                     return Ok(());
                 }

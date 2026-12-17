@@ -42,6 +42,8 @@ impl Op<'_> {
             | Self::Field { key, .. }
             | Self::TimedField { key, .. }
             | Self::Renew { key, .. }
+            | Self::SetDelta { key, .. }
+            | Self::SetMember { key, .. }
             | Self::Suffix { key, .. } => key,
         }
     }
@@ -203,7 +205,11 @@ fn first(
     };
     row.history = History::Through(end);
     match op {
-        Operation::Put { key, .. } | Operation::Delete { key } => {
+        Operation::Put { key, .. }
+        | Operation::SetDelta {
+            key, prior: None, ..
+        }
+        | Operation::Delete { key } => {
             waiting.remove(key);
             op.replay(table, wall, mono)
         }
@@ -227,6 +233,21 @@ fn first(
             row.value_len = prefix
                 .checked_add(bytes.len())
                 .ok_or_else(|| invalid("suffix redo length overflow"))?;
+            Ok(())
+        }
+        Operation::SetDelta {
+            prior: Some(before),
+            len: after,
+            expires_at,
+            ..
+        }
+        | Operation::SetMember {
+            before,
+            after,
+            expires_at,
+            ..
+        } if row.final_stamp == expires_at && row.value_len == before => {
+            row.value_len = after;
             Ok(())
         }
         Operation::Field { offset, bytes, .. } if row.final_stamp.is_none() => {
@@ -326,6 +347,43 @@ fn rebuild(
                 .checked_add(bytes.len())
                 .ok_or_else(|| invalid("suffix redo length overflow"))?;
             row.history = History::Present(len, expires_at);
+        }
+        Operation::SetDelta {
+            key,
+            prior,
+            len,
+            edits,
+            expires_at,
+            no_evict,
+        } => {
+            if let Some(before) = prior {
+                if row.history != History::Present(before, expires_at) {
+                    return Err(invalid("set delta predecessor mismatch"));
+                }
+            } else {
+                row.last_put = seq;
+                row.materialized = true;
+            }
+            if row.materialized {
+                super::set_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
+            }
+            row.history = History::Present(len, expires_at);
+        }
+        Operation::SetMember {
+            key,
+            member,
+            add,
+            before,
+            after,
+            expires_at,
+        } => {
+            if row.history != History::Present(before, expires_at) {
+                return Err(invalid("set predecessor mismatch"));
+            }
+            if row.materialized {
+                super::replay_set(table, key, member, add, before, after)?;
+            }
+            row.history = History::Present(after, expires_at);
         }
         Operation::Field { key, offset, bytes } => {
             rebuild_field(row, key, offset, bytes, None, table, mono)?

@@ -31,9 +31,13 @@ pub(super) struct Totals {
     // Zero unless admission needs a constant-time allocation check. A store
     // always owns at least its base, so an enabled total cannot reach zero.
     admission: AtomicUsize,
+    resident: AtomicUsize,
 }
 
 impl Totals {
+    pub(in crate::byte_memory) fn resident_delta(&self, delta: usize) {
+        self.resident.fetch_add(delta, Ordering::SeqCst);
+    }
     pub(super) fn add_base(&self, bytes: usize) {
         self.allocated.store(bytes, Ordering::Relaxed);
         self.peak.store(bytes, Ordering::Relaxed);
@@ -43,6 +47,7 @@ impl Totals {
             0 => self.counts(shards).0,
             bytes => bytes,
         }
+        .wrapping_add(self.resident.load(Ordering::SeqCst))
     }
     pub(super) fn track_limit(&self, shards: &[super::Shard], enabled: bool) {
         if enabled == (self.admission.load(Ordering::Relaxed) != 0) {
@@ -95,6 +100,7 @@ impl Totals {
     }
     pub(super) fn read(&self, shards: &[super::Shard]) -> MemoryUsage {
         let (allocated_bytes, payload_bytes, keys) = self.counts(shards);
+        let allocated_bytes = allocated_bytes.wrapping_add(self.resident.load(Ordering::SeqCst));
         let peak_bytes = self
             .peak
             .fetch_max(allocated_bytes, Ordering::Relaxed)
@@ -276,7 +282,10 @@ impl<'a> Prepared<'a> {
         &mut self,
         h: u64,
         key: &[u8],
-    ) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
+    ) -> (
+        Option<super::table::RetiredPayload>,
+        Option<super::table::RetiredPayload>,
+    ) {
         self.guard.take::<RETURN>(h, key, |charge| {
             self.totals.removed_row(charge.allocated, charge.payload)
         })
@@ -374,9 +383,9 @@ impl<'a> Prepared<'a> {
         key: &[u8],
         protected: bool,
         expires_at: Option<std::time::Instant>,
-        replace: impl FnOnce(&mut super::table::Heap) -> Option<Vec<u8>>,
+        replace: impl FnOnce(&mut super::table::Heap) -> Option<super::table::RetiredPayload>,
         finish: impl FnOnce(&Table, Option<std::time::Instant>),
-    ) -> Option<Vec<u8>> {
+    ) -> Option<super::table::RetiredPayload> {
         let mut row = TableWrite::<true> {
             before: Some(self.guard.heap_values()),
             guard: self.guard,
@@ -398,7 +407,8 @@ impl<'a> Prepared<'a> {
             return Ok(None);
         };
         self.totals.removed_row(charge.allocated, charge.payload);
-        Ok(Some(value))
+        drop(self);
+        Ok(Some(value.detached(key.len())))
     }
 
     // Removing an undated compact owner does not resize the table or
@@ -447,8 +457,11 @@ impl<'a> Prepared<'a> {
         key: &[u8],
         bucket: super::table::Bucket,
         patch: &crate::BytePatch,
-    ) {
-        store.apply_patch(&mut self.guard, key, bucket, patch);
+    ) -> Option<super::table::RetiredPayload> {
+        if self.guard.resident(bucket).is_some() {
+            return store.apply_patch(&mut self.track(), key, bucket, patch);
+        }
+        store.apply_patch(&mut self.guard, key, bucket, patch)
     }
 }
 
@@ -462,7 +475,7 @@ impl super::ByteStore {
         h: u64,
         key: &[u8],
         value: std::borrow::Cow<'_, [u8]>,
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> (Option<super::table::RetiredPayload>, bool) {
         use std::borrow::Cow;
         if key.len() > super::table::SHORT_KEY
             || pending.needs_external_observation()
@@ -474,7 +487,7 @@ impl super::ByteStore {
             if let Cow::Borrowed(v) = value
                 && let Some(old) = pending.swap_compact::<true>(h, key, v)
             {
-                return (old, true);
+                return (old.map(super::table::Payload::Raw), true);
             }
             return self.exchange_observed(pending, h, key, value);
         }
@@ -517,7 +530,7 @@ impl super::ByteStore {
         h: u64,
         key: &[u8],
         value: std::borrow::Cow<'_, [u8]>,
-    ) -> (Option<Vec<u8>>, bool) {
+    ) -> (Option<super::table::RetiredPayload>, bool) {
         use std::borrow::Cow;
         let mut table = pending.track();
         let old = match value {
@@ -662,7 +675,7 @@ impl TableWrite<'_> {
         h: u64,
         key: &[u8],
         v: &[u8],
-    ) -> Option<Vec<u8>> {
+    ) -> Option<super::table::RetiredPayload> {
         if self.guard.needs_external_observation() {
             return self.upsert(hash, h, key, v, None);
         }

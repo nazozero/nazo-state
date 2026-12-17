@@ -157,3 +157,75 @@ fn deadline_redo_rejects_a_live_extension_without_a_body() {
         io::ErrorKind::InvalidData
     );
 }
+
+#[test]
+fn set_redo_and_checkpoint() -> io::Result<()> {
+    use crate::native::Native;
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("nazo-set-redo-{SYNC}-{}", std::process::id()));
+        drop(WriteStore::open_with_shards(&path, 4)?);
+        let open = || PersistentStore::<SYNC>::open_with_shards(&path, 4);
+        let length = || std::fs::metadata(path.join("state.wal")).map(|m| m.len());
+        let data: Vec<_> = (0u64..512).map(u64::to_be_bytes).collect();
+        let xs: Vec<_> = data.iter().map(|x| x.as_slice()).collect();
+        for k in [b"k".as_slice(), b"a longer key in the same logical store"] {
+            {
+                let db = open()?;
+                let c = Native::new(&db);
+                assert_eq!(c.sadd(k, &xs)?, 512);
+                let start = length()?;
+                assert_eq!(c.srem(k, &[xs[255]])?, 1);
+                assert_eq!(c.srem(k, &[xs[255]])?, 0);
+                assert_eq!(c.sadd(k, &[b"new", b"new", b"extra"])?, 2);
+                assert_eq!(c.srem(k, &[b"extra"])?, 1);
+                assert!(length()? - start < 512);
+                db.durability_barrier()?;
+            }
+            {
+                let db = open()?;
+                let c = Native::new(&db);
+                assert_eq!(c.scard(k)?, 512);
+                assert!(!c.sismember(k, xs[255])?);
+                assert!(c.sismember(k, b"new")?);
+                db.checkpoint()?;
+                assert_eq!(c.srem(k, &[b"new"])?, 1);
+                db.durability_barrier()?;
+            }
+            let db = open()?;
+            let c = Native::new(&db);
+            assert_eq!(c.scard(k)?, 511);
+            assert!(!c.sismember(k, b"new")?);
+        }
+        std::fs::remove_dir_all(path)
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
+fn set_redo_failure_does_not_publish() {
+    use crate::native::Native;
+    let dir = std::env::temp_dir().join(format!("nazo-fail-set-{}", std::process::id()));
+    let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+    journal.fail_writes();
+    let store = PersistentStore::<true> {
+        inner: ByteStore::new(4),
+        #[cfg(target_os = "linux")]
+        put_lanes: Box::default(),
+        journal: Committer::new(journal),
+        checkpoint: parking_lot::Mutex::new(None),
+        checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
+        #[cfg(feature = "fixed-clock")]
+        clock: None,
+    };
+    let data: Vec<_> = (0u32..256).map(u32::to_be_bytes).collect();
+    let xs: Vec<_> = data.iter().map(|x| x.as_slice()).collect();
+    Native::new(&store.inner).sadd(b"s", &xs).unwrap();
+    let c = Native::new(&store);
+    assert!(c.sadd(b"s", &[b"lost"]).is_err());
+    assert!(c.scard(b"s").is_err());
+    assert_eq!(Native::new(&store.inner).scard(b"s").unwrap(), 256);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}

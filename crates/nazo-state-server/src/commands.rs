@@ -97,6 +97,9 @@ fn transaction_result<R>(
 }
 
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_set_store(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        self.0.set_backend()
+    }
     fn native_memory(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.0.memory_view()
     }

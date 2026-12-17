@@ -156,7 +156,62 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     }
 }
 
+impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
+    fn stage_set(
+        &self,
+        plan: nazo_state::native::SetPlan<'_>,
+        run: &mut nazo_state::native::SetRun<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_keys(plan.physical, |physical| {
+            backend.stage_set(nazo_state::native::SetPlan { physical, ..plan }, run)
+        })
+    }
+    fn pop_resident(
+        &self,
+        key: &[u8],
+        random: &mut dyn FnMut(usize) -> usize,
+        out: &mut Vec<u8>,
+    ) -> Option<io::Result<usize>> {
+        let backend = self.engine.set_backend()?;
+        self.id
+            .with_key(key, |k| backend.pop_resident(k, random, out))
+    }
+    fn intersection(
+        &self,
+        keys: &[&[u8]],
+        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Option<usize>> {
+        let Some(backend) = self.engine.set_backend() else {
+            return Ok(None);
+        };
+        self.id
+            .with_keys(keys, |ks| backend.intersection(ks, visit))
+    }
+    fn visit_resident(
+        &self,
+        key: &[u8],
+        visit: &mut dyn FnMut(nazo_state::native::SetView),
+    ) -> io::Result<()> {
+        let Some(backend) = self.engine.set_backend() else {
+            return Ok(());
+        };
+        self.id.with_key(key, |k| backend.visit_resident(k, visit))
+    }
+    fn change_set_index(&self, key: &[u8], xs: &[&[u8]], add: bool) -> Option<io::Result<usize>> {
+        let backend = self.engine.set_backend()?;
+        self.id
+            .with_key(key, |k| backend.change_set_index(k, xs, add))
+    }
+}
+
 impl<E: Engine> Engine for Database<'_, E> {
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        self.engine
+            .set_backend()
+            .map(|_| self as &dyn nazo_state::native::SetBackend)
+    }
+
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.engine.memory_view()
     }

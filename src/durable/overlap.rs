@@ -275,7 +275,14 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         }
         drop(table);
         self.healthy()?;
-        Ok(detached_value(key.len(), if live { old } else { None }))
+        Ok(detached_value(
+            key.len(),
+            if live {
+                old.map(|value| value.detached(key.len()))
+            } else {
+                None
+            },
+        ))
     }
 
     fn reserve_put<'a>(&self, lane: &'a Lane) -> io::Result<Preparing<'a>> {
@@ -539,7 +546,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Ok(detached_value(
             key.len(),
             if needs_predecessor && live {
-                previous
+                previous.map(|value| value.detached(key.len()))
             } else {
                 None
             },

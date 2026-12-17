@@ -38,6 +38,7 @@ impl<'a> ScopeRows<'a> {
             indexes: BTreeMap::new(),
             expired: BTreeSet::new(),
             rows: AtomicRows {
+                members: None,
                 original: Cow::Owned(Vec::new()),
                 changes: Vec::new(),
                 patches: BTreeMap::new(),

@@ -5,7 +5,7 @@ use super::{
 };
 use std::{cmp::Ordering, io};
 
-const STRIDE: usize = 16;
+pub(crate) const STRIDE: usize = 16;
 const INDEX_MIN: usize = 64;
 const OFFSET_BYTES: usize = size_of::<u64>();
 
@@ -264,6 +264,53 @@ impl<'a> Ordered<'a> {
         if previous == replacement {
             return Ok((Change::Keep, 0));
         }
+        if N == 1 && tag == b's' && self.pack.count + usize::from(replacement.is_some()) < INDEX_MIN
+        {
+            let mut pack = self.pack;
+            let source = pack.data;
+            let mut last = None;
+            let mut pos = source.len();
+            let mut found = false;
+            for _ in 0..pack.count {
+                let offset = source.len() - pack.data.len();
+                let member = pack.one()?;
+                if last.is_some_and(|x: &[u8]| x >= member) {
+                    return Err(corrupt());
+                }
+                last = Some(member);
+                if pos == source.len() && member >= name {
+                    pos = offset;
+                    found = member == name;
+                }
+            }
+            pack.done()?;
+            if found == replacement.is_some() {
+                return Ok((Change::Keep, 0));
+            }
+            if found && pack.count == 1 {
+                return Ok((Change::Delete, 1));
+            }
+            let width = 4 + name.len();
+            let (count, end, bytes) = if found {
+                (pack.count - 1, pos + width, source.len() - width)
+            } else {
+                (pack.count + 1, pos, source.len() + width)
+            };
+            let mut out = Vec::with_capacity(6 + bytes);
+            packed::write_header(&mut out, tag, count)?;
+            out.extend_from_slice(&source[..pos]);
+            if !found {
+                packed::append(&mut out, name)?;
+            }
+            out.extend_from_slice(&source[end..]);
+            return Ok((
+                Change::Put {
+                    value: out,
+                    expires_at: None,
+                },
+                1,
+            ));
+        }
         let added = usize::from(previous.is_none());
         let removed = usize::from(replacement.is_none());
         let count = (self.pack.count - removed)
@@ -347,7 +394,32 @@ fn record_size<const N: usize>(fields: &[&[u8]; N]) -> usize {
     fields.iter().map(|v| 4 + v.len()).sum()
 }
 
-fn index_size(count: usize) -> usize {
+/// Check both ordering and every sparse offset before changing representation.
+pub(crate) fn visit_indexed_set<'a>(
+    raw: &'a [u8],
+    mut visit: impl FnMut(&'a [u8]),
+) -> io::Result<()> {
+    let set = Ordered::open(Some(raw), b's')?;
+    let mut cursor = set.pack;
+    let mut prev = None;
+    for i in 0..cursor.count {
+        if !set.index.is_empty()
+            && i != 0
+            && i % STRIDE == 0
+            && set.block(i / STRIDE)?.data.len() != cursor.data.len()
+        {
+            return Err(corrupt());
+        }
+        let x = cursor.one()?;
+        if prev.is_some_and(|p| p >= x) {
+            return Err(corrupt());
+        }
+        visit(x);
+        prev = Some(x);
+    }
+    cursor.done()
+}
+pub(crate) fn index_size(count: usize) -> usize {
     if count >= INDEX_MIN {
         ((count - 1) / STRIDE) * OFFSET_BYTES
     } else {
@@ -355,14 +427,14 @@ fn index_size(count: usize) -> usize {
     }
 }
 
-pub(super) struct Writer {
+pub(crate) struct Writer {
     out: Vec<u8>,
     data_start: usize,
     written: usize,
 }
 
 impl Writer {
-    pub(super) fn new(tag: u8, count: usize, payload: usize) -> io::Result<Self> {
+    pub(crate) fn new(tag: u8, count: usize, payload: usize) -> io::Result<Self> {
         let index = index_size(count);
         let data_start = 6 + index;
         let mut out = Vec::with_capacity(data_start.saturating_add(payload));
@@ -382,7 +454,7 @@ impl Writer {
             written: 0,
         })
     }
-    pub(super) fn push<const N: usize>(&mut self, fields: [&[u8]; N]) -> io::Result<()> {
+    pub(crate) fn push<const N: usize>(&mut self, fields: [&[u8]; N]) -> io::Result<()> {
         if self.data_start != 6 && self.written != 0 && self.written.is_multiple_of(STRIDE) {
             let index = 6 + (self.written / STRIDE - 1) * OFFSET_BYTES;
             let offset = (self.out.len() - self.data_start) as u64;
@@ -400,7 +472,7 @@ impl Writer {
         self.written += 1;
         Ok(())
     }
-    pub(super) fn finish(self) -> Change<Vec<u8>> {
+    pub(crate) fn finish(self) -> Change<Vec<u8>> {
         Change::set(self.out)
     }
 }

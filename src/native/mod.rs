@@ -49,7 +49,7 @@ pub use json::{
 };
 mod list;
 mod metadata;
-mod ordered;
+pub(crate) mod ordered;
 mod packed;
 #[cfg(feature = "probabilistic")]
 pub mod probabilistic;
@@ -58,11 +58,16 @@ mod published;
 #[cfg(feature = "search")]
 pub mod search;
 mod set;
+#[doc(hidden)]
+pub use crate::byte_memory::NativeSet;
+pub(crate) use set::edit_set_member;
 pub use set::expiry::{
     SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,
     encode_set_expirations, expire_set_members, set_expirations, set_members_at,
     set_next_expiration, visit_set_members,
 };
+#[doc(hidden)]
+pub use set::{MemberState, RowUse, SetBackend, SetPlan, SetRun, SetView, StagedMembers};
 pub use set::{encode_set, set_members};
 mod suggest;
 pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
@@ -130,6 +135,26 @@ impl WriteIntent<'_> {
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    #[doc(hidden)]
+    fn native_set_read<R>(
+        &self,
+        key: &[u8],
+        mut read: impl FnMut(SetView) -> io::Result<R>,
+    ) -> io::Result<R> {
+        if let Some(store) = self.native_set_store() {
+            let mut out = None;
+            store.visit_resident(key, &mut |view| out = Some(read(view)))?;
+            if let Some(r) = out {
+                return r;
+            }
+        }
+        self.native_read(key, |v| read(SetView::Bytes(v)))?
+    }
+
+    #[doc(hidden)]
+    fn native_set_store(&self) -> Option<&dyn SetBackend> {
+        None
+    }
     fn native_opaque_search_catalog(&self) -> bool {
         false
     }
@@ -447,6 +472,10 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+#[inline]
+fn native_set_store(&self)->Option<&dyn SetBackend>{(**self).native_set_store()}
+#[inline]
+fn native_set_read<R>(&self,key:&[u8], read:impl FnMut(SetView)->io::Result<R>)->io::Result<R>{(**self).native_set_read(key,read)}
             fn native_opaque_search_catalog(&self) -> bool { (**self).native_opaque_search_catalog() }
             fn native_memory(&self)->Option<&dyn crate::MemoryIntrospection>{(**self).native_memory()}
             fn native_bitmap_roaring(&self) -> bool {
@@ -723,6 +752,20 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
 }
 
 impl NativeBackend for ByteStore {
+    #[inline]
+    fn native_set_read<R>(
+        &self,
+        key: &[u8],
+        mut read: impl FnMut(SetView) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.visit_set_index(key, &mut read)
+            .unwrap_or_else(|| self.read(key, |v| read(SetView::Bytes(v))))
+    }
+
+    #[inline]
+    fn native_set_store(&self) -> Option<&dyn SetBackend> {
+        Some(self)
+    }
     fn native_opaque_search_catalog(&self) -> bool {
         self.opaque_search_catalog()
     }
@@ -1047,6 +1090,10 @@ impl ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    #[inline]
+    fn native_set_store(&self) -> Option<&dyn SetBackend> {
+        Some(self)
+    }
     fn native_opaque_search_catalog(&self) -> bool {
         self.opaque_search_catalog()
     }
@@ -1368,12 +1415,12 @@ impl<B> Native<B> {
     }
 }
 
-const ESC: u8 = 0xff;
+pub(crate) const ESC: u8 = 0xff;
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
-fn wrong_type() -> io::Error {
+pub(crate) fn wrong_type() -> io::Error {
     invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
 }
 fn corrupt() -> io::Error {
@@ -1486,8 +1533,11 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |value| value.is_some())
     }
     pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
-        self.0
-            .native_read(key, |value| value.map_or(Ok("none"), value_type))?
+        self.0.native_set_read(key, |view| match view {
+            SetView::Bytes(value) => value.map_or(Ok("none"), value_type),
+            SetView::Overlay(_, _, 0) => Ok("none"),
+            SetView::Resident(_) | SetView::Overlay(..) => Ok("set"),
+        })
     }
 
     // A failed edit must neither mutate the table nor append a journal record.

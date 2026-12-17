@@ -98,18 +98,21 @@ pub trait MemoryIntrospection {
     fn defer_reclaim(&self) -> std::io::Result<()>;
     fn track_access(&self, word: u32) -> Option<Box<AccessState>>;
 }
+impl super::ByteStore {
+    pub(super) fn local_access(&self, word: u32) -> Option<AccessState> {
+        (self.access_config().mode != AccessMode::Disabled).then(|| AccessState {
+            word: AtomicU32::new(if word == 0 {
+                self.access.initial()
+            } else {
+                word
+            }),
+            settings: self.access.clone(),
+        })
+    }
+}
 impl MemoryIntrospection for super::ByteStore {
     fn track_access(&self, word: u32) -> Option<Box<AccessState>> {
-        (self.access_config().mode != AccessMode::Disabled).then(|| {
-            Box::new(AccessState {
-                word: AtomicU32::new(if word == 0 {
-                    self.access.initial()
-                } else {
-                    word
-                }),
-                settings: self.access.clone(),
-            })
-        })
+        self.local_access(word).map(Box::new)
     }
     fn access_config(&self) -> AccessConfig {
         self.access_config()
@@ -300,6 +303,9 @@ pub struct AccessState {
     settings: Arc<Settings>,
 }
 impl AccessState {
+    pub(super) fn reset(&self) {
+        self.word.store(self.settings.initial(), Ordering::Relaxed);
+    }
     pub fn reference(&self) -> AccessRef<'_> {
         AccessRef {
             word: &self.word,

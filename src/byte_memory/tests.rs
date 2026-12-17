@@ -910,7 +910,10 @@ fn equal_hashes_still_compare_the_whole_key() {
         assert_eq!(t.read(h, a), Some(b"a".as_slice()));
         assert_eq!(t.read(h, b), Some(b"b".as_slice()));
         assert_eq!(
-            t.take::<true>(h, a, |_| {}).0.as_deref(),
+            t.take::<true>(h, a, |_| {})
+                .0
+                .map(|v| v.detached(a.len()))
+                .as_deref(),
             Some(b"a".as_slice())
         );
         assert_eq!(t.read(h, b), Some(b"b".as_slice()));

@@ -90,6 +90,34 @@ pub(super) fn run<E: Engine>(
         let length = Native::new(Adapter(engine)).set_store(a.at(1), &source, operation)?;
         int(out, length as i64);
     } else {
+        if matches!(operation, SetOperation::Intersection)
+            && let Some(backend) = engine.set_backend()
+        {
+            let mut output = None;
+            let mut target = Some(&mut *out);
+            let marker = if ver == RespVersion::Resp3 {
+                b'~'
+            } else {
+                b'*'
+            };
+            if let Some(n) = backend.intersection(&source, &mut |x| {
+                if !cardinal {
+                    output
+                        .get_or_insert_with(|| Aggregate::new(target.take().unwrap(), marker))
+                        .bytes(x)?;
+                }
+                Ok(())
+            })? {
+                if cardinal {
+                    int(out, if limit == 0 { n } else { limit.min(n) } as i64);
+                } else if let Some(output) = output {
+                    output.finish(n)?;
+                } else {
+                    count(out, marker, 0);
+                }
+                return Ok(true);
+            }
+        }
         engine.read_many_dyn(&source, |values| -> io::Result<()> {
             let result =
                 combine_set_values(values, operation, Adapter(engine).native_time_millis())?;
