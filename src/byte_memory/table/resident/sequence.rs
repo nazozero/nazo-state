@@ -1,22 +1,22 @@
 use super::*;
 use crate::native::{
-    StreamEdit, StreamView,
-    stream::pages::{Pages, Patch},
+    SequenceEdit,
+    sequence::{Pages, Patch},
 };
-pub struct NativeStream {
+pub struct NativeSequence {
     pub(super) pages: Pages,
     suffix: Box<[u8]>,
     image: OnceLock<Box<[u8]>>,
     totals: Arc<Totals>,
 }
-impl NativeStream {
+impl NativeSequence {
     pub(crate) fn canonical_len(&self) -> usize {
         self.pages.len()
     }
     pub(super) fn count(&self) -> usize {
         self.pages.count()
     }
-    pub(crate) fn write_stream(&self, out: &mut impl io::Write) -> io::Result<()> {
+    pub(crate) fn write_sequence(&self, out: &mut impl io::Write) -> io::Result<()> {
         self.pages.write(out)
     }
     pub(super) fn owner_bytes(&self) -> usize {
@@ -35,7 +35,7 @@ impl NativeStream {
     }
     pub(super) fn encode(&self) -> Box<[u8]> {
         let mut raw = Vec::with_capacity(self.len());
-        self.write_stream(&mut raw).unwrap();
+        self.write_sequence(&mut raw).unwrap();
         raw.extend_from_slice(&self.suffix);
         raw.into_boxed_slice()
     }
@@ -55,19 +55,19 @@ impl NativeStream {
     }
 }
 impl Table {
-    pub(in crate::byte_memory) fn resident_stream(&self, b: Bucket) -> Option<&NativeStream> {
+    pub(in crate::byte_memory) fn resident_sequence(&self, b: Bucket) -> Option<&NativeSequence> {
         match b {
             Bucket::Short(_) => None,
             Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
                 Payload::Native(c) => match c.as_ref() {
-                    Container::Stream(h) => Some(h),
+                    Container::Sequence(h) => Some(h),
                     _ => None,
                 },
                 _ => None,
             },
             Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
                 Payload::Native(c) => match c.as_ref() {
-                    Container::Stream(h) => Some(h),
+                    Container::Sequence(h) => Some(h),
                     _ => None,
                 },
                 _ => None,
@@ -77,33 +77,37 @@ impl Table {
 }
 
 impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
-    fn mutate_stream(&mut self, change: impl FnOnce(&mut NativeStream)) -> Option<RetiredPayload> {
+    fn mutate_sequence(
+        &mut self,
+        change: impl FnOnce(&mut NativeSequence) -> Option<Box<[u8]>>,
+    ) -> Option<RetiredPayload> {
         let Self::Native(c) = self else {
             unreachable!()
         };
-        let Container::Stream(h) = c.as_mut() else {
+        let Container::Sequence(h) = c.as_mut() else {
             unreachable!()
         };
-        change(h);
-
-        h.invalidate().map(|b| Payload::Raw(b.into_vec()))
+        let original = change(h);
+        h.invalidate()
+            .or(original)
+            .map(|b| Payload::Raw(b.into_vec()))
     }
 }
 impl Table {
-    pub(super) fn publish_stream(&mut self, b: Bucket, patch: &Patch) -> Option<RetiredPayload> {
-        self.mutate_stream(b, |h| h.pages.publish(patch))
+    pub(super) fn publish_sequence(&mut self, b: Bucket, patch: &Patch) -> Option<RetiredPayload> {
+        self.mutate_sequence(b, |h| h.pages.publish(patch))
     }
-    fn mutate_stream(
+    fn mutate_sequence(
         &mut self,
         b: Bucket,
-        change: impl FnOnce(&mut NativeStream),
+        change: impl FnOnce(&mut NativeSequence) -> Option<Box<[u8]>>,
     ) -> Option<RetiredPayload> {
         match b {
             Bucket::Short(_) => unreachable!(),
             Bucket::Heap(i) => {
                 let row = &mut self.heap.rows.get_bucket_mut(i).unwrap().body;
                 let old = row.footprint();
-                let retired = row.data.mutate_stream(change);
+                let retired = row.data.mutate_sequence(change);
 
                 self.heap.allocated = self.heap.allocated - old + row.footprint();
                 retired
@@ -112,7 +116,7 @@ impl Table {
                 let row = &mut self.long.rows.get_bucket_mut(i).unwrap().body;
                 let old = row.footprint();
                 let key_len = row.bytes.len() - (row.value_len & !PACKED_NO_EVICT);
-                let retired = row.bytes.mutate_stream(change);
+                let retired = row.bytes.mutate_sequence(change);
                 row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
                 self.long.allocated = self.long.allocated - old + row.footprint();
                 retired
@@ -120,22 +124,23 @@ impl Table {
         }
     }
 
-    pub(in crate::byte_memory) fn prepare_stream(
+    pub(in crate::byte_memory) fn prepare_sequence(
         &self,
         b: Bucket,
         key: &[u8],
         totals: &Arc<Totals>,
-    ) -> Option<Box<NativeStream>> {
+        preserve: bool,
+    ) -> Option<Box<NativeSequence>> {
         if matches!(b, Bucket::Short(_)) || self.is_container(b) {
             return None;
         }
 
         let raw = self.physical_entry(b).value;
-        if raw.len() < 6 || !matches!(raw[1], b'y' | b'Y') {
+        if raw.len() < 6 || !matches!(raw[1], b'y' | b'Y' | b'l') {
             return None;
         }
-        let pages = Pages::load(raw).ok()?;
-        Some(Box::new(NativeStream {
+        let pages = Pages::load(raw, preserve).ok()?;
+        Some(Box::new(NativeSequence {
             pages,
             suffix: if matches!(b, Bucket::Long(_)) {
                 key.into()
@@ -148,12 +153,12 @@ impl Table {
     }
 }
 impl ByteStore {
-    pub(crate) fn edit_stream_index(
+    pub(crate) fn edit_sequence_index(
         &self,
         key: &[u8],
         fixed: bool,
         check: Option<&dyn Fn() -> io::Result<()>>,
-        edit: &mut StreamEdit<'_>,
+        edit: SequenceEdit<'_, '_>,
         submit: impl FnOnce(&[u8], usize, usize, Option<Instant>, bool) -> io::Result<()>,
     ) -> Option<io::Result<()>> {
         if Self::search_metadata_key(key) {
@@ -177,7 +182,7 @@ impl ByteStore {
         {
             return Some(Err(e));
         }
-        let base = if let Some(h) = guard.resident_stream(b) {
+        let base = if let Some(h) = guard.resident_sequence(b) {
             h
         } else {
             if guard.is_container(b) {
@@ -187,7 +192,7 @@ impl ByteStore {
                 guard.track().observe_set(b);
                 return Some(Ok(()));
             }
-            prepared.insert(guard.prepare_stream(b, key, &self.totals)?)
+            prepared.insert(guard.prepare_sequence(b, key, &self.totals, false)?)
         };
 
         let mut patch = base.pages.patch();
@@ -197,7 +202,7 @@ impl ByteStore {
         };
         if changed
             && let Err(e) = submit(
-                &patch.log,
+                patch.log(),
                 base.canonical_len(),
                 patch.len(),
                 at,
@@ -207,11 +212,14 @@ impl ByteStore {
             return Some(Err(e));
         }
         let mut t = guard.track();
-        if let Some(h) = prepared {
-            prior = Some(t.install_directory(b, Container::Stream(*h)))
+        if changed && let Some(h) = prepared {
+            prior = Some(t.install_directory(b, Container::Sequence(*h)))
         }
-        if changed {
-            retired = t.publish_stream(b, &patch);
+        if changed && patch.len() == 0 {
+            retired = t.remove(b);
+            t.touch(key);
+        } else if changed {
+            retired = t.publish_sequence(b, &patch);
             t.modified(b);
             t.touch(key);
         } else {
@@ -224,7 +232,7 @@ impl ByteStore {
 }
 #[cfg(feature = "persistence")]
 impl ByteStore {
-    pub(crate) fn restore_streams(
+    pub(crate) fn restore_sequences(
         &mut self,
         key: &[u8],
         before: usize,
@@ -235,18 +243,19 @@ impl ByteStore {
     ) -> io::Result<()> {
         let (hash, id) = self.write_route(key);
         let mut t = self.shards[id].table.get_mut();
-        let invalid = || io::Error::new(io::ErrorKind::InvalidData, "stream predecessor mismatch");
+        let invalid =
+            || io::Error::new(io::ErrorKind::InvalidData, "sequence predecessor mismatch");
         let b = t.find(hash, key).ok_or_else(invalid)?;
         if t.set_deadline_at(b) != at {
             return Err(invalid());
         }
-        if t.resident_stream(b).is_none() {
-            let Some(h) = t.prepare_stream(b, key, &self.totals) else {
+        if t.resident_sequence(b).is_none() {
+            let Some(h) = t.prepare_sequence(b, key, &self.totals, false) else {
                 return Err(invalid());
             };
-            t.install_directory(b, Container::Stream(*h));
+            t.install_directory(b, Container::Sequence(*h));
         }
-        let h = t.resident_stream(b).unwrap();
+        let h = t.resident_sequence(b).unwrap();
 
         let mut patch = h.pages.patch();
         if effects.is_empty() || before != h.canonical_len() {
@@ -256,7 +265,10 @@ impl ByteStore {
         if patch.len() != len {
             return Err(invalid());
         }
-        t.publish_stream(b, &patch);
+        if len == 0 {
+            return Err(invalid());
+        }
+        t.publish_sequence(b, &patch);
         t.set_no_evict(b, protect);
         Ok(())
     }
@@ -264,7 +276,7 @@ impl ByteStore {
 pub(super) struct Pending<'a> {
     pub(super) row: usize,
     key: &'a [u8],
-    base: &'a NativeStream,
+    base: &'a NativeSequence,
     deadline: Option<Instant>,
     protected: bool,
     access: Option<crate::AccessState>,
@@ -272,9 +284,9 @@ pub(super) struct Pending<'a> {
     edits: std::cell::RefCell<Patch>,
 }
 impl<'a> Batch<'a> {
-    pub(super) fn stream_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
-        let (a, b) = self.stream_range.get();
-        let rows = &self.streams[a..b];
+    pub(super) fn sequence_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
+        let (a, b) = self.sequence_range.get();
+        let rows = &self.sequences[a..b];
         rows.binary_search_by_key(&k, |p| p.key)
             .ok()
             .map(|i| &rows[i])
@@ -284,7 +296,7 @@ impl<'a> Pending<'a> {
     pub(super) fn new(
         row: usize,
         key: &'a [u8],
-        base: &'a NativeStream,
+        base: &'a NativeSequence,
         deadline: Option<Instant>,
         protected: bool,
         access: Option<crate::AccessState>,
@@ -307,14 +319,14 @@ impl<'a> Pending<'a> {
         }
 
         (
-            self.base.pages.view(Some(&self.edits.borrow())).count(),
+            self.base.pages.visible_count(&self.edits.borrow()),
             self.deadline,
         )
     }
-    pub(super) fn with<R>(&self, f: impl FnOnce(StreamView<'_>) -> R) -> R {
+    pub(super) fn with<R>(&self, f: impl FnOnce(SetView<'_>) -> R) -> R {
         f(self.base.pages.view(Some(&self.edits.borrow())))
     }
-    pub(super) fn edit(&self, edit: &mut StreamEdit<'_>) -> io::Result<()> {
+    pub(super) fn edit(&self, edit: SequenceEdit<'_, '_>) -> io::Result<()> {
         if self.edits.borrow_mut().edit(&self.base.pages, edit)? {
             if let Some(a) = &self.access {
                 a.reference().modified()
@@ -326,13 +338,16 @@ impl<'a> Pending<'a> {
     pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
         let access = self.access.as_ref().map(|a| a.word());
         let patch = self.edits.replace(self.base.pages.patch());
-        let changed = !patch.log.is_empty();
+        let changed = !patch.log().is_empty();
         if !changed && access.is_none() {
             return Ok(None);
         }
+        if changed && patch.len() == 0 {
+            return Ok(Some(crate::TransactionEdit::Value(crate::Change::Delete)));
+        }
         Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
             ContainerDelta {
-                effects: Effects::Stream(Box::new(patch)),
+                effects: Effects::Sequence(Box::new(patch)),
                 previous: self.deadline,
                 deadline: self.deadline,
                 protected: self.protected,

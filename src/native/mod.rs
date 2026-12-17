@@ -50,6 +50,9 @@ pub use json::{
     json_to_cbor, json_write,
 };
 mod list;
+pub(crate) mod sequence;
+pub use list::pages::View as ListPages;
+pub use sequence::SequenceEdit;
 mod metadata;
 pub(crate) mod ordered;
 mod packed;
@@ -1570,6 +1573,7 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
         self.0.native_set_read(key, |view| match view {
+            SetView::List(v) => Ok(if v.count() == 0 { "none" } else { "list" }),
             SetView::Stream(_) => Ok("stream"),
             SetView::Scores(_) => Ok("zset"),
             SetView::Hash(_) => Ok("hash"),

@@ -32,7 +32,7 @@ impl Drop for Directory {
 
 fn frame_tags(dir: &Path) -> Vec<u8> {
     let bytes = fs::read(dir.join("state.wal")).unwrap();
-    assert_eq!(&bytes[..8], b"NZSTWAL1");
+    assert_eq!(&bytes[..8], b"NZSTWAL2");
     let mut rest = &bytes[8..];
     let mut tags = Vec::new();
     while !rest.is_empty() {
@@ -141,7 +141,7 @@ fn compact_deadlines_follow_extent_tickets_and_checkpoint_generations() {
     let at = Instant::now() + Duration::from_secs(3600);
     {
         let db = nazo_state::DurableStore::open_parallel_with_shards(&d.0, 4).unwrap();
-        assert_eq!(&fs::read(d.0.join("state.wal")).unwrap()[..8], b"NZSTPAR1");
+        assert_eq!(&fs::read(d.0.join("state.wal")).unwrap()[..8], b"NZSTPAR2");
         db.put(b"timed", &body, None).unwrap();
         db.put(b"untimed", &body, None).unwrap();
         db.checkpoint().unwrap();

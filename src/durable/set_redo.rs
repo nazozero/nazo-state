@@ -3,7 +3,7 @@ use crate::{ByteStore, byte_memory::MemberEdit};
 use std::io;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
-    pub(super) fn stream_operation<'a>(
+    pub(super) fn sequence_operation<'a>(
         &self,
         key: &'a [u8],
         effects: &'a [u8],
@@ -13,6 +13,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         protect: bool,
     ) -> io::Result<WalOp<'a>> {
         let key = Bytes(key);
+        if after == 0 {
+            return Ok(Operation::Delete { key });
+        }
         let expires_at = if let Some(at) = at {
             let (wall, mono) = self.times()?;
             if at <= mono {
@@ -22,7 +25,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         } else {
             None
         };
-        Ok(Operation::StreamDelta {
+        Ok(Operation::SequenceDelta {
             key,
             before,
             after,
@@ -143,22 +146,22 @@ pub(super) fn replay_set(
     }
 }
 impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
-    fn edit_stream(
+    fn edit_sequence(
         &self,
         key: &[u8],
-        edit: &mut crate::native::StreamEdit<'_>,
+        edit: crate::native::SequenceEdit<'_, '_>,
     ) -> Option<io::Result<()>> {
         if let Err(e) = self.healthy() {
             return Some(Err(e));
         }
-        self.inner.edit_stream_index(
+        self.inner.edit_sequence_index(
             key,
             self.fixed_deadline_mapping(),
             Some(&|| self.healthy()),
             edit,
             |ops, before, after, at, protect| {
                 self.healthy()?;
-                self.append(&[self.stream_operation(key, ops, before, after, at, protect)?])
+                self.append(&[self.sequence_operation(key, ops, before, after, at, protect)?])
             },
         )
     }

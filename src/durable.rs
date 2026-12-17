@@ -119,7 +119,7 @@ enum Operation<K, V, S = WireStamp> {
         expires_at: Option<S>,
         no_evict: bool,
     },
-    StreamDelta {
+    SequenceDelta {
         key: K,
         before: usize,
         after: usize,
@@ -197,7 +197,7 @@ impl Operation<&[u8], &[u8]> {
                 };
                 hash_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
             }
-            Self::StreamDelta {
+            Self::SequenceDelta {
                 key,
                 before,
                 after,
@@ -214,7 +214,7 @@ impl Operation<&[u8], &[u8]> {
                 } else {
                     None
                 };
-                table.restore_streams(key, before, at, log, after, no_evict)?;
+                table.restore_sequences(key, before, at, log, after, no_evict)?;
             }
             Self::ScoreDelta {
                 key,
@@ -1543,10 +1543,11 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
                 crate::TransactionEdit::ContainerDelta(d) => {
-                    if let Some((ops, before, after, at, protect)) = d.streams() {
+                    if let Some((ops, before, after, at, protect)) = d.sequences() {
                         if !ops.is_empty() {
-                            operations
-                                .push(self.stream_operation(key, ops, before, after, at, protect)?)
+                            operations.push(
+                                self.sequence_operation(key, ops, before, after, at, protect)?,
+                            )
                         }
                         continue;
                     }
@@ -1979,7 +1980,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 SnapshotValue::Bytes(v) => v,
                                 v @ (SnapshotValue::Set(_)
                                 | SnapshotValue::Hash(_)
-                                | SnapshotValue::Stream(_)
+                                | SnapshotValue::Sequence(_)
                                 | SnapshotValue::ZSet(_)) => {
                                     // Postcard Put: variant, key, value length and body, deadline and flag.
                                     postcard::to_io(&(0u32, key.len()), &mut output.buffer)
@@ -1988,7 +1989,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     let size = match v {
                                         SnapshotValue::Set(s) => s.canonical_len(),
                                         SnapshotValue::Hash(s) => s.canonical_len(),
-                                        SnapshotValue::Stream(s) => s.canonical_len(),
+                                        SnapshotValue::Sequence(s) => s.canonical_len(),
                                         SnapshotValue::ZSet(s) => s.canonical_len(),
                                         _ => unreachable!(),
                                     };
@@ -1997,7 +1998,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     match v {
                                         SnapshotValue::Set(s) => s.write_members(&mut output)?,
                                         SnapshotValue::Hash(s) => s.write_fields(&mut output)?,
-                                        SnapshotValue::Stream(s) => s.write_stream(&mut output)?,
+                                        SnapshotValue::Sequence(s) => {
+                                            s.write_sequence(&mut output)?
+                                        }
                                         SnapshotValue::ZSet(s) => s.write_zset(&mut output)?,
                                         _ => unreachable!(),
                                     }

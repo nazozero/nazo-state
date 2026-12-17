@@ -44,7 +44,7 @@ impl Op<'_> {
             | Self::Renew { key, .. }
             | Self::SetDelta { key, .. }
             | Self::HashDelta { key, .. }
-            | Self::StreamDelta { key, .. }
+            | Self::SequenceDelta { key, .. }
             | Self::ScoreDelta { key, .. }
             | Self::SetMember { key, .. }
             | Self::Suffix { key, .. } => key,
@@ -256,7 +256,7 @@ fn first(
             expires_at,
             ..
         }
-        | Operation::StreamDelta {
+        | Operation::SequenceDelta {
             before,
             after,
             expires_at,
@@ -417,7 +417,7 @@ fn rebuild(
             }
             row.history = History::Present(len, expires_at);
         }
-        Operation::StreamDelta {
+        Operation::SequenceDelta {
             key,
             before,
             after,
@@ -426,10 +426,10 @@ fn rebuild(
             no_evict,
         } => {
             if row.history != History::Present(before, expires_at) {
-                return Err(invalid("stream delta predecessor mismatch"));
+                return Err(invalid("sequence delta predecessor mismatch"));
             }
             if row.materialized {
-                table.restore_streams(key, before, None, log, after, no_evict)?;
+                table.restore_sequences(key, before, None, log, after, no_evict)?;
             }
             row.history = History::Present(after, expires_at);
         }
