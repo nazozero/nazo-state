@@ -229,3 +229,60 @@ fn set_redo_failure_does_not_publish() {
     drop(store);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn hash_delta_round_trip_across_promotion_checkpoint_and_demotion() -> io::Result<()> {
+    use crate::native::{HashExpireCondition, Native};
+    let dir = std::env::temp_dir().join(format!("nazo-hash-redo-{}", std::process::id()));
+    let key = b"long binary hash row\0\xff";
+    let names: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    let all: Vec<_> = names
+        .iter()
+        .map(|k| (k.as_slice(), b"1234567890123456".as_slice()))
+        .collect();
+    let deadline = 4_000_000_000_000;
+    let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+    {
+        let db = WriteStore::open_with_shards(&dir, 4)?;
+        let api = Native::new(&db);
+        api.hset_multiple(key, &all[..128])?;
+        let before = size()?;
+        assert_eq!(api.hset(key, &names[1], b"1")?, 0);
+        assert!(size()? - before < 128);
+        api.hset_multiple(key, &all[128..])?;
+        let before = size()?;
+        assert_eq!(
+            api.hfield_expire(
+                key,
+                &[&names[0]],
+                Some(deadline),
+                HashExpireCondition::Always
+            )?,
+            [1]
+        );
+        assert!(size()? - before < 128);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 4)?;
+        let api = Native::new(&db);
+        assert_eq!(api.hlen(key)?, 512);
+        assert_eq!(api.hget(key, &names[1])?, Some(b"1".to_vec()));
+        api.hset(key, &names[2], b"")?;
+        db.checkpoint()?;
+        let remove: Vec<_> = names[3..].iter().map(|k| k.as_slice()).collect();
+        assert_eq!(api.hdel(key, &remove)?, 509);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 4)?;
+        let api = Native::new(&db);
+        assert_eq!(api.hlen(key)?, 3);
+        assert_eq!(api.hget(key, &names[2])?, Some(vec![]));
+        assert_eq!(
+            api.hfield_ttls(key, &[&names[0]], true, false)?,
+            [deadline as i64]
+        );
+    }
+    std::fs::remove_dir_all(dir)
+}

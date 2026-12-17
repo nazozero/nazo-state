@@ -469,6 +469,7 @@ pub enum RowUse {
     Value,
     // Single-row commands can also execute on an existing non-set byte row.
     MemberOrBytes,
+    Fields,
     // Direct calls and joint operations require every member view.
     Members,
 }
@@ -485,6 +486,24 @@ pub struct SetPlan<'a> {
 }
 #[doc(hidden)]
 pub trait SetBackend {
+    fn put_hash_field(
+        &self,
+        _key: &[u8],
+        _field: &[u8],
+        _value: &[u8],
+    ) -> Option<io::Result<usize>> {
+        None
+    }
+    fn read_hash(
+        &self,
+        _key: &[u8],
+        _read: &mut dyn FnMut(super::HashSource<'_>),
+    ) -> Option<io::Result<()>> {
+        None
+    }
+    fn edit_hash(&self, _key: &[u8], _edit: &mut super::HashEdit<'_>) -> Option<io::Result<()>> {
+        None
+    }
     // A byte replacement was deleted. Its predecessor must not become visible.
     fn clear_replacement(&self, _row: usize) -> bool {
         false
@@ -537,6 +556,22 @@ pub trait SetBackend {
     fn change_set_index(&self, key: &[u8], xs: &[&[u8]], add: bool) -> Option<io::Result<usize>>;
 }
 impl SetBackend for crate::ByteStore {
+    fn put_hash_field(&self, key: &[u8], field: &[u8], value: &[u8]) -> Option<io::Result<usize>> {
+        self.store_hash_field(key, field, value)
+    }
+    fn read_hash(
+        &self,
+        key: &[u8],
+        read: &mut dyn FnMut(super::HashSource<'_>),
+    ) -> Option<io::Result<()>> {
+        self.read_hash_index(key, |v| {
+            read(v);
+            Ok(())
+        })
+    }
+    fn edit_hash(&self, key: &[u8], edit: &mut super::HashEdit<'_>) -> Option<io::Result<()>> {
+        self.edit_hash_index(key, true, edit, |_, _, _, _, _| Ok(()))
+    }
     fn stages_deadlines(&self) -> bool {
         true
     }

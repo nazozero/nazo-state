@@ -47,18 +47,21 @@ pub(crate) mod signals;
 #[cfg(feature = "sharded-bytes")]
 pub(crate) mod snapshot;
 mod table;
+pub(crate) use table::resident::NativeHash;
 pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 #[cfg(feature = "persistence")]
 pub(crate) use table::{MemberEdit, MemberGroup};
 pub(crate) enum SnapshotValue<'a> {
     Bytes(&'a [u8]),
     Set(&'a NativeSet),
+    Hash(&'a table::resident::NativeHash),
 }
 impl<'a> SnapshotValue<'a> {
     fn as_bytes(&self) -> &'a [u8] {
         match self {
             Self::Bytes(v) => v,
             Self::Set(s) => s.borrow_members(),
+            Self::Hash(s) => s.borrow_fields(),
         }
     }
 }

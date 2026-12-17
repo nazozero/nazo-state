@@ -50,7 +50,7 @@ impl ByteStore {
                 expires_at,
             }) if entry
                 .is_some_and(|r| r.expires_at == expires_at && r.value.len() == value.len())
-                && matches!(bucket, Some(Bucket::Heap(i)) if table.heap_capacity(i)==value.capacity() && table.resident(Bucket::Heap(i)).is_none()) =>
+                && matches!(bucket, Some(Bucket::Heap(i)) if table.heap_capacity(i)==value.capacity() && !table.is_container(Bucket::Heap(i))) =>
             {
                 let Some(Bucket::Heap(i)) = bucket else {
                     unreachable!()

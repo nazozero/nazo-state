@@ -96,6 +96,7 @@ enum Keys {
     CountedPairs,
     SetMove,
     Members(usize),
+    Fields(usize),
     Intersection,
     Metadata,
     Deadline,
@@ -287,17 +288,22 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"ZUNIONSTORE" | b"ZINTERSTORE" | b"ZDIFFSTORE" => (Keys::SketchMerge, n >= 4),
         b"HKEYS" | b"HVALS" => (one, n == 2),
         b"HIMPORT" => (Keys::HashImport, n >= 2),
-        b"HSTRLEN" => (one, n == 3),
-        b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => (one, n >= 6),
+        b"HSTRLEN" | b"HGET" | b"HEXISTS" => (Keys::Fields(1), n == 3),
+        b"HLEN" | b"HGETALL" => (Keys::Fields(0), n == 2),
+        b"HMGET" | b"HDEL" => (Keys::Fields(n.saturating_sub(2)), n >= 3),
+        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" => (Keys::Fields(1), n == 4),
+        b"HEXPIRE" | b"HPEXPIRE" | b"HEXPIREAT" | b"HPEXPIREAT" | b"HSETEX" => {
+            (Keys::Fields(n), n >= 6)
+        }
         b"SEXPIRE" | b"SPEXPIRE" | b"SEXPIREAT" | b"SPEXPIREAT" => (Keys::Members(n), n >= 6),
         b"STTL" | b"SPTTL" | b"SEXPIRETIME" | b"SPEXPIRETIME" | b"SPERSIST" => {
             (Keys::Members(n), n >= 5)
         }
         b"SADDEX" => (Keys::Members(n), n >= 5),
         b"HTTL" | b"HPTTL" | b"HEXPIRETIME" | b"HPEXPIRETIME" | b"HPERSIST" | b"HGETEX"
-        | b"HGETDEL" => (one, n >= 5),
-        b"HSETNX" | b"HINCRBY" | b"HINCRBYFLOAT" | b"LSET" | b"LTRIM" | b"LREM" => (one, n == 4),
-        b"HMGET" | b"LPUSHX" | b"RPUSHX" | b"LPOS" => (one, n >= 3),
+        | b"HGETDEL" => (Keys::Fields(n), n >= 5),
+        b"LSET" | b"LTRIM" | b"LREM" => (one, n == 4),
+        b"LPUSHX" | b"RPUSHX" | b"LPOS" => (one, n >= 3),
         b"LINSERT" => (one, n == 5),
         b"LPOP" | b"RPOP" => (one, n == 2 || n == 3),
         b"DELEX" => (one, n >= 2),
@@ -389,20 +395,22 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
         b"GETRANGE" => (Keys::ReadBytes, n == 4),
         b"GETBIT" => (Keys::ReadBytes, n == 3),
-        b"INCR" | b"DECR" | b"GETDEL" | b"HLEN" | b"HGETALL" | b"LLEN" | b"ZCARD" | b"XLEN" => {
-            (one, n == 2)
-        }
+        b"INCR" | b"DECR" | b"GETDEL" | b"LLEN" | b"ZCARD" | b"XLEN" => (one, n == 2),
         #[cfg(feature = "vector")]
         b"VCARD" | b"VDIM" => (one, n == 2),
-        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"HGET" | b"HEXISTS"
-        | b"LINDEX" | b"ZSCORE" => (one, n == 3),
+        b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"LINDEX" | b"ZSCORE" => {
+            (one, n == 3)
+        }
         #[cfg(feature = "vector")]
         b"VREM" => (one, n == 3),
         b"SETEX" | b"PSETEX" | b"SETRANGE" | b"LRANGE" | b"SETBIT" => (one, n == 4),
         b"SET" => (Keys::Store, n >= 3),
         b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
-        b"LPUSH" | b"RPUSH" | b"ZREM" | b"HDEL" | b"XDEL" => (one, n >= 3),
-        b"HSET" | b"HMSET" => (one, n >= 4 && n.is_multiple_of(2)),
+        b"LPUSH" | b"RPUSH" | b"ZREM" | b"XDEL" => (one, n >= 3),
+        b"HSET" | b"HMSET" => (
+            Keys::Fields((n / 2).saturating_sub(1)),
+            n >= 4 && n.is_multiple_of(2),
+        ),
         b"ZADD" => (one, n >= 4),
         b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
 
@@ -854,6 +862,7 @@ impl Transaction {
                 matches!(
                     cmd.keys,
                     Keys::Members(_)
+                        | Keys::Fields(_)
                         | Keys::SetMove
                         | Keys::Intersection
                         | Keys::Store
@@ -921,9 +930,11 @@ impl Transaction {
                             qualified.push((selected, target));
                         }
                     }
-                    Keys::Members(_) | Keys::Deadline | Keys::Store | Keys::ReadBytes => {
-                        qualified.push((selected, args.at(1)))
-                    }
+                    Keys::Members(_)
+                    | Keys::Fields(_)
+                    | Keys::Deadline
+                    | Keys::Store
+                    | Keys::ReadBytes => qualified.push((selected, args.at(1))),
                     Keys::One(index) => qualified.push((selected, args.at(index))),
                     Keys::Metadata | Keys::Intersection | Keys::All => {
                         qualified.extend(args.tail(1).map(|key| (selected, key)))
@@ -1396,6 +1407,19 @@ fn member_plan(
     let mut bound = 0usize;
     for (key, kind) in declarations {
         let role = &mut roles[keys.binary_search(key).ok()?];
+        if let Keys::Fields(n) = kind {
+            bound = bound.checked_add(*n)?;
+            *role = if matches!(*role, Value | Fields) {
+                Fields
+            } else {
+                Bytes
+            };
+            continue;
+        }
+        if *role == Fields {
+            *role = Bytes;
+            continue;
+        }
         match kind {
             Keys::Members(_) | Keys::SetMove | Keys::Intersection => {
                 bound = bound.checked_add(match kind {
@@ -1419,6 +1443,15 @@ fn member_plan(
     // A joint operation needs a consistent view of its inputs. Only build
     // the dependency graph on a conflict. Propagate the raw-byte requirement
     // through that component, never through the rest of EXEC.
+    // Metadata or raw operations on the same row must see prior effects.
+    for (key, kind) in declarations {
+        if !matches!(kind, Keys::Fields(_)) {
+            let i = keys.binary_search(key).ok()?;
+            if roles[i] == Fields {
+                roles[i] = Bytes
+            }
+        }
+    }
     if declarations.iter().any(|(key, kind)| {
         matches!(kind, Keys::SetMove | Keys::Intersection)
             && keys.binary_search(key).is_ok_and(|i| roles[i] == Bytes)

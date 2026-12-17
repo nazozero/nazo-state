@@ -193,24 +193,58 @@ impl Scheduler {
         for (index, key) in keys.iter().enumerate() {
             let signal = raw.change_signal(key.clone());
             let _peek = crate::AccessNoTouch::enter();
-            let staged = super::set::stage(backend, &[key], 0, super::set::Scope::Purge, |store| {
-                if !ordinary {
-                    return Ok((Some(ordinary_resume), false));
-                }
-                let deadline = store.staged_set(key).unwrap().1;
-                let next = store.staged_members(key).unwrap().purge(now).map(|at| {
-                    let next = at.saturating_add(1);
-                    deadline.map_or(next, |d| {
-                        next.min(
-                            now.saturating_add(
-                                d.saturating_duration_since(backend.native_time_instant())
-                                    .as_millis() as u64,
-                            ),
-                        )
+            let mut alarm = None;
+            let staged = backend
+                .native_set_store()
+                .and_then(|store| {
+                    store.edit_hash(key, &mut |view, deadline| {
+                        let mut ops = super::FieldEdits::new();
+                        alarm = if ordinary {
+                            view.due(now, &mut |k| {
+                                ops.push((k.to_vec(), super::FieldState::Absent))
+                            })
+                            .map(|at| {
+                                let next = at.saturating_add(1);
+                                deadline.map_or(next, |d| {
+                                    next.min(
+                                        now.saturating_add(
+                                            d.saturating_duration_since(
+                                                backend.native_time_instant(),
+                                            )
+                                            .as_millis()
+                                                as u64,
+                                        ),
+                                    )
+                                })
+                            })
+                        } else {
+                            Some(ordinary_resume)
+                        };
+                        Ok(ops)
+                    })
+                })
+                .map(|res| res.map(|()| (alarm, ordinary)))
+                .or_else(|| {
+                    super::set::stage(backend, &[key], 0, super::set::Scope::Purge, |store| {
+                        if !ordinary {
+                            return Ok((Some(ordinary_resume), false));
+                        }
+                        let deadline = store.staged_set(key).unwrap().1;
+                        let next = store.staged_members(key).unwrap().purge(now).map(|at| {
+                            let next = at.saturating_add(1);
+                            deadline.map_or(next, |d| {
+                                next.min(
+                                    now.saturating_add(
+                                        d.saturating_duration_since(backend.native_time_instant())
+                                            .as_millis()
+                                            as u64,
+                                    ),
+                                )
+                            })
+                        });
+                        Ok((next, true))
                     })
                 });
-                Ok((next, true))
-            });
             drop(_peek);
             let next = staged.unwrap_or_else(|| {
                 backend

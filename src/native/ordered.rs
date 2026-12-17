@@ -165,18 +165,9 @@ impl<'a> Ordered<'a> {
             } else {
                 0
             };
-        if self.slots
-            && let Some(gap) = capacity.checked_sub(value.len()).filter(|g| *g <= MAX_GAP)
-        {
-            let mut patch = crate::BytePatch::new(raw.len());
-            let mut header = [0; 5];
-            header[0] = gap as u8;
-            header[1..].copy_from_slice(&(value.len() as u32).to_le_bytes());
-            patch.replace(start - 5, &header)?;
-            patch.replace(start, value)?;
-            patch.replace(start + value.len(), &[0; MAX_GAP][..gap])?;
-            return Ok(crate::ByteEdit::Patch(patch));
-        }
+        // A native write must leave the directory canonical. Otherwise a
+        // shorter overwrite can make a growing row permanently ineligible
+        // for promotion and for logical field replay.
         let mut out = Vec::with_capacity(raw.len() - capacity + value.len());
         out.extend_from_slice(&raw[..start - 4]);
         if self.slots {

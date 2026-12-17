@@ -115,6 +115,39 @@ pub(super) fn replay_set(
     }
 }
 impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
+    fn read_hash(
+        &self,
+        key: &[u8],
+        read: &mut dyn FnMut(crate::native::HashSource<'_>),
+    ) -> Option<io::Result<()>> {
+        self.inner.read_hash_index(key, |h| {
+            self.healthy()?;
+            read(h);
+            Ok(())
+        })
+    }
+    fn edit_hash(
+        &self,
+        key: &[u8],
+        edit: &mut crate::native::HashEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        if let Err(e) = self.healthy() {
+            return Some(Err(e));
+        }
+        self.inner
+            .edit_hash_index(
+                key,
+                self.fixed_deadline_mapping(),
+                &mut |h, at| {
+                    self.healthy()?;
+                    edit(h, at)
+                },
+                |effects, before, after, at, protect| {
+                    self.append_hash(key, effects, before, after, at, protect)
+                },
+            )
+            .map(|r| r.and_then(|()| self.healthy()))
+    }
     fn stages_deadlines(&self) -> bool {
         self.fixed_deadline_mapping() && self.ordinary_wal()
     }
@@ -220,6 +253,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         else {
             return None;
         };
+        if matches!(value.0, [crate::native::ESC, b'h' | b'H' | b'e' | b'E', ..]) {
+            return self.hash_delta(old, op, at);
+        }
         if !matches!(value.0, [crate::native::ESC, b's' | b'S' | b'u' | b'U', ..]) {
             return None;
         }

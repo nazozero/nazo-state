@@ -1,4 +1,4 @@
-pub(super) mod expiry;
+pub(crate) mod expiry;
 mod import;
 use super::{
     Change, Native, NativeBackend, invalid,
@@ -8,7 +8,68 @@ use super::{
 pub use import::HashFieldset;
 use std::{collections::BTreeMap, io};
 
+/// A borrowed view. Field data cannot escape the owning read guard.
+#[doc(hidden)]
+pub type HashVisitor<'a> = dyn FnMut(&[u8], &[u8], u64) -> io::Result<()> + 'a;
+#[doc(hidden)]
+pub enum HashSource<'a> {
+    Bytes(&'a [u8]),
+    Resident(&'a dyn HashView),
+}
+#[doc(hidden)]
+pub trait HashView {
+    fn directory(&self) -> Option<&crate::byte_memory::NativeHash> {
+        None
+    }
+    fn field(&self, name: &[u8]) -> Option<(&[u8], u64)>;
+    fn count(&self) -> usize;
+    fn visit(&self, emit: &mut crate::native::hash::HashVisitor<'_>) -> io::Result<()>;
+    fn due(&self, now: u64, emit: &mut dyn FnMut(&[u8])) -> Option<u64>;
+}
+#[doc(hidden)]
+#[derive(Debug)]
+pub enum FieldState {
+    Absent,
+    Value(Vec<u8>, u64),
+    Expiration(u64),
+}
+#[doc(hidden)]
+pub type FieldEdits = smallvec::SmallVec<[(Vec<u8>, FieldState); 1]>;
+#[doc(hidden)]
+pub type HashEdit<'a> =
+    dyn FnMut(&dyn HashView, Option<std::time::Instant>) -> io::Result<FieldEdits> + 'a;
+
+impl<B: NativeBackend> Native<B> {
+    fn resident_edit<R>(
+        &self,
+        key: &[u8],
+        f: impl FnOnce(&dyn HashView) -> io::Result<(FieldEdits, R)>,
+    ) -> Option<io::Result<R>> {
+        let mut result = None;
+        let mut call = Some(f);
+        let res = self.0.native_set_store()?.edit_hash(key, &mut |v, _| {
+            let (ops, r) = call.take().unwrap()(v)?;
+            result = Some(r);
+            Ok(ops)
+        })?;
+        Some(res.map(|()| result.unwrap()))
+    }
+}
 const HASH: u8 = b'h';
+pub(crate) fn put_one(
+    v: Option<&[u8]>,
+    field: &[u8],
+    value: &[u8],
+) -> io::Result<(crate::ByteEdit, usize)> {
+    let old = Ordered::open(v, HASH)?;
+    if let Some(raw) = v
+        && let Some([_, prev]) = old.find::<2>(field)?
+    {
+        return Ok((old.replace_value(raw, prev, value)?, 0));
+    }
+    let (change, n) = old.edit_one(HASH, field, Some([field, value]))?;
+    Ok((change.into(), n))
+}
 fn all(data: Pack<'_>) -> io::Result<BTreeMap<&[u8], &[u8]>> {
     let mut items = data;
     let mut map = BTreeMap::new();
@@ -36,7 +97,18 @@ impl<B: NativeBackend> Native<B> {
         f: impl FnOnce(Option<&[u8]>) -> R,
     ) -> io::Result<R> {
         let mut read = Some(f);
-        let result = self.0.native_read(key, |v| -> io::Result<Option<R>> {
+        let result = self.0.native_hash_read(key, |source| {
+            let v = match source {
+                Some(HashSource::Resident(h)) => {
+                    let field = h.field(field);
+                    if field.is_some_and(|(_, at)| at != 0 && at < self.0.native_time_millis()) {
+                        return Ok(None);
+                    }
+                    return Ok(Some(read.take().unwrap()(field.map(|f| f.0))));
+                }
+                Some(HashSource::Bytes(v)) => Some(v),
+                None => None,
+            };
             if expiry::timed(v) {
                 let found = expiry::find_raw(v, field)?;
                 if found.is_some_and(|field| field.expired(self.0.native_time_millis())) {
@@ -62,7 +134,7 @@ impl<B: NativeBackend> Native<B> {
                 }
             }
             Ok(Some(read.take().unwrap()(None)))
-        })??;
+        })?;
         match result {
             Some(value) => Ok(value),
             None => self.hread_reclaim(key, &[field], |fields| read.take().unwrap()(fields[0])),
@@ -78,6 +150,30 @@ impl<B: NativeBackend> Native<B> {
         if fields.is_empty() {
             return Err(invalid("HSET requires at least one field and value"));
         }
+        if let [(field, value)] = fields
+            && let Some(r) = self
+                .0
+                .native_set_store()
+                .and_then(|s| s.put_hash_field(key, field, value))
+        {
+            return r;
+        }
+        if let Some(r) = self.resident_edit(key, |h| {
+            let mut ops = FieldEdits::new();
+            let mut added = 0;
+            if let [(k, v)] = fields {
+                added = usize::from(h.field(k).is_none());
+                ops.push((k.to_vec(), FieldState::Value(v.to_vec(), 0)));
+            } else {
+                for (k, v) in fields.iter().copied().collect::<BTreeMap<_, _>>() {
+                    added += usize::from(h.field(k).is_none());
+                    ops.push((k.to_vec(), FieldState::Value(v.to_vec(), 0)));
+                }
+            }
+            Ok((ops, added))
+        }) {
+            return r;
+        }
         self.edit_bytes(key, super::WriteIntent::HashPairs(fields), |v| {
             if expiry::timed(v) {
                 let mut map = expiry::fields(v)?;
@@ -88,16 +184,10 @@ impl<B: NativeBackend> Native<B> {
                 let added = map.len() - before;
                 return Ok((expiry::write_fields(map)?.into(), added));
             }
-            let old = Ordered::open(v, HASH)?;
             if let [(field, value)] = fields {
-                if let Some(raw) = v
-                    && let Some([_, previous]) = old.find::<2>(field)?
-                {
-                    return Ok((old.replace_value(raw, previous, value)?, 0));
-                }
-                let (change, count) = old.edit_one(HASH, field, Some([*field, *value]))?;
-                return Ok((change.into(), count));
+                return put_one(v, field, value);
             }
+            let old = Ordered::open(v, HASH)?;
             let mut map = all(old.pack)?;
             let before = map.len();
             for &(k, v) in fields {
@@ -108,17 +198,35 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn hlen(&self, key: &[u8]) -> io::Result<usize> {
-        self.0.native_read(key, |v| {
+        self.0.native_hash_read(key, |source| {
+            let v = match source {
+                Some(HashSource::Resident(h)) => return Ok(h.count()),
+                Some(HashSource::Bytes(v)) => Some(v),
+                None => None,
+            };
             if expiry::timed(v) {
                 Ok(Ordered::open(v, b'e')?.pack.count)
             } else {
                 Ok(Ordered::open(v, HASH)?.pack.count)
             }
-        })?
+        })
     }
     pub fn hdel(&self, key: &[u8], fields: &[&[u8]]) -> io::Result<usize> {
         if fields.is_empty() {
             return Err(invalid("HDEL requires at least one field"));
+        }
+        if let Some(r) = self.resident_edit(key, |h| {
+            let mut ops = FieldEdits::new();
+            let mut seen = std::collections::BTreeSet::new();
+            for &k in fields {
+                if (fields.len() == 1 || seen.insert(k)) && h.field(k).is_some() {
+                    ops.push((k.to_vec(), FieldState::Absent));
+                }
+            }
+            let n = ops.len();
+            Ok((ops, n))
+        }) {
+            return r;
         }
         self.edit_with_intent(key, super::WriteIntent::HashFields(fields), |v| {
             if expiry::timed(v) {
@@ -150,7 +258,26 @@ impl<B: NativeBackend> Native<B> {
         key: &[u8],
         mut visit: impl FnMut(&[u8], &[u8]) -> io::Result<()>,
     ) -> io::Result<usize> {
-        self.0.native_read(key, |v| {
+        self.0.native_hash_read(key, |source| {
+            let v = match source {
+                Some(HashSource::Resident(h)) => {
+                    if let Some(r) = h.directory().and_then(|d| d.visit_plain(&mut visit)) {
+                        return r;
+                    }
+                    let mut n = 0;
+                    let now = self.0.native_time_millis();
+                    h.visit(&mut |k, v, at| {
+                        if at == 0 || at >= now {
+                            visit(k, v)?;
+                            n += 1;
+                        }
+                        Ok(())
+                    })?;
+                    return Ok(n);
+                }
+                Some(HashSource::Bytes(v)) => Some(v),
+                None => None,
+            };
             if expiry::timed(v) {
                 return expiry::visit(v, self.0.native_time_millis(), visit);
             }
@@ -160,7 +287,7 @@ impl<B: NativeBackend> Native<B> {
             }
             data.done()?;
             Ok(data.count)
-        })?
+        })
     }
     pub fn hgetall(&self, key: &[u8]) -> io::Result<Vec<(Vec<u8>, Vec<u8>)>> {
         let mut fields = Vec::new();
@@ -180,7 +307,23 @@ impl<B: NativeBackend> Native<B> {
         read: impl FnOnce(&[Option<&[u8]>]) -> R,
     ) -> io::Result<R> {
         let mut read = Some(read);
-        let result = self.0.native_read(key, |raw| -> io::Result<Option<R>> {
+        let result = self.0.native_hash_read(key, |source| {
+            let raw = match source {
+                Some(HashSource::Resident(h)) => {
+                    let now = self.0.native_time_millis();
+                    let mut values = smallvec::SmallVec::<[_; 8]>::new();
+                    for k in fields {
+                        let f = h.field(k);
+                        if f.is_some_and(|(_, at)| at != 0 && at < now) {
+                            return Ok(None);
+                        }
+                        values.push(f.map(|x| x.0));
+                    }
+                    return Ok(Some(read.take().unwrap()(&values)));
+                }
+                Some(HashSource::Bytes(v)) => Some(v),
+                None => None,
+            };
             if expiry::timed(raw) {
                 let now = self.0.native_time_millis();
                 let values = fields
@@ -200,13 +343,26 @@ impl<B: NativeBackend> Native<B> {
                 .map(|name| table.find::<2>(name).map(|r| r.map(|[_, v]| v)))
                 .collect::<io::Result<Vec<_>>>()?;
             Ok(Some(read.take().unwrap()(&values)))
-        })??;
+        })?;
         match result {
             Some(result) => Ok(result),
             None => self.hread_reclaim(key, fields, read.take().unwrap()),
         }
     }
     pub fn hset_nx(&self, key: &[u8], field: &[u8], value: &[u8]) -> io::Result<bool> {
+        if let Some(r) = self.resident_edit(key, |h| {
+            if h.field(field).is_some_and(|(_, at)| {
+                at == 0 || !self.0.native_lazy_expiry_enabled() || at >= self.0.native_time_millis()
+            }) {
+                return Ok((FieldEdits::new(), false));
+            }
+            Ok((
+                smallvec::smallvec![(field.to_vec(), FieldState::Value(value.to_vec(), 0))],
+                true,
+            ))
+        }) {
+            return r;
+        }
         self.edit_hash(key, super::WriteIntent::HashFields(&[field]), |raw| {
             if expiry::timed(raw) {
                 let mut map = expiry::fields(raw)?;
@@ -239,6 +395,23 @@ impl<B: NativeBackend> Native<B> {
         field: &[u8],
         edit: impl FnOnce(Option<&[u8]>) -> io::Result<(Vec<u8>, R)>,
     ) -> io::Result<R> {
+        let mut f = Some(edit);
+        if let Some(r) = self.resident_edit(key, |h| {
+            let prev = h.field(field).filter(|&(_, at)| {
+                at == 0 || !self.0.native_lazy_expiry_enabled() || at >= self.0.native_time_millis()
+            });
+            let (v, r) = f.take().unwrap()(prev.map(|f| f.0))?;
+            Ok((
+                smallvec::smallvec![(
+                    field.to_vec(),
+                    FieldState::Value(v, prev.map_or(0, |f| f.1))
+                )],
+                r,
+            ))
+        }) {
+            return r;
+        }
+        let edit = f.unwrap();
         self.edit_hash(key, super::WriteIntent::HashFields(&[field]), |raw| {
             if expiry::timed(raw) {
                 let mut map = expiry::fields(raw)?;

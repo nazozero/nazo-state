@@ -458,7 +458,7 @@ impl<'a> Prepared<'a> {
         bucket: super::table::Bucket,
         patch: &crate::BytePatch,
     ) -> Option<super::table::RetiredPayload> {
-        if self.guard.resident(bucket).is_some() {
+        if self.guard.is_container(bucket) {
             return store.apply_patch(&mut self.track(), key, bucket, patch);
         }
         store.apply_patch(&mut self.guard, key, bucket, patch)

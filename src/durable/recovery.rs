@@ -43,6 +43,7 @@ impl Op<'_> {
             | Self::TimedField { key, .. }
             | Self::Renew { key, .. }
             | Self::SetDelta { key, .. }
+            | Self::HashDelta { key, .. }
             | Self::SetMember { key, .. }
             | Self::Suffix { key, .. } => key,
         }
@@ -209,6 +210,9 @@ fn first(
         | Operation::SetDelta {
             key, prior: None, ..
         }
+        | Operation::HashDelta {
+            key, prior: None, ..
+        }
         | Operation::Delete { key } => {
             waiting.remove(key);
             op.replay(table, wall, mono)
@@ -236,6 +240,12 @@ fn first(
             Ok(())
         }
         Operation::SetDelta {
+            prior: Some(before),
+            len: after,
+            expires_at,
+            ..
+        }
+        | Operation::HashDelta {
             prior: Some(before),
             len: after,
             expires_at,
@@ -366,6 +376,27 @@ fn rebuild(
             }
             if row.materialized {
                 super::set_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
+            }
+            row.history = History::Present(len, expires_at);
+        }
+        Operation::HashDelta {
+            key,
+            prior,
+            len,
+            edits,
+            expires_at,
+            no_evict,
+        } => {
+            if let Some(before) = prior {
+                if row.history != History::Present(before, expires_at) {
+                    return Err(invalid("hash delta predecessor mismatch"));
+                }
+            } else {
+                row.last_put = seq;
+                row.materialized = true;
+            }
+            if row.materialized {
+                super::hash_redo::apply_delta(table, key, prior, len, &edits, None, no_evict)?;
             }
             row.history = History::Present(len, expires_at);
         }

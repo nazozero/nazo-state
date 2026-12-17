@@ -8,13 +8,68 @@ use std::{
 // Only long keys have a suffix. Looking up the key must never build the image.
 pub(crate) enum Payload<B> {
     Raw(B),
-    Set(Box<NativeSet>),
+    Native(Box<Container>),
+}
+pub(crate) enum Container {
+    Set(NativeSet),
+    Hash(NativeHash),
+}
+impl Container {
+    fn invalidate(&mut self) -> Option<Box<[u8]>> {
+        match self {
+            Self::Set(s) => s.invalidate(),
+            Self::Hash(s) => s.invalidate(),
+        }
+    }
+    fn encode(&self) -> Box<[u8]> {
+        match self {
+            Self::Set(s) => s.encode(),
+            Self::Hash(s) => s.encode(),
+        }
+    }
+    fn image(&self) -> &[u8] {
+        match self {
+            Self::Set(s) => s.image(),
+            Self::Hash(s) => s.image(),
+        }
+    }
+    fn len(&self) -> usize {
+        match self {
+            Self::Set(s) => s.len(),
+            Self::Hash(s) => s.len(),
+        }
+    }
+    fn owner_bytes(&self) -> usize {
+        match self {
+            Self::Set(s) => s.owner_bytes(),
+            Self::Hash(s) => s.owner_bytes(),
+        }
+    }
+    pub(super) fn suffix(&self) -> &[u8] {
+        match self {
+            Self::Set(s) => s.suffix(),
+            Self::Hash(s) => s.suffix(),
+        }
+    }
+    pub(super) fn snapshot(&self) -> crate::byte_memory::SnapshotValue<'_> {
+        use crate::byte_memory::SnapshotValue;
+        match self {
+            Self::Set(s) => SnapshotValue::Set(s),
+            Self::Hash(s) => SnapshotValue::Hash(s),
+        }
+    }
+    fn into_image(self) -> Box<[u8]> {
+        match self {
+            Self::Set(s) => s.into_image(),
+            Self::Hash(s) => s.into_image(),
+        }
+    }
 }
 
 const MAX_ITEMS: usize = 128;
 const INITIAL_ITEMS: usize = MAX_ITEMS * 3 / 4;
 #[derive(Default)]
-struct Leaf {
+pub struct Leaf {
     high: u64,
     data: Vec<u8>,
     count: usize,
@@ -28,6 +83,36 @@ fn prefix(x: &[u8]) -> u64 {
     let mut buf = [0; 8];
     buf[..x.len()].copy_from_slice(x);
     u64::from_be_bytes(buf)
+}
+// Narrow by an order-preserving prefix before dereferencing a leaf.
+// Resolve ties using the full binary name, including trailing zeroes.
+#[inline]
+fn locate_name<L>(
+    leaves: &[L],
+    x: &[u8],
+    high: impl Fn(&L) -> u64,
+    count: impl Fn(&L) -> usize,
+    get: impl Fn(&L, usize) -> &[u8],
+) -> (usize, Result<usize, usize>) {
+    if leaves.is_empty() {
+        return (0, Err(0));
+    }
+    let word = prefix(x);
+    let i = leaves
+        .partition_point(|l| high(l) < word || (high(l) == word && get(l, count(l) - 1) < x))
+        .min(leaves.len() - 1);
+    let l = &leaves[i];
+    let (mut left, mut right) = (0, count(l));
+    while left < right {
+        let mid = (left + right) / 2;
+        let y = get(l, mid);
+        match prefix(y).cmp(&word).then_with(|| y.cmp(x)) {
+            std::cmp::Ordering::Less => left = mid + 1,
+            std::cmp::Ordering::Greater => right = mid,
+            std::cmp::Ordering::Equal => return (i, Ok(mid)),
+        }
+    }
+    (i, Err(left))
 }
 impl Leaf {
     const STEP: usize = 16;
@@ -266,23 +351,54 @@ impl MemberTimes {
             + self.bytes
     }
 }
-pub struct NativeSet {
+mod hash;
+pub use hash::NativeHash;
+pub type NativeSet = Directory<Leaf>;
+pub struct Directory<L> {
     terms: Option<Box<MemberTimes>>,
     suffix: Box<[u8]>,
-    leaves: Vec<Leaf>,
+    leaves: Vec<L>,
     storage: usize,
     count: usize,
     bytes: usize,
     image: OnceLock<Box<[u8]>>,
     totals: Arc<Totals>,
 }
-impl NativeSet {
+impl<L> Directory<L> {
     pub(super) fn allocated(&self) -> usize {
         self.owner_bytes() + self.image.get().map_or(0, |b| b.len())
     }
     pub(super) fn suffix(&self) -> &[u8] {
         &self.suffix
     }
+    // Structural ownership is charged by the same row delta as for raw
+    // bytes. Only images created by shared readers need a separate counter.
+    fn owner_bytes(&self) -> usize {
+        size_of::<Container>()
+            + self.storage
+            + self.leaves.capacity() * size_of::<L>()
+            + self.suffix.len()
+            + self.terms.as_ref().map_or(0, |t| t.allocated())
+    }
+    fn invalidate(&mut self) -> Option<Box<[u8]>> {
+        let image = self.image.take()?;
+        self.totals.resident_delta(image.len().wrapping_neg());
+        Some(image)
+    }
+    pub(in crate::byte_memory) fn empty(suffix: &[u8], totals: &Arc<Totals>) -> Box<Self> {
+        Box::new(Self {
+            terms: None,
+            suffix: suffix.into(),
+            leaves: Vec::new(),
+            storage: 0,
+            count: 0,
+            bytes: 0,
+            image: OnceLock::new(),
+            totals: totals.clone(),
+        })
+    }
+}
+impl NativeSet {
     fn len(&self) -> usize {
         let n = self.count;
         self.suffix.len()
@@ -290,15 +406,6 @@ impl NativeSet {
             + crate::native::ordered::index_size(n)
             + if self.terms.is_some() { 16 * n } else { 4 * n }
             + self.bytes
-    }
-    // Structural ownership is charged by the same row delta as for raw
-    // bytes. Only images created by shared readers need a separate counter.
-    fn owner_bytes(&self) -> usize {
-        size_of::<Self>()
-            + self.storage
-            + self.leaves.capacity() * size_of::<Leaf>()
-            + self.suffix.len()
-            + self.terms.as_ref().map_or(0, |t| t.allocated())
     }
     pub(crate) fn visit_overlay(
         &self,
@@ -413,35 +520,11 @@ impl NativeSet {
             bytes
         })
     }
-    fn invalidate(&mut self) -> Option<Box<[u8]>> {
-        let image = self.image.take()?;
-        self.totals.resident_delta(image.len().wrapping_neg());
-        Some(image)
-    }
     fn into_image(mut self) -> Box<[u8]> {
         self.invalidate().unwrap_or_else(|| self.encode())
     }
     fn locate(&self, x: &[u8]) -> (usize, Result<usize, usize>) {
-        let word = prefix(x);
-        let i = self
-            .leaves
-            .partition_point(|leaf| {
-                leaf.high < word || (leaf.high == word && leaf.get(leaf.len() - 1) < x)
-            })
-            .min(self.leaves.len() - 1);
-        let leaf = &self.leaves[i];
-        let mut left = 0;
-        let mut right = leaf.len();
-        while left < right {
-            let mid = (left + right) / 2;
-            let y = leaf.get(mid);
-            match prefix(y).cmp(&word).then_with(|| y.cmp(x)) {
-                std::cmp::Ordering::Less => left = mid + 1,
-                std::cmp::Ordering::Greater => right = mid,
-                std::cmp::Ordering::Equal => return (i, Ok(mid)),
-            }
-        }
-        (i, Err(left))
+        locate_name(&self.leaves, x, |l| l.high, |l| l.len(), |l, i| l.get(i))
     }
     pub(crate) fn contains(&self, x: &[u8]) -> bool {
         self.count != 0 && self.locate(x).1.is_ok()
@@ -526,7 +609,7 @@ impl NativeSet {
 }
 #[cfg(test)]
 thread_local! {static RELEASE:std::cell::RefCell<Option<Box<dyn FnOnce()>>>=const{std::cell::RefCell::new(None)};}
-impl Drop for NativeSet {
+impl<L> Drop for Directory<L> {
     fn drop(&mut self) {
         #[cfg(test)]
         RELEASE.with(|probe| {
@@ -540,20 +623,36 @@ impl Drop for NativeSet {
     }
 }
 impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
+    fn set_mut(&mut self) -> Option<&mut NativeSet> {
+        if let Self::Native(c) = self
+            && let Container::Set(s) = c.as_mut()
+        {
+            Some(s)
+        } else {
+            None
+        }
+    }
+    fn invalidate_image(&mut self) -> Option<Box<[u8]>> {
+        match self {
+            Self::Raw(_) => None,
+            Self::Native(s) => s.invalidate(),
+        }
+    }
     fn detach(&mut self) -> Option<super::RetiredPayload> {
-        let Self::Set(set) = self else { return None };
-        let bytes = set.invalidate().unwrap_or_else(|| set.encode());
-        let Self::Set(old) = std::mem::replace(self, Self::Raw(bytes.into())) else {
-            unreachable!()
+        let bytes = match self {
+            Self::Raw(_) => return None,
+            Self::Native(s) => s.invalidate().unwrap_or_else(|| s.encode()),
         };
-        Some(Payload::Set(old))
+        Some(std::mem::replace(self, Self::Raw(bytes.into())).into_owner())
     }
     pub(super) fn raw_mut(&mut self) -> &mut B {
-        if matches!(self, Self::Set(_)) {
-            let Self::Set(s) = std::mem::replace(self, Self::Raw(B::from(Box::default()))) else {
-                unreachable!()
+        if !matches!(self, Self::Raw(_)) {
+            let old = std::mem::replace(self, Self::Raw(B::from(Box::default())));
+            let bytes = match old {
+                Self::Native(s) => s.into_image(),
+                _ => unreachable!(),
             };
-            *self = Self::Raw(s.into_image().into());
+            *self = Self::Raw(bytes.into());
         }
         let Self::Raw(b) = self else { unreachable!() };
         b
@@ -561,19 +660,19 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
     pub(super) fn len(&self) -> usize {
         match self {
             Self::Raw(b) => b.as_ref().len(),
-            Self::Set(s) => s.len(),
+            Self::Native(s) => s.len(),
         }
     }
     pub(super) fn into_owner(self) -> Payload<Vec<u8>> {
         match self {
             Self::Raw(b) => Payload::Raw(b.into()),
-            Self::Set(s) => Payload::Set(s),
+            Self::Native(s) => Payload::Native(s),
         }
     }
     pub(super) fn into_vec(self) -> Vec<u8> {
         match self {
             Self::Raw(b) => b.into(),
-            Self::Set(s) => s.into_image().into_vec(),
+            Self::Native(s) => s.into_image().into_vec(),
         }
     }
 }
@@ -581,7 +680,7 @@ impl Payload<Box<[u8]>> {
     pub(super) fn capacity(&self) -> usize {
         match self {
             Self::Raw(v) => v.len(),
-            Self::Set(s) => s.owner_bytes(),
+            Self::Native(s) => s.owner_bytes(),
         }
     }
 }
@@ -589,7 +688,7 @@ impl Payload<Vec<u8>> {
     pub(super) fn capacity(&self) -> usize {
         match self {
             Self::Raw(v) => v.capacity(),
-            Self::Set(s) => s.owner_bytes(),
+            Self::Native(s) => s.owner_bytes(),
         }
     }
     pub(super) fn clear(&mut self) {
@@ -604,7 +703,7 @@ impl<B: AsRef<[u8]>> Deref for Payload<B> {
     fn deref(&self) -> &[u8] {
         match self {
             Self::Raw(v) => v.as_ref(),
-            Self::Set(s) => s.image(),
+            Self::Native(s) => s.image(),
         }
     }
 }
@@ -633,7 +732,7 @@ type Commit<'a> = Option<&'a mut dyn FnMut(&[MemberEdit<'_>]) -> io::Result<()>>
 struct RetiredSet {
     original: Option<Vec<u8>>,
     image: Option<Box<[u8]>>,
-    demoted: Option<Box<NativeSet>>,
+    demoted: Option<Box<Container>>,
 }
 
 const PROMOTE: usize = 64;
@@ -644,18 +743,6 @@ impl NativeSet {
     }
     pub(crate) fn count(&self) -> usize {
         self.count
-    }
-    pub(in crate::byte_memory) fn empty(suffix: &[u8], totals: &Arc<Totals>) -> Box<Self> {
-        Box::new(Self {
-            terms: None,
-            suffix: suffix.into(),
-            leaves: Vec::new(),
-            storage: 0,
-            count: 0,
-            bytes: 0,
-            image: OnceLock::new(),
-            totals: totals.clone(),
-        })
     }
     fn promote_timed(
         raw: &[u8],
@@ -762,10 +849,10 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
         let raw = bytes.as_ref();
         let image = &raw[..raw.len() - suffix.len()];
         let native = NativeSet::promote(image, suffix, totals, minimum)?;
-        Some(self.install_set(native))
+        Some(self.install_container(Container::Set(*native)))
     }
-    fn install_set(&mut self, native: Box<NativeSet>) -> Vec<u8> {
-        let Self::Raw(old) = std::mem::replace(self, Self::Set(native)) else {
+    fn install_container(&mut self, native: Container) -> Vec<u8> {
+        let Self::Raw(old) = std::mem::replace(self, Self::Native(Box::new(native))) else {
             unreachable!()
         };
         old.into()
@@ -784,7 +871,7 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
             retire.original =
                 Some(self.promote(suffix, totals, if replay { DEMOTE } else { PROMOTE })?);
         }
-        let Self::Set(s) = self else { unreachable!() };
+        let s = self.set_mut()?;
         if !add && xs.len() >= s.count() {
             return None;
         }
@@ -826,7 +913,7 @@ impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
             }
             if s.count() < DEMOTE {
                 let compact = Self::Raw(s.encode().into());
-                if let Self::Set(old) = std::mem::replace(self, compact) {
+                if let Self::Native(old) = std::mem::replace(self, compact) {
                     retire.demoted = Some(old);
                 }
             }
@@ -838,16 +925,12 @@ impl Table {
     pub(in crate::byte_memory) fn release_images(&mut self) -> Vec<Box<[u8]>> {
         let mut old = Vec::new();
         for row in self.heap.rows.iter_mut() {
-            if let Payload::Set(s) = &mut row.body.data
-                && let Some(b) = s.invalidate()
-            {
+            if let Some(b) = row.body.data.invalidate_image() {
                 old.push(b)
             }
         }
         for row in self.long.rows.iter_mut() {
-            if let Payload::Set(s) = &mut row.body.bytes
-                && let Some(b) = s.invalidate()
-            {
+            if let Some(b) = row.body.bytes.invalidate_image() {
                 old.push(b)
             }
         }
@@ -882,7 +965,7 @@ impl Table {
         totals: &Arc<Totals>,
         minimum: usize,
     ) -> Option<Box<NativeSet>> {
-        if self.resident(b).is_some() {
+        if self.is_container(b) {
             return None;
         }
         let raw = self.physical_entry(b).value;
@@ -898,13 +981,12 @@ impl Table {
     }
     fn promote_set(&mut self, b: Bucket, k: &[u8], totals: &Arc<Totals>) -> Option<Vec<u8>> {
         let base = self.prepare_set(b, k, totals, PROMOTE)?;
-        Some(self.install_set(b, base))
+        Some(self.install_set(b, *base))
     }
-    pub(in crate::byte_memory) fn install_set(
-        &mut self,
-        b: Bucket,
-        base: Box<NativeSet>,
-    ) -> Vec<u8> {
+    pub(in crate::byte_memory) fn install_set(&mut self, b: Bucket, base: NativeSet) -> Vec<u8> {
+        self.install_directory(b, Container::Set(base))
+    }
+    fn install_directory(&mut self, b: Bucket, base: Container) -> Vec<u8> {
         match b {
             Bucket::Heap(row) => {
                 let bank = &mut self.heap;
@@ -914,7 +996,7 @@ impl Table {
                     .expect("validated set predecessor")
                     .body;
                 let before = body.footprint();
-                let prior = body.data.install_set(base);
+                let prior = body.data.install_container(base);
                 bank.allocated = bank.allocated - before + body.footprint();
                 prior
             }
@@ -926,7 +1008,7 @@ impl Table {
                     .expect("validated set predecessor")
                     .body;
                 let before = body.footprint();
-                let prior = body.bytes.install_set(base);
+                let prior = body.bytes.install_container(base);
                 bank.allocated = bank.allocated - before + body.footprint();
                 prior
             }
@@ -951,11 +1033,17 @@ impl Table {
         match b {
             Bucket::Short(_) => None,
             Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
-                Payload::Set(s) => Some(s),
+                Payload::Native(c) => match c.as_ref() {
+                    Container::Set(s) => Some(s),
+                    _ => None,
+                },
                 _ => None,
             },
             Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
-                Payload::Set(s) => Some(s),
+                Payload::Native(c) => match c.as_ref() {
+                    Container::Set(s) => Some(s),
+                    _ => None,
+                },
                 _ => None,
             },
         }
@@ -1321,6 +1409,12 @@ pub(crate) struct MemberGroup<'a> {
 /// local to this scope until publication.
 pub enum ScopeEntry<'a> {
     Bytes(Option<crate::EntryRef<'a, [u8]>>),
+    Hash {
+        base: &'a NativeHash,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        access: Option<crate::AccessState>,
+    },
     Set {
         base: &'a NativeSet,
         expires_at: Option<Instant>,
@@ -1330,6 +1424,14 @@ pub enum ScopeEntry<'a> {
 }
 impl ScopeEntry<'_> {
     pub fn can_stage(&self, bound: usize, allow_deadlines: bool) -> bool {
+        if let Self::Hash {
+            base, expires_at, ..
+        } = self
+        {
+            return base.count > bound
+                && base.count.saturating_add(bound) <= u32::MAX as usize
+                && (expires_at.is_none() || allow_deadlines);
+        }
         matches!(self,Self::Set{base,expires_at,no_evict,..}
             if base.count().saturating_add(bound)<=u32::MAX as usize
             && (expires_at.is_none() || allow_deadlines)
@@ -1338,7 +1440,7 @@ impl ScopeEntry<'_> {
     pub(in crate::byte_memory) fn deadline(&self) -> Option<Instant> {
         match self {
             Self::Bytes(r) => r.and_then(|e| e.expires_at),
-            Self::Set { expires_at, .. } => *expires_at,
+            Self::Set { expires_at, .. } | Self::Hash { expires_at, .. } => *expires_at,
         }
     }
 }
@@ -1349,6 +1451,14 @@ impl Table {
         store: &ByteStore,
         compact: Option<&'a NativeSet>,
     ) -> Option<ScopeEntry<'a>> {
+        if let Some(base) = self.resident_hash(b) {
+            return Some(ScopeEntry::Hash {
+                base,
+                expires_at: self.set_deadline_at(b),
+                no_evict: self.bucket_protected(b),
+                access: store.local_access(self.access_word(b)),
+            });
+        }
         Some(ScopeEntry::Set {
             base: compact.or_else(|| self.resident(b))?,
             expires_at: self.set_deadline_at(b),
@@ -1370,14 +1480,14 @@ impl Table {
                 let bank = &mut t.heap;
                 let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
                 let before = body.footprint();
-                let Payload::Set(s) = &mut body.data else {
+                let Some(s) = body.data.set_mut() else {
                     unreachable!()
                 };
                 apply(s);
                 if s.count() < DEMOTE {
                     let compact = Payload::Raw(s.encode_members());
-                    if let Payload::Set(old) = std::mem::replace(&mut body.data, compact) {
-                        retired = Some(Payload::Set(old));
+                    if let Payload::Native(old) = std::mem::replace(&mut body.data, compact) {
+                        retired = Some(Payload::Native(old));
                     }
                 } else {
                     retired = s.invalidate().map(|x| Payload::Raw(x.into_vec()));
@@ -1388,14 +1498,14 @@ impl Table {
                 let bank = &mut t.long;
                 let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
                 let before = body.footprint();
-                let Payload::Set(s) = &mut body.bytes else {
+                let Some(s) = body.bytes.set_mut() else {
                     unreachable!()
                 };
                 apply(s);
                 if s.count() < DEMOTE {
                     let compact = Payload::Raw(s.encode());
-                    if let Payload::Set(old) = std::mem::replace(&mut body.bytes, compact) {
-                        retired = Some(Payload::Set(old));
+                    if let Payload::Native(old) = std::mem::replace(&mut body.bytes, compact) {
+                        retired = Some(Payload::Native(old));
                     }
                 } else {
                     retired = s.invalidate().map(|x| Payload::Raw(x.into_vec()));
@@ -1419,7 +1529,7 @@ struct Effect {
 }
 #[derive(Debug)]
 pub struct ContainerDelta {
-    ops: Vec<Effect>,
+    effects: Effects,
     previous: Option<Instant>,
     deadline: Option<Instant>,
     protected: bool,
@@ -1430,8 +1540,68 @@ pub struct ContainerDelta {
     changed: bool,
     access: Option<u32>,
 }
+#[derive(Debug)]
+enum Effects {
+    Members(Vec<Effect>),
+    Fields {
+        ops: crate::native::FieldEdits,
+        after: usize,
+        previous: Vec<Option<(Vec<u8>, u64)>>,
+    },
+}
 impl ContainerDelta {
+    fn members(&self) -> &[Effect] {
+        let Effects::Members(ops) = &self.effects else {
+            unreachable!()
+        };
+        ops
+    }
+    pub(in crate::byte_memory) fn hash(&self) -> bool {
+        matches!(self.effects, Effects::Fields { .. })
+    }
+    #[cfg(feature = "persistence")]
+    pub(crate) fn fields(&self) -> Option<hash::HashGroup<'_>> {
+        let Effects::Fields { ops, after, .. } = &self.effects else {
+            return None;
+        };
+        Some(hash::HashGroup {
+            ops,
+            before: self.len,
+            after: *after,
+            deadline: self.deadline,
+            protected: self.protected,
+        })
+    }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
+        if let Effects::Fields {
+            ops,
+            after,
+            previous,
+        } = &self.effects
+        {
+            if let ScopeEntry::Hash {
+                base,
+                expires_at,
+                no_evict,
+                ..
+            } = entry
+                && base.canonical_len() == self.len
+                && base.count == self.count
+                && self.previous == expires_at
+                && self.protected == no_evict
+                && ops
+                    .iter()
+                    .zip(previous)
+                    .all(|((k, _), v)| base.field(k) == v.as_ref().map(|(v, t)| (v.as_slice(), *t)))
+                && base.projected(ops)? == *after
+            {
+                return Ok(());
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "hash predecessor changed",
+            ));
+        }
         if let ScopeEntry::Set {
             base,
             expires_at,
@@ -1443,7 +1613,10 @@ impl ContainerDelta {
             && base.terms.as_ref().map_or(0, |t| t.items.len()) == self.terms
             && self.protected == no_evict
             && self.previous == expires_at
-            && self.ops.iter().all(|op| base.state(&op.member) == op.prior)
+            && self
+                .members()
+                .iter()
+                .all(|op| base.state(&op.member) == op.prior)
         {
             return Ok(());
         }
@@ -1460,7 +1633,7 @@ impl ContainerDelta {
             renew: (self.previous != self.deadline).then_some((self.len, self.protected)),
             timed: self.timed.then_some(self.protected),
             edits: self
-                .ops
+                .members()
                 .iter()
                 .map(|e| MemberEdit {
                     member: &e.member,
@@ -1493,7 +1666,7 @@ impl ByteStore {
                 }
                 return false;
             }
-            for op in &d.ops {
+            for op in d.members() {
                 small.apply_state(&op.member, op.state);
             }
             *edit = crate::TransactionEdit::Put {
@@ -1521,11 +1694,18 @@ impl ByteStore {
             self.note(&self.shards[id], key, d.deadline);
         }
         let mut old = None;
-        if !d.ops.is_empty() {
+        if let Effects::Fields { ops, after, .. } = &d.effects {
+            if !ops.is_empty() {
+                if d.timed {
+                    self.note_subexpiry(key)
+                }
+                old = t.publish_hash(b, ops, *after);
+            }
+        } else if !d.members().is_empty() {
             if d.timed {
                 self.note_subexpiry(key);
             }
-            old = t.apply_members(b, &d.ops);
+            old = t.apply_members(b, d.members());
         }
         if d.changed {
             t.modified(b);
@@ -1689,6 +1869,8 @@ impl<'a> ScopedSets<'a> {
             batch: Batch {
                 selected: Default::default(),
                 views: Vec::new(),
+                hashes: Vec::new(),
+                hash_range: Default::default(),
                 changed,
             },
         }
@@ -1696,6 +1878,26 @@ impl<'a> ScopedSets<'a> {
     pub fn bind(&mut self, key: &'a [u8], entry: ScopeEntry<'a>, now: u64, bound: usize) -> bool {
         if !entry.can_stage(bound, true) {
             return false;
+        }
+        let row = self.batch.views.len() + self.batch.hashes.len();
+        if let ScopeEntry::Hash {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.batch.hashes.push(hash::Pending::new(
+                row,
+                key,
+                base,
+                expires_at,
+                no_evict,
+                access,
+                self.batch.changed,
+            ));
+            self.batch.select_rows(0..row + 1);
+            return true;
         }
         let ScopeEntry::Set {
             base,
@@ -1706,7 +1908,6 @@ impl<'a> ScopedSets<'a> {
         else {
             return false;
         };
-        let row = self.batch.views.len();
 
         self.batch.views.push(Overlay {
             row,
@@ -1728,9 +1929,14 @@ impl<'a> ScopedSets<'a> {
         true
     }
     pub fn backend(&self) -> Option<&dyn SetBackend> {
-        (!self.batch.views.is_empty()).then_some(&self.batch)
+        (!self.batch.views.is_empty() || !self.batch.hashes.is_empty()).then_some(&self.batch)
     }
     pub fn finish(&self, mut put: impl FnMut(usize, crate::TransactionEdit)) -> io::Result<()> {
+        for view in &self.batch.hashes {
+            if let Some(edit) = view.effect()? {
+                put(view.row, edit)
+            }
+        }
         for view in &self.batch.views {
             if let Some(edit) = view.effect()? {
                 put(view.row, edit);
@@ -1774,16 +1980,17 @@ impl Overlay<'_> {
             let (ops, timed) = member_effects(base, &edits);
             Ok(Some(TransactionEdit::ContainerDelta(Box::new(
                 ContainerDelta {
-                    ops: ops
-                        .into_iter()
-                        .map(|op| Effect {
-                            member: op.member.to_vec(),
-                            prior: base.state(op.member),
-                            state: op.state,
-                            before: op.before,
-                            after: op.after,
-                        })
-                        .collect(),
+                    effects: Effects::Members(
+                        ops.into_iter()
+                            .map(|op| Effect {
+                                member: op.member.to_vec(),
+                                prior: base.state(op.member),
+                                state: op.state,
+                                before: op.before,
+                                after: op.after,
+                            })
+                            .collect(),
+                    ),
                     previous: v.previous,
                     deadline,
                     protected: v.protected,
@@ -1801,6 +2008,8 @@ impl Overlay<'_> {
 struct Batch<'a> {
     selected: std::cell::Cell<(usize, usize)>,
     views: Vec<Overlay<'a>>,
+    hashes: Vec<hash::Pending<'a>>,
+    hash_range: std::cell::Cell<(usize, usize)>,
     changed: fn(&[u8]),
 }
 impl Batch<'_> {
@@ -1813,6 +2022,22 @@ impl Batch<'_> {
     }
 }
 impl SetBackend for Batch<'_> {
+    fn read_hash(
+        &self,
+        k: &[u8],
+        read: &mut dyn FnMut(crate::native::HashSource<'_>),
+    ) -> Option<io::Result<()>> {
+        let h = self.hash_row(k)?;
+        h.read(&mut |v| read(crate::native::HashSource::Resident(v)));
+        Some(Ok(()))
+    }
+    fn edit_hash(
+        &self,
+        k: &[u8],
+        edit: &mut crate::native::HashEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        Some(self.hash_row(k)?.edit(edit))
+    }
     fn clear_replacement(&self, row: usize) -> bool {
         let Ok(i) = self.views.binary_search_by_key(&row, |v| v.row) else {
             return false;
@@ -1826,6 +2051,10 @@ impl SetBackend for Batch<'_> {
         true
     }
     fn select_rows(&self, range: std::ops::Range<usize>) {
+        self.hash_range.set((
+            self.hashes.partition_point(|v| v.row < range.start),
+            self.hashes.partition_point(|v| v.row < range.end),
+        ));
         self.selected.set((
             self.views.partition_point(|v| v.row < range.start),
             self.views.partition_point(|v| v.row < range.end),
@@ -2086,7 +2315,7 @@ impl ByteStore {
                 let bank = &mut t.heap;
                 let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
                 let before = body.footprint();
-                let Payload::Set(s) = &mut body.data else {
+                let Some(s) = body.data.set_mut() else {
                     unreachable!()
                 };
                 apply(s)?;
@@ -2099,7 +2328,7 @@ impl ByteStore {
                 let bank = &mut t.long;
                 let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
                 let before = body.footprint();
-                let Payload::Set(s) = &mut body.bytes else {
+                let Some(s) = body.bytes.set_mut() else {
                     unreachable!()
                 };
                 apply(s)?;
@@ -2216,6 +2445,8 @@ impl ByteStore {
         let mut batch = Batch {
             selected: Default::default(),
             views: Vec::with_capacity(logical.len()),
+            hashes: Vec::new(),
+            hash_range: Default::default(),
             changed,
         };
         let mut locations = Vec::with_capacity(logical.len());
@@ -2228,7 +2459,18 @@ impl ByteStore {
             let pos = ids.binary_search(&id).ok()?;
             let t = &guards[pos];
             let slot = t.find(hash, k);
-            if intent == RowUse::Bytes
+            if intent == RowUse::Fields
+                && let Some(b) = slot
+                && t.resident_hash(b).is_some()
+            {
+                if t.set_deadline_at(b)
+                    .is_some_and(|d| d <= at || !allow_deadlines)
+                {
+                    return None;
+                }
+                continue;
+            }
+            if matches!(intent, RowUse::Bytes | RowUse::Fields)
                 || (intent == RowUse::Value && slot.and_then(|b| t.resident(b)).is_none())
             {
                 if let Some(b) = slot
@@ -2295,7 +2537,24 @@ impl ByteStore {
             if resident.next_if(|l| l.0 == i).is_none() {
                 let (h, id) = routes[i];
                 let t = &guards[ids.binary_search(&id).ok()?];
-                *row = t.find(h, physical[i]).map(|b| t.physical_entry(b));
+                if member_keys[i] == RowUse::Fields
+                    && let Some(b) = t.find(h, physical[i])
+                    && let Some(base) = t.resident_hash(b)
+                    && base.count > bound
+                    && base.count.saturating_add(bound) <= u32::MAX as usize
+                {
+                    batch.hashes.push(hash::Pending::new(
+                        i,
+                        logical[i],
+                        base,
+                        t.set_deadline_at(b),
+                        t.bucket_protected(b),
+                        self.local_access(t.access_word(b)),
+                        changed,
+                    ));
+                } else {
+                    *row = t.find(h, physical[i]).map(|b| t.physical_entry(b));
+                }
             }
         }
         for (&(i, pos, b), temp) in locations.iter().zip(&scratch) {
@@ -2360,6 +2619,19 @@ impl ByteStore {
                 return Some(Err(io::Error::other("staged set exceeded bounds")));
             }
             drop(edits);
+            match view.effect() {
+                Ok(Some(edit)) => bytes[view.row] = edit,
+                Ok(None) => {}
+                Err(err) => return Some(Err(err)),
+            }
+        }
+        for view in &batch.hashes {
+            if !matches!(
+                bytes[view.row],
+                crate::TransactionEdit::Value(crate::Change::Keep)
+            ) {
+                return Some(Err(io::Error::other("conflicting hash edits")));
+            }
             match view.effect() {
                 Ok(Some(edit)) => bytes[view.row] = edit,
                 Ok(None) => {}
@@ -2609,7 +2881,7 @@ mod tests {
                         let crate::TransactionEdit::ContainerDelta(d) = &edits[0] else {
                             panic!()
                         };
-                        let ops = &d.ops;
+                        let ops = d.members();
                         assert_eq!(ops.len(), 2);
                         assert_eq!(ops[0].after, ops[1].before);
                         if fail {
@@ -2677,7 +2949,7 @@ mod tests {
                         let crate::TransactionEdit::ContainerDelta(d) = &edits[0] else {
                             panic!()
                         };
-                        assert_eq!(d.ops.len(), 16);
+                        assert_eq!(d.members().len(), 16);
                         if fail {
                             Err(io::Error::other("rejected"))
                         } else {

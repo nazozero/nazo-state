@@ -157,6 +157,28 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
 }
 
 impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
+    fn put_hash_field(&self, key: &[u8], field: &[u8], value: &[u8]) -> Option<io::Result<usize>> {
+        let backend = self.engine.set_backend()?;
+        self.id
+            .with_key(key, |k| backend.put_hash_field(k, field, value))
+    }
+    fn read_hash(
+        &self,
+        key: &[u8],
+        read: &mut dyn FnMut(nazo_state::native::HashSource<'_>),
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.read_hash(k, read))
+    }
+    fn edit_hash(
+        &self,
+        key: &[u8],
+        edit: &mut nazo_state::native::HashEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.edit_hash(k, edit))
+    }
+
     fn staged_members(&self, key: &[u8]) -> Option<&dyn nazo_state::native::StagedMembers> {
         self.id
             .with_key(key, |k| self.engine.set_backend()?.staged_members(k))

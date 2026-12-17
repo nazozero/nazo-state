@@ -203,7 +203,7 @@ impl TransactionEdit {
             | Self::Value(crate::Change::Keep | crate::Change::Delete)
             | Self::Touch => None,
             Self::Put { .. } => match read.scope_entry(key) {
-                super::ScopeEntry::Set { .. } => None,
+                super::ScopeEntry::Set { .. } | super::ScopeEntry::Hash { .. } => None,
                 super::ScopeEntry::Bytes(row) => row,
             },
             _ => read.entry(key),
@@ -324,7 +324,7 @@ impl ByteStore {
                 // The checked predecessor and result are both Sets. Even under
                 // a matching prefix neither is an indexable HASH/JSON document.
                 // An opaque catalog or a reserved row still forbids this edit.
-                if !read.permits_set_delta(key) {
+                if !read.permits_set_delta(key) || (delta.hash() && self.set_needs_index(key)) {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,
                         "index requires document staging",
@@ -355,7 +355,7 @@ impl ByteStore {
             {
                 if map.get(&key).is_some_and(|slot| slot.should_promote()) {
                     let native = map.remove(&key).unwrap();
-                    let previous = table.install_set(bucket.expect("validated set"), native);
+                    let previous = table.install_set(bucket.expect("validated set"), *native);
                     retired.push(super::table::RetiredPayload::Raw(previous));
                 } else {
                     temp = map.get_mut(&key).map(Box::as_mut);

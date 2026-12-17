@@ -31,12 +31,14 @@ mod geo;
 #[doc(hidden)]
 pub use field_expiry::{has_subexpiry, note_subexpiry_edit};
 pub use geo::GeoPoint;
-mod hash;
+pub(crate) mod hash;
 pub use hash::HashFieldset;
 pub use hash::expiry::{
     HashCondition, HashDeadline, HashExpireCondition, encode_hash_expirations, expire_hash_fields,
     hash_field_deadline, hash_next_expiration, hash_value_alive, visit_hash_fields,
 };
+#[doc(hidden)]
+pub use hash::{FieldEdits, FieldState, HashEdit, HashSource, HashView};
 mod hyperloglog;
 pub use hyperloglog::HyperLogLog;
 #[cfg(feature = "json")]
@@ -135,6 +137,24 @@ impl WriteIntent<'_> {
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    #[doc(hidden)]
+    fn native_hash_read<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<HashSource<'_>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut read = Some(read);
+        let mut result = None;
+        if let Some(r) = self
+            .native_set_store()
+            .and_then(|s| s.read_hash(key, &mut |v| result = Some(read.take().unwrap()(Some(v)))))
+        {
+            r?;
+            result.unwrap()
+        } else {
+            self.native_read(key, |v| read.unwrap()(v.map(HashSource::Bytes)))?
+        }
+    }
     #[doc(hidden)]
     fn native_set_read<R>(
         &self,
@@ -475,6 +495,7 @@ macro_rules! forward_backend {
 #[inline]
 fn native_set_store(&self)->Option<&dyn SetBackend>{(**self).native_set_store()}
 #[inline]
+fn native_hash_read<R>(&self,key:&[u8], read:impl FnOnce(Option<HashSource<'_>>)->io::Result<R>)->io::Result<R>{(**self).native_hash_read(key,read)}
 fn native_set_read<R>(&self,key:&[u8], read:impl FnMut(SetView)->io::Result<R>)->io::Result<R>{(**self).native_set_read(key,read)}
             fn native_opaque_search_catalog(&self) -> bool { (**self).native_opaque_search_catalog() }
             fn native_memory(&self)->Option<&dyn crate::MemoryIntrospection>{(**self).native_memory()}
@@ -752,6 +773,17 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
 }
 
 impl NativeBackend for ByteStore {
+    #[inline]
+    fn native_hash_read<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<HashSource<'_>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut read = Some(read);
+        self.read_hash_index(key, |v| read.take().unwrap()(Some(v)))
+            .unwrap_or_else(|| self.read(key, |v| read.unwrap()(v.map(HashSource::Bytes))))
+    }
+
     #[inline]
     fn native_set_read<R>(
         &self,

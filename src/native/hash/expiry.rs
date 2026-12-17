@@ -1,4 +1,5 @@
 use super::*;
+use crate::native::WriteIntent;
 use crate::native::{ESC, corrupt};
 
 const EXPIRING: u8 = b'e';
@@ -26,7 +27,7 @@ pub enum HashDeadline {
     At(u64),
 }
 #[derive(Clone, Copy)]
-pub(in crate::native) struct Field<'a> {
+pub(crate) struct Field<'a> {
     pub value: &'a [u8],
     pub expires: u64,
 }
@@ -35,7 +36,7 @@ impl Field<'_> {
         self.expires != 0 && self.expires < now
     }
 }
-pub(in crate::native) type Fields<'a> = BTreeMap<&'a [u8], Field<'a>>;
+pub(crate) type Fields<'a> = BTreeMap<&'a [u8], Field<'a>>;
 
 #[inline]
 pub(in crate::native) fn timed(value: Option<&[u8]>) -> bool {
@@ -67,7 +68,7 @@ pub(in crate::native) fn find_raw<'a>(
         })
         .transpose()
 }
-pub(in crate::native) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> {
+pub(crate) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> {
     let timed = timed(value);
     let mut raw = Ordered::open(value, if timed { EXPIRING } else { HASH })?.pack;
     let mut fields = BTreeMap::new();
@@ -80,7 +81,7 @@ pub(in crate::native) fn fields(value: Option<&[u8]>) -> io::Result<Fields<'_>> 
     raw.done()?;
     Ok(fields)
 }
-pub(in crate::native) fn write_fields(fields: Fields<'_>) -> io::Result<Change<Vec<u8>>> {
+pub(crate) fn write_fields(fields: Fields<'_>) -> io::Result<Change<Vec<u8>>> {
     if fields.is_empty() {
         return Ok(Change::Delete);
     }
@@ -215,6 +216,60 @@ impl<B: NativeBackend> Native<B> {
             })?
     }
 
+    // Run the same conditional and duplicate-name semantics on either a
+    // borrowed projection or the compact map. Only requested fields can change.
+    fn edit_selected<R>(
+        &self,
+        key: &[u8],
+        intent: WriteIntent<'_>,
+        run: impl for<'a> FnOnce(&mut Fields<'a>, WriteIntent<'a>) -> io::Result<(bool, R)>,
+    ) -> io::Result<R> {
+        let mut run = Some(run);
+        if let Some(r) = self.resident_edit(key, |h| {
+            let names: std::collections::BTreeSet<_> = match intent {
+                WriteIntent::HashPairs(pairs) => pairs.iter().map(|p| p.0).collect(),
+                WriteIntent::HashFields(names) => names.iter().copied().collect(),
+                _ => unreachable!(),
+            };
+            let mut map = Fields::new();
+            for &k in &names {
+                if let Some((value, expires)) = h.field(k) {
+                    map.insert(k, Field { value, expires });
+                }
+            }
+            let (changed, result) = run.take().unwrap()(&mut map, intent)?;
+            let mut edits = FieldEdits::new();
+            if changed {
+                for k in names {
+                    let state = match (map.get(k), h.field(k)) {
+                        (None, None) => continue,
+                        (None, Some(_)) => FieldState::Absent,
+                        (Some(f), Some((v, _))) if f.value == v => {
+                            FieldState::Expiration(f.expires)
+                        }
+                        (Some(f), _) => FieldState::Value(f.value.to_vec(), f.expires),
+                    };
+                    edits.push((k.to_vec(), state));
+                }
+            }
+            Ok((edits, result))
+        }) {
+            return r;
+        }
+        self.edit_with_intent(key, intent, |raw| {
+            let mut map = fields(raw)?;
+            let (changed, result) = run.unwrap()(&mut map, intent)?;
+            Ok((
+                if changed {
+                    write_fields(map)?
+                } else {
+                    Change::Keep
+                },
+                result,
+            ))
+        })
+    }
+
     pub(super) fn hread_reclaim<R>(
         &self,
         key: &[u8],
@@ -231,8 +286,7 @@ impl<B: NativeBackend> Native<B> {
                 Ok(read(&values))
             })?;
         }
-        self.edit_with_intent(key, super::super::WriteIntent::HashFields(names), |raw| {
-            let mut fields = fields(raw)?;
+        self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
             let mut changed = false;
             for &name in names {
                 if fields.get(name).is_some_and(|field| field.expired(now)) {
@@ -245,12 +299,7 @@ impl<B: NativeBackend> Native<B> {
                 .map(|name| fields.get(name).map(|field| field.value))
                 .collect();
             let result = read(&values);
-            let change = if changed {
-                write_fields(fields)?
-            } else {
-                Change::Keep
-            };
-            Ok((change, result))
+            Ok((changed, result))
         })
     }
 
@@ -260,6 +309,13 @@ impl<B: NativeBackend> Native<B> {
             return Ok(());
         }
         let now = self.0.native_time_millis();
+        if let Some(r) = self.resident_edit(key, |h| {
+            let mut ops = FieldEdits::new();
+            h.due(now, &mut |k| ops.push((k.to_vec(), FieldState::Absent)));
+            Ok((ops, ()))
+        }) {
+            return r;
+        }
         let due = self.0.native_read(key, |raw| {
             raw.map(hash_next_expiration)
                 .transpose()
@@ -290,8 +346,7 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
-        self.edit_with_intent(key, super::super::WriteIntent::HashFields(names), |raw| {
-            let mut fields = fields(raw)?;
+        self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
             let mut changed = false;
             let mut results = Vec::with_capacity(names.len());
             for &name in names {
@@ -327,14 +382,7 @@ impl<B: NativeBackend> Native<B> {
                 };
                 results.push(code);
             }
-            Ok((
-                if changed {
-                    write_fields(fields)?
-                } else {
-                    Change::Keep
-                },
-                results,
-            ))
+            Ok((changed, results))
         })
     }
     pub fn hfield_ttls(
@@ -345,25 +393,32 @@ impl<B: NativeBackend> Native<B> {
         seconds: bool,
     ) -> io::Result<Vec<i64>> {
         let now = self.0.native_time_millis();
-        self.0.native_read(key, |raw| {
+        let ttl = |at: Option<u64>| match at {
+            None => -2,
+            Some(0) => -1,
+            Some(t) if t < now => -2,
+            Some(t) => {
+                let t = if absolute { t } else { t - now };
+                if seconds {
+                    t.div_ceil(1000) as i64
+                } else {
+                    t as i64
+                }
+            }
+        };
+        self.0.native_hash_read(key, |source| {
+            let raw = match source {
+                Some(HashSource::Resident(h)) => {
+                    return Ok(names.iter().map(|k| ttl(h.field(k).map(|p| p.1))).collect());
+                }
+                Some(HashSource::Bytes(v)) => Some(v),
+                None => None,
+            };
             names
                 .iter()
-                .map(|name| {
-                    Ok(match find(raw, name, now)? {
-                        None => -2,
-                        Some(f) if f.expires == 0 => -1,
-                        Some(f) => {
-                            let time = if absolute { f.expires } else { f.expires - now };
-                            if seconds {
-                                time.div_ceil(1000) as i64
-                            } else {
-                                time as i64
-                            }
-                        }
-                    })
-                })
+                .map(|k| Ok(ttl(find_raw(raw, k)?.map(|f| f.expires))))
                 .collect()
-        })?
+        })
     }
     pub fn hget_edit(
         &self,
@@ -377,8 +432,7 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
-        self.edit_with_intent(key, super::super::WriteIntent::HashFields(names), |raw| {
-            let mut fields = fields(raw)?;
+        self.edit_selected(key, WriteIntent::HashFields(names), |fields, _| {
             let mut changed = false;
             let values = names
                 .iter()
@@ -408,14 +462,7 @@ impl<B: NativeBackend> Native<B> {
                     Some(value)
                 })
                 .collect();
-            Ok((
-                if changed {
-                    write_fields(fields)?
-                } else {
-                    Change::Keep
-                },
-                values,
-            ))
+            Ok((changed, values))
         })
     }
     pub fn hset_ex(
@@ -430,8 +477,10 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
-        self.edit_with_intent(key, super::super::WriteIntent::HashPairs(pairs), |raw| {
-            let mut fields = fields(raw)?;
+        self.edit_selected(key, WriteIntent::HashPairs(pairs), |fields, intent| {
+            let WriteIntent::HashPairs(pairs) = intent else {
+                unreachable!()
+            };
             let mut changed = false;
             if condition != HashCondition::Always {
                 for &(key, _) in pairs {
@@ -441,14 +490,7 @@ impl<B: NativeBackend> Native<B> {
                     }
                     let exists = fields.contains_key(key);
                     if exists != (condition == HashCondition::AllExist) {
-                        return Ok((
-                            if changed {
-                                write_fields(fields)?
-                            } else {
-                                Change::Keep
-                            },
-                            false,
-                        ));
+                        return Ok((changed, false));
                     }
                 }
             }
@@ -464,16 +506,16 @@ impl<B: NativeBackend> Native<B> {
                     fields.insert(key, Field { value, expires });
                 }
             }
-            Ok((write_fields(fields)?, true))
+            Ok((true, true))
         })
     }
 }
 
 /// Visit live fields, borrowing field names and values from either hash encoding.
-pub fn visit_hash_fields(
-    value: &[u8],
+pub fn visit_hash_fields<'a>(
+    value: &'a [u8],
     now: u64,
-    mut emit: impl FnMut(&[u8], &[u8], Option<u64>) -> io::Result<()>,
+    mut emit: impl FnMut(&'a [u8], &'a [u8], Option<u64>) -> io::Result<()>,
 ) -> io::Result<usize> {
     let timed = timed(Some(value));
     let mut raw = Ordered::open(Some(value), if timed { EXPIRING } else { HASH })?.pack;

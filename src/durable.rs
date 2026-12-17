@@ -111,6 +111,14 @@ enum Operation<K, V, S = WireStamp> {
         after: usize,
         expires_at: Option<S>,
     },
+    HashDelta {
+        key: K,
+        prior: Option<usize>,
+        len: usize,
+        edits: Vec<(V, hash_redo::ResultField<V>)>,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -153,6 +161,25 @@ impl Operation<&[u8], &[u8]> {
                     None
                 };
                 set_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
+            }
+            Self::HashDelta {
+                key,
+                prior,
+                len,
+                edits,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                hash_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
             }
             Self::SetMember {
                 key,
@@ -1462,6 +1489,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
                 crate::TransactionEdit::ContainerDelta(d) => {
+                    if let Some(g) = d.fields() {
+                        if !g.ops.is_empty() {
+                            operations.push(self.hash_operation(
+                                key,
+                                g.ops,
+                                g.before,
+                                g.after,
+                                g.deadline,
+                                g.protected,
+                            )?)
+                        }
+                        continue;
+                    }
                     let mut ops = Vec::new();
                     self.log_members(&mut ops, std::slice::from_ref(&d.group(key)))?;
                     operations.extend(ops);
@@ -1869,14 +1909,23 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                             use crate::byte_memory::SnapshotValue;
                             let value = match value {
                                 SnapshotValue::Bytes(v) => v,
-                                SnapshotValue::Set(set) => {
+                                v @ (SnapshotValue::Set(_) | SnapshotValue::Hash(_)) => {
                                     // Postcard Put: variant, key, value length and body, deadline and flag.
                                     postcard::to_io(&(0u32, key.len()), &mut output.buffer)
                                         .map_err(codec_error)?;
                                     output.write_all(key)?;
-                                    postcard::to_io(&set.canonical_len(), &mut output.buffer)
+                                    let size = match v {
+                                        SnapshotValue::Set(s) => s.canonical_len(),
+                                        SnapshotValue::Hash(s) => s.canonical_len(),
+                                        _ => unreachable!(),
+                                    };
+                                    postcard::to_io(&size, &mut output.buffer)
                                         .map_err(codec_error)?;
-                                    set.write_members(&mut output)?;
+                                    match v {
+                                        SnapshotValue::Set(s) => s.write_members(&mut output)?,
+                                        SnapshotValue::Hash(s) => s.write_fields(&mut output)?,
+                                        _ => unreachable!(),
+                                    }
                                     postcard::to_io(
                                         &(absolute_deadline(at, wall, mono)?, no_evict),
                                         &mut output.buffer,
@@ -2526,5 +2575,6 @@ mod tests {
     }
 }
 
+mod hash_redo;
 mod set_redo;
 use set_redo::replay_set;

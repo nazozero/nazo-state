@@ -185,7 +185,7 @@ impl Storage for Packed {
     fn key(&self) -> &[u8] {
         match &self.bytes {
             Payload::Raw(b) => &b[self.value_len & !PACKED_NO_EVICT..],
-            Payload::Set(s) => s.suffix(),
+            Payload::Native(s) => s.suffix(),
         }
     }
     fn value(&self) -> &[u8] {
@@ -258,7 +258,7 @@ impl Heap {
         ))
     }
     fn reusable(&self, len: usize) -> bool {
-        if matches!(self.data, Payload::Set(_)) {
+        if !matches!(self.data, Payload::Raw(_)) {
             return false;
         }
         let capacity = self.data.capacity();
@@ -674,7 +674,14 @@ impl Table {
         }
     }
     pub(super) fn key_memory(&self, bucket: Bucket) -> super::KeyMemory {
-        if let Some(set) = self.resident(bucket) {
+        if let Some((allocated, value_type, encoding)) = self
+            .resident(bucket)
+            .map(|s| (s.allocated(), "set", "native-set"))
+            .or_else(|| {
+                self.resident_hash(bucket)
+                    .map(|s| (s.allocated(), "hash", "native-hash"))
+            })
+        {
             let (stamp, expires_at, no_evict, size) = match bucket {
                 Bucket::Heap(i) => {
                     let row = self.heap.rows.get_bucket(i).unwrap();
@@ -698,13 +705,13 @@ impl Table {
             };
             let (idle_seconds, frequency) = stamp.unwrap_or_default();
             return super::KeyMemory {
-                allocated_bytes: size + 1 + set.allocated() + usize::from(stamp.is_some()) * 4,
+                allocated_bytes: size + 1 + allocated + usize::from(stamp.is_some()) * 4,
                 idle_seconds,
                 frequency,
                 no_evict,
                 expires_at,
-                value_type: "set",
-                encoding: "native-set",
+                value_type,
+                encoding,
             };
         }
         let row = self.physical_entry(bucket);
@@ -862,14 +869,14 @@ impl Table {
         for row in &self.heap.rows {
             let value = match &row.body.data {
                 Payload::Raw(v) => SnapshotValue::Bytes(v),
-                Payload::Set(s) => SnapshotValue::Set(s),
+                Payload::Native(s) => s.snapshot(),
             };
             visit(row.body.key(), value, row.expires_at, row.body.no_evict())?;
         }
         for row in &self.long.rows {
             let value = match &row.body.bytes {
                 Payload::Raw(_) => SnapshotValue::Bytes(row.body.value()),
-                Payload::Set(s) => SnapshotValue::Set(s),
+                Payload::Native(s) => s.snapshot(),
             };
             visit(row.body.key(), value, row.expires_at, row.body.no_evict())?;
         }

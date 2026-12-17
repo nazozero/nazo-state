@@ -658,7 +658,7 @@ impl ByteStore {
                 && let Some(bucket) = bucket
                 && let RowChange::Value(Change::Put { value, expires_at }) = &change
                 && extents[i] == Some((value.as_ref().len(), *expires_at, false))
-                && table.resident(bucket).is_none()
+                && !table.is_container(bucket)
             {
                 table.replace_fixed(bucket, keys[i], value.as_ref());
                 self.note_search_catalog(keys[i], Some(value.as_ref()));

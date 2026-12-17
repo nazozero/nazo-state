@@ -389,6 +389,11 @@ impl Transaction {
                 for (key, role) in candidates {
                     let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
+                    if (*role == super::RowUse::Fields) != matches!(entry, ScopeEntry::Hash { .. })
+                    {
+                        joint_ready &= !joint;
+                        continue;
+                    }
                     if !read.permits_set_delta(key)
                         || (db.search_matches(key) && !matches!(entry, ScopeEntry::Set { .. }))
                     {
