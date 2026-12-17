@@ -713,7 +713,12 @@ impl NativeSet {
         }
         Some(s)
     }
-    fn promote(raw: &[u8], suffix: &[u8], totals: &Arc<Totals>, min: usize) -> Option<Box<Self>> {
+    pub(in crate::byte_memory) fn promote(
+        raw: &[u8],
+        suffix: &[u8],
+        totals: &Arc<Totals>,
+        min: usize,
+    ) -> Option<Box<Self>> {
         if matches!(raw, [crate::native::ESC, b'u' | b'U', ..]) {
             return Self::promote_timed(raw, suffix, totals, min);
         }
@@ -1046,6 +1051,16 @@ impl ByteStore {
         t.observe_set(b);
         Some(f(s))
     }
+    pub(in crate::byte_memory) fn set_delta_blocked(&self, key: &[u8]) -> bool {
+        #[cfg(feature = "search")]
+        {
+            self.search_cache().requires_plan(key, false)
+        }
+        #[cfg(not(feature = "search"))]
+        {
+            self.set_needs_index(key)
+        }
+    }
     pub(crate) fn edit_set_index(
         &self,
         key: &[u8],
@@ -1061,7 +1076,10 @@ impl ByteStore {
         let h = self.hash.hash_bytes(key);
         let mut retire = RetiredSet::default();
         let guard = self.shards[self.shard_id(h)].table.prepare();
-        if !replay && self.set_needs_index(key) {
+        // This operation only mutates a verified Set predecessor. A matching
+        // HASH/JSON prefix alone cannot make that Set a document. Creation
+        // and type changes still go through the ordinary indexed path.
+        if !replay && self.set_delta_blocked(key) {
             return None;
         }
         let b = guard.find(h, key)?;
@@ -1287,13 +1305,14 @@ impl ScopeEntry<'_> {
     }
 }
 impl Table {
-    pub(in crate::byte_memory) fn scope_set(
-        &self,
+    pub(in crate::byte_memory) fn scope_set<'a>(
+        &'a self,
         b: Bucket,
         store: &ByteStore,
-    ) -> Option<ScopeEntry<'_>> {
+        compact: Option<&'a NativeSet>,
+    ) -> Option<ScopeEntry<'a>> {
         Some(ScopeEntry::Set {
-            base: self.resident(b)?,
+            base: compact.or_else(|| self.resident(b))?,
             expires_at: self.set_deadline_at(b),
             no_evict: self.bucket_protected(b),
             access: store.local_access(self.access_word(b)),
@@ -1416,6 +1435,41 @@ impl ContainerDelta {
     }
 }
 impl ByteStore {
+    // Keep the member delta through WAL acceptance. Only a compact predecessor
+    // needs its small encoded replacement constructed for publication.
+    pub(in crate::byte_memory) fn prepare_compact_edit(
+        &self,
+        t: &Table,
+        b: Option<Bucket>,
+        key: &[u8],
+        temp: Option<&mut NativeSet>,
+        edit: &mut crate::TransactionEdit,
+    ) -> bool {
+        if let (Some(small), crate::TransactionEdit::ContainerDelta(d)) = (temp, &*edit) {
+            if d.timed {
+                self.note_subexpiry(key);
+            }
+            if !d.changed {
+                if let Some(word) = d.access {
+                    t.set_access_word(b.expect("live compact set"), word);
+                }
+                return false;
+            }
+            for op in &d.ops {
+                small.apply_state(&op.member, op.state);
+            }
+            *edit = crate::TransactionEdit::Put {
+                value: small.encode_members(),
+                expires_at: d.deadline,
+                no_evict: d.protected,
+                access: d
+                    .access
+                    .map(crate::AccessMetadata::Word)
+                    .unwrap_or_default(),
+            };
+        }
+        true
+    }
     pub(in crate::byte_memory) fn apply_container(
         &self,
         t: &mut Table,
@@ -2295,28 +2349,8 @@ impl ByteStore {
             // Register final images (including stream producer records) only
             // after durable acceptance and before releasing the row locks.
             crate::native::note_subexpiry_edit(self, key, &edit);
-            if let (Some(small), crate::TransactionEdit::ContainerDelta(d)) = (temp, &edit) {
-                if d.timed {
-                    self.note_subexpiry(key);
-                }
-                if !d.changed {
-                    if let Some(word) = d.access {
-                        t.set_access_word(b.expect("live compact set"), word);
-                    }
-                    continue;
-                }
-                for op in &d.ops {
-                    small.apply_state(&op.member, op.state);
-                }
-                edit = crate::TransactionEdit::Put {
-                    value: small.encode_members(),
-                    expires_at: d.deadline,
-                    no_evict: d.protected,
-                    access: d
-                        .access
-                        .map(crate::AccessMetadata::Word)
-                        .unwrap_or_default(),
-                };
+            if !self.prepare_compact_edit(t, b, key, temp, &mut edit) {
+                continue;
             }
             let change = super::super::transaction::RowChange::<Vec<u8>>::from(edit)
                 .inherit(b.is_some_and(|b| t.bucket_protected(b)));

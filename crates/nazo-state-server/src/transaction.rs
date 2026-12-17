@@ -81,6 +81,8 @@ struct Command {
 
 enum Keys {
     Scope,
+    // Discovers index and document keys, never arbitrary Set payloads.
+    DocumentQuery,
     HashImport,
     #[cfg(feature = "replication")]
     Replica,
@@ -172,7 +174,11 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
     }
     if crate::search::is_command(name) {
         return crate::search::valid_queue_arity(a)
-            .then_some(Keys::Scope)
+            .then_some(if name == b"FT.SEARCH" {
+                Keys::DocumentQuery
+            } else {
+                Keys::Scope
+            })
             .ok_or("wrong number of arguments");
     }
     if name == b"CLIENT"
@@ -840,6 +846,7 @@ impl Transaction {
             let mut missing = None;
             let mut delayed = Vec::new();
             let mut qualified = Vec::new();
+            let mut query_scope = false;
             // Keep each declaration tied to the same parsed SELECT / ACL decision
             // as lock acquisition, including identical names in different DBs.
             let mut declarations = Vec::new();
@@ -887,6 +894,7 @@ impl Transaction {
                             qualified.extend([op.source, op.destination]);
                         }
                     }
+                    Keys::DocumentQuery => query_scope = true,
                     Keys::None | Keys::HashImport | Keys::Scope => {}
                     #[cfg(feature = "replication")]
                     Keys::Replica => {}
@@ -1016,7 +1024,7 @@ impl Transaction {
                 } else {
                     physical
                 };
-                if physical.iter().any(|key| db.search_matches(key)) {
+                if query_scope || physical.iter().any(|key| db.search_matches(key)) {
                     needs_scope = true;
                     return Ok((false, Vec::new()));
                 }

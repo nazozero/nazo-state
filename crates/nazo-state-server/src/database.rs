@@ -237,6 +237,11 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
 
 impl<E: Engine> Engine for Database<'_, E> {
     fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        // Cargo may unify a search-enabled core with a reduced server.
+        #[cfg(not(feature = "search"))]
+        if self.engine.opaque_search_catalog() {
+            return None;
+        }
         self.engine
             .set_backend()
             .map(|_| self as &dyn nazo_state::native::SetBackend)

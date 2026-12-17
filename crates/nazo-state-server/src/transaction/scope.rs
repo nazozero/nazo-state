@@ -378,14 +378,22 @@ impl Transaction {
                 use nazo_state::native::ScopeEntry;
                 // No joint command may see only half of a move/intersection.
                 // Missing peers borrow one immutable empty base for this scope.
+                read.prepare_set_peers(
+                    &mut candidates
+                        .iter()
+                        .filter(|(_, joint)| *joint)
+                        .map(|(key, _)| key.as_slice()),
+                );
                 let mut joint_ready = true;
                 let mut bases = Vec::new();
                 for (key, joint) in candidates {
-                    if db.search_matches(key) {
+                    let mut entry = read.scope_entry(key);
+                    if !read.permits_set_delta(key)
+                        || (db.search_matches(key) && !matches!(entry, ScopeEntry::Set { .. }))
+                    {
                         joint_ready &= !joint;
                         continue;
                     }
-                    let mut entry = read.scope_entry(key);
                     if *joint
                         && matches!(entry, ScopeEntry::Bytes(None))
                         && !read.expired(key)

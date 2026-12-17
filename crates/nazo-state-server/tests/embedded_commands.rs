@@ -629,3 +629,59 @@ fn mixed_exec_registers_stream_maintenance_for_byte_rows() {
         std::thread::sleep(std::time::Duration::from_millis(25));
     }
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn indexed_scope_moves_to_compact_peer_and_queries_only_documents() {
+    let db = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&db);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    assert_eq!(
+        c.command(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"field",
+            b"TAG"
+        ])
+        .unwrap(),
+        b"+OK\r\n"
+    );
+    let names: Vec<_> = (0_u32..256).map(u32::to_be_bytes).collect();
+    let mut init: Vec<&[u8]> = vec![b"SADD", b"doc:set"];
+    init.extend(names.iter().map(|m| m.as_slice()));
+    assert_eq!(c.command(&init).unwrap(), b":256\r\n");
+    assert_eq!(
+        c.command(&[b"SADD", b"doc:set", &names[0]]).unwrap(),
+        b":0\r\n"
+    );
+    assert_eq!(c.command(&[b"SADD", b"dst", b"other"]).unwrap(), b":1\r\n");
+    c.command(&[b"MULTI"]).unwrap();
+    let cmds: &[&[&[u8]]] = &[
+        &[b"SMOVE", b"doc:set", b"dst", &names[0]],
+        &[b"SCARD", b"doc:set"],
+        &[b"SCARD", b"dst"],
+        &[b"HSET", b"doc:b", b"field", b"ok"],
+        &[b"FT.SEARCH", b"idx", b"@field:{ok}", b"NOCONTENT"],
+    ];
+    for cmd in cmds {
+        assert_eq!(c.command(cmd).unwrap(), b"+QUEUED\r\n");
+    }
+    assert_eq!(
+        c.command(&[b"EXEC"]).unwrap(),
+        b"*5\r\n:1\r\n:255\r\n:2\r\n:1\r\n*2\r\n:1\r\n$5\r\ndoc:b\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"SISMEMBER", b"dst", &names[0]]).unwrap(),
+        b":1\r\n"
+    );
+    assert_eq!(
+        c.command(&[b"SISMEMBER", b"doc:set", &names[0]]).unwrap(),
+        b":0\r\n"
+    );
+}

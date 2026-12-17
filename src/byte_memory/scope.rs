@@ -20,6 +20,15 @@ pub trait TransactionRead {
     fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
         super::ScopeEntry::Bytes(self.entry(key))
     }
+    /// Can a known Set remain a Set without consulting a document index?
+    #[doc(hidden)]
+    fn permits_set_delta(&self, _key: &[u8]) -> bool {
+        false
+    }
+    /// Prepare bounded byte-encoded peers of joint operations once, before
+    /// taking overlay borrows. A view without resident support stays byte-only.
+    #[doc(hidden)]
+    fn prepare_set_peers(&self, _keys: &mut dyn Iterator<Item = &[u8]>) {}
     /// Empty predecessor for a missing peer of a multi-set operation.
     /// Implementations without overlay support use their normal byte path.
     fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
@@ -46,7 +55,9 @@ pub trait TransactionRead {
     -> io::Result<()>;
 }
 
+type CompactPeers = std::cell::OnceCell<std::collections::BTreeMap<Vec<u8>, Box<super::NativeSet>>>;
 struct Locked<'a> {
+    compact: &'a CompactPeers,
     store: &'a ByteStore,
     tables: &'a [&'a Table],
     empty: std::cell::OnceCell<Box<super::NativeSet>>,
@@ -55,6 +66,28 @@ struct Locked<'a> {
 }
 
 impl TransactionRead for Locked<'_> {
+    fn permits_set_delta(&self, key: &[u8]) -> bool {
+        !ByteStore::search_metadata_key(key) && !self.store.set_delta_blocked(key)
+    }
+    fn prepare_set_peers(&self, keys: &mut dyn Iterator<Item = &[u8]>) {
+        self.compact.get_or_init(|| {
+            keys.filter_map(|key| {
+                let (hash, id) = self.store.write_route(key);
+                let t = self.tables[id];
+                let b = t.find(hash, key)?;
+                if t.resident(b).is_some() || ByteStore::search_metadata_key(key) {
+                    return None;
+                }
+                let raw = t.physical_entry(b).value;
+                if !matches!(raw, [crate::native::ESC, b's' | b'u', ..]) {
+                    return None;
+                }
+                let temp = super::NativeSet::promote(raw, &[], &self.store.totals, 1)?;
+                Some((key.to_vec(), temp))
+            })
+            .collect()
+        });
+    }
     fn vacant_set(&self) -> Option<super::ScopeEntry<'_>> {
         Some(super::ScopeEntry::Set {
             base: self
@@ -69,7 +102,11 @@ impl TransactionRead for Locked<'_> {
         let (hash, id) = self.store.write_route(key);
         let t = self.tables[id];
         if let Some(b) = t.find(hash, key)
-            && let Some(row) = t.scope_set(b, self.store)
+            && let Some(row) = t.scope_set(
+                b,
+                self.store,
+                self.compact.get().and_then(|m| m.get(key)).map(Box::as_ref),
+            )
         {
             if !self.physical && row.deadline().is_some_and(|at| at <= self.at) {
                 return super::ScopeEntry::Bytes(None);
@@ -267,9 +304,11 @@ impl ByteStore {
         // A rejected result may own application-defined destructors. Declare
         // its owner before the guards so errors release every lock first.
         let mut pending = None;
+        let mut compact = CompactPeers::new();
         let mut tables: Vec<_> = self.shards.iter().map(|s| s.table.write()).collect();
         let views: Vec<_> = tables.iter().map(|table| &**table).collect();
         let read = Locked {
+            compact: &compact,
             store: self,
             tables: &views,
             empty: Default::default(),
@@ -286,7 +325,10 @@ impl ByteStore {
         let mut protection = Vec::with_capacity(edits.len());
         for (key, edit) in edits {
             if let TransactionEdit::ContainerDelta(delta) = edit {
-                if Self::search_metadata_key(key) || self.set_needs_index(key) {
+                // The checked predecessor and result are both Sets. Even under
+                // a matching prefix neither is an indexable HASH/JSON document.
+                // An opaque catalog or a reserved row still forbids this edit.
+                if !read.permits_set_delta(key) {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,
                         "index requires document staging",
@@ -302,12 +344,20 @@ impl ByteStore {
         }
         commit(&read, edits)?;
         let edits = std::mem::take(&mut pending.as_mut().unwrap().0);
+        drop(read);
         drop(views);
         let mut retired = Vec::new();
-        for ((key, edit), no_evict) in edits.into_iter().zip(protection) {
+        for ((key, mut edit), no_evict) in edits.into_iter().zip(protection) {
             let route = self.write_route(&key);
             let table = &mut tables[route.1];
             let bucket = table.find(route.0, &key);
+            let temp = compact
+                .get_mut()
+                .and_then(|m| m.get_mut(&key))
+                .map(Box::as_mut);
+            if !self.prepare_compact_edit(table, bucket, &key, temp, &mut edit) {
+                continue;
+            }
             if let Some(value) = self.apply_change(
                 table,
                 route,

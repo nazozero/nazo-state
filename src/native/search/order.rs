@@ -283,6 +283,13 @@ impl Cache {
     }
 
     pub fn matches(&self, key: &[u8]) -> bool {
+        self.requires_plan(key, true)
+    }
+
+    // A Set-to-Set edit cannot enter or leave the HASH/JSON projection.
+    // Invalid catalogs, generation races and moved bindings still require
+    // the ordinary indexing plan, even outside the configured prefixes.
+    pub(crate) fn requires_plan(&self, key: &[u8], check_prefix: bool) -> bool {
         let generation = self.generation();
         if generation == 0 {
             return false;
@@ -293,7 +300,7 @@ impl Cache {
         let registry = self.registry.load();
         registry
             .as_ref()
-            .is_some_and(|r| r.generation != generation || r.matches(key))
+            .is_some_and(|r| r.generation != generation || (check_prefix && r.matches(key)))
             || self
                 .moved
                 .load()
