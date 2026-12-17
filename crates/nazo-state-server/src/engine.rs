@@ -1544,7 +1544,14 @@ pub(crate) fn execute_observed<E: Engine>(
     let read = crate::client::tracking::read(args, db.is_staged());
     let start = out.len();
     let result = match word {
-        Some(name) => execute_inner(db, args, name, out, version, emit),
+        Some(name) => match fast_cmd(name) {
+            Some(cmd) => execute_core(db, cmd, args, out, version, |out, reply, _| {
+                emit(out, reply);
+                0
+            })
+            .map(|_| false),
+            None => execute_extended(db, args, name, out, version, emit),
+        },
         None => {
             crate::resp::unknown_command(out, args);
             Ok(false)
@@ -1579,7 +1586,7 @@ pub(crate) fn execute_native_unified<E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_inner(db, args, name, out, version, |out, reply| emit(out, reply));
+    let result = execute_extended(db, args, name, out, version, |out, reply| emit(out, reply));
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
@@ -1589,7 +1596,9 @@ pub(crate) fn execute_native_unified<E: Engine>(
     result.map(|_| ())
 }
 
-fn execute_inner<E: Engine>(
+// Both callers have already ruled out core commands. Keep a single
+// implementation for the remaining verbs, including their arity errors.
+fn execute_extended<E: Engine>(
     db: &E,
     args: Args<'_>,
     name: &[u8],
@@ -1601,13 +1610,6 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
-    if let Some(cmd) = fast_cmd(name) {
-        execute_core(db, cmd, args, out, version, |out, reply, _| {
-            emit(out, reply);
-            0
-        })?;
-        return Ok(false);
-    }
     match name {
         b"LOLWUT" => {
             crate::lolwut::run(args, version, out);

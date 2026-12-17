@@ -333,7 +333,12 @@ fn node(master: StreamId, bytes: &[u8], version: u16) -> Result<Node<'static>, S
     })
 }
 
-fn estimated_entries(image: &Image<'_>, length: usize, last: StreamId) -> Option<u64> {
+fn estimated_entries(
+    image: &Image<'_>,
+    length: usize,
+    last: StreamId,
+    first: Option<StreamId>,
+) -> Option<u64> {
     if image.entries_added == 0 || length == 0 && last <= image.last {
         return Some(image.entries_added);
     }
@@ -343,13 +348,11 @@ fn estimated_entries(image: &Image<'_>, length: usize, last: StreamId) -> Option
     if last > image.last || length == 0 {
         return None;
     }
-    let first = image
-        .nodes
-        .iter()
-        .flat_map(|node| &node.entries)
-        .find(|entry| !entry.deleted)?
-        .id;
-    (last <= first).then_some(image.entries_added - length as u64 + u64::from(last == first))
+    let first = first?;
+    if last > first {
+        return None;
+    }
+    Some(image.entries_added.checked_sub(length as u64)? + u64::from(last == first))
 }
 
 fn group(
@@ -357,7 +360,7 @@ fn group(
     s: &mut &[u8],
     budget: &mut usize,
     image: &Image<'_>,
-    length_: usize,
+    nodes: &stream_snapshot::PackedNodes,
 ) -> Result<Group, String> {
     let name = string(s, budget)?;
     let last = id(s)?;
@@ -365,7 +368,7 @@ fn group(
         let read = length(s)? as u64;
         (read != u64::MAX).then_some(read)
     } else {
-        estimated_entries(image, length_, last)
+        estimated_entries(image, nodes.live_count(), last, nodes.first_live())
     };
     let mut pending = Vec::new();
     let mut positions = BTreeMap::new();
@@ -455,15 +458,21 @@ pub(super) fn decode(
         max_size: config.idmp_max_size,
         ..Image::default()
     };
-    for _ in 0..length(s)? {
-        let master = string(s, budget)?;
-        if master.len() != 16 {
-            return Err("invalid stream master ID length".into());
-        }
-        let master = raw_id(&mut master.as_slice())?;
-        let bytes = string(s, budget)?;
-        image.nodes.push(node(master, &bytes, version)?);
-    }
+    let count = length(s)?;
+    let nodes = stream_snapshot::pack_nodes(
+        (0..count)
+            .map(|_| -> Result<_, String> {
+                let master = string(s, budget)?;
+                if master.len() != 16 {
+                    return Err("invalid stream master ID length".into());
+                }
+                let master = raw_id(&mut master.as_slice())?;
+                let bytes = string(s, budget)?;
+                node(master, &bytes, version)
+            })
+            .map(|row| row.map_err(io::Error::other)),
+    )
+    .map_err(|e| e.to_string())?;
     let length_ = length(s)?;
     image.last = id(s)?;
     if op >= 19 {
@@ -473,17 +482,11 @@ pub(super) fn decode(
     } else {
         image.entries_added = length_ as u64;
     }
-    let actual = image
-        .nodes
-        .iter()
-        .flat_map(|node| &node.entries)
-        .filter(|entry| !entry.deleted)
-        .count();
-    if actual != length_ {
+    if nodes.live_count() != length_ {
         return Err("stream live entry count mismatch".into());
     }
     for _ in 0..length(s)? {
-        image.groups.push(group(op, s, budget, &image, length_)?);
+        image.groups.push(group(op, s, budget, &image, &nodes)?);
     }
     if op >= 26 {
         image.duration = length(s)? as u64;
@@ -499,5 +502,7 @@ pub(super) fn decode(
         image.iids_added = length(s)? as u64;
         image.iids_duplicates = length(s)? as u64;
     }
-    stream_snapshot::write(&image, now()).map_err(|error| error.to_string())
+    nodes
+        .with_metadata(&image, now())
+        .map_err(|error| error.to_string())
 }

@@ -3,6 +3,7 @@
 use super::*;
 use crate::native::ordered::{STRIDE, index_size};
 pub type NativeHash = Directory<HashLeaf>;
+type FieldPosition = (usize, Result<usize, usize>);
 
 // Internal records are [name length, name, value]. The next offset supplies
 // the value length, including for empty and arbitrary binary data.
@@ -10,14 +11,178 @@ pub type NativeHash = Directory<HashLeaf>;
 pub struct HashLeaf {
     high: u64,
     data: Vec<u8>,
-    offsets: Vec<usize>,
+    offsets: Offsets,
 }
+// Offsets are local to one leaf (at most MAX_ITEMS records). A large
+// binary field can still require full-width positions. Promote only the
+// affected leaf before any of its positions could exceed u16::MAX.
+enum Offsets {
+    // With equal record widths the offset is implicit. Field names and
+    // values may still have different lengths within each record.
+    Stride { width: usize, count: usize },
+    Small(Vec<u16>),
+    Large(Vec<usize>),
+}
+impl Default for Offsets {
+    fn default() -> Self {
+        Self::Small(Vec::new())
+    }
+}
+impl Offsets {
+    fn with_capacity(n: usize, bytes: usize) -> Self {
+        if bytes <= u16::MAX as usize {
+            Self::Small(Vec::with_capacity(n))
+        } else {
+            Self::Large(Vec::with_capacity(n))
+        }
+    }
+    fn len(&self) -> usize {
+        match self {
+            Self::Stride { count, .. } => *count,
+            Self::Small(v) => v.len(),
+            Self::Large(v) => v.len(),
+        }
+    }
+    fn bytes(&self) -> usize {
+        match self {
+            Self::Stride { .. } => 0,
+            Self::Small(v) => v.capacity() * size_of::<u16>(),
+            Self::Large(v) => v.capacity() * size_of::<usize>(),
+        }
+    }
+    #[inline]
+    fn at(&self, i: usize) -> usize {
+        match self {
+            Self::Stride { width, .. } => i * width,
+            Self::Small(v) => v[i] as usize,
+            Self::Large(v) => v[i],
+        }
+    }
+    fn insert(&mut self, i: usize, offset: usize) {
+        match self {
+            Self::Stride { count, .. } => *count += 1,
+            Self::Small(v) => v.insert(i, u16::try_from(offset).unwrap()),
+            Self::Large(v) => v.insert(i, offset),
+        }
+    }
+    fn remove(&mut self, i: usize) {
+        match self {
+            Self::Stride { count, .. } => *count -= 1,
+            Self::Small(v) => {
+                v.remove(i);
+            }
+            Self::Large(v) => {
+                v.remove(i);
+            }
+        }
+    }
+    fn shift(&mut self, i: usize, old: usize, new: usize, bytes: usize) {
+        if let Self::Stride { width, count } = *self {
+            if new == 0 || new == width {
+                return;
+            }
+            // Expanding a uniform leaf is bounded by MAX_ITEMS, never
+            // by the hash size. Both the old and new positions must fit.
+            *self = if bytes.max(count * width) <= u16::MAX as usize {
+                Self::Small((0..count).map(|x| (x * width) as u16).collect())
+            } else {
+                Self::Large((0..count).map(|x| x * width).collect())
+            };
+        }
+        if bytes > u16::MAX as usize
+            && let Self::Small(v) = self
+        {
+            *self = Self::Large(v.iter().map(|&x| x as usize).collect());
+        }
+        match self {
+            Self::Stride { .. } => unreachable!(),
+            Self::Small(v) => {
+                // Both the old and new offsets are representable. A negative
+                // displacement is equivalent to addition modulo 2^16.
+                let by = new.wrapping_sub(old) as u16;
+                for x in &mut v[i..] {
+                    *x = x.wrapping_add(by);
+                }
+            }
+            Self::Large(v) => {
+                for x in &mut v[i..] {
+                    *x = *x - old + new;
+                }
+            }
+        }
+    }
+    fn split(&mut self, pos: usize, at: usize) -> Self {
+        match self {
+            Self::Stride { width, count } => {
+                let right = *count - pos;
+                *count = pos;
+                Self::Stride {
+                    width: *width,
+                    count: right,
+                }
+            }
+            Self::Small(v) => {
+                let mut tail = v.split_off(pos);
+                for x in &mut tail {
+                    *x -= at as u16;
+                }
+                Self::Small(tail)
+            }
+            Self::Large(v) => {
+                let mut tail = v.split_off(pos);
+                for x in &mut tail {
+                    *x -= at;
+                }
+                Self::Large(tail)
+            }
+        }
+    }
+}
+
 impl HashLeaf {
+    #[inline]
+    fn search<T: Copy + Into<usize>>(
+        &self,
+        offsets: &[T],
+        key: &[u8],
+        word: u64,
+    ) -> Result<usize, usize> {
+        search_leaf(offsets.len(), key, word, |i| {
+            Self::unpack(&self.data[offsets[i].into()..]).0
+        })
+    }
+
+    #[inline]
+    fn visit<T: Copy + Into<usize>>(
+        &self,
+        offsets: &[T],
+        emit: &mut impl FnMut(&[u8], &[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        let mut start = 0;
+        for end in offsets
+            .iter()
+            .skip(1)
+            .map(|&o| o.into())
+            .chain([self.data.len()])
+        {
+            let (k, v) = Self::unpack(&self.data[start..end]);
+            emit(k, v)?;
+            start = end;
+        }
+        Ok(())
+    }
     fn cap(&self) -> usize {
-        self.data.capacity() + self.offsets.capacity() * size_of::<usize>()
+        self.data.capacity() + self.offsets.bytes()
     }
     fn end(&self, i: usize) -> usize {
-        self.offsets.get(i + 1).copied().unwrap_or(self.data.len())
+        self.start(i + 1)
+    }
+    fn start(&self, i: usize) -> usize {
+        if i < self.offsets.len() {
+            self.offsets.at(i)
+        } else {
+            self.data.len()
+        }
     }
     #[inline]
     fn unpack(bytes: &[u8]) -> (&[u8], &[u8]) {
@@ -25,15 +190,15 @@ impl HashLeaf {
         body.split_at(u32::from_le_bytes(*header) as usize)
     }
     fn pair(&self, i: usize) -> (&[u8], &[u8]) {
-        Self::unpack(&self.data[self.offsets[i]..self.end(i)])
+        if let Offsets::Stride { width, .. } = self.offsets {
+            return Self::unpack(&self.data[i * width..][..width]);
+        }
+        Self::unpack(&self.data[self.offsets.at(i)..self.end(i)])
     }
     fn split(&mut self) -> Self {
         let pos = self.offsets.len() / 2;
-        let at = self.offsets[pos];
-        let mut offsets = self.offsets.split_off(pos);
-        for x in &mut offsets {
-            *x -= at;
-        }
+        let at = self.offsets.at(pos);
+        let offsets = self.offsets.split(pos, at);
         let high = self.high;
         self.high = prefix(self.pair(pos - 1).0);
         Self {
@@ -44,14 +209,14 @@ impl HashLeaf {
     }
     fn push(&mut self, k: &[u8], v: &[u8]) {
         self.high = prefix(k);
-        self.offsets.push(self.data.len());
+        self.offsets.insert(self.offsets.len(), self.data.len());
         self.data.extend_from_slice(&(k.len() as u32).to_le_bytes());
         self.data.extend_from_slice(k);
         self.data.extend_from_slice(v);
     }
     fn write(&mut self, pos: Result<usize, usize>, k: &[u8], v: Option<&[u8]>) {
         let i = pos.unwrap_or_else(|i| i);
-        let at = self.offsets.get(i).copied().unwrap_or(self.data.len());
+        let at = self.start(i);
         let end = if pos.is_ok() { self.end(i) } else { at };
         let new = v.map_or(0, |s| 4 + k.len() + s.len());
         let old = end - at;
@@ -62,9 +227,8 @@ impl HashLeaf {
             }
             self.data.copy_within(end..len, at + new);
             self.data.truncate(len + new - old);
-            for o in &mut self.offsets[i + usize::from(pos.is_ok())..] {
-                *o = *o + new - old
-            }
+            self.offsets
+                .shift(i + usize::from(pos.is_ok()), old, new, self.data.len());
         }
         if let Some(v) = v {
             if pos.is_err() {
@@ -86,7 +250,12 @@ impl HashLeaf {
 }
 
 impl NativeHash {
-    fn locate(&self, k: &[u8]) -> (usize, Result<usize, usize>) {
+    fn locate(&self, k: &[u8]) -> FieldPosition {
+        if let Some(last) = self.leaves.last()
+            && prefix(k) > last.high
+        {
+            return (self.leaves.len() - 1, Err(last.offsets.len()));
+        }
         locate_name(
             &self.leaves,
             k,
@@ -94,7 +263,14 @@ impl NativeHash {
             |l| l.offsets.len(),
             // A key carries its own length. Only fetching the value needs
             // the next record's offset.
-            |l, i| HashLeaf::unpack(&l.data[l.offsets[i]..]).0,
+            |l, i| HashLeaf::unpack(&l.data[l.offsets.at(i)..]).0,
+            |l, word| match &l.offsets {
+                Offsets::Stride { width, count } => search_leaf(*count, k, word, |i| {
+                    HashLeaf::unpack(&l.data[i * width..]).0
+                }),
+                Offsets::Small(v) => l.search(v, k, word),
+                Offsets::Large(v) => l.search(v, k, word),
+            },
         )
     }
     pub(crate) fn field(&self, k: &[u8]) -> Option<(&[u8], u64)> {
@@ -119,12 +295,7 @@ impl NativeHash {
         let location = self.locate(k);
         self.write_at(location, k, value)
     }
-    fn write_at(
-        &mut self,
-        (mut i, mut pos): (usize, Result<usize, usize>),
-        k: &[u8],
-        value: Option<(&[u8], u64)>,
-    ) {
+    fn write_at(&mut self, (mut i, mut pos): FieldPosition, k: &[u8], value: Option<(&[u8], u64)>) {
         if pos.is_err() && value.is_none() {
             return;
         }
@@ -152,7 +323,7 @@ impl NativeHash {
         l.write(pos, k, value.map(|v| v.0));
         self.bytes += l.data.len();
         self.count += l.offsets.len();
-        if l.offsets.is_empty() {
+        if l.offsets.len() == 0 {
             self.leaves.remove(i);
         } else {
             self.storage += l.cap();
@@ -173,7 +344,7 @@ impl NativeHash {
             return None;
         }
         let mut new = Self::empty(suffix, totals);
-        // Collect one leaf of borrowed pairs before allocating its two arrays.
+        // Size one leaf at a time, omitting the index for uniform records.
         // The input may mix tiny fields and large blobs, so size each independently.
         new.leaves.reserve_exact(n.div_ceil(INITIAL_ITEMS));
         let mut group = Vec::with_capacity(INITIAL_ITEMS);
@@ -191,9 +362,15 @@ impl NativeHash {
                 new.deadline(k, at);
             }
             if group.len() == INITIAL_ITEMS || new.count == n {
+                let width = 4 + group[0].0.len() + group[0].1.len();
+                let offsets = if group.iter().all(|(k, v)| 4 + k.len() + v.len() == width) {
+                    Offsets::Stride { width, count: 0 }
+                } else {
+                    Offsets::with_capacity(group.len(), bytes)
+                };
                 let mut leaf = HashLeaf {
                     data: Vec::with_capacity(bytes),
-                    offsets: Vec::with_capacity(group.len()),
+                    offsets,
                     ..Default::default()
                 };
                 for (field, value) in group.drain(..) {
@@ -224,22 +401,21 @@ impl NativeHash {
             return None;
         }
         for leaf in &self.leaves {
-            if leaf.offsets.is_empty() {
-                continue;
-            }
-            let mut start = 0;
-            for end in leaf
-                .offsets
-                .iter()
-                .copied()
-                .skip(1)
-                .chain([leaf.data.len()])
-            {
-                let (k, v) = HashLeaf::unpack(&leaf.data[start..end]);
-                start = end;
-                if let Err(e) = emit(k, v) {
-                    return Some(Err(e));
+            let result = match &leaf.offsets {
+                Offsets::Stride { width, .. } => {
+                    for row in leaf.data.chunks_exact(*width) {
+                        let (k, v) = HashLeaf::unpack(row);
+                        if let Err(e) = emit(k, v) {
+                            return Some(Err(e));
+                        }
+                    }
+                    Ok(())
                 }
+                Offsets::Small(v) => leaf.visit(v, emit),
+                Offsets::Large(v) => leaf.visit(v, emit),
+            };
+            if let Err(e) = result {
+                return Some(Err(e));
             }
         }
         Some(Ok(self.count))
@@ -285,7 +461,7 @@ impl NativeHash {
             for leaf in &self.leaves {
                 while next < start + leaf.offsets.len() {
                     let offset = base
-                        + leaf.offsets[next - start]
+                        + leaf.offsets.at(next - start)
                         + next * Self::overhead(self.count, timed);
                     w.write_all(&(offset as u64).to_le_bytes())?;
                     next += STRIDE;
@@ -423,6 +599,12 @@ impl NativeHash {
             && self.count.saturating_add(bound) <= u32::MAX as usize
     }
     pub(super) fn projected(&self, edits: &FieldEdits) -> io::Result<usize> {
+        self.plan(edits).map(|(len, _)| len)
+    }
+    // A single edit cannot displace its own target between validation
+    // and publication under the same shard guard. Batch edits can.
+    fn plan(&self, edits: &FieldEdits) -> io::Result<(usize, Option<FieldPosition>)> {
+        let mut single = None;
         let mut count = self.count;
         let mut timed = self.terms.as_ref().map_or(0, |t| t.items.len());
         let mut bytes = self.bytes;
@@ -432,7 +614,14 @@ impl NativeHash {
             if edits.len() > 1 && !seen.insert(k) {
                 return Err(invalid());
             }
-            let old = self.field(k);
+            let location = self.locate(k);
+            if edits.len() == 1 {
+                single = Some(location);
+            }
+            let old = location
+                .1
+                .ok()
+                .map(|i| (self.leaves[location.0].pair(i).1, self.stamp(k)));
             if let Some((v, at)) = old {
                 timed -= usize::from(at != 0);
                 count -= 1;
@@ -456,11 +645,14 @@ impl NativeHash {
         if count > u32::MAX as usize {
             return Err(invalid());
         }
-        Ok(if count == 0 {
-            0
-        } else {
-            6 + index_size(count) + bytes + count * Self::overhead(count, timed != 0)
-        })
+        Ok((
+            if count == 0 {
+                0
+            } else {
+                6 + index_size(count) + bytes + count * Self::overhead(count, timed != 0)
+            },
+            single,
+        ))
     }
     fn apply_fields(&mut self, edits: &FieldEdits) {
         for (k, state) in edits {
@@ -805,7 +997,7 @@ impl ByteStore {
             Ok(ops) => ops,
             Err(e) => return Some(Err(e)),
         };
-        let len = match base.projected(&ops) {
+        let (len, single) = match base.plan(&ops) {
             Ok(n) => n,
             Err(e) => return Some(Err(e)),
         };
@@ -829,7 +1021,16 @@ impl ByteStore {
                 prior = Some(t.install_directory(b, Container::Hash(*h)))
             }
             if !ops.is_empty() {
-                retired = t.publish_hash(b, &ops, len);
+                retired = if let Some(location) = single {
+                    let (field, state) = &ops[0];
+                    t.mutate_hash(b, |h| match state {
+                        FieldState::Expiration(at) => h.deadline(field, *at),
+                        FieldState::Absent => h.write_at(location, field, None),
+                        FieldState::Value(v, at) => h.write_at(location, field, Some((v, *at))),
+                    })
+                } else {
+                    t.publish_hash(b, &ops, len)
+                };
                 if ops.iter().any(|(_, state)| {
                     matches!(
                         state,
@@ -1169,6 +1370,63 @@ mod tests {
                 api.hfield_expire(b"h", &[name], Some(at), Always).unwrap(),
                 [-2]
             );
+        }
+    }
+
+    #[test]
+    fn uniform_records_can_split_shrink_and_change_width() {
+        let mut leaf = HashLeaf {
+            offsets: Offsets::Stride { width: 8, count: 0 },
+            ..Default::default()
+        };
+        for i in 0..128u8 {
+            if i % 2 == 0 {
+                leaf.push(&[i], b"abc");
+            } else {
+                leaf.push(&[i, 0], b"de");
+            }
+        }
+        assert_eq!(leaf.offsets.bytes(), 0);
+        let mut tail = leaf.split();
+        assert_eq!(tail.pair(0), (&[64][..], &b"abc"[..]));
+        tail.write(Ok(0), &[64], None);
+        assert_eq!(tail.pair(0), (&[65, 0][..], &b"de"[..]));
+        tail.write(Err(0), &[64], Some(b"xyz"));
+        assert_eq!(tail.offsets.bytes(), 0);
+        tail.write(Ok(0), &[64], Some(b""));
+        assert!(matches!(tail.offsets, Offsets::Small(_)));
+        assert_eq!(tail.pair(0), (&[64][..], &b""[..]));
+        tail.write(Err(1), &[64, 1], Some(&vec![1; 65536]));
+        assert!(matches!(tail.offsets, Offsets::Large(_)));
+        assert_eq!(tail.pair(2), (&[65, 0][..], &b"de"[..]));
+        leaf.write(Ok(0), &[0], Some(&vec![3; 65536]));
+        assert!(matches!(leaf.offsets, Offsets::Large(_)));
+        assert_eq!(leaf.pair(1), (&[1, 0][..], &b"de"[..]));
+    }
+
+    #[test]
+    fn positions_promote_before_overflow_and_survive_split() {
+        let mut leaf = HashLeaf::default();
+        for k in 0..128u8 {
+            leaf.push(&[k], b"value");
+        }
+        let bytes = usize::from(u16::MAX) - leaf.data.len() + 5;
+        leaf.write(Ok(0), &[0], Some(&vec![8; bytes]));
+        assert!(matches!(leaf.offsets, Offsets::Small(_)));
+        leaf.write(Ok(0), &[0], Some(&vec![8; bytes + 1]));
+        assert!(matches!(leaf.offsets, Offsets::Large(_)));
+        leaf.write(Ok(1), &[1], Some(&vec![3; 65536]));
+        assert!(leaf.offsets.at(2) > u16::MAX as usize);
+        let right = leaf.split();
+        leaf.write(Ok(1), &[1], None);
+        for k in 2..128u8 {
+            let (name, v) = if k < 64 {
+                leaf.pair(k as usize - 1)
+            } else {
+                right.pair(k as usize - 64)
+            };
+            assert_eq!(name, &[k]);
+            assert_eq!(v, b"value");
         }
     }
 

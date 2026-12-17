@@ -123,6 +123,7 @@ fn locate_name<L>(
     high: impl Fn(&L) -> u64,
     count: impl Fn(&L) -> usize,
     get: impl Fn(&L, usize) -> &[u8],
+    search: impl Fn(&L, u64) -> Result<usize, usize>,
 ) -> (usize, Result<usize, usize>) {
     if leaves.is_empty() {
         return (0, Err(0));
@@ -144,17 +145,27 @@ fn locate_name<L>(
         let last = leaves.len() - 1;
         return (last, Err(count(&leaves[last])));
     };
-    let (mut left, mut right) = (0, count(l));
+    (i, search(l, word))
+}
+
+#[inline]
+fn search_leaf<'a>(
+    len: usize,
+    x: &[u8],
+    word: u64,
+    get: impl Fn(usize) -> &'a [u8],
+) -> Result<usize, usize> {
+    let (mut left, mut right) = (0, len);
     while left < right {
         let mid = (left + right) / 2;
-        let y = get(l, mid);
+        let y = get(mid);
         match compare_name(y, x, word) {
             std::cmp::Ordering::Less => left = mid + 1,
             std::cmp::Ordering::Greater => right = mid,
-            std::cmp::Ordering::Equal => return (i, Ok(mid)),
+            std::cmp::Ordering::Equal => return Ok(mid),
         }
     }
-    (i, Err(left))
+    Err(left)
 }
 impl Leaf {
     const STEP: usize = 16;
@@ -572,7 +583,14 @@ impl NativeSet {
         self.invalidate().unwrap_or_else(|| self.encode())
     }
     fn locate(&self, x: &[u8]) -> (usize, Result<usize, usize>) {
-        locate_name(&self.leaves, x, |l| l.high, |l| l.len(), |l, i| l.get(i))
+        locate_name(
+            &self.leaves,
+            x,
+            |l| l.high,
+            |l| l.len(),
+            |l, i| l.get(i),
+            |l, word| search_leaf(l.len(), x, word, |i| l.get(i)),
+        )
     }
     pub(crate) fn contains(&self, x: &[u8]) -> bool {
         self.count != 0 && self.locate(x).1.is_ok()

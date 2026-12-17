@@ -232,6 +232,25 @@ fn main() {
         let dir = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
         if !dir.contains(',') {
             println!("cargo:rustc-link-arg-bin=nazo-state-server=-Wl,-T,{dir}/layout-linux.lds");
+            // A native glibc build can pack PIE relative relocations. Keep
+            // cross builds and older or unknown loaders on plain RELA.
+            if env::var("HOST") == env::var("TARGET")
+                && env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu")
+                && !rustflags.contains("sysroot")
+                && std::process::Command::new("getconf")
+                    .arg("GNU_LIBC_VERSION")
+                    .output()
+                    .is_ok_and(|o| {
+                        o.status.success()
+                            && String::from_utf8_lossy(&o.stdout)
+                                .trim()
+                                .strip_prefix("glibc 2.")
+                                .and_then(|minor| minor.parse::<u32>().ok())
+                                .is_some_and(|minor| minor >= 36)
+                    })
+            {
+                println!("cargo:rustc-link-arg-bin=nazo-state-server=-Wl,-z,pack-relative-relocs");
+            }
         }
     }
 }

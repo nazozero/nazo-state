@@ -86,5 +86,12 @@ SECTIONS {
     *(.text.*10nazo_state*6native*5array*)
     *(.text.*10nazo_state*7durable*)
   }
+  /* Keep the remaining store and dispatch code together. Otherwise every
+   * visit to the core also faults in neighbouring dependency text. */
+  .text.nazo_base : {
+    *(.text.*10nazo_state*11byte_memory*)
+    *(.text.*10nazo_state*6native*)
+    *(.text.*17nazo_state_server*)
+  }
 }
 INSERT AFTER .text;

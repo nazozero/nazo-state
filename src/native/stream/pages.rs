@@ -461,8 +461,7 @@ impl<'a> StreamView<'a> {
     }
     pub(super) fn after(self, id: Id) -> io::Result<Option<(Id, StreamFieldsRef<'a>)>> {
         let mut cursor = self.find(id, true).or_else(|| self.find(id, false));
-        while let Some(k) = cursor {
-            let page = self.get(k).ok_or_else(corrupt)?;
+        while let Some((k, page)) = cursor {
             let (mut rows, left) = page.seek(id)?;
             for _ in 0..left {
                 let (x, value) = rows.next()?;
@@ -490,39 +489,31 @@ impl<'a> StreamView<'a> {
             self.base.pages.get(&id).map(AsRef::as_ref)
         }
     }
-    fn find(self, id: Id, rev: bool) -> Option<Id> {
-        let p = self.patch;
-        let ok = |k: &Id| !p.is_some_and(|p| p.changed.contains_key(k));
+    // A directory lookup already owns a borrow of the selected page. Carry
+    // it through the cursor instead of looking up the same physical ID again.
+    fn find(self, id: Id, rev: bool) -> Option<(Id, &'a Page)> {
+        let pages = &self.base.pages;
+        let Some(patch) = self.patch.filter(|p| !p.changed.is_empty()) else {
+            let (&k, page) = if rev {
+                pages.range(..=id).next_back()
+            } else {
+                pages.range(id..).next()
+            }?;
+            return Some((k, page));
+        };
+        let changed = &patch.changed;
+        let visible = |(&k, page): (&Id, &'a Arc<Page>)| {
+            (!changed.contains_key(&k)).then_some((k, page.as_ref()))
+        };
+        let staged = |(&k, page): (&Id, &'a Option<Arc<Page>>)| page.as_deref().map(|p| (k, p));
         if rev {
-            let a = self
-                .base
-                .pages
-                .range(..=id)
-                .rev()
-                .find(|(k, _)| ok(k))
-                .map(|(k, _)| *k);
-            let b = p.and_then(|p| {
-                p.changed
-                    .range(..=id)
-                    .rev()
-                    .find(|(_, v)| v.is_some())
-                    .map(|(k, _)| *k)
-            });
-            a.max(b)
+            let a = pages.range(..=id).rev().find_map(visible);
+            let b = changed.range(..=id).rev().find_map(staged);
+            a.into_iter().chain(b).max_by_key(|x| x.0)
         } else {
-            let a = self
-                .base
-                .pages
-                .range(id..)
-                .find(|(k, _)| ok(k))
-                .map(|(k, _)| *k);
-            let b = p.and_then(|p| {
-                p.changed
-                    .range(id..)
-                    .find(|(_, v)| v.is_some())
-                    .map(|(k, _)| *k)
-            });
-            a.into_iter().chain(b).min()
+            let a = pages.range(id..).find_map(visible);
+            let b = changed.range(id..).find_map(staged);
+            a.into_iter().chain(b).min_by_key(|x| x.0)
         }
     }
     pub(super) fn range(
@@ -535,6 +526,27 @@ impl<'a> StreamView<'a> {
         if count == Some(0) {
             return Ok(None);
         }
+        // A closed point interval contains at most one record. It needs
+        // neither a reverse buffer nor a walk to an adjacent page on a miss.
+        if r.low.0 == r.high.0 {
+            if !r.low.1
+                && !r.high.1
+                && let Some((_, page)) = self.find(r.low.0, true)
+            {
+                let (mut rows, left) = page.seek(r.low.0)?;
+                for _ in 0..left {
+                    let (id, fields) = rows.next()?;
+                    if id > r.low.0 {
+                        break;
+                    }
+                    if id == r.low.0 {
+                        f(id_bytes(id, &mut [0; 41]), stream_fields(fields)?)?;
+                        return Ok(Some(1));
+                    }
+                }
+            }
+            return Ok(Some(0));
+        }
         let mut found = 0;
         let cap = count.unwrap_or(usize::MAX);
         let mut cursor = if rev {
@@ -544,11 +556,10 @@ impl<'a> StreamView<'a> {
                 .or_else(|| self.find(r.low.0, false))
         };
         let mut back = smallvec::SmallVec::<[(Id, &[u8]); 32]>::new();
-        while let Some(i) = cursor {
+        while let Some((i, page)) = cursor {
             if i > r.high.0 {
                 break;
             }
-            let page = self.get(i).unwrap();
             let (mut pack, left) = page.seek(r.low.0)?;
             back.clear();
             for _ in 0..left {
@@ -669,10 +680,9 @@ impl Patch {
     }
     fn try_delete(&mut self, base: &Pages, id: Id) -> io::Result<bool> {
         let v = base.view(Some(self));
-        let Some(k) = v.find(id, true) else {
+        let Some((k, p)) = v.find(id, true) else {
             return Ok(false);
         };
-        let p = v.get(k).unwrap();
         let Some((slot, bytes, tail)) = p.position(id)? else {
             return Ok(false);
         };
@@ -710,8 +720,7 @@ impl Patch {
         let view = base.view(Some(self));
         let mut cursor = (0, 0);
         let mut take = 0;
-        while let Some(k) = view.find(cursor, false) {
-            let page = view.get(k).ok_or_else(corrupt)?;
+        while let Some((k, page)) = view.find(cursor, false) {
             let span = nodes::peek_forward(&page.body.layout, 0)?;
             let whole = match target.threshold {
                 StreamThreshold::MaxLen(n) => {
@@ -757,8 +766,7 @@ impl Patch {
         let mut cursor = (0, 0);
         while n != 0 {
             let view = base.view(Some(self));
-            let key = view.find(cursor, false).ok_or_else(corrupt)?;
-            let page = view.get(key).ok_or_else(corrupt)?;
+            let (key, page) = view.find(cursor, false).ok_or_else(corrupt)?;
             if n >= page.live() {
                 let count = page.live();
                 cursor = if key.1 == u64::MAX {
@@ -792,7 +800,7 @@ impl Patch {
         let tail = if self.changed.is_empty() {
             base.pages.last_key_value().map(|(_, p)| p.as_ref())
         } else {
-            v.find(self.head.meta.last, true).and_then(|k| v.get(k))
+            v.find(self.head.meta.last, true).map(|(_, p)| p)
         };
         let tail_stride = tail.map_or(0, |p| p.stride as usize);
         let tail = tail.map(Page::canonical).transpose()?;
@@ -956,6 +964,43 @@ impl Patch {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn point_reads_follow_staged_page_visibility_in_both_directions() {
+        let db = crate::ByteStore::new(1);
+        let api = crate::native::Native::new(&db);
+        for i in 1..=320 {
+            api.xadd(b"x", format!("{i}-0").as_bytes(), &[(b"k", b"v")])
+                .unwrap();
+        }
+        let base = db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
+        assert!(base.pages.len() > 1);
+        let mut delta = base.patch();
+        for i in 1..=150 {
+            delta.delete(&base, (i, 0)).unwrap();
+        }
+        for rev in [false, true] {
+            for i in [0, 1, 99, 150, 151, 199, 319, 320, 321] {
+                let id = (i, 0);
+                for (low, high) in [(false, false), (true, false), (false, true)] {
+                    let bounds = StreamRange {
+                        low: (id, low),
+                        high: (id, high),
+                    };
+                    let mut seen = 0;
+                    let count = base
+                        .view(Some(&delta))
+                        .range(bounds, Some(1), rev, |got, _| {
+                            assert_eq!(got, format!("{i}-0").as_bytes());
+                            seen += 1;
+                            Ok(())
+                        })
+                        .unwrap();
+                    assert_eq!(count, Some(seen));
+                    assert_eq!(seen, usize::from(!low && !high && (151..=320).contains(&i)));
+                }
+            }
+        }
+    }
     #[test]
     fn direct_marks_match_staged_replay() {
         let db = crate::ByteStore::new(1);

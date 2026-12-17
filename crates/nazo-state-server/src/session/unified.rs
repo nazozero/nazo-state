@@ -153,7 +153,16 @@ impl Session {
         {
             return Ok(false);
         }
-        let Some((cmd_index, metadata)) = crate::commands::metadata::resolve(args) else {
+        // The previous ID is a hint only. Check the complete verb in the
+        // active catalog. Families still need their subcommand resolved.
+        let last = usize::from(*ctx.last_cmd_id);
+        let previous = crate::commands::metadata::names()
+            .get(last)
+            .filter(|m| !m.family && m.lookup.as_bytes().eq_ignore_ascii_case(name));
+        let Some((cmd_index, metadata)) = previous
+            .map(|m| (last, m))
+            .or_else(|| crate::commands::metadata::resolve(args))
+        else {
             return Ok(false);
         };
         // Bare or unknown family subcommands keep the slow path's error/stats rules.

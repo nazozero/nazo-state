@@ -225,8 +225,7 @@ struct Item<B> {
     body: B,
 }
 impl<B: Body> Item<B> {
-    // A wide row can use either its key tail or a fixed box. The bank's
-    // nominal width alone cannot prove that this specific owner fits.
+    // A mixed bank can have shorter owners than its nominal width.
     fn resize_resident(&mut self, old: usize, v: &[u8], allocated: &mut super::Footprint) {
         debug_assert!(self.body.reusable(v.len()));
         debug_assert_eq!(self.body.value().len(), old);
@@ -315,46 +314,113 @@ impl<const N: usize> Body for Short<N> {
         self.data[start..start + v.len()].copy_from_slice(v);
     }
 }
-// The table holds the bounded lengths and expiry handle alongside the key.
-// A borrow of the payload is needed only when the caller consumes its bytes.
-struct Wide<const N: usize> {
-    key: [u8; 16],
-    data: Option<Box<[u8; N]>>,
-    // The pointer already rounds this row up to 32 bytes. Carry the full
-    // access clock in that padding so it moves with its owner on rehash.
+// Store value bytes first and the key at the end, so an owned removal
+// transfers the allocation without moving the value. Uniform banks need
+// only one thin pointer per bucket, independent of key and value width.
+trait Backing: Sized {
+    fn pack(key: &[u8], value: &[u8]) -> Self;
+    fn bytes(&self) -> &[u8];
+    fn bytes_mut(&mut self) -> &mut [u8];
+    fn room(&self, key: usize) -> usize;
+    fn allocated(&self) -> usize;
+    fn into_vec(self) -> Vec<u8>;
+}
+impl<const N: usize> Backing for Box<[u8; N]> {
+    fn pack(k: &[u8], v: &[u8]) -> Self {
+        let mut data = Box::new([0; N]);
+        data[..N - super::SHORT_KEY][..v.len()].copy_from_slice(v);
+        data[N - k.len()..].copy_from_slice(k);
+        data
+    }
+    fn bytes(&self) -> &[u8] {
+        self.as_slice()
+    }
+    fn bytes_mut(&mut self) -> &mut [u8] {
+        self.as_mut_slice()
+    }
+    fn room(&self, _: usize) -> usize {
+        N - super::SHORT_KEY
+    }
+    fn allocated(&self) -> usize {
+        N
+    }
+    fn into_vec(self) -> Vec<u8> {
+        let bytes: Box<[u8]> = self;
+        bytes.into_vec()
+    }
+}
+
+// A shard initially sized for wide values can later fill with small
+// counters or flags. Do not reserve a full box per flag in that case.
+enum Mixed {
+    Inline([u8; super::SHORT_KEY]),
+    Owned(Box<[u8]>),
+}
+impl Backing for Mixed {
+    fn pack(k: &[u8], v: &[u8]) -> Self {
+        let n = k.len() + v.len();
+        let mut data = if n <= super::SHORT_KEY {
+            Self::Inline([0; super::SHORT_KEY])
+        } else {
+            Self::Owned(vec![0; n].into_boxed_slice())
+        };
+        let bytes = data.bytes_mut();
+        let start = bytes.len() - k.len();
+        bytes[..v.len()].copy_from_slice(v);
+        bytes[start..].copy_from_slice(k);
+        data
+    }
+    fn bytes(&self) -> &[u8] {
+        match self {
+            Self::Inline(v) => v,
+            Self::Owned(v) => v,
+        }
+    }
+    fn bytes_mut(&mut self) -> &mut [u8] {
+        match self {
+            Self::Inline(v) => v,
+            Self::Owned(v) => v,
+        }
+    }
+    fn room(&self, key: usize) -> usize {
+        self.bytes().len() - key
+    }
+    fn allocated(&self) -> usize {
+        match self {
+            Self::Inline(_) => 0,
+            Self::Owned(v) => v.len(),
+        }
+    }
+    fn into_vec(self) -> Vec<u8> {
+        match self {
+            Self::Inline(v) => v.to_vec(),
+            Self::Owned(v) => v.into_vec(),
+        }
+    }
+}
+struct Wide<P> {
+    data: P,
     stamp: AtomicU32,
     header: u32,
 }
 const WIDE_SHIFT: u32 = 12;
 const WIDE_ESCAPE: u32 = (u32::MAX >> 1) >> WIDE_SHIFT;
-impl<const N: usize> Wide<N> {
-    fn data(v: &[u8]) -> Box<[u8; N]> {
-        let mut bytes = Vec::with_capacity(N);
-        bytes.extend_from_slice(v);
-        bytes.resize(N, 0);
-        bytes
-            .into_boxed_slice()
-            .try_into()
-            .expect("fixed width allocation")
-    }
-    fn owned(bytes: Box<[u8; N]>, len: usize) -> Vec<u8> {
-        let bytes: Box<[u8]> = bytes;
-        let mut value = bytes.into_vec();
-        value.truncate(len);
-        value
-    }
+impl<P> Wide<P> {
     fn len(&self) -> usize {
         ((self.header >> 5) & 127) as usize
     }
+    fn key_len(&self) -> usize {
+        (self.header & 31) as usize
+    }
 }
-impl<const N: usize> Storage for Wide<N> {
+impl<P: Backing> Storage for Wide<P> {
     fn allocated_bytes(&self) -> usize {
-        if self.data.is_some() { N } else { 0 }
+        self.data.allocated()
     }
     fn footprint(&self) -> super::Footprint {
         super::Footprint {
             allocated: self.allocated_bytes(),
-            payload: (self.header & 31) as usize + self.len(),
+            payload: self.key_len() + self.len(),
         }
     }
     fn no_evict(&self) -> bool {
@@ -364,96 +430,72 @@ impl<const N: usize> Storage for Wide<N> {
         self.header = (self.header & !NO_EVICT) | if enabled { NO_EVICT } else { 0 };
     }
     fn new(k: &[u8], v: &[u8]) -> Self {
-        let mut key = [0; 16];
-        key[..k.len()].copy_from_slice(k);
-        let data = if let Some(tail) = key[k.len()..].get_mut(..v.len()) {
-            tail.copy_from_slice(v);
-            None
-        } else {
-            Some(Self::data(v))
-        };
         Self {
-            key,
-            data,
+            data: P::pack(k, v),
             stamp: AtomicU32::new(0),
             header: (k.len() as u32) | ((v.len() as u32) << 5),
         }
     }
     fn key(&self) -> &[u8] {
-        &self.key[..(self.header & 31) as usize]
+        let data = self.data.bytes();
+        &data[data.len() - self.key_len()..]
     }
     fn value(&self) -> &[u8] {
-        let len = self.len();
-        let start = (self.header & 31) as usize;
-        match &self.data {
-            Some(bytes) => &bytes[..len],
-            None => &self.key[start..start + len],
-        }
+        &self.data.bytes()[..self.len()]
     }
     fn value_mut(&mut self) -> &mut [u8] {
         let len = self.len();
-        let start = (self.header & 31) as usize;
-        match &mut self.data {
-            Some(bytes) => &mut bytes[..len],
-            None => &mut self.key[start..start + len],
-        }
+        &mut self.data.bytes_mut()[..len]
     }
 }
-impl<const N: usize> Body for Wide<N> {
+impl<P: Backing> Body for Wide<P> {
     const INLINE_ACCESS: bool = true;
     fn access<'a>(&'a self, a: &'a Access, _: usize) -> access::AccessRef<'a> {
         a.inline(&self.stamp)
     }
-    const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
-    fn reusable(&self, n: usize) -> bool {
-        if self.data.is_some() {
-            n <= N
-        } else {
-            n <= self.key.len() - self.key().len()
+    #[inline]
+    fn matches(&self, k: &[u8]) -> bool {
+        if self.key_len() != k.len() {
+            return false;
+        }
+        let bytes = self.data.bytes();
+        let n = k.len();
+        let stored = &bytes[bytes.len() - n..];
+        // Two overlapping reads cover the entire short key without
+        // touching a byte outside either slice.
+        match n {
+            0 => true,
+            1 => stored[0] == k[0],
+            2..=3 => stored[..2] == k[..2] && stored[n - 2..] == k[n - 2..],
+            4..=7 => stored[..4] == k[..4] && stored[n - 4..] == k[n - 4..],
+            16 => stored[..16] == k[..16],
+            8..=15 => stored[..8] == k[..8] && stored[n - 8..] == k[n - 8..],
+            _ => unreachable!(),
         }
     }
+    const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
+    fn reusable(&self, n: usize) -> bool {
+        n <= self.data.room(self.key_len())
+    }
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
-        if self.data.is_some() && v.len() > self.key.len() - k.len() {
-            let len = self.len();
-            let old = self.data.replace(Self::data(v)).unwrap();
-            // Swap installs a permanent body. Its old deadline slot may
-            // already have been recycled by exchange.
-            self.header = (self.header & NO_EVICT) | k.len() as u32 | ((v.len() as u32) << 5);
-            return Self::owned(old, len);
-        }
         let stamp = *self.stamp.get_mut();
         let old = self.replace_body(k, v);
         *self.stamp.get_mut() = stamp;
         old
     }
     fn overwrite(&mut self, v: &[u8]) {
-        let start = (self.header & 31) as usize;
-        if let Some(bytes) = &mut self.data {
-            // A borrowed rewrite may reuse this owner even when the new value is short.
-            bytes[..v.len()].copy_from_slice(v);
-        } else if let Some(tail) = self.key[start..].get_mut(..v.len()) {
-            tail.copy_from_slice(v);
+        if self.reusable(v.len()) {
+            self.data.bytes_mut()[..v.len()].copy_from_slice(v);
         } else {
-            self.data = Some(Self::data(v));
+            self.data = P::pack(self.key(), v);
         }
         self.header = (self.header & !(127 << 5)) | ((v.len() as u32) << 5);
     }
     fn into_value(self) -> Vec<u8> {
         let len = self.len();
-        let start = (self.header & 31) as usize;
-        match self.data {
-            Some(bytes) => Self::owned(bytes, len),
-            None => self.key[start..start + len].to_vec(),
-        }
-    }
-    fn matches(&self, k: &[u8]) -> bool {
-        if self.header & 31 != k.len() as u32 {
-            return false;
-        }
-        if let Ok(full) = <&[u8; 16]>::try_from(k) {
-            return &self.key == full;
-        }
-        self.key.get(..k.len()) == Some(k)
+        let mut data = self.data.into_vec();
+        data.truncate(len);
+        data
     }
     fn stored_deadline(&self) -> u32 {
         match (self.header & !NO_EVICT) >> WIDE_SHIFT {
@@ -477,7 +519,7 @@ const REPACK_LIMIT: usize = 16;
 pub(super) const MAX_VALUE: usize = 106;
 pub(super) const INLINE_CAPACITY: usize = 52;
 // The first three shapes budget key and value together. Wide shapes budget
-// payload independently because the key is held directly in the hash table.
+// payload independently, reserving a short key at the end of the allocation.
 macro_rules! banks{
     ($($name:ident:$body:ty:$room:expr),+) => {
         enum Width{$($name(Bank<$body>)),+}
@@ -492,7 +534,8 @@ macro_rules! banks{
     }
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
-    W50:Wide<50>:|_|50,W66:Wide<66>:|_|66,W82:Wide<82>:|_|82,W98:Wide<98>:|_|98,W106:Wide<106>:|_|MAX_VALUE);
+    W50:Wide<Box<[u8;66]>>:|_|50,W66:Wide<Box<[u8;82]>>:|_|66,W82:Wide<Box<[u8;98]>>:|_|82,W98:Wide<Box<[u8;114]>>:|_|98,W106:Wide<Box<[u8;122]>>:|_|MAX_VALUE,
+    Mixed:Wide<Mixed>:|_|MAX_VALUE);
 impl Width {
     // Share destination dispatch across source widths. Insertion already
     // returns the final bucket, including after table growth.
@@ -724,6 +767,22 @@ impl<B: Body> Bank<B> {
         }
         Ok((old, expired))
     }
+    // Only reconsider layout when insertion already requires rehashing.
+    // Compare existing slack against the additional bucket storage after
+    // growth. The mixed bank is terminal, so this never oscillates.
+    fn mixed_on_growth(&self) -> bool {
+        if size_of::<B>() >= size_of::<Wide<Mixed>>()
+            || self.rows.len() < REPACK_LIMIT
+            || self.rows.len() != self.rows.capacity()
+        {
+            return false;
+        }
+        let extra = 2 * self.rows.num_buckets() * (size_of::<Wide<Mixed>>() - size_of::<B>());
+        self.allocated
+            .allocated
+            .saturating_sub(self.allocated.payload)
+            > extra
+    }
     fn move_to(&mut self, next: &mut Width, hasher: &RandomState, time: &mut Deadlines) {
         self.allocated = super::Footprint::default();
         if let Some(access) = &self.access {
@@ -949,6 +1008,12 @@ impl<B: Body> Bank<B> {
             row.assign(time, at);
             i
         } else {
+            // Allocate the first bucket group before its out-of-line value.
+            // Otherwise consecutive shard initializations can place a hot
+            // value beside the preceding shard's read-mostly control bytes.
+            if B::INLINE_ACCESS && self.rows.capacity() == 0 {
+                self.rows.reserve(1, |_| unreachable!());
+            }
             let mut row = Item { body: B::new(k, v) };
             self.allocated += row.body.footprint();
             row.assign(time, at);
@@ -1312,7 +1377,18 @@ impl Compact {
         v: &[u8],
         at: Option<Instant>,
     ) {
+        if i.is_none() && visit!(&self.width, b=>b.mixed_on_growth()) {
+            self.repack_mixed(hb);
+        }
         visit!(&mut self.width,b=>b.put(hb,h,i,(k,v),at,&mut self.time));
+    }
+    #[cold]
+    fn repack_mixed(&mut self, h: &RandomState) {
+        let mut dest = Bank::default();
+        dest.rows.reserve(self.len() + 1, |_| unreachable!());
+        let mut next = Width::Mixed(dest);
+        visit!(&mut self.width, bank=>bank.move_to(&mut next,h,&mut self.time));
+        self.width = next;
     }
     #[cfg(feature = "persistence")]
     pub(super) fn swap_at(
@@ -1486,19 +1562,53 @@ impl Compact {
 mod tests {
     use super::*;
     #[test]
-    fn wide_key_tail_keeps_exact_boundaries_and_owners_across_promotion() {
+    fn mixed_growth_preserves_owners_deadlines_and_access() {
+        let hash = RandomState::new();
+        let mut t = Compact::default();
+        t.configure_access(Some(Default::default()));
+        let at = Instant::now() + std::time::Duration::from_secs(120);
+        let key = b"first";
+        let h = hash.hash_bytes(key);
+        assert!(t.admit(&hash, key, &[7; 100], true));
+        t.put(&hash, h, None, key, &[7; 100], Some(at));
+        let i = t.find(h, key).unwrap();
+        t.set_access_word(i, 0xabcdef05);
+        t.set_no_evict(i, true);
+        for j in 0..512u64 {
+            let k = j.to_be_bytes();
+            t.put(&hash, hash.hash_bytes(&k), None, &k, b"ab", None);
+        }
+        assert!(matches!(t.width, Width::Mixed(_)));
+        let i = t.find(h, key).unwrap();
+        let row = t.physical_entry(i);
+        assert_eq!(
+            (row.value, row.expires_at, row.no_evict, row.access_word),
+            (&[7; 100][..], Some(at), true, 0xabcdef05)
+        );
+        for j in 0..512u64 {
+            let k = j.to_be_bytes();
+            let h = hash.hash_bytes(&k);
+            let i = t.find(h, &k).unwrap();
+            assert_eq!(t.physical_entry(i).value, b"ab");
+            t.put(&hash, h, Some(i), &k, &[1; 106], None);
+            assert_eq!(t.physical_entry(i).value, &[1; 106]);
+        }
+    }
+
+    #[test]
+    fn wide_key_tail_keeps_exact_boundaries_and_owners_across_exchange() {
         use std::time::Duration;
 
-        assert_eq!(size_of::<Wide<106>>(), 32);
+        assert_eq!(size_of::<Wide<Box<[u8; 122]>>>(), 16);
+        assert_eq!(size_of::<Wide<Mixed>>(), 32);
         let now = Instant::now();
         let deadline = now + Duration::from_secs(3600);
         for key_len in 0..=16 {
             let key = &b"\0one\0twostring!!"[..key_len];
             let inline = 16 - key_len;
             let mut row = Item {
-                body: Wide::<106>::new(key, &[19; 16][..inline]),
+                body: Wide::<Box<[u8; 122]>>::new(key, &[19; 16][..inline]),
             };
-            assert!(row.body.data.is_none());
             let mut time = Deadlines::default();
             row.assign(&mut time, Some(deadline));
             assert_eq!(row.body.key(), key);
@@ -1509,7 +1619,6 @@ mod tests {
 
             row.body.overwrite(&[31; 17][..inline + 1]);
             let owner = row.body.value().as_ptr();
-            assert!(row.body.data.is_some());
             for _ in 0..8 {
                 row.body.overwrite(&[41; 16][..inline]);
                 row.body.overwrite(&[31; 17][..inline + 1]);
@@ -1522,7 +1631,6 @@ mod tests {
             assert_eq!(previous.as_ptr(), owner);
             assert_eq!(previous.as_slice(), &[31; 17][..inline + 1]);
             assert_eq!(row.body.key(), key);
-            assert!(row.body.data.is_none());
             assert_eq!(row.body.into_value(), &[83; 16][..inline]);
         }
     }
