@@ -56,6 +56,7 @@ pub(crate) enum SnapshotValue<'a> {
     Bytes(&'a [u8]),
     Set(&'a NativeSet),
     Hash(&'a table::resident::NativeHash),
+    Stream(&'a table::resident::NativeStream),
     ZSet(&'a table::resident::NativeZSet),
 }
 impl<'a> SnapshotValue<'a> {
@@ -64,6 +65,7 @@ impl<'a> SnapshotValue<'a> {
             Self::Bytes(v) => v,
             Self::Set(s) => s.borrow_members(),
             Self::Hash(s) => s.borrow_fields(),
+            Self::Stream(s) => s.raw(),
             Self::ZSet(s) => s.borrow_zset(),
         }
     }
@@ -508,6 +510,7 @@ impl ByteStore {
         // An owned read does not need a second, pinned canonical image.
         self.visit_set_index(key, |view| match view {
             crate::native::SetView::Resident(set) => Some(set.owned_value()),
+            crate::native::SetView::Stream(z) => Some(z.owned()),
             crate::native::SetView::Scores(z) => z.owned_value(),
             crate::native::SetView::Hash(h) => {
                 let h = h.directory().expect("physical store has no overlays");

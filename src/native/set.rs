@@ -135,7 +135,9 @@ impl<B: NativeBackend> Native<B> {
             let v = match view {
                 SetView::Overlay(_, _, n) => return Ok(n),
                 SetView::Resident(s) => return Ok(s.count()),
-                SetView::Scores(_) | SetView::Hash(_) => return Err(super::wrong_type()),
+                SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
+                    return Err(super::wrong_type());
+                }
                 SetView::Bytes(v) => v,
             };
             Ok(Ordered::open(v, if expiry::timed(v) { b'u' } else { SET })?
@@ -165,7 +167,9 @@ impl<B: NativeBackend> Native<B> {
                     }
                     return Ok(Some(s.contains(member)));
                 }
-                SetView::Scores(_) | SetView::Hash(_) => return Err(super::wrong_type()),
+                SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
+                    return Err(super::wrong_type());
+                }
                 SetView::Bytes(v) => v,
             };
             if expiry::timed(v) {
@@ -242,7 +246,9 @@ impl<B: NativeBackend> Native<B> {
                 }
                 return Ok(n);
             }
-            SetView::Scores(_) | SetView::Hash(_) => return Err(super::wrong_type()),
+            SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
+                return Err(super::wrong_type());
+            }
             SetView::Bytes(v) => v,
         };
         if expiry::timed(v) {
@@ -320,7 +326,9 @@ impl<B: NativeBackend> Native<B> {
                     }
                     return Ok(Some(members.iter().map(|m| s.contains(m)).collect()));
                 }
-                SetView::Scores(_) | SetView::Hash(_) => return Err(super::wrong_type()),
+                SetView::Stream(_) | SetView::Scores(_) | SetView::Hash(_) => {
+                    return Err(super::wrong_type());
+                }
                 SetView::Bytes(raw) => raw,
             };
             if expiry::timed(raw) {
@@ -450,6 +458,7 @@ pub trait StagedMembers {
 }
 #[doc(hidden)]
 pub enum SetView<'a> {
+    Stream(super::StreamView<'a>),
     Scores(&'a dyn super::ScoreView),
     Hash(&'a dyn super::HashView),
     Bytes(Option<&'a [u8]>),
@@ -477,6 +486,7 @@ pub enum RowUse {
     MemberOrBytes,
     Fields,
     PurgeFields,
+    Streams,
     Scores,
     // Direct calls and joint operations require every member view.
     Members,
@@ -508,6 +518,13 @@ pub trait SetBackend {
         None
     }
     fn store_score(&self, _key: &[u8], _m: &[u8], _s: Option<f64>) -> Option<io::Result<usize>> {
+        None
+    }
+    fn edit_stream(
+        &self,
+        _key: &[u8],
+        _edit: &mut super::StreamEdit<'_>,
+    ) -> Option<io::Result<()>> {
         None
     }
     fn edit_scores(&self, _key: &[u8], _edit: &mut super::ScoreEdit<'_>) -> Option<io::Result<()>> {
@@ -580,6 +597,9 @@ impl SetBackend for crate::ByteStore {
     }
     fn store_score(&self, key: &[u8], m: &[u8], s: Option<f64>) -> Option<io::Result<usize>> {
         self.store_score_member(key, m, s)
+    }
+    fn edit_stream(&self, key: &[u8], edit: &mut super::StreamEdit<'_>) -> Option<io::Result<()>> {
+        self.edit_stream_index(key, true, None, edit, |_, _, _, _, _| Ok(()))
     }
     fn edit_scores(&self, key: &[u8], edit: &mut super::ScoreEdit<'_>) -> Option<io::Result<()>> {
         self.edit_zset_index(key, true, edit, |_, _, _, _, _| Ok(()))

@@ -84,9 +84,11 @@ pub use sorted_set::{
     sorted_set_members, sorted_set_rows, sorted_set_stream,
 };
 mod increment;
-mod stream;
+pub(crate) mod stream;
 pub use stream::StreamConfig;
 pub(crate) use stream::config::StreamSettings;
+#[doc(hidden)]
+pub use stream::pages::{StreamEdit, StreamView};
 pub use stream::persistence as stream_snapshot;
 mod string;
 pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply};
@@ -1568,6 +1570,7 @@ impl<B: NativeBackend> Native<B> {
     }
     pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
         self.0.native_set_read(key, |view| match view {
+            SetView::Stream(_) => Ok("stream"),
             SetView::Scores(_) => Ok("zset"),
             SetView::Hash(_) => Ok("hash"),
             SetView::Bytes(value) => value.map_or(Ok("none"), value_type),

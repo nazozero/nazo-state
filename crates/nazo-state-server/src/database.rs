@@ -166,6 +166,14 @@ impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
         let b = self.engine.set_backend()?;
         self.id.with_key(key, |k| b.store_score(k, m, s))
     }
+    fn edit_stream(
+        &self,
+        key: &[u8],
+        edit: &mut nazo_state::native::StreamEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.edit_stream(k, edit))
+    }
     fn edit_scores(
         &self,
         key: &[u8],

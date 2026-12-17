@@ -119,6 +119,14 @@ enum Operation<K, V, S = WireStamp> {
         expires_at: Option<S>,
         no_evict: bool,
     },
+    StreamDelta {
+        key: K,
+        before: usize,
+        after: usize,
+        log: V,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
     ScoreDelta {
         key: K,
         prior: Option<usize>,
@@ -188,6 +196,25 @@ impl Operation<&[u8], &[u8]> {
                     None
                 };
                 hash_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
+            }
+            Self::StreamDelta {
+                key,
+                before,
+                after,
+                log,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                table.restore_streams(key, before, at, log, after, no_evict)?;
             }
             Self::ScoreDelta {
                 key,
@@ -1516,6 +1543,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
                 crate::TransactionEdit::ContainerDelta(d) => {
+                    if let Some((ops, before, after, at, protect)) = d.streams() {
+                        if !ops.is_empty() {
+                            operations
+                                .push(self.stream_operation(key, ops, before, after, at, protect)?)
+                        }
+                        continue;
+                    }
                     if let Some((ops, before, after, at, protect)) = d.scores() {
                         if !ops.is_empty() {
                             operations
@@ -1945,6 +1979,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                 SnapshotValue::Bytes(v) => v,
                                 v @ (SnapshotValue::Set(_)
                                 | SnapshotValue::Hash(_)
+                                | SnapshotValue::Stream(_)
                                 | SnapshotValue::ZSet(_)) => {
                                     // Postcard Put: variant, key, value length and body, deadline and flag.
                                     postcard::to_io(&(0u32, key.len()), &mut output.buffer)
@@ -1953,6 +1988,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     let size = match v {
                                         SnapshotValue::Set(s) => s.canonical_len(),
                                         SnapshotValue::Hash(s) => s.canonical_len(),
+                                        SnapshotValue::Stream(s) => s.canonical_len(),
                                         SnapshotValue::ZSet(s) => s.canonical_len(),
                                         _ => unreachable!(),
                                     };
@@ -1961,6 +1997,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                                     match v {
                                         SnapshotValue::Set(s) => s.write_members(&mut output)?,
                                         SnapshotValue::Hash(s) => s.write_fields(&mut output)?,
+                                        SnapshotValue::Stream(s) => s.write_stream(&mut output)?,
                                         SnapshotValue::ZSet(s) => s.write_zset(&mut output)?,
                                         _ => unreachable!(),
                                     }

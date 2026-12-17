@@ -338,3 +338,140 @@ fn terminal_scores_replay_across_promotion_pop_and_checkpoint() -> io::Result<()
     }
     std::fs::remove_dir_all(dir)
 }
+
+#[test]
+fn stream_pages_replay_holes_and_exact_ids() -> io::Result<()> {
+    use crate::native::Native;
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir =
+            std::env::temp_dir().join(format!("nazo-stream-pages-{SYNC}-{}", std::process::id()));
+        drop(WriteStore::open_with_shards(&dir, 8)?);
+        let k = b"stream-pages-test-long-key";
+        let ids = (1..=907)
+            .map(|i| format!("{i}-0").into_bytes())
+            .collect::<Vec<_>>();
+        let mut image = Vec::new();
+        {
+            let db = PersistentStore::<SYNC>::open_with_shards(&dir, 8)?;
+            let a = Native::new(&db);
+            let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+            for id in &ids[..905] {
+                let got = a.xadd(k, id, &[(b"f", id), (b"z", b"x")])?;
+                assert_eq!(*id, got);
+            }
+            let before = size()?;
+            assert_eq!(a.xdel(k, &[&ids[0], &ids[357], &ids[904], &ids[0]])?, 3);
+            assert_eq!(a.xadd(k, &ids[905], &[(b"f", b"v")])?, ids[905]);
+            assert!(size()? - before < 256);
+            assert_eq!(
+                a.xdel(
+                    k,
+                    &ids[100..200].iter().map(Vec::as_slice).collect::<Vec<_>>()
+                )?,
+                100
+            );
+            db.read(k, |r| image = r.unwrap().to_vec())?;
+            db.durability_barrier()?;
+        }
+        for snap in [false, true] {
+            let db = PersistentStore::<SYNC>::open_with_shards(&dir, 8)?;
+            let a = Native::new(&db);
+            db.read(k, |r| assert_eq!(r.unwrap(), image))?;
+            if !snap {
+                assert_eq!(a.xlen(k)?, 803);
+                assert_eq!(a.xrange(k, b"100", b"201", None)?.len(), 2);
+                db.checkpoint()?;
+                assert_eq!(
+                    a.xdel(k, &ids[..906].iter().map(Vec::as_slice).collect::<Vec<_>>())?,
+                    803
+                );
+                assert_eq!(a.xlen(k)?, 0);
+                assert!(a.xadd(k, &ids[905], &[(b"k", b"v")]).is_err());
+                assert_eq!(a.xadd(k, &ids[906], &[(b"k", b"v")])?, ids[906]);
+                db.read(k, |r| image = r.unwrap().to_vec())?;
+                db.durability_barrier()?;
+            } else {
+                assert_eq!(a.xlen(k)?, 1);
+            }
+        }
+        std::fs::remove_dir_all(dir)
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
+fn stream_directories_reopen_without_rewriting_records() -> io::Result<()> {
+    use crate::native::{
+        Native, StreamAddOptions, StreamDelivery, StreamProducer, StreamThreshold, StreamTrim,
+    };
+    let dir = std::env::temp_dir().join(format!("stream-consumers-{}", std::process::id()));
+    let k = b"log";
+    let producer = StreamProducer {
+        producer: b"p",
+        id: Some(b"once"),
+    };
+    let request = || StreamDelivery {
+        group: b"g",
+        consumer: b"c",
+        after: b">",
+        count: 2,
+        no_ack: false,
+    };
+    let id;
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let a = Native::new(&db);
+        for i in 1..=1000 {
+            a.xadd(k, format!("{i}-0").as_bytes(), &[(b"f", b"value")])?;
+        }
+        db.checkpoint()?;
+        let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+        let before = size()?;
+        a.xgroup_create(k, b"g", b"0", false)?;
+        assert!(
+            a.visit_xreadgroup(k, request(), |_, _| Err(io::Error::other("abort reply")))
+                .is_err()
+        );
+        assert_eq!(a.xpending(k, b"g")?.count, 0);
+        assert_eq!(a.visit_xreadgroup(k, request(), |_, _| Ok(()))?, 2);
+        id = a
+            .xadd_options(
+                k,
+                b"*",
+                &[(b"f", b"value")],
+                StreamAddOptions {
+                    producer: Some(producer),
+                    ..Default::default()
+                },
+            )?
+            .unwrap();
+        assert_eq!(a.xdel(k, &[b"1-0"])?, 1);
+        assert!(size()? - before < 2048);
+        db.durability_barrier()?;
+    }
+    for snap in [false, true] {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let a = Native::new(&db);
+        assert_eq!(a.xpending(k, b"g")?.count, if snap { 1 } else { 2 });
+        let options = StreamAddOptions {
+            producer: Some(producer),
+            trim: Some(StreamTrim {
+                threshold: StreamThreshold::MaxLen(0),
+                approximate_limit: None,
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            a.xadd_options(k, b"*", &[(b"f", b"new")], options)?
+                .as_deref(),
+            Some(id.as_slice())
+        );
+        assert_eq!(a.xlen(k)?, 1000);
+        if !snap {
+            assert_eq!(a.xack(k, b"g", &[b"1-0"])?, 1);
+            db.checkpoint()?;
+        }
+    }
+    std::fs::remove_dir_all(dir)
+}

@@ -343,9 +343,19 @@ impl io::Write for Verify<'_> {
 }
 impl Table {
     pub(in crate::byte_memory) fn is_container(&self, b: Bucket) -> bool {
-        self.resident(b).is_some()
-            || self.resident_hash(b).is_some()
-            || self.resident_zset(b).is_some()
+        match b {
+            Bucket::Short(_) => false,
+            Bucket::Heap(i) => self
+                .heap
+                .rows
+                .get_bucket(i)
+                .is_some_and(|r| matches!(r.body.data, Payload::Native(_))),
+            Bucket::Long(i) => self
+                .long
+                .rows
+                .get_bucket(i)
+                .is_some_and(|r| matches!(r.body.bytes, Payload::Native(_))),
+        }
     }
     pub(in crate::byte_memory) fn resident_hash(&self, b: Bucket) -> Option<&NativeHash> {
         match b {

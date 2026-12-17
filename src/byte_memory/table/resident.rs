@@ -13,6 +13,7 @@ pub(crate) enum Payload<B> {
 pub(crate) enum Container {
     Set(NativeSet),
     Hash(NativeHash),
+    Stream(NativeStream),
     ZSet(NativeZSet),
 }
 impl Container {
@@ -20,6 +21,7 @@ impl Container {
         match self {
             Self::Set(s) => s.invalidate(),
             Self::Hash(s) => s.invalidate(),
+            Self::Stream(s) => s.invalidate(),
             Self::ZSet(s) => s.invalidate(),
         }
     }
@@ -27,6 +29,7 @@ impl Container {
         match self {
             Self::Set(s) => s.encode(),
             Self::Hash(s) => s.encode(),
+            Self::Stream(s) => s.encode(),
             Self::ZSet(s) => s.encode(),
         }
     }
@@ -34,6 +37,7 @@ impl Container {
         match self {
             Self::Set(s) => s.image(),
             Self::Hash(s) => s.image(),
+            Self::Stream(s) => s.image(),
             Self::ZSet(s) => s.image(),
         }
     }
@@ -41,6 +45,7 @@ impl Container {
         match self {
             Self::Set(s) => s.len(),
             Self::Hash(s) => s.len(),
+            Self::Stream(s) => s.len(),
             Self::ZSet(s) => s.len(),
         }
     }
@@ -48,6 +53,7 @@ impl Container {
         match self {
             Self::Set(s) => s.owner_bytes(),
             Self::Hash(s) => s.owner_bytes(),
+            Self::Stream(s) => s.owner_bytes(),
             Self::ZSet(s) => s.owner_bytes(),
         }
     }
@@ -55,6 +61,7 @@ impl Container {
         match self {
             Self::Set(s) => s.suffix(),
             Self::Hash(s) => s.suffix(),
+            Self::Stream(s) => s.suffix(),
             Self::ZSet(s) => s.suffix(),
         }
     }
@@ -63,6 +70,7 @@ impl Container {
         match self {
             Self::Set(s) => SnapshotValue::Set(s),
             Self::Hash(s) => SnapshotValue::Hash(s),
+            Self::Stream(s) => SnapshotValue::Stream(s),
             Self::ZSet(s) => SnapshotValue::ZSet(s),
         }
     }
@@ -70,6 +78,7 @@ impl Container {
         match self {
             Self::Set(s) => s.into_image(),
             Self::Hash(s) => s.into_image(),
+            Self::Stream(s) => s.into_image(),
             Self::ZSet(s) => s.into_image(),
         }
     }
@@ -363,8 +372,10 @@ impl MemberTimes {
 mod hash;
 mod ranks;
 pub(crate) use ranks::Ids;
+mod stream;
 mod zset;
 pub use hash::NativeHash;
+pub use stream::NativeStream;
 pub use zset::NativeZSet;
 pub type NativeSet = Directory<Leaf>;
 pub struct Directory<L> {
@@ -1158,6 +1169,9 @@ impl ByteStore {
         if let Some(s) = t.resident(b) {
             return Some(f(SetView::Resident(s)));
         }
+        if let Some(z) = t.resident_stream(b) {
+            return Some(f(SetView::Stream(z.pages.view(None))));
+        }
         if let Some(z) = t.resident_zset(b) {
             return Some(f(SetView::Scores(z)));
         }
@@ -1432,6 +1446,12 @@ pub(crate) struct MemberGroup<'a> {
 /// local to this scope until publication.
 pub enum ScopeEntry<'a> {
     Bytes(Option<crate::EntryRef<'a, [u8]>>),
+    Streams {
+        base: &'a NativeStream,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        access: Option<crate::AccessState>,
+    },
     Scores {
         base: &'a NativeZSet,
         expires_at: Option<Instant>,
@@ -1453,6 +1473,9 @@ pub enum ScopeEntry<'a> {
 }
 impl ScopeEntry<'_> {
     pub fn can_stage(&self, bound: usize, allow_deadlines: bool, may_purge: bool) -> bool {
+        if let Self::Streams { expires_at, .. } = self {
+            return expires_at.is_none() || allow_deadlines;
+        }
         if let Self::Scores {
             base, expires_at, ..
         } = self
@@ -1475,7 +1498,8 @@ impl ScopeEntry<'_> {
     pub(in crate::byte_memory) fn deadline(&self) -> Option<Instant> {
         match self {
             Self::Bytes(r) => r.and_then(|e| e.expires_at),
-            Self::Scores { expires_at, .. }
+            Self::Streams { expires_at, .. }
+            | Self::Scores { expires_at, .. }
             | Self::Set { expires_at, .. }
             | Self::Hash { expires_at, .. } => *expires_at,
         }
@@ -1489,6 +1513,18 @@ impl Table {
         compact: Option<&'a Container>,
     ) -> Option<ScopeEntry<'a>> {
         if let Some(base) = match compact {
+            Some(Container::Stream(z)) => Some(z),
+            None => self.resident_stream(b),
+            _ => None,
+        } {
+            return Some(ScopeEntry::Streams {
+                base,
+                expires_at: self.set_deadline_at(b),
+                no_evict: self.bucket_protected(b),
+                access: store.local_access(self.access_word(b)),
+            });
+        }
+        if let Some(base) = match compact {
             Some(Container::ZSet(z)) => Some(z),
             None => self.resident_zset(b),
             _ => None,
@@ -1501,7 +1537,7 @@ impl Table {
             });
         }
         let (hash, set) = match compact {
-            Some(Container::ZSet(_)) => unreachable!(),
+            Some(Container::Stream(_) | Container::ZSet(_)) => unreachable!(),
             Some(Container::Hash(h)) => (Some(h), None),
             Some(Container::Set(s)) => (None, Some(s)),
             None => (self.resident_hash(b), self.resident(b)),
@@ -1597,6 +1633,7 @@ pub struct ContainerDelta {
 }
 #[derive(Debug)]
 enum Effects {
+    Stream(Box<crate::native::stream::pages::Patch>),
     Scores {
         ops: crate::native::ScoreEdits,
         after: usize,
@@ -1610,6 +1647,8 @@ enum Effects {
         projected: bool,
     },
 }
+#[cfg(feature = "persistence")]
+type JournalEdits<'a, T> = (&'a [T], usize, usize, Option<Instant>, bool);
 impl ContainerDelta {
     fn members(&self) -> &[Effect] {
         let Effects::Members(ops) = &self.effects else {
@@ -1640,21 +1679,38 @@ impl ContainerDelta {
         })
     }
     #[cfg(feature = "persistence")]
-    pub(crate) fn scores(
-        &self,
-    ) -> Option<(
-        &crate::native::ScoreEdits,
-        usize,
-        usize,
-        Option<Instant>,
-        bool,
-    )> {
+    pub(crate) fn streams(&self) -> Option<JournalEdits<'_, u8>> {
+        let Effects::Stream(p) = &self.effects else {
+            return None;
+        };
+        Some((&p.log, self.len, p.len(), self.deadline, self.protected))
+    }
+    #[cfg(feature = "persistence")]
+    pub(crate) fn scores(&self) -> Option<JournalEdits<'_, (Vec<u8>, Option<f64>)>> {
         let Effects::Scores { ops, after, .. } = &self.effects else {
             return None;
         };
         Some((ops, self.len, *after, self.deadline, self.protected))
     }
     pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
+        if let Effects::Stream(p) = &self.effects {
+            if let ScopeEntry::Streams {
+                base,
+                expires_at,
+                no_evict,
+                ..
+            } = entry
+                && self.previous == expires_at
+                && self.protected == no_evict
+                && p.check(&base.pages)
+            {
+                return Ok(());
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "stream predecessor changed",
+            ));
+        }
         if let Effects::Scores {
             ops,
             after,
@@ -1806,7 +1862,11 @@ impl ByteStore {
             self.note(&self.shards[id], key, d.deadline);
         }
         let mut old = None;
-        if let Effects::Scores { ops, after, .. } = &d.effects {
+        if let Effects::Stream(p) = &d.effects {
+            if !p.log.is_empty() {
+                old = t.publish_stream(b, p);
+            }
+        } else if let Effects::Scores { ops, after, .. } = &d.effects {
             if !ops.is_empty() {
                 old = t.publish_zset(b, ops, *after);
             }
@@ -1985,7 +2045,9 @@ impl<'a> ScopedSets<'a> {
             batch: Batch {
                 selected: Default::default(),
                 views: Vec::new(),
+                streams: Vec::new(),
                 scores: Vec::new(),
+                stream_range: Default::default(),
                 score_range: Default::default(),
                 hashes: Vec::new(),
                 hash_range: Default::default(),
@@ -1997,7 +2059,29 @@ impl<'a> ScopedSets<'a> {
         if !entry.can_stage(bound, true, false) {
             return false;
         }
-        let row = self.batch.views.len() + self.batch.hashes.len() + self.batch.scores.len();
+        let row = self.batch.views.len()
+            + self.batch.hashes.len()
+            + self.batch.scores.len()
+            + self.batch.streams.len();
+        if let ScopeEntry::Streams {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        {
+            self.batch.streams.push(stream::Pending::new(
+                row,
+                key,
+                base,
+                expires_at,
+                no_evict,
+                access,
+                self.batch.changed,
+            ));
+            self.batch.select_rows(0..row + 1);
+            return true;
+        }
         if let ScopeEntry::Scores {
             base,
             expires_at,
@@ -2120,10 +2204,16 @@ impl<'a> ScopedSets<'a> {
     pub fn backend(&self) -> Option<&dyn SetBackend> {
         (!self.batch.views.is_empty()
             || !self.batch.hashes.is_empty()
+            || !self.batch.streams.is_empty()
             || !self.batch.scores.is_empty())
         .then_some(&self.batch)
     }
     pub fn finish(&self, mut put: impl FnMut(usize, crate::TransactionEdit)) -> io::Result<()> {
+        for v in &self.batch.streams {
+            if let Some(edit) = v.effect()? {
+                put(v.row, edit)
+            }
+        }
         for v in &self.batch.scores {
             if let Some(edit) = v.effect()? {
                 put(v.row, edit)
@@ -2205,7 +2295,9 @@ impl Overlay<'_> {
 struct Batch<'a> {
     selected: std::cell::Cell<(usize, usize)>,
     views: Vec<Overlay<'a>>,
+    streams: Vec<stream::Pending<'a>>,
     scores: Vec<zset::Pending<'a>>,
+    stream_range: std::cell::Cell<(usize, usize)>,
     score_range: std::cell::Cell<(usize, usize)>,
     hashes: Vec<hash::Pending<'a>>,
     hash_range: std::cell::Cell<(usize, usize)>,
@@ -2221,6 +2313,13 @@ impl Batch<'_> {
     }
 }
 impl SetBackend for Batch<'_> {
+    fn edit_stream(
+        &self,
+        key: &[u8],
+        edit: &mut crate::native::StreamEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        Some(self.stream_row(key)?.edit(edit))
+    }
     fn edit_scores(
         &self,
         key: &[u8],
@@ -2257,6 +2356,10 @@ impl SetBackend for Batch<'_> {
         true
     }
     fn select_rows(&self, range: std::ops::Range<usize>) {
+        self.stream_range.set((
+            self.streams.partition_point(|v| v.row < range.start),
+            self.streams.partition_point(|v| v.row < range.end),
+        ));
         self.score_range.set((
             self.scores.partition_point(|v| v.row < range.start),
             self.scores.partition_point(|v| v.row < range.end),
@@ -2301,10 +2404,16 @@ impl SetBackend for Batch<'_> {
         } else {
             self.hash_row(k)
                 .map(hash::Pending::metadata)
+                .or_else(|| self.stream_row(k).map(stream::Pending::metadata))
                 .or_else(|| self.score_row(k).map(zset::Pending::metadata))
         }
     }
     fn visit_resident(&self, k: &[u8], f: &mut dyn FnMut(SetView)) -> io::Result<()> {
+        if let Some(z) = self.stream_row(k) {
+            z.metadata();
+            z.with(|v| f(SetView::Stream(v)));
+            return Ok(());
+        }
         if let Some(z) = self.score_row(k) {
             z.metadata();
             z.with(|v| f(SetView::Scores(v)));
@@ -2669,7 +2778,9 @@ impl ByteStore {
         let mut batch = Batch {
             selected: Default::default(),
             views: Vec::with_capacity(logical.len()),
+            streams: Vec::new(),
             scores: Vec::new(),
+            stream_range: Default::default(),
             score_range: Default::default(),
             hashes: Vec::new(),
             hash_range: Default::default(),
@@ -2685,6 +2796,20 @@ impl ByteStore {
             let pos = ids.binary_search(&id).ok()?;
             let t = &guards[pos];
             let slot = t.find(hash, k);
+            if intent == RowUse::Streams {
+                if let Some(b) = slot {
+                    if t.set_deadline_at(b)
+                        .is_some_and(|d| d <= at || !allow_deadlines)
+                    {
+                        return None;
+                    }
+                    if let Some(z) = t.prepare_stream(b, k, &self.totals) {
+                        let old = guards[pos].install_directory(b, Container::Stream(*z));
+                        old_rows.push(Some(Payload::Raw(old)));
+                    }
+                }
+                continue;
+            }
             if intent == RowUse::Scores {
                 if let Some(b) = slot {
                     if t.set_deadline_at(b)
@@ -2778,7 +2903,20 @@ impl ByteStore {
             if resident.next_if(|l| l.0 == i).is_none() {
                 let (h, id) = routes[i];
                 let t = &guards[ids.binary_search(&id).ok()?];
-                if member_keys[i] == RowUse::Scores
+                if member_keys[i] == RowUse::Streams
+                    && let Some(b) = t.find(h, physical[i])
+                    && let Some(base) = t.resident_stream(b)
+                {
+                    batch.streams.push(stream::Pending::new(
+                        i,
+                        logical[i],
+                        base,
+                        t.set_deadline_at(b),
+                        t.bucket_protected(b),
+                        self.local_access(t.access_word(b)),
+                        changed,
+                    ));
+                } else if member_keys[i] == RowUse::Scores
                     && let Some(b) = t.find(h, physical[i])
                     && let Some(base) = t.resident_zset(b)
                     && base.count() > bound
@@ -2886,6 +3024,19 @@ impl ByteStore {
                 crate::TransactionEdit::Value(crate::Change::Keep)
             ) {
                 return Some(Err(io::Error::other("conflicting hash edits")));
+            }
+            match view.effect() {
+                Ok(Some(edit)) => bytes[view.row] = edit,
+                Ok(None) => {}
+                Err(err) => return Some(Err(err)),
+            }
+        }
+        for view in &batch.streams {
+            if !matches!(
+                bytes[view.row],
+                crate::TransactionEdit::Value(crate::Change::Keep)
+            ) {
+                return Some(Err(io::Error::other("conflicting stream edits")));
             }
             match view.effect() {
                 Ok(Some(edit)) => bytes[view.row] = edit,

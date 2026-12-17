@@ -1,0 +1,348 @@
+use super::*;
+use crate::native::{
+    StreamEdit, StreamView,
+    stream::pages::{Pages, Patch},
+};
+pub struct NativeStream {
+    pub(super) pages: Pages,
+    suffix: Box<[u8]>,
+    image: OnceLock<Box<[u8]>>,
+    totals: Arc<Totals>,
+}
+impl NativeStream {
+    pub(crate) fn canonical_len(&self) -> usize {
+        self.pages.len()
+    }
+    pub(super) fn count(&self) -> usize {
+        self.pages.count()
+    }
+    pub(crate) fn write_stream(&self, out: &mut impl io::Write) -> io::Result<()> {
+        self.pages.write(out)
+    }
+    pub(super) fn owner_bytes(&self) -> usize {
+        size_of::<Container>() + self.suffix.len() + self.pages.allocated()
+    }
+    pub(super) fn len(&self) -> usize {
+        self.canonical_len() + self.suffix.len()
+    }
+    pub(super) fn suffix(&self) -> &[u8] {
+        &self.suffix
+    }
+    pub(super) fn invalidate(&mut self) -> Option<Box<[u8]>> {
+        let image = self.image.take()?;
+        self.totals.resident_delta(image.len().wrapping_neg());
+        Some(image)
+    }
+    pub(super) fn encode(&self) -> Box<[u8]> {
+        let mut raw = Vec::with_capacity(self.len());
+        self.write_stream(&mut raw).unwrap();
+        raw.extend_from_slice(&self.suffix);
+        raw.into_boxed_slice()
+    }
+    pub(super) fn image(&self) -> &[u8] {
+        self.image.get_or_init(|| {
+            let b = self.encode();
+            self.totals.resident_delta(b.len());
+            b
+        })
+    }
+    pub(super) fn into_image(mut self) -> Box<[u8]> {
+        self.invalidate().unwrap_or_else(|| self.encode())
+    }
+
+    pub(crate) fn raw(&self) -> &[u8] {
+        &self.image()[..self.canonical_len()]
+    }
+}
+impl Table {
+    pub(in crate::byte_memory) fn resident_stream(&self, b: Bucket) -> Option<&NativeStream> {
+        match b {
+            Bucket::Short(_) => None,
+            Bucket::Heap(i) => match &self.heap.rows.get_bucket(i)?.body.data {
+                Payload::Native(c) => match c.as_ref() {
+                    Container::Stream(h) => Some(h),
+                    _ => None,
+                },
+                _ => None,
+            },
+            Bucket::Long(i) => match &self.long.rows.get_bucket(i)?.body.bytes {
+                Payload::Native(c) => match c.as_ref() {
+                    Container::Stream(h) => Some(h),
+                    _ => None,
+                },
+                _ => None,
+            },
+        }
+    }
+}
+
+impl<B: AsRef<[u8]> + From<Box<[u8]>> + Into<Vec<u8>>> Payload<B> {
+    fn mutate_stream(&mut self, change: impl FnOnce(&mut NativeStream)) -> Option<RetiredPayload> {
+        let Self::Native(c) = self else {
+            unreachable!()
+        };
+        let Container::Stream(h) = c.as_mut() else {
+            unreachable!()
+        };
+        change(h);
+
+        h.invalidate().map(|b| Payload::Raw(b.into_vec()))
+    }
+}
+impl Table {
+    pub(super) fn publish_stream(&mut self, b: Bucket, patch: &Patch) -> Option<RetiredPayload> {
+        self.mutate_stream(b, |h| h.pages.publish(patch))
+    }
+    fn mutate_stream(
+        &mut self,
+        b: Bucket,
+        change: impl FnOnce(&mut NativeStream),
+    ) -> Option<RetiredPayload> {
+        match b {
+            Bucket::Short(_) => unreachable!(),
+            Bucket::Heap(i) => {
+                let row = &mut self.heap.rows.get_bucket_mut(i).unwrap().body;
+                let old = row.footprint();
+                let retired = row.data.mutate_stream(change);
+
+                self.heap.allocated = self.heap.allocated - old + row.footprint();
+                retired
+            }
+            Bucket::Long(i) => {
+                let row = &mut self.long.rows.get_bucket_mut(i).unwrap().body;
+                let old = row.footprint();
+                let key_len = row.bytes.len() - (row.value_len & !PACKED_NO_EVICT);
+                let retired = row.bytes.mutate_stream(change);
+                row.value_len = (row.value_len & PACKED_NO_EVICT) | (row.bytes.len() - key_len);
+                self.long.allocated = self.long.allocated - old + row.footprint();
+                retired
+            }
+        }
+    }
+
+    pub(in crate::byte_memory) fn prepare_stream(
+        &self,
+        b: Bucket,
+        key: &[u8],
+        totals: &Arc<Totals>,
+    ) -> Option<Box<NativeStream>> {
+        if matches!(b, Bucket::Short(_)) || self.is_container(b) {
+            return None;
+        }
+
+        let raw = self.physical_entry(b).value;
+        if raw.len() < 6 || !matches!(raw[1], b'y' | b'Y') {
+            return None;
+        }
+        let pages = Pages::load(raw).ok()?;
+        Some(Box::new(NativeStream {
+            pages,
+            suffix: if matches!(b, Bucket::Long(_)) {
+                key.into()
+            } else {
+                Box::default()
+            },
+            totals: totals.clone(),
+            image: OnceLock::new(),
+        }))
+    }
+}
+impl ByteStore {
+    pub(crate) fn edit_stream_index(
+        &self,
+        key: &[u8],
+        fixed: bool,
+        check: Option<&dyn Fn() -> io::Result<()>>,
+        edit: &mut StreamEdit<'_>,
+        submit: impl FnOnce(&[u8], usize, usize, Option<Instant>, bool) -> io::Result<()>,
+    ) -> Option<io::Result<()>> {
+        if Self::search_metadata_key(key) {
+            return None;
+        }
+        let (hash, id) = self.write_route(key);
+        let mut prior = None;
+        let mut retired = None;
+        let mut prepared = None;
+        let guard = self.shards[id].table.prepare();
+        if self.set_needs_index(key) {
+            return None;
+        }
+        let b = guard.find(hash, key)?;
+        let at = guard.set_deadline_at(b);
+        if at.is_some_and(|d| !fixed || d <= Instant::now()) {
+            return None;
+        }
+        if let Some(healthy) = check
+            && let Err(e) = healthy()
+        {
+            return Some(Err(e));
+        }
+        let base = if let Some(h) = guard.resident_stream(b) {
+            h
+        } else {
+            if guard.is_container(b) {
+                return None;
+            }
+            if !edit.promote(guard.physical_entry(b).value, check.is_none())? {
+                guard.track().observe_set(b);
+                return Some(Ok(()));
+            }
+            prepared.insert(guard.prepare_stream(b, key, &self.totals)?)
+        };
+
+        let mut patch = base.pages.patch();
+        let changed = match patch.edit(&base.pages, edit) {
+            Ok(c) => c,
+            Err(e) => return Some(Err(e)),
+        };
+        if changed
+            && let Err(e) = submit(
+                &patch.log,
+                base.canonical_len(),
+                patch.len(),
+                at,
+                guard.bucket_protected(b),
+            )
+        {
+            return Some(Err(e));
+        }
+        let mut t = guard.track();
+        if let Some(h) = prepared {
+            prior = Some(t.install_directory(b, Container::Stream(*h)))
+        }
+        if changed {
+            retired = t.publish_stream(b, &patch);
+            t.modified(b);
+            t.touch(key);
+        } else {
+            t.observe_set(b)
+        }
+        drop(t);
+        drop((prior, retired));
+        Some(Ok(()))
+    }
+}
+#[cfg(feature = "persistence")]
+impl ByteStore {
+    pub(crate) fn restore_streams(
+        &mut self,
+        key: &[u8],
+        before: usize,
+        at: Option<Instant>,
+        effects: &[u8],
+        len: usize,
+        protect: bool,
+    ) -> io::Result<()> {
+        let (hash, id) = self.write_route(key);
+        let mut t = self.shards[id].table.get_mut();
+        let invalid = || io::Error::new(io::ErrorKind::InvalidData, "stream predecessor mismatch");
+        let b = t.find(hash, key).ok_or_else(invalid)?;
+        if t.set_deadline_at(b) != at {
+            return Err(invalid());
+        }
+        if t.resident_stream(b).is_none() {
+            let Some(h) = t.prepare_stream(b, key, &self.totals) else {
+                return Err(invalid());
+            };
+            t.install_directory(b, Container::Stream(*h));
+        }
+        let h = t.resident_stream(b).unwrap();
+
+        let mut patch = h.pages.patch();
+        if effects.is_empty() || before != h.canonical_len() {
+            return Err(invalid());
+        }
+        patch.apply(&h.pages, effects)?;
+        if patch.len() != len {
+            return Err(invalid());
+        }
+        t.publish_stream(b, &patch);
+        t.set_no_evict(b, protect);
+        Ok(())
+    }
+}
+pub(super) struct Pending<'a> {
+    pub(super) row: usize,
+    key: &'a [u8],
+    base: &'a NativeStream,
+    deadline: Option<Instant>,
+    protected: bool,
+    access: Option<crate::AccessState>,
+    notify: fn(&[u8]),
+    edits: std::cell::RefCell<Patch>,
+}
+impl<'a> Batch<'a> {
+    pub(super) fn stream_row(&self, k: &[u8]) -> Option<&Pending<'a>> {
+        let (a, b) = self.stream_range.get();
+        let rows = &self.streams[a..b];
+        rows.binary_search_by_key(&k, |p| p.key)
+            .ok()
+            .map(|i| &rows[i])
+    }
+}
+impl<'a> Pending<'a> {
+    pub(super) fn new(
+        row: usize,
+        key: &'a [u8],
+        base: &'a NativeStream,
+        deadline: Option<Instant>,
+        protected: bool,
+        access: Option<crate::AccessState>,
+        notify: fn(&[u8]),
+    ) -> Self {
+        Self {
+            row,
+            key,
+            base,
+            deadline,
+            protected,
+            access,
+            notify,
+            edits: base.pages.patch().into(),
+        }
+    }
+    pub(super) fn metadata(&self) -> (usize, Option<Instant>) {
+        if let Some(a) = &self.access {
+            a.reference().observe();
+        }
+
+        (
+            self.base.pages.view(Some(&self.edits.borrow())).count(),
+            self.deadline,
+        )
+    }
+    pub(super) fn with<R>(&self, f: impl FnOnce(StreamView<'_>) -> R) -> R {
+        f(self.base.pages.view(Some(&self.edits.borrow())))
+    }
+    pub(super) fn edit(&self, edit: &mut StreamEdit<'_>) -> io::Result<()> {
+        if self.edits.borrow_mut().edit(&self.base.pages, edit)? {
+            if let Some(a) = &self.access {
+                a.reference().modified()
+            }
+            (self.notify)(self.key);
+        }
+        Ok(())
+    }
+    pub(super) fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
+        let access = self.access.as_ref().map(|a| a.word());
+        let patch = self.edits.replace(self.base.pages.patch());
+        let changed = !patch.log.is_empty();
+        if !changed && access.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(crate::TransactionEdit::ContainerDelta(Box::new(
+            ContainerDelta {
+                effects: Effects::Stream(Box::new(patch)),
+                previous: self.deadline,
+                deadline: self.deadline,
+                protected: self.protected,
+                timed: false,
+                len: self.base.canonical_len(),
+                count: self.base.count(),
+                terms: 0,
+                changed,
+                access,
+            },
+        ))))
+    }
+}

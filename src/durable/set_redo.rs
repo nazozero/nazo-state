@@ -1,8 +1,36 @@
-use super::{Bytes, Operation, PersistentStore, invalid};
+use super::{Bytes, Instant, Operation, PersistentStore, WalOp, absolute_deadline, invalid};
 use crate::{ByteStore, byte_memory::MemberEdit};
 use std::io;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn stream_operation<'a>(
+        &self,
+        key: &'a [u8],
+        effects: &'a [u8],
+        before: usize,
+        after: usize,
+        at: Option<Instant>,
+        protect: bool,
+    ) -> io::Result<WalOp<'a>> {
+        let key = Bytes(key);
+        let expires_at = if let Some(at) = at {
+            let (wall, mono) = self.times()?;
+            if at <= mono {
+                return Ok(Operation::Delete { key });
+            }
+            absolute_deadline(Some(at), wall, mono)?
+        } else {
+            None
+        };
+        Ok(Operation::StreamDelta {
+            key,
+            before,
+            after,
+            log: Bytes(effects),
+            expires_at,
+            no_evict: protect,
+        })
+    }
     pub(super) fn log_members<'a>(
         &self,
         ops: &mut Vec<super::WalOp<'a>>,
@@ -115,6 +143,25 @@ pub(super) fn replay_set(
     }
 }
 impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
+    fn edit_stream(
+        &self,
+        key: &[u8],
+        edit: &mut crate::native::StreamEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        if let Err(e) = self.healthy() {
+            return Some(Err(e));
+        }
+        self.inner.edit_stream_index(
+            key,
+            self.fixed_deadline_mapping(),
+            Some(&|| self.healthy()),
+            edit,
+            |ops, before, after, at, protect| {
+                self.healthy()?;
+                self.append(&[self.stream_operation(key, ops, before, after, at, protect)?])
+            },
+        )
+    }
     fn edit_scores(
         &self,
         key: &[u8],

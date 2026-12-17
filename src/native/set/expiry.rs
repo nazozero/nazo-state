@@ -510,7 +510,9 @@ impl<B: NativeBackend> Native<B> {
             super::SetView::Resident(set) => {
                 Ok(names.iter().map(|m| ttl(set.state(m).stamp())).collect())
             }
-            super::SetView::Scores(_) | super::SetView::Hash(_) => Err(crate::native::wrong_type()),
+            super::SetView::Stream(_) | super::SetView::Scores(_) | super::SetView::Hash(_) => {
+                Err(crate::native::wrong_type())
+            }
             super::SetView::Bytes(raw) => {
                 names.iter().map(|name| find(raw, name).map(ttl)).collect()
             }

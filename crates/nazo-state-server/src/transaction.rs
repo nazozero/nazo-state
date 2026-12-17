@@ -97,6 +97,7 @@ enum Keys {
     SetMove,
     Members(usize),
     Fields(usize),
+    PagedStream,
     Scores(usize),
     PurgeFields,
     Intersection,
@@ -430,7 +431,8 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"GET" | b"STRLEN" => (Keys::ReadBytes, n == 2),
         b"GETRANGE" => (Keys::ReadBytes, n == 4),
         b"GETBIT" => (Keys::ReadBytes, n == 3),
-        b"INCR" | b"DECR" | b"GETDEL" | b"LLEN" | b"XLEN" => (one, n == 2),
+        b"INCR" | b"DECR" | b"GETDEL" | b"LLEN" => (one, n == 2),
+        b"XLEN" => (Keys::PagedStream, n == 2),
         #[cfg(feature = "vector")]
         b"VCARD" | b"VDIM" => (one, n == 2),
         b"INCRBY" | b"DECRBY" | b"GETSET" | b"SETNX" | b"APPEND" | b"LINDEX" => (one, n == 3),
@@ -444,13 +446,14 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
             n >= 3,
         ),
         b"SADD" | b"SREM" => (Keys::Members(n.saturating_sub(2)), n >= 3),
-        b"LPUSH" | b"RPUSH" | b"XDEL" => (one, n >= 3),
+        b"LPUSH" | b"RPUSH" => (one, n >= 3),
+        b"XDEL" => (Keys::PagedStream, n >= 3),
         b"HSET" | b"HMSET" => (
             Keys::Fields((n / 2).saturating_sub(1)),
             n >= 4 && n.is_multiple_of(2),
         ),
         b"ZADD" => (Keys::Scores(n / 2), n >= 4),
-        b"XRANGE" | b"XREVRANGE" => (one, n >= 4),
+        b"XRANGE" | b"XREVRANGE" => (Keys::PagedStream, n >= 4),
 
         b"PERSIST" => (Keys::Deadline, n == 2),
         b"DUMP" | b"EXPIRETIME" | b"PEXPIRETIME" => (one, n == 2),
@@ -482,10 +485,26 @@ fn plan(a: Args<'_>) -> Result<Keys, &'static str> {
         b"VRANDMEMBER" => (one, n >= 2),
         #[cfg(feature = "vector")]
         b"VRANGE" => (one, n >= 4),
-        b"XADD" => (one, n >= 5),
+        b"XADD" => (
+            if n >= 5 && (a.at(2) == b"*" || a.at(2).first().is_some_and(u8::is_ascii_digit)) {
+                Keys::PagedStream
+            } else {
+                one
+            },
+            n >= 5,
+        ),
         b"XREAD" => (Keys::Streams, n >= 4),
         b"XREADGROUP" => (Keys::Streams, n >= 7),
-        b"XTRIM" => (one, n >= 4),
+        b"XTRIM" => (
+            if !(2..n).any(|i| {
+                a.at(i).eq_ignore_ascii_case(b"ACKED") || a.at(i).eq_ignore_ascii_case(b"DELREF")
+            }) {
+                Keys::PagedStream
+            } else {
+                one
+            },
+            n >= 4,
+        ),
         #[cfg(feature = "probabilistic")]
         b"BF.RESERVE" => (one, n >= 4),
         #[cfg(feature = "probabilistic")]
@@ -900,6 +919,7 @@ impl Transaction {
                 matches!(
                     cmd.keys,
                     Keys::Members(_)
+                        | Keys::PagedStream
                         | Keys::Scores(_)
                         | Keys::Fields(_)
                         | Keys::PurgeFields
@@ -972,6 +992,7 @@ impl Transaction {
                         }
                     }
                     Keys::Members(_)
+                    | Keys::PagedStream
                     | Keys::Scores(_)
                     | Keys::Fields(_)
                     | Keys::PurgeFields
@@ -1450,6 +1471,14 @@ fn member_plan(
     let mut bound = 0usize;
     for (key, kind) in declarations {
         let role = &mut roles[keys.binary_search(key).ok()?];
+        if matches!(kind, Keys::PagedStream) {
+            *role = if matches!(*role, Value | Streams) {
+                Streams
+            } else {
+                Bytes
+            };
+            continue;
+        }
         if let Keys::Scores(n) = kind {
             bound = bound.checked_add(*n)?;
             *role = if matches!(*role, Value | Scores) {
@@ -1507,7 +1536,9 @@ fn member_plan(
     for (key, kind) in declarations {
         if !matches!(kind, Keys::Fields(_) | Keys::PurgeFields) && !kind.accepts_field_overlay() {
             let i = keys.binary_search(key).ok()?;
-            if (roles[i].uses_fields() || roles[i] == Scores) && !matches!(kind, Keys::Scores(_)) {
+            if ((roles[i].uses_fields() || roles[i] == Scores) && !matches!(kind, Keys::Scores(_)))
+                || (roles[i] == Streams && !matches!(kind, Keys::PagedStream))
+            {
                 roles[i] = Bytes
             }
         }

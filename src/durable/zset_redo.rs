@@ -1,7 +1,7 @@
 //! Terminal scores are stored by bit pattern. Neither ZINCRBY arithmetic
 //! nor selection of a rank for ZPOP is repeated during recovery.
 use super::*;
-use crate::native::{ScoreEdits, encode_sorted_set, sorted_set_members};
+use crate::native::{encode_sorted_set, sorted_set_members};
 fn canonical(raw: &[u8]) -> Option<std::collections::BTreeMap<&[u8], f64>> {
     let m = sorted_set_members(Some(raw), false).ok()?;
     if m.values().any(|s| s.to_bits() == (-0.0f64).to_bits()) {
@@ -16,7 +16,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn score_operation<'a>(
         &self,
         key: &'a [u8],
-        effects: &'a ScoreEdits,
+        effects: &'a [(Vec<u8>, Option<f64>)],
         before: usize,
         after: usize,
         at: Option<Instant>,

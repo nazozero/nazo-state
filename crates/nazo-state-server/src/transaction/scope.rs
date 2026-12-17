@@ -390,6 +390,8 @@ impl Transaction {
                     let joint = *role == super::RowUse::Members;
                     let mut entry = read.scope_entry(key);
                     if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
+                        || (*role == super::RowUse::Streams)
+                            != matches!(entry, ScopeEntry::Streams { .. })
                         || (*role == super::RowUse::Scores)
                             != matches!(entry, ScopeEntry::Scores { .. })
                     {
