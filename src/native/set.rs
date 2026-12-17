@@ -541,7 +541,7 @@ impl SetBackend for crate::ByteStore {
         true
     }
     fn stage_set(&self, plan: SetPlan<'_>, run: &mut SetRun<'_>) -> Option<io::Result<()>> {
-        self.stage_members(plan, true, run, |_, _, _| Ok(()))
+        self.stage_members(plan, true, run, |_, _| Ok(()))
     }
     fn pop_resident(
         &self,

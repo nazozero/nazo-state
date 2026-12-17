@@ -47,9 +47,9 @@ pub(crate) mod signals;
 #[cfg(feature = "sharded-bytes")]
 pub(crate) mod snapshot;
 mod table;
+pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 #[cfg(feature = "persistence")]
-pub(crate) use table::MemberEdit;
-pub use table::NativeSet;
+pub(crate) use table::{MemberEdit, MemberGroup};
 pub(crate) enum SnapshotValue<'a> {
     Bytes(&'a [u8]),
     Set(&'a NativeSet),

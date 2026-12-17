@@ -59,7 +59,7 @@ mod published;
 pub mod search;
 mod set;
 #[doc(hidden)]
-pub use crate::byte_memory::NativeSet;
+pub use crate::byte_memory::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 pub(crate) use set::edit_set_member;
 pub use set::expiry::{
     SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,

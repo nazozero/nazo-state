@@ -1407,11 +1407,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 Ok((run(read)?, ()))
             },
             |read, edits| {
-                self.append_transaction_edits(
-                    edits
-                        .iter()
-                        .map(|(key, edit)| ((key.as_slice(), read.entry(key)), edit)),
-                )
+                self.append_transaction_edits(edits.iter().map(|(key, edit)| {
+                    (
+                        (
+                            key.as_slice(),
+                            if matches!(edit, crate::TransactionEdit::ContainerDelta(_)) {
+                                None
+                            } else {
+                                read.entry(key)
+                            },
+                        ),
+                        edit,
+                    )
+                }))
             },
             published,
         )?;
@@ -1427,18 +1435,6 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 &'a crate::TransactionEdit,
             ),
         >,
-    ) -> io::Result<()> {
-        self.append_combined(edits, Vec::new())
-    }
-    fn append_combined<'a>(
-        &self,
-        edits: impl Iterator<
-            Item = (
-                (&'a [u8], Option<EntryRef<'a, [u8]>>),
-                &'a crate::TransactionEdit,
-            ),
-        >,
-        members: Vec<WalOp<'a>>,
     ) -> io::Result<()> {
         let edits: smallvec::SmallVec<[_; 2]> = edits.collect();
         // Relative deadline clocks cannot prove the predecessor survives every
@@ -1473,6 +1469,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
+                crate::TransactionEdit::ContainerDelta(d) => {
+                    let mut ops = Vec::new();
+                    self.log_members(&mut ops, std::slice::from_ref(&d.group(key)))?;
+                    operations.extend(ops);
+                    continue;
+                }
                 crate::TransactionEdit::Patch { patch, .. } => {
                     if patch.is_empty() {
                         continue;
@@ -1561,7 +1563,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 operations.push(delta.unwrap_or(op));
             }
         }
-        operations.extend(members);
+
         if !operations.is_empty() {
             self.append(operations.as_slice())?;
         }

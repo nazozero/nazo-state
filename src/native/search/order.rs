@@ -1276,6 +1276,7 @@ impl BatchPlan {
                 .map(|key| {
                     let i = position(key);
                     match &changes[i] {
+                        TransactionEdit::ContainerDelta(_) => unreachable!("validated byte edits"),
                         TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => entries[i],
                         TransactionEdit::Value(Change::Delete) => None,
                         TransactionEdit::Patch { access, .. } => entries[i].map(|entry| EntryRef {

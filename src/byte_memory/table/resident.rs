@@ -1019,7 +1019,7 @@ impl ByteStore {
     }
     // Only a search-enabled build can prove a key is unrelated to a catalog.
     // Call under the target lock, including for keys moved between namespaces.
-    fn set_needs_index(&self, key: &[u8]) -> bool {
+    pub(in crate::byte_memory) fn set_needs_index(&self, key: &[u8]) -> bool {
         #[cfg(feature = "search")]
         {
             self.search_cache().matches(key)
@@ -1253,6 +1253,7 @@ fn next_edit<'a>(member: &'a [u8], add: bool, n: &mut usize, size: &mut usize) -
     }
 }
 use crate::native::{MemberState, SetBackend, SetView, StagedMembers};
+#[cfg(feature = "persistence")]
 pub(crate) struct MemberGroup<'a> {
     pub(crate) key: &'a [u8],
     pub(crate) edits: Vec<MemberEdit<'a>>,
@@ -1260,22 +1261,191 @@ pub(crate) struct MemberGroup<'a> {
     pub(crate) timed: Option<bool>,
     pub(crate) renew: Option<(usize, bool)>,
 }
-impl<'a> MemberGroup<'a> {
-    fn empty(key: &'a [u8]) -> Self {
-        Self {
-            key,
-            edits: Vec::new(),
-            deadline: None,
-            timed: None,
-            renew: None,
+/// A byte value or a borrowed native predecessor. Access observations stay
+/// local to this scope until publication.
+pub enum ScopeEntry<'a> {
+    Bytes(Option<crate::EntryRef<'a, [u8]>>),
+    Set {
+        base: &'a NativeSet,
+        expires_at: Option<Instant>,
+        no_evict: bool,
+        access: Option<crate::AccessState>,
+    },
+}
+impl ScopeEntry<'_> {
+    pub(in crate::byte_memory) fn deadline(&self) -> Option<Instant> {
+        match self {
+            Self::Bytes(r) => r.and_then(|e| e.expires_at),
+            Self::Set { expires_at, .. } => *expires_at,
         }
     }
 }
+impl Table {
+    pub(in crate::byte_memory) fn scope_set(
+        &self,
+        b: Bucket,
+        store: &ByteStore,
+    ) -> Option<ScopeEntry<'_>> {
+        Some(ScopeEntry::Set {
+            base: self.resident(b)?,
+            expires_at: self.set_deadline_at(b),
+            no_evict: self.bucket_protected(b),
+            access: store.local_access(self.access_word(b)),
+        })
+    }
+    fn apply_members(&mut self, b: Bucket, ops: &[Effect]) -> Option<super::RetiredPayload> {
+        let t = self;
+        let mut retired = None;
+        let size = ops.last().unwrap().after;
+        let apply = |s: &mut NativeSet| {
+            for op in ops {
+                s.apply_state(&op.member, op.state);
+            }
+        };
+        match b {
+            Bucket::Heap(i) => {
+                let bank = &mut t.heap;
+                let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
+                let before = body.footprint();
+                let Payload::Set(s) = &mut body.data else {
+                    unreachable!()
+                };
+                apply(s);
+                if s.count() < DEMOTE {
+                    let compact = Payload::Raw(s.encode_members());
+                    if let Payload::Set(old) = std::mem::replace(&mut body.data, compact) {
+                        retired = Some(Payload::Set(old));
+                    }
+                } else {
+                    retired = s.invalidate().map(|x| Payload::Raw(x.into_vec()));
+                }
+                bank.allocated = bank.allocated - before + body.footprint();
+            }
+            Bucket::Long(i) => {
+                let bank = &mut t.long;
+                let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
+                let before = body.footprint();
+                let Payload::Set(s) = &mut body.bytes else {
+                    unreachable!()
+                };
+                apply(s);
+                if s.count() < DEMOTE {
+                    let compact = Payload::Raw(s.encode());
+                    if let Payload::Set(old) = std::mem::replace(&mut body.bytes, compact) {
+                        retired = Some(Payload::Set(old));
+                    }
+                } else {
+                    retired = s.invalidate().map(|x| Payload::Raw(x.into_vec()));
+                }
+                body.value_len = (body.value_len & PACKED_NO_EVICT) | size;
+                bank.allocated = bank.allocated - before + body.footprint();
+            }
+            _ => unreachable!(),
+        }
+
+        retired
+    }
+}
+#[derive(Debug)]
+struct Effect {
+    member: Vec<u8>,
+    prior: MemberState,
+    state: MemberState,
+    before: usize,
+    after: usize,
+}
+#[derive(Debug)]
+pub struct ContainerDelta {
+    ops: Vec<Effect>,
+    previous: Option<Instant>,
+    deadline: Option<Instant>,
+    protected: bool,
+    timed: bool,
+    len: usize,
+    count: usize,
+    terms: usize,
+    changed: bool,
+    access: Option<u32>,
+}
+impl ContainerDelta {
+    pub(in crate::byte_memory) fn validate(&self, entry: ScopeEntry<'_>) -> io::Result<()> {
+        if let ScopeEntry::Set {
+            base,
+            expires_at,
+            no_evict,
+            ..
+        } = entry
+            && base.canonical_len() == self.len
+            && base.count() == self.count
+            && base.terms.as_ref().map_or(0, |t| t.items.len()) == self.terms
+            && self.protected == no_evict
+            && self.previous == expires_at
+            && self.ops.iter().all(|op| base.state(&op.member) == op.prior)
+        {
+            return Ok(());
+        }
+        Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "container predecessor changed",
+        ))
+    }
+    #[cfg(feature = "persistence")]
+    pub(crate) fn group<'a>(&'a self, key: &'a [u8]) -> MemberGroup<'a> {
+        MemberGroup {
+            key,
+            deadline: self.deadline,
+            renew: (self.previous != self.deadline).then_some((self.len, self.protected)),
+            timed: self.timed.then_some(self.protected),
+            edits: self
+                .ops
+                .iter()
+                .map(|e| MemberEdit {
+                    member: &e.member,
+                    before: e.before,
+                    after: e.after,
+                    state: e.state,
+                })
+                .collect(),
+        }
+    }
+}
+impl ByteStore {
+    pub(in crate::byte_memory) fn apply_container(
+        &self,
+        t: &mut Table,
+        (_, id): (u64, usize),
+        key: &[u8],
+        b: Bucket,
+        d: &ContainerDelta,
+    ) -> Option<super::RetiredPayload> {
+        if d.previous != d.deadline {
+            t.set_deadline(b, d.deadline);
+            self.note(&self.shards[id], key, d.deadline);
+        }
+        let mut old = None;
+        if !d.ops.is_empty() {
+            if d.timed {
+                self.note_subexpiry(key);
+            }
+            old = t.apply_members(b, &d.ops);
+        }
+        if d.changed {
+            t.modified(b);
+            t.touch(key);
+        }
+        if let Some(word) = d.access {
+            t.set_access_word(b, word);
+        }
+        old
+    }
+}
+
 struct Overlay<'a> {
     row: usize,
     now: u64,
     notify: fn(&[u8]),
     access: Option<crate::AccessState>,
+    previous: Option<Instant>,
     deadline: std::cell::Cell<Option<Instant>>,
     key: &'a [u8],
     base: &'a NativeSet,
@@ -1375,6 +1545,161 @@ impl StagedMembers for Overlay<'_> {
         self.count
             .set(self.count.get() - usize::from(old.live()) + usize::from(state.live()));
         true
+    }
+}
+fn member_effects<'a>(
+    base: &NativeSet,
+    edits: &'a std::collections::BTreeMap<Vec<u8>, MemberState>,
+) -> (Vec<MemberEdit<'a>>, bool) {
+    let (mut n, mut size) = (base.count(), base.canonical_len());
+    let timed = base.terms.as_ref();
+    let mut left = timed.map_or(0, |t| t.items.len());
+    let mut raw_size = size - if timed.is_some() { 12 * n } else { 0 };
+    let ops = edits
+        .iter()
+        .filter(|(_, a)| a.live())
+        .chain(edits.iter().filter(|(_, a)| !a.live()))
+        .map(|(m, &state)| {
+            let before = size;
+            let prior = base.state(m);
+            left -= usize::from(matches!(prior, MemberState::Until(_)));
+            left += usize::from(matches!(state, MemberState::Until(_)));
+            if prior.live() != state.live() {
+                next_edit(m, state.live(), &mut n, &mut raw_size);
+            }
+            size = raw_size + if left != 0 { 12 * n } else { 0 };
+            MemberEdit {
+                member: m,
+                state,
+                before,
+                after: size,
+            }
+        })
+        .collect::<Vec<_>>();
+
+    (ops, timed.is_some() || left != 0)
+}
+
+/// Dynamic scopes borrow the same overlay as a fixed-key batch. No shard
+/// may be re-entered while the command scope owns its snapshot.
+pub struct ScopedSets<'a> {
+    batch: Batch<'a>,
+}
+impl<'a> ScopedSets<'a> {
+    pub fn new(changed: fn(&[u8])) -> Self {
+        Self {
+            batch: Batch {
+                selected: Default::default(),
+                views: Vec::new(),
+                changed,
+            },
+        }
+    }
+    pub fn bind(&mut self, key: &'a [u8], entry: ScopeEntry<'a>, now: u64, bound: usize) -> bool {
+        let ScopeEntry::Set {
+            base,
+            expires_at,
+            no_evict,
+            access,
+        } = entry
+        else {
+            return false;
+        };
+        if base.count().saturating_add(bound) > u32::MAX as usize
+            || (base.count() <= bound && (no_evict || expires_at.is_some()))
+        {
+            return false;
+        }
+        let row = self.batch.views.len();
+
+        self.batch.views.push(Overlay {
+            row,
+            now,
+            notify: self.batch.changed,
+            access,
+            previous: expires_at,
+            deadline: expires_at.into(),
+            base,
+            reset: Default::default(),
+            replaced: Default::default(),
+            protected: no_evict,
+            key,
+            edits: Default::default(),
+            count: base.count().into(),
+            changed: false.into(),
+        });
+        self.batch.select_rows(0..row + 1);
+        true
+    }
+    pub fn backend(&self) -> Option<&dyn SetBackend> {
+        (!self.batch.views.is_empty()).then_some(&self.batch)
+    }
+    pub fn finish(&self, mut put: impl FnMut(usize, crate::TransactionEdit)) -> io::Result<()> {
+        for view in &self.batch.views {
+            if let Some(edit) = view.effect()? {
+                put(view.row, edit);
+            }
+        }
+        Ok(())
+    }
+}
+impl Overlay<'_> {
+    fn effect(&self) -> io::Result<Option<crate::TransactionEdit>> {
+        use crate::{Change, TransactionEdit};
+        let v = self;
+        if v.replaced.get() {
+            return Ok(None);
+        }
+        let access = v.access.as_ref().map(|a| a.word());
+        let changed = v.changed.get();
+        let deadline = v.deadline.get();
+        let edits = v.edits.borrow();
+        if !changed && (access.is_none() || v.count.get() == 0) {
+            return Ok(None);
+        }
+        if v.count.get() == 0 {
+            Ok(Some(Change::Delete.into()))
+        } else if v.reset.get().is_some() || v.base.count() == 0 {
+            let names = edits
+                .iter()
+                .filter_map(|(m, s)| s.stamp().map(|at| (m.as_slice(), at)))
+                .collect();
+            let Change::Put { value, .. } = crate::native::encode_set_expirations(&names)? else {
+                return Err(io::Error::other("empty rebuilt set"));
+            };
+            Ok(Some(TransactionEdit::Put {
+                value,
+                expires_at: deadline,
+                no_evict: false,
+                access: access.map(crate::AccessMetadata::Word).unwrap_or_default(),
+            }))
+        } else {
+            let base = v.base;
+            let (ops, timed) = member_effects(base, &edits);
+            Ok(Some(TransactionEdit::ContainerDelta(Box::new(
+                ContainerDelta {
+                    ops: ops
+                        .into_iter()
+                        .map(|op| Effect {
+                            member: op.member.to_vec(),
+                            prior: base.state(op.member),
+                            state: op.state,
+                            before: op.before,
+                            after: op.after,
+                        })
+                        .collect(),
+                    previous: v.previous,
+                    deadline,
+                    protected: v.protected,
+                    timed,
+                    len: base.canonical_len(),
+                    count: base.count(),
+                    terms: base.terms.as_ref().map_or(0, |t| t.items.len()),
+                    changed,
+                    access,
+                },
+            ))))
+        }
     }
 }
 struct Batch<'a> {
@@ -1746,7 +2071,6 @@ impl ByteStore {
         allow_deadlines: bool,
         run: &mut crate::native::SetRun<'_>,
         commit: impl FnOnce(
-            &[MemberGroup<'_>],
             &[Option<crate::EntryRef<'_, [u8]>>],
             &[crate::TransactionEdit],
         ) -> io::Result<()>,
@@ -1786,7 +2110,7 @@ impl ByteStore {
         let mut ids: Vec<_> = routes.iter().map(|r| r.1).collect();
         ids.sort_unstable();
         ids.dedup();
-        let mut retired = Vec::with_capacity(logical.len());
+
         let mut scratch = Vec::with_capacity(logical.len());
         let mut old_rows = Vec::with_capacity(logical.len());
         let mut guards: Vec<_> = ids.iter().map(|&i| self.shards[i].table.write()).collect();
@@ -1897,6 +2221,7 @@ impl ByteStore {
                 now,
                 notify: changed,
                 access: self.local_access(b.map_or(0, |bucket| guards[pos].access_word(bucket))),
+                previous: b.and_then(|bucket| guards[pos].set_deadline_at(bucket)),
                 deadline: b
                     .and_then(|bucket| guards[pos].set_deadline_at(bucket))
                     .into(),
@@ -1929,250 +2254,72 @@ impl ByteStore {
                 _ => return Some(Err(io::Error::other("unexpected edit to a staged set"))),
             }
         }
-        let changes: Vec<_> = batch
-            .views
-            .into_iter()
-            .map(|v| {
-                (
-                    v.current().count(),
-                    v.current().canonical_len(),
-                    v.changed.get(),
-                    v.edits.into_inner(),
-                    v.access.map(|state| state.word()),
-                    v.deadline.get(),
-                    v.count.get(),
-                    v.replaced.get(),
-                )
-            })
-            .collect();
-        let mut groups = Vec::with_capacity(logical.len());
-        for (
-            (&(i, pos, b), temp),
-            (count, len, changed, edits, _, deadline, remaining, replaced),
-        ) in locations.iter().zip(&scratch).zip(&changes)
-        {
-            let key = physical[i];
-            if *replaced {
-                groups.push(MemberGroup::empty(key));
-                continue;
-            }
-            // Purging elapsed members is bounded by the sparse index, not argv.
-            if edits.len() > bound
-                && !resident_only
-                && edits.len() - bound
-                    > temp
-                        .as_deref()
-                        .or_else(|| b.and_then(|b| guards[pos].resident(b)))
-                        .and_then(|s| s.terms.as_ref())
-                        .map_or(0, |t| t.items.len())
+        for view in &batch.views {
+            let edits = view.edits.borrow();
+            if (!resident_only
+                && edits.len().saturating_sub(bound)
+                    > view.base.terms.as_ref().map_or(0, |t| t.items.len()))
                 || edits.keys().any(|m| m.len() > u32::MAX as usize)
             {
                 return Some(Err(io::Error::other("staged set exceeded bounds")));
             }
-            if *changed && *remaining == 0 {
-                bytes[i] = crate::TransactionEdit::Value(crate::Change::Delete);
-                groups.push(MemberGroup::empty(key));
-                continue;
-            }
-            if *changed && *count == 0 {
-                let names = edits
-                    .iter()
-                    .filter_map(|(m, s)| s.stamp().map(|at| (m.as_slice(), at)))
-                    .collect();
-                bytes[i] = match crate::native::encode_set_expirations(&names) {
-                    Ok(crate::Change::Put { value, .. }) => crate::TransactionEdit::Put {
-                        value,
-                        expires_at: *deadline,
-                        no_evict: false,
-                        access: Default::default(),
-                    },
-                    Ok(c) => crate::TransactionEdit::Value(c),
-                    Err(e) => return Some(Err(e)),
-                };
-                groups.push(MemberGroup::empty(key));
-                continue;
-            }
-            let (mut n, mut size) = (*count, *len);
-            let base = temp
-                .as_deref()
-                .or_else(|| b.and_then(|b| guards[pos].resident(b)))
-                .expect("prepared set");
-            let timed = base.terms.as_ref();
-            let mut left = timed.map_or(0, |t| t.items.len());
-            let mut raw_size = size - if timed.is_some() { 12 * n } else { 0 };
-            let ops = edits
-                .iter()
-                .filter(|(_, a)| a.live())
-                .chain(edits.iter().filter(|(_, a)| !a.live()))
-                .map(|(m, &state)| {
-                    let before = size;
-                    let prior = base.state(m);
-                    left -= usize::from(matches!(prior, MemberState::Until(_)));
-                    left += usize::from(matches!(state, MemberState::Until(_)));
-                    if prior.live() != state.live() {
-                        next_edit(m, state.live(), &mut n, &mut raw_size);
-                    }
-                    size = raw_size + if left != 0 { 12 * n } else { 0 };
-                    MemberEdit {
-                        member: m,
-                        state,
-                        before,
-                        after: size,
-                    }
-                })
-                .collect::<Vec<_>>();
-            if *changed && n == 0 {
-                bytes[i] = crate::TransactionEdit::Value(crate::Change::Delete);
-                groups.push(MemberGroup::empty(key));
-            } else {
-                let no_evict = || guards[pos].bucket_protected(b.unwrap());
-                let renew = b
-                    .filter(|&bucket| guards[pos].set_deadline_at(bucket) != *deadline)
-                    .map(|_| (*len, no_evict()));
-                groups.push(MemberGroup {
-                    key,
-                    edits: ops,
-                    deadline: *deadline,
-                    timed: (timed.is_some() || left != 0).then(no_evict),
-                    renew,
-                });
+            drop(edits);
+            match view.effect() {
+                Ok(Some(edit)) => bytes[view.row] = edit,
+                Ok(None) => {}
+                Err(err) => return Some(Err(err)),
             }
         }
-        if let Err(e) = commit(&groups, &original, &bytes) {
+        drop(batch);
+        if let Err(e) = commit(&original, &bytes) {
             return Some(Err(e));
         }
         drop(original);
-        for (i, edit) in bytes.into_iter().enumerate() {
+        let mut temps = locations.iter().zip(&mut scratch).peekable();
+        for (i, mut edit) in bytes.into_iter().enumerate() {
+            let temp = temps
+                .next_if(|(loc, _)| loc.0 == i)
+                .and_then(|(_, s)| s.as_deref_mut());
             if matches!(edit, crate::TransactionEdit::Value(crate::Change::Keep)) {
                 continue;
             }
             let (h, id) = routes[i];
             let t = &mut guards[ids.binary_search(&id).unwrap()];
-            let b = t.find(h, physical[i]);
-            let protected = !matches!(edit, crate::TransactionEdit::Value(crate::Change::Delete))
-                && b.is_some_and(|b| t.bucket_protected(b));
-            let change =
-                super::super::transaction::RowChange::<Vec<u8>>::from(edit).inherit(protected);
-            old_rows.push(self.apply_change(t, routes[i], physical[i], b, change));
-        }
-        for ((group, slot), (&(i, pos, _), change)) in groups
-            .into_iter()
-            .zip(&mut scratch)
-            .zip(locations.iter().zip(&changes))
-        {
-            let MemberGroup {
-                key,
-                edits: ops,
-                deadline,
-                renew,
-                ..
-            } = group;
-            if !change.2 || change.7 {
-                continue;
-            }
-            let t = &mut guards[pos];
-            if ops
-                .iter()
-                .any(|op| matches!(op.state, MemberState::Until(_)))
-            {
-                self.note_subexpiry(key);
-            }
-            if renew.is_some() {
-                let b = t.find(routes[i].0, key).expect("locked deadline");
-                t.set_deadline(b, deadline);
-                self.note(&self.shards[routes[i].1], key, deadline);
-            }
-            if ops.is_empty() {
-                // A remove/add cycle can restore the original image. WATCH
-                // still observes the mutation even when the WAL has no edit.
-                if change.0 != 0
-                    && let Some(bucket) = t.find(routes[i].0, key)
-                {
-                    t.modified(bucket);
-                    t.touch(key);
+            let key = physical[i];
+            let b = t.find(h, key);
+            // A mixed batch bypasses the engine's ordinary byte commit hook.
+            // Register final images (including stream producer records) only
+            // after durable acceptance and before releasing the row locks.
+            crate::native::note_subexpiry_edit(self, key, &edit);
+            if let (Some(small), crate::TransactionEdit::ContainerDelta(d)) = (temp, &edit) {
+                if d.timed {
+                    self.note_subexpiry(key);
                 }
-                continue;
-            }
-            // A preceding compact update can relocate a different key in this shard.
-            let b = t.find(routes[i].0, key).expect("locked set");
-            if let Some(mut small) = slot.take() {
-                for op in ops {
-                    small.apply_state(op.member, op.state);
+                if !d.changed {
+                    if let Some(word) = d.access {
+                        t.set_access_word(b.expect("live compact set"), word);
+                    }
+                    continue;
                 }
-                let row = t.physical_entry(b);
-                let edit = super::super::transaction::RowChange::Value(crate::Change::Put {
+                for op in &d.ops {
+                    small.apply_state(&op.member, op.state);
+                }
+                edit = crate::TransactionEdit::Put {
                     value: small.encode_members(),
-                    expires_at: row.expires_at,
-                })
-                .inherit(row.no_evict);
-                old_rows.push(self.apply_change(t, routes[i], key, Some(b), edit));
-                *slot = Some(small);
-                continue;
-            }
-            if let Some(size) = ops.last().map(|op| op.after) {
-                let apply = |s: &mut NativeSet| {
-                    let old = s.invalidate();
-                    for op in ops {
-                        s.apply_state(op.member, op.state);
-                    }
-
-                    old
+                    expires_at: d.deadline,
+                    no_evict: d.protected,
+                    access: d
+                        .access
+                        .map(crate::AccessMetadata::Word)
+                        .unwrap_or_default(),
                 };
-                match b {
-                    Bucket::Heap(i) => {
-                        let bank = &mut t.heap;
-                        let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
-                        let before = body.footprint();
-                        let Payload::Set(s) = &mut body.data else {
-                            unreachable!()
-                        };
-                        retired.push(apply(s));
-                        if s.count() < DEMOTE {
-                            let compact = Payload::Raw(s.encode_members());
-                            if let Payload::Set(old) = std::mem::replace(&mut body.data, compact) {
-                                *slot = Some(old);
-                            }
-                        }
-                        bank.allocated = bank.allocated - before + body.footprint();
-                    }
-                    Bucket::Long(i) => {
-                        let bank = &mut t.long;
-                        let body = &mut bank.rows.get_bucket_mut(i).unwrap().body;
-                        let before = body.footprint();
-                        let Payload::Set(s) = &mut body.bytes else {
-                            unreachable!()
-                        };
-                        retired.push(apply(s));
-                        if s.count() < DEMOTE {
-                            let compact = Payload::Raw(s.encode());
-                            if let Payload::Set(old) = std::mem::replace(&mut body.bytes, compact) {
-                                *slot = Some(old);
-                            }
-                        }
-                        body.value_len = (body.value_len & PACKED_NO_EVICT) | size;
-                        bank.allocated = bank.allocated - before + body.footprint();
-                    }
-                    _ => unreachable!(),
-                }
             }
-            t.modified(b);
-            t.touch(key);
-        }
-        // Compact writes can relocate buckets. Apply the final private
-        // access word after all row changes, including read-only accesses.
-        for (&(i, pos, _), change) in locations.iter().zip(&changes) {
-            if !change.7
-                && let Some(word) = change.4
-            {
-                let t = &guards[pos];
-                if let Some(b) = t.find(routes[i].0, physical[i]) {
-                    t.set_access_word(b, word);
-                }
-            }
+            let change = super::super::transaction::RowChange::<Vec<u8>>::from(edit)
+                .inherit(b.is_some_and(|b| t.bucket_protected(b)));
+            old_rows.push(self.apply_change(t, routes[i], key, b, change));
         }
         published();
         drop(guards);
-        drop(retired);
         Some(Ok(()))
     }
 }
@@ -2382,8 +2529,11 @@ mod tests {
                         s.visit_resident(k, &mut |_| {})?;
                         Ok(vec![crate::Change::Keep.into()])
                     },
-                    |ops, _, _| {
-                        let ops = &ops[0].edits;
+                    |_, edits| {
+                        let crate::TransactionEdit::ContainerDelta(d) = &edits[0] else {
+                            panic!()
+                        };
+                        let ops = &d.ops;
                         assert_eq!(ops.len(), 2);
                         assert_eq!(ops[0].after, ops[1].before);
                         if fail {
@@ -2447,8 +2597,11 @@ mod tests {
                         assert_eq!(s.staged_set(key), Some((243, None)));
                         Ok(vec![crate::Change::Keep.into()])
                     },
-                    |groups, _, _| {
-                        assert_eq!(groups[0].edits.len(), 16);
+                    |_, edits| {
+                        let crate::TransactionEdit::ContainerDelta(d) = &edits[0] else {
+                            panic!()
+                        };
+                        assert_eq!(d.ops.len(), 16);
                         if fail {
                             Err(io::Error::other("rejected"))
                         } else {
@@ -2489,8 +2642,7 @@ mod tests {
                 assert_eq!(s.staged_set(key),Some((1,None)));
                 assert_eq!(v.state(xs[1]),MemberState::Absent);
                 Ok(vec![crate::Change::Keep.into()])
-            },|groups,_,edits|{
-                assert!(groups[0].edits.is_empty());
+            },|_,edits|{
                 assert!(matches!(&edits[0],crate::TransactionEdit::Put {value,..} if value.len()<32));
                 if fail {Err(io::Error::other("rejected"))} else {Ok(())}
             }).unwrap();

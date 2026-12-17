@@ -8,6 +8,7 @@ type TransactionCallback<'a, C> =
     dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, ())> + 'a;
 
 pub(crate) enum RowChange<W> {
+    ContainerDelta(Box<crate::native::ContainerDelta>),
     Value(Change<W>),
     Patch {
         patch: crate::BytePatch,
@@ -320,6 +321,7 @@ impl<W> From<Change<W>> for RowChange<W> {
 impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
+            crate::TransactionEdit::ContainerDelta(d) => Self::ContainerDelta(d),
             crate::TransactionEdit::Value(change) => Self::Value(change),
             crate::TransactionEdit::Patch { patch, access } => Self::Patch { patch, access },
             crate::TransactionEdit::Put {
@@ -697,6 +699,13 @@ impl ByteStore {
             _ => {}
         }
         match change {
+            RowChange::ContainerDelta(d) => self.apply_container(
+                table,
+                (hash, shard),
+                key,
+                bucket.expect("validated container"),
+                &d,
+            ),
             RowChange::Patch { patch, access } => {
                 let bucket = bucket.expect("validated live patch predecessor");
                 let retired = self.apply_patch(table, key, bucket, &patch);

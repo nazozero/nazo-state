@@ -304,6 +304,8 @@ impl Transaction {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
         self,
+        candidates: &[Vec<u8>],
+        bound: usize,
         db: &impl Engine,
         connection_db: &mut u64,
         fieldsets: &mut crate::himport::Fieldsets,
@@ -366,8 +368,38 @@ impl Transaction {
                 ));
             }
             let mut reply_start = reply.len();
+            let mut sets = nazo_state::native::ScopedSets::new(|key| {
+                crate::client::tracking::prepare_change(key, true).commit()
+            });
             let mut rows = ScopeRows::new(read);
-
+            if let Some(backend) = db.set_backend()
+                && (cfg!(feature = "search") || !db.opaque_search_catalog())
+            {
+                for key in candidates {
+                    if db.search_matches(key) {
+                        continue;
+                    }
+                    let entry = read.scope_entry(key);
+                    if let nazo_state::native::ScopeEntry::Set { expires_at, .. } = &entry
+                        && (expires_at.is_none() || backend.stages_deadlines())
+                    {
+                        let now = if db.lazy_expiry_enabled() {
+                            crate::engine::clock()
+                                .sample_at(read.command_time())
+                                .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
+                                .map_or(u64::MAX, |t| t.as_millis() as u64)
+                        } else {
+                            0
+                        };
+                        if sets.bind(key, entry, now, bound) {
+                            rows.indexes.insert(key.clone(), rows.rows.changes.len());
+                            rows.rows.original.to_mut().push(None);
+                            rows.rows.changes.push(Change::Keep.into());
+                        }
+                    }
+                }
+            }
+            rows.rows.members = sets.backend();
             for command in &self.commands {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
@@ -558,6 +590,7 @@ impl Transaction {
                     continue;
                 }
                 let staged = Staged::new(&[], &mut rows)
+                    .with_set(sets.backend())
                     .with_publications(&publications)
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
@@ -612,8 +645,22 @@ impl Transaction {
                         }
                         Err(error) => resp::error(&mut reply, error),
                     }
-                } else if execute_version(&database, args, &mut reply, version)? {
-                    return Err(io::Error::other("connection control in transaction"));
+                } else {
+                    match execute_version(&database, args, &mut reply, version) {
+                        Err(e)
+                            if matches!(command.keys, Keys::ReadBytes)
+                                && e.kind() == io::ErrorKind::InvalidInput =>
+                        {
+                            reply.truncate(reply_start);
+                            crate::commands::native_error(&mut reply, &e);
+                        }
+                        Ok(true) => {
+                            return Err(io::Error::other("connection control in transaction"));
+                        }
+                        result => {
+                            result?;
+                        }
+                    }
                 }
                 replies.filter(&mut reply, reply_start);
                 if reply.len() > resp::MAX_FRAME {
@@ -628,6 +675,7 @@ impl Transaction {
                         .with_memory_view(db.memory_view()),
                 )?;
             }
+            sets.finish(|index, edit| rows.rows.changes[index] = edit)?;
             let (edits, wakes) = rows.finish();
             #[cfg(feature = "cluster")]
             if let Some(pending) = &mut cluster_pending {

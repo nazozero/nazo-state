@@ -812,6 +812,8 @@ impl Transaction {
             })
         {
             return self.execute_scoped(
+                &[],
+                0,
                 db,
                 connection_db,
                 fieldsets,
@@ -1014,6 +1016,10 @@ impl Transaction {
                 } else {
                     physical
                 };
+                if physical.iter().any(|key| db.search_matches(key)) {
+                    needs_scope = true;
+                    return Ok((false, Vec::new()));
+                }
                 let _tracking = crate::client::tracking::atomic();
                 let mut run = |original: &[Option<EntryRef<'_, [u8]>>],
                                expired: u64,
@@ -1269,7 +1275,20 @@ impl Transaction {
                     .with_keys(&keys, commit)?,
             };
             if needs_scope {
+                let mut candidates = Vec::new();
+                let mut limit = 0;
+                if let Some((roles, bound)) = member_plan(&declarations, &qualified, true) {
+                    limit = bound;
+                    for (&(id, k), role) in qualified.iter().zip(roles) {
+                        if role == RowUse::MemberOrBytes {
+                            candidates.push(DatabaseId(id).with_key(k, |k| k.to_vec()));
+                        }
+                    }
+                    candidates.sort_unstable();
+                }
                 return self.execute_scoped(
+                    &candidates,
+                    limit,
                     db,
                     connection_db,
                     fieldsets,
@@ -1588,7 +1607,9 @@ impl Rows for AtomicRows<'_> {
         let index = self.offset + index;
         let value = match self.changes.get(index)? {
             // Only take_edit produces final patches, after the last private read.
-            TransactionEdit::Patch { .. } => unreachable!("unmaterialized transaction row"),
+            TransactionEdit::ContainerDelta(_) | TransactionEdit::Patch { .. } => {
+                unreachable!("unmaterialized transaction row")
+            }
             TransactionEdit::Value(Change::Keep) | TransactionEdit::Touch => self.original[index]?,
             TransactionEdit::Expiration(at) => EntryRef {
                 allocated_bytes: self.original[index]?.allocated_bytes,

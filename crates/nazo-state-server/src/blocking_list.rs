@@ -551,6 +551,9 @@ impl Operation {
         }
         for ((_, index), change) in local.into_iter().zip(changes) {
             match change {
+                nazo_state::TransactionEdit::ContainerDelta(_) => {
+                    return Err(io::Error::other("container effect requires storage scope"));
+                }
                 nazo_state::TransactionEdit::Value(change) => rows.set(index, change)?,
                 nazo_state::TransactionEdit::Patch { patch, access } => {
                     rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;

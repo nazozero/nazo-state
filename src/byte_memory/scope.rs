@@ -16,6 +16,10 @@ pub type TransactionVisitor<'a> = dyn FnMut(&[u8], EntryRef<'_, [u8]>) -> io::Re
 /// unchanged until the callback returns its edits. The callback must use this
 /// view for all reads and must not re-enter the owning store.
 pub trait TransactionRead {
+    /// View a row without requesting the contiguous image of a resident set.
+    fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
+        super::ScopeEntry::Bytes(self.entry(key))
+    }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         crate::native::SetView::Bytes(self.entry(key).map(|entry| entry.value))
     }
@@ -45,6 +49,19 @@ struct Locked<'a> {
 }
 
 impl TransactionRead for Locked<'_> {
+    fn scope_entry(&self, key: &[u8]) -> super::ScopeEntry<'_> {
+        let (hash, id) = self.store.write_route(key);
+        let t = self.tables[id];
+        if let Some(b) = t.find(hash, key)
+            && let Some(row) = t.scope_set(b, self.store)
+        {
+            if !self.physical && row.deadline().is_some_and(|at| at <= self.at) {
+                return super::ScopeEntry::Bytes(None);
+            }
+            return row;
+        }
+        super::ScopeEntry::Bytes(self.entry(key))
+    }
     fn set_view(&self, key: &[u8]) -> crate::native::SetView<'_> {
         let (hash, shard) = self.store.write_route(key);
         let t = self.tables[shard];
@@ -230,6 +247,17 @@ impl ByteStore {
         }
         let mut protection = Vec::with_capacity(edits.len());
         for (key, edit) in edits {
+            if let TransactionEdit::ContainerDelta(delta) = edit {
+                if Self::search_metadata_key(key) || self.set_needs_index(key) {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "index requires document staging",
+                    ));
+                }
+                delta.validate(read.scope_entry(key))?;
+                protection.push(false);
+                continue;
+            }
             let row = read.entry(key);
             TransactionEdit::validate(std::slice::from_ref(edit), &[row])?;
             protection.push(row.is_some_and(|row| row.no_evict));

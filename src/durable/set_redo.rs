@@ -3,6 +3,67 @@ use crate::{ByteStore, byte_memory::MemberEdit};
 use std::io;
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn log_members<'a>(
+        &self,
+        ops: &mut Vec<super::WalOp<'a>>,
+        groups: &[crate::byte_memory::MemberGroup<'a>],
+    ) -> io::Result<()> {
+        for group in groups {
+            let (key, edits, deadline, timed) =
+                (group.key, &group.edits, group.deadline, group.timed);
+            if edits.is_empty() && group.renew.is_none() {
+                continue;
+            }
+            let expires_at = match deadline {
+                None => None,
+                Some(at) => {
+                    let (wall, mono) = self.times()?;
+                    if at <= mono {
+                        ops.push(Operation::Delete { key: Bytes(key) });
+                        continue;
+                    }
+                    super::absolute_deadline(Some(at), wall, mono)?
+                }
+            };
+            // Replay may already have discarded the old, now expired
+            // predecessor. Ordinary recovery resolves Renew before any
+            // following member effects in this same atomic frame.
+            if let Some((value_len, no_evict)) = group.renew {
+                ops.push(Operation::Renew {
+                    key: Bytes(key),
+                    value_len,
+                    expires_at,
+                    no_evict,
+                });
+            }
+            if edits.is_empty() {
+                continue;
+            }
+            if let Some(no_evict) = timed {
+                ops.push(Operation::SetDelta {
+                    key: Bytes(key),
+                    prior: Some(edits[0].before),
+                    len: edits.last().unwrap().after,
+                    expires_at,
+                    no_evict,
+                    edits: edits
+                        .iter()
+                        .map(|e| (Bytes(e.member), e.state.stamp()))
+                        .collect(),
+                });
+                continue;
+            }
+            ops.extend(edits.iter().map(|op| Operation::SetMember {
+                key: Bytes(key),
+                member: Bytes(op.member),
+                add: op.state.live(),
+                before: op.before,
+                after: op.after,
+                expires_at,
+            }));
+        }
+        Ok(())
+    }
     fn append_members(
         &self,
         key: &[u8],
@@ -70,70 +131,14 @@ impl<const SYNC: bool> crate::native::SetBackend for PersistentStore<SYNC> {
                 self.healthy()?;
                 run(view, rows)
             },
-            |groups, original, bytes| {
+            |original, bytes| {
                 self.healthy()?;
-                let mut ops = Vec::new();
-                for group in groups {
-                    let (key, edits, deadline, timed) =
-                        (group.key, &group.edits, group.deadline, group.timed);
-                    if edits.is_empty() && group.renew.is_none() {
-                        continue;
-                    }
-                    let expires_at = match deadline {
-                        None => None,
-                        Some(at) => {
-                            let (wall, mono) = self.times()?;
-                            if at <= mono {
-                                ops.push(Operation::Delete { key: Bytes(key) });
-                                continue;
-                            }
-                            super::absolute_deadline(Some(at), wall, mono)?
-                        }
-                    };
-                    // Replay may already have discarded the old, now expired
-                    // predecessor. Ordinary recovery resolves Renew before any
-                    // following member effects in this same atomic frame.
-                    if let Some((value_len, no_evict)) = group.renew {
-                        ops.push(Operation::Renew {
-                            key: Bytes(key),
-                            value_len,
-                            expires_at,
-                            no_evict,
-                        });
-                    }
-                    if edits.is_empty() {
-                        continue;
-                    }
-                    if let Some(no_evict) = timed {
-                        ops.push(Operation::SetDelta {
-                            key: Bytes(key),
-                            prior: Some(edits[0].before),
-                            len: edits.last().unwrap().after,
-                            expires_at,
-                            no_evict,
-                            edits: edits
-                                .iter()
-                                .map(|e| (Bytes(e.member), e.state.stamp()))
-                                .collect(),
-                        });
-                        continue;
-                    }
-                    ops.extend(edits.iter().map(|op| Operation::SetMember {
-                        key: Bytes(key),
-                        member: Bytes(op.member),
-                        add: op.state.live(),
-                        before: op.before,
-                        after: op.after,
-                        expires_at,
-                    }));
-                }
-                self.append_combined(
+                self.append_transaction_edits(
                     physical
                         .iter()
                         .copied()
                         .zip(original.iter().copied())
                         .zip(bytes),
-                    ops,
                 )
             },
         )

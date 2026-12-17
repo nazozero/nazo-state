@@ -7,11 +7,11 @@ pub(super) const SHORT_KEY: usize = 16;
 pub(super) const MAX_VALUE_SLACK: usize = 4096;
 // Inline width is local to a shard; larger values keep a separate owned buffer.
 mod compact;
-mod resident;
-#[cfg(feature = "persistence")]
-pub(crate) use resident::MemberEdit;
-pub use resident::NativeSet;
+pub(super) mod resident;
 pub(super) use resident::Payload;
+pub use resident::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
+#[cfg(feature = "persistence")]
+pub(crate) use resident::{MemberEdit, MemberGroup};
 pub(crate) type RetiredPayload = Payload<Vec<u8>>;
 impl RetiredPayload {
     pub(crate) fn detached(self, key_len: usize) -> Vec<u8> {

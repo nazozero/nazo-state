@@ -503,3 +503,129 @@ fn unrelated_wrong_type_does_not_abort_the_batch_or_hide_a_later_replacement() {
         "{reply}"
     );
 }
+
+#[cfg(feature = "search")]
+#[test]
+fn indexed_scope_preserves_resident_members_across_errors_databases_and_replacement() {
+    let db = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&db);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let members: Vec<_> = (0_u32..512).map(u32::to_be_bytes).collect();
+    let mut init: Vec<&[u8]> = vec![b"SADD", b"s"];
+    init.extend(members.iter().map(|m| m.as_slice()));
+    assert_eq!(c.command(&init).unwrap(), b":512\r\n");
+    assert_eq!(c.command(&[b"SADD", b"s", &members[0]]).unwrap(), b":0\r\n");
+    assert_eq!(
+        c.command(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"field",
+            b"TAG"
+        ])
+        .unwrap(),
+        b"+OK\r\n"
+    );
+    for rebuild in [false, true] {
+        assert_eq!(c.command(&[b"WATCH", b"s"]).unwrap(), b"+OK\r\n");
+        c.command(&[b"MULTI"]).unwrap();
+        let queue: &[&[&[u8]]] = if rebuild {
+            &[
+                &[b"DEL", b"s"],
+                &[b"SADD", b"s", b"only"],
+                &[b"HSET", b"doc:a", b"field", b"y"],
+                &[b"SCARD", b"s"],
+            ]
+        } else {
+            &[
+                &[b"SADD", b"s", b"x"],
+                &[b"GET", b"s"],
+                &[b"SET", b"s", b"bad", b"NX"],
+                &[b"HSET", b"doc:a", b"field", b"x"],
+                &[b"SELECT", b"1"],
+                &[b"SET", b"s", b"str"],
+                &[b"SELECT", b"0"],
+                &[b"SCARD", b"s"],
+            ]
+        };
+        for cmd in queue {
+            assert_eq!(c.command(cmd).unwrap(), b"+QUEUED\r\n");
+        }
+        let reply = String::from_utf8(c.command(&[b"EXEC"]).unwrap()).unwrap();
+        if rebuild {
+            assert_eq!(reply, "*4\r\n:1\r\n:1\r\n:0\r\n:1\r\n");
+            assert_eq!(c.command(&[b"SISMEMBER", b"s", b"x"]).unwrap(), b":0\r\n");
+        } else {
+            assert!(
+                reply.starts_with("*8\r\n:1\r\n-WRONGTYPE ")
+                    && reply.ends_with("$-1\r\n:1\r\n+OK\r\n+OK\r\n+OK\r\n:513\r\n"),
+                "{reply}"
+            );
+            assert_eq!(c.command(&[b"SISMEMBER", b"s", b"x"]).unwrap(), b":1\r\n");
+        }
+        let query: &[u8] = if rebuild {
+            b"@field:{y}"
+        } else {
+            b"@field:{x}"
+        };
+        assert_eq!(
+            c.command(&[b"FT.SEARCH", b"idx", query, b"NOCONTENT"])
+                .unwrap(),
+            b"*2\r\n:1\r\n$5\r\ndoc:a\r\n"
+        );
+    }
+    c.command(&[b"SELECT", b"1"]).unwrap();
+    assert_eq!(c.command(&[b"GET", b"s"]).unwrap(), b"$3\r\nstr\r\n");
+}
+
+#[test]
+fn mixed_exec_registers_stream_maintenance_for_byte_rows() {
+    use nazo_state::native::{Native, NativeBackend};
+    let db = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&db);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let queue: &[&[&[u8]]] = &[
+        &[b"SADD", b"set", b"member"],
+        &[b"XADD", b"stream", b"1-0", b"f", b"first"],
+        &[
+            b"XCFGSET",
+            b"stream",
+            b"IDMP-DURATION",
+            b"600",
+            b"IDMP-MAXSIZE",
+            b"8",
+        ],
+        &[b"XIDMPRECORD", b"stream", b"producer", b"chosen", b"1-0"],
+    ];
+    c.command(&[b"MULTI"]).unwrap();
+    for cmd in queue {
+        assert_eq!(c.command(cmd).unwrap(), b"+QUEUED\r\n");
+    }
+    let reply = c.command(&[b"EXEC"]).unwrap();
+    assert!(!reply.windows(4).any(|s| s == b"-ERR"), "{reply:?}");
+    // The embedded tick may already have advanced the one-second producer
+    // maintenance clock before EXEC registered the stream.
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    loop {
+        db.native_sweep_subexpiry(64).unwrap();
+        let remaining = Native::new(&db)
+            .visit_xinfo_stream(b"stream", |info| {
+                assert_eq!(info.producer.added, 1);
+                Ok(info.producer.entries)
+            })
+            .unwrap();
+        if remaining == 0 {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < until,
+            "stream was never scheduled"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+}

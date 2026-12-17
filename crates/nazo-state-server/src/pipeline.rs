@@ -485,6 +485,9 @@ impl<'a, B: Rows> Staged<'a, B> {
             {
                 rows.delete_retained(index)?;
             }
+            TransactionEdit::ContainerDelta(_) => {
+                return Err(io::Error::other("container effect requires storage scope"));
+            }
             TransactionEdit::Value(change) => rows.set(index, change)?,
             TransactionEdit::Patch { patch, access } => {
                 rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;

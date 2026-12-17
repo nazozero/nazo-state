@@ -157,6 +157,36 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
 }
 
 impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
+    fn staged_members(&self, key: &[u8]) -> Option<&dyn nazo_state::native::StagedMembers> {
+        self.id
+            .with_key(key, |k| self.engine.set_backend()?.staged_members(k))
+    }
+    fn staged_set(&self, key: &[u8]) -> Option<(usize, Option<std::time::Instant>)> {
+        self.id
+            .with_key(key, |k| self.engine.set_backend()?.staged_set(k))
+    }
+    fn change_staged_deadline(
+        &self,
+        key: &[u8],
+        at: Option<std::time::Instant>,
+        accept: &mut dyn FnMut(Option<std::time::Instant>) -> bool,
+    ) -> Option<bool> {
+        self.id.with_key(key, |k| {
+            self.engine
+                .set_backend()?
+                .change_staged_deadline(k, at, accept)
+        })
+    }
+    fn pop_staged(
+        &self,
+        key: &[u8],
+        count: usize,
+        random: &mut dyn FnMut(usize) -> usize,
+    ) -> Option<io::Result<Vec<Vec<u8>>>> {
+        self.id.with_key(key, |k| {
+            self.engine.set_backend()?.pop_staged(k, count, random)
+        })
+    }
     fn stage_set(
         &self,
         plan: nazo_state::native::SetPlan<'_>,
