@@ -102,6 +102,7 @@ pub(super) fn visit(
     // Only this prefix belongs to an incomplete operation. Bytes beyond it
     // stay initialized for later frames and are overwritten before decoding.
     let mut buffered = 0;
+    let mut retry_at = 0;
     let mut crc = crc32fast::Hasher::new();
     let mut left = None;
     let mut decode_error = None;
@@ -117,6 +118,17 @@ pub(super) fn visit(
         crc.update(next);
         remaining -= n;
         if decode_error.is_none() {
+            // Postcard restarts an incomplete operation from its first byte.
+            // Retrying after every window makes a large nested delta quadratic.
+            // Double the prefix between attempts, but always decode the final
+            // bytes and try before growing the allocation for another window.
+            if remaining != 0
+                && available < retry_at
+                && window.capacity() - available >= remaining.min(WINDOW)
+            {
+                buffered = available;
+                continue;
+            }
             // No caller can observe this table until open succeeds. A rejected
             // frame discards the whole table. Keep the original error priority
             // (I/O, checksum, syntax, then deadline conversion).
@@ -128,6 +140,7 @@ pub(super) fn visit(
             match decoded {
                 Ok(used) => {
                     buffered = available - used;
+                    retry_at = buffered.saturating_mul(2);
                     if used != 0 && buffered != 0 {
                         window.copy_within(used..available, 0);
                     }
@@ -221,7 +234,7 @@ fn buffered_syntax_errors_take_precedence_over_replay_errors() {
 #[cfg(test)]
 #[test]
 fn reused_window_only_decodes_bytes_from_the_current_frame() {
-    let value = vec![31; 2 * WINDOW + 3];
+    let value = vec![31; 9 * WINDOW + 3];
     let operations: &[WalOp<'_>] = &[
         Operation::Put {
             no_evict: false,

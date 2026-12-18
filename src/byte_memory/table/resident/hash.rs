@@ -140,6 +140,48 @@ impl Offsets {
 }
 
 impl HashLeaf {
+    // Estimate one pivot from the ordered endpoints. No assumption about
+    // the distribution of names is needed: only the full comparison below
+    // can declare a hit or exclude records on either side of the pivot.
+    #[inline]
+    fn search_uniform<'a>(
+        &self,
+        count: usize,
+        key: &[u8],
+        word: u64,
+        get: impl Fn(usize) -> &'a [u8],
+    ) -> Result<usize, usize> {
+        // The directory selected a nonempty leaf whose upper bound
+        // includes the query. Ties may still need suffix comparisons.
+        debug_assert!((1..=MAX_ITEMS).contains(&count) && word <= self.high);
+        // The upper prefix may cover many different suffixes. In that
+        // case use binary search directly, without loading the lower bound.
+        let low = if word == self.high {
+            word
+        } else {
+            prefix(get(0))
+        };
+        if word < low {
+            return Err(0);
+        }
+        let last = count - 1;
+        let span = self.high - low;
+        let mut start = 0;
+        let mut end = count;
+        if span != 0 && span >= last as u64 {
+            // Scale both operands down together so the multiplication
+            // cannot overflow, even for binary keys spanning the entire word.
+            let shift = MAX_ITEMS.ilog2().saturating_sub(span.leading_zeros());
+            let pivot = (((word - low) >> shift) * last as u64 / (span >> shift)) as usize;
+            match compare_name(get(pivot), key, word) {
+                std::cmp::Ordering::Equal => return Ok(pivot),
+                std::cmp::Ordering::Greater => end = pivot,
+                std::cmp::Ordering::Less => start = pivot + 1,
+            }
+        }
+        search_leaf(start..end, key, word, get)
+    }
+
     #[inline]
     fn search<T: Copy + Into<usize>>(
         &self,
@@ -147,7 +189,7 @@ impl HashLeaf {
         key: &[u8],
         word: u64,
     ) -> Result<usize, usize> {
-        search_leaf(offsets.len(), key, word, |i| {
+        search_leaf(0..offsets.len(), key, word, |i| {
             Self::unpack(&self.data[offsets[i].into()..]).0
         })
     }
@@ -265,7 +307,7 @@ impl NativeHash {
             // the next record's offset.
             |l, i| HashLeaf::unpack(&l.data[l.offsets.at(i)..]).0,
             |l, word| match &l.offsets {
-                Offsets::Stride { width, count } => search_leaf(*count, k, word, |i| {
+                Offsets::Stride { width, count } => l.search_uniform(*count, k, word, |i| {
                     HashLeaf::unpack(&l.data[i * width..]).0
                 }),
                 Offsets::Small(v) => l.search(v, k, word),
@@ -1370,6 +1412,48 @@ mod tests {
                 api.hfield_expire(b"h", &[name], Some(at), Always).unwrap(),
                 [-2]
             );
+        }
+    }
+
+    #[test]
+    fn uniform_lookup_matches_binary_search_on_hits_gaps_and_prefix_ties() {
+        for count in [1, 2, 3, INITIAL_ITEMS, MAX_ITEMS] {
+            for scale in [1, 23, u64::MAX / (count.max(2) - 1) as u64] {
+                let mut names: Vec<_> = (0..count)
+                    .map(|i| (i as u64 * scale).to_be_bytes().to_vec())
+                    .collect();
+                for tied in [false, true] {
+                    if tied {
+                        for name in &mut names {
+                            name.splice(..0, [0; 8]);
+                        }
+                    }
+                    let mut leaf = HashLeaf {
+                        offsets: Offsets::Stride {
+                            width: 20,
+                            count: 0,
+                        },
+                        ..Default::default()
+                    };
+                    for name in &names {
+                        leaf.push(name, &[0; 16][name.len()..]);
+                    }
+                    for name in &names {
+                        for probe in [
+                            name.clone(),
+                            name[..name.len() - 1].to_vec(),
+                            [name.as_slice(), &[0]].concat(),
+                        ] {
+                            let word = prefix(&probe);
+                            if word <= leaf.high {
+                                let got =
+                                    leaf.search_uniform(count, &probe, word, |i| leaf.pair(i).0);
+                                assert_eq!(got, names.binary_search(&probe));
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

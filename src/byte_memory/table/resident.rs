@@ -150,12 +150,12 @@ fn locate_name<L>(
 
 #[inline]
 fn search_leaf<'a>(
-    len: usize,
+    range: std::ops::Range<usize>,
     x: &[u8],
     word: u64,
     get: impl Fn(usize) -> &'a [u8],
 ) -> Result<usize, usize> {
-    let (mut left, mut right) = (0, len);
+    let (mut left, mut right) = (range.start, range.end);
     while left < right {
         let mid = (left + right) / 2;
         let y = get(mid);
@@ -589,7 +589,7 @@ impl NativeSet {
             |l| l.high,
             |l| l.len(),
             |l, i| l.get(i),
-            |l, word| search_leaf(l.len(), x, word, |i| l.get(i)),
+            |l, word| search_leaf(0..l.len(), x, word, |i| l.get(i)),
         )
     }
     pub(crate) fn contains(&self, x: &[u8]) -> bool {

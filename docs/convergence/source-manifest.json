@@ -7438,12 +7438,12 @@
       "sha256": "49bb87269af934312026e5f2145b776eb7d17aa91ece2ad188068460eeb1e3c5"
     },
     "src/byte_memory/table/resident.rs": {
-      "bytes": 132369,
-      "sha256": "bb4b9445e939c2fe7d9c7be64516ac61e28709df51b50209be9b515c853c7043"
+      "bytes": 132407,
+      "sha256": "a5d1f111bbc1b1456d7c2cab9c86decf77ecb06be35ead6b0238e5aaa67ec11a"
     },
     "src/byte_memory/table/resident/hash.rs": {
-      "bytes": 52907,
-      "sha256": "cac8f090cc4f26a04333e521bbd1a0d4a17f862dc86ab78f2829dccb047a3511"
+      "bytes": 56399,
+      "sha256": "0253e1498922c7d1fcaf5140fc265720d6e6cc1e0119ff72ef417ef336e2da17"
     },
     "src/byte_memory/table/resident/ranks.rs": {
       "bytes": 22625,
@@ -7510,8 +7510,8 @@
       "sha256": "cd4bd026c433714dfbdb233b5393c747319b2ff09e8894473a5605c1bca8a800"
     },
     "src/durable/byte_recovery.rs": {
-      "bytes": 8619,
-      "sha256": "d8ce760139eb5422e2ce4720a210ec9740707de7684b770f49e6ce115ca31375"
+      "bytes": 9257,
+      "sha256": "a0d06ff4cdeeed78724dcb59397ec761a06f6e094b0d872f92a78a66b4327a13"
     },
     "src/durable/edit.rs": {
       "bytes": 6320,
