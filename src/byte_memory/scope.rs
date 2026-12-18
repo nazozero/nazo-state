@@ -293,6 +293,18 @@ impl ByteStore {
         commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
         published: impl FnOnce(),
     ) -> io::Result<R> {
+        self.transaction_on_shards(physical, &[], run, commit, published)
+    }
+
+    #[inline]
+    pub(super) fn transaction_on_shards<R>(
+        &self,
+        physical: bool,
+        subset: &[usize],
+        run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
+        commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
+        published: impl FnOnce(),
+    ) -> io::Result<R> {
         let _reclaim = super::access::ReclaimOnExit(self);
         let mut result = None;
         let mut run = Some(run);
@@ -309,7 +321,7 @@ impl ByteStore {
         let mut publish = || published.take().unwrap()();
         self.transaction_scope_core(
             physical,
-            &[],
+            subset,
             &mut edit as &mut ScopeCallback<'_>,
             &mut commit as &mut ScopeCommit<'_>,
             &mut publish as &mut dyn FnMut(),
@@ -318,14 +330,14 @@ impl ByteStore {
     }
 
     #[inline(never)]
-    pub(super) fn transaction_scope_core<R>(
+    fn transaction_scope_core(
         &self,
         physical: bool,
         subset: &[usize],
-        run: impl FnOnce(&dyn TransactionRead) -> io::Result<(Vec<(Vec<u8>, TransactionEdit)>, R)>,
-        commit: impl FnOnce(&dyn TransactionRead, &[(Vec<u8>, TransactionEdit)]) -> io::Result<()>,
-        published: impl FnOnce(),
-    ) -> io::Result<R> {
+        run: &mut ScopeCallback<'_>,
+        commit: &mut ScopeCommit<'_>,
+        published: &mut dyn FnMut(),
+    ) -> io::Result<()> {
         // A rejected result may own application-defined destructors. Declare
         // its owner before the guards so errors release every lock first.
         let mut pending = None;
@@ -421,7 +433,7 @@ impl ByteStore {
         published();
         drop(tables);
         drop(retired);
-        Ok(pending.take().unwrap().1)
+        Ok(())
     }
 }
 

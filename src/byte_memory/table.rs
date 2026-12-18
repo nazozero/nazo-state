@@ -128,6 +128,11 @@ impl Packed {
 fn payload_buffer(capacity: usize, initialized: usize) -> Vec<u8> {
     #[cfg(target_os = "linux")]
     {
+        if capacity >= nazo_linux_io::PREFAULT_MIN_BYTES
+            && let Some(v) = super::reuse::take(capacity)
+        {
+            return v;
+        }
         let mut data = Vec::with_capacity(capacity);
         nazo_linux_io::prefault_cold(&mut data.spare_capacity_mut()[..initialized]);
         data

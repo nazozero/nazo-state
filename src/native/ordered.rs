@@ -31,6 +31,7 @@ impl<'a> Ordered<'a> {
         Self::open(value, tag)?.find(name)
     }
 
+    #[inline]
     pub fn open(value: Option<&'a [u8]>, tag: u8) -> io::Result<Self> {
         let indexed = Self::is_indexed(value, tag);
         let expected = if indexed {
@@ -212,8 +213,8 @@ impl<'a> Ordered<'a> {
         let data = self.pack.data;
         let prefix = data.len() - pack.data.len();
         if fields.is_none() {
-            if pack.one()? != name {
-                return Err(corrupt());
+            if rank == pack.count || pack.one()? != name {
+                return Ok(Change::Keep);
             }
             slot(&mut pack)?;
         }
@@ -242,43 +243,97 @@ impl<'a> Ordered<'a> {
 
     /// Rewrite a single entry without allocating a temporary tree. Records
     /// preceding and following the edit remain in order.
+    #[inline]
+    pub(super) fn compact_position<const N: usize>(
+        self,
+        name: &[u8],
+        insert: bool,
+    ) -> io::Result<Option<(usize, usize)>> {
+        let mut pack = self.pack;
+        let source = pack.data;
+        // Compare machine-word prefixes while validating the ordered input.
+        // Equal prefixes require the full lexicographic tie-break.
+        #[inline(always)]
+        fn prefix(x: &[u8]) -> Option<u64> {
+            x.first_chunk().map(|v| u64::from_be_bytes(*v))
+        }
+        #[inline(always)]
+        fn cmp(a: &[u8], ap: Option<u64>, b: &[u8], bp: Option<u64>) -> Ordering {
+            if let (Some(x), Some(y)) = (ap, bp) {
+                if x != y {
+                    return x.cmp(&y);
+                }
+                return a[8..].cmp(&b[8..]);
+            }
+            a.cmp(b)
+        }
+        let target = prefix(name);
+        let mut last = None;
+        let mut pos = source.len();
+        let mut found = false;
+        let mut width = 4 + name.len();
+        for _ in 0..pack.count {
+            let offset = source.len() - pack.data.len();
+            let member = pack.one()?;
+            if N == 2 {
+                pack.one()?;
+            }
+            let word = prefix(member);
+            if last.is_some_and(|(x, xp)| cmp(x, xp, member, word) != Ordering::Less) {
+                return Err(corrupt());
+            }
+            last = Some((member, word));
+            if pos == source.len() {
+                match cmp(member, word, name, target) {
+                    Ordering::Less => continue,
+                    Ordering::Equal if insert => return Ok(None),
+                    Ordering::Greater if !insert => return Ok(None),
+                    order => {
+                        pos = offset;
+                        found = order == Ordering::Equal;
+                        if found {
+                            width = source.len() - pack.data.len() - offset;
+                        }
+                    }
+                }
+            }
+        }
+        pack.done()?;
+        if found == insert {
+            return Ok(None);
+        }
+        Ok(Some((pos, width)))
+    }
+    pub(super) fn appendable(self) -> bool {
+        self.index.is_empty() && self.pack.count + 1 < INDEX_MIN
+    }
     pub fn edit_one<const N: usize>(
         self,
         tag: u8,
         name: &'a [u8],
         replacement: Option<[&'a [u8]; N]>,
     ) -> io::Result<(Change<Vec<u8>>, usize)> {
-        let previous = self.find(name)?;
-        if previous == replacement {
-            return Ok((Change::Keep, 0));
+        if self.slots && replacement.is_none() && self.pack.count > INDEX_MIN {
+            return self
+                .splice_field::<N>(name, None, self.pack.count - 1)
+                .map(|v| {
+                    let removed = usize::from(!matches!(v, Change::Keep));
+                    (v, removed)
+                });
         }
-        if N == 1 && tag == b's' && self.pack.count + usize::from(replacement.is_some()) < INDEX_MIN
+        if (N == 1 && tag == b's' || N == 2 && tag == b'h' && replacement.is_none())
+            && self.pack.count + usize::from(replacement.is_some()) < INDEX_MIN
         {
-            let mut pack = self.pack;
-            let source = pack.data;
-            let mut last = None;
-            let mut pos = source.len();
-            let mut found = false;
-            for _ in 0..pack.count {
-                let offset = source.len() - pack.data.len();
-                let member = pack.one()?;
-                if last.is_some_and(|x: &[u8]| x >= member) {
-                    return Err(corrupt());
-                }
-                last = Some(member);
-                if pos == source.len() && member >= name {
-                    pos = offset;
-                    found = member == name;
-                }
-            }
-            pack.done()?;
-            if found == replacement.is_some() {
+            let Some((pos, width)) = self.compact_position::<N>(name, replacement.is_some())?
+            else {
                 return Ok((Change::Keep, 0));
-            }
+            };
+            let found = replacement.is_none();
+            let pack = self.pack;
+            let source = pack.data;
             if found && pack.count == 1 {
                 return Ok((Change::Delete, 1));
             }
-            let width = 4 + name.len();
             let (count, end, bytes) = if found {
                 (pack.count - 1, pos + width, source.len() - width)
             } else {
@@ -298,6 +353,10 @@ impl<'a> Ordered<'a> {
                 },
                 1,
             ));
+        }
+        let previous = self.find(name)?;
+        if previous == replacement {
+            return Ok((Change::Keep, 0));
         }
         let added = usize::from(previous.is_none());
         let removed = usize::from(replacement.is_none());

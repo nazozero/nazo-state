@@ -663,6 +663,18 @@ pub struct Push<'a> {
     result: &'a mut usize,
 }
 impl Push<'_> {
+    pub(crate) fn compact(&mut self, raw: &[u8]) -> Option<io::Result<crate::ByteEdit>> {
+        let head = Head::open(Some(raw)).ok()?;
+        if head.count >= PROMOTE {
+            return None;
+        }
+        Some(
+            super::ring::push(Some(raw), self.values, self.left, self.exists).map(|(edit, n)| {
+                *self.result = n;
+                edit
+            }),
+        )
+    }
     pub(crate) fn stage(self, p: &mut Patch, b: &Pages) -> io::Result<bool> {
         if p.count == 0 && self.exists {
             return Ok(false);

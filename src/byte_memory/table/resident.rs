@@ -1288,6 +1288,44 @@ impl ByteStore {
             return None;
         }
         let b = guard.find(h, key)?;
+        // The bucket is already locked. A raw, permanent single-member edit
+        // needs neither a materialized entry nor container/commit metadata.
+        if let (true, [member], None, false, None, Bucket::Heap(i)) =
+            (add, xs, submit.as_ref(), replay, pop.as_ref(), b)
+            && let Some(row) = guard.heap.rows.get_bucket(i)
+            && row.expires_at.is_none()
+            && let Payload::Raw(raw) = &row.body.data
+            && let Some(plan) = crate::native::Insertion::plan(raw, member)
+        {
+            match plan {
+                Err(e) => return Some(Err(e)),
+                Ok(None) => {
+                    if let Some(access) = guard.heap.access.as_ref() {
+                        access.reference(i).observe();
+                    }
+                    return Some(Ok(0));
+                }
+                Ok(Some(insert)) if guard.heap_only() => {
+                    let protected = row.body.no_evict();
+                    drop(guard.replace_heap(
+                        i,
+                        key,
+                        protected,
+                        None,
+                        |heap| {
+                            let Payload::Raw(v) = &mut heap.data else {
+                                unreachable!()
+                            };
+                            insert.apply(v);
+                            None
+                        },
+                        |_, _| {},
+                    ));
+                    return Some(Ok(1));
+                }
+                Ok(Some(_)) => {}
+            }
+        }
         if guard.resident(b).is_some_and(|s| s.terms.is_some()) {
             return None;
         }

@@ -30,11 +30,22 @@ struct Records<'a> {
     pack: Pack<'a>,
     mask: u128,
     pos: usize,
+    // Sealed fixed-width pages omit the redundant field length and store
+    // two 16-bit ID components relative to the first millisecond.
+    compact: Option<(u64, usize, usize)>,
 }
 impl<'a> Records<'a> {
+    #[inline]
     fn next(&mut self) -> io::Result<(Id, &'a [u8])> {
         loop {
-            let row = record(&mut self.pack)?;
+            let row = if let Some((base, width, prefix)) = self.compact {
+                let (item, rest) = self.pack.data.split_at_checked(width).ok_or_else(corrupt)?;
+                self.pack.data = rest;
+                self.pack.count -= 1;
+                (short_id(base, item, prefix), &item[prefix..])
+            } else {
+                record(&mut self.pack)?
+            };
             self.pos += 1;
             let skip = self.mask & 1 != 0;
             self.mask >>= 1;
@@ -44,7 +55,127 @@ impl<'a> Records<'a> {
         }
     }
 }
+fn short_id(base: u64, row: &[u8], prefix: usize) -> Id {
+    if prefix == 1 {
+        return (base + row[0] as u64, 0);
+    }
+    (
+        base + u16::from_le_bytes([row[0], row[1]]) as u64,
+        u16::from_le_bytes([row[2], row[3]]) as u64,
+    )
+}
+
 impl Page {
+    fn physical(&self) -> usize {
+        self.live() + self.removed.as_ref().map_or(0, |d| d.order.len())
+    }
+
+    // Canonical loads use the same compact representation as live appends.
+    // The byte image, including deleted records, is unchanged on export.
+    fn seal(mut self) -> Self {
+        let n = self.live();
+        let width = self.stride as usize;
+        if width == 0 || !(2..=128).contains(&n) || self.removed.is_some() || self.saved() != 0 {
+            return self;
+        }
+        let data = &self.body.data;
+        let mut rows = data.chunks_exact(width);
+        let Ok((base, _)) = read_id(&mut &data[..]) else {
+            return self;
+        };
+        let narrow = rows
+            .clone()
+            .all(|row| matches!(read_id(&mut &row[..]),Ok((ms,0)) if ms-base<=255));
+        let mut packed = Vec::with_capacity(8 + n * (width - if narrow { 19 } else { 16 }));
+        packed.extend_from_slice(&base.to_le_bytes());
+        for row in &mut rows {
+            let Ok((ms, seq)) = read_id(&mut &row[..]) else {
+                return self;
+            };
+            let (Ok(delta), Ok(seq)) = (u16::try_from(ms - base), u16::try_from(seq)) else {
+                return self;
+            };
+            if narrow {
+                packed.push(delta as u8)
+            } else {
+                packed.extend_from_slice(&delta.to_le_bytes());
+                packed.extend_from_slice(&seq.to_le_bytes());
+            }
+            packed.extend_from_slice(&row[20..]);
+        }
+        Arc::make_mut(&mut self.body).data = packed.into_boxed_slice();
+        self
+    }
+    // Keep the tail in its final layout from the second equal-width row.
+    // On a width/ID overflow restore only this page to plain records.
+    fn appended(&self, id: Id, bytes: &[u8], layout: Box<[u8]>) -> io::Result<Self> {
+        let stride = self.stride as usize;
+        if stride == bytes.len()
+            && self.removed.is_none()
+            && self.live() < 128
+            && (self.live() == 1 || self.saved() != 0)
+        {
+            let data = &self.body.data;
+            let base = u64::from_le_bytes(data[..8].try_into().unwrap());
+            if let (Ok(delta), Ok(seq)) = (u16::try_from(id.0 - base), u16::try_from(id.1))
+                && (self.live() != 1
+                    || u64::from_le_bytes(data[8..16].try_into().unwrap()) <= u16::MAX as u64)
+            {
+                let first = self.live() == 1;
+                let was_short = !first && self.narrow();
+                let narrow =
+                    delta <= 255 && seq == 0 && (was_short || (first && data[8..10] == [0, 0]));
+                let width = stride - if narrow { 19 } else { 16 };
+                let mut out = Vec::with_capacity(8 + (self.live() + 1) * width);
+                if first {
+                    out.extend_from_slice(&data[..8]);
+                    if narrow {
+                        out.push(0)
+                    } else {
+                        out.extend_from_slice(&[0, 0, data[8], data[9]])
+                    }
+                    out.extend_from_slice(&data[20..]);
+                } else if was_short && !narrow {
+                    out.extend_from_slice(&data[..8]);
+                    for old in data[8..].chunks_exact(stride - 19) {
+                        out.extend_from_slice(&[old[0], 0, 0, 0]);
+                        out.extend_from_slice(&old[1..]);
+                    }
+                } else {
+                    out.extend_from_slice(data);
+                }
+                if narrow {
+                    out.push(delta as u8)
+                } else {
+                    out.extend_from_slice(&delta.to_le_bytes());
+                    out.extend_from_slice(&seq.to_le_bytes());
+                }
+                out.extend_from_slice(&bytes[20..]);
+                return Ok(Self::new(self.live() + 1, out.into(), layout, stride));
+            }
+        }
+        let plain = self.canonical()?;
+        let mut out = Vec::with_capacity(plain.data.len() + bytes.len());
+        out.extend_from_slice(&plain.data);
+        out.extend_from_slice(bytes);
+        Ok(Self::new(
+            self.live() + 1,
+            out.into(),
+            layout,
+            if stride == bytes.len() { stride } else { 0 },
+        ))
+    }
+
+    // Both encodings are unambiguous from the physical row count, even
+    // when some rows are masked by deletions. No extra page header or tag.
+    fn narrow(&self) -> bool {
+        self.stride >= 20
+            && self.body.data.len() == 8 + self.physical() * (self.stride as usize - 19)
+    }
+    fn saved(&self) -> usize {
+        (self.physical() * self.stride as usize).saturating_sub(self.body.data.len())
+    }
+
     fn live(&self) -> usize {
         self.live as usize
     }
@@ -58,7 +189,7 @@ impl Page {
         }
     }
     fn len(&self) -> usize {
-        self.body.data.len() + self.body.layout.len()
+        self.body.data.len() + self.saved() + self.body.layout.len()
     }
     fn layout_len(&self) -> usize {
         self.body.layout.len() + self.removed.as_ref().map_or(0, |d| d.bytes)
@@ -74,10 +205,22 @@ impl Page {
         })
     }
     fn records(&self) -> Records<'_> {
+        let mut data = &self.body.data[..];
+        let compact = (self.saved() != 0).then(|| {
+            let id_width = if self.narrow() { 1 } else { 4 };
+            let (prefix, rest) = data.split_at(8);
+            data = rest;
+            (
+                u64::from_le_bytes(prefix.try_into().unwrap()),
+                self.stride as usize - 20 + id_width,
+                id_width,
+            )
+        });
         Records {
+            compact,
             pack: Pack {
-                count: self.live() + self.removed.as_ref().map_or(0, |d| d.order.len()),
-                data: &self.body.data,
+                count: self.physical(),
+                data,
             },
             mask: self.removed.as_ref().map_or(0, |d| d.mask),
             pos: 0,
@@ -87,7 +230,9 @@ impl Page {
     // deletion bitmap refers to physical offsets, even after a seek.
     fn seek(&self, lower: Id) -> io::Result<(Records<'_>, usize)> {
         let mut rows = self.records();
-        let stride = self.stride as usize;
+        let stride = rows
+            .compact
+            .map_or(self.stride as usize, |(_, width, _)| width);
         if stride == 0 || rows.pack.count <= 4 || lower == (0, 0) {
             return Ok((rows, self.live()));
         }
@@ -95,7 +240,12 @@ impl Page {
         let mut hi = rows.pack.count;
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            if read_id(&mut &rows.pack.data[mid * stride..])? < lower {
+            let mut at = &rows.pack.data[mid * stride..];
+            let candidate = match rows.compact {
+                Some((origin, _, prefix)) => short_id(origin, at, prefix),
+                None => read_id(&mut at)?,
+            };
+            if candidate < lower {
                 lo = mid + 1;
             } else {
                 hi = mid;
@@ -135,6 +285,27 @@ impl Page {
     }
 
     fn canonical(&self) -> io::Result<std::borrow::Cow<'_, Body>> {
+        if self.saved() != 0 {
+            let mut rows = self.records();
+            rows.mask = 0;
+            let mut data = Vec::with_capacity(self.body.data.len() + self.saved());
+            for _ in 0..self.physical() {
+                let ((ms, seq), fields) = rows.next()?;
+                data.extend_from_slice(&ms.to_le_bytes());
+                data.extend_from_slice(&seq.to_le_bytes());
+                append(&mut data, fields)?;
+            }
+            let body = Body {
+                data: data.into(),
+                layout: self.body.layout.clone(),
+            };
+            if self.removed.is_none() {
+                return Ok(std::borrow::Cow::Owned(body));
+            }
+            let mut expanded = self.clone();
+            expanded.body = Arc::new(body);
+            return Ok(std::borrow::Cow::Owned(expanded.canonical()?.into_owned()));
+        }
         let Some(del) = &self.removed else {
             return Ok(std::borrow::Cow::Borrowed(&self.body));
         };
@@ -171,6 +342,7 @@ struct Header {
     len: usize,
     spare: usize,
     extra: usize,
+    saved: usize,
 }
 pub(crate) struct Pages {
     head: Header,
@@ -178,11 +350,55 @@ pub(crate) struct Pages {
     registry: Arc<[u8]>,
     groups: Arc<[u8]>,
 }
+// A single touched page needs no directory allocation. Only multi-page
+// edits and overlays promote the same ordered view to a tree.
+#[derive(Debug, Default, Clone)]
+enum Edits {
+    #[default]
+    Empty,
+    One(Id, Option<Arc<Page>>),
+    Tree(BTreeMap<Id, Option<Arc<Page>>>),
+}
+impl Edits {
+    fn insert(&mut self, k: Id, v: Option<Arc<Page>>) {
+        match self {
+            Self::Empty => *self = Self::One(k, v),
+            Self::One(old, slot) if *old == k => *slot = v,
+            Self::One(old, slot) => {
+                *self = Self::Tree(BTreeMap::from([(*old, slot.take()), (k, v)]))
+            }
+            Self::Tree(t) => {
+                t.insert(k, v);
+            }
+        }
+    }
+    fn get(&self, k: &Id) -> Option<&Option<Arc<Page>>> {
+        match self {
+            Self::One(key, slot) if key == k => Some(slot),
+            Self::Tree(t) => t.get(k),
+            _ => None,
+        }
+    }
+    fn is_empty(&self) -> bool {
+        matches!(self, Self::Empty)
+    }
+    fn range(
+        &self,
+        r: impl std::ops::RangeBounds<Id>,
+    ) -> impl DoubleEndedIterator<Item = (&Id, &Option<Arc<Page>>)> {
+        let (one, tree) = match self {
+            Self::Empty => (None, None),
+            Self::One(k, v) => (r.contains(k).then_some((k, v)), None),
+            Self::Tree(t) => (None, Some(t.range(r))),
+        };
+        one.into_iter().chain(tree.into_iter().flatten())
+    }
+}
 #[derive(Debug)]
 pub(crate) struct Patch {
     prior: Header,
     head: Header,
-    changed: BTreeMap<Id, Option<Arc<Page>>>,
+    changed: Edits,
     groups: Option<Arc<[u8]>>,
     registry: Option<Arc<[u8]>>,
     pub(crate) log: Vec<u8>,
@@ -208,7 +424,7 @@ impl StreamEdit<'_> {
         let (_, pack) = open(Some(raw)).ok()?;
         // Keep short append-only streams packed on the memory path. Durable edits log
         // their logical result independently of the in-memory threshold.
-        if compact && pack.count < 512 && raw.len() < 16384 {
+        if compact && pack.count < 96 && raw.len() < 16384 {
             return None;
         }
         if let Action::Delete([id], _) = &self.action {
@@ -307,13 +523,14 @@ impl Pages {
         }
         let (base, registry) = nodes::split(pack.data)?;
         let (mut body, mut layout) = nodes::split(base)?;
-        let head = Header {
+        let mut head = Header {
             meta,
             count: pack.count,
             layout: layout.len(),
             len: raw.len(),
             spare,
             extra: 0,
+            saved: 0,
         };
         let mut pages = BTreeMap::new();
         let mut count = 0;
@@ -348,15 +565,15 @@ impl Pages {
             }
             last = node.last;
             count += node.live;
-            pages.insert(
-                node.first,
-                Arc::new(Page::new(
-                    node.live,
-                    data.into(),
-                    start[..start.len() - layout.len()].into(),
-                    stride,
-                )),
+            let page = Page::new(
+                node.live,
+                data.into(),
+                start[..start.len() - layout.len()].into(),
+                stride,
             );
+            let page = page.seal();
+            head.saved += page.saved();
+            pages.insert(node.first, Arc::new(page));
             body = rest;
         }
         if !body.is_empty() || count != pack.count || pack.data.len() < 8 {
@@ -378,6 +595,7 @@ impl Pages {
     pub(crate) fn allocated(&self) -> usize {
         self.head.len - HEADER - self.head.spare - 8 - usize::from(!self.groups.is_empty()) * 4
             + self.head.extra
+            - self.head.saved
             + self.pages.len()
                 * (size_of::<Body>()
                     + size_of::<Page>()
@@ -431,9 +649,15 @@ impl Pages {
         if let Some(g) = &p.groups {
             self.groups = g.clone()
         }
-        for (k, v) in &p.changed {
+        for (k, v) in p.changed.range(..) {
             if let Some(page) = v {
-                self.pages.insert(*k, page.clone());
+                if let Some(mut tail) = self.pages.last_entry()
+                    && tail.key() == k
+                {
+                    *tail.get_mut() = page.clone();
+                } else {
+                    self.pages.insert(*k, page.clone());
+                }
             } else {
                 self.pages.remove(k);
             }
@@ -503,7 +727,7 @@ impl<'a> StreamView<'a> {
         };
         let changed = &patch.changed;
         let visible = |(&k, page): (&Id, &'a Arc<Page>)| {
-            (!changed.contains_key(&k)).then_some((k, page.as_ref()))
+            (changed.get(&k).is_none()).then_some((k, page.as_ref()))
         };
         let staged = |(&k, page): (&Id, &'a Option<Arc<Page>>)| page.as_deref().map(|p| (k, p));
         if rev {
@@ -549,6 +773,38 @@ impl<'a> StreamView<'a> {
         }
         let mut found = 0;
         let cap = count.unwrap_or(usize::MAX);
+        // With no overlay the directory already provides an ordered cursor.
+        // Whole forward reads need neither repeated seeks nor per-ID bounds.
+        if !rev
+            && r.low == ((0, 0), false)
+            && r.high == ((u64::MAX, u64::MAX), false)
+            && self.patch.is_none_or(|p| p.changed.is_empty())
+        {
+            for page in self.base.pages.values() {
+                let mut rows = page.records();
+                let take = page.live().min(cap - found);
+                if let Some((base, width, prefix)) = rows.compact
+                    && rows.mask == 0
+                {
+                    for row in rows.pack.data.chunks_exact(width).take(take) {
+                        f(
+                            id_bytes(short_id(base, row, prefix), &mut [0; 41]),
+                            stream_fields(&row[prefix..])?,
+                        )?;
+                    }
+                } else {
+                    for _ in 0..take {
+                        let (id, fields) = rows.next()?;
+                        f(id_bytes(id, &mut [0; 41]), stream_fields(fields)?)?;
+                    }
+                }
+                found += take;
+                if found == cap {
+                    break;
+                }
+            }
+            return Ok(Some(found));
+        }
         let mut cursor = if rev {
             self.find(r.high.0, true)
         } else {
@@ -654,7 +910,14 @@ impl Patch {
         self.prior == base.head
     }
     fn set(&mut self, base: &Pages, k: Id, next: Option<Page>) -> io::Result<()> {
-        let prev = base.view(Some(self)).get(k);
+        let prev = if self.changed.is_empty()
+            && let Some((last, page)) = base.pages.last_key_value()
+            && *last <= k
+        {
+            (*last == k).then_some(page.as_ref())
+        } else {
+            base.view(Some(self)).get(k)
+        };
         let old = prev.map_or(0, Page::len);
         let layout = prev.map_or(0, Page::layout_len);
         let extra =
@@ -667,6 +930,8 @@ impl Patch {
         if layout > u32::MAX as usize {
             return Err(invalid("stream node directory too large"));
         }
+        self.head.saved =
+            self.head.saved - prev.map_or(0, Page::saved) + next.as_ref().map_or(0, Page::saved);
         self.head.extra = extra;
         self.head.len = len;
         self.head.layout = layout;
@@ -802,10 +1067,14 @@ impl Patch {
         } else {
             v.find(self.head.meta.last, true).map(|(_, p)| p)
         };
-        let tail_stride = tail.map_or(0, |p| p.stride as usize);
-        let tail = tail.map(Page::canonical).transpose()?;
-        let tail = tail.as_deref();
-        let dir = tail.map_or(&[][..], |p| p.layout.as_ref());
+        let clean = tail
+            .filter(|p| p.removed.is_some())
+            .map(Page::canonical)
+            .transpose()?;
+        let dir = clean
+            .as_deref()
+            .or_else(|| tail.map(|p| p.body.as_ref()))
+            .map_or(&[][..], |b| b.layout.as_ref());
         let mut out = Vec::with_capacity(dir.len() + 100);
         nodes::append_node(&mut out, dir, id, &fields, config, payload, bytes.len())?;
         let (_, mut layout) = nodes::split(&out)?;
@@ -815,30 +1084,19 @@ impl Patch {
             let (row, rest) = layout.split_at(span.next_pos);
             layout = rest;
             if span.last == id {
-                let mut data = Vec::with_capacity(span.body_bytes);
-                if span.first != id {
-                    data.extend_from_slice(&tail.ok_or_else(corrupt)?.data);
-                }
-                data.extend_from_slice(bytes);
-                let stride = if span.first == id || tail_stride == bytes.len() {
-                    bytes.len()
+                let page = if span.first == id {
+                    Page::new(1, bytes.into(), row.into(), bytes.len())
                 } else {
-                    0
+                    tail.ok_or_else(corrupt)?.appended(id, bytes, row.into())?
                 };
-                break (
-                    span.first,
-                    Page::new(span.live, data.into(), row.into(), stride),
-                );
+                break (span.first, page);
             }
-            if row != dir {
+            let page = tail.ok_or_else(corrupt)?;
+            if row != page.body.layout.as_ref() || page.removed.is_some() {
+                let data = clean.as_deref().unwrap_or(&page.body).data.clone();
                 previous = Some((
                     span.first,
-                    Page::new(
-                        span.live,
-                        tail.ok_or_else(corrupt)?.data.clone(),
-                        row.into(),
-                        tail_stride,
-                    ),
+                    Page::new(span.live, data, row.into(), page.stride as usize),
                 ));
             }
         };
@@ -965,6 +1223,61 @@ impl Patch {
 mod tests {
     use super::*;
     #[test]
+    fn incremental_ids_roundtrip_and_revert_to_plain_on_overflow() {
+        for (ms, seq, width) in [
+            (65536u64, 65535u64, 2),
+            (65537, 1, 2),
+            (130, 65536, 2),
+            (130, 0, 3),
+        ] {
+            let mut records = Vec::new();
+            let mut page = None;
+            for id in (1..128).map(|x| (x, 0)).chain([(ms, seq)]) {
+                let mut row = Vec::new();
+                row.extend_from_slice(&id.0.to_le_bytes());
+                row.extend_from_slice(&id.1.to_le_bytes());
+                append(
+                    &mut row,
+                    if id == (ms, seq) && width == 3 {
+                        b"abc"
+                    } else {
+                        b"ab"
+                    },
+                )
+                .unwrap();
+                records.extend_from_slice(&row);
+                let next = match page.take() {
+                    None => Page::new(1, row.into(), Box::default(), 22),
+                    Some(ref prev) => Page::appended(prev, id, &row, Box::default()).unwrap(),
+                };
+                assert_eq!(next.canonical().unwrap().data.as_ref(), records);
+                page = Some(next)
+            }
+            assert_eq!(page.unwrap().saved() != 0, ms == 65536);
+        }
+    }
+    #[test]
+    fn sealed_id_limits_preserve_exact_bytes_and_seek() {
+        for (delta, seq, compact) in [
+            (65535u64, 65535u64, true),
+            (65536, 1, false),
+            (1, 65536, false),
+        ] {
+            let mut data = Vec::new();
+            for i in 0..8u64 {
+                let ms = if i == 7 { 100 + delta } else { 100 };
+                data.extend_from_slice(&ms.to_le_bytes());
+                data.extend_from_slice(&(if i == 7 { seq } else { i }).to_le_bytes());
+                append(&mut data, b"kv").unwrap();
+            }
+            let page = Page::new(8, data.clone().into(), Box::default(), 22).seal();
+            assert_eq!(page.saved() != 0, compact);
+            assert_eq!(page.canonical().unwrap().data.as_ref(), data);
+            assert_eq!(page.position((100 + delta, seq)).unwrap(), Some((7, 22, 0)));
+            assert_eq!(page.position((100, 5)).unwrap().unwrap().0, 5);
+        }
+    }
+    #[test]
     fn point_reads_follow_staged_page_visibility_in_both_directions() {
         let db = crate::ByteStore::new(1);
         let api = crate::native::Native::new(&db);
@@ -974,6 +1287,7 @@ mod tests {
         }
         let base = db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
         assert!(base.pages.len() > 1);
+        assert!(base.head.saved > 0);
         let mut delta = base.patch();
         for i in 1..=150 {
             delta.delete(&base, (i, 0)).unwrap();
@@ -1005,7 +1319,7 @@ mod tests {
     fn direct_marks_match_staged_replay() {
         let db = crate::ByteStore::new(1);
         let api = crate::native::Native::new(&db);
-        for i in 1..=64 {
+        for i in 1..=320 {
             api.xadd(b"x", format!("{i}-0").as_bytes(), &[(b"k", b"v")])
                 .unwrap();
         }

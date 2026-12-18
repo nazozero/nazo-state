@@ -464,6 +464,22 @@ impl<P: Backing> Storage for Wide<P> {
         &mut self.data.bytes_mut()[..len]
     }
 }
+#[inline]
+fn matches_suffix(bytes: &[u8], k: &[u8]) -> bool {
+    let n = k.len();
+    let stored = &bytes[bytes.len() - n..];
+    // Two overlapping reads cover the entire short key without
+    // touching a byte outside either slice.
+    match n {
+        0 => true,
+        1 => stored[0] == k[0],
+        2..=3 => stored[..2] == k[..2] && stored[n - 2..] == k[n - 2..],
+        4..=7 => stored[..4] == k[..4] && stored[n - 4..] == k[n - 4..],
+        16 => stored[..16] == k[..16],
+        8..=15 => stored[..8] == k[..8] && stored[n - 8..] == k[n - 8..],
+        _ => unreachable!(),
+    }
+}
 impl<P: Backing> Body for Wide<P> {
     const INLINE_ACCESS: bool = true;
     fn access<'a>(&'a self, a: &'a Access, _: usize) -> access::AccessRef<'a> {
@@ -475,19 +491,7 @@ impl<P: Backing> Body for Wide<P> {
             return false;
         }
         let bytes = self.data.bytes();
-        let n = k.len();
-        let stored = &bytes[bytes.len() - n..];
-        // Two overlapping reads cover the entire short key without
-        // touching a byte outside either slice.
-        match n {
-            0 => true,
-            1 => stored[0] == k[0],
-            2..=3 => stored[..2] == k[..2] && stored[n - 2..] == k[n - 2..],
-            4..=7 => stored[..4] == k[..4] && stored[n - 4..] == k[n - 4..],
-            16 => stored[..16] == k[..16],
-            8..=15 => stored[..8] == k[..8] && stored[n - 8..] == k[n - 8..],
-            _ => unreachable!(),
-        }
+        matches_suffix(bytes, k)
     }
     const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
     fn reusable(&self, n: usize) -> bool {
@@ -529,6 +533,103 @@ impl<P: Backing> Body for Wide<P> {
         self.header = (self.header & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT);
     }
 }
+// Fixed-width owners keep the descriptor after the key. Empty buckets
+// cost only a pointer. The trailing descriptor is outside the returned
+// vector length, so removal still transfers the original allocation.
+struct Dense<const N: usize>(Box<[u8; N]>);
+impl<const N: usize> Dense<N> {
+    fn header(&self) -> u32 {
+        u32::from_ne_bytes(self.0[N - 4..].try_into().unwrap())
+    }
+    fn set_header(&mut self, h: u32) {
+        self.0[N - 4..].copy_from_slice(&h.to_ne_bytes());
+    }
+    fn len(&self) -> usize {
+        ((self.header() >> 5) & 127) as usize
+    }
+}
+impl<const N: usize> Storage for Dense<N> {
+    fn allocated_bytes(&self) -> usize {
+        N
+    }
+    fn footprint(&self) -> super::Footprint {
+        super::Footprint {
+            allocated: N,
+            payload: self.len() + self.key().len(),
+        }
+    }
+    fn no_evict(&self) -> bool {
+        self.header() & NO_EVICT != 0
+    }
+    fn set_no_evict(&mut self, enabled: bool) {
+        self.set_header((self.header() & !NO_EVICT) | if enabled { NO_EVICT } else { 0 })
+    }
+    fn new(k: &[u8], v: &[u8]) -> Self {
+        let mut row = Self(Box::new([0; N]));
+        row.0[..N - 4 - super::SHORT_KEY][..v.len()].copy_from_slice(v);
+        row.0[N - 4 - k.len()..N - 4].copy_from_slice(k);
+        row.set_header(k.len() as u32 | ((v.len() as u32) << 5));
+        row
+    }
+    fn key(&self) -> &[u8] {
+        &self.0[N - 4 - (self.header() & 31) as usize..N - 4]
+    }
+    fn value(&self) -> &[u8] {
+        &self.0[..self.len()]
+    }
+    fn value_mut(&mut self) -> &mut [u8] {
+        let n = self.len();
+        &mut self.0[..n]
+    }
+}
+impl<const N: usize> Body for Dense<N> {
+    #[inline]
+    fn matches(&self, k: &[u8]) -> bool {
+        (self.header() & 31) as usize == k.len() && matches_suffix(&self.0[..N - 4], k)
+    }
+    #[inline]
+    fn overwrite_permanent_equal(&mut self, key_len: usize, v: &[u8]) -> bool {
+        if v.len() > N - 4 - super::SHORT_KEY
+            || self.header() & !NO_EVICT != key_len as u32 | ((v.len() as u32) << 5)
+        {
+            return false;
+        }
+        self.0[..v.len()].copy_from_slice(v);
+        true
+    }
+    const DEADLINE_LIMIT: u32 = WIDE_ESCAPE - 1;
+    fn reusable(&self, n: usize) -> bool {
+        n <= N - 4 - super::SHORT_KEY
+    }
+    fn overwrite(&mut self, v: &[u8]) {
+        self.0[..N - 4 - super::SHORT_KEY][..v.len()].copy_from_slice(v);
+        self.set_header((self.header() & !(127 << 5)) | ((v.len() as u32) << 5));
+    }
+    fn into_value(self) -> Vec<u8> {
+        let len = self.len();
+        let bytes: Box<[u8]> = self.0;
+        let mut data = bytes.into_vec();
+        data.truncate(len);
+        data
+    }
+    fn stored_deadline(&self) -> u32 {
+        match (self.header() & !NO_EVICT) >> WIDE_SHIFT {
+            0 => PERMANENT,
+            WIDE_ESCAPE => BY_KEY,
+            n => n - 1,
+        }
+    }
+    fn set_stored_deadline(&mut self, id: u32) {
+        let tag = match id {
+            PERMANENT => 0,
+            BY_KEY => WIDE_ESCAPE,
+            n => n + 1,
+        };
+        self.set_header(
+            (self.header() & (((1 << WIDE_SHIFT) - 1) | NO_EVICT)) | (tag << WIDE_SHIFT),
+        );
+    }
+}
 // A shard has exactly one inline table. Small tables can widen before a new key
 // is inserted. Once populated, a wider value spills without moving its neighbours.
 const REPACK_LIMIT: usize = 16;
@@ -550,7 +651,7 @@ macro_rules! banks{
     }
 }
 banks!(B24:Short<20>:|k:usize|20-k,B40:Short<36>:|k:usize|36-k,B56:Short<INLINE_CAPACITY>:|k:usize|INLINE_CAPACITY-k,
-    W50:Wide<Box<[u8;66]>>:|_|50,W66:Wide<Box<[u8;82]>>:|_|66,W82:Wide<Box<[u8;98]>>:|_|82,W98:Wide<Box<[u8;114]>>:|_|98,W106:Wide<Box<[u8;122]>>:|_|MAX_VALUE,
+    W50:Dense<70>:|_|50,W66:Dense<86>:|_|66,W82:Dense<102>:|_|82,W98:Dense<118>:|_|98,W106:Wide<Box<[u8;122]>>:|_|MAX_VALUE,
     Mixed:Wide<Mixed>:|_|MAX_VALUE);
 impl Width {
     // Share destination dispatch across source widths. Insertion already

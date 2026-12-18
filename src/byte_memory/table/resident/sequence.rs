@@ -284,6 +284,36 @@ impl ByteStore {
             if guard.is_container(b) {
                 return None;
             }
+            // Memory already holds the correct row guard. Apply a compact
+            // push here instead of restarting a second byte transaction.
+            if check.is_none()
+                && let SequenceEdit::Push(push) = &mut edit
+                && let Some(result) = push.compact(guard.physical_entry(b).value)
+            {
+                return Some(match result {
+                    Err(e) => Err(e),
+                    Ok(crate::ByteEdit::Patch(p)) => {
+                        if let Err(e) = p.validate(guard.physical_entry(b).value) {
+                            return Some(Err(e));
+                        }
+                        drop(guard.patch(self, key, b, &p));
+                        Ok(())
+                    }
+                    Ok(crate::ByteEdit::Value(mut change)) => {
+                        if let crate::Change::Put { expires_at, .. } = &mut change {
+                            *expires_at = at
+                        }
+                        self.update_prepared(
+                            (hash, guard),
+                            Some(b),
+                            key,
+                            |_, _| (change, Ok(())),
+                            Heap::replace_owned,
+                            Table::put_owned,
+                        )
+                    }
+                });
+            }
             if !edit.promote(guard.physical_entry(b).value, check.is_none())? {
                 guard.track().observe_set(b);
                 return Some(Ok(()));

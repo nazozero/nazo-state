@@ -65,12 +65,12 @@ pub mod search;
 mod set;
 #[doc(hidden)]
 pub use crate::byte_memory::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
-pub(crate) use set::edit_set_member;
 pub use set::expiry::{
     SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,
     encode_set_expirations, expire_set_members, set_expirations, set_members_at,
     set_next_expiration, visit_set_members,
 };
+pub(crate) use set::{Insertion, edit_set_member};
 #[doc(hidden)]
 pub use set::{MemberState, RowUse, SetBackend, SetPlan, SetRun, SetView, StagedMembers};
 pub use set::{encode_set, set_members};
@@ -1473,12 +1473,18 @@ impl<B> Native<B> {
 
 pub(crate) const ESC: u8 = 0xff;
 
+#[cold]
+#[inline(never)]
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
+#[cold]
+#[inline(never)]
 pub(crate) fn wrong_type() -> io::Error {
     invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
 }
+#[cold]
+#[inline(never)]
 fn corrupt() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "invalid encoded collection")
 }

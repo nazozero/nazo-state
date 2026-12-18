@@ -925,8 +925,7 @@ impl ByteStore {
         let mut ids: Vec<_> = plan.keys().iter().map(|k| self.write_route(k).1).collect();
         ids.sort_unstable();
         ids.dedup();
-        let _reclaim = crate::byte_memory::access::ReclaimOnExit(self);
-        self.transaction_scope_core(
+        self.transaction_on_shards(
             false,
             &ids,
             |read| {

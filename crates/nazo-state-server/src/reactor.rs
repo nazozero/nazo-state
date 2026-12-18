@@ -70,6 +70,8 @@ pub(super) fn run<E: Engine>(
     let mut registered = false;
     let mut retry_wake_at = None;
     poller.add(source.fd(), 0, READ)?;
+    #[cfg(target_os = "linux")]
+    nazo_state::ByteStore::maintain_buffers(false);
     let mut next_sweep = Instant::now() + MAINTENANCE;
     let mut maintenance_failed = false;
     let mut accept_resume: Option<Instant> = None;
@@ -102,6 +104,8 @@ pub(super) fn run<E: Engine>(
             }
         }
         if now >= next_sweep {
+            #[cfg(target_os = "linux")]
+            nazo_state::ByteStore::maintain_buffers(false);
             if sweep
                 && !maintenance_failed
                 && let Some(Err(e)) = waiters
@@ -134,6 +138,8 @@ pub(super) fn run<E: Engine>(
         let timeout = if !ready.is_empty() {
             0
         } else if !sweep && free.len() + 2 == peers.len() && accept_resume.is_none() {
+            #[cfg(target_os = "linux")]
+            nazo_state::ByteStore::maintain_buffers(true);
             // An empty worker can only receive a socket or dispatcher EOF through its source.
             -1
         } else {

@@ -15,6 +15,45 @@ pub(crate) fn edit_set_member<'a>(
 ) -> io::Result<(Change<Vec<u8>>, usize)> {
     Ordered::open(raw, SET)?.edit_one(SET, member, add.then_some([member]))
 }
+// The encoded payload can stay in its owner when no sparse index is
+// needed. Validate and resolve the edit before touching the guarded row.
+pub(crate) struct Insertion<'a> {
+    member: &'a [u8],
+    at: usize,
+    count: u32,
+}
+impl<'a> Insertion<'a> {
+    #[inline]
+    pub(crate) fn plan(raw: &[u8], member: &'a [u8]) -> Option<io::Result<Option<Self>>> {
+        if !raw.starts_with(&[super::ESC, SET]) {
+            return None;
+        }
+        let ordered = Ordered::open(Some(raw), SET).ok()?;
+        if !ordered.appendable() {
+            return None;
+        }
+        Some(ordered.compact_position::<1>(member, true).map(|pos| {
+            pos.map(|(pos, _)| Self {
+                member,
+                at: pos + 6,
+                count: ordered.pack.count as u32 + 1,
+            })
+        }))
+    }
+    pub(crate) fn apply(self, v: &mut Vec<u8>) {
+        let start = self.at;
+        let end = v.len();
+        let width = self.member.len() + 4;
+        if v.capacity() < end + width {
+            v.reserve_exact(width.max((end / 4).min(4096)));
+        }
+        v.resize(end + width, 0);
+        v.copy_within(start..end, start + width);
+        v[start..start + 4].copy_from_slice(&(self.member.len() as u32).to_le_bytes());
+        v[start + 4..start + width].copy_from_slice(self.member);
+        v[2..6].copy_from_slice(&self.count.to_le_bytes());
+    }
+}
 pub(super) enum Scope {
     Edit,
     Purge,

@@ -35,6 +35,8 @@ pub use access::{
     AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
     AccessState, EvictionCandidate, KeyMemory, MemoryIntrospection,
 };
+#[cfg(target_os = "linux")]
+mod reuse;
 mod usage;
 pub use usage::MemoryUsage;
 pub(crate) use usage::{TableLock, TableWrite};
@@ -1102,6 +1104,11 @@ impl ByteStore {
         if !guard.needs_external_observation() && !Self::search_metadata_key(key) {
             let (live, retired) = guard.take::<false>(h, key);
             drop(guard);
+            #[cfg(target_os = "linux")]
+            if let Some(table::resident::Payload::Raw(v)) = retired {
+                reuse::retire(v);
+            }
+            #[cfg(not(target_os = "linux"))]
             drop(retired);
             return Ok(live.is_some());
         }

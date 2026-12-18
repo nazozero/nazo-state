@@ -463,8 +463,12 @@ pub(super) fn push(
     }
     h.count = count;
     h.used = used;
-    let mut bytes = allocate(HEADER + needed)?;
-    bytes[..HEADER].copy_from_slice(&h.bytes());
+    let mut bytes = smallvec::SmallVec::<[u8; 48]>::new();
+    bytes
+        .try_reserve_exact(HEADER + needed)
+        .map_err(|_| io::ErrorKind::OutOfMemory)?;
+    bytes.extend_from_slice(&h.bytes());
+    bytes.resize(HEADER + needed, 0);
     insert(&mut bytes[HEADER..])?;
     let first = needed.min(h.capacity - start);
     let patch = BytePatch::from_buffer(

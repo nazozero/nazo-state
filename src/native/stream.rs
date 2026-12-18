@@ -44,6 +44,7 @@ impl StreamFieldsRef<'_> {
 }
 impl<'a> Iterator for StreamFieldsRef<'a> {
     type Item = io::Result<(&'a [u8], &'a [u8])>;
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
         if self.record.count == 0 {
             return None;
@@ -213,13 +214,21 @@ fn id_bytes(id: Id, buf: &mut [u8; 41]) -> &[u8] {
             i -= 1;
             buf[i] = b'-';
         }
-        loop {
+        // Two decimal digits per division; no heap allocation for either ID part.
+        const PAIRS: &[u8;200] = b"00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
+        while part >= 100 {
+            let offset = (part % 100) as usize * 2;
+            i -= 2;
+            buf[i..i + 2].copy_from_slice(&PAIRS[offset..offset + 2]);
+            part /= 100;
+        }
+        if part < 10 {
             i -= 1;
-            buf[i] = b'0' + (part % 10) as u8;
-            part /= 10;
-            if part == 0 {
-                break;
-            }
+            buf[i] = b'0' + part as u8;
+        } else {
+            let offset = part as usize * 2;
+            i -= 2;
+            buf[i..i + 2].copy_from_slice(&PAIRS[offset..offset + 2]);
         }
     }
     &buf[i..]

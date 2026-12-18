@@ -412,42 +412,51 @@ impl<B: NativeBackend> Native<B> {
             return r;
         }
         let edit = f.unwrap();
-        self.edit_hash(key, super::WriteIntent::HashFields(&[field]), |raw| {
-            if expiry::timed(raw) {
-                let mut map = expiry::fields(raw)?;
-                let mut recreated = false;
-                if self.0.native_lazy_expiry_enabled()
-                    && map
-                        .get(field)
-                        .is_some_and(|f| f.expired(self.0.native_time_millis()))
-                {
-                    map.remove(field);
-                    recreated = map.is_empty();
+        self.0
+            .native_indexed_byte_edit(key, super::WriteIntent::HashFields(&[field]), |entry| {
+                let raw = entry.map(|e| e.value);
+                let deadline = entry.and_then(|e| e.expires_at);
+                if expiry::timed(raw) {
+                    let mut map = expiry::fields(raw)?;
+                    let mut recreated = false;
+                    if self.0.native_lazy_expiry_enabled()
+                        && map
+                            .get(field)
+                            .is_some_and(|f| f.expired(self.0.native_time_millis()))
+                    {
+                        map.remove(field);
+                        recreated = map.is_empty();
+                    }
+                    let old = map.get(field).copied();
+                    let (value, result) = edit(old.map(|f| f.value))?;
+                    map.insert(
+                        field,
+                        expiry::Field {
+                            value: &value,
+                            expires: old.map_or(0, |f| f.expires),
+                        },
+                    );
+                    let mut change = expiry::write_fields(map)?;
+                    if !recreated && let Change::Put { expires_at, .. } = &mut change {
+                        *expires_at = deadline;
+                    }
+                    return Ok((change.into(), result));
                 }
-                let old = map.get(field).copied();
-                let (value, result) = edit(old.map(|f| f.value))?;
-                map.insert(
-                    field,
-                    expiry::Field {
-                        value: &value,
-                        expires: old.map_or(0, |f| f.expires),
-                    },
-                );
-                return Ok((expiry::write_fields(map)?, result, recreated));
-            }
-            let table = Ordered::open(raw, HASH)?;
-            let old = table.find::<2>(field)?.map(|[_, v]| v);
-            let (value, result) = edit(old)?;
-            let (change, _) = table.edit_one(HASH, field, Some([field, value.as_slice()]))?;
-            Ok((
-                if matches!(change, Change::Keep) {
-                    Change::set(raw.unwrap().to_vec())
+                let table = Ordered::open(raw, HASH)?;
+                let old = table.find::<2>(field)?.map(|[_, v]| v);
+                let (value, result) = edit(old)?;
+                let mut update = if let (Some(bytes), Some(previous)) = (raw, old) {
+                    table.replace_value(bytes, previous, &value)?
                 } else {
-                    change
-                },
-                result,
-                false,
-            ))
-        })
+                    table
+                        .edit_one(HASH, field, Some([field, value.as_slice()]))?
+                        .0
+                        .into()
+                };
+                if let crate::ByteEdit::Value(Change::Put { expires_at, .. }) = &mut update {
+                    *expires_at = deadline;
+                }
+                Ok((update, result))
+            })
     }
 }
