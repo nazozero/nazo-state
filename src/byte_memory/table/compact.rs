@@ -1643,8 +1643,9 @@ mod tests {
             let i = t.find(h, &key).unwrap();
             assert_eq!(t.len(), 129);
             assert_eq!(t.access_word(i), 0xabcdef05);
-            assert!(t.no_evict(i));
-            assert_eq!(t.physical_entry(i).value, b"v");
+            let row = t.physical_entry(i);
+            assert!(row.no_evict);
+            assert_eq!(row.value, b"v");
             assert_eq!(t.deadline(h, &key), Some(Some(at)));
             t.remove(i);
             assert!(t.find(h, &key).is_none());
