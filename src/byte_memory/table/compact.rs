@@ -207,6 +207,10 @@ trait Body: Sized + Storage {
     fn reusable(&self, n: usize) -> bool;
     fn overwrite(&mut self, v: &[u8]);
     fn into_value(self) -> Vec<u8>;
+    #[inline]
+    fn overwrite_permanent_equal(&mut self, _: usize, _: &[u8]) -> bool {
+        false
+    }
     fn swap(&mut self, k: &[u8], v: &[u8]) -> Vec<u8> {
         self.replace_body(k, v)
     }
@@ -278,6 +282,18 @@ impl<const N: usize> Body for Short<N> {
     const DEADLINE_LIMIT: u32 = DEADLINE_ESCAPE - 1;
     fn reusable(&self, n: usize) -> bool {
         n <= N - self.key_end()
+    }
+    #[inline]
+    fn overwrite_permanent_equal(&mut self, start: usize, v: &[u8]) -> bool {
+        // The successful lookup already established the key length. A single
+        // comparison checks both the extent and the absence of a deadline.
+        // NO_EVICT is independent of the value and must survive the copy.
+        let end = start + v.len();
+        if end > N || self.header & !NO_EVICT != (start as u32 | ((end as u32) << END_SHIFT)) {
+            return false;
+        }
+        self.data[start..end].copy_from_slice(v);
+        true
     }
     #[inline]
     fn matches(&self, k: &[u8]) -> bool {
@@ -754,6 +770,12 @@ impl<B: Body> Bank<B> {
         };
         let bucket = entry.bucket_index();
         let row = entry.get_mut();
+        if REUSE && at.is_none() && row.body.overwrite_permanent_equal(k.len(), v) {
+            if let Some(access) = &self.access {
+                row.body.access(access, bucket).on_overwrite();
+            }
+            return Ok((v.len(), false));
+        }
         let old = row.body.value().len();
         let deadline = row.body.stored_deadline();
         if REUSE
@@ -1609,6 +1631,51 @@ impl Compact {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn inline_overwrite_preserves_metadata_and_defers_structural_changes() {
+        let hash = RandomState::new();
+        for cap in [20, 36, INLINE_CAPACITY] {
+            for len in 0..=super::super::SHORT_KEY {
+                let key = &[0xff; 16][..len];
+                let h = hash.hash_bytes(key);
+                let mut bank = Compact::default();
+                bank.configure_access(Some(Default::default()));
+                let len = cap - key.len();
+                let old = vec![1; len];
+                let new = vec![2; len];
+                assert!(bank.admit(&hash, key, &old, true));
+                bank.put(&hash, h, None, key, &old, None);
+                let i = bank.find(h, key).unwrap();
+                bank.set_no_evict(i, true);
+                bank.set_access_word(i, 0);
+                assert_eq!(
+                    bank.overwrite::<true>(h, key, &new, None, true),
+                    Ok((len, false))
+                );
+                let row = bank.physical_entry(i);
+                assert!(row.no_evict);
+                assert_eq!(row.value, new);
+                assert_eq!(row.expires_at, None);
+                assert_eq!(
+                    bank.overwrite::<true>(h, key, &vec![3; len + 64], None, true),
+                    Err(Some(i))
+                );
+                assert_eq!(bank.physical_entry(i).value, new);
+                let at = Instant::now();
+                bank.set_deadline(i, Some(at));
+                assert_eq!(
+                    bank.overwrite::<true>(h, key, &old, None, true),
+                    Ok((len, true))
+                );
+                let row = bank.physical_entry(i);
+                assert!(!row.no_evict);
+                assert_eq!(row.expires_at, None);
+                assert_eq!(row.value, old);
+                bank.assert_accounting();
+            }
+        }
+    }
+
     #[test]
     fn small_first_insert_preserves_probe_metadata_and_growth() {
         let hash = RandomState::new();
