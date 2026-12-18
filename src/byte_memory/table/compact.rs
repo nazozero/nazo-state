@@ -574,6 +574,42 @@ impl<B: Body> Default for Bank<B> {
         }
     }
 }
+impl Bank<Short<20>> {
+    // hashbrown 0.17 lays out four buckets in reverse order for the first allocation.
+    // On consecutive small allocations the low-address end can share a
+    // cache line with the previous shard's control bytes. Advance only
+    // the first insertion within its existing probe group. Use the real
+    // hash throughout, so lookups, scans and growth need no adjustment.
+    // The row is Copy. At most two temporary slots are occupied under the
+    // same write guard, within the existing capacity of three. No observers
+    // or deadline updates run until there is exactly one live copy again.
+    #[cold]
+    fn place_first(&mut self, h: u64, at: usize) {
+        let body = self.rows.get_bucket(at).unwrap().body;
+        let mut next = self
+            .rows
+            .insert_unique(h, Item { body }, |_| h)
+            .bucket_index();
+        if next >= 2 {
+            let prev = next;
+            next = self
+                .rows
+                .insert_unique(h, Item { body }, |_| h)
+                .bucket_index();
+            self.rows
+                .get_bucket_entry(prev)
+                .unwrap_or_else(|_| unreachable!())
+                .remove();
+        }
+        self.rows
+            .get_bucket_entry(at)
+            .unwrap_or_else(|_| unreachable!())
+            .remove();
+        if let Some(access) = &self.access {
+            access.set(next, access.word(at));
+        }
+    }
+}
 impl<B: Body> Bank<B> {
     fn enable_access(&mut self, settings: std::sync::Arc<access::Settings>) {
         if self.access.is_some() {
@@ -1310,8 +1346,9 @@ impl Compact {
             EntryRef { allocated_bytes: row.allocated_bytes()+bank.access_bytes(), access: bank.cell(i), access_word: bank.cell(i).map_or(0,|a|a.word()), value: row.body.value(), expires_at: row.expiry(&self.time), no_evict: row.body.no_evict() }
         })
     }
-    // A vacant insertion below capacity cannot rehash. With no deadline,
-    // only the new owner can allocate, including a wide row box.
+    // For an empty short bank the first group and any access words are
+    // the entire allocation change. Once populated, stay below capacity
+    // so only a new out-of-line owner can allocate.
     pub(super) fn insert_resident(
         &mut self,
         hash: &RandomState,
@@ -1321,6 +1358,17 @@ impl Compact {
     ) -> Option<usize> {
         if !self.fits(k, v) {
             return None;
+        }
+        if let Width::B24(bank) = &mut self.width
+            && bank.rows.allocation_size() == 0
+        {
+            let access_bytes = |b: &Bank<Short<20>>| b.access.as_ref().map_or(0, |a| a.bytes());
+            let before = access_bytes(bank);
+            let target = bank.put(hash, h, None, (k, v), None, &mut self.time);
+            if target >= 2 && bank.rows.num_buckets() == 4 {
+                bank.place_first(h, target);
+            }
+            return Some(bank.rows.allocation_size() + access_bytes(bank) - before);
         }
         visit!(&mut self.width, bank => {
             if bank.rows.len() == bank.rows.capacity() {return None;}
@@ -1561,6 +1609,49 @@ impl Compact {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn small_first_insert_preserves_probe_metadata_and_growth() {
+        let hash = RandomState::new();
+        let at = Instant::now() + std::time::Duration::from_secs(60);
+        for home in 0..4 {
+            let key = (0..u64::MAX)
+                .map(u64::to_be_bytes)
+                .find(|k| hash.hash_bytes(k) & 3 == home)
+                .unwrap();
+            let h = hash.hash_bytes(&key);
+            let mut t = Compact::default();
+            t.configure_access(Some(Default::default()));
+            let before = t.memory_usage().allocated_bytes;
+            let delta = t.insert_resident(&hash, h, &key, b"v").unwrap();
+            assert_eq!(t.memory_usage().allocated_bytes, before + delta);
+            let i = t.find(h, &key).unwrap();
+            assert!(i < 2);
+            t.set_deadline(i, Some(at));
+            assert_eq!(t.len(), 1);
+            assert_eq!(t.deadline(h, &key), Some(Some(at)));
+            if let Width::B24(bank) = &t.width {
+                assert_eq!(bank.deadline_bucket, i);
+            } else {
+                unreachable!()
+            }
+            t.set_access_word(i, 0xabcdef05);
+            t.set_no_evict(i, true);
+            for j in 0..128u8 {
+                let k = [j];
+                t.put(&hash, hash.hash_bytes(&k), None, &k, b"x", None);
+            }
+            let i = t.find(h, &key).unwrap();
+            assert_eq!(t.len(), 129);
+            assert_eq!(t.access_word(i), 0xabcdef05);
+            assert!(t.no_evict(i));
+            assert_eq!(t.physical_entry(i).value, b"v");
+            assert_eq!(t.deadline(h, &key), Some(Some(at)));
+            t.remove(i);
+            assert!(t.find(h, &key).is_none());
+            t.assert_accounting();
+        }
+    }
+
     #[test]
     fn mixed_growth_preserves_owners_deadlines_and_access() {
         let hash = RandomState::new();
