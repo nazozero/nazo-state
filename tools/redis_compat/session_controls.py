@@ -74,7 +74,7 @@ def main():
     for version in (2,3):
         with reference(args,'bare') as port:expected=exercise(port,version)
         if not args.nazo_server:rows.append(dict(version=version,reference=expected));continue
-        for mode in (None,'write-group','sync-group'):
+        for mode in (None,'write','sync'):
             with TemporaryDirectory() as directory:
                 with server(args.nazo_server,Path(directory),mode) as port:actual=exercise(port,version)
             assert len(expected)==len(actual)

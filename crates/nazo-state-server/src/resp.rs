@@ -219,36 +219,12 @@ impl Decoder {
         if self.inline_len != 0 {
             Args::from_spans(bytes, &self.inline_spans[..self.inline_len])
         } else {
-            self.arguments(bytes, self.spans.len() - self.filled..self.spans.len())
+            Args::from_spans(bytes, &self.spans)
         }
     }
 
     pub fn inline_command(&self) -> Args<'_> {
         self.inline.as_ref().expect("parsed inline command").args()
-    }
-
-    #[inline]
-    pub fn arguments<'a>(&'a self, bytes: &'a [u8], range: std::ops::Range<usize>) -> Args<'a> {
-        if self.inline_len != 0 {
-            debug_assert!(self.spans.is_empty());
-            Args::from_spans(bytes, &self.inline_spans[range])
-        } else {
-            Args::from_spans(bytes, &self.spans[range])
-        }
-    }
-
-    // A buffered group keeps the spans of complete commands until execution.
-    pub fn advance(&mut self, end: usize) {
-        if self.inline_len != 0 {
-            self.spans
-                .extend_from_slice(&self.inline_spans[..self.inline_len]);
-            self.inline_len = 0;
-        }
-        self.start = end;
-        self.cursor = end;
-        self.argc = 0;
-        self.filled = 0;
-        self.bulk = None;
     }
 
     #[inline]

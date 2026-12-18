@@ -148,6 +148,20 @@ impl Journal {
 
     // Explicit ordered groups may gather writes. Ordinary concurrent callers
     // keep their established frame I/O while sharing the same final barrier.
+    pub(crate) fn append_buffered_frame<const SYNC: bool>(
+        &mut self,
+        payload: &[u8],
+    ) -> io::Result<()> {
+        self.append_with_sync::<SYNC>(|file| write_small(file, payload))
+    }
+
+    pub(crate) fn append_gathered<'a, const SYNC: bool>(
+        &mut self,
+        frames: impl Iterator<Item = &'a Vec<u8>>,
+    ) -> io::Result<()> {
+        self.append_with_sync::<SYNC>(|file| write_group(file, frames))
+    }
+
     pub(crate) fn append_segments<'a, const SYNC: bool>(
         &mut self,
         segments: impl Iterator<Item = (&'a [Vec<u8>], bool)>,

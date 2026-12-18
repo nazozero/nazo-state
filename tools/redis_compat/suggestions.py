@@ -33,7 +33,7 @@ def main():
                               request=[{'hex': x.hex()} if isinstance(x, bytes) else x for x in request],
                               reference=expected, candidate=actual, equal=equal)), flush=True)
 
-    for mode in (None, 'sync-group'):
+    for mode in (None, 'sync'):
         for protocol in (2, 3):
             with ExitStack() as stack:
                 directory = Path(stack.enter_context(TemporaryDirectory()))

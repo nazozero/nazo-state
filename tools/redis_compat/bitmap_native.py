@@ -92,7 +92,7 @@ def main():
     args = parser.parse_args()
     total = failed = 0
     with args.output.open('w') as output:
-        for mode in (None, 'write-group', 'sync-group'):
+        for mode in (None, 'write', 'sync'):
             with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
                 oracle = stack.enter_context(reference(args, 'bare'))
                 candidate = stack.enter_context(server(args.nazo_server, Path(folder), mode))

@@ -254,7 +254,7 @@ def main():
                     for version in (2, 3)}
         assert all(value for rows, _ in expected.values() for name, value in rows
                    if name == TIMING_ROW)
-        for mode in (None, 'write-group', 'sync-group'):
+        for mode in (None, 'write', 'sync'):
             with TemporaryDirectory() as directory, server(args.nazo_server, Path(directory), mode) as nazo:
                 for version, (before, reference_observation) in expected.items():
                     actual, observation = observed_flow(nazo, version, 'nazo', mode or 'memory')
@@ -263,7 +263,7 @@ def main():
     print(json.dumps({'client_pause_flow_checks': checked, 'differences': intentional,
                       'intentional_differences': intentional, 'unexpected_differences': 0,
                       'reference_contract_version': '8.12.0',
-                      'modes': ['memory', 'write-group', 'sync-group'], 'protocols': [2, 3]}), flush=True)
+                      'modes': ['memory', 'write', 'sync'], 'protocols': [2, 3]}), flush=True)
 
 
 if __name__ == '__main__':

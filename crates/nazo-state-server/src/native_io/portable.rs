@@ -132,17 +132,6 @@ mod notifications {
 pub(crate) use notifications::Poller;
 
 #[cfg(windows)]
-pub(crate) fn bytes_available(socket: &TcpStream) -> io::Result<usize> {
-    let mut queued = 0;
-    // SAFETY: FIONREAD fills a single ULONG on this live socket.
-    if unsafe { wsa::ioctlsocket(socket.as_raw_socket() as _, wsa::FIONREAD, &mut queued) } < 0 {
-        Err(wsa_error())
-    } else {
-        Ok(queued as usize)
-    }
-}
-
-#[cfg(windows)]
 pub(crate) fn recv(socket: &TcpStream, dst: &mut [MaybeUninit<u8>]) -> io::Result<usize> {
     // SAFETY: recv writes at most the supplied length and returns without
     // retaining a reference to the socket buffer.

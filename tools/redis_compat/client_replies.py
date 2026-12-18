@@ -96,7 +96,7 @@ def main():
     parser.add_argument('--candidate', required=True)
     args = parser.parse_args()
     total = failed = 0
-    for mode in (None, 'sync-group'):
+    for mode in (None, 'sync'):
         with ExitStack() as stack:
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
             left = stack.enter_context(reference(args, 'bare'))

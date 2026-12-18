@@ -291,7 +291,7 @@ def main():
     failures = []
     with reference(args) as rp, TemporaryDirectory() as directory:
         directory = Path(directory)
-        with server(args.nazo_server, directory, 'sync-group', ['--enable-debug-command', 'yes']) as np:
+        with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as np:
             for version in (2, 3):
                 matched = 0
                 with closing(Connection(rp, version)) as a, closing(Connection(np, version)) as b:
@@ -335,7 +335,7 @@ def main():
                         if control['actual'] != control['expected']:
                             failures.append([version, ['active WATCH control', peer, control['key'], control['phase']],
                                              control['expected'], control['actual']])
-        with server(args.nazo_server, directory, 'sync-group') as np:
+        with server(args.nazo_server, directory, 'sync') as np:
             checked = 0
             for version in (2, 3):
                 key = f'hfe{version}/h'

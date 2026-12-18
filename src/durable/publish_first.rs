@@ -18,7 +18,7 @@ pub struct PublishFirstStore<const SYNC: bool>(PersistentStore<SYNC>);
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn ordinary(&self) -> &crate::commit::Committer<SYNC> {
-        // Only PublishFirstStore uses this method. Its opener excludes extent roots.
+        // The caller has excluded extent roots before accessing the ordinary journal.
         #[cfg(target_os = "linux")]
         {
             let Committer::Original(journal) = &self.journal else {

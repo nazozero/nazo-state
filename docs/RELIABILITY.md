@@ -1,8 +1,8 @@
 # Instance-level reliability
 
-The default `ByteStore` is memory-only. The existing `DurableStore` and server
-directory argument retain Sync-before-publish. `WriteStore` is a separate,
-explicit instance type using the same transaction frames and recovery format.
+Embedded ByteStore defaults to memory-only. Embedded DurableStore and WriteStore
+publish after synchronization and OS write respectively. The TCP service has
+its own [visibility and acknowledgement contract](#loopback-service).
 
 | Instance | Successful mutation | Publication | Stable confirmation |
 |---|---|---|---|
@@ -169,39 +169,36 @@ per-key modes or an unprotected mixed-domain transaction API.
 
 ```
 nazo-state-server 127.0.0.1:6379 64             # Memory, unchanged
-nazo-state-server 127.0.0.1:6379 64 ./db       # Sync, unchanged
+nazo-state-server 127.0.0.1:6379 64 ./db       # default Sync
 nazo-state-server 127.0.0.1:6379 64 ./db sync  # explicit Sync
 nazo-state-server 127.0.0.1:6379 64 ./db write # explicit Write
 ```
 
-`NZSYNC` confirms the captured completed prefix and replies `+OK`; `NZCHECKPOINT`
-performs the existing durable checkpoint. Both take no arguments and return an
-error in Memory. These are Nazo extensions, not claims of Redis `WAITAOF`
-compatibility. A pipeline executes commands in connection order. On storage
-failure, the current command receives `-MISCONF`, the connection closes, and its
-unexecuted suffix is suppressed; other connections cannot bypass failed health.
-Already successful Write replies remain Write confirmations.
+| Mode | Visibility | Successful mutation reply |
+| --- | --- | --- |
+| Memory | At in-memory publication | No persistence guarantee |
+| Write | May precede WAL I/O | Complete contiguous WAL prefix written to the OS |
+| Sync | May precede WAL I/O | Complete contiguous WAL prefix synchronized |
 
-The same inline reactor, connection limit, frame/output budgets and slow-client
-timeout apply. Write I/O, explicit barriers and checkpoint can still block the
-reactor and unrelated clients. This candidate adds no I/O-isolation mechanism.
+On the ordinary WAL the server reserves frame order under the affected shard
+guards and publishes in memory. I/O can be shared across connections. A
+reader can see an unacknowledged change, even one that will be lost on failure.
+Reads and failed conditions that make no change take no ticket and do not
+confirm the observed write. A later ticket cannot bypass a gap in the confirmed prefix.
+Existing extent directories retain their synchronous storage path.
 
-### Explicit ordered groups
+A pipeline runs in connection order. Each transaction retains its own atomic
+frame. A batch of commands is not an atomic transaction. A terminal I/O failure
+fences the store until reopen. Pending replies may be lost when the connection
+closes. Complete unacknowledged frames can survive recovery, so check the
+recovered state before retrying non-idempotent operations.
 
-The ordinary `write` and `sync` service modes admit commands sequentially on each connection. They preserve the failure-prefix rule above. Four additional modes let applications select a different admission or visibility contract.
+NZSYNC confirms the captured prefix on stable storage. NZCHECKPOINT
+installs a durable checkpoint. Both take no arguments and fail in Memory.
+An explicit barrier ends the current admission turn. A failed barrier does
+not admit a pipelined suffix on that connection.
 
-| Service mode | Visibility to another reader | Successful mutation reply | Failure in an admitted group |
-| --- | --- | --- | --- |
-| `write-group` | After the complete group write | After OS write and publication | Complete unacknowledged frames can survive |
-| `sync-group` | After the group synchronization | After synchronization and publication | Complete unacknowledged frames can survive |
-| `write-published` | May precede the OS write | After OS write and publication | An observer may have seen a value that recovery loses |
-| `sync-published` | May precede synchronization | After synchronization and publication | An observer may have seen a value that recovery loses |
-
-These four modes can gather input already queued on the socket. When a receive fills its requested quantum and this is the only connection currently admitted to its reactor, the reactor samples `FIONREAD` once. A positive result permits one more nonblocking receive bounded by the queued byte count, the remaining 256 KiB of unconsumed input and the aggregate frame limit. An empty or unavailable hint consumes no receive buffer. An additional connection on the same reactor retains the ordinary receive turns so a pipelined writer cannot claim this extra input turn ahead of its peer. New arrivals can still wait for an in-progress storage operation.
-
-In these modes the server may admit a prefix of complete commands already buffered on one connection. State-dependent commands run in connection order against their staged predecessors. Each mutating command retains its own ordinary recovery frame. Duplicate keys in one MSET or DEL obey the normal single-command rules. A control command, including NZSYNC, NZCHECKPOINT, MULTI or QUIT, ends the group. A partial or malformed frame remains for the regular decoder. Replies are returned in order. On storage failure the connection receives MISCONF and closes. Some or all mutations in the admitted group may be present on reopen, including mutations following the first command without a success reply. Subsequent groups never execute. In the two group modes, completed nonmutating replies before the first WAL frame can still be returned. Applications retrying nonidempotent commands after a disconnect must reconcile their state.
-
-The server caps collection at the remaining command budget (64 per turn) and 64 key references. It looks ahead up to 256 KiB of additional input already buffered on this connection. It checks provisional reply and encoded payload budgets of 256 KiB after each command. Writers also check the capacity of owned row values still awaiting publication against that limit. One complete legal command or reply can cross a budget. Large replies and the original values of affected rows can coexist with staged data during I/O. Published stores allow 256 outstanding allocation units per instance. Each frame reserves one unit per 108 bytes of payload capacity, rounded up and clamped to one through four. This permits 256 tiny frames or 64 frames larger than 324 bytes, with mixed sizes sharing the same budget. The units count queued and in-flight I/O. A leader can notify waiters that I/O has completed before releasing the completed frame buffers. Process memory also includes these buffers and the batches that callers are preparing or holding while waiting for admission. A caller at the limit may wait for I/O while it still owns its affected guards. Neither TCP nor the native API imposes a fixed bound on the size of an otherwise legal single value beyond its existing limits.
+### Embedded batch APIs
 
 Native callers use `PersistentStore::ordered_batch` with distinct keys in caller-defined positions. The callback can inspect the latest value at a position, set a change, alter an expiration and finish each logical command. A callback error discards the staged group before journal admission. Store callbacks must not re-enter the store. Native `PublishFirstStore::<false>` and `PublishFirstStore::<true>` expose a separate publication contract over an ordinary WAL. They open existing ordinary files or create new ones and reject extent roots. They enqueue ordered frames while holding the affected guards, publish, then wait for the selected I/O before returning. Concurrent I/O leadership can write a frame while another caller is completing publication. A read can observe a tentative result. A dependent conditional write, even one with no change, waits for its predecessor. A barrier covers its captured prefix and a checkpoint drains admitted work at the protected snapshot cut. A terminal error fences the handle. Recovery accepts complete checksummed frames and truncates an incomplete tail.
 

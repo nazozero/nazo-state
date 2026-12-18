@@ -48,7 +48,7 @@ def main():
                                                  source=source, observations=rows)) + '\n')
                     output.flush()
         if args.nazo_server:
-            for mode in (None, 'write-group', 'sync-group'):
+            for mode in (None, 'write', 'sync'):
                 with TemporaryDirectory() as directory, server(
                         args.nazo_server, Path(directory), mode,
                         ['--enable-debug-command', 'yes']) as port:

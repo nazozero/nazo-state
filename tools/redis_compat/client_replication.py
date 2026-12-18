@@ -172,7 +172,7 @@ def main():
         if not args.nazo_server:
             rows.append(dict(version=version, reference=expected))
             continue
-        for mode in (None, 'write-group', 'sync-group'):
+        for mode in (None, 'write', 'sync'):
             with TemporaryDirectory() as directory, ExitStack() as stack:
                 root = Path(directory)
                 (root / 'primary').mkdir()

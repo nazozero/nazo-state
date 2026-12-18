@@ -84,7 +84,7 @@ def main():
     total = historical_differences = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in (None, 'sync-group'):
+            for mode in (None, 'sync'):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     oracle = stack.enter_context(closing(Connection(stack.enter_context(reference(args, 'distribution')), protocol)))
                     candidate = stack.enter_context(closing(Connection(stack.enter_context(server(args.candidate, Path(directory), mode)), protocol)))

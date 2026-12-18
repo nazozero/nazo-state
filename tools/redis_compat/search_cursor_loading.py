@@ -89,7 +89,7 @@ def main():
     parser.add_argument("--candidate")
     args = parser.parse_args()
     total = differences = 0
-    for mode in ((None, "sync-group") if args.candidate else (None,)):
+    for mode in ((None, "sync") if args.candidate else (None,)):
         for protocol in (2, 3):
             with ExitStack() as stack:
                 root = Path(stack.enter_context(TemporaryDirectory()))

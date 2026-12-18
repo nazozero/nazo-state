@@ -22,7 +22,15 @@ static void event(char code) {
     close(fd);
 }
 ssize_t write(int fd, const void *ptr, size_t n) {
-    if (active(fd)) event('w');
+    if (active(fd)) {
+        event('w');
+        /* A scheduling boundary may leave one frame in the first turn. */
+        if (getenv("CUT")) {
+            static int started;
+            if (started++) { errno = ENOSPC; return -1; }
+            return syscall(SYS_write, fd, ptr, n < 20 ? n : 20);
+        }
+    }
     return syscall(SYS_write, fd, ptr, n);
 }
 ssize_t writev(int fd, const struct iovec *iov, int n) {

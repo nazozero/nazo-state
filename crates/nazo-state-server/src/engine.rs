@@ -1,7 +1,5 @@
 use crate::resp::{Args, NIL, OK, bulk, error, int};
 use crate::resp_codec::RespVersion;
-#[cfg(feature = "search")]
-use crate::sync_group::SyncGroup;
 use nazo_state::native::NativeBackend;
 use nazo_state::native::{decode_string, encode_string};
 use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
@@ -327,25 +325,15 @@ pub trait Engine {
     fn checkpoint(&self) -> io::Result<bool> {
         Ok(false)
     }
-    const MAY_BLOCK: bool = false;
-    fn grouped_input(&self) -> bool {
-        false
+    fn commit_port(&self) -> Option<&nazo_state::CommitPort> {
+        None
     }
+    const MAY_BLOCK: bool = false;
+    const NEEDS_SYNC: bool = false;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = false;
-    /// Execute a bounded prefix already present in this connection's input.
-    #[allow(clippy::too_many_arguments)]
-    fn pipeline_in(
-        &self,
-        _id: u64,
-        _version: crate::resp_codec::RespVersion,
-        _first: Args<'_>,
-        _input: &[u8],
-        _remaining: usize,
-        _out: &mut Vec<u8>,
-        _record: &crate::client::Record,
-    ) -> io::Result<Option<(usize, usize)>> {
-        Ok(None)
+    fn finish_local(&self) -> io::Result<()> {
+        Ok(())
     }
 
     fn scan_keys(
@@ -648,43 +636,20 @@ impl<E: Engine> EngineSource for E {
 }
 
 pub(super) struct Persisted<const SYNC: bool> {
-    store: PersistentStore<SYNC>,
-    #[cfg(feature = "search")]
-    group: Option<Box<SyncGroup>>,
-    grouped_pipeline: bool,
+    port: Option<nazo_state::CommitPort>,
+    store: std::sync::Arc<PersistentStore<SYNC>>,
 }
 impl<const SYNC: bool> Persisted<SYNC> {
     #[cold]
-    pub(super) fn open(
-        path: std::path::PathBuf,
-        _clients: usize,
-        grouped_pipeline: bool,
-    ) -> io::Result<Self> {
+    pub(super) fn open(path: std::path::PathBuf) -> io::Result<Self> {
         let store = PersistentStore::open_with_shards_and_clock(
             path,
             nazo_state::default_shard_count(),
             clock(),
         )?;
-        // The reduced service uses guarded document admission. Its existing
-        // exact path cannot delegate to the raw independent-put group.
-        #[cfg(feature = "search")]
-        let group = (SYNC
-            && _clients > 1
-            && store.supports_independent_puts()
-            && std::env::var_os("NAZO_TEST_DISABLE_GROUP").is_none())
-        .then(|| {
-            std::thread::available_parallelism()
-                .map_or(1, usize::from)
-                .min(_clients)
-        })
-        .filter(|&workers| workers > 1)
-        .map(|workers| Box::new(SyncGroup::new(workers)));
-        Ok(Self {
-            store,
-            #[cfg(feature = "search")]
-            group,
-            grouped_pipeline,
-        })
+        let store = std::sync::Arc::new(store);
+        let port = nazo_state::CommitPort::new(store.clone())?;
+        Ok(Self { port, store })
     }
 }
 
@@ -696,31 +661,21 @@ impl<const SYNC: bool> EngineSource for Persisted<SYNC> {
 
     fn with_engine<'a, R>(&'a self, run: impl FnOnce(&Self::View<'a>) -> R) -> R {
         run(&PersistedView {
+            port: self.port.as_ref(),
             store: &self.store,
-            #[cfg(feature = "search")]
-            group: self.group.as_deref(),
-            grouped_pipeline: self.grouped_pipeline,
         })
     }
 }
 
 /// TCP owners and embedded borrowers share this one command implementation.
-/// Group state stays owned by `Persisted`; the embedded view has no group.
 pub(super) struct PersistedView<'a, const SYNC: bool> {
+    port: Option<&'a nazo_state::CommitPort>,
     store: &'a PersistentStore<SYNC>,
-    #[cfg(feature = "search")]
-    group: Option<&'a SyncGroup>,
-    grouped_pipeline: bool,
 }
 
 impl<'a, const SYNC: bool> PersistedView<'a, SYNC> {
     pub(super) fn borrowed(store: &'a PersistentStore<SYNC>) -> Self {
-        Self {
-            store,
-            #[cfg(feature = "search")]
-            group: None,
-            grouped_pipeline: false,
-        }
+        Self { port: None, store }
     }
 }
 
@@ -904,9 +859,6 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
             .native_transaction_with_publish(keys, run, crate::client::tracking::published)
     }
 
-    fn grouped_input(&self) -> bool {
-        self.grouped_pipeline
-    }
     fn barrier(&self) -> io::Result<bool> {
         self.store.durability_barrier()?;
         Ok(true)
@@ -945,28 +897,19 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     ) -> io::Result<R> {
         self.store.read_many_all(keys, read)
     }
+    fn commit_port(&self) -> Option<&nazo_state::CommitPort> {
+        self.port
+    }
     const MAY_BLOCK: bool = true;
+    const NEEDS_SYNC: bool = SYNC;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
-    #[allow(clippy::too_many_arguments)]
-    fn pipeline_in(
-        &self,
-        id: u64,
-        version: crate::resp_codec::RespVersion,
-        first: Args<'_>,
-        input: &[u8],
-        remaining: usize,
-        out: &mut Vec<u8>,
-        record: &crate::client::Record,
-    ) -> io::Result<Option<(usize, usize)>> {
-        if !self.grouped_pipeline {
-            return Ok(None);
+    fn finish_local(&self) -> io::Result<()> {
+        if let Some(port) = self.port {
+            port.finish_local(self.store)?;
         }
-        crate::collect::execute(
-            self.store, id, version, first, input, remaining, out, record,
-        )
+        Ok(())
     }
-
     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.store.read(key, f)
     }
@@ -1010,16 +953,7 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn put(&self, key: &[u8], val: &[u8], deadline: Option<Instant>) -> io::Result<()> {
         #[cfg(feature = "search")]
         {
-            if SYNC
-                && deadline.is_none()
-                && (4096..=65536).contains(&val.len())
-                && key.len() <= 256
-                && let Some(group) = &self.group
-            {
-                group.put(self.store, key, val)?;
-            } else {
-                self.store.put(key, val, deadline)?;
-            }
+            self.store.put(key, val, deadline)?;
             if nazo_state::native::has_subexpiry(val) {
                 self.store.native_note_subexpiry(key);
             }

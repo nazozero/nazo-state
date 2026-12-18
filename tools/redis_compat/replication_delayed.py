@@ -166,7 +166,7 @@ def main():
     with args.output.open('w') as output:
         targets = [(None, None)]
         if args.candidate:
-            targets += [(args.candidate, mode) for mode in (None, 'write-group', 'sync-group')]
+            targets += [(args.candidate, mode) for mode in (None, 'write', 'sync')]
         for binary, mode in targets:
             for protocol in (2, 3):
                 for row in exercise(args, binary, mode, protocol):

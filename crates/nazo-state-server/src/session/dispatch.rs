@@ -11,16 +11,6 @@ use crate::{
 use std::io;
 
 pub(crate) trait Reply {
-    /// Only a stream with more input can consume a persistent command group.
-    fn group(
-        &mut self,
-        _db: &impl Engine,
-        _session: &Session,
-        _args: Args<'_>,
-        _out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
-        Ok(false)
-    }
     /// Return bytes delivered outside the output buffer.
     fn emit(&mut self, out: &mut Vec<u8>, reply: ReadReply<'_>, version: RespVersion) -> usize {
         reply.append(out, version);
@@ -159,7 +149,6 @@ impl Session {
         let effects = crate::replication::effects::Command::capture(&named, effect_db, args);
         let tracking = waiters.tracking.enter(&self.record, !plain);
         let observation = diagnostics::Probe::start(args);
-        let mut grouped = false;
         let mut direct = 0;
         let mut control = false;
         let mut reply_start = start;
@@ -176,26 +165,10 @@ impl Session {
             }
         }
         if !control {
-            #[cfg(feature = "replication")]
-            let standalone = || !waiters.follower.active() && history.is_none();
-            #[cfg(not(feature = "replication"))]
-            let standalone = || true;
-            if E::MAY_BLOCK && standalone() {
-                match reply.group(db, self, args, out) {
-                    Ok(done) => grouped = done,
-                    Err(error) => {
-                        reply_start = out.len();
-                        result = Err(error);
-                    }
-                }
-            }
-            if !grouped && result.is_ok() {
-                let version = self.version;
-                result =
-                    engine::execute_observed(&named, args, word, out, version, |out, value| {
-                        direct = reply.emit(out, value, version);
-                    });
-            }
+            let version = self.version;
+            result = engine::execute_observed(&named, args, word, out, version, |out, value| {
+                direct = reply.emit(out, value, version);
+            });
         }
         let result = result.or_else(|error| reply.failed(out, reply_start, error));
         #[cfg(feature = "replication")]
@@ -216,8 +189,7 @@ impl Session {
         }
         drop(tracking);
         let quit = result?;
-        if grouped
-            || out.get(start..) == Some(b"+QUEUED\r\n")
+        if out.get(start..) == Some(b"+QUEUED\r\n")
             || match self.wait.as_deref() {
                 #[cfg(feature = "timeseries")]
                 Some(super::Blocked::Timeseries(_)) => true,

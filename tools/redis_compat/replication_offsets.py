@@ -217,7 +217,7 @@ def main():
     with ExitStack() as stack:
         output = stack.enter_context(args.output.open('w')) if args.output else None
         events = stack.enter_context(args.events.open('w')) if args.events else None
-        for mode in (None, 'sync-group'):
+        for mode in (None, 'sync'):
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
             with reference(args, 'bare') as left, server(args.nazo_server, directory, mode) as right:
                 for protocol in (2, 3):

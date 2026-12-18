@@ -265,7 +265,7 @@ jobs:
         run: python3 tools/release_observe.py cargo +1.100.0 build --release --workspace --locked --config "$SERVICE_CGU"
       - name: Verify Linux admission under injected syscall failures
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
-      - name: Verify grouped WAL failure prefixes and publication timing
+      - name: Verify TCP WAL failure prefixes and publication timing
         run: python3 crates/nazo-state-server/tests/linux/ordered_pipeline.py target/release/nazo-state-server "$RUNNER_TEMP"
       - name: Verify Write prefix faults and service contracts
         run: |

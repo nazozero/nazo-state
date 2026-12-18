@@ -108,9 +108,13 @@ pub(super) fn run<E: Engine>(
             nazo_state::ByteStore::maintain_buffers(false);
             if sweep
                 && !maintenance_failed
-                && let Some(Err(e)) = waiters
-                    .clients
-                    .with_maintenance(|| crate::runtime::sweep(db, waiters))
+                && let Some(Err(e)) = waiters.clients.with_maintenance(|| match db.commit_port() {
+                    Some(port) => {
+                        port.turn(&mut (), |_| crate::runtime::sweep(db, waiters), |_, _| None)
+                            .0
+                    }
+                    None => crate::runtime::sweep(db, waiters),
+                })
             {
                 eprintln!("maintenance: {e}");
                 maintenance_failed = true;
@@ -264,7 +268,7 @@ pub(super) fn run<E: Engine>(
             queued[index] = false;
             let mask = std::mem::take(&mut pending[index]);
             let exclusive = free.len() + 3 == peers.len();
-            let Some((peer, _)) = peers[index].as_mut() else {
+            let Some((peer, permit)) = peers[index].as_mut() else {
                 continue;
             };
             let before = peer.interests();
@@ -273,7 +277,87 @@ pub(super) fn run<E: Engine>(
             if peer.rx.capacity() == 0 {
                 peer.rx = std::mem::take(&mut input);
             }
-            let result = peer.step_with_session(db, mask, exclusive, &mut pubsub, index, &mut turn);
+            let result = if let Some(port) = db.commit_port() {
+                let record = &peer.session.record;
+                let status = if peer.wal_wait {
+                    record.wal.swap(0, std::sync::atomic::Ordering::Acquire)
+                } else {
+                    1
+                };
+                match status {
+                    0 | client::WAL_ARMED => {
+                        peer.wal_readable = false;
+                        Ok(true)
+                    }
+                    client::WAL_FAILED => Ok(false),
+                    sent => {
+                        if peer.wal_wait && sent > 1 {
+                            peer.sent += usize::from(sent - 1);
+                            if peer.sent == peer.tx.len() {
+                                peer.tx.clear();
+                                peer.sent = 0;
+                            }
+                        }
+                        peer.wal_readable = false;
+                        peer.wal_wait = false;
+                        let (result, pending) = port.turn(
+                            peer,
+                            |peer| {
+                                let live = peer.step_with_session(
+                                    db,
+                                    mask,
+                                    &mut pubsub,
+                                    index,
+                                    &mut turn,
+                                )?;
+                                if E::NEEDS_SYNC
+                                    && exclusive
+                                    && nazo_state::CommitPort::pending()
+                                    && let Some(guard) =
+                                        permit.as_ref().and_then(admission::Permit::reserve)
+                                {
+                                    db.finish_local()?;
+                                    drop(guard);
+                                    if !nazo_state::CommitPort::pending() {
+                                        peer.flush()?;
+                                    }
+                                }
+                                Ok(live && (!peer.closing || !peer.tx.is_empty()))
+                            },
+                            |peer, result| {
+                                let record = peer.session.record.clone();
+                                // One nonblocking send after commit avoids a second
+                                // reactor round trip for small, complete responses.
+                                let mut ack = [0u8; 32];
+                                let mut len = 0;
+                                if exclusive
+                                    && matches!(result, Ok(true))
+                                    && !peer.closing
+                                    && !peer.buffered
+                                    && !peer.pushes
+                                    && peer.session.wait.is_none()
+                                    && peer.sent == 0
+                                    && !peer.tx.is_empty()
+                                    && peer.tx.len() <= ack.len()
+                                {
+                                    len = peer.tx.len();
+                                    ack[..len].copy_from_slice(&peer.tx);
+                                    peer.wal_readable = true;
+                                    record.wal.store(
+                                        client::WAL_ARMED,
+                                        std::sync::atomic::Ordering::Release,
+                                    );
+                                }
+                                Some(Box::new(move |ok| record.finish_wal(ok, &ack[..len])))
+                            },
+                        );
+                        peer.wal_wait = pending;
+                        result
+                    }
+                }
+            } else {
+                peer.step_with_session(db, mask, &mut pubsub, index, &mut turn)
+            };
             if peer.rx.capacity() == RECEIVE && peer.rx.is_empty() {
                 input = std::mem::take(&mut peer.rx);
             }

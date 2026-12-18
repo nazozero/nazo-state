@@ -420,7 +420,7 @@ fn exact_vector_search_in_both_protocols_and_after_reopening() {
 
 #[test]
 fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -478,8 +478,8 @@ fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
             &[&[b"MULTI"], &[b"MSET", b"a", b"1", b"b", b"2"], &[b"EXEC"]],
             b"+OK\r\n+QUEUED\r\n*1\r\n+OK\r\n",
         );
-        // Sync-group already guarantees durability before the EXEC reply.
-        if mode == Some("write-group") {
+        // Sync already guarantees durability before the EXEC reply.
+        if mode == Some("write") {
             expect(&mut tx, &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop(tx);
@@ -496,22 +496,8 @@ fn multi_queues_reads_own_writes_and_commits_once_in_memory_and_wal() {
 }
 
 #[test]
-fn unsupported_publish_first_transaction_cannot_execute_following_writes() {
-    let dir = Directory::new();
-    let server = Server::start_mode(Some(&dir.0), Some("write-published"));
-    let mut conn = server.connect();
-    expect(
-        &mut conn,
-        &[&[b"MULTI"], &[b"SET", b"k", b"must-not-run"], &[b"EXEC"]],
-        b"-ERR transactions are not supported; closing connection\r\n",
-    );
-    assert_eq!(conn.read(&mut [0; 1]).unwrap(), 0);
-    expect(&mut server.connect(), &[&[b"GET", b"k"]], b"$-1\r\n");
-}
-
-#[test]
 fn watch_is_precise_across_commands_expiry_and_logical_databases() {
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let server = Server::start_mode(mode.map(|_| dir.0.as_path()), mode);
         for v in [RespVersion::Resp2, RespVersion::Resp3] {
@@ -659,7 +645,7 @@ fn scan_cursor_collects_only_live_matching_keys_in_selected_database() {
         let n = line(page, b'*');
         (cursor, (0..n).map(|_| bulk(page)).collect())
     }
-    for mode in [None, Some("write-group"), Some("sync-published")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let server = Server::start_mode(mode.map(|_| dir.0.as_path()), mode);
         let mut tx = server.connect();
@@ -729,7 +715,7 @@ fn stream_group_pending_claim_and_deleted_body_survive_sync_reopen() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());
     {
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         let mut conn = server.connect();
         expect(&mut conn, &[
             &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
@@ -760,7 +746,7 @@ fn stream_group_pending_claim_and_deleted_body_survive_sync_reopen() {
         );
     }
     {
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         let mut conn = server.connect();
         expect(&mut conn, &[
             &[b"XPENDING", b"s", b"g"],
@@ -785,7 +771,7 @@ fn stream_group_pending_claim_and_deleted_body_survive_sync_reopen() {
 #[test]
 fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
     use std::{io::Write, time::Duration};
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -846,7 +832,7 @@ fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
             &[&[b"BLPOP", b"drop", b"1"]],
             b"*2\r\n$4\r\ndrop\r\n$1\r\nc\r\n",
         );
-        if mode == Some("write-group") {
+        if mode == Some("write") {
             expect(&mut producer, &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop((producer, two, server));
@@ -869,7 +855,7 @@ fn blocking_list_wake_timeout_disconnect_and_durable_ack() {
 #[test]
 fn blocking_list_move_and_count_commit_as_a_unit() {
     use std::io::Write;
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -976,7 +962,7 @@ fn blocking_list_move_and_count_commit_as_a_unit() {
             &[&[b"BRPOPLPUSH", b"batch", b"saved", b"1"]],
             b"$1\r\nx\r\n",
         );
-        if mode == Some("write-group") {
+        if mode == Some("write") {
             expect(&mut producer, &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop((worker, producer, sink, server));
@@ -999,7 +985,7 @@ fn blocking_list_move_and_count_commit_as_a_unit() {
 #[test]
 fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
     for v in [RespVersion::Resp2, RespVersion::Resp3] {
-        for mode in [None, Some("write-group"), Some("sync-group")] {
+        for mode in [None, Some("write"), Some("sync")] {
             let dir = Directory::new();
             let path = mode.map(|_| dir.0.as_path());
             let server = Server::start_mode(path, mode);
@@ -1115,7 +1101,7 @@ fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
                 b"%1\r\n$1\r\nb\r\n*0\r\n"
             };
             assert_eq!(actual, expected);
-            if mode == Some("write-group") {
+            if mode == Some("write") {
                 expect(&mut c, &[&[b"NZSYNC"]], b"+OK\r\n");
             }
             drop((c, server));
@@ -1140,7 +1126,7 @@ fn stream_group_reads_multiple_keys_in_order_and_commits_all_or_none() {
 #[test]
 fn blocked_stream_groups_wake_independently_and_reopen() {
     use std::time::Duration;
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -1284,7 +1270,7 @@ fn blocked_stream_groups_wake_independently_and_reopen() {
             b":1\r\n",
         );
         assert!(message(&mut one, RespVersion::Resp2).starts_with(b"-NOGROUP "));
-        if mode == Some("write-group") {
+        if mode == Some("write") {
             expect(&mut prod, &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop((one, two, prod, server));
@@ -1307,7 +1293,7 @@ fn blocked_stream_groups_wake_independently_and_reopen() {
 fn stream_autoclaim_resumes_cursor_and_retires_deleted_ids() {
     for v in [RespVersion::Resp2, RespVersion::Resp3] {
         let dir = Directory::new();
-        let server = Server::start_mode(Some(&dir.0), Some("sync-group"));
+        let server = Server::start_mode(Some(&dir.0), Some("sync"));
         let mut c = server.connect();
         hello(&mut c, v);
         expect(
@@ -1342,7 +1328,7 @@ fn stream_autoclaim_resumes_cursor_and_retires_deleted_ids() {
             b":1\r\n*3\r\n$3\r\n2-0\r\n*1\r\n$3\r\n1-0\r\n*0\r\n*3\r\n$3\r\n4-0\r\n*0\r\n*1\r\n$3\r\n2-0\r\n*3\r\n$3\r\n0-0\r\n*1\r\n*2\r\n$3\r\n4-0\r\n*2\r\n$1\r\nf\r\n$1\r\nc\r\n*0\r\n",
         );
         drop((c, server));
-        let reopened = Server::start_mode(Some(&dir.0), Some("sync-group"));
+        let reopened = Server::start_mode(Some(&dir.0), Some("sync"));
         let mut c = reopened.connect();
         expect(
             &mut c,
@@ -1395,7 +1381,7 @@ fn canonical_commands_do_not_bypass_multi_or_resp2_subscribed_mode() {
 #[test]
 fn blocked_stream_observes_committed_key_invalidation_and_deadlines() {
     use std::time::Duration;
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let server = Server::start_mode(mode.map(|_| dir.0.as_path()), mode);
         let mut read = server.connect();
@@ -1491,7 +1477,7 @@ fn blocked_stream_observes_committed_key_invalidation_and_deadlines() {
 #[test]
 fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
     use std::time::Duration;
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -1562,7 +1548,7 @@ fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
             message(&mut waiter, RespVersion::Resp2),
             b"*2\r\n$5\r\nready\r\n$1\r\nv\r\n"
         );
-        if mode == Some("write-group") {
+        if mode == Some("write") {
             expect(&mut view, &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop((waiter, tx, view, server));
@@ -1587,7 +1573,7 @@ fn exec_collections_publish_atomically_and_wake_the_list_waiter() {
 
 #[test]
 fn blocking_list_exec_never_parks_and_only_applies_successful_subcommands() {
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -1659,7 +1645,7 @@ fn blocking_list_exec_never_parks_and_only_applies_successful_subcommands() {
             b"*2\r\n$4\r\npark\r\n$1\r\nv\r\n",
             "move never notified"
         );
-        if mode == Some("write-group") {
+        if mode == Some("write") {
             expect(&mut conn, &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop((conn, other, server));
@@ -1698,7 +1684,7 @@ fn stream_info_and_group_setid_share_the_durable_stream_state() {
     for v in [RespVersion::Resp2, RespVersion::Resp3] {
         let directory = Directory::new();
         {
-            let server = Server::start_mode(Some(&directory.0), Some("sync-group"));
+            let server = Server::start_mode(Some(&directory.0), Some("sync"));
             let mut c = server.connect();
             hello(&mut c, v);
             expect(
@@ -1742,7 +1728,7 @@ fn stream_info_and_group_setid_share_the_durable_stream_state() {
                 b"+OK\r\n:1\r\n:1\r\n",
             );
         }
-        let server = Server::start_mode(Some(&directory.0), Some("sync-group"));
+        let server = Server::start_mode(Some(&directory.0), Some("sync"));
         let mut c = server.connect();
         hello(&mut c, v);
         c.write_all(&frame(&[b"XINFO", b"GROUPS", b"s"])).unwrap();
@@ -1791,7 +1777,7 @@ fn claim_options_commit_owner_time_count_and_cursor_together() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());
     {
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         let mut conn = server.connect();
         expect(
             &mut conn,
@@ -1824,7 +1810,7 @@ fn claim_options_commit_owner_time_count_and_cursor_together() {
             b"+OK\r\n$3\r\n1-0\r\n*1\r\n$3\r\n1-0\r\n*1\r\n$3\r\n1-0\r\n*1\r\n$3\r\n1-0\r\n",
         );
     }
-    let server = Server::start_mode(path, Some("sync-group"));
+    let server = Server::start_mode(path, Some("sync"));
     let mut conn = server.connect();
     expect(&mut conn, &[
         &[b"XCLAIM", b"s", b"g", b"bob", b"100000", b"1-0", b"JUSTID"],
@@ -1844,7 +1830,7 @@ fn exec_vector_reads_see_staged_writes_and_reopen() {
         (RespVersion::Resp3, "#t\r\n"),
     ] {
         {
-            let server = Server::start_mode(path, Some("sync-group"));
+            let server = Server::start_mode(path, Some("sync"));
             let mut conn = server.connect();
             hello(&mut conn, ver);
             expect(&mut conn, &[
@@ -1856,7 +1842,7 @@ fn exec_vector_reads_see_staged_writes_and_reopen() {
                 &[b"EXEC"],
             ], format!(":{}\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*3\r\n{inserted}:2\r\n*1\r\n$1\r\nm\r\n", i64::from(ver == RespVersion::Resp3)).as_bytes());
         }
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         expect(&mut server.connect(), &[&[b"VCARD", b"v"]], b":1\r\n");
     }
 }
@@ -1866,7 +1852,7 @@ fn stream_ackdel_and_delete_policies_survive_atomic_reopen() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());
     {
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         let mut c = server.connect();
         expect(&mut c, &[
             &[b"XGROUP", b"CREATE", b"s", b"g", b"0", b"MKSTREAM"],
@@ -1880,7 +1866,7 @@ fn stream_ackdel_and_delete_policies_survive_atomic_reopen() {
             &[b"EXEC"],
         ], b"+OK\r\n+OK\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n*2\r\n$3\r\n1-0\r\n$3\r\n2-0\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n*1\r\n:2\r\n*2\r\n:1\r\n:-1\r\n");
     }
-    let server = Server::start_mode(path, Some("sync-group"));
+    let server = Server::start_mode(path, Some("sync"));
     let mut c = server.connect();
     expect(
         &mut c,
@@ -1903,7 +1889,7 @@ fn blmovem_exactly_preserves_fifo_among_eligible_waiters_and_reopens() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());
     {
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         let mut exact = server.connect();
         let mut single = server.connect();
         let mut producer = server.connect();
@@ -1941,7 +1927,7 @@ fn blmovem_exactly_preserves_fifo_among_eligible_waiters_and_reopens() {
         expect(&mut producer, &[&[b"RPUSH", b"src", b"a", b"b"]], b":2\r\n");
         read(&mut exact, b"*2\r\n$1\r\nb\r\n$1\r\na\r\n");
     }
-    let server = Server::start_mode(path, Some("sync-group"));
+    let server = Server::start_mode(path, Some("sync"));
     expect(&mut server.connect(), &[
         &[b"LLEN", b"src"],
         &[b"LRANGE", b"dest", b"0", b"-1"],
@@ -1955,7 +1941,7 @@ fn standalone_list_moves_share_atomic_exec_semantics() {
     let dir = Directory::new();
     let path = Some(dir.0.as_path());
     {
-        let server = Server::start_mode(path, Some("sync-group"));
+        let server = Server::start_mode(path, Some("sync"));
         let mut c = server.connect();
         expect(&mut c, &[
             &[b"LMOVE", b"src", b"d", b"LEFT", b"LEFT"],
@@ -1969,7 +1955,7 @@ fn standalone_list_moves_share_atomic_exec_semantics() {
             &[b"EXEC"],
         ], b"$-1\r\n*-1\r\n:3\r\n*-1\r\n*2\r\n$1\r\nb\r\n$1\r\nc\r\n+OK\r\n+QUEUED\r\n+QUEUED\r\n*2\r\n$1\r\na\r\n$1\r\nc\r\n");
     }
-    let server = Server::start_mode(path, Some("sync-group"));
+    let server = Server::start_mode(path, Some("sync"));
     expect(
         &mut server.connect(),
         &[&[b"LLEN", b"src"], &[b"LRANGE", b"d", b"0", b"-1"]],
@@ -1979,7 +1965,7 @@ fn standalone_list_moves_share_atomic_exec_semantics() {
 
 #[test]
 fn exec_deadlines_are_visible_watchable_and_durable() {
-    for mode in [None, Some("write-group"), Some("sync-group")] {
+    for mode in [None, Some("write"), Some("sync")] {
         let dir = Directory::new();
         let path = mode.map(|_| dir.0.as_path());
         let server = Server::start_mode(path, mode);
@@ -2035,7 +2021,7 @@ fn exec_deadlines_are_visible_watchable_and_durable() {
                 },
             );
         }
-        if mode == Some("write-group") {
+        if mode == Some("write") {
             expect(&mut server.connect(), &[&[b"NZSYNC"]], b"+OK\r\n");
         }
         drop(server);

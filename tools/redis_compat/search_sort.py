@@ -36,7 +36,7 @@ def main():
     p.add_argument('--reference-only', action='store_true')
     args = p.parse_args()
     failed = False
-    for mode in (None, 'sync-group'):
+    for mode in (None, 'sync'):
         for protocol in (2, 3):
             with ExitStack() as stack:
                 tmp = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory()))

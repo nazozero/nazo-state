@@ -92,8 +92,7 @@ def main():
                 sock.sendall(frame(b"GET",b"a"));assert reply(stream)==b"published"
                 (directory/"armed").write_bytes(b"1")
                 sock.sendall(frame(b"NZSYNC")+frame(b"SET",b"suffix",b"forbidden"))
-                assert reply(stream)==b"-MISCONF storage operation failed\r\n"
-                assert stream.read()==b""
+                assert stream.read()==b"", "failed barrier leaked a reply"
             with socket.create_connection(address,timeout=10) as sock:
                 sock.sendall(frame(b"GET",b"a"))
                 assert reply(sock.makefile("rb"))==b"-MISCONF storage operation failed\r\n"

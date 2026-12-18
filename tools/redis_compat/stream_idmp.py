@@ -77,7 +77,7 @@ def main():
     with reference(args) as redis_port:
         expected = {(protocol, active, pause): lifecycle(redis_port, protocol, active, pause)[0]
                     for protocol in (2, 3) for active, pause in ((0, False), (1, False), (1, True))}
-        for mode in (None, 'write-group', 'sync-group'):
+        for mode in (None, 'write', 'sync'):
             with TemporaryDirectory() as directory:
                 directory = Path(directory)
                 reopen = []
@@ -97,7 +97,7 @@ def main():
                                 assert client.request('XLEN', key) == [':', '3']
                                 checked += 3
     print(json.dumps({'stream_idmp_lifecycle_checks': checked, 'differences': 0,
-                      'modes': ['memory', 'write-group', 'sync-group'], 'protocols': [2, 3]}), flush=True)
+                      'modes': ['memory', 'write', 'sync'], 'protocols': [2, 3]}), flush=True)
 
 
 if __name__ == '__main__':

@@ -1,109 +1,9 @@
-//! Execute already buffered commands against the ordered WAL batch's private view.
-use crate::{
-    engine::{Engine, execute_version, string_bulk},
-    resp::Args,
-};
+//! Private transaction view for MULTI/EXEC.
+use crate::engine::{Engine, string_bulk};
+#[cfg(feature = "search")]
 use nazo_state::native::NativeBackend;
-use nazo_state::{Change, EntryRef, OrderedBatch, PersistentStore};
+use nazo_state::{Change, EntryRef};
 use std::{cell::RefCell, io, time::Instant};
-
-pub(super) trait BatchStore: NativeBackend {
-    const EARLY: bool;
-    fn batch<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
-    ) -> io::Result<R>;
-}
-impl<const S: bool> BatchStore for PersistentStore<S> {
-    const EARLY: bool = false;
-    fn batch<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.ordered_batch(keys, run)
-    }
-}
-impl<const S: bool> BatchStore for nazo_state::PublishFirstStore<S> {
-    const EARLY: bool = true;
-    fn batch<R>(
-        &self,
-        keys: &[&[u8]],
-        run: impl FnOnce(&mut OrderedBatch<'_>) -> io::Result<R>,
-    ) -> io::Result<R> {
-        self.ordered_batch(keys, run)
-    }
-}
-
-pub(super) fn run<'a, B: BatchStore>(
-    db: &B,
-    commands: impl IntoIterator<Item = Args<'a>>,
-    keys: &[&[u8]],
-    physical: &[&[u8]],
-    out: &mut Vec<u8>,
-    version: crate::resp_codec::RespVersion,
-    record: &crate::client::Record,
-) -> io::Result<usize> {
-    let _capture = nazo_state::AccessSnapshot::enter();
-    let _children = crate::diagnostics::Children::enter();
-    let mut confirmed = out.len();
-    let result = db.batch(physical, |batch| {
-        // Catalog changes take every shard guard. Checking after this batch
-        // locks its source keys closes the concurrent CREATE/ALTER race.
-        #[cfg(feature = "search")]
-        if db
-            .native_search_cache()
-            .is_some_and(|cache| physical.iter().any(|key| cache.matches(key)))
-        {
-            return Ok(0);
-        }
-        let mut engine = Staged::new(keys, batch)
-            .with_lazy_expiry(db.native_lazy_expiry_enabled())
-            .with_array_config(db.native_array_config())
-            .with_backend_index_state(db)
-            .with_memory_view(db.native_memory())
-            .with_stream_config(db.native_stream_config())
-            .with_bitmap_roaring(db.native_bitmap_roaring());
-        let mut count = 0;
-        for command in commands {
-            record.note_command(command);
-            engine.at = engine.batch.get_mut().command_time();
-            // Replies remain connection-owned and are sent only after commit.
-            let close = execute_version(&engine, command, out, version)?;
-            if close {
-                return Err(io::Error::other("connection control in ordered batch"));
-            }
-            let batch = engine.batch.get_mut();
-            batch.finish_command()?;
-            // Until the first WAL frame, each completed reply is independent of I/O.
-            if !B::EARLY && batch.staged_bytes() == 0 {
-                confirmed = out.len();
-            }
-            count += 1;
-            if out.len() >= crate::collect::BATCH_BYTES
-                || batch.staged_working_bytes() >= crate::collect::BATCH_BYTES
-            {
-                break;
-            }
-        }
-        for (index, key) in physical.iter().enumerate() {
-            if engine
-                .batch
-                .get_mut()
-                .entry(index)
-                .is_some_and(|entry| nazo_state::native::has_subexpiry(entry.value))
-            {
-                db.native_note_subexpiry(key);
-            }
-        }
-        Ok(count)
-    });
-    if result.is_err() {
-        out.truncate(confirmed);
-    }
-    result
-}
 
 pub(super) trait Rows {
     fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()>;
@@ -201,58 +101,6 @@ pub(super) trait Rows {
     ) -> io::Result<()>;
 }
 
-impl Rows for OrderedBatch<'_> {
-    fn set_access(&mut self, index: usize, state: nazo_state::AccessMetadata) -> io::Result<()> {
-        self.set_access(index, state)
-    }
-    fn reclaim(&mut self, index: usize) -> io::Result<bool> {
-        self.reclaim_expired(index)
-    }
-    fn expired(&self, index: usize) -> bool {
-        self.observed_entry(index).1
-    }
-    fn entry(&self, index: usize) -> Option<EntryRef<'_, [u8]>> {
-        self.entry(index)
-    }
-    fn set(&mut self, index: usize, change: Change<Vec<u8>>) -> io::Result<()> {
-        self.set(index, change)
-    }
-    fn byte_edit(&mut self, index: usize, edit: nazo_state::ByteEdit) -> io::Result<()> {
-        self.edit_bytes(index, edit)
-    }
-    fn put_object(
-        &mut self,
-        index: usize,
-        value: Vec<u8>,
-        expires_at: Option<Instant>,
-        no_evict: bool,
-    ) -> io::Result<()> {
-        self.put_object(index, value, expires_at, no_evict)
-    }
-    fn metadata(
-        &mut self,
-        index: usize,
-        expires_at: Option<Instant>,
-        no_evict: bool,
-    ) -> io::Result<()> {
-        self.metadata(index, expires_at, no_evict)
-    }
-    fn touch(&mut self, index: usize) -> io::Result<()> {
-        self.touch(index)
-    }
-    fn expire(&mut self, index: usize, at: Option<Instant>) -> io::Result<()> {
-        self.expire(index, at)
-    }
-    fn representation(
-        &mut self,
-        index: usize,
-        value: Vec<u8>,
-        expires_at: Option<Instant>,
-    ) -> io::Result<()> {
-        self.representation(index, value, expires_at)
-    }
-}
-
 #[derive(Debug)]
 pub(super) struct UndeclaredKey();
 impl UndeclaredKey {
@@ -339,21 +187,6 @@ impl<'a, B: Rows> Staged<'a, B> {
         }
         self
     }
-    pub(super) fn with_backend_index_state(
-        mut self,
-        db: &'a (impl NativeBackend + ?Sized),
-    ) -> Self {
-        #[cfg(feature = "search")]
-        {
-            self.search_cache = db.native_search_cache();
-        }
-        #[cfg(not(feature = "search"))]
-        if let Some(present) = &mut self.opaque_catalog {
-            *present = db.native_opaque_search_catalog();
-        }
-        self
-    }
-
     pub(super) fn with_publications(mut self, pending: &'a dyn crate::pubsub::Source) -> Self {
         self.publications = Some(pending);
         self
@@ -1351,83 +1184,5 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn sweep(&self) -> io::Result<()> {
         Err(io::Error::other("maintenance in ordered batch"))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::resp::{Decoder, Frame};
-
-    #[test]
-    fn mixed_commands_see_prior_results_and_reopen_in_order() {
-        let mut wires = Vec::new();
-        for words in [
-            "MSET a old b first a 2",
-            "EXPIRE a 60",
-            "GETEX a PERSIST",
-            "PERSIST a",
-            "INCR a",
-            "SET a 9 NX",
-            "SET b second XX GET",
-            "INCR b",
-            "MGET b a a missing",
-            "DEL missing",
-            "DEL a a missing",
-            "GETDEL a",
-            "GETDEL b",
-            "MSET a discarded a final b complete",
-        ] {
-            let args = words.split_whitespace();
-            let mut frame = format!("*{}\r\n", args.clone().count());
-            for arg in args {
-                frame.push_str(&format!("${}\r\n{}\r\n", arg.len(), arg));
-            }
-            let wire = frame.into_bytes();
-            let mut decoder = Decoder::default();
-            assert!(matches!(decoder.parse(&wire), Ok(Some(Frame::Command(n))) if n == wire.len()));
-            wires.push((decoder, wire));
-        }
-        let commands: Vec<_> = wires.iter().map(|(d, w)| d.command(w)).collect();
-        let keys: [&[u8]; 3] = [b"a", b"b", b"missing"];
-        let nonce = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!("nazo-ordered-{}-{nonce}", std::process::id()));
-        let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
-        let mut out = Vec::new();
-        assert_eq!(
-            run(
-                &db,
-                commands.iter().copied(),
-                &keys,
-                &keys,
-                &mut out,
-                crate::resp_codec::RespVersion::Resp2,
-                &crate::client::Record::new(1),
-            )
-            .unwrap(),
-            commands.len()
-        );
-        assert_eq!(
-            out,
-            concat!(
-                "+OK\r\n:1\r\n$1\r\n2\r\n:0\r\n:3\r\n$-1\r\n$5\r\nfirst\r\n",
-                "-ERR value is not an integer or out of range\r\n",
-                "*4\r\n$6\r\nsecond\r\n$1\r\n3\r\n$1\r\n3\r\n$-1\r\n",
-                ":0\r\n:1\r\n$-1\r\n$6\r\nsecond\r\n+OK\r\n",
-            )
-            .as_bytes()
-        );
-        drop(db);
-        let db = PersistentStore::<true>::open_with_shards(&dir, 4).unwrap();
-        db.read(b"a", |v| assert_eq!(v, Some(b"final".as_slice())))
-            .unwrap();
-        db.read(b"b", |v| assert_eq!(v, Some(b"complete".as_slice())))
-            .unwrap();
-        db.read(b"missing", |v| assert!(v.is_none())).unwrap();
-        drop(db);
-        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -34,7 +34,7 @@ def main():
     for version in (2,3):
         with reference(a,'bare') as port:expected=exercise(port,version)
         if not a.nazo_server:rows.append(dict(version=version,reference=expected));continue
-        for mode in (None,'write-group','sync-group'):
+        for mode in (None,'write','sync'):
             with TemporaryDirectory() as directory:
                 with server(a.nazo_server,Path(directory),mode) as port:actual=exercise(port,version)
             for index,(left,right) in enumerate(zip(expected,actual)):

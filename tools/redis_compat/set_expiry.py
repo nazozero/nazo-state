@@ -190,7 +190,7 @@ def main():
     failures = []
     with reference(args) as rp, TemporaryDirectory() as directory:
         directory = Path(directory)
-        with server(args.nazo_server, directory, 'sync-group', ['--enable-debug-command', 'yes']) as np:
+        with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as np:
             for version in (2, 3):
                 checks = 0
                 with closing(Connection(rp, version)) as a, closing(Connection(np, version)) as b:
@@ -210,7 +210,7 @@ def main():
                 expected, actual = active(rp, version), active(np, version)
                 if expected != actual: failures.append([version, ['active'], expected, actual])
                 print(json.dumps({'resp': version, 'active_expire': True, 'matched': len(expected) if expected == actual else 0}), flush=True)
-        with server(args.nazo_server, directory, 'sync-group') as np:
+        with server(args.nazo_server, directory, 'sync') as np:
             checked = 0
             for version in (2, 3):
                 key = f'sme{version}/set'

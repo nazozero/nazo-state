@@ -9,7 +9,6 @@
 //! generating `trait DynEngine`, `impl<E: Engine> DynEngine for E`, and
 //! `impl Engine for DynEngineRef<'_>` from one authoritative table.
 use super::{Engine, LiveRowVisitor};
-use crate::resp::Args;
 use nazo_state::{Change, EntryRef};
 use smallvec::SmallVec;
 use std::{
@@ -233,18 +232,6 @@ macro_rules! define_dyn_engine {
                     }
                 })
             }
-            fn pipeline_in(
-                &self,
-                _id: u64,
-                _version: crate::resp_codec::RespVersion,
-                _first: Args<'_>,
-                _input: &[u8],
-                _remaining: usize,
-                _out: &mut Vec<u8>,
-                _record: &crate::client::Record,
-            ) -> io::Result<Option<(usize, usize)>> {
-                Ok(None)
-            }
             fn scan_keys(
                 &self,
                 id: u64,
@@ -341,7 +328,6 @@ define_dyn_engine! {
         fn migration_cache(&self) -> Option<&crate::commands::migrate::Cache>;
         fn native_durable(&self) -> bool;
         fn checkpoint(&self) -> io::Result<bool>;
-        fn grouped_input(&self) -> bool;
         fn flush(&self, selected: Option<nazo_state::DatabaseId>) -> io::Result<()>;
         fn swap_databases(&self, first: nazo_state::DatabaseId, second: nazo_state::DatabaseId) -> io::Result<()>;
         fn parse_swap_databases(&self, first: &[u8], second: &[u8]) -> Result<(nazo_state::DatabaseId, nazo_state::DatabaseId), &'static str>;

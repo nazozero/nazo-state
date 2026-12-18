@@ -73,7 +73,7 @@ def main():
         if not args.nazo_server:
             receipts.append(dict(version=version, reference=expected, state=reference_state))
             continue
-        for mode in (None, 'write-group', 'sync-group'):
+        for mode in (None, 'write', 'sync'):
             with TemporaryDirectory() as directory:
                 root = Path(directory)
                 with server(args.nazo_server, root, mode, ['--enable-debug-command', 'yes']) as port:

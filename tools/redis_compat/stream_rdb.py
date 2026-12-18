@@ -143,7 +143,7 @@ def cross_load(args):
     checked = 0
     with reference(args) as redis_port, TemporaryDirectory() as folder:
         folder = Path(folder)
-        with server(args.nazo_server, folder, 'sync-group') as nazo_port:
+        with server(args.nazo_server, folder, 'sync') as nazo_port:
             for version in (2, 3):
                 with closing(Connection(redis_port, version)) as redis, closing(Connection(nazo_port, version)) as nazo:
                     for source_name, source in [('redis', redis), ('nazo', nazo)]:
@@ -168,7 +168,7 @@ def cross_load(args):
                             left, right = mutations(redis, changed, groups), mutations(nazo, changed, groups)
                             checked += len(left)
                             if left != right: failures.append([version, key, 'mutation after load', left, right])
-        with server(args.nazo_server, folder, 'sync-group') as nazo_port:
+        with server(args.nazo_server, folder, 'sync') as nazo_port:
             for version, key, groups, expected in expected_reopen:
                 with closing(Connection(nazo_port, version)) as nazo:
                     actual = observations(nazo, key, groups)

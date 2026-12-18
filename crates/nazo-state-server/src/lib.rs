@@ -7,7 +7,6 @@ mod blocking_stream;
 mod client;
 #[cfg(feature = "cluster")]
 mod cluster;
-mod collect;
 mod command_clock;
 mod commands;
 mod config;
@@ -29,7 +28,6 @@ mod modes;
 mod native_io;
 mod persistence;
 mod pipeline;
-mod published;
 mod pubsub;
 mod rdb;
 mod reactor;
@@ -52,8 +50,6 @@ mod search_cluster;
 mod sentinel;
 mod session;
 mod shutdown;
-#[cfg(feature = "search")]
-mod sync_group;
 #[cfg(feature = "timeseries")]
 mod timeseries_cluster;
 #[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
@@ -101,6 +97,8 @@ struct Connection {
     sent: usize,
     closing: bool,
     buffered: bool,
+    wal_wait: bool,
+    wal_readable: bool,
     coalescing: bool,
     release_tx: bool,
     blocked: Option<Instant>,
@@ -176,49 +174,9 @@ struct WireReply<'a> {
     enabled: bool,
     direct: Option<io::Result<()>>,
     borrowed_reply: bool,
-    input: &'a [u8],
-    start: usize,
-    end: &'a mut usize,
-    remaining: &'a mut usize,
-    waiters: &'a session::Waiters,
 }
 
 impl Reply for WireReply<'_> {
-    fn group(
-        &mut self,
-        db: &impl Engine,
-        session: &session::Session,
-        args: resp::Args<'_>,
-        out: &mut Vec<u8>,
-    ) -> io::Result<bool> {
-        if self.enabled
-            && !session
-                .record
-                .tracking
-                .load(std::sync::atomic::Ordering::Relaxed)
-            && !self.waiters.clients.pause_active()
-            && !self.waiters.memory.enabled()
-            && session.authority_unrestricted()
-            && !self.waiters.cluster_mode()
-            && *self.end < self.input.len()
-            && *self.remaining > 0
-            && *self.end - self.start <= collect::BATCH_BYTES
-            && let Some((bytes, extra)) = db.pipeline_in(
-                session.db,
-                session.version,
-                args,
-                &self.input[*self.end..],
-                *self.remaining,
-                out,
-                &session.record,
-            )?
-        {
-            *self.end += bytes;
-            *self.remaining -= extra;
-            return Ok(true);
-        }
-        Ok(false)
-    }
     fn emit(
         &mut self,
         out: &mut Vec<u8>,
@@ -379,6 +337,8 @@ impl Connection {
             sent: 0,
             closing: false,
             buffered: false,
+            wal_wait: false,
+            wal_readable: false,
             coalescing: false,
             release_tx: false,
             blocked: None,
@@ -387,10 +347,18 @@ impl Connection {
     }
 
     fn ready_work(&self) -> bool {
-        self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty())
+        !self.wal_wait
+            && (self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty()))
     }
 
     fn interests(&self) -> i16 {
+        if self.wal_wait {
+            return if self.wal_readable {
+                native_io::READ
+            } else {
+                0
+            };
+        }
         if self.tx.is_empty() || self.coalescing {
             native_io::READ
         } else {
@@ -411,7 +379,7 @@ impl Connection {
             .any(|start| now.duration_since(start) >= WAIT_LIMIT)
     }
 
-    fn receive(&mut self) -> io::Result<bool> {
+    fn receive(&mut self) -> io::Result<()> {
         // Reclaim consumed pipeline prefixes independently of the legal frame size.
         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
             self.decoder.compact(&mut self.rx);
@@ -423,29 +391,9 @@ impl Connection {
         let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
         if len == end {
             self.protocol_error("frame size exceeds limit");
-            return Ok(false);
+            return Ok(());
         }
-        self.read_available(end - len)
-    }
-
-    fn read_group_tail(&mut self) {
-        let limit = crate::collect::BATCH_BYTES
-            .saturating_sub(self.rx.len() - self.decoder.start)
-            .min(MAX_FRAME - self.rx.len());
-        if limit > 0
-            && let Ok(available) = native_io::bytes_available(&self.socket)
-            && available > 0
-            && self.read_available(limit.min(available)).is_err()
-        {
-            // A reset on the optional second read still permits executing
-            // complete requests that the first read already delivered.
-            self.closing = true;
-        }
-    }
-
-    fn read_available(&mut self, size: usize) -> io::Result<bool> {
-        let len = self.rx.len();
-        let end = len + size;
+        let size = end - len;
         if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
             self.rx.reserve_exact(MAX_FRAME - len);
         } else {
@@ -458,7 +406,6 @@ impl Connection {
             Ok(n) => {
                 // recv initialized this prefix of the reserved capacity.
                 unsafe { self.rx.set_len(len + n) };
-                return Ok(n == size);
             }
             Err(e)
                 if matches!(
@@ -467,7 +414,7 @@ impl Connection {
                 ) => {}
             Err(e) => return Err(e),
         }
-        Ok(false)
+        Ok(())
     }
 
     fn protocol_error(&mut self, why: &str) {
@@ -515,7 +462,7 @@ impl Connection {
     }
 
     #[cfg(test)]
-    fn step<E: Engine>(&mut self, db: &E, events: i16, exclusive: bool) -> io::Result<bool> {
+    fn step<E: Engine>(&mut self, db: &E, events: i16) -> io::Result<bool> {
         let mut turn = TurnState {
             membarrier: client::pause::membarrier_enabled(),
             ..TurnState::default()
@@ -523,7 +470,6 @@ impl Connection {
         self.step_with_session(
             db,
             events,
-            exclusive,
             &mut session::Delivery::new(
                 &nazo_state::pubsub::PubSub::default(),
                 &session::Waiters::default(),
@@ -536,7 +482,6 @@ impl Connection {
         &mut self,
         db: &E,
         events: i16,
-        exclusive: bool,
         delivery: &mut session::Delivery<'_>,
         slot: usize,
         turn: &mut TurnState<'_>,
@@ -603,18 +548,13 @@ impl Connection {
         if self.pushes
             && (self.session.ack_pending() || (!self.buffered && events & native_io::READ == 0))
         {
-            self.flush()?;
+            if !E::MAY_BLOCK || !nazo_state::CommitPort::pending() {
+                self.flush()?;
+            }
             return Ok(true);
         }
-        if events & (native_io::READ | native_io::HUP) != 0
-            && !self.buffered
-            && !self.closing
-            && self.receive()?
-            && exclusive
-            && db.grouped_input()
-        {
-            // A second connection on this worker keeps its original turn budget.
-            self.read_group_tail();
+        if events & (native_io::READ | native_io::HUP) != 0 && !self.buffered && !self.closing {
+            self.receive()?;
         }
 
         self.buffered = false;
@@ -650,7 +590,7 @@ impl Connection {
                 }
                 let mut alternate = None;
                 let mut inline = false;
-                let mut end = match self.decoder.parse(&self.rx) {
+                let end = match self.decoder.parse(&self.rx) {
                     Ok(Some(resp::Frame::Command(end))) => end,
                     Ok(Some(resp::Frame::Inline(end))) => {
                         inline = true;
@@ -720,51 +660,48 @@ impl Connection {
                 let mut control = false;
                 let mut quit = false;
                 let direct_allowed = !E::MAY_BLOCK && trailing;
-                let executed =
-                    if !(E::MAY_BLOCK && !trailing && remaining > 0 && db.grouped_input()) {
-                        let mut ctx = session::unified::UnifiedCtx {
-                            waiters: delivery.waiters,
-                            cpu: None,
-                            last_cmd_id: &mut self.last_cmd_id,
-                            shard: turn.shard,
-                            turn_cpu: turn.cpu,
-                            tsc_ready: turn.tsc_ready,
-                            ticks_2us: turn.ticks_2us,
-                            membarrier: turn.membarrier,
-                            embedded_tick: None,
-                        };
-                        let res = self.session.try_execute_unified::<true, _>(
-                            db,
-                            args,
-                            &mut self.tx,
-                            &mut ctx,
-                            |out, reply, version| {
-                                emit_wire_reply(
-                                    &self.socket,
-                                    &mut self.release_tx,
-                                    direct_allowed,
-                                    &mut direct,
-                                    &mut borrowed_reply,
-                                    out,
-                                    reply,
-                                    version,
-                                )
-                            },
-                        );
-                        turn.cpu = ctx.turn_cpu;
-                        match res {
-                            Ok(done) => done,
-                            Err(error) => {
-                                self.tx.truncate(response_start);
-                                resp::error(&mut self.tx, "-MISCONF storage operation failed");
-                                eprintln!("storage: {error}");
-                                quit = true;
-                                true
-                            }
-                        }
-                    } else {
-                        false
+                let executed = {
+                    let mut ctx = session::unified::UnifiedCtx {
+                        waiters: delivery.waiters,
+                        cpu: None,
+                        last_cmd_id: &mut self.last_cmd_id,
+                        shard: turn.shard,
+                        turn_cpu: turn.cpu,
+                        tsc_ready: turn.tsc_ready,
+                        ticks_2us: turn.ticks_2us,
+                        membarrier: turn.membarrier,
+                        embedded_tick: None,
                     };
+                    let res = self.session.try_execute_unified::<true, _>(
+                        db,
+                        args,
+                        &mut self.tx,
+                        &mut ctx,
+                        |out, reply, version| {
+                            emit_wire_reply(
+                                &self.socket,
+                                &mut self.release_tx,
+                                direct_allowed,
+                                &mut direct,
+                                &mut borrowed_reply,
+                                out,
+                                reply,
+                                version,
+                            )
+                        },
+                    );
+                    turn.cpu = ctx.turn_cpu;
+                    match res {
+                        Ok(done) => done,
+                        Err(error) => {
+                            self.tx.truncate(response_start);
+                            resp::error(&mut self.tx, "-MISCONF storage operation failed");
+                            eprintln!("storage: {error}");
+                            quit = true;
+                            true
+                        }
+                    }
+                };
                 if !executed {
                     self.last_cmd_id = u16::MAX;
                     match step_slow_command(
@@ -775,10 +712,6 @@ impl Connection {
                         &mut self.buffered,
                         db,
                         args,
-                        &self.rx,
-                        self.decoder.start,
-                        &mut end,
-                        &mut remaining,
                         trailing,
                         response_start,
                         delivery,
@@ -862,7 +795,10 @@ impl Connection {
                     }
                     break;
                 }
-                if turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN) {
+                if E::MAY_BLOCK
+                    && ((!executed && nazo_state::CommitPort::control_pending())
+                        || turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN))
+                {
                     break;
                 }
                 #[cfg(test)]
@@ -871,7 +807,12 @@ impl Connection {
             // An incomplete frame waits for input instead of spinning.
             self.buffered = self.buffered && self.partial.is_none() && !self.closing;
         }
-        self.flush()?;
+        if E::MAY_BLOCK && !E::NEEDS_SYNC && nazo_state::CommitPort::pending() {
+            db.finish_local()?;
+        }
+        if !E::MAY_BLOCK || !nazo_state::CommitPort::pending() {
+            self.flush()?;
+        }
         Ok(!self.closing || !self.tx.is_empty())
     }
 }
@@ -887,10 +828,6 @@ fn step_slow_command<E: Engine>(
     buffered: &mut bool,
     db: &E,
     args: resp::Args<'_>,
-    input: &[u8],
-    decoder_start: usize,
-    end: &mut usize,
-    remaining: &mut usize,
     trailing: bool,
     response_start: usize,
     delivery: &mut session::Delivery<'_>,
@@ -1051,11 +988,6 @@ fn step_slow_command<E: Engine>(
         enabled: session.replies.enabled(),
         direct: None,
         borrowed_reply: false,
-        input,
-        start: decoder_start,
-        end,
-        remaining,
-        waiters,
     };
     let (control, quit) = session.run_command(
         Command { db, args, slot },
@@ -1520,22 +1452,8 @@ fn serve_durable(
     clients: usize,
 ) -> Result<(), Box<dyn std::error::Error>> {
     match policy {
-        "sync" | "sync-group" => admission::serve(
-            socket,
-            Persisted::<true>::open(path, clients, policy == "sync-group")?,
-            clients,
-        )?,
-        "write" | "write-group" => reactor::serve(
-            socket,
-            Persisted::<false>::open(path, clients, policy == "write-group")?,
-            clients,
-        )?,
-        "sync-published" => {
-            admission::serve(socket, published::Published::<true>::open(&path)?, clients)?
-        }
-        "write-published" => {
-            admission::serve(socket, published::Published::<false>::open(&path)?, clients)?
-        }
+        "sync" => admission::serve(socket, Persisted::<true>::open(path)?, clients)?,
+        "write" => reactor::serve(socket, Persisted::<false>::open(path)?, clients)?,
         _ => return Err("unknown persistence mode".into()),
     }
     Ok(())
@@ -1591,11 +1509,11 @@ mod tests {
         connection.rx.extend_from_slice(b"*1\r\n$4\r\nPI");
         connection.buffered = true;
 
-        assert!(connection.step(&db, 0, false).unwrap());
+        assert!(connection.step(&db, 0).unwrap());
         assert_eq!(connection.decoder.start, 16 * get.len());
         assert!(connection.coalescing && connection.ready_work());
         db.put(b"k", b"new", None).unwrap();
-        assert!(connection.step(&db, 0, false).unwrap());
+        assert!(connection.step(&db, 0).unwrap());
         assert!(!connection.coalescing && !connection.ready_work());
         assert!(connection.partial.is_some());
 
@@ -1607,32 +1525,6 @@ mod tests {
         let mut bytes = vec![0; expected.len()];
         reader.read_exact(&mut bytes).unwrap();
         assert_eq!(bytes, expected);
-    }
-
-    #[test]
-    fn grouped_receive_uses_queued_bytes_and_respects_unconsumed_input_limit() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let mut sender = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-        let (socket, _) = listener.accept().unwrap();
-        let mut connection = Connection::new(socket).unwrap();
-        connection.read_group_tail();
-        assert_eq!(connection.rx.capacity(), 0);
-        sender.write_all(b"abcd").unwrap();
-        let limit = Instant::now() + Duration::from_secs(3);
-        let mut pending = [0; 4];
-        while !matches!(connection.socket.peek(&mut pending), Ok(4)) {
-            assert!(Instant::now() < limit);
-            std::thread::yield_now();
-        }
-        connection.rx.resize(collect::BATCH_BYTES - 1, 0);
-        connection.read_group_tail();
-        assert_eq!(connection.rx.len(), collect::BATCH_BYTES);
-        assert_eq!(connection.rx.last(), Some(&b'a'));
-        connection.read_group_tail();
-        assert_eq!(connection.rx.len(), collect::BATCH_BYTES);
-        connection.rx.clear();
-        connection.read_group_tail();
-        assert_eq!(connection.rx, b"bcd");
     }
 
     #[test]
@@ -1822,12 +1714,12 @@ mod tests {
             .extend_from_slice(b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n");
         connection.buffered = true;
         for turns in 1..=2 {
-            assert!(connection.step(&db, 0, false).unwrap());
+            assert!(connection.step(&db, 0).unwrap());
             assert_eq!(connection.decoder.start, turns * COMMAND_BUDGET * 2);
             assert!(connection.ready_work());
             assert!(!db.get(b"k", |v| v.is_some()).unwrap());
         }
-        assert!(connection.step(&db, 0, false).unwrap());
+        assert!(connection.step(&db, 0).unwrap());
         let mut response = [0; 5];
         peer.read_exact(&mut response).unwrap();
         assert_eq!(&response, b"+OK\r\n");

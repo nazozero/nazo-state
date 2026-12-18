@@ -39,7 +39,7 @@ def run(args, output):
             root = Path(temporary)
             reference = root/'redis'; reference.mkdir()
             with redis_server(args, reference) as port: expected = scenario(port, version)
-            for mode in (None, 'sync', 'sync-group'):
+            for mode in (None, 'sync'):
                 directory = root/(mode or 'memory'); directory.mkdir()
                 with server(args.nazo_server, directory, mode) as port: actual = scenario(port, version)
                 for (command, e), (acmd, a) in zip(expected, actual, strict=True):

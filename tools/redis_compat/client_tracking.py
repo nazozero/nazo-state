@@ -292,7 +292,7 @@ def main():
         for version in (2, 3):
             expected[version] = suite(port, version)
     failures = 0
-    for mode in (None, 'write-group', 'sync-group'):
+    for mode in (None, 'write', 'sync'):
         with TemporaryDirectory() as directory, server(args.nazo_server, Path(directory), mode) as port:
             for version in (2, 3):
                 actual = suite(port, version)

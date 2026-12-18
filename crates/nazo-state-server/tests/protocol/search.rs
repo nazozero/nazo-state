@@ -23,7 +23,7 @@ fn expect_pipeline(stream: &mut std::net::TcpStream, commands: &[&[&[u8]]], expe
 #[test]
 fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
     let disk = Directory::new();
-    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let server = Server::start_mode(Some(&disk.0), Some("sync"));
     let mut s = server.connect();
     let q = [0u8, 0, 128, 63, 0, 0, 0, 0];
     let nearest = &[
@@ -70,7 +70,7 @@ fn sync_restores_schema_alias_and_sources_and_rebuilds_the_graph() {
     );
     drop(s);
     drop(server);
-    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let server = Server::start_mode(Some(&disk.0), Some("sync"));
     let mut s = server.connect();
     expect_pipeline(
         &mut s,
@@ -117,7 +117,7 @@ fn lazy_expiration_invalidates_projected_documents_without_a_source_write() {
 fn quantizer_calibration_survives_source_deletion_and_sync_reopen() {
     use std::io::Write;
     let disk = Directory::new();
-    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let server = Server::start_mode(Some(&disk.0), Some("sync"));
     let mut socket = server.connect();
     expect(
         &mut socket,
@@ -184,6 +184,6 @@ fn quantizer_calibration_survives_source_deletion_and_sync_reopen() {
     );
     drop(socket);
     drop(server);
-    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let server = Server::start_mode(Some(&disk.0), Some("sync"));
     expect(&mut server.connect(), &[search], &expected);
 }

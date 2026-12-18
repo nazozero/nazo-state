@@ -10,7 +10,9 @@ mod field_tests;
 mod ordered;
 #[cfg(test)]
 mod patch_tests;
+mod pipeline;
 mod publish_first;
+pub use pipeline::CommitPort;
 #[cfg(all(test, feature = "fixed-clock"))]
 mod replay_prefix_tests;
 pub use ordered::OrderedBatch;
@@ -679,6 +681,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Ok((SystemTime::now(), Instant::now()))
     }
     pub fn durability_barrier(&self) -> io::Result<()> {
+        if self.ordinary_wal() && self.ordinary().capturing() {
+            self.ordinary().control(false);
+            return self.healthy();
+        }
         if SYNC {
             return self.healthy();
         }
@@ -1001,6 +1007,7 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         if SYNC
             && !self.put_lanes.is_empty()
             && let Committer::Original(original) = &self.journal
+            && !original.capturing()
         {
             return self.original_put(
                 original,
@@ -1904,6 +1911,10 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         Ok(removed)
     }
     pub fn checkpoint(&self) -> io::Result<()> {
+        if self.ordinary_wal() && self.ordinary().capturing() {
+            self.ordinary().control(true);
+            return self.healthy();
+        }
         self.checkpoint_after(|| Ok(()))
     }
     fn checkpoint_after(&self, cut: impl FnOnce() -> io::Result<()>) -> io::Result<()> {

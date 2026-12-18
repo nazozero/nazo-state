@@ -7,7 +7,10 @@ pub(super) use std::net::TcpStream as WakeStream;
 pub(super) use std::os::unix::net::UnixStream as WakeStream;
 use std::sync::{
     Arc,
-    atomic::{AtomicUsize, Ordering::Relaxed},
+    atomic::{
+        AtomicUsize,
+        Ordering::{Relaxed, SeqCst},
+    },
     mpsc,
 };
 use std::thread;
@@ -16,11 +19,32 @@ pub(super) struct Permit {
     total: Arc<AtomicUsize>,
     worker: Option<Arc<AtomicUsize>>,
 }
+// Reserved workers cannot receive another socket during a solitary sync.
+// Assignment increments total before comparing worker loads. SeqCst pairs
+// that order with reservation followed by the check of total below.
+const RESERVED: usize = usize::MAX / 2;
+pub(super) struct Reservation<'a>(&'a AtomicUsize);
+impl Drop for Reservation<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(RESERVED, SeqCst);
+    }
+}
 impl Permit {
+    pub(super) fn reserve(&self) -> Option<Reservation<'_>> {
+        let active = self.worker.as_deref()?;
+        if self.total.load(Relaxed) != 1 {
+            return None;
+        }
+        active
+            .compare_exchange(1, RESERVED + 1, SeqCst, Relaxed)
+            .ok()?;
+        let reserved = Reservation(active);
+        (self.total.load(SeqCst) == 1).then_some(reserved)
+    }
     pub(super) fn acquire(waiters: &session::Waiters) -> Option<Self> {
         let total = &waiters.clients.active;
         total
-            .try_update(Relaxed, Relaxed, |active| {
+            .try_update(SeqCst, Relaxed, |active| {
                 (active < waiters.config.max_clients()).then_some(active + 1)
             })
             .ok()?;
@@ -195,6 +219,11 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
 ) -> io::Result<()> {
     let count = thread::available_parallelism()
         .map_or(1, usize::from)
+        .max(if db.with_engine(|db| db.commit_port().is_some()) {
+            2
+        } else {
+            1
+        })
         .min(limit);
     if count == 1 {
         return reactor::serve(listener, db, limit);
@@ -236,10 +265,6 @@ pub(super) fn serve<E: EngineSource + Send + std::marker::Sync + 'static>(
                 thread::Builder::new()
                     .name(format!("nazo-io-{id}"))
                     .spawn_scoped(scope, move || {
-                        if <E::View<'static> as Engine>::MAY_BLOCK {
-                            #[cfg(feature = "search")]
-                            crate::sync_group::bind_worker(id);
-                        }
                         let _stop = StopAccept(stop);
                         #[cfg(target_os = "linux")]
                         let bound = cpu.is_some_and(bind_worker);
@@ -349,7 +374,7 @@ fn dispatch<E: Engine>(
                 .map(|i| (next + i) % workers.len())
                 .map(|i| {
                     let w = &workers[i];
-                    let active = w.active.load(Relaxed);
+                    let active = w.active.load(SeqCst);
                     let remote = !w.nearby.contains(&incoming);
                     // A Sync worker can be in fdatasync. Prefer a less loaded
                     // worker before considering receive-CPU locality.
@@ -363,7 +388,7 @@ fn dispatch<E: Engine>(
         let selected = (0..workers.len())
             .map(|n| (next + n) % workers.len())
             .filter_map(|i| {
-                let active = workers[i].active.load(Relaxed);
+                let active = workers[i].active.load(SeqCst);
                 Some((i, active))
             })
             .min_by_key(|&(_, active)| active)

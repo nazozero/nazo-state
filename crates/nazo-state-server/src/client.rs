@@ -75,6 +75,7 @@ pub(crate) struct Record {
     created: Instant,
     registration: OnceLock<Registration>,
     seen: AtomicU64,
+    pub wal: std::sync::atomic::AtomicU8,
     pub closed: AtomicBool,
     pub tracking: AtomicBool,
     pub no_touch: AtomicBool,
@@ -122,6 +123,34 @@ pub(crate) fn text_reply(out: &mut Vec<u8>, text: &[u8], version: RespVersion) {
         out.extend_from_slice(b"\r\n");
     }
 }
+// A short reply may finish on the I/O owner. An earlier readiness event
+// disarms the optimistic send and requires an explicit wake even on success.
+pub(crate) const WAL_ARMED: u8 = 254;
+pub(crate) const WAL_FAILED: u8 = 255;
+impl Record {
+    pub(crate) fn finish_wal(&self, ok: bool, reply: &[u8]) {
+        use std::io::Write;
+        let sent = if ok && !reply.is_empty() {
+            self.socket
+                .try_lock()
+                .ok()
+                .and_then(|socket| {
+                    if self.closed.load(Ordering::Acquire) {
+                        return None;
+                    }
+                    socket.as_ref()?.write(reply).ok()
+                })
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        let result = if ok { 1 + sent as u8 } else { WAL_FAILED };
+        let old = self.wal.swap(result, Ordering::AcqRel);
+        if old != WAL_ARMED || !ok || sent != reply.len() {
+            self.wake();
+        }
+    }
+}
 impl Record {
     pub(super) fn registered_stats(&self) -> Option<&Arc<crate::diagnostics::Stats>> {
         self.registration.get().map(|r| &r.stats)
@@ -142,6 +171,7 @@ impl Record {
             created: Instant::now(),
             registration: OnceLock::new(),
             seen: AtomicU64::new(0),
+            wal: std::sync::atomic::AtomicU8::new(0),
             closed: AtomicBool::new(false),
             tracking: AtomicBool::new(false),
             no_touch: AtomicBool::new(false),

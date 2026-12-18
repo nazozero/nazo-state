@@ -118,7 +118,7 @@ cross-shard transaction or a shared physical index. Admission checks command
 permission and the complete index prefix domain at the originating node.
 
 The [catalog fixture](../tools/redis_compat/search_cluster_catalog.py) covers
-three primaries, RESP2/3, Memory/Write/Sync groups, independent native WAL reopen,
+three primaries, RESP2/3, Memory/Write/Sync modes, independent native WAL reopen,
 and a real Redis replica with `WAIT` on the original connection. The
 [timeout fixture](../tools/redis_compat/search_cluster_catalog_timeout.py)
 keeps that connection's known local commit position even when a remote shard

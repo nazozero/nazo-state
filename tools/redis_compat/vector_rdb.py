@@ -220,7 +220,7 @@ def main():
     with args.output.open('w') as output:
         for version in (2, 3):
             plans = [('reference', None)] if not args.nazo_server else [
-                (direction, mode) for mode in (None, 'sync-group')
+                (direction, mode) for mode in (None, 'sync')
                 for direction in ('from-redis', 'to-redis', 'native')]
             for direction, mode in plans:
                 def check(case, expected, actual, canonical=lambda x: x, reference_conflict=False):

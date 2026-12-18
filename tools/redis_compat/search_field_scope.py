@@ -90,7 +90,7 @@ def main():
     observations = checks = matches = differences = unstable = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in ((None, 'sync-group') if args.candidate else (None,)):
+            for mode in ((None, 'sync') if args.candidate else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     references = [] if cached is not None else [stack.enter_context(closing(Connection(stack.enter_context(
                         reference(args, 'distribution')), protocol))) for _ in range(2)]

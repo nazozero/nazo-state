@@ -76,7 +76,7 @@ def cross_load(args):
     checked = 0
     with reference(args) as redis_port, TemporaryDirectory() as directory:
         directory = Path(directory)
-        with server(args.nazo_server, directory, 'sync-group', ['--enable-debug-command', 'yes']) as nazo_port:
+        with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as nazo_port:
             for version in (2, 3):
                 with closing(Connection(redis_port, version)) as redis, closing(Connection(nazo_port, version)) as nazo:
                     prefix = f'rdb{version}'
@@ -107,7 +107,7 @@ def cross_load(args):
                         checked += 2
                         if left != right: failures.append([version, key, 'checksum', left, right])
                         assert redis.request('PING') == nazo.request('PING') == ['+', 'PONG']
-        with server(args.nazo_server, directory, 'sync-group', ['--enable-debug-command', 'yes']) as nazo_port:
+        with server(args.nazo_server, directory, 'sync', ['--enable-debug-command', 'yes']) as nazo_port:
             for version, kind, key, names in expected_reopen:
                 with closing(Connection(redis_port, version)) as redis, closing(Connection(nazo_port, version)) as nazo:
                     left, right = observations(redis, kind, key, names), observations(nazo, kind, key, names)

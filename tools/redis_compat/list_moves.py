@@ -88,7 +88,7 @@ def main():
             output.flush()
             if not args.nazo_server:
                 continue
-            for mode in (None, 'write-group', 'sync-group'):
+            for mode in (None, 'write', 'sync'):
                 with TemporaryDirectory() as directory:
                     root = Path(directory)
                     with server(args.nazo_server, root, mode) as port:

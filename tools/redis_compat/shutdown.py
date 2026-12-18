@@ -162,7 +162,7 @@ def run(args, output):
         return result
 
     if args.scope in ('all', 'native'):
-        for mode in ('sync', 'write', 'sync-published', 'write-published'):
+        for mode in ('sync', 'write'):
             with TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 with process(args, 'nazo', root, mode=mode) as (port, child), closing(Connection(port, 3)) as c:

@@ -43,7 +43,7 @@ def main():
     failures = []
     with reference(args, "distribution") as rp, TemporaryDirectory() as tmp:
         directory = Path(tmp)
-        with server(args.nazo_server, directory, "sync-group") as np:
+        with server(args.nazo_server, directory, "sync") as np:
             for ver in (2, 3):
                 matched = 0
                 with closing(Connection(rp, ver)) as a, closing(Connection(np, ver)) as b:
@@ -71,7 +71,7 @@ def main():
                     if expected!=actual:failures.append([ver,["broadcast TS.READ"],expected,actual])
                     else:matched+=2
                     print(json.dumps({"resp":ver,"matched":matched,"differences":sum(f[0]==ver for f in failures)}))
-        with server(args.nazo_server, directory, "sync-group") as np:
+        with server(args.nazo_server, directory, "sync") as np:
             for ver in (2,3):
                 with closing(Connection(rp, ver)) as a, closing(Connection(np, ver)) as b:
                     for cmd in [["TS.RANGE", f"ts{ver}/a","-","+"],["TS.MGET","WITHLABELS","FILTER",f"sensor{ver}=active"],["TS.GET",f"ts{ver}/daily","LATEST"],["TS.ADD",f"ts{ver}/compact",40,9],["TS.RANGE",f"ts{ver}/daily","-","+","LATEST"],["TS.GET",f"ts{ver}/peak","LATEST"]]:

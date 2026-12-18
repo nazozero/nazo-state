@@ -65,7 +65,7 @@ def main():
     parser.add_argument("--modules", type=pathlib.Path, required=True)
     args = parser.parse_args()
     failed = False
-    for mode in (None, "sync-group"):
+    for mode in (None, "sync"):
         for protocol in (2, 3):
             with ExitStack() as stack:
                 directory = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory()))

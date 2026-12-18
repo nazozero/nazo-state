@@ -98,7 +98,7 @@ def main():
     parser.add_argument('--nazo-server')
     parser.add_argument('--reference-json', type=Path, action='append', default=[])
     parser.add_argument('--protocols', default='2,3')
-    parser.add_argument('--modes', default='memory,write-group,sync-group')
+    parser.add_argument('--modes', default='memory,write,sync')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     versions = [int(v) for v in args.protocols.split(',')]

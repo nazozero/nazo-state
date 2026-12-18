@@ -60,7 +60,7 @@ def main():
     parser.add_argument('--nazo-server', type=Path, required=True)
     parser.add_argument('--reference-cache', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--modes', nargs='+', default=['memory', 'write-group', 'sync-group'])
+    parser.add_argument('--modes', nargs='+', default=['memory', 'write', 'sync'])
     args = parser.parse_args()
     for name in ('redis_server', 'modules', 'nazo_server', 'reference_cache', 'output'):
         setattr(args, name, getattr(args, name).resolve())

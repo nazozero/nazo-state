@@ -7,7 +7,7 @@ use nazo_state_server::resp_codec::RespVersion;
 #[cfg(feature = "vector")]
 fn vector_graph_and_member_metadata_survive_sync_and_updates() {
     let disk = Directory::new();
-    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let server = Server::start_mode(Some(&disk.0), Some("sync"));
     let mut socket = server.connect();
     hello(&mut socket, RespVersion::Resp3);
     expect(&mut socket,&[
@@ -19,7 +19,7 @@ fn vector_graph_and_member_metadata_survive_sync_and_updates() {
     ],b"+OK\r\n+QUEUED\r\n+QUEUED\r\n+QUEUED\r\n*3\r\n#t\r\n#t\r\n%1\r\n$1\r\na\r\n*2\r\n,1\r\n$7\r\n{\"n\":7}\r\n");
     drop(socket);
     drop(server);
-    let server = Server::start_mode(Some(&disk.0), Some("sync-group"));
+    let server = Server::start_mode(Some(&disk.0), Some("sync"));
     expect(&mut server.connect(),&[
         &[b"VEMB",b"k",b"a"], &[b"VCARD",b"k"], &[b"VGETATTR",b"k",b"a"],
         &[b"VRANGE",b"k",b"(a",b"+"], &[b"VREM",b"k",b"a"],
@@ -29,7 +29,7 @@ fn vector_graph_and_member_metadata_survive_sync_and_updates() {
 
 #[test]
 fn wide_requests_and_distinct_keys_preserve_pipelining() {
-    for mode in [None, Some("sync-group")] {
+    for mode in [None, Some("sync")] {
         let disk = Directory::new();
         let server = Server::start_mode(mode.map(|_| disk.0.as_path()), mode);
         let mut s = server.connect();

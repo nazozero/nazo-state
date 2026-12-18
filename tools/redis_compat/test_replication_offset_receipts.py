@@ -85,7 +85,7 @@ class OffsetReceipts(unittest.TestCase):
             worker = threading.Thread(target=wrong_protocol)
             worker.start()
             path = Path(directory) / 'events.jsonl'
-            scope = dict(mode='sync-group', protocol=3)
+            scope = dict(mode='sync', protocol=3)
             try:
                 with path.open('w') as events:
                     with self.assertRaisesRegex(ValueError, 'HELLO 3 did not return a map') as raised:
@@ -159,7 +159,7 @@ class OffsetReceipts(unittest.TestCase):
                     offsets.main()
             self.assertEqual(raised.exception.code, 0)
             expected = []
-            for mode in ('memory', 'sync-group'):
+            for mode in ('memory', 'sync'):
                 for protocol in (2, 3):
                     expected.append(json.dumps(dict(scope=dict(mode=mode, protocol=protocol),
                                                     reference=observations, candidate=observations,
@@ -169,7 +169,7 @@ class OffsetReceipts(unittest.TestCase):
             self.assertEqual(calls, [
                 ('mode', None), ('exercise', 101, 2, True), ('exercise', 202, 2, False),
                 ('exercise', 101, 3, True), ('exercise', 202, 3, False),
-                ('mode', 'sync-group'), ('exercise', 101, 2, True), ('exercise', 202, 2, False),
+                ('mode', 'sync'), ('exercise', 101, 2, True), ('exercise', 202, 2, False),
                 ('exercise', 101, 3, True), ('exercise', 202, 3, False),
             ])
             records = [json.loads(line) for line in events.read_text().splitlines()]

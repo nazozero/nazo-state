@@ -66,7 +66,7 @@ def run(args, output):
     def backlog(client):
         return info(client, 'REPLICATION')['repl_backlog_active']
 
-    for mode in (None, 'write', 'sync', 'write-group', 'sync-group'):
+    for mode in (None, 'write', 'sync'):
       for protocol in (2, 3):
         with TemporaryDirectory() as temporary:
             root = Path(temporary); state = root/'state'; state.mkdir()

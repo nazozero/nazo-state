@@ -136,7 +136,7 @@ def main():
     for version in (2,3):
         with reference(a,'bare') as port:expected=all_checks(port,version)
         if a.nazo_server:
-            for mode in (None,'write-group','sync-group'):
+            for mode in (None,'write','sync'):
                 with TemporaryDirectory() as temporary:
                     with server(a.nazo_server,Path(temporary),mode) as port:actual=all_checks(port,version)
                 for i,(x,y) in enumerate(zip(expected,actual)):

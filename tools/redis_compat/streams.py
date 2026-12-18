@@ -191,7 +191,7 @@ def main():
                 if a != b:
                     raise AssertionError((protocol, cmd, a, b))
             print(json.dumps({"resp": protocol, "matched": len(expected)}), flush=True)
-    for mode in ("write-group", "sync-group"):
+    for mode in ("write", "sync"):
         for count in (16, 512):
             print(json.dumps(wal(args.nazo_server, mode, count)), flush=True)
 

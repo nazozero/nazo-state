@@ -69,7 +69,7 @@ def main():
     parser.add_argument('--nazo-server')
     parser.add_argument('--groups', default=','.join(GROUPS))
     parser.add_argument('--protocols', default='2,3')
-    parser.add_argument('--modes', default='memory,write-group,sync-group')
+    parser.add_argument('--modes', default='memory,write,sync')
     parser.add_argument('--reference-json', type=Path,
                         help='Reuse an earlier reference run of these exact groups and protocols')
     parser.add_argument('--output', type=Path, required=True)

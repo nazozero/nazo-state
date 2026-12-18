@@ -246,7 +246,7 @@ def main():
     parser.add_argument('--reference-only', action='store_true')
     parser.add_argument('--replication-only', action='store_true',
                         help='separate PSYNC/WAIT and ACL selector proof; use its own reference cache')
-    parser.add_argument('--modes', nargs='+', default=['memory', 'write-group', 'sync-group'])
+    parser.add_argument('--modes', nargs='+', default=['memory', 'write', 'sync'])
     args = parser.parse_args()
     args.redis_server = args.redis_server.resolve()
     args.modules = args.modules.resolve()

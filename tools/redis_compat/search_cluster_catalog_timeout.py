@@ -124,7 +124,7 @@ def main():
     parser.add_argument('--redis-server', type=Path, required=True)
     parser.add_argument('--modules', type=Path, required=True)
     parser.add_argument('--nazo-server', type=Path)
-    parser.add_argument('--mode', choices=('memory', 'write-group', 'sync-group'), default='memory')
+    parser.add_argument('--mode', choices=('memory', 'write', 'sync'), default='memory')
     parser.add_argument('--protocol', type=int, choices=(2, 3), default=2)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()

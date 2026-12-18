@@ -152,7 +152,7 @@ if __name__ == '__main__':
     parser.add_argument('--redis-server', type=Path, required=True)
     parser.add_argument('--modules', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--mode', choices=('sync', 'write', 'sync-published', 'write-published'))
+    parser.add_argument('--mode', choices=('sync', 'write'))
     parser.add_argument('--scope', choices=('all', 'handoff', 'wait'), default='all')
     args = parser.parse_args()
     with args.output.open('w') as output:

@@ -115,7 +115,7 @@ def main():
             output.flush()
             if not args.nazo_server:
                 continue
-            for mode in (None, 'sync-group'):
+            for mode in (None, 'sync'):
                 with TemporaryDirectory() as directory, server(args.nazo_server, Path(directory), mode) as port:
                     actual = exercise(port, protocol)
                 assert len(expected) == len(actual)

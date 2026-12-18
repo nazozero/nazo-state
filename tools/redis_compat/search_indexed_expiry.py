@@ -65,7 +65,7 @@ def main():
                     raw=raw, observations=expected[version])) + '\n')
                 output.flush()
         if args.candidate:
-            for mode in (None, 'write-group', 'sync-group'):
+            for mode in (None, 'write', 'sync'):
                 with TemporaryDirectory() as directory, server(
                         args.candidate, Path(directory), mode,
                         ['--enable-debug-command', 'yes']) as port:

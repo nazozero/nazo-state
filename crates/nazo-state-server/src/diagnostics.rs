@@ -266,17 +266,6 @@ impl Drop for Probe {
         }
     }
 }
-pub(crate) struct Children(Option<Active>, std::marker::PhantomData<std::rc::Rc<()>>);
-impl Children {
-    pub(crate) fn enter() -> Self {
-        Self(ACTIVE.replace(None), Default::default())
-    }
-}
-impl Drop for Children {
-    fn drop(&mut self) {
-        ACTIVE.set(self.0);
-    }
-}
 pub(crate) fn command(args: Args<'_>, version: RespVersion, out: &mut Vec<u8>) -> bool {
     if ![b"SLOWLOG".as_slice(), b"LATENCY", b"HOTKEYS"]
         .iter()

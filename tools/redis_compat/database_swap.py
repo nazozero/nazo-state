@@ -207,7 +207,7 @@ def main():
         return result
 
     try:
-        for mode in (None, 'write-group', 'sync-group'):
+        for mode in (None, 'write', 'sync'):
             with reference(args, 'distribution') as reference_port, TemporaryDirectory() as directory:
                 directory = Path(directory)
                 with server(args.nazo_server, directory, mode) as port:

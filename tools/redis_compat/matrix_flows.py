@@ -107,7 +107,7 @@ def collect_flows(args, inventory):
             if role == "reference":
                 return stack.enter_context(reference(args, "distribution"))
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-            return stack.enter_context(streams.server(args.nazo, directory, "sync-group"))
+            return stack.enter_context(streams.server(args.nazo, directory, "sync"))
 
         def sentinel_launch(stack, role):
             if role == "reference":

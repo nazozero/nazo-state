@@ -715,6 +715,7 @@ impl Registry {
             || self.pause.lifecycle_pending()
             || self.pause.client_blocked(true)
     }
+    #[cfg(all(test, feature = "replication"))]
     pub(crate) fn pause_active(&self) -> bool {
         self.pause.transition.load(Ordering::Acquire)
             || self.pause.lifecycle_pending()

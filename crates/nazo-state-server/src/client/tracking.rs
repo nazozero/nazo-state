@@ -23,9 +23,9 @@ type Key = Arc<[u8]>;
 
 type Broadcast = BTreeMap<(Key, u64), BTreeMap<Key, i64>>;
 #[derive(Clone, Copy, Default)]
-pub(crate) struct Origin {
-    pub(crate) first: i64,
-    pub(crate) last: i64,
+struct Origin {
+    first: i64,
+    last: i64,
 }
 thread_local! {
     static CURRENT: RefCell<Option<Changes>> = const { RefCell::new(None) };
@@ -67,22 +67,6 @@ pub(crate) fn ignore() -> Ignore {
 impl Drop for Ignore {
     fn drop(&mut self) {
         IGNORE.set(IGNORE.get() - 1);
-    }
-}
-#[cfg(feature = "search")]
-pub(crate) struct OriginScope(Origin);
-#[cfg(feature = "search")]
-pub(crate) fn origin() -> Origin {
-    ORIGIN.get()
-}
-#[cfg(feature = "search")]
-pub(crate) fn origins(value: Origin) -> OriginScope {
-    OriginScope(ORIGIN.replace(value))
-}
-#[cfg(feature = "search")]
-impl Drop for OriginScope {
-    fn drop(&mut self) {
-        ORIGIN.set(self.0);
     }
 }
 impl Drop for Scope {
@@ -203,16 +187,6 @@ pub(crate) fn flushed() {
             && let Some(log) = &mut current.atomic
         {
             log.events.push(Event::Flush);
-        }
-    });
-}
-#[cfg(feature = "search")]
-pub(crate) fn flush_broadcast() {
-    CURRENT.with_borrow_mut(|current| {
-        if let Some(current) = current {
-            current
-                .hub
-                .broadcast(std::mem::take(&mut current.broadcast));
         }
     });
 }

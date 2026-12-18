@@ -6,6 +6,128 @@ use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+// A TCP turn borrows one specific ordinary journal. Only its final ticket
+// gates this connection. Re-entrant access to a different store stays strict.
+thread_local! {
+    static ACTIVE: std::cell::Cell<usize> = const {std::cell::Cell::new(0)};
+    static CUT: std::cell::Cell<Cut> = const {std::cell::Cell::new(Cut::EMPTY)};
+}
+#[derive(Clone, Copy)]
+pub(crate) struct Cut {
+    pub ticket: u64,
+    pub barrier: bool,
+    pub checkpoint: bool,
+}
+impl Cut {
+    const EMPTY: Self = Self {
+        ticket: 0,
+        barrier: false,
+        checkpoint: false,
+    };
+}
+pub(crate) fn outstanding() -> bool {
+    let c = CUT.get();
+    c.ticket != 0 || c.barrier || c.checkpoint
+}
+impl<const SYNC: bool> Committer<SYNC> {
+    pub(crate) fn identity(&self) -> usize {
+        std::ptr::from_ref(self).addr()
+    }
+    pub(crate) fn capturing(&self) -> bool {
+        ACTIVE.get() == self.identity()
+    }
+    fn defer(&self, n: u64, payload: Payload) -> io::Result<()> {
+        let charge = payload
+            .segment()
+            .0
+            .iter()
+            .map(|f| f.capacity() + 64)
+            .sum::<usize>();
+        let mut s = self.state.lock();
+        // One pending batch and one in flight. Never wait for capacity under
+        // a shard lock. A single legal oversized transaction may run alone.
+        if s.queued_bytes != 0 && s.queued_bytes.saturating_add(charge) > 64 * 1024 * 1024 {
+            return Err(io::Error::from(io::ErrorKind::WouldBlock));
+        }
+        let ticket = self.reserve(&mut s, n, std::iter::once(payload))?;
+        s.queued_bytes += charge;
+        CUT.set(Cut {
+            ticket,
+            ..CUT.get()
+        });
+        Ok(())
+    }
+    // After all shard guards drop. A dedicated reactor may sync just its
+    // own sole frame. Buffered Write can gather a bounded, ready prefix.
+    pub(crate) fn finish_local(&self) -> io::Result<()> {
+        let cut = CUT.get();
+        if cut.barrier || cut.ticket == 0 || !self.capturing() {
+            return Ok(());
+        }
+        let Some(mut state) = self.state.try_lock() else {
+            return Ok(());
+        };
+        self.healthy()?;
+        if state.next_ticket != cut.ticket
+            || state.queued_bytes > 16384
+            || state.pending.is_empty()
+            || state.pending.len() > 16
+            || (SYNC && (state.completed != cut.ticket - 1 || state.pending.len() != 1))
+        {
+            return Ok(());
+        }
+        let Some(journal) = state.journal.take() else {
+            return Ok(());
+        };
+        state.queued_bytes = 0;
+        if state.pending.len() == 1 {
+            let frame = state.pending.pop().unwrap();
+            drop(state);
+            self.write(journal, cut.ticket, |journal| match &frame {
+                Payload::Single(bytes) if bytes.len() <= crate::journal::SMALL_PAYLOAD => {
+                    journal.append_buffered_frame::<SYNC>(bytes)
+                }
+                _ => journal.append_segments::<SYNC>(std::iter::once(frame.segment())),
+            })?;
+        } else {
+            let batch = std::mem::take(&mut state.pending);
+            drop(state);
+            self.write(journal, cut.ticket, |journal| {
+                journal.append_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0))
+            })?;
+        }
+        CUT.set(Cut::EMPTY);
+        Ok(())
+    }
+
+    pub(crate) fn control(&self, checkpoint: bool) {
+        let c = CUT.get();
+        CUT.set(Cut {
+            ticket: self.state.lock().next_ticket,
+            barrier: true,
+            checkpoint: c.checkpoint || checkpoint,
+        });
+    }
+}
+pub(crate) fn capture<R>(id: usize, run: impl FnOnce() -> R) -> (R, Cut) {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            ACTIVE.set(0);
+            CUT.set(Cut::EMPTY);
+        }
+    }
+    assert_eq!(ACTIVE.get(), 0);
+    let _reset = Reset;
+    ACTIVE.set(id);
+    let result = run();
+    (result, CUT.get())
+}
+
+pub(crate) fn control_pending() -> bool {
+    CUT.get().barrier
+}
+
 enum Payload {
     Single(Vec<u8>),
     Ordered(Vec<Vec<u8>>),
@@ -27,7 +149,11 @@ struct State {
     journal: Option<Journal>,
     pending: Vec<Payload>,
     next_ticket: u64,
+    // For Sync the writer only advances completed after sync_data.
+    // For Write completed tracks OS writes and durable tracks explicit cuts.
     completed: u64,
+    durable: u64,
+    queued_bytes: usize,
 }
 
 pub(crate) struct Committer<const SYNC: bool = true> {
@@ -56,6 +182,8 @@ impl<const SYNC: bool> Committer<SYNC> {
                 pending: Vec::new(),
                 next_ticket: 0,
                 completed: 0,
+                durable: 0,
+                queued_bytes: 0,
             }),
             ready: Condvar::new(),
             failed: AtomicBool::new(false),
@@ -104,6 +232,9 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
+        if self.capturing() {
+            return self.defer(1, Payload::Single(payload));
+        }
         let mut state = self.state.lock();
         self.healthy()?;
         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
@@ -130,6 +261,9 @@ impl<const SYNC: bool> Committer<SYNC> {
     }
 
     pub(crate) fn append_ordered(&self, frames: Vec<Vec<u8>>) -> io::Result<()> {
+        if self.capturing() && !frames.is_empty() {
+            return self.defer(frames.len() as u64, Payload::Ordered(frames));
+        }
         self.enqueue(
             frames.len() as u64,
             std::iter::once(Payload::Ordered(frames)),
@@ -230,8 +364,19 @@ impl<const SYNC: bool> Committer<SYNC> {
                 // entire queue commits exactly through its last issued ticket.
                 let completed = state.next_ticket;
                 let batch = std::mem::take(&mut state.pending);
+                let gather = std::mem::take(&mut state.queued_bytes) != 0;
                 drop(state);
                 return self.write(journal, completed, |journal| {
+                    if gather
+                        && let [Payload::Single(bytes)] = &batch[..]
+                        && bytes.len() <= crate::journal::SMALL_PAYLOAD
+                    {
+                        return journal.append_buffered_frame::<SYNC>(bytes);
+                    }
+                    if gather && batch.len() > 1 {
+                        return journal
+                            .append_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0));
+                    }
                     journal.append_segments::<SYNC>(batch.iter().map(Payload::segment))
                 });
             }
@@ -308,6 +453,23 @@ impl<const SYNC: bool> Committer<SYNC> {
         Ok(state.completed)
     }
 
+    // Tested while the checkpoint owns the publication guards. A racing
+    // reservation must be drained outside those guards before cutting again.
+    pub(crate) fn caught_up(&self) -> bool {
+        let state = self.state.lock();
+        state.completed == state.next_ticket
+    }
+
+    pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {
+        let state = self.state.lock();
+        self.healthy()?;
+        if ticket != 0 && state.durable >= ticket {
+            return Ok(());
+        }
+        debug_assert!(state.completed >= ticket);
+        drop(state);
+        self.sync_prefix()
+    }
     pub(crate) fn sync_prefix(&self) -> io::Result<()> {
         let mut state = self.state.lock();
         loop {
@@ -365,6 +527,12 @@ impl<const SYNC: bool> Leadership<'_, SYNC> {
             state.pending.clear();
         } else if let Some(completed) = completed {
             state.completed = completed;
+            if SYNC {
+                state.durable = completed;
+            }
+        } else {
+            // Successful explicit sync or publication of a synced snapshot.
+            state.durable = state.completed;
         }
         state.journal = self.journal.take();
         drop(state);

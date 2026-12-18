@@ -647,9 +647,6 @@ impl<E: Engine> Engine for Database<'_, E> {
     fn lazy_expiry_enabled(&self) -> bool {
         self.engine.lazy_expiry_enabled()
     }
-    fn grouped_input(&self) -> bool {
-        self.engine.grouped_input()
-    }
     #[inline]
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         self.id.with_key(key, |k| self.engine.get(k, read))

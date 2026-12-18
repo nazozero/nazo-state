@@ -74,7 +74,7 @@ fn native_recovery<const SYNC: bool>() {
     let directory = Directory::new();
     let native = directory.0.join("native");
     {
-        let db = Persisted::<SYNC>::open(native.clone(), 1, false).unwrap();
+        let db = Persisted::<SYNC>::open(native.clone()).unwrap();
         db.with_engine(|db| {
             db.put(b"recover:key", &encode_string(b"native"), None)
                 .unwrap();
@@ -96,7 +96,7 @@ fn native_recovery<const SYNC: bool>() {
         ..Options::default()
     };
     let shared = Waiters::default();
-    let db = Persisted::<SYNC>::open(native, 1, false).unwrap();
+    let db = Persisted::<SYNC>::open(native).unwrap();
     db.with_engine(|db| {
         recover(db, &shared, &options).unwrap();
         db.get(b"recover:key", |raw| {
@@ -126,7 +126,7 @@ fn projected_native_engine_survives_callback_unwind_and_reopens() {
         let directory = Directory::new();
         let native = directory.0.join("native");
         {
-            let owner = Persisted::<SYNC>::open(native.clone(), 1, false).unwrap();
+            let owner = Persisted::<SYNC>::open(native.clone()).unwrap();
             owner
                 .with_engine(|db| db.put(b"unwind:key", &encode_string(b"before"), None))
                 .unwrap();
@@ -154,7 +154,7 @@ fn projected_native_engine_survives_callback_unwind_and_reopens() {
                 .unwrap();
             });
         }
-        let owner = Persisted::<SYNC>::open(native, 1, false).unwrap();
+        let owner = Persisted::<SYNC>::open(native).unwrap();
         owner.with_engine(|db| {
             db.get(b"unwind:key", |raw| {
                 assert_eq!(decode_string(raw.unwrap()).unwrap(), b"after");

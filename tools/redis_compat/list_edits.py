@@ -59,7 +59,7 @@ def main():
     checked=differences=0;receipts=[]
     for protocol in [2,3]:
         with reference(args,'bare')as port:expected,reference_state=exercise(port,protocol)
-        for mode in [None,'write-group','sync-group']:
+        for mode in [None,'write','sync']:
             with TemporaryDirectory()as tmp:
                 with server(args.nazo_server,Path(tmp),mode)as port:actual,state=exercise(port,protocol)
                 if mode:

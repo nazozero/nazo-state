@@ -60,7 +60,7 @@ def main(cases_factory=cases):
     total = differences = 0
     with args.output.open('w') as output:
         for protocol in [2, 3]:
-            for mode in ([None, 'sync-group'] if args.candidate else [None]):
+            for mode in ([None, 'sync'] if args.candidate else [None]):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     oracle = stack.enter_context(closing(Connection(stack.enter_context(reference(args, 'distribution')), protocol)))
                     candidate = stack.enter_context(closing(Connection(stack.enter_context(server(args.candidate, Path(directory), mode)), protocol))) if args.candidate else None

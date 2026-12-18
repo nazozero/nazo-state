@@ -283,7 +283,7 @@ def main():
     subset.add_argument('--topology-only', action='store_true', help='use a separate cache for Search topology')
     subset.add_argument('--vectors-only', action='store_true', help='use a separate reference cache for vector queries')
     parser.add_argument('--reference-only', action='store_true')
-    parser.add_argument('--modes', nargs='+', default=['memory', 'write-group', 'sync-group'])
+    parser.add_argument('--modes', nargs='+', default=['memory', 'write', 'sync'])
     args = parser.parse_args()
     for name in ('redis_server', 'modules', 'nazo_server', 'reference_cache', 'output'):
         value = getattr(args, name)

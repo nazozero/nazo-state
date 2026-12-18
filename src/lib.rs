@@ -43,6 +43,9 @@ pub use engine::NazoState;
 #[cfg(feature = "persistence")]
 mod commit;
 #[cfg(feature = "persistence")]
+#[doc(hidden)]
+pub use durable::CommitPort;
+#[cfg(feature = "persistence")]
 mod durable;
 #[cfg(feature = "persistence")]
 mod journal;

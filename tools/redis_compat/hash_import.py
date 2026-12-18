@@ -119,14 +119,14 @@ def main():
     failures = []
     with reference(args) as reference_port, TemporaryDirectory() as directory:
         directory = Path(directory)
-        with server(args.nazo_server, directory, 'sync-group') as port:
+        with server(args.nazo_server, directory, 'sync') as port:
             for version in (2, 3):
                 expected, actual = exchange(reference_port, version), exchange(port, version)
                 for left, right in zip(expected, actual, strict=True):
                     if left != right:
                         failures.append([version, left, right])
                 print(json.dumps({'resp': version, 'checks': len(expected), 'differences': sum(row[0] == version for row in failures)}), flush=True)
-        with server(args.nazo_server, directory, 'sync-group') as port:
+        with server(args.nazo_server, directory, 'sync') as port:
             reopened = 0
             for version in (2, 3):
                 with closing(Connection(reference_port, version)) as reference_client, closing(Connection(port, version)) as client:

@@ -785,9 +785,6 @@ impl Session {
     pub(super) fn authority_scope(&self) -> Option<crate::acl::Current> {
         self.auth.enter()
     }
-    pub(super) fn authority_unrestricted(&self) -> bool {
-        self.auth.unrestricted()
-    }
     pub(super) fn with_local(mut self, local: bool) -> Self {
         self.local = local;
         self

@@ -1,4 +1,4 @@
-//! Exercise the same-key SyncGroup eligibility range through real TCP owners.
+//! Exercise the same-key and independent Sync writes through real TCP owners.
 //! This checks ACK/reopen semantics, not whether a particular run coalesces puts.
 use std::{
     fs,
@@ -28,7 +28,7 @@ impl Directory {
             .unwrap_or_else(std::env::temp_dir);
         loop {
             let path = root.join(format!(
-                "nazo-sync-group-recovery-{}-{}",
+                "nazo-sync-recovery-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed),
             ));
@@ -53,7 +53,7 @@ struct Server {
 }
 
 impl Server {
-    fn start(directory: &Path, mode: &str, disable_group: bool) -> Self {
+    fn start(directory: &Path, mode: &str) -> Self {
         let binary = std::env::var_os("NAZO_SERVER_UNDER_TEST")
             .or_else(|| option_env!("CARGO_BIN_EXE_nazo-state-server").map(Into::into))
             .expect("Cargo server binary or NAZO_SERVER_UNDER_TEST");
@@ -62,11 +62,7 @@ impl Server {
             .args(["127.0.0.1:0", "8"])
             .arg(directory)
             .arg(mode)
-            .stdout(Stdio::piped())
-            .env_remove("NAZO_TEST_DISABLE_GROUP");
-        if disable_group {
-            command.env("NAZO_TEST_DISABLE_GROUP", "1");
-        }
+            .stdout(Stdio::piped());
         let mut server = Self {
             child: command.spawn().expect("start real server"),
             address: "127.0.0.1:0".parse().unwrap(),
@@ -218,35 +214,112 @@ fn concurrent_writes(server: &Server, width: usize, shared: bool) -> Vec<(Vec<u8
 
 #[test]
 fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
-    for (mode, disable_group) in [("sync", false), ("sync", true), ("sync-group", false)] {
-        for explicit_barrier in [false, true] {
-            for width in WIDTHS {
-                for shared in [true, false] {
-                    let directory = Directory::new();
-                    let mut server = Server::start(&directory.0, mode, disable_group);
-                    let expected = concurrent_writes(&server, width, shared);
-                    if explicit_barrier {
-                        okay(&mut server.connect(), &[b"NZSYNC"]);
-                    }
-                    // No later SET or different width can synchronize this case
-                    // before its ACK-only crash/reopen control.
-                    assert!(server.child.try_wait().unwrap().is_none());
-                    drop(server);
-                    let reopened = Server::start(&directory.0, mode, disable_group);
-                    let mut reader = reopened.connect();
-                    for (key, bytes) in &expected {
-                        assert_eq!(
-                            get(&mut reader, key),
-                            *bytes,
-                            "mode={mode}, disabled={disable_group}, barrier={explicit_barrier}, key={key:?}"
-                        );
-                    }
-                    println!(
-                        "mode={mode} disable_group={disable_group} explicit_barrier={explicit_barrier} shared={shared} width={width} recovered_keys={} writers={WRITERS} waves={WAVES}",
-                        expected.len()
+    let mode = "sync";
+    for explicit_barrier in [false, true] {
+        for width in WIDTHS {
+            for shared in [true, false] {
+                let directory = Directory::new();
+                let mut server = Server::start(&directory.0, mode);
+                let expected = concurrent_writes(&server, width, shared);
+                if explicit_barrier {
+                    okay(&mut server.connect(), &[b"NZSYNC"]);
+                }
+                // No later SET or different width can synchronize this case
+                // before its ACK-only crash/reopen control.
+                assert!(server.child.try_wait().unwrap().is_none());
+                drop(server);
+                let reopened = Server::start(&directory.0, mode);
+                let mut reader = reopened.connect();
+                for (key, bytes) in &expected {
+                    assert_eq!(
+                        get(&mut reader, key),
+                        *bytes,
+                        "mode={mode}, barrier={explicit_barrier}, key={key:?}"
                     );
                 }
+                println!(
+                    "mode={mode} explicit_barrier={explicit_barrier} shared={shared} width={width} recovered_keys={} writers={WRITERS} waves={WAVES}",
+                    expected.len()
+                );
             }
         }
+    }
+}
+
+#[test]
+fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
+    for mode in ["sync", "write"] {
+        let directory = Directory::new();
+        let server = Server::start(&directory.0, mode);
+        let mut writer = server.connect();
+        okay(&mut writer, &[b"SET", b"seq", b"0"]);
+        let clients: Vec<_> = (0..4).map(|_| server.connect()).collect();
+        let mut values = thread::scope(|scope| {
+            let jobs: Vec<_> = clients
+                .into_iter()
+                .map(|mut stream| {
+                    scope.spawn(move || {
+                        stream
+                            .write_all(&b"*2\r\n$4\r\nINCR\r\n$3\r\nseq\r\n".repeat(64))
+                            .unwrap();
+                        let mut reader = BufReader::new(stream);
+                        (0..64)
+                            .map(|_| {
+                                let mut line = String::new();
+                                reader.read_line(&mut line).unwrap();
+                                line.trim()
+                                    .strip_prefix(':')
+                                    .unwrap()
+                                    .parse::<usize>()
+                                    .unwrap()
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            jobs.into_iter()
+                .flat_map(|job| job.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        values.sort_unstable();
+        assert_eq!(values, (1..=256).collect::<Vec<_>>());
+        request(&mut writer, &[b"HSET", b"doc", b"f", b"v"]);
+        request(&mut writer, &[b"SET", b"last", b"ok"]);
+        let mut replies = [0; 9];
+        writer.read_exact(&mut replies).unwrap();
+        assert_eq!(&replies, b":1\r\n+OK\r\n");
+        if mode == "write" {
+            okay(&mut writer, &[b"NZSYNC"]);
+        }
+        drop(server);
+        let reopened = Server::start(&directory.0, mode);
+        let mut client = reopened.connect();
+        assert_eq!(get(&mut client, b"seq"), b"256");
+        assert_eq!(get(&mut client, b"last"), b"ok");
+        request(&mut client, &[b"HGET", b"doc", b"f"]);
+        let mut field = [0; 7];
+        client.read_exact(&mut field).unwrap();
+        assert_eq!(&field, b"$1\r\nv\r\n");
+    }
+}
+
+#[test]
+fn retired_policies_are_rejected_before_opening_storage() {
+    let directory = Directory::new();
+    for mode in [
+        "sync-group",
+        "write-group",
+        "sync-published",
+        "write-published",
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_nazo-state-server"))
+            .args(["127.0.0.1:0", "8"])
+            .arg(&directory.0)
+            .arg(mode)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("unknown persistence mode"));
+        assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 0);
     }
 }

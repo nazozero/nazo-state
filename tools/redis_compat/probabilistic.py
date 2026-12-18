@@ -66,7 +66,7 @@ def main():
     failures=[]
     with reference(args,'distribution') as rp,TemporaryDirectory() as tmp:
         directory=Path(tmp)
-        with server(args.nazo_server,directory,'sync-group') as np:
+        with server(args.nazo_server,directory,'sync') as np:
             for ver in (2,3):
                 matched=0
                 with closing(Connection(rp,ver)) as a,closing(Connection(np,ver)) as b:
@@ -79,7 +79,7 @@ def main():
                     if expected!=actual:failures.append([ver,['WATCH and readonly compression'],expected,actual])
                     else:matched+=len(expected)
                 print(json.dumps({'resp':ver,'matched':matched,'differences':sum(f[0]==ver for f in failures)}),flush=True)
-        with server(args.nazo_server,directory,'sync-group') as np:
+        with server(args.nazo_server,directory,'sync') as np:
             for ver in (2,3):
                 with closing(Connection(rp,ver)) as a,closing(Connection(np,ver)) as b:
                     for cmd in [('BF.MEXISTS','b','item3','item40','never'),('CF.COUNT','c','entry4'),('CMS.QUERY','dest','other','item3'),('TOPK.LIST','t','WITHCOUNT'),('TDIGEST.QUANTILE','d',.1,.5,.9),('TDIGEST.BYRANK','dm',0,1,2),('BF.MEXISTS','bfrom-reference','item0','item89')]:

@@ -133,7 +133,7 @@ def main():
                     expected = exercise(port, protocol)
                 with redis_server(args, path) as port:
                     expected_recovery = recovered(port, protocol)
-            modes = (None, 'write-group', 'sync-group') if args.candidate else (None,)
+            modes = (None, 'write', 'sync') if args.candidate else (None,)
             for mode in modes:
                 if args.candidate:
                     with TemporaryDirectory() as directory:

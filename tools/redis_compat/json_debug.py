@@ -60,7 +60,7 @@ def main():
     total = failed = diagnostics = 0
     with args.output.open('w') as output:
         for protocol in (2, 3):
-            for mode in ((None, 'sync-group') if args.candidate else (None,)):
+            for mode in ((None, 'sync') if args.candidate else (None,)):
                 with TemporaryDirectory() as directory, ExitStack() as stack:
                     oracle = stack.enter_context(closing(Connection(stack.enter_context(
                         reference(args, 'distribution')), protocol)))
