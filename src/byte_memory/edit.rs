@@ -50,13 +50,13 @@ impl ByteStore {
                 expires_at,
             }) if entry
                 .is_some_and(|r| r.expires_at == expires_at && r.value.len() == value.len())
-                && matches!(bucket, Some(Bucket::Heap(i)) if table.heap_capacity(i)==value.capacity()) =>
+                && matches!(bucket, Some(Bucket::Heap(i)) if table.heap_capacity(i)==value.capacity() && !table.is_container(Bucket::Heap(i))) =>
             {
                 let Some(Bucket::Heap(i)) = bucket else {
                     unreachable!()
                 };
                 table.exchange_equal(self, key, i, &mut value);
-                retired = Some(value);
+                retired = Some(super::table::Payload::Raw(value));
             }
             ByteEdit::Value(change) => {
                 let mut table = table.track();
@@ -69,7 +69,7 @@ impl ByteStore {
                 );
             }
             ByteEdit::Patch(patch) => {
-                table.patch(
+                retired = table.patch(
                     self,
                     key,
                     bucket.expect("validated live byte patch"),
@@ -92,12 +92,14 @@ impl ByteStore {
         key: &[u8],
         bucket: Bucket,
         patch: &BytePatch,
-    ) {
+    ) -> Option<super::table::RetiredPayload> {
         if patch.is_empty() {
-            return;
+            return None;
         }
+        let retired = table.detach_for_patch(bucket);
         patch.apply_validated(table.value_mut(bucket));
         self.finish_patch(table, key, bucket);
+        retired
     }
     pub(super) fn finish_patch(&self, table: &mut Table, key: &[u8], bucket: Bucket) {
         table.modified(bucket);

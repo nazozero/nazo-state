@@ -29,6 +29,19 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             |entry, edit| {
                 self.healthy()?;
                 match edit {
+                    ByteEdit::Value(change @ Change::Put { value, .. })
+                        if matches!(
+                            value.as_slice(),
+                            [crate::native::ESC, b'h' | b'H' | b'e' | b'E' | b'z', ..]
+                        ) =>
+                    {
+                        if let Some(op) =
+                            self.update_operation(key, entry, change, || self.times())?
+                        {
+                            self.append(&[op])?
+                        }
+                        Ok(())
+                    }
                     ByteEdit::Value(change) => self.append_change_with_metadata(
                         key,
                         change,
@@ -37,6 +50,43 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     ByteEdit::Patch(patch) if patch.is_empty() => Ok(()),
                     ByteEdit::Patch(patch) => {
                         let entry = entry.expect("validated byte patch predecessor");
+                        if matches!(entry.value, [crate::native::ESC, b'e' | b'E', ..])
+                            && (entry.expires_at.is_none() || self.fixed_deadline_mapping())
+                            && let Some((field, until)) =
+                                crate::native::ordered::deadline_effect(entry.value, patch)
+                        {
+                            let mut edits = crate::native::FieldEdits::new();
+                            edits.push((
+                                field.to_vec(),
+                                crate::native::FieldState::Expiration(until),
+                            ));
+                            let len = entry.value.len();
+                            return self.append_hash(
+                                key,
+                                &edits,
+                                len,
+                                len,
+                                entry.expires_at,
+                                entry.no_evict,
+                            );
+                        }
+                        if matches!(
+                            entry.value,
+                            [crate::native::ESC, b'h' | b'H' | b'e' | b'E' | b'z', ..]
+                        ) {
+                            let mut value = entry.value.to_vec();
+                            patch.apply_validated(&mut value);
+                            let change = Change::Put {
+                                value,
+                                expires_at: entry.expires_at,
+                            };
+                            if let Some(op) =
+                                self.update_operation(key, Some(entry), &change, || self.times())?
+                            {
+                                self.append(&[op])?
+                            }
+                            return Ok(());
+                        }
                         // A relative wall-clock mapping cannot prove that an
                         // expired predecessor survives at every restart time.
                         // Preserve the existing full-image contract in that mode.

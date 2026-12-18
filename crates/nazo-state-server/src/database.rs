@@ -156,7 +156,139 @@ impl nazo_state::TransactionRead for DatabaseRead<'_> {
     }
 }
 
+impl<E: Engine> nazo_state::native::SetBackend for Database<'_, E> {
+    fn put_hash_field(&self, key: &[u8], field: &[u8], value: &[u8]) -> Option<io::Result<usize>> {
+        let backend = self.engine.set_backend()?;
+        self.id
+            .with_key(key, |k| backend.put_hash_field(k, field, value))
+    }
+    fn store_score(&self, key: &[u8], m: &[u8], s: Option<f64>) -> Option<io::Result<usize>> {
+        let b = self.engine.set_backend()?;
+        self.id.with_key(key, |k| b.store_score(k, m, s))
+    }
+    fn edit_sequence(
+        &self,
+        key: &[u8],
+        edit: nazo_state::native::SequenceEdit<'_, '_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.edit_sequence(k, edit))
+    }
+    fn edit_scores(
+        &self,
+        key: &[u8],
+        edit: &mut nazo_state::native::ScoreEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.edit_scores(k, edit))
+    }
+    fn read_hash(
+        &self,
+        key: &[u8],
+        read: &mut dyn FnMut(nazo_state::native::HashSource<'_>),
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.read_hash(k, read))
+    }
+    fn edit_hash(
+        &self,
+        key: &[u8],
+        edit: &mut nazo_state::native::HashEdit<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_key(key, |k| backend.edit_hash(k, edit))
+    }
+
+    fn staged_members(&self, key: &[u8]) -> Option<&dyn nazo_state::native::StagedMembers> {
+        self.id
+            .with_key(key, |k| self.engine.set_backend()?.staged_members(k))
+    }
+    fn staged_set(&self, key: &[u8]) -> Option<(usize, Option<std::time::Instant>)> {
+        self.id
+            .with_key(key, |k| self.engine.set_backend()?.staged_set(k))
+    }
+    fn change_staged_deadline(
+        &self,
+        key: &[u8],
+        at: Option<std::time::Instant>,
+        accept: &mut dyn FnMut(Option<std::time::Instant>) -> bool,
+    ) -> Option<bool> {
+        self.id.with_key(key, |k| {
+            self.engine
+                .set_backend()?
+                .change_staged_deadline(k, at, accept)
+        })
+    }
+    fn pop_staged(
+        &self,
+        key: &[u8],
+        count: usize,
+        random: &mut dyn FnMut(usize) -> usize,
+    ) -> Option<io::Result<Vec<Vec<u8>>>> {
+        self.id.with_key(key, |k| {
+            self.engine.set_backend()?.pop_staged(k, count, random)
+        })
+    }
+    fn stage_set(
+        &self,
+        plan: nazo_state::native::SetPlan<'_>,
+        run: &mut nazo_state::native::SetRun<'_>,
+    ) -> Option<io::Result<()>> {
+        let backend = self.engine.set_backend()?;
+        self.id.with_keys(plan.physical, |physical| {
+            backend.stage_set(nazo_state::native::SetPlan { physical, ..plan }, run)
+        })
+    }
+    fn pop_resident(
+        &self,
+        key: &[u8],
+        random: &mut dyn FnMut(usize) -> usize,
+        out: &mut Vec<u8>,
+    ) -> Option<io::Result<usize>> {
+        let backend = self.engine.set_backend()?;
+        self.id
+            .with_key(key, |k| backend.pop_resident(k, random, out))
+    }
+    fn intersection(
+        &self,
+        keys: &[&[u8]],
+        visit: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<Option<usize>> {
+        let Some(backend) = self.engine.set_backend() else {
+            return Ok(None);
+        };
+        self.id
+            .with_keys(keys, |ks| backend.intersection(ks, visit))
+    }
+    fn visit_resident(
+        &self,
+        key: &[u8],
+        visit: &mut dyn FnMut(nazo_state::native::SetView),
+    ) -> io::Result<()> {
+        let Some(backend) = self.engine.set_backend() else {
+            return Ok(());
+        };
+        self.id.with_key(key, |k| backend.visit_resident(k, visit))
+    }
+    fn change_set_index(&self, key: &[u8], xs: &[&[u8]], add: bool) -> Option<io::Result<usize>> {
+        let backend = self.engine.set_backend()?;
+        self.id
+            .with_key(key, |k| backend.change_set_index(k, xs, add))
+    }
+}
+
 impl<E: Engine> Engine for Database<'_, E> {
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        // Cargo may unify a search-enabled core with a reduced server.
+        #[cfg(not(feature = "search"))]
+        if self.engine.opaque_search_catalog() {
+            return None;
+        }
+        self.engine
+            .set_backend()
+            .map(|_| self as &dyn nazo_state::native::SetBackend)
+    }
+
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.engine.memory_view()
     }

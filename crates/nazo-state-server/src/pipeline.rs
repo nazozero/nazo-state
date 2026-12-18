@@ -271,6 +271,7 @@ impl std::fmt::Display for UndeclaredKey {
 impl std::error::Error for UndeclaredKey {}
 
 pub(super) struct Staged<'a, B> {
+    set: Option<&'a dyn nazo_state::native::SetBackend>,
     memory: Option<&'a dyn nazo_state::MemoryIntrospection>,
     #[cfg(feature = "search")]
     search_cache: Option<&'a nazo_state::native::search::order::Cache>,
@@ -291,8 +292,13 @@ pub(super) struct Staged<'a, B> {
 }
 
 impl<'a, B: Rows> Staged<'a, B> {
+    pub(super) fn with_set(mut self, set: Option<&'a dyn nazo_state::native::SetBackend>) -> Self {
+        self.set = set;
+        self
+    }
     pub(super) fn new(keys: &'a [&'a [u8]], batch: &'a mut B) -> Self {
         Self {
+            set: None,
             memory: None,
             #[cfg(feature = "search")]
             search_cache: None,
@@ -479,6 +485,9 @@ impl<'a, B: Rows> Staged<'a, B> {
             {
                 rows.delete_retained(index)?;
             }
+            TransactionEdit::ContainerDelta(_) => {
+                return Err(io::Error::other("container effect requires storage scope"));
+            }
             TransactionEdit::Value(change) => rows.set(index, change)?,
             TransactionEdit::Patch { patch, access } => {
                 rows.byte_edit(index, nazo_state::ByteEdit::Patch(patch))?;
@@ -565,6 +574,9 @@ impl<B: Rows> nazo_state::TransactionRead for StagedRead<'_, B> {
 }
 
 impl<B: Rows> Engine for Staged<'_, B> {
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        self.set
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.memory
     }
@@ -996,14 +1008,24 @@ impl<B: Rows> Engine for Staged<'_, B> {
         self.at
     }
 
+    fn expiration(&self, key: &[u8]) -> io::Result<Option<Option<Instant>>> {
+        let _peek = nazo_state::AccessNoTouch::enter();
+        if let Some((count, deadline)) = self.set.and_then(|s| s.staged_set(key)) {
+            return Ok((count != 0).then_some(deadline));
+        }
+        self.entry(key, |old| old.map(|row| row.expires_at))
+    }
+    fn contains_key(&self, key: &[u8]) -> io::Result<bool> {
+        if let Some((count, _)) = self.set.and_then(|s| s.staged_set(key)) {
+            return Ok(count != 0);
+        }
+        self.get(key, |v| v.is_some())
+    }
     fn ttl(&self, key: &[u8]) -> io::Result<Option<Option<std::time::Duration>>> {
-        let index = self.index(key)?;
-        let batch = self.batch.borrow();
-        let entry = batch.entry(index);
-        let Some(entry) = entry else {
+        let Some(deadline) = self.expiration(key)? else {
             return Ok(None);
         };
-        let Some(deadline) = entry.expires_at else {
+        let Some(deadline) = deadline else {
             return Ok(Some(None));
         };
         // Redis subtracts two epoch-millisecond counters. Rounding the
@@ -1015,7 +1037,8 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 .and_then(|d| u64::try_from(d.as_millis()).ok())
                 .ok_or_else(|| io::Error::other("deadline outside epoch milliseconds"))
         };
-        let remaining = millis(deadline)?.saturating_sub(millis(batch.command_time())?);
+        let remaining =
+            millis(deadline)?.saturating_sub(millis(self.batch.borrow().command_time())?);
         Ok(Some(Some(std::time::Duration::from_millis(remaining))))
     }
 
@@ -1026,6 +1049,18 @@ impl<B: Rows> Engine for Staged<'_, B> {
 
     fn get<R>(&self, key: &[u8], read: impl FnOnce(Option<&[u8]>) -> R) -> io::Result<R> {
         let index = self.access_index(key)?;
+        // Read the type at the point of access, after argument validation.
+        // A resident set has no byte row, but is not a missing string.
+        if self
+            .set
+            .and_then(|s| s.staged_set(key))
+            .is_some_and(|(n, _)| n != 0)
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                &crate::engine::WRONGTYPE[1..],
+            ));
+        }
         Ok(read(
             self.observe(self.batch.borrow().entry(index))
                 .map(|e| e.value),
@@ -1072,7 +1107,15 @@ impl<B: Rows> Engine for Staged<'_, B> {
         let batch = self.batch.borrow();
         let values: smallvec::SmallVec<[_; 8]> = indexes
             .iter()
-            .map(|&index| self.observe(batch.entry(index)).map(|entry| entry.value))
+            .zip(keys)
+            .map(|(&index, key)| {
+                if self.set.and_then(|s| s.staged_set(key)).is_some() {
+                    // MGET returns nil for a present non-string and records its access.
+                    None
+                } else {
+                    self.observe(batch.entry(index)).map(|entry| entry.value)
+                }
+            })
             .collect();
         Ok(read(&values))
     }
@@ -1149,10 +1192,31 @@ impl<B: Rows> Engine for Staged<'_, B> {
                 },
                 (),
             )
-        })
+        })?;
+        // Transfer metadata at the type change, never after a later DEL.
+        if let Some(view) = self.set.and_then(|s| s.staged_members(key)) {
+            let (word, protected) = view.replace_with_bytes();
+            let index = self.index(key)?;
+            let mut rows = self.batch.borrow_mut();
+            if protected {
+                rows.metadata(index, expires_at, true)?;
+            }
+            if let Some(word) = word {
+                rows.set_access(index, nazo_state::AccessMetadata::Word(word))?;
+            }
+        }
+        Ok(())
     }
 
     fn delete(&self, key: &[u8]) -> io::Result<bool> {
+        if let Some(view) = self.set.and_then(|s| s.staged_members(key)) {
+            let removed = view.remove_key();
+            #[cfg(feature = "replication")]
+            if removed {
+                self.record(key);
+            }
+            return Ok(removed);
+        }
         // The existing single-key DEL records a tombstone even on a miss.
         self.update(key, |entry| {
             (
@@ -1214,6 +1278,14 @@ impl<B: Rows> Engine for Staged<'_, B> {
             )?;
         }
         for (index, _key) in indexes {
+            if let Some(view) = self.set.and_then(|s| s.staged_members(_key)) {
+                if view.remove_key() {
+                    count += 1;
+                    #[cfg(feature = "replication")]
+                    self.record(_key);
+                }
+                continue;
+            }
             let changed = batch.entry(index).is_some();
             count += usize::from(changed);
             batch.set(index, Change::Delete)?;
@@ -1235,6 +1307,18 @@ impl<B: Rows> Engine for Staged<'_, B> {
         at: Option<Instant>,
         accept: impl FnOnce(Option<Instant>) -> bool,
     ) -> io::Result<bool> {
+        let mut accept = Some(accept);
+        if let Some(set) = self.set
+            && let Some(changed) =
+                set.change_staged_deadline(key, at, &mut |old| accept.take().unwrap()(old))
+        {
+            #[cfg(feature = "replication")]
+            if changed {
+                self.record(key);
+            }
+            return Ok(changed);
+        }
+        let accept = accept.unwrap();
         let index = self.access_index(key)?;
         let mut batch = self.batch.borrow_mut();
         if self

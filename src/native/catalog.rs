@@ -83,6 +83,7 @@ mod absent {
         edit: &TransactionEdit,
     ) -> io::Result<()> {
         match edit {
+            TransactionEdit::ContainerDelta(_) => Err(reject()),
             TransactionEdit::Value(value) => change(present, key, old, value),
             TransactionEdit::Put { value, .. } => {
                 if present

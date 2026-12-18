@@ -39,7 +39,7 @@ impl super::StoredDeadline for () {
 
 impl LongStorage for SharedSlot {
     type Deadline = ();
-    fn retire(self) -> Option<Vec<u8>> {
+    fn retire(self) -> Option<super::RetiredPayload> {
         None
     }
 }

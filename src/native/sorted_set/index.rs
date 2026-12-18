@@ -11,7 +11,7 @@ pub(super) fn indexed(count: usize, size: usize) -> bool {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Index<'a> {
+pub(crate) struct Index<'a> {
     offsets: &'a [[u8; 4]],
     ranks: &'a [u8],
     rows: &'a [u8],
@@ -61,7 +61,7 @@ impl<'a> Index<'a> {
         }
         Ok(u32::from_le_bytes(*self.offsets.get(i).ok_or_else(corrupt)?) as usize)
     }
-    fn row(self, i: usize) -> io::Result<(&'a [u8], f64)> {
+    pub(crate) fn row(self, i: usize) -> io::Result<(&'a [u8], f64)> {
         let data = self
             .rows
             .get(self.offset(i)?..self.offset(i + 1)?)
@@ -248,4 +248,42 @@ impl<'a> Index<'a> {
         out.extend_from_slice(&self.rows[if insert { pos } else { pos + step }..]);
         Ok(Some((Change::set(out).into(), 1)))
     }
+}
+
+impl<'a> Index<'a> {
+    pub(crate) fn span(self, start: usize, end: usize) -> Option<usize> {
+        self.offset(end).ok()?.checked_sub(self.offset(start).ok()?)
+    }
+    pub(crate) fn count(self) -> usize {
+        self.offsets.len()
+    }
+    pub(crate) fn ids(self) -> impl Iterator<Item = u32> + 'a {
+        self.ranks
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .copied()
+            .map(u32::from_le_bytes)
+    }
+}
+// Strict member and (score, member) order also proves the rank permutation
+// is complete: n distinct valid indices into n rows.
+pub(crate) fn validated(raw: &[u8]) -> Option<Index<'_>> {
+    let pack = Pack::open(Some(raw), ZSET).ok()?;
+    let index = Index::open(pack).ok()??;
+    let mut last = None;
+    let mut prev = None;
+    for (i, id) in index.ids().enumerate() {
+        let (k, s) = index.row(i).ok()?;
+        if s.to_bits() == (-0.0f64).to_bits() || last.is_some_and(|v| v >= k) {
+            return None;
+        }
+        last = Some(k);
+        let (m, a) = index.row(id as usize).ok()?;
+        if prev.is_some_and(|v: (f64, &[u8])| v >= (a, m)) {
+            return None;
+        }
+        prev = Some((a, m))
+    }
+    Some(index)
 }

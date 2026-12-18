@@ -321,6 +321,9 @@ fn apply_edits(
     for (i, change) in changes.into_iter().enumerate() {
         super::note_subexpiry_edit(backend, keys[i], &change);
         match change {
+            crate::TransactionEdit::ContainerDelta(_) => {
+                return Err(io::Error::other("container edit outside scope"));
+            }
             crate::TransactionEdit::Touch => batch.touch(i)?,
             crate::TransactionEdit::Patch { patch, access } => {
                 batch.edit_bytes(i, crate::ByteEdit::Patch(patch))?;

@@ -7,6 +7,22 @@ pub(super) const SHORT_KEY: usize = 16;
 pub(super) const MAX_VALUE_SLACK: usize = 4096;
 // Inline width is local to a shard; larger values keep a separate owned buffer.
 mod compact;
+pub(super) mod resident;
+pub(super) use resident::Payload;
+pub use resident::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
+#[cfg(feature = "persistence")]
+pub(crate) use resident::{MemberEdit, MemberGroup};
+pub(crate) type RetiredPayload = Payload<Vec<u8>>;
+impl RetiredPayload {
+    pub(crate) fn detached(self, key_len: usize) -> Vec<u8> {
+        let mut bytes = self.into_vec();
+        if key_len > SHORT_KEY {
+            bytes.truncate(bytes.len() - key_len);
+        }
+        bytes
+    }
+}
+const _: () = assert!(size_of::<Heap>() == 48 && size_of::<Packed>() == 24);
 use compact::Compact;
 
 #[inline]
@@ -27,9 +43,9 @@ pub(crate) struct Footprint {
     pub(super) allocated: usize,
     pub(super) payload: usize,
 }
-pub(super) type Taken = (Vec<u8>, Footprint);
+pub(super) type Taken = (RetiredPayload, Footprint);
 // Previous buffer and its liveness at replacement. Retire expired owners after unlocking.
-type Exchange = (Option<Vec<u8>>, bool);
+type Exchange = (Option<RetiredPayload>, bool);
 impl std::ops::Add for Footprint {
     type Output = Self;
     fn add(self, r: Self) -> Self {
@@ -67,6 +83,9 @@ pub(crate) trait Storage {
     }
     fn value(&self) -> &[u8];
     fn value_mut(&mut self) -> &mut [u8];
+    fn raw_storage(&self) -> bool {
+        true
+    }
     fn allocated_bytes(&self) -> usize {
         0
     }
@@ -90,7 +109,7 @@ pub(crate) trait Storage {
 const PACKED_NO_EVICT: usize = 1usize << (usize::BITS - 1);
 
 pub(crate) struct Packed {
-    bytes: Box<[u8]>,
+    bytes: Payload<Box<[u8]>>,
     value_len: usize,
 }
 impl Packed {
@@ -99,14 +118,9 @@ impl Packed {
         value.reserve_exact(key.len());
         value.extend_from_slice(key);
         Self {
-            bytes: value.into_boxed_slice(),
+            bytes: Payload::Raw(value.into_boxed_slice()),
             value_len,
         }
-    }
-    fn into_value(self) -> Vec<u8> {
-        let mut bytes = self.bytes.into_vec();
-        bytes.truncate(self.value_len & !PACKED_NO_EVICT);
-        bytes
     }
 }
 // Only bytes about to be initialized are candidates for prefaulting. A
@@ -114,6 +128,11 @@ impl Packed {
 fn payload_buffer(capacity: usize, initialized: usize) -> Vec<u8> {
     #[cfg(target_os = "linux")]
     {
+        if capacity >= nazo_linux_io::PREFAULT_MIN_BYTES
+            && let Some(v) = super::reuse::take(capacity)
+        {
+            return v;
+        }
         let mut data = Vec::with_capacity(capacity);
         nazo_linux_io::prefault_cold(&mut data.spare_capacity_mut()[..initialized]);
         data
@@ -136,8 +155,17 @@ pub(super) fn copy_payload(value: &[u8]) -> Vec<u8> {
 }
 
 impl Storage for Packed {
+    fn raw_storage(&self) -> bool {
+        matches!(self.bytes, Payload::Raw(_))
+    }
+    fn footprint(&self) -> Footprint {
+        Footprint {
+            allocated: self.bytes.capacity(),
+            payload: self.bytes.len(),
+        }
+    }
     fn allocated_bytes(&self) -> usize {
-        self.bytes.len()
+        self.bytes.capacity()
     }
     fn no_evict(&self) -> bool {
         self.value_len & PACKED_NO_EVICT != 0
@@ -155,12 +183,15 @@ impl Storage for Packed {
         data.extend_from_slice(value);
         data.extend_from_slice(key);
         Self {
-            bytes: data.into_boxed_slice(),
+            bytes: Payload::Raw(data.into_boxed_slice()),
             value_len: value.len(),
         }
     }
     fn key(&self) -> &[u8] {
-        &self.bytes[self.value_len & !PACKED_NO_EVICT..]
+        match &self.bytes {
+            Payload::Raw(b) => &b[self.value_len & !PACKED_NO_EVICT..],
+            Payload::Native(s) => s.suffix(),
+        }
     }
     fn value(&self) -> &[u8] {
         &self.bytes[..self.value_len & !PACKED_NO_EVICT]
@@ -172,9 +203,18 @@ impl Storage for Packed {
 pub(super) struct Heap {
     key_len: u8,
     key: [u8; SHORT_KEY],
-    data: Vec<u8>,
+    data: Payload<Vec<u8>>,
 }
 impl Storage for Heap {
+    fn raw_storage(&self) -> bool {
+        matches!(self.data, Payload::Raw(_))
+    }
+    fn footprint(&self) -> Footprint {
+        Footprint {
+            allocated: self.data.capacity(),
+            payload: self.key().len() + self.data.len(),
+        }
+    }
     fn allocated_bytes(&self) -> usize {
         self.data.capacity()
     }
@@ -213,20 +253,23 @@ impl Heap {
         Self {
             key_len: key.len() as u8,
             key: stored,
-            data,
+            data: Payload::Raw(data),
         }
     }
-    pub(super) fn replace_owned(&mut self, value: Vec<u8>) -> Option<Vec<u8>> {
-        Some(self.exchange(Self::bounded(value)))
-    }
-    fn exchange(&mut self, value: Vec<u8>) -> Vec<u8> {
-        std::mem::replace(&mut self.data, value)
+    pub(super) fn replace_owned(&mut self, value: Vec<u8>) -> Option<RetiredPayload> {
+        Some(std::mem::replace(
+            &mut self.data,
+            Payload::Raw(Self::bounded(value)),
+        ))
     }
     fn reusable(&self, len: usize) -> bool {
+        if !matches!(self.data, Payload::Raw(_)) {
+            return false;
+        }
         let capacity = self.data.capacity();
         len <= capacity && capacity - len <= (len / 4).min(MAX_VALUE_SLACK)
     }
-    pub(super) fn replace_value(&mut self, value: &[u8]) -> Option<Vec<u8>> {
+    pub(super) fn replace_value(&mut self, value: &[u8]) -> Option<RetiredPayload> {
         let capacity = self.data.capacity();
         let len = value.len();
         let slack = (len / 4).min(MAX_VALUE_SLACK);
@@ -249,7 +292,7 @@ impl Heap {
         };
         let mut next = payload_buffer(len + extra, len);
         next.extend_from_slice(value);
-        Some(std::mem::replace(&mut self.data, next))
+        Some(std::mem::replace(&mut self.data, Payload::Raw(next)))
     }
     // Avoid pinning an unrelated, oversized caller allocation for a small value.
     fn bounded(mut v: Vec<u8>) -> Vec<u8> {
@@ -268,7 +311,7 @@ impl Rows<Heap> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         if let Some(i) = i {
             let row = self.rows.get_bucket_mut(i).unwrap();
             if row.body.no_evict() && row.expires_at.is_some_and(|at| at <= Instant::now()) {
@@ -415,9 +458,8 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             let protected =
                 row.body.no_evict() && row.expires_at.get().is_none_or(|at| at > Instant::now());
             row.body.set_no_evict(protected);
-            let payload = row.body.value_mut();
-            if payload.len() == value.len() {
-                payload.copy_from_slice(value);
+            if row.body.raw_storage() && row.body.value().len() == value.len() {
+                row.body.value_mut().copy_from_slice(value);
                 row.expires_at = D::store(at);
                 return None;
             }
@@ -426,12 +468,18 @@ impl<B: Storage, D: StoredDeadline> Rows<B, D> {
             self.allocated = self.allocated - row.body.footprint() + next.body.footprint();
             return Some(std::mem::replace(row, next));
         }
-        let row: Row<B, D> = Row::new(key, value, at);
+        self.insert_body(hasher, hash, B::new(key, value), at);
+        None
+    }
+    fn insert_body(&mut self, hasher: &RandomState, hash: u64, body: B, at: Option<Instant>) {
+        let row = Row {
+            body,
+            expires_at: D::store(at),
+        };
         self.allocated += row.body.footprint();
         access::insert(&mut self.rows, &mut self.access, hash, row, |r| {
             hasher.hash_bytes(r.body.key())
         });
-        None
     }
 
     fn remove(&mut self, bucket: usize) -> Row<B, D> {
@@ -489,12 +537,12 @@ impl<L: LongStorage> Default for Table<L> {
 
 pub(crate) trait LongStorage: Storage {
     type Deadline: StoredDeadline;
-    fn retire(self) -> Option<Vec<u8>>;
+    fn retire(self) -> Option<RetiredPayload>;
 }
 impl LongStorage for Packed {
     type Deadline = Option<Instant>;
-    fn retire(self) -> Option<Vec<u8>> {
-        Some(self.bytes.into_vec())
+    fn retire(self) -> Option<RetiredPayload> {
+        Some(self.bytes.into_owner())
     }
 }
 
@@ -637,6 +685,46 @@ impl Table {
         }
     }
     pub(super) fn key_memory(&self, bucket: Bucket) -> super::KeyMemory {
+        if let Some((allocated, value_type, encoding)) = self
+            .resident(bucket)
+            .map(|s| (s.allocated(), "set", "native-set"))
+            .or_else(|| {
+                self.resident_hash(bucket)
+                    .map(|s| (s.allocated(), "hash", "native-hash"))
+            })
+        {
+            let (stamp, expires_at, no_evict, size) = match bucket {
+                Bucket::Heap(i) => {
+                    let row = self.heap.rows.get_bucket(i).unwrap();
+                    (
+                        self.heap.access.as_ref().map(|a| a.summary(i)),
+                        row.expires_at,
+                        row.body.no_evict(),
+                        size_of_val(row),
+                    )
+                }
+                Bucket::Long(i) => {
+                    let row = self.long.rows.get_bucket(i).unwrap();
+                    (
+                        self.long.access.as_ref().map(|a| a.summary(i)),
+                        row.expires_at,
+                        row.body.no_evict(),
+                        size_of_val(row),
+                    )
+                }
+                Bucket::Short(_) => unreachable!(),
+            };
+            let (idle_seconds, frequency) = stamp.unwrap_or_default();
+            return super::KeyMemory {
+                allocated_bytes: size + 1 + allocated + usize::from(stamp.is_some()) * 4,
+                idle_seconds,
+                frequency,
+                no_evict,
+                expires_at,
+                value_type,
+                encoding,
+            };
+        }
         let row = self.physical_entry(bucket);
         let (stamp, encoding) = match bucket {
             Bucket::Short(i) => {
@@ -773,22 +861,35 @@ impl Table {
         &self,
         mut visit: impl FnMut(super::transaction::SnapshotRow<'_>) -> std::io::Result<()>,
     ) -> std::io::Result<()> {
-        self.short.visit_rows(&mut visit)?;
+        self.visit_payloads(|key, value, at, protected| {
+            visit((key, value.as_bytes(), at, protected))
+        })
+    }
+    pub(crate) fn visit_payloads(
+        &self,
+        mut visit: impl FnMut(
+            &[u8],
+            super::SnapshotValue<'_>,
+            Option<Instant>,
+            bool,
+        ) -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        use super::SnapshotValue;
+        self.short
+            .visit_rows(&mut |(k, v, at, p)| visit(k, SnapshotValue::Bytes(v), at, p))?;
         for row in &self.heap.rows {
-            visit((
-                row.body.key(),
-                row.body.value(),
-                row.expires_at,
-                row.body.no_evict(),
-            ))?;
+            let value = match &row.body.data {
+                Payload::Raw(v) => SnapshotValue::Bytes(v),
+                Payload::Native(s) => s.snapshot(),
+            };
+            visit(row.body.key(), value, row.expires_at, row.body.no_evict())?;
         }
         for row in &self.long.rows {
-            visit((
-                row.body.key(),
-                row.body.value(),
-                row.expires_at,
-                row.body.no_evict(),
-            ))?;
+            let value = match &row.body.bytes {
+                Payload::Raw(_) => SnapshotValue::Bytes(row.body.value()),
+                Payload::Native(s) => s.snapshot(),
+            };
+            visit(row.body.key(), value, row.expires_at, row.body.no_evict())?;
         }
         Ok(())
     }
@@ -913,7 +1014,11 @@ impl Table {
             };
             let bucket = e.bucket_index();
             let row = e.get_mut();
-            if row.expires_at.is_some() || at.is_some() || row.body.value().len() != v.len() {
+            if row.expires_at.is_some()
+                || at.is_some()
+                || !row.body.raw_storage()
+                || row.body.value().len() != v.len()
+            {
                 return Err(Some(Bucket::Long(bucket)));
             }
             row.body.value_mut().copy_from_slice(v);
@@ -960,8 +1065,8 @@ impl Table {
         key: &[u8],
         protected: bool,
         expires_at: Option<Instant>,
-        replace: impl FnOnce(&mut Heap) -> Option<Vec<u8>>,
-    ) -> (Option<Instant>, Option<Vec<u8>>) {
+        replace: impl FnOnce(&mut Heap) -> Option<RetiredPayload>,
+    ) -> (Option<Instant>, Option<RetiredPayload>) {
         self.touch(key);
         if let Some(access) = &self.heap.access {
             access.modified(i);
@@ -1078,7 +1183,7 @@ impl Table {
         let data = &mut self.heap.rows.get_bucket_mut(i).unwrap().body.data;
         debug_assert_eq!(data.len(), value.len());
         debug_assert_eq!(data.capacity(), value.capacity());
-        std::mem::swap(data, value);
+        std::mem::swap(data.raw_mut(), value);
     }
     pub(super) fn heap_capacity(&self, i: usize) -> usize {
         self.heap.rows.get_bucket(i).unwrap().body.data.capacity()
@@ -1119,7 +1224,7 @@ impl Table {
         k: &[u8],
         v: &[u8],
         expire: impl FnOnce() -> bool,
-    ) -> (bool, Option<Vec<u8>>) {
+    ) -> (bool, Option<RetiredPayload>) {
         let i = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(changed) = self.short.replace_if_present(h, k, v) {
                 if changed {
@@ -1190,7 +1295,7 @@ impl Table {
         if !live {
             row.body.set_no_evict(false);
         }
-        let old = row.body.exchange(value);
+        let old = std::mem::replace(&mut row.body.data, Payload::Raw(value));
         let new = &row.body.data;
         let before = Footprint {
             allocated: old.capacity(),
@@ -1271,7 +1376,7 @@ impl Table {
                 .body
                 .set_no_evict(true);
         }
-        (old.and_then(|i| self.short.take(i)), true)
+        (old.and_then(|i| self.short.take(i)).map(Payload::Raw), true)
     }
     pub(super) fn exchange_packed(
         &mut self,
@@ -1298,7 +1403,7 @@ impl Table {
             return (None, false);
         };
         let live = old.expires_at.is_none_or(|at| Instant::now() < at);
-        (Some(old.body.into_value()), live)
+        (Some(old.body.bytes.into_owner()), live)
     }
 
     fn put_packed(
@@ -1336,7 +1441,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         self.put_owned_tracking::<true>(hash, h, b, k, v, at)
     }
 
@@ -1348,7 +1453,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         self.put_owned_tracking::<false>(hash, h, b, k, v, at)
     }
 
@@ -1360,7 +1465,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         let word = self.capture_access(b);
         let result = self.put_owned_tracking_inner::<NOTIFY>(hash, h, b, k, v, at);
         self.finish_access(h, k, word, NOTIFY);
@@ -1374,7 +1479,7 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         if k.len() > SHORT_KEY {
             if NOTIFY {
                 self.touch(k);
@@ -1386,7 +1491,7 @@ impl Table {
             };
             return self
                 .put_packed(hash, h, bucket, Packed::from_value(k, v), at)
-                .map(|prior| prior.body.into_value());
+                .map(|prior| prior.body.bytes.into_owner());
         }
         if let Some(Bucket::Heap(i)) = b {
             if NOTIFY {
@@ -1399,7 +1504,7 @@ impl Table {
             }
             row.expires_at = at;
             let before = row.body.footprint();
-            let old = row.body.exchange(Heap::bounded(v));
+            let old = std::mem::replace(&mut row.body.data, Payload::Raw(Heap::bounded(v)));
             self.heap.allocated = self.heap.allocated - before + row.body.footprint();
             return Some(old);
         }
@@ -1435,12 +1540,12 @@ impl Table {
         k: &[u8],
         v: Vec<u8>,
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         match b {
             Some(Bucket::Short(i)) if self.short.fits(k, &v) => {
                 self.touch(k);
                 self.short.modified(i);
-                Some(self.short.swap_at(i, k, &v, at))
+                Some(Payload::Raw(self.short.swap_at(i, k, &v, at)))
             }
             Some(Bucket::Short(i)) => {
                 // The guard prevents observation of the layout change.
@@ -1452,7 +1557,7 @@ impl Table {
                     self.set_no_evict(self.find(h, k).unwrap(), true);
                 }
                 self.finish_access(h, k, access, true);
-                Some(old)
+                Some(Payload::Raw(old))
             }
             other => self.put_owned(hash, h, other, k, v, at),
         }
@@ -1483,7 +1588,7 @@ impl Table {
         self.touch(k);
         let pos = if k.len() <= SHORT_KEY && self.short.fits(k, v) {
             if let Some(old) = self.short.exchange(h, k, v) {
-                return (old, true);
+                return (old.map(Payload::Raw), true);
             }
             self.heap.find(h, k).map(Bucket::Heap)
         } else {
@@ -1501,7 +1606,7 @@ impl Table {
                 next.set_no_evict(live && row.body.no_evict());
                 self.long.allocated = self.long.allocated - row.body.footprint() + next.footprint();
                 let old = std::mem::replace(&mut row.body, next);
-                (Some(old.into_value()), live)
+                (Some(old.bytes.into_owner()), live)
             }
             Some(Bucket::Short(i)) => {
                 let protected = self
@@ -1517,7 +1622,7 @@ impl Table {
                         .body
                         .set_no_evict(true);
                 }
-                (self.short.take(i), true)
+                (self.short.take(i).map(Payload::Raw), true)
             }
             None => {
                 self.put(hash, h, None, k, v, None);
@@ -1526,16 +1631,10 @@ impl Table {
         }
     }
 
-    pub(super) fn take_live_at(&mut self, bucket: Bucket) -> Vec<u8> {
+    pub(super) fn take_live_at(&mut self, bucket: Bucket) -> RetiredPayload {
         match bucket {
-            Bucket::Short(i) => self.short.take_live_at(i),
-            Bucket::Heap(i) => self.heap.remove(i).body.data,
-            Bucket::Long(i) => {
-                let row = self.long.remove(i).body;
-                let mut v = row.bytes.into_vec();
-                v.truncate(row.value_len & !PACKED_NO_EVICT);
-                v
-            }
+            Bucket::Short(i) => Payload::Raw(self.short.take_live_at(i)),
+            _ => self.remove(bucket).expect("resident owner"),
         }
     }
     #[inline(always)]
@@ -1544,10 +1643,10 @@ impl Table {
         h: u64,
         key: &[u8],
         removed: impl FnOnce(Footprint),
-    ) -> (Option<Vec<u8>>, Option<Vec<u8>>) {
+    ) -> (Option<RetiredPayload>, Option<RetiredPayload>) {
         // DEL enters this path only after excluding external observers under this guard.
         debug_assert!(RETURN || !self.needs_external_observation());
-        let (mut bytes, value_len, at) = if key.len() <= SHORT_KEY {
+        let (bytes, value_len, at) = if key.len() <= SHORT_KEY {
             if !self.short.is_empty()
                 && let Some((old, charge)) = self.short.take_key::<RETURN>(h, key)
             {
@@ -1555,7 +1654,7 @@ impl Table {
                 if RETURN && old.is_some() {
                     self.touch(key);
                 }
-                return (old, None);
+                return (old.map(Payload::Raw), None);
             }
             let Some((row, charge)) = self.heap.remove_key(h, key) else {
                 return (None, None);
@@ -1569,7 +1668,7 @@ impl Table {
             };
             removed(charge);
             (
-                row.body.bytes.into_vec(),
+                row.body.bytes.into_owner(),
                 row.body.value_len & !PACKED_NO_EVICT,
                 row.expires_at,
             )
@@ -1579,9 +1678,13 @@ impl Table {
         }
         if RETURN {
             self.touch(key);
-            bytes.truncate(value_len);
+            debug_assert_eq!(
+                bytes.len(),
+                value_len + if key.len() > SHORT_KEY { key.len() } else { 0 }
+            );
+            return (Some(bytes), None);
         }
-        (Some(bytes), None)
+        (Some(Payload::Raw(Vec::new())), Some(bytes))
     }
     pub(super) fn deadline_bytes(&self) -> usize {
         self.short.deadline_bytes()
@@ -1634,7 +1737,7 @@ impl Table {
         long: bool,
         now: Instant,
         mut note: impl FnMut(Instant),
-        expired: &mut Vec<Vec<u8>>,
+        expired: &mut Vec<RetiredPayload>,
         mut removed: impl FnMut(&[u8]),
     ) -> usize {
         let signals = &mut self.signals;
@@ -1650,7 +1753,7 @@ impl Table {
             let examined = self.long.rows.len();
             self.long.sweep(now, &mut note, |row| {
                 notify(row.body.key());
-                expired.push(row.body.bytes.into_vec())
+                expired.push(row.body.bytes.into_owner())
             });
             examined
         } else {
@@ -1744,7 +1847,7 @@ impl<L: LongStorage> Table<L> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         let word = self.observe_access(h, k);
         let result = self.upsert_inner(hasher, h, k, v, at);
         self.finish_access(h, k, word, true);
@@ -1757,7 +1860,7 @@ impl<L: LongStorage> Table<L> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         if k.len() <= SHORT_KEY && !self.heap.rows.is_empty() && self.short.is_empty() {
             if let Some(row) = self.heap.rows.find_mut(h, |r| r.body.matches_key(k)) {
                 note_earlier(&mut self.heap_deadline, at);
@@ -1792,7 +1895,7 @@ impl<L: LongStorage> Table<L> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         self.put_tracking::<true>(hash, h, b, k, v, at)
     }
 
@@ -1804,7 +1907,7 @@ impl<L: LongStorage> Table<L> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         let word = self.capture_access(b);
         let result = self.put_tracking_inner::<NOTIFY>(hash, h, b, k, v, at);
         self.finish_access(h, k, word, NOTIFY);
@@ -1818,7 +1921,7 @@ impl<L: LongStorage> Table<L> {
         k: &[u8],
         v: &[u8],
         at: Option<Instant>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<RetiredPayload> {
         if NOTIFY {
             self.touch(k);
         }
@@ -1919,7 +2022,7 @@ impl<L: LongStorage> Table<L> {
         let removed = self.short.remove_permanent(i);
         (removed.allocated, removed.payload)
     }
-    pub(super) fn remove(&mut self, b: Bucket) -> Option<Vec<u8>> {
+    pub(super) fn remove(&mut self, b: Bucket) -> Option<RetiredPayload> {
         match b {
             Bucket::Short(i) => {
                 self.short.remove(i);

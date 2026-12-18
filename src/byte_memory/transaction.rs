@@ -8,6 +8,7 @@ type TransactionCallback<'a, C> =
     dyn FnMut(&[Option<EntryRef<'_, [u8]>>], u64) -> io::Result<(C, ())> + 'a;
 
 pub(crate) enum RowChange<W> {
+    ContainerDelta(Box<crate::native::ContainerDelta>),
     Value(Change<W>),
     Patch {
         patch: crate::BytePatch,
@@ -320,6 +321,7 @@ impl<W> From<Change<W>> for RowChange<W> {
 impl From<crate::TransactionEdit> for RowChange<Vec<u8>> {
     fn from(edit: crate::TransactionEdit) -> Self {
         match edit {
+            crate::TransactionEdit::ContainerDelta(d) => Self::ContainerDelta(d),
             crate::TransactionEdit::Value(change) => Self::Value(change),
             crate::TransactionEdit::Patch { patch, access } => Self::Patch { patch, access },
             crate::TransactionEdit::Put {
@@ -656,6 +658,7 @@ impl ByteStore {
                 && let Some(bucket) = bucket
                 && let RowChange::Value(Change::Put { value, expires_at }) = &change
                 && extents[i] == Some((value.as_ref().len(), *expires_at, false))
+                && !table.is_container(bucket)
             {
                 table.replace_fixed(bucket, keys[i], value.as_ref());
                 self.note_search_catalog(keys[i], Some(value.as_ref()));
@@ -685,7 +688,7 @@ impl ByteStore {
         key: &[u8],
         bucket: Option<Bucket>,
         change: RowChange<W>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<super::table::RetiredPayload> {
         match &change {
             RowChange::Value(Change::Delete) => self.note_search_catalog(key, None),
             RowChange::Value(Change::Put { value, .. })
@@ -696,13 +699,20 @@ impl ByteStore {
             _ => {}
         }
         match change {
+            RowChange::ContainerDelta(d) => self.apply_container(
+                table,
+                (hash, shard),
+                key,
+                bucket.expect("validated container"),
+                &d,
+            ),
             RowChange::Patch { patch, access } => {
                 let bucket = bucket.expect("validated live patch predecessor");
-                self.apply_patch(table, key, bucket, &patch);
+                let retired = self.apply_patch(table, key, bucket, &patch);
                 if let Some(word) = access.word() {
                     table.set_access_word(bucket, word);
                 }
-                None
+                retired
             }
             RowChange::Metadata {
                 expires_at,
@@ -1015,7 +1025,11 @@ impl ByteStore {
         };
         self.note_search_post_image(&table, h, key);
         drop(table);
-        Ok(if live { old } else { None })
+        Ok(if live {
+            old.map(|value| value.detached(key.len()))
+        } else {
+            None
+        })
     }
 
     #[cfg(all(feature = "persistence", target_os = "linux"))]
@@ -1025,7 +1039,7 @@ impl ByteStore {
         h: u64,
         key: &[u8],
         value: &[u8],
-    ) -> Option<Vec<u8>> {
+    ) -> Option<super::table::RetiredPayload> {
         let old = table.upsert(&self.hash, h, key, value, None);
         self.note_search_catalog(key, Some(value));
         old
@@ -1039,7 +1053,7 @@ impl ByteStore {
         key: &[u8],
         value: Vec<u8>,
         bucket: Option<super::table::Bucket>,
-    ) -> Option<Vec<u8>> {
+    ) -> Option<super::table::RetiredPayload> {
         let old = table.exchange_at(&self.hash, h, bucket, key, value, None);
         self.note_search_post_image(table, h, key);
         old

@@ -44,7 +44,9 @@ impl OrderedBatch<'_> {
         let entry = match self.changes.get(index)? {
             // OrderedBatch retains materialized private rows and keeps redo
             // separately per command. Final transaction patches never enter it.
-            RowChange::Patch { .. } => unreachable!("unmaterialized ordered row"),
+            RowChange::ContainerDelta(_) | RowChange::Patch { .. } => {
+                unreachable!("unmaterialized ordered row")
+            }
             RowChange::Value(Change::Keep) | RowChange::Touch => self.original[index]?,
             RowChange::Expiration(at) => EntryRef {
                 allocated_bytes: self.original[index]?.allocated_bytes,
@@ -432,6 +434,7 @@ impl OrderedBatch<'_> {
             return self.set(index, Change::Delete);
         }
         match &mut self.changes[index] {
+            RowChange::ContainerDelta(_) => unreachable!("not an ordered edit"),
             row
             @ (RowChange::Value(Change::Keep) | RowChange::Touch | RowChange::Expiration(_))
                 if compact =>
@@ -493,7 +496,9 @@ impl OrderedBatch<'_> {
                     None => Ok(*sample.insert((self.times)()?)),
                 };
                 let op = match &self.changes[i] {
-                    RowChange::Patch { .. } => unreachable!("unmaterialized ordered row"),
+                    RowChange::ContainerDelta(_) | RowChange::Patch { .. } => {
+                        unreachable!("unmaterialized ordered row")
+                    }
                     RowChange::Touch => None,
                     RowChange::Put {
                         value,

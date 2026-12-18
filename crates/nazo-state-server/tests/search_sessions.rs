@@ -565,3 +565,156 @@ fn cursor_capacity_belongs_to_one_live_index_and_is_released_on_close() {
         cursor(&connection.command(&start).unwrap());
     }
 }
+
+#[test]
+fn staged_hash_metadata_survives_mixed_reads_and_conditional_stores() {
+    for index in [false, true] {
+        let store = ByteStore::new(8);
+        let db = EmbeddedCommands::memory(&store);
+        let mut c = db.connect(RespVersion::Resp2);
+        for i in 0u32..512 {
+            assert_eq!(
+                c.command(&[b"HSET", b"doc", &i.to_be_bytes(), b"0"])
+                    .unwrap(),
+                b":1\r\n"
+            );
+        }
+        if index {
+            assert_eq!(
+                c.command(&[b"FT.CREATE", b"idx", b"SCHEMA", b"tag", b"TAG"])
+                    .unwrap(),
+                b"+OK\r\n"
+            );
+        }
+        let mut run = |args: &[&[u8]]| c.command(args).unwrap();
+        assert_eq!(run(&[b"WATCH", b"doc"]), b"+OK\r\n");
+        assert_eq!(run(&[b"MULTI"]), b"+OK\r\n");
+        for cmd in [
+            &[b"EXISTS".as_slice(), b"doc", b"missing", b"doc"][..],
+            &[b"HSET", b"doc", b"tag", b"red"],
+            &[b"TYPE", b"doc"],
+            &[b"PTTL", b"doc"],
+            &[b"SET", b"doc", b"no", b"nx"],
+            &[b"MGET", b"doc", b"missing"],
+            &[b"HLEN", b"doc"],
+            &[b"HSCAN", b"doc", b"512", b"COUNT", b"1"],
+            &[b"HRANDFIELD", b"doc", b"0"],
+        ] {
+            assert_eq!(run(cmd), b"+QUEUED\r\n");
+        }
+        assert_eq!(
+            run(&[b"EXEC"]),
+            b"*9\r\n:2\r\n:1\r\n+hash\r\n:-1\r\n$-1\r\n*2\r\n$-1\r\n$-1\r\n:513\r\n*2\r\n$1\r\n0\r\n*2\r\n$3\r\ntag\r\n$3\r\nred\r\n*0\r\n"
+        );
+        if index {
+            assert_eq!(
+                run(&[b"FT.SEARCH", b"idx", b"@tag:{red}", b"NOCONTENT"]),
+                b"*2\r\n:1\r\n$3\r\ndoc\r\n"
+            );
+        }
+    }
+}
+
+#[test]
+fn staged_scores_mix_with_indexed_fields_and_qualified_keys() {
+    let store = ByteStore::new(8);
+    let engine = EmbeddedCommands::memory(&store);
+    let mut conn = engine.connect(RespVersion::Resp2);
+    let mut q = |a: &[&[u8]]| conn.command(a).unwrap();
+    assert_eq!(
+        q(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"tag",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    for j in 0..256 {
+        let key = j.to_string();
+        assert_eq!(
+            q(&[b"ZADD", b"z", key.as_bytes(), key.as_bytes()]),
+            b":1\r\n"
+        );
+    }
+    assert_eq!(q(&[b"WATCH", b"z"]), b"+OK\r\n");
+    assert_eq!(q(&[b"MULTI"]), b"+OK\r\n");
+    for command in [
+        &[b"ZINCRBY".as_slice(), b"z", b"-6.5", b"6"][..],
+        &[b"ZREM", b"z", b"1"],
+        &[b"ZRANK", b"z", b"0"],
+        &[b"ZMSCORE", b"z", b"6", b"1"],
+        &[b"ZRANGE", b"z", b"0", b"2"],
+        &[b"HSET", b"doc:a", b"tag", b"blue"],
+        &[b"SELECT", b"2"],
+        &[b"SET", b"z", b"other"],
+        &[b"SELECT", b"0"],
+        &[b"ZCARD", b"z"],
+    ] {
+        assert_eq!(q(command), b"+QUEUED\r\n");
+    }
+    assert_eq!(q(&[b"EXEC"]),b"*10\r\n$4\r\n-0.5\r\n:1\r\n:1\r\n*2\r\n$4\r\n-0.5\r\n$-1\r\n*3\r\n$1\r\n6\r\n$1\r\n0\r\n$1\r\n2\r\n:1\r\n+OK\r\n+OK\r\n+OK\r\n:255\r\n");
+    assert_eq!(
+        q(&[b"FT.SEARCH", b"idx", b"@tag:{blue}", b"NOCONTENT"]),
+        b"*2\r\n:1\r\n$5\r\ndoc:a\r\n"
+    );
+}
+
+#[test]
+fn stream_transaction_reads_patched_pages_with_hash_and_db_switch() {
+    let store = ByteStore::new(8);
+    let engine = EmbeddedCommands::memory(&store);
+    let mut conn = engine.connect(RespVersion::Resp2);
+    let mut q = |a: &[&[u8]]| conn.command(a).unwrap();
+    assert_eq!(
+        q(&[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"SCHEMA",
+            b"tag",
+            b"TAG"
+        ]),
+        b"+OK\r\n"
+    );
+    for j in 1..=300 {
+        let key = format!("{j}-0");
+        assert!(q(&[b"XADD", b"s", key.as_bytes(), b"n", b"v"]).starts_with(b"$"));
+    }
+    assert_eq!(q(&[b"WATCH", b"s"]), b"+OK\r\n");
+    assert_eq!(q(&[b"MULTI"]), b"+OK\r\n");
+    for a in [
+        &[b"XDEL".as_slice(), b"s", b"100-0", b"200-0"][..],
+        &[b"XADD", b"s", b"301-0", b"f", b"v"],
+        &[b"XDEL", b"s", b"301-0", b"200-0"],
+        &[b"XRANGE", b"s", b"100-0", b"100-0"],
+        &[b"XREVRANGE", b"s", b"+", b"-", b"COUNT", b"1"],
+        &[b"HSET", b"doc:a", b"tag", b"blue"],
+        &[b"SELECT", b"2"],
+        &[b"SET", b"s", b"outside"],
+        &[b"SELECT", b"0"],
+        &[b"XLEN", b"s"],
+    ] {
+        assert_eq!(q(a), b"+QUEUED\r\n");
+    }
+    let reply = q(&[b"EXEC"]);
+    assert_eq!(
+        String::from_utf8(reply).unwrap(),
+        "*10\r\n:2\r\n$5\r\n301-0\r\n:1\r\n*0\r\n*1\r\n*2\r\n$5\r\n300-0\r\n*2\r\n$1\r\nn\r\n$1\r\nv\r\n:1\r\n+OK\r\n+OK\r\n+OK\r\n:298\r\n"
+    );
+    assert_eq!(q(&[b"XLEN", b"s"]), b":298\r\n");
+    assert_eq!(
+        q(&[b"FT.SEARCH", b"idx", b"@tag:{blue}", b"NOCONTENT"]),
+        b"*2\r\n:1\r\n$5\r\ndoc:a\r\n"
+    );
+}

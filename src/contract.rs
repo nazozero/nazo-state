@@ -55,6 +55,9 @@ impl<V> Change<V> {
 /// A byte transaction may replace a value or edit only its deadline.
 #[derive(Debug)]
 pub enum TransactionEdit {
+    /// A scope-owned member effect. Only valid against a locked native predecessor.
+    #[doc(hidden)]
+    ContainerDelta(Box<crate::native::ContainerDelta>),
     Value(Change<Vec<u8>>),
     /// Apply prepared fixed-length replacements to a live predecessor. Its
     /// expiration and eviction protection remain unchanged. The owning
@@ -102,6 +105,7 @@ impl TransactionEdit {
     ) -> std::io::Result<()> {
         if edits.len() != rows.len()
             || edits.iter().zip(rows).any(|(edit, row)| match edit {
+                Self::ContainerDelta(_) => true,
                 Self::Expiration(_) | Self::Metadata { .. } => row.is_none(),
                 Self::Representation { expires_at, .. } => {
                     row.is_none_or(|entry| entry.expires_at != *expires_at)

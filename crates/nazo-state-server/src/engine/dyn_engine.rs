@@ -290,6 +290,7 @@ define_dyn_engine! {
         fn is_staged(&self) -> bool;
         fn atomic_commands(&self) -> bool;
         fn opaque_search_catalog(&self) -> bool;
+        fn set_backend(&self)->Option<&dyn nazo_state::native::SetBackend>;
         fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection>;
         fn access_config(&self) -> nazo_state::AccessConfig;
         fn configure_access(&self, config: nazo_state::AccessConfig) -> io::Result<()>;

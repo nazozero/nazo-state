@@ -223,6 +223,18 @@ fn hash_active_expiration_rechecks_signals_and_respects_controls() -> io::Result
         HashExpireCondition::Always,
     )?;
     db.sweep_expired_fields(8)?;
+    // Renew the compact timestamp after the original wakeup has been queued.
+    let earlier = raw.native_time_millis() + 30_000;
+    assert_eq!(
+        db.hfield_expire(b"h", &[b"b"], Some(earlier), HashExpireCondition::Lt)?,
+        [1]
+    );
+    assert_eq!(
+        db.hfield_ttls(b"h", &[b"b"], true, false)?,
+        [earlier as i64]
+    );
+    assert_eq!(raw.expiration(b"h"), Some(Some(deadline)));
+    db.sweep_expired_fields(8)?;
     raw.set(b"h", b"ordinary replacement");
     assert_eq!(db.sweep_expired_fields(8)?, 1);
     assert_eq!(
@@ -961,5 +973,39 @@ fn indexed_hash_reuses_shortened_slots_without_exposing_padding() -> io::Result<
         assert_eq!(db.hdel(b"h", &[&[i]])?, 1);
     }
     assert_eq!(db.hget(b"h", &[144])?, Some(Vec::new()));
+    Ok(())
+}
+
+#[test]
+fn ordered_names_disambiguate_zero_padding_and_prefixes_across_leaves() -> io::Result<()> {
+    let db = Native::new(ByteStore::new(4));
+    let mut keys: Vec<_> = (0..=10).map(|len| vec![0; len]).collect();
+    for i in 1..=1300u16 {
+        let mut key = vec![0; 8];
+        key.extend_from_slice(&i.to_be_bytes());
+        keys.push(key);
+    }
+    keys.push(vec![0xff; 8]);
+    for name in keys.iter().rev() {
+        assert_eq!(db.hset(b"h", name, name)?, 1);
+        assert_eq!(db.sadd(b"s", &[name])?, 1);
+        assert_eq!(db.zadd(b"z", name, 0.)?, 1);
+    }
+    for i in (0..keys.len()).step_by(3) {
+        let name = &keys[i];
+        assert_eq!(db.hdel(b"h", &[name])?, 1);
+        assert_eq!(db.srem(b"s", &[name])?, 1);
+        assert_eq!(db.zrem(b"z", &[name])?, 1);
+    }
+    let mut expected = Vec::new();
+    for (i, name) in keys.iter().enumerate() {
+        let live = i % 3 != 0;
+        assert_eq!(db.hget(b"h", name)?.as_ref(), live.then_some(name));
+        assert_eq!(db.sismember(b"s", name)?, live);
+        if live {
+            expected.push((name.clone(), 0.));
+        }
+    }
+    assert_eq!(db.zrange_withscores(b"z", 0, -1)?, expected);
     Ok(())
 }

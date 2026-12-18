@@ -267,6 +267,50 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
+        let transfer = |store: &dyn super::SetBackend| {
+            let from = store.staged_members(source).expect("declared source");
+            let state = from.state(member);
+            if source == destination {
+                if state.expired(now) {
+                    from.assign(member, MemberState::Absent);
+                    from.finish();
+                    return Ok(false);
+                }
+                return Ok(state.live());
+            }
+            // Both distinct rows are read by the ordinary indexed transaction,
+            // including a miss on the source member.
+            let to = store
+                .staged_members(destination)
+                .ok_or_else(crate::native::wrong_type)?;
+            if !state.live() {
+                return Ok(false);
+            }
+            from.assign(member, MemberState::Absent);
+            from.finish();
+            if state.expired(now) {
+                return Ok(false);
+            }
+            if to.state(member).expired(now) {
+                to.assign(member, MemberState::Absent);
+                to.finish();
+            }
+            if to.assign(member, state) {
+                to.finish();
+            }
+            Ok(true)
+        };
+        if let Some(store) = self.0.native_set_store()
+            && let Some((count, _)) = store.staged_set(source)
+        {
+            if count == 0 {
+                return Ok(false);
+            }
+            return transfer(store);
+        }
+        if let Some(result) = super::stage(&self.0, keys, 2, super::Scope::Edit, transfer) {
+            return result;
+        }
         self.0.native_indexed_transaction(keys, |entries| {
             let mut edits: Vec<_> = entries.iter().map(|_| Change::Keep.into()).collect();
             let source_index = keys.binary_search(&source).unwrap();
@@ -346,35 +390,82 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
+        // On an untimed set an immediately due, unconditional deadline is
+        // exactly a removal. Timed sets and conditional edits need the old TTL.
+        let evaluate = |state: MemberState| -> (i64, MemberState) {
+            let Some(at) = state.stamp().filter(|&at| !expired(at, now)) else {
+                return (-2, state);
+            };
+            match expires {
+                Some(end) if !crate::native::field_expiry::condition_allows(at, end, condition) => {
+                    (0, state)
+                }
+                Some(end) if end <= now => (2, MemberState::Absent),
+                Some(end) => (1, MemberState::present(end)),
+                None if at == 0 => (-1, state),
+                None => (1, MemberState::Permanent),
+            }
+        };
+        let apply = |view: &dyn super::StagedMembers| {
+            let mut results = Vec::with_capacity(names.len());
+            let mut changed = false;
+            for &name in names {
+                let (code, state) = evaluate(view.state(name));
+                if code > 0 {
+                    view.assign(name, state);
+                    changed = true;
+                }
+                results.push(code);
+            }
+            if changed {
+                view.finish();
+            }
+            Ok(results)
+        };
+        if let Some(view) = self
+            .0
+            .native_set_store()
+            .and_then(|s| s.staged_members(key))
+        {
+            return apply(view);
+        }
+        if let Some(result) =
+            super::stage(&self.0, &[key], names.len(), super::Scope::Edit, |store| {
+                apply(store.staged_members(key).expect("declared key"))
+            })
+        {
+            return result;
+        }
+        if let [name] = names
+            && matches!(condition, SetExpireCondition::Always)
+            && expires.is_some_and(|at| at <= now)
+            && let Some(result) = self
+                .0
+                .native_set_store()
+                .and_then(|db| db.change_set_index(key, &[*name], false))
+        {
+            return Ok(vec![if result? == 1 { 2 } else { -2 }]);
+        }
         self.edit(key, |raw| {
             let mut members = set_expirations(raw)?;
             let mut changed = false;
             let mut results = Vec::with_capacity(names.len());
             for &name in names {
-                let Some(at) = members.get_mut(name).filter(|at| !expired(**at, now)) else {
-                    results.push(-2);
-                    continue;
-                };
-                let result = if let Some(expires) = expires {
-                    if !crate::native::field_expiry::condition_allows(*at, expires, condition) {
-                        0
-                    } else if expires <= now {
-                        members.remove(name);
-                        changed = true;
-                        2
+                let (code, state) = evaluate(
+                    members
+                        .get(name)
+                        .copied()
+                        .map_or(MemberState::Absent, MemberState::present),
+                );
+                if code > 0 {
+                    if let Some(at) = state.stamp() {
+                        members.insert(name, at);
                     } else {
-                        *at = expires;
-                        changed = true;
-                        1
+                        members.remove(name);
                     }
-                } else if *at == 0 {
-                    -1
-                } else {
-                    *at = 0;
                     changed = true;
-                    1
-                };
-                results.push(result);
+                }
+                results.push(code);
             }
             Ok((
                 if changed {
@@ -395,26 +486,39 @@ impl<B: NativeBackend> Native<B> {
         seconds: bool,
     ) -> io::Result<Vec<i64>> {
         let now = self.0.native_time_millis();
-        self.0.native_read(key, |raw| {
-            names
-                .iter()
-                .map(|name| {
-                    Ok(match find(raw, name)? {
-                        None => -2,
-                        Some(0) => -1,
-                        Some(at) if expired(at, now) => -2,
-                        Some(at) => {
-                            let time = if absolute { at } else { at - now };
-                            if seconds {
-                                time.div_ceil(1000) as i64
-                            } else {
-                                time as i64
-                            }
-                        }
-                    })
-                })
-                .collect()
-        })?
+        let ttl = |stamp: Option<u64>| match stamp {
+            None => -2,
+            Some(0) => -1,
+            Some(at) if expired(at, now) => -2,
+            Some(at) => {
+                let time = if absolute { at } else { at - now };
+                if seconds {
+                    time.div_ceil(1000) as i64
+                } else {
+                    time as i64
+                }
+            }
+        };
+        if let Some(view) = self
+            .0
+            .native_set_store()
+            .and_then(|s| s.staged_members(key))
+        {
+            return Ok(names.iter().map(|m| ttl(view.state(m).stamp())).collect());
+        }
+        self.0.native_set_read(key, |view| match view {
+            super::SetView::Resident(set) => {
+                Ok(names.iter().map(|m| ttl(set.state(m).stamp())).collect())
+            }
+            super::SetView::List(_)
+            | super::SetView::Stream(_)
+            | super::SetView::Scores(_)
+            | super::SetView::Hash(_) => Err(crate::native::wrong_type()),
+            super::SetView::Bytes(raw) => {
+                names.iter().map(|name| find(raw, name).map(ttl)).collect()
+            }
+            super::SetView::Overlay(..) => unreachable!("handled by staged_members"),
+        })
     }
 
     pub fn sadd_ex(
@@ -429,30 +533,62 @@ impl<B: NativeBackend> Native<B> {
         } else {
             0
         };
+        let allowed = |present: &dyn Fn(&[u8]) -> bool| match condition {
+            SetCondition::Always => true,
+            SetCondition::AllExist => names.iter().all(|name| present(name)),
+            SetCondition::NoneExist => names.iter().all(|name| !present(name)),
+        };
+        let target = |previous: MemberState| match deadline {
+            SetDeadline::At(at) if at <= now => MemberState::Absent,
+            SetDeadline::At(at) => MemberState::present(at),
+            SetDeadline::Keep if previous.live() => previous,
+            SetDeadline::Keep | SetDeadline::Persist => MemberState::Permanent,
+        };
+        let apply = |view: &dyn super::StagedMembers| {
+            view.purge(now);
+            if !allowed(&|name| view.state(name).live()) {
+                return Ok(false);
+            }
+            let mut changed = false;
+            for &name in names {
+                changed |= view.assign(name, target(view.state(name)));
+            }
+            if changed {
+                view.finish();
+            }
+            Ok(changed)
+        };
+        if let Some(view) = self
+            .0
+            .native_set_store()
+            .and_then(|s| s.staged_members(key))
+        {
+            return apply(view);
+        }
+        if let Some(result) =
+            super::stage(&self.0, &[key], names.len(), super::Scope::Edit, |store| {
+                apply(store.staged_members(key).expect("declared key"))
+            })
+        {
+            return result;
+        }
         self.edit_set(key, |raw| {
             let mut members = set_expirations(raw)?;
             let before = members.len();
             members.retain(|_, at| !expired(*at, now));
             let reclaimed = before != members.len();
             let recreated = before != 0 && members.is_empty();
-            let condition_met = match condition {
-                SetCondition::Always => true,
-                SetCondition::AllExist => names.iter().all(|name| members.contains_key(name)),
-                SetCondition::NoneExist => names.iter().all(|name| !members.contains_key(name)),
-            };
             let mut modified = false;
-            if condition_met {
+            if allowed(&|name| members.contains_key(name)) {
                 for &name in names {
-                    if matches!(deadline, SetDeadline::At(at) if at <= now) {
-                        modified |= members.remove(name).is_some();
-                        continue;
+                    let old = members
+                        .get(name)
+                        .copied()
+                        .map_or(MemberState::Absent, MemberState::present);
+                    match target(old).stamp() {
+                        Some(at) => modified |= members.insert(name, at) != Some(at),
+                        None => modified |= members.remove(name).is_some(),
                     }
-                    let at = match deadline {
-                        SetDeadline::Keep => members.get(name).copied().unwrap_or(0),
-                        SetDeadline::Persist => 0,
-                        SetDeadline::At(at) => at,
-                    };
-                    modified |= members.insert(name, at) != Some(at);
                 }
             }
             Ok((
@@ -472,6 +608,12 @@ impl<B: NativeBackend> Native<B> {
             return Ok(());
         }
         let now = self.0.native_time_millis();
+        if let Some(done) = super::stage(&self.0, &[key], 0, super::Scope::Purge, |store| {
+            store.staged_members(key).unwrap().purge(now);
+            Ok(())
+        }) {
+            return done;
+        }
         let due = self.0.native_read(key, |raw| {
             raw.map(set_next_expiration)
                 .transpose()
@@ -492,6 +634,40 @@ impl<B: NativeBackend> Native<B> {
 
     pub(super) fn smember_reclaim(&self, key: &[u8], names: &[&[u8]]) -> io::Result<Vec<bool>> {
         let now = self.0.native_time_millis();
+        let apply = |view: &dyn super::StagedMembers| {
+            let mut changed = false;
+            let found = names
+                .iter()
+                .map(|m| match view.state(m).stamp() {
+                    None => false,
+                    Some(at) if expired(at, now) => {
+                        if self.0.native_lazy_expiry_enabled() {
+                            changed |= view.assign(m, MemberState::Absent);
+                        }
+                        false
+                    }
+                    _ => true,
+                })
+                .collect();
+            if changed {
+                view.finish();
+            }
+            Ok(found)
+        };
+        if let Some(view) = self
+            .0
+            .native_set_store()
+            .and_then(|s| s.staged_members(key))
+        {
+            return apply(view);
+        }
+        if let Some(done) =
+            super::stage(&self.0, &[key], names.len(), super::Scope::Purge, |store| {
+                apply(store.staged_members(key).unwrap())
+            })
+        {
+            return done;
+        }
         self.edit(key, |raw| {
             let mut members = set_expirations(raw)?;
             let mut changed = false;

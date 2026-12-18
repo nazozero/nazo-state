@@ -5,7 +5,7 @@ use super::{
 };
 use std::{cmp::Ordering, io};
 
-const STRIDE: usize = 16;
+pub(crate) const STRIDE: usize = 16;
 const INDEX_MIN: usize = 64;
 const OFFSET_BYTES: usize = size_of::<u64>();
 
@@ -31,6 +31,7 @@ impl<'a> Ordered<'a> {
         Self::open(value, tag)?.find(name)
     }
 
+    #[inline]
     pub fn open(value: Option<&'a [u8]>, tag: u8) -> io::Result<Self> {
         let indexed = Self::is_indexed(value, tag);
         let expected = if indexed {
@@ -100,22 +101,19 @@ impl<'a> Ordered<'a> {
     fn locate(self, name: &[u8]) -> io::Result<(Pack<'a>, usize)> {
         let mut low: usize = 0;
         let mut high = self.index.len() / OFFSET_BYTES;
+        let mut block = self.pack;
         while low < high {
             let mid = low.midpoint(high);
-            if self.block(mid + 1)?.one()? <= name {
+            let next = self.block(mid + 1)?;
+            let mut probe = next;
+            if probe.one()? <= name {
                 low = mid + 1;
+                block = next;
             } else {
                 high = mid;
             }
         }
-        Ok((
-            if low == 0 {
-                self.pack
-            } else {
-                self.block(low)?
-            },
-            low * STRIDE,
-        ))
+        Ok((block, low * STRIDE))
     }
 
     fn block(self, number: usize) -> io::Result<Pack<'a>> {
@@ -165,18 +163,9 @@ impl<'a> Ordered<'a> {
             } else {
                 0
             };
-        if self.slots
-            && let Some(gap) = capacity.checked_sub(value.len()).filter(|g| *g <= MAX_GAP)
-        {
-            let mut patch = crate::BytePatch::new(raw.len());
-            let mut header = [0; 5];
-            header[0] = gap as u8;
-            header[1..].copy_from_slice(&(value.len() as u32).to_le_bytes());
-            patch.replace(start - 5, &header)?;
-            patch.replace(start, value)?;
-            patch.replace(start + value.len(), &[0; MAX_GAP][..gap])?;
-            return Ok(crate::ByteEdit::Patch(patch));
-        }
+        // A native write must leave the directory canonical. Otherwise a
+        // shorter overwrite can make a growing row permanently ineligible
+        // for promotion and for logical field replay.
         let mut out = Vec::with_capacity(raw.len() - capacity + value.len());
         out.extend_from_slice(&raw[..start - 4]);
         if self.slots {
@@ -224,8 +213,8 @@ impl<'a> Ordered<'a> {
         let data = self.pack.data;
         let prefix = data.len() - pack.data.len();
         if fields.is_none() {
-            if pack.one()? != name {
-                return Err(corrupt());
+            if rank == pack.count || pack.one()? != name {
+                return Ok(Change::Keep);
             }
             slot(&mut pack)?;
         }
@@ -254,12 +243,117 @@ impl<'a> Ordered<'a> {
 
     /// Rewrite a single entry without allocating a temporary tree. Records
     /// preceding and following the edit remain in order.
+    #[inline]
+    pub(super) fn compact_position<const N: usize>(
+        self,
+        name: &[u8],
+        insert: bool,
+    ) -> io::Result<Option<(usize, usize)>> {
+        let mut pack = self.pack;
+        let source = pack.data;
+        // Compare machine-word prefixes while validating the ordered input.
+        // Equal prefixes require the full lexicographic tie-break.
+        #[inline(always)]
+        fn prefix(x: &[u8]) -> Option<u64> {
+            x.first_chunk().map(|v| u64::from_be_bytes(*v))
+        }
+        #[inline(always)]
+        fn cmp(a: &[u8], ap: Option<u64>, b: &[u8], bp: Option<u64>) -> Ordering {
+            if let (Some(x), Some(y)) = (ap, bp) {
+                if x != y {
+                    return x.cmp(&y);
+                }
+                return a[8..].cmp(&b[8..]);
+            }
+            a.cmp(b)
+        }
+        let target = prefix(name);
+        let mut last = None;
+        let mut pos = source.len();
+        let mut found = false;
+        let mut width = 4 + name.len();
+        for _ in 0..pack.count {
+            let offset = source.len() - pack.data.len();
+            let member = pack.one()?;
+            if N == 2 {
+                pack.one()?;
+            }
+            let word = prefix(member);
+            if last.is_some_and(|(x, xp)| cmp(x, xp, member, word) != Ordering::Less) {
+                return Err(corrupt());
+            }
+            last = Some((member, word));
+            if pos == source.len() {
+                match cmp(member, word, name, target) {
+                    Ordering::Less => continue,
+                    Ordering::Equal if insert => return Ok(None),
+                    Ordering::Greater if !insert => return Ok(None),
+                    order => {
+                        pos = offset;
+                        found = order == Ordering::Equal;
+                        if found {
+                            width = source.len() - pack.data.len() - offset;
+                        }
+                    }
+                }
+            }
+        }
+        pack.done()?;
+        if found == insert {
+            return Ok(None);
+        }
+        Ok(Some((pos, width)))
+    }
+    pub(super) fn appendable(self) -> bool {
+        self.index.is_empty() && self.pack.count + 1 < INDEX_MIN
+    }
     pub fn edit_one<const N: usize>(
         self,
         tag: u8,
         name: &'a [u8],
         replacement: Option<[&'a [u8]; N]>,
     ) -> io::Result<(Change<Vec<u8>>, usize)> {
+        if self.slots && replacement.is_none() && self.pack.count > INDEX_MIN {
+            return self
+                .splice_field::<N>(name, None, self.pack.count - 1)
+                .map(|v| {
+                    let removed = usize::from(!matches!(v, Change::Keep));
+                    (v, removed)
+                });
+        }
+        if (N == 1 && tag == b's' || N == 2 && tag == b'h' && replacement.is_none())
+            && self.pack.count + usize::from(replacement.is_some()) < INDEX_MIN
+        {
+            let Some((pos, width)) = self.compact_position::<N>(name, replacement.is_some())?
+            else {
+                return Ok((Change::Keep, 0));
+            };
+            let found = replacement.is_none();
+            let pack = self.pack;
+            let source = pack.data;
+            if found && pack.count == 1 {
+                return Ok((Change::Delete, 1));
+            }
+            let (count, end, bytes) = if found {
+                (pack.count - 1, pos + width, source.len() - width)
+            } else {
+                (pack.count + 1, pos, source.len() + width)
+            };
+            let mut out = Vec::with_capacity(6 + bytes);
+            packed::write_header(&mut out, tag, count)?;
+            out.extend_from_slice(&source[..pos]);
+            if !found {
+                packed::append(&mut out, name)?;
+            }
+            out.extend_from_slice(&source[end..]);
+            return Ok((
+                Change::Put {
+                    value: out,
+                    expires_at: None,
+                },
+                1,
+            ));
+        }
         let previous = self.find(name)?;
         if previous == replacement {
             return Ok((Change::Keep, 0));
@@ -347,7 +441,32 @@ fn record_size<const N: usize>(fields: &[&[u8]; N]) -> usize {
     fields.iter().map(|v| 4 + v.len()).sum()
 }
 
-fn index_size(count: usize) -> usize {
+/// Check both ordering and every sparse offset before changing representation.
+pub(crate) fn visit_indexed_set<'a>(
+    raw: &'a [u8],
+    mut visit: impl FnMut(&'a [u8]),
+) -> io::Result<()> {
+    let set = Ordered::open(Some(raw), b's')?;
+    let mut cursor = set.pack;
+    let mut prev = None;
+    for i in 0..cursor.count {
+        if !set.index.is_empty()
+            && i != 0
+            && i % STRIDE == 0
+            && set.block(i / STRIDE)?.data.len() != cursor.data.len()
+        {
+            return Err(corrupt());
+        }
+        let x = cursor.one()?;
+        if prev.is_some_and(|p| p >= x) {
+            return Err(corrupt());
+        }
+        visit(x);
+        prev = Some(x);
+    }
+    cursor.done()
+}
+pub(crate) fn index_size(count: usize) -> usize {
     if count >= INDEX_MIN {
         ((count - 1) / STRIDE) * OFFSET_BYTES
     } else {
@@ -355,14 +474,55 @@ fn index_size(count: usize) -> usize {
     }
 }
 
-pub(super) struct Writer {
+/// Recover a logical deadline effect only when re-encoding would produce
+/// exactly the patched bytes. Raw callers can also supply noncanonical data.
+#[cfg(feature = "persistence")]
+pub(crate) fn deadline_effect<'a>(
+    raw: &'a [u8],
+    patch: &crate::BytePatch,
+) -> Option<(&'a [u8], u64)> {
+    let mut spans = patch.segments();
+    let (offset, bytes) = spans.next()?;
+    let until = u64::from_le_bytes(bytes.try_into().ok()?);
+    if until == 0 || spans.next().is_some() {
+        return None;
+    }
+    let ordered = Ordered::open(Some(raw), b'e').ok()?;
+    let mut pack = ordered.pack;
+    if ordered.index.len() != index_size(pack.count) {
+        return None;
+    }
+    let mut field = None;
+    let mut prev = None;
+    for i in 0..pack.count {
+        if !ordered.index.is_empty()
+            && i != 0
+            && i.is_multiple_of(STRIDE)
+            && ordered.block(i / STRIDE).ok()?.data.len() != pack.data.len()
+        {
+            return None;
+        }
+        let [name, _, stamp] = take::<3>(&mut pack, false).ok()?;
+        if stamp.len() != 8 || prev.is_some_and(|last| last >= name) {
+            return None;
+        }
+        prev = Some(name);
+        if raw.len() - pack.data.len() - stamp.len() == offset {
+            field = Some(name);
+        }
+    }
+    pack.done().ok()?;
+    Some((field?, until))
+}
+
+pub(crate) struct Writer {
     out: Vec<u8>,
     data_start: usize,
     written: usize,
 }
 
 impl Writer {
-    pub(super) fn new(tag: u8, count: usize, payload: usize) -> io::Result<Self> {
+    pub(crate) fn new(tag: u8, count: usize, payload: usize) -> io::Result<Self> {
         let index = index_size(count);
         let data_start = 6 + index;
         let mut out = Vec::with_capacity(data_start.saturating_add(payload));
@@ -382,7 +542,7 @@ impl Writer {
             written: 0,
         })
     }
-    pub(super) fn push<const N: usize>(&mut self, fields: [&[u8]; N]) -> io::Result<()> {
+    pub(crate) fn push<const N: usize>(&mut self, fields: [&[u8]; N]) -> io::Result<()> {
         if self.data_start != 6 && self.written != 0 && self.written.is_multiple_of(STRIDE) {
             let index = 6 + (self.written / STRIDE - 1) * OFFSET_BYTES;
             let offset = (self.out.len() - self.data_start) as u64;
@@ -400,7 +560,7 @@ impl Writer {
         self.written += 1;
         Ok(())
     }
-    pub(super) fn finish(self) -> Change<Vec<u8>> {
+    pub(crate) fn finish(self) -> Change<Vec<u8>> {
         Change::set(self.out)
     }
 }
@@ -418,4 +578,27 @@ pub(super) fn write<'a, const N: usize>(
         writer.push(record)?;
     }
     Ok(writer.finish())
+}
+
+#[cfg(all(test, feature = "persistence"))]
+#[test]
+fn deadline_effect_checks_span_and_index() {
+    let mut w = Writer::new(b'e', 128, 0).unwrap();
+    for i in 0u32..128 {
+        w.push([i.to_be_bytes().as_slice(), b"v", &1u64.to_le_bytes()])
+            .unwrap();
+    }
+    let Change::Put { mut value, .. } = w.finish() else {
+        unreachable!()
+    };
+    let pos = value.len() - 8;
+    let patch = crate::BytePatch::single(value.len(), pos, &2_u64.to_le_bytes()).unwrap();
+    assert_eq!(
+        deadline_effect(&value, &patch),
+        Some((127u32.to_be_bytes().as_slice(), 2))
+    );
+    let bad = crate::BytePatch::single(value.len(), pos - 1, &2_u64.to_le_bytes()).unwrap();
+    assert_eq!(deadline_effect(&value, &bad), None);
+    value[6] ^= 1;
+    assert_eq!(deadline_effect(&value, &patch), None);
 }

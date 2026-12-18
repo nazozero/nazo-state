@@ -31,12 +31,14 @@ mod geo;
 #[doc(hidden)]
 pub use field_expiry::{has_subexpiry, note_subexpiry_edit};
 pub use geo::GeoPoint;
-mod hash;
+pub(crate) mod hash;
 pub use hash::HashFieldset;
 pub use hash::expiry::{
     HashCondition, HashDeadline, HashExpireCondition, encode_hash_expirations, expire_hash_fields,
     hash_field_deadline, hash_next_expiration, hash_value_alive, visit_hash_fields,
 };
+#[doc(hidden)]
+pub use hash::{FieldEdits, FieldState, HashEdit, HashSource, HashView};
 mod hyperloglog;
 pub use hyperloglog::HyperLogLog;
 #[cfg(feature = "json")]
@@ -48,8 +50,11 @@ pub use json::{
     json_to_cbor, json_write,
 };
 mod list;
+pub(crate) mod sequence;
+pub use list::pages::View as ListPages;
+pub use sequence::SequenceEdit;
 mod metadata;
-mod ordered;
+pub(crate) mod ordered;
 mod packed;
 #[cfg(feature = "probabilistic")]
 pub mod probabilistic;
@@ -58,26 +63,35 @@ mod published;
 #[cfg(feature = "search")]
 pub mod search;
 mod set;
+#[doc(hidden)]
+pub use crate::byte_memory::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
 pub use set::expiry::{
     SetCondition, SetDeadline, SetExpireCondition, SetOperation, combine_set_values,
     encode_set_expirations, expire_set_members, set_expirations, set_members_at,
     set_next_expiration, visit_set_members,
 };
+pub(crate) use set::{Insertion, edit_set_member};
+#[doc(hidden)]
+pub use set::{MemberState, RowUse, SetBackend, SetPlan, SetRun, SetView, StagedMembers};
 pub use set::{encode_set, set_members};
 mod suggest;
 pub use suggest::{Suggestion, SuggestionQuery, encode_suggestions, visit_suggestions};
 mod snapshot;
 mod sort;
-mod sorted_set;
+pub(crate) mod sorted_set;
 pub use sort::{SortOptions, SortResult, sort_changes};
+#[doc(hidden)]
+pub use sorted_set::{ScoreEdit, ScoreEdits, ScoreView, SortedSetIter};
 pub use sorted_set::{
     SortedSetPop, ZAddOptions, ZMoveCondition, ZMoveSelection, encode_sorted_set,
     sorted_set_members, sorted_set_rows, sorted_set_stream,
 };
 mod increment;
-mod stream;
+pub(crate) mod stream;
 pub use stream::StreamConfig;
 pub(crate) use stream::config::StreamSettings;
+#[doc(hidden)]
+pub use stream::pages::{StreamEdit, StreamView};
 pub use stream::persistence as stream_snapshot;
 mod string;
 pub use increment::{Increment, IncrementExpiry, IncrementOptions, IncrementReply};
@@ -130,6 +144,44 @@ impl WriteIntent<'_> {
 
 /// Physical reads, updates and atomic batches supplied by an engine or logical database.
 pub trait NativeBackend {
+    #[doc(hidden)]
+    fn native_hash_read<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<HashSource<'_>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut read = Some(read);
+        let mut result = None;
+        if let Some(r) = self
+            .native_set_store()
+            .and_then(|s| s.read_hash(key, &mut |v| result = Some(read.take().unwrap()(Some(v)))))
+        {
+            r?;
+            result.unwrap()
+        } else {
+            self.native_read(key, |v| read.unwrap()(v.map(HashSource::Bytes)))?
+        }
+    }
+    #[doc(hidden)]
+    fn native_set_read<R>(
+        &self,
+        key: &[u8],
+        mut read: impl FnMut(SetView) -> io::Result<R>,
+    ) -> io::Result<R> {
+        if let Some(store) = self.native_set_store() {
+            let mut out = None;
+            store.visit_resident(key, &mut |view| out = Some(read(view)))?;
+            if let Some(r) = out {
+                return r;
+            }
+        }
+        self.native_read(key, |v| read(SetView::Bytes(v)))?
+    }
+
+    #[doc(hidden)]
+    fn native_set_store(&self) -> Option<&dyn SetBackend> {
+        None
+    }
     fn native_opaque_search_catalog(&self) -> bool {
         false
     }
@@ -447,6 +499,11 @@ pub trait NativeBackend {
 macro_rules! forward_backend {
     ($ty:ty) => {
         impl<B: NativeBackend + ?Sized> NativeBackend for $ty {
+#[inline]
+fn native_set_store(&self)->Option<&dyn SetBackend>{(**self).native_set_store()}
+#[inline]
+fn native_hash_read<R>(&self,key:&[u8], read:impl FnOnce(Option<HashSource<'_>>)->io::Result<R>)->io::Result<R>{(**self).native_hash_read(key,read)}
+fn native_set_read<R>(&self,key:&[u8], read:impl FnMut(SetView)->io::Result<R>)->io::Result<R>{(**self).native_set_read(key,read)}
             fn native_opaque_search_catalog(&self) -> bool { (**self).native_opaque_search_catalog() }
             fn native_memory(&self)->Option<&dyn crate::MemoryIntrospection>{(**self).native_memory()}
             fn native_bitmap_roaring(&self) -> bool {
@@ -722,7 +779,47 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
     })
 }
 
+// In-place patches register in finish_patch. A replacement can add the first field deadline.
+fn note_hash_expiry(
+    db: &impl NativeBackend,
+    key: &[u8],
+    intent: WriteIntent<'_>,
+    edit: &crate::ByteEdit,
+) {
+    if matches!(intent, WriteIntent::HashFields(_))
+        && let crate::ByteEdit::Value(Change::Put { value, .. }) = edit
+        && has_subexpiry(value)
+    {
+        db.native_note_subexpiry(key);
+    }
+}
+
 impl NativeBackend for ByteStore {
+    #[inline]
+    fn native_hash_read<R>(
+        &self,
+        key: &[u8],
+        read: impl FnOnce(Option<HashSource<'_>>) -> io::Result<R>,
+    ) -> io::Result<R> {
+        let mut read = Some(read);
+        self.read_hash_index(key, |v| read.take().unwrap()(Some(v)))
+            .unwrap_or_else(|| self.read(key, |v| read.unwrap()(v.map(HashSource::Bytes))))
+    }
+
+    #[inline]
+    fn native_set_read<R>(
+        &self,
+        key: &[u8],
+        mut read: impl FnMut(SetView) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.visit_set_index(key, &mut read)
+            .unwrap_or_else(|| self.read(key, |v| read(SetView::Bytes(v))))
+    }
+
+    #[inline]
+    fn native_set_store(&self) -> Option<&dyn SetBackend> {
+        Some(self)
+    }
     fn native_opaque_search_catalog(&self) -> bool {
         self.opaque_search_catalog()
     }
@@ -967,13 +1064,14 @@ impl NativeBackend for ByteStore {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
-        _intent: WriteIntent<'_>,
+        intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_after(
             key,
             |entry, expired| {
                 let (mut edit, result) = prepare(entry)?;
+                note_hash_expiry(self, key, intent, &edit);
                 if expired
                     && self.native_lazy_expiry_enabled()
                     && matches!(edit, crate::ByteEdit::Value(Change::Keep))
@@ -1047,6 +1145,10 @@ impl ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    #[inline]
+    fn native_set_store(&self) -> Option<&dyn SetBackend> {
+        Some(self)
+    }
     fn native_opaque_search_catalog(&self) -> bool {
         self.opaque_search_catalog()
     }
@@ -1311,11 +1413,12 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     fn native_byte_edit<R>(
         &self,
         key: &[u8],
-        _intent: WriteIntent<'_>,
+        intent: WriteIntent<'_>,
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_observed(key, |entry, expired| {
             let (mut edit, result) = prepare(entry)?;
+            note_hash_expiry(self, key, intent, &edit);
             if expired
                 && self.native_lazy_expiry_enabled()
                 && matches!(edit, crate::ByteEdit::Value(Change::Keep))
@@ -1368,14 +1471,20 @@ impl<B> Native<B> {
     }
 }
 
-const ESC: u8 = 0xff;
+pub(crate) const ESC: u8 = 0xff;
 
+#[cold]
+#[inline(never)]
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
-fn wrong_type() -> io::Error {
+#[cold]
+#[inline(never)]
+pub(crate) fn wrong_type() -> io::Error {
     invalid("WRONGTYPE Operation against a key holding the wrong kind of value")
 }
+#[cold]
+#[inline(never)]
 fn corrupt() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "invalid encoded collection")
 }
@@ -1486,8 +1595,15 @@ impl<B: NativeBackend> Native<B> {
         self.0.native_read(key, |value| value.is_some())
     }
     pub fn key_type(&self, key: &[u8]) -> io::Result<&'static str> {
-        self.0
-            .native_read(key, |value| value.map_or(Ok("none"), value_type))?
+        self.0.native_set_read(key, |view| match view {
+            SetView::List(v) => Ok(if v.count() == 0 { "none" } else { "list" }),
+            SetView::Stream(_) => Ok("stream"),
+            SetView::Scores(_) => Ok("zset"),
+            SetView::Hash(_) => Ok("hash"),
+            SetView::Bytes(value) => value.map_or(Ok("none"), value_type),
+            SetView::Overlay(_, _, 0) => Ok("none"),
+            SetView::Resident(_) | SetView::Overlay(..) => Ok("set"),
+        })
     }
 
     // A failed edit must neither mutate the table nor append a journal record.

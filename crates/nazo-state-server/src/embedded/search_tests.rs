@@ -121,3 +121,91 @@ fn legacy_add_reuses_the_transaction_storage_scope() {
         std::fs::remove_dir_all(root).unwrap();
     }
 }
+
+#[test]
+fn indexed_field_overlay_projects_filter_dependencies_after_each_child() {
+    let store = ByteStore::new(4);
+    let runtime = EmbeddedCommands::memory(&store);
+    let mut c = runtime.connect(RespVersion::Resp2);
+    let padding: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    let mut args = vec![
+        b"HSET".as_slice(),
+        b"doc:x",
+        b"tag",
+        b"red",
+        b"active",
+        b"1",
+    ];
+    for k in &padding {
+        args.extend([k.as_slice(), b"0"]);
+    }
+    ask(&mut c, &args, b":514\r\n");
+    ask(
+        &mut c,
+        &[
+            b"FT.CREATE",
+            b"idx",
+            b"ON",
+            b"HASH",
+            b"PREFIX",
+            b"1",
+            b"doc:",
+            b"FILTER",
+            b"@active == '1'",
+            b"SCHEMA",
+            b"tag",
+            b"TAG",
+        ],
+        b"+OK\r\n",
+    );
+    let query = |v: &'static [u8]| [b"FT.SEARCH".as_slice(), b"idx", v, b"LIMIT", b"0", b"0"];
+    ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:1\r\n");
+    for (flag, count) in [(b"0", b"*1\r\n:0\r\n"), (b"1", b"*1\r\n:1\r\n")] {
+        ask(&mut c, &[b"WATCH", b"doc:x"], b"+OK\r\n");
+        ask(&mut c, &[b"MULTI"], b"+OK\r\n");
+        ask(
+            &mut c,
+            &[b"HSET", b"doc:x", b"tag", b"blue"],
+            b"+QUEUED\r\n",
+        );
+        ask(
+            &mut c,
+            &[b"HSET", b"doc:x", b"active", flag],
+            b"+QUEUED\r\n",
+        );
+        ask(&mut c, &[b"HGET", b"doc:x", b"active"], b"+QUEUED\r\n");
+        ask(&mut c, &[b"SET", b"s", b"ok"], b"+QUEUED\r\n");
+        ask(
+            &mut c,
+            &[b"EXEC"],
+            &[b"*4\r\n:0\r\n:0\r\n$1\r\n".as_slice(), flag, b"\r\n+OK\r\n"].concat(),
+        );
+        ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:0\r\n");
+        ask(&mut c, &query(b"@tag:{blue}"), count);
+    }
+    ask(
+        &mut c,
+        &[b"HPEXPIRE", b"doc:x", b"60000", b"FIELDS", b"1", b"tag"],
+        b"*1\r\n:1\r\n",
+    );
+    ask(
+        &mut c,
+        &[b"HPERSIST", b"doc:x", b"FIELDS", b"1", b"tag"],
+        b"*1\r\n:1\r\n",
+    );
+    ask(&mut c, &[b"HDEL", b"doc:x", b"tag"], b":1\r\n");
+    ask(&mut c, &query(b"@tag:{blue}"), b"*1\r\n:0\r\n");
+    ask(&mut c, &[b"HSET", b"doc:x", b"tag", b"red"], b":1\r\n");
+    store
+        .transaction_scope(|read| {
+            nazo_state::DatabaseId(0).with_key(b"doc:x", |key| {
+                assert!(matches!(
+                    read.scope_entry(key),
+                    nazo_state::native::ScopeEntry::Hash { .. }
+                ));
+            });
+            Ok((Vec::new(), ()))
+        })
+        .unwrap();
+    ask(&mut c, &query(b"@tag:{red}"), b"*1\r\n:1\r\n");
+}

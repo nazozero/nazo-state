@@ -25,6 +25,10 @@ pub(super) fn read<E: Engine>(
     mget: bool,
     emit: impl FnOnce(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
+    if !mget && db.is_staged() && db.set_backend().is_some() {
+        int(out, super::exists(db, a)?);
+        return Ok(());
+    }
     let (names, index) = unique(a.tail(1));
     if mget {
         Native::new(crate::commands::Adapter(db)).mread(&names, |rows| {

@@ -97,6 +97,9 @@ fn transaction_result<R>(
 }
 
 impl<E: Engine> NativeBackend for Adapter<'_, E> {
+    fn native_set_store(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        self.0.set_backend()
+    }
     fn native_memory(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         self.0.memory_view()
     }
@@ -310,15 +313,17 @@ impl<'a> Aggregate<'a> {
         if bytes.len() > resp::MAX_BULK {
             return Err(invalid("ERR value exceeds service limit"));
         }
-        let mut buf = [0; 24];
-        let header = resp::numeric_line(&mut buf, b'$', bytes.len() as i64);
-        self.room(header.len() + bytes.len() + 2)?;
-        self.out.extend_from_slice(header);
-        self.out.extend_from_slice(bytes);
-        self.out.extend_from_slice(b"\r\n");
+        self.room(bytes.len() + resp::decimal_digits(bytes.len()) + 5)?;
+        resp::bulk(self.out, Some(bytes));
         Ok(())
     }
     fn header(&mut self, n: usize) -> io::Result<()> {
+        if n < 10 {
+            self.room(4)?;
+            self.out
+                .extend_from_slice(&[b'*', b'0' + n as u8, b'\r', b'\n']);
+            return Ok(());
+        }
         let mut buf = [0; 24];
         let line = resp::numeric_line(&mut buf, b'*', n as i64);
         self.room(line.len())?;

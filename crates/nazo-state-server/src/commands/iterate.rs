@@ -104,8 +104,47 @@ pub(super) fn run(
                 }
             }
         } else if name == b"HRANDFIELD" {
-            let values = db.hgetall(a.at(1))?;
-            let selection = indices(values.len(), requested, &mut rng)?;
+            // Reservoir sampling keeps only the requested rows under the
+            // read guard. Never copy values unless WITHVALUES was requested.
+            let limit = if requested.unsigned_abs() <= resp::MAX_FRAME as u64 / 5 {
+                requested.unsigned_abs() as usize
+            } else {
+                0
+            };
+            let mut values = Vec::new();
+            let mut seen = 0usize;
+            db.visit_hgetall(a.at(1), |k, v| {
+                seen += 1;
+                let i = if seen <= limit {
+                    seen - 1
+                } else {
+                    rng.next(seen)
+                };
+                if i < limit {
+                    let pair = (k.to_vec(), if extra { v.to_vec() } else { Vec::new() });
+                    if i == values.len() {
+                        values.push(pair);
+                    } else {
+                        values[i] = pair;
+                    }
+                }
+                Ok(())
+            })?;
+            let mut selection = indices(
+                if requested < 0 { seen } else { values.len() },
+                requested,
+                &mut rng,
+            )?;
+            if requested < 0 && seen > values.len() {
+                // With replacement, the equality pattern is that of draws
+                // from the *full* population. Assign each distinct draw a
+                // different randomly ordered member of the uniform sample.
+                let mut order = indices(values.len(), limit as i64, &mut rng)?.into_iter();
+                let mut slots = std::collections::HashMap::new();
+                for slot in &mut selection {
+                    *slot = *slots.entry(*slot).or_insert_with(|| order.next().unwrap());
+                }
+            }
             if n == 2 {
                 item(out, selection.first().map(|&i| values[i].0.as_slice()), ver)
             } else {
@@ -177,45 +216,46 @@ pub(super) fn run(
             return Err(invalid("ERR syntax error"));
         }
     }
-    let fields = if name == b"HSCAN" {
-        db.hgetall(a.at(1))?
-    } else if name == b"ZSCAN" {
-        db.zrange_withscores(a.at(1), 0, -1)?
-            .into_iter()
-            .map(|(m, s)| (m, s.to_string().into_bytes()))
-            .collect()
-    } else {
-        db.smembers(a.at(1))?
-            .into_iter()
-            .map(|m| (m, Vec::new()))
-            .collect()
-    };
-    let end = cursor.saturating_add(limit).min(fields.len());
-    let page = &fields[cursor.min(fields.len())..end];
     let mut payload = Vec::new();
     let mut returned = 0;
-    for (k, v) in page {
-        if pattern.is_some_and(|p| !super::scan::binary_matches(p, k)) {
-            continue;
+    let mut position = 0usize;
+    let stop = cursor.saturating_add(limit);
+    let mut emit = |k: &[u8], v: &[u8]| {
+        let i = position;
+        position += 1;
+        if i < cursor || i >= stop || pattern.is_some_and(|p| !super::scan::binary_matches(p, k)) {
+            return Ok(());
         }
         bulk(&mut payload, Some(k));
         returned += 1;
         if name != b"SSCAN" && values {
             bulk(&mut payload, Some(v));
-            returned += 1
+            returned += 1;
         }
-    }
-    if payload.len() > resp::MAX_FRAME - 64 {
-        return Err(invalid("ERR response exceeds configured limit"));
+        if payload.len() > resp::MAX_FRAME - 64 {
+            return Err(invalid("ERR response exceeds configured limit"));
+        }
+        Ok(())
+    };
+    if name == b"HSCAN" {
+        db.visit_hgetall(a.at(1), &mut emit)?;
+    } else if name == b"ZSCAN" {
+        for (m, s) in db.zrange_withscores(a.at(1), 0, -1)? {
+            emit(&m, s.to_string().as_bytes())?;
+        }
+    } else {
+        for m in db.smembers(a.at(1))? {
+            emit(&m, &[])?;
+        }
     }
     count(out, b'*', 2);
     bulk(
         out,
         Some(
-            if end == fields.len() {
+            if stop >= position {
                 b"0".to_vec()
             } else {
-                end.to_string().into_bytes()
+                stop.to_string().into_bytes()
             }
             .as_slice(),
         ),

@@ -35,6 +35,8 @@ pub use access::{
     AccessConfig, AccessMetadata, AccessMode, AccessNoTouch, AccessRef, AccessSnapshot,
     AccessState, EvictionCandidate, KeyMemory, MemoryIntrospection,
 };
+#[cfg(target_os = "linux")]
+mod reuse;
 mod usage;
 pub use usage::MemoryUsage;
 pub(crate) use usage::{TableLock, TableWrite};
@@ -47,6 +49,29 @@ pub(crate) mod signals;
 #[cfg(feature = "sharded-bytes")]
 pub(crate) mod snapshot;
 mod table;
+pub(crate) use table::resident::NativeHash;
+pub(crate) use table::resident::{Ids, NativeZSet};
+pub use table::{ContainerDelta, NativeSet, ScopeEntry, ScopedSets};
+#[cfg(feature = "persistence")]
+pub(crate) use table::{MemberEdit, MemberGroup};
+pub(crate) enum SnapshotValue<'a> {
+    Bytes(&'a [u8]),
+    Set(&'a NativeSet),
+    Hash(&'a table::resident::NativeHash),
+    Sequence(&'a table::resident::NativeSequence),
+    ZSet(&'a table::resident::NativeZSet),
+}
+impl<'a> SnapshotValue<'a> {
+    fn as_bytes(&self) -> &'a [u8] {
+        match self {
+            Self::Bytes(v) => v,
+            Self::Set(s) => s.borrow_members(),
+            Self::Hash(s) => s.borrow_fields(),
+            Self::Sequence(s) => s.raw(),
+            Self::ZSet(s) => s.borrow_zset(),
+        }
+    }
+}
 mod transaction;
 #[cfg(feature = "key-watch")]
 mod watch;
@@ -70,6 +95,7 @@ struct Shard {
     long_deadline: AtomicU64,
 }
 
+const _: () = assert!(size_of::<Shard>() == 320);
 impl Shard {
     fn deadline_hint(&self, key: &[u8]) -> &AtomicU64 {
         if key.len() > table::SHORT_KEY {
@@ -205,11 +231,11 @@ impl ByteStore {
         let (hash, shard) = self.write_route(key);
         let table = self.shards[shard].table.read();
         let bucket = table.find(hash, key)?;
-        let row = table.physical_entry(bucket);
+        let row = table.key_memory(bucket);
         if row.expires_at.is_some_and(|at| at <= Instant::now()) {
             return None;
         }
-        Some(table.key_memory(bucket))
+        Some(row)
     }
     pub fn eviction_candidates(
         &self,
@@ -383,7 +409,7 @@ impl ByteStore {
             )
         };
         if live {
-            detached_value(key.len(), old)
+            detached_value(key.len(), old.map(|v| v.detached(key.len())))
         } else {
             None
         }
@@ -483,7 +509,22 @@ impl ByteStore {
     /// Return an independent copy of a live value.
     #[inline]
     pub fn get_owned(&self, key: &[u8]) -> Option<Vec<u8>> {
-        self.with_value(key, |v| v.map(<[u8]>::to_vec))
+        // An owned read does not need a second, pinned canonical image.
+        self.visit_set_index(key, |view| match view {
+            crate::native::SetView::Resident(set) => Some(set.owned_value()),
+            crate::native::SetView::List(z) => Some(z.owned()),
+            crate::native::SetView::Stream(z) => Some(z.owned()),
+            crate::native::SetView::Scores(z) => z.owned_value(),
+            crate::native::SetView::Hash(h) => {
+                let h = h.directory().expect("physical store has no overlays");
+                let mut v = Vec::with_capacity(h.canonical_len());
+                h.write_fields(&mut v).expect("infallible write to vec");
+                Some(v)
+            }
+            crate::native::SetView::Bytes(v) => v.map(<[u8]>::to_vec),
+            crate::native::SetView::Overlay(..) => unreachable!(),
+        })
+        .unwrap_or_else(|| self.with_value(key, |v| v.map(<[u8]>::to_vec)))
     }
     /// Remove and return a live value. Suitable heap-backed values transfer their
     /// allocation. A disproportionately large packed key is released separately
@@ -495,7 +536,7 @@ impl ByteStore {
         self.note_search_catalog(key, None);
         drop(table);
         drop(retired);
-        detached_value(key.len(), value)
+        detached_value(key.len(), value.map(|v| v.detached(key.len())))
     }
     /// Validate a live value before taking ownership. Rejection or panic leaves it in the store.
     /// The validator runs once under the same write guard and must not re-enter the store.
@@ -544,7 +585,7 @@ impl ByteStore {
             let value = table.take_live_at(bucket);
             self.note_search_catalog(key, None);
             drop(table);
-            return Ok(detached_value(key.len(), Some(value)));
+            return Ok(detached_value(key.len(), Some(value.detached(key.len()))));
         }
         if !self.lazy_expiry_enabled() {
             return Ok(None);
@@ -595,6 +636,7 @@ impl ByteStore {
     ) {
         self.update_prepared(
             pending,
+            None,
             key,
             |_, expired| {
                 if expired {
@@ -761,6 +803,7 @@ impl ByteStore {
                 ));
             }
         };
+        table.detach_for_patch(bucket);
         let field = table
             .value_mut(bucket)
             .get_mut(offset..)
@@ -794,6 +837,7 @@ impl ByteStore {
     ) -> io::Result<R> {
         Ok(self.update_prepared(
             self.prepare_write(key),
+            None,
             key,
             f,
             table::Heap::replace_value,
@@ -835,6 +879,7 @@ impl ByteStore {
     ) -> io::Result<R> {
         Ok(self.update_prepared(
             self.prepare_write(key),
+            None,
             key,
             f,
             |heap, v| {
@@ -861,7 +906,7 @@ impl ByteStore {
         &self,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<V>, R),
-        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
+        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<table::RetiredPayload>,
         put: impl FnOnce(
             &mut Table,
             &RandomState,
@@ -870,10 +915,11 @@ impl ByteStore {
             &[u8],
             V,
             Option<Instant>,
-        ) -> Option<Vec<u8>>,
+        ) -> Option<table::RetiredPayload>,
     ) -> io::Result<R> {
         Ok(self.update_prepared(
             self.prepare_write(key),
+            None,
             key,
             |entry, _| f(entry),
             replace_heap,
@@ -884,9 +930,10 @@ impl ByteStore {
     fn update_prepared<R, V: AsRef<[u8]>>(
         &self,
         (h, mut guard): (u64, usage::Prepared<'_>),
+        known: Option<table::Bucket>,
         key: &[u8],
         f: impl FnOnce(Option<EntryRef<'_, [u8]>>, bool) -> (Change<V>, R),
-        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<Vec<u8>>,
+        replace_heap: impl FnOnce(&mut table::Heap, V) -> Option<table::RetiredPayload>,
         put: impl FnOnce(
             &mut Table,
             &RandomState,
@@ -895,10 +942,21 @@ impl ByteStore {
             &[u8],
             V,
             Option<Instant>,
-        ) -> Option<Vec<u8>>,
+        ) -> Option<table::RetiredPayload>,
     ) -> R {
         let s = &self.shards[self.shard_id(h)];
-        let located = guard.locate_update(h, key);
+        // A caller that already resolved a live row under this same guard
+        // can reuse its bucket. Apply exactly one access observation.
+        let located = match known {
+            Some(bucket) => {
+                let mut row = guard.physical_entry(bucket);
+                if let Some(access) = row.access {
+                    row.access_word = access.observe();
+                }
+                Some((bucket, Some(row)))
+            }
+            None => guard.locate_update(h, key),
+        };
         let index = located.map(|(bucket, _)| bucket);
         let prev = located.and_then(|(_, entry)| entry);
         let protected = prev.is_some_and(|row| row.no_evict);
@@ -989,6 +1047,7 @@ impl ByteStore {
         let mut inline = [0u8; 32];
         let mut overflow = Vec::new();
         let mut pending = Some(edit);
+        let _retired;
         let (hash, shard) = self.write_route(key);
         let mut table = self.shards[shard].table.write();
         let Some((bucket, Some(entry))) = table.locate(hash, key, Instant::now) else {
@@ -1014,6 +1073,7 @@ impl ByteStore {
 
         // The committer can borrow the field or its full post-image here.
         // Readers and checkpoint capture use the same shard lock.
+        _retired = table.detach_for_patch(bucket);
         let mut staged = FieldEdit {
             value: table.value_mut(bucket),
             offset,
@@ -1044,6 +1104,11 @@ impl ByteStore {
         if !guard.needs_external_observation() && !Self::search_metadata_key(key) {
             let (live, retired) = guard.take::<false>(h, key);
             drop(guard);
+            #[cfg(target_os = "linux")]
+            if let Some(table::resident::Payload::Raw(v)) = retired {
+                reuse::retire(v);
+            }
+            #[cfg(not(target_os = "linux"))]
             drop(retired);
             return Ok(live.is_some());
         }
@@ -1172,8 +1237,8 @@ impl ByteStore {
         &self,
         keys: [&[u8]; 2],
         prepare: impl FnOnce() -> io::Result<C>,
-        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<Vec<u8>>,
-    ) -> io::Result<[Option<Vec<u8>>; 2]> {
+        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<table::RetiredPayload>,
+    ) -> io::Result<[Option<table::RetiredPayload>; 2]> {
         let hashes = keys.map(|key| self.hash.hash_bytes(key));
         let [a, b] = hashes.map(|hash| self.shard_id(hash));
         let mut first = self.shards[a.min(b)].table.write();
@@ -1323,7 +1388,7 @@ impl ByteStore {
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
         prepare: impl FnOnce() -> io::Result<C>,
-        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<Vec<u8>>,
+        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<table::RetiredPayload>,
     ) -> io::Result<()> {
         match count {
             0 => {}
@@ -1356,7 +1421,7 @@ impl ByteStore {
         count: usize,
         key: impl Fn(usize) -> &'a [u8],
         prepare: impl FnOnce() -> io::Result<C>,
-        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<Vec<u8>>,
+        mut edit: impl FnMut(&mut C, usize, &mut TableWrite<'_>, u64) -> Option<table::RetiredPayload>,
     ) -> io::Result<()> {
         let mut hashes = [0; N];
         let mut routes = [0u32; N];
@@ -1522,7 +1587,11 @@ impl ByteStore {
     /// Heap-backed payloads retain their allocations and all deadlines are preserved.
     pub fn shrink_to_fit(&self) {
         for shard in &self.shards {
-            shard.table.write().shrink_to_fit(&self.hash);
+            let mut guard = shard.table.write();
+            let old = guard.release_images();
+            guard.shrink_to_fit(&self.hash);
+            drop(guard);
+            drop(old);
         }
     }
 

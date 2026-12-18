@@ -98,18 +98,21 @@ pub trait MemoryIntrospection {
     fn defer_reclaim(&self) -> std::io::Result<()>;
     fn track_access(&self, word: u32) -> Option<Box<AccessState>>;
 }
+impl super::ByteStore {
+    pub(super) fn local_access(&self, word: u32) -> Option<AccessState> {
+        (self.access_config().mode != AccessMode::Disabled).then(|| AccessState {
+            word: AtomicU32::new(if word == 0 {
+                self.access.initial()
+            } else {
+                word
+            }),
+            settings: self.access.clone(),
+        })
+    }
+}
 impl MemoryIntrospection for super::ByteStore {
     fn track_access(&self, word: u32) -> Option<Box<AccessState>> {
-        (self.access_config().mode != AccessMode::Disabled).then(|| {
-            Box::new(AccessState {
-                word: AtomicU32::new(if word == 0 {
-                    self.access.initial()
-                } else {
-                    word
-                }),
-                settings: self.access.clone(),
-            })
-        })
+        self.local_access(word).map(Box::new)
     }
     fn access_config(&self) -> AccessConfig {
         self.access_config()
@@ -280,6 +283,33 @@ pub struct AccessRef<'a> {
     settings: &'a Settings,
 }
 impl AccessRef<'_> {
+    pub(super) fn set(self, value: u32) {
+        self.word.store(value, Ordering::Relaxed);
+    }
+    pub(super) fn reset(self) {
+        self.set(self.settings.initial());
+    }
+    #[inline]
+    pub(super) fn read_touch(self) {
+        if CAPTURE.get() == 0 {
+            self.settings.touch(self.word, false);
+        }
+    }
+    #[inline]
+    pub(super) fn on_overwrite(self) {
+        if self.settings.mode.load(Ordering::Relaxed) == 2 {
+            self.read_touch();
+        } else {
+            self.settings.touch(self.word, true);
+        }
+    }
+    pub(super) fn summary(self) -> (u64, u8) {
+        summary_at(
+            self.word(),
+            live_seconds(),
+            self.settings.decay.load(Ordering::Relaxed),
+        )
+    }
     pub fn word(self) -> u32 {
         self.word.load(Ordering::Relaxed)
     }
@@ -288,7 +318,7 @@ impl AccessRef<'_> {
         self.word()
     }
     pub fn modified(self) {
-        if self.settings.config().mode != AccessMode::Lfu {
+        if self.settings.mode.load(Ordering::Relaxed) != 2 {
             self.settings.touch(self.word, true);
         }
     }
@@ -300,6 +330,9 @@ pub struct AccessState {
     settings: Arc<Settings>,
 }
 impl AccessState {
+    pub(super) fn reset(&self) {
+        self.word.store(self.settings.initial(), Ordering::Relaxed);
+    }
     pub fn reference(&self) -> AccessRef<'_> {
         AccessRef {
             word: &self.word,
@@ -469,39 +502,26 @@ impl Access {
     }
     #[inline]
     pub(super) fn on_overwrite(&self, index: usize) {
-        if self.settings.mode.load(Ordering::Relaxed) == 2 {
-            self.observe(index);
-        } else {
-            self.touch(index, true);
-        }
+        self.reference(index).on_overwrite();
     }
     #[inline]
     pub(super) fn modified(&self, index: usize) {
-        if self.settings.mode.load(Ordering::Relaxed) != 2 {
-            self.touch(index, true);
-        }
+        self.reference(index).modified();
     }
     pub(super) fn reference(&self, index: usize) -> AccessRef<'_> {
+        self.inline(&self.words[index])
+    }
+    pub(super) fn inline<'a>(&'a self, word: &'a AtomicU32) -> AccessRef<'a> {
         AccessRef {
-            word: &self.words[index],
+            word,
             settings: &self.settings,
         }
     }
     pub(super) fn observe(&self, index: usize) {
-        if CAPTURE.get() != 0 {
-            return;
-        }
-        self.touch(index, false);
-    }
-    fn touch(&self, index: usize, write: bool) {
-        self.settings.touch(&self.words[index], write);
+        self.reference(index).read_touch();
     }
     pub(super) fn summary(&self, index: usize) -> (u64, u8) {
-        summary_at(
-            self.word(index),
-            live_seconds(),
-            self.settings.decay.load(Ordering::Relaxed),
-        )
+        self.reference(index).summary()
     }
 }
 
@@ -637,6 +657,30 @@ mod v6_access_tests {
             lfu_decay_minutes: 1,
         })
         .unwrap();
+    }
+
+    #[test]
+    fn wide_access_follows_the_key_through_growth_shrink_and_reenable() {
+        let db = ByteStore::new(1);
+        set_lfu(&db);
+        let key = &0u128.to_be_bytes();
+        db.put(key, &[7; 64], None).unwrap();
+        for _ in 0..8 {
+            db.read(key, |v| assert!(v.is_some()));
+        }
+        let freq = db.key_memory(key).unwrap().frequency;
+        for i in 1u128..2048 {
+            db.put(&i.to_be_bytes(), &[9; 64], None).unwrap();
+        }
+        assert_eq!(db.key_memory(key).unwrap().frequency, freq);
+        for i in 1u128..2048 {
+            assert!(db.delete(&i.to_be_bytes()).unwrap());
+        }
+        db.shrink_to_fit();
+        assert_eq!(db.key_memory(key).unwrap().frequency, freq);
+        db.configure_access(AccessConfig::default()).unwrap();
+        set_lfu(&db);
+        assert_eq!(db.key_memory(key).unwrap().frequency, 5);
     }
 
     #[test]

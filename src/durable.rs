@@ -95,6 +95,46 @@ enum Operation<K, V, S = WireStamp> {
         bytes: V,
         expires_at: Option<S>,
     },
+    SetDelta {
+        key: K,
+        prior: Option<usize>,
+        len: usize,
+        edits: Vec<(V, Option<u64>)>,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
+    SetMember {
+        key: K,
+        member: V,
+        add: bool,
+        before: usize,
+        after: usize,
+        expires_at: Option<S>,
+    },
+    HashDelta {
+        key: K,
+        prior: Option<usize>,
+        len: usize,
+        edits: Vec<(V, hash_redo::ResultField<V>)>,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
+    SequenceDelta {
+        key: K,
+        before: usize,
+        after: usize,
+        log: V,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
+    ScoreDelta {
+        key: K,
+        prior: Option<usize>,
+        len: usize,
+        edits: Vec<(V, Option<u64>)>,
+        expires_at: Option<S>,
+        no_evict: bool,
+    },
 }
 
 impl Operation<&[u8], &[u8]> {
@@ -118,6 +158,102 @@ impl Operation<&[u8], &[u8]> {
                 };
                 table.restore(key, Some(value), deadline);
                 table.restore_no_evict(key, no_evict)?;
+            }
+            Self::SetDelta {
+                key,
+                prior,
+                len,
+                edits,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                set_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
+            }
+            Self::HashDelta {
+                key,
+                prior,
+                len,
+                edits,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                hash_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
+            }
+            Self::SequenceDelta {
+                key,
+                before,
+                after,
+                log,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                table.restore_sequences(key, before, at, log, after, no_evict)?;
+            }
+            Self::ScoreDelta {
+                key,
+                prior,
+                len,
+                edits,
+                expires_at,
+                no_evict,
+            } => {
+                let at = if let Some(stamp) = expires_at {
+                    let Some(t) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    Some(t)
+                } else {
+                    None
+                };
+                zset_redo::apply_delta(table, key, prior, len, &edits, at, no_evict)?;
+            }
+            Self::SetMember {
+                key,
+                member,
+                add,
+                before,
+                after,
+                expires_at,
+            } => {
+                if let Some(stamp) = expires_at {
+                    let Some(at) = recovered_deadline(stamp, wall, mono)? else {
+                        table.restore(key, None, None);
+                        return Ok(());
+                    };
+                    table.suspend_set_deadline(key, at)?;
+                    replay_set(table, key, member, add, before, after)?;
+                    table.resume_set_deadline(key, at)?;
+                } else {
+                    replay_set(table, key, member, add, before, after)?;
+                }
             }
             Self::Delete { key } => table.restore(key, None, None),
             Self::Deadline { key, expires_at } => {
@@ -695,12 +831,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
     fn update_operation<'a>(
         &self,
         key: &'a [u8],
-        old: Option<EntryRef<'_, [u8]>>,
+        old: Option<EntryRef<'a, [u8]>>,
         change: &'a Change<Vec<u8>>,
         times: impl FnOnce() -> io::Result<(SystemTime, Instant)>,
     ) -> io::Result<Option<WalOp<'a>>> {
         let op = operation(key, change, times)?
             .map(|op| op.with_no_evict(old.is_some_and(|row| row.no_evict)));
+        if let (Some(op), Change::Put { expires_at, .. }) = (&op, change)
+            && let Some(delta) = self.set_delta(old, op, *expires_at)
+        {
+            return Ok(Some(delta));
+        }
         if let (
             Some(row),
             Some(Operation::Put {
@@ -1348,9 +1489,9 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             },
             |read, edits| {
                 self.append_transaction_edits(
-                    edits
-                        .iter()
-                        .map(|(key, edit)| ((key.as_slice(), read.entry(key)), edit)),
+                    edits.iter().map(|(key, edit)| {
+                        ((key.as_slice(), edit.scope_predecessor(read, key)), edit)
+                    }),
                 )
             },
             published,
@@ -1401,6 +1542,40 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
         let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
         for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
             let op = match edit {
+                crate::TransactionEdit::ContainerDelta(d) => {
+                    if let Some((ops, before, after, at, protect)) = d.sequences() {
+                        if !ops.is_empty() {
+                            operations.push(
+                                self.sequence_operation(key, ops, before, after, at, protect)?,
+                            )
+                        }
+                        continue;
+                    }
+                    if let Some((ops, before, after, at, protect)) = d.scores() {
+                        if !ops.is_empty() {
+                            operations
+                                .push(self.score_operation(key, ops, before, after, at, protect)?)
+                        }
+                        continue;
+                    }
+                    if let Some(g) = d.fields() {
+                        if !g.ops.is_empty() {
+                            operations.push(self.hash_operation(
+                                key,
+                                g.ops,
+                                g.before,
+                                g.after,
+                                g.deadline,
+                                g.protected,
+                            )?)
+                        }
+                        continue;
+                    }
+                    let mut ops = Vec::new();
+                    self.log_members(&mut ops, std::slice::from_ref(&d.group(key)))?;
+                    operations.extend(ops);
+                    continue;
+                }
                 crate::TransactionEdit::Patch { patch, .. } => {
                     if patch.is_empty() {
                         continue;
@@ -1479,9 +1654,17 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 }
             };
             if let Some(op) = op {
-                operations.push(op);
+                let delta = match edit {
+                    crate::TransactionEdit::Put { expires_at, .. }
+                    | crate::TransactionEdit::Representation { expires_at, .. } => {
+                        self.set_delta(row, &op, *expires_at)
+                    }
+                    _ => None,
+                };
+                operations.push(delta.unwrap_or(op));
             }
         }
+
         if !operations.is_empty() {
             self.append(operations.as_slice())?;
         }
@@ -1790,8 +1973,48 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                     buffer: postcard::to_stdvec(&count).map_err(codec_error)?,
                 };
                 for table in tables {
-                    table.visit_rows(|(key, value, at, no_evict)| {
+                    table.visit_payloads(|key, value, at, no_evict| {
                         if at.is_none_or(|at| at > mono) {
+                            use crate::byte_memory::SnapshotValue;
+                            let value = match value {
+                                SnapshotValue::Bytes(v) => v,
+                                v @ (SnapshotValue::Set(_)
+                                | SnapshotValue::Hash(_)
+                                | SnapshotValue::Sequence(_)
+                                | SnapshotValue::ZSet(_)) => {
+                                    // Postcard Put: variant, key, value length and body, deadline and flag.
+                                    postcard::to_io(&(0u32, key.len()), &mut output.buffer)
+                                        .map_err(codec_error)?;
+                                    output.write_all(key)?;
+                                    let size = match v {
+                                        SnapshotValue::Set(s) => s.canonical_len(),
+                                        SnapshotValue::Hash(s) => s.canonical_len(),
+                                        SnapshotValue::Sequence(s) => s.canonical_len(),
+                                        SnapshotValue::ZSet(s) => s.canonical_len(),
+                                        _ => unreachable!(),
+                                    };
+                                    postcard::to_io(&size, &mut output.buffer)
+                                        .map_err(codec_error)?;
+                                    match v {
+                                        SnapshotValue::Set(s) => s.write_members(&mut output)?,
+                                        SnapshotValue::Hash(s) => s.write_fields(&mut output)?,
+                                        SnapshotValue::Sequence(s) => {
+                                            s.write_sequence(&mut output)?
+                                        }
+                                        SnapshotValue::ZSet(s) => s.write_zset(&mut output)?,
+                                        _ => unreachable!(),
+                                    }
+                                    postcard::to_io(
+                                        &(absolute_deadline(at, wall, mono)?, no_evict),
+                                        &mut output.buffer,
+                                    )
+                                    .map_err(codec_error)?;
+                                    if output.buffer.len() >= byte_recovery::WINDOW {
+                                        output.flush()?;
+                                    }
+                                    return Ok(());
+                                }
+                            };
                             let put = Operation::Put {
                                 key: Bytes(key),
                                 value: Bytes(value),
@@ -2031,6 +2254,9 @@ impl io::Write for SnapshotFile<'_> {
                 return Err(kind.into());
             }
         } else {
+            if self.buffer.len() + bytes.len() > byte_recovery::WINDOW {
+                self.flush()?;
+            }
             self.buffer.extend_from_slice(bytes);
         }
         Ok(bytes.len())
@@ -2426,3 +2652,8 @@ mod tests {
         check::<false>();
     }
 }
+
+mod hash_redo;
+mod set_redo;
+mod zset_redo;
+use set_redo::replay_set;

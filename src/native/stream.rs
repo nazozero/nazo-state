@@ -12,6 +12,7 @@ mod groups;
 pub(super) mod idempotency;
 mod nodes;
 pub use config::StreamConfig;
+pub(crate) mod pages;
 pub mod persistence;
 #[cfg(feature = "persistence")]
 pub(super) use groups::TAG as GROUP_TAG;
@@ -43,6 +44,7 @@ impl StreamFieldsRef<'_> {
 }
 impl<'a> Iterator for StreamFieldsRef<'a> {
     type Item = io::Result<(&'a [u8], &'a [u8])>;
+    #[inline]
     fn next(&mut self) -> Option<Self::Item> {
         if self.record.count == 0 {
             return None;
@@ -200,13 +202,42 @@ fn stream_fields(mut record: &[u8]) -> io::Result<StreamFieldsRef<'_>> {
 }
 
 fn display(id: Id) -> Vec<u8> {
-    format!("{}-{}", id.0, id.1).into_bytes()
+    id_bytes(id, &mut [0; 41]).to_vec()
+}
+
+// Two decimal u64 components and the separator. Visitors borrow the stack
+// buffer; only callers returning owned IDs need to allocate.
+fn id_bytes(id: Id, buf: &mut [u8; 41]) -> &[u8] {
+    let mut i = buf.len();
+    for mut part in [id.1, id.0] {
+        if i < buf.len() {
+            i -= 1;
+            buf[i] = b'-';
+        }
+        // Two decimal digits per division; no heap allocation for either ID part.
+        const PAIRS: &[u8;200] = b"00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
+        while part >= 100 {
+            let offset = (part % 100) as usize * 2;
+            i -= 2;
+            buf[i..i + 2].copy_from_slice(&PAIRS[offset..offset + 2]);
+            part /= 100;
+        }
+        if part < 10 {
+            i -= 1;
+            buf[i] = b'0' + part as u8;
+        } else {
+            let offset = part as usize * 2;
+            i -= 2;
+            buf[i..i + 2].copy_from_slice(&PAIRS[offset..offset + 2]);
+        }
+    }
+    &buf[i..]
 }
 fn push_id(out: &mut Vec<u8>, id: Id) {
     out.extend(id.0.to_le_bytes());
     out.extend(id.1.to_le_bytes());
 }
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 struct StreamMeta {
     last: Id,
     added: u64,
@@ -356,6 +387,12 @@ impl<'a> StreamRecords<'a> {
 impl<'a> Iterator for StreamRecords<'a> {
     type Item = io::Result<(Vec<u8>, StreamFieldsRef<'a>)>;
     fn next(&mut self) -> Option<Self::Item> {
+        self.next_raw()
+            .map(|row| row.map(|(id, fields)| (display(id), fields)))
+    }
+}
+impl<'a> StreamRecords<'a> {
+    fn next_raw(&mut self) -> Option<io::Result<(Id, StreamFieldsRef<'a>)>> {
         if self.pack.count == 0 {
             return None;
         }
@@ -365,7 +402,7 @@ impl<'a> Iterator for StreamRecords<'a> {
             if id > self.high.0 || (self.high.1 && id == self.high.0) {
                 return Ok(None);
             }
-            Ok(Some((display(id), stream_fields(self.pack.one()?)?)))
+            Ok(Some((id, stream_fields(self.pack.one()?)?)))
         })();
         if !matches!(item, Ok(Some(_))) {
             self.pack.count = 0;
@@ -492,6 +529,19 @@ impl<B: NativeBackend> Native<B> {
         target: StreamTrim,
         policy: StreamDeletePolicy,
     ) -> io::Result<usize> {
+        let mut count = 0;
+        if matches!(policy, StreamDeletePolicy::KeepReferences)
+            && let Some(store) = self.0.native_set_store()
+            && let Some(r) = store.edit_stream(
+                key,
+                &mut pages::StreamEdit {
+                    trim: Some((target, &mut count)),
+                    action: pages::Action::Resolve(&mut |_| Ok(Vec::new())),
+                },
+            )
+        {
+            return r.map(|_| count);
+        }
         self.edit(key, |v| {
             let (out, removed) = trim(v, target, policy)?;
             Ok((out.map_or(Change::Keep, Change::set), removed))
@@ -519,6 +569,43 @@ impl<B: NativeBackend> Native<B> {
             0
         };
         let config = self.0.native_stream_config();
+        let mut trimmed = 0;
+        if (options.trim.is_none() || matches!(options.policy, StreamDeletePolicy::KeepReferences))
+            && let Some(store) = self.0.native_set_store()
+        {
+            let mut result = None;
+            if let Some(r) = store.edit_stream(
+                key,
+                &mut pages::StreamEdit {
+                    trim: options.trim.map(|t| (t, &mut trimmed)),
+                    action: pages::Action::Resolve(&mut |view| {
+                        let token = options.producer.map(|p| p.token(fields)).transpose()?;
+                        let mut registry = None;
+                        if let Some((producer, token)) = options.producer.zip(token.as_deref()) {
+                            let mut state = idempotency::Registry::decode(view.registry())?;
+                            if let Some(old) = state.lookup(producer.producer, token) {
+                                state.duplicates = state.duplicates.saturating_add(1);
+                                result = Some(display(old));
+                                let mut log = Vec::new();
+                                pages::registry_log(&mut log, &state)?;
+                                return Ok(log);
+                            }
+                            registry = Some((state, producer.producer, token));
+                        }
+                        let next = request.generate(view.last(), now)?;
+                        result = Some(display(next));
+                        let mut log = pages::addition(next, fields, config)?;
+                        if let Some((mut state, producer, token)) = registry {
+                            state.insert(producer, token, next);
+                            pages::registry_log(&mut log, &state)?;
+                        }
+                        Ok(log)
+                    }),
+                },
+            ) {
+                return r.map(|_| result);
+            }
+        }
         // The read/modify/write closure decides the ID under the key's lock.
         self.edit_bytes(key, super::WriteIntent::All, |v| {
             let (mut meta, pack) = open(v)?;
@@ -770,7 +857,11 @@ impl<B: NativeBackend> Native<B> {
         })
     }
     pub fn xlen(&self, key: &[u8]) -> io::Result<usize> {
-        self.0.native_read(key, |v| Ok(open(v)?.1.count))?
+        self.0.native_set_read(key, |v| match v {
+            super::SetView::Stream(x) => Ok(x.count()),
+            super::SetView::Bytes(b) => Ok(open(b)?.1.count),
+            _ => Err(super::wrong_type()),
+        })
     }
     pub fn visit_xrange(
         &self,
@@ -795,16 +886,22 @@ impl<B: NativeBackend> Native<B> {
         descending: bool,
         mut visit: impl FnMut(&[u8], StreamFieldsRef<'_>) -> io::Result<()>,
     ) -> io::Result<Option<usize>> {
-        self.0.native_read(key, |v| {
+        self.0.native_set_read(key, |source| {
+            let v = match source {
+                super::SetView::Stream(x) => return x.range(range, count, descending, &mut visit),
+                super::SetView::Bytes(b) => b,
+                _ => return Err(super::wrong_type()),
+            };
             let (_, pack) = open(v)?;
             if count == Some(0) {
                 return Ok(v.is_none().then_some(0));
             }
             if !descending {
                 let mut visited = 0;
-                for record in StreamRecords::seek(pack, range.low, range.high, count)? {
+                let mut records = StreamRecords::seek(pack, range.low, range.high, count)?;
+                while let Some(record) = records.next_raw() {
                     let (id, fields) = record?;
-                    visit(&id, fields)?;
+                    visit(id_bytes(id, &mut [0; 41]), fields)?;
                     visited += 1;
                 }
                 return Ok(Some(visited));
@@ -850,7 +947,7 @@ impl<B: NativeBackend> Native<B> {
                     node_records.push((id, record));
                 }
                 for &(id, record) in node_records.iter().rev() {
-                    visit(&display(id), stream_fields(record)?)?;
+                    visit(id_bytes(id, &mut [0; 41]), stream_fields(record)?)?;
                     visited += 1;
                     if visited == cap {
                         break;
@@ -859,7 +956,7 @@ impl<B: NativeBackend> Native<B> {
                 body_end = body_start;
             }
             Ok(Some(visited))
-        })?
+        })
     }
     pub fn xrange(
         &self,
@@ -980,6 +1077,18 @@ impl<B: NativeBackend> Native<B> {
         if targets.len() > 1 {
             targets.sort_unstable();
             targets.dedup();
+        }
+        let mut removed = 0;
+        if let Some(store) = self.0.native_set_store()
+            && let Some(r) = store.edit_stream(
+                key,
+                &mut pages::StreamEdit {
+                    action: pages::Action::Delete(&targets, &mut removed),
+                    trim: None,
+                },
+            )
+        {
+            return r.map(|_| removed);
         }
         self.edit(key, |v| {
             let (meta, pack) = open(v)?;

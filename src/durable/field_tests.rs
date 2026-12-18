@@ -157,3 +157,321 @@ fn deadline_redo_rejects_a_live_extension_without_a_body() {
         io::ErrorKind::InvalidData
     );
 }
+
+#[test]
+fn set_redo_and_checkpoint() -> io::Result<()> {
+    use crate::native::Native;
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let path =
+            std::env::temp_dir().join(format!("nazo-set-redo-{SYNC}-{}", std::process::id()));
+        drop(WriteStore::open_with_shards(&path, 4)?);
+        let open = || PersistentStore::<SYNC>::open_with_shards(&path, 4);
+        let length = || std::fs::metadata(path.join("state.wal")).map(|m| m.len());
+        let data: Vec<_> = (0u64..512).map(u64::to_be_bytes).collect();
+        let xs: Vec<_> = data.iter().map(|x| x.as_slice()).collect();
+        for k in [b"k".as_slice(), b"a longer key in the same logical store"] {
+            {
+                let db = open()?;
+                let c = Native::new(&db);
+                assert_eq!(c.sadd(k, &xs)?, 512);
+                let start = length()?;
+                assert_eq!(c.srem(k, &[xs[255]])?, 1);
+                assert_eq!(c.srem(k, &[xs[255]])?, 0);
+                assert_eq!(c.sadd(k, &[b"new", b"new", b"extra"])?, 2);
+                assert_eq!(c.srem(k, &[b"extra"])?, 1);
+                assert!(length()? - start < 512);
+                db.durability_barrier()?;
+            }
+            {
+                let db = open()?;
+                let c = Native::new(&db);
+                assert_eq!(c.scard(k)?, 512);
+                assert!(!c.sismember(k, xs[255])?);
+                assert!(c.sismember(k, b"new")?);
+                db.checkpoint()?;
+                assert_eq!(c.srem(k, &[b"new"])?, 1);
+                db.durability_barrier()?;
+            }
+            let db = open()?;
+            let c = Native::new(&db);
+            assert_eq!(c.scard(k)?, 511);
+            assert!(!c.sismember(k, b"new")?);
+        }
+        std::fs::remove_dir_all(path)
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
+fn set_redo_failure_does_not_publish() {
+    use crate::native::Native;
+    let dir = std::env::temp_dir().join(format!("nazo-fail-set-{}", std::process::id()));
+    let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+    journal.fail_writes();
+    let store = PersistentStore::<true> {
+        inner: ByteStore::new(4),
+        #[cfg(target_os = "linux")]
+        put_lanes: Box::default(),
+        journal: Committer::new(journal),
+        checkpoint: parking_lot::Mutex::new(None),
+        checkpoint_capture: std::sync::atomic::AtomicU64::new(0),
+        #[cfg(feature = "fixed-clock")]
+        clock: None,
+    };
+    let data: Vec<_> = (0u32..256).map(u32::to_be_bytes).collect();
+    let xs: Vec<_> = data.iter().map(|x| x.as_slice()).collect();
+    Native::new(&store.inner).sadd(b"s", &xs).unwrap();
+    let c = Native::new(&store);
+    assert!(c.sadd(b"s", &[b"lost"]).is_err());
+    assert!(c.scard(b"s").is_err());
+    assert_eq!(Native::new(&store.inner).scard(b"s").unwrap(), 256);
+    drop(store);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn hash_delta_round_trip_across_promotion_checkpoint_and_demotion() -> io::Result<()> {
+    use crate::native::{HashExpireCondition, Native};
+    let dir = std::env::temp_dir().join(format!("nazo-hash-redo-{}", std::process::id()));
+    let key = b"long binary hash row\0\xff";
+    let names: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    let all: Vec<_> = names
+        .iter()
+        .map(|k| (k.as_slice(), b"1234567890123456".as_slice()))
+        .collect();
+    let deadline = 4_000_000_000_000;
+    let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+    {
+        let db = WriteStore::open_with_shards(&dir, 4)?;
+        let api = Native::new(&db);
+        api.hset_multiple(key, &all[..128])?;
+        let before = size()?;
+        assert_eq!(api.hset(key, &names[1], b"1")?, 0);
+        assert!(size()? - before < 128);
+        api.hset_multiple(key, &all[128..])?;
+        let before = size()?;
+        assert_eq!(
+            api.hfield_expire(
+                key,
+                &[&names[0]],
+                Some(deadline),
+                HashExpireCondition::Always
+            )?,
+            [1]
+        );
+        assert!(size()? - before < 128);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 4)?;
+        let api = Native::new(&db);
+        assert_eq!(api.hlen(key)?, 512);
+        assert_eq!(api.hget(key, &names[1])?, Some(b"1".to_vec()));
+        api.hset(key, &names[2], b"")?;
+        db.checkpoint()?;
+        let remove: Vec<_> = names[3..].iter().map(|k| k.as_slice()).collect();
+        assert_eq!(api.hdel(key, &remove)?, 509);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 4)?;
+        let api = Native::new(&db);
+        assert_eq!(api.hlen(key)?, 3);
+        assert_eq!(api.hget(key, &names[2])?, Some(vec![]));
+        assert_eq!(
+            api.hfield_ttls(key, &[&names[0]], true, false)?,
+            [deadline as i64]
+        );
+    }
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn terminal_scores_replay_across_promotion_pop_and_checkpoint() -> io::Result<()> {
+    use crate::native::{Native, ZAddOptions};
+    let dir = std::env::temp_dir().join(format!("nazo-score-redo-{}", std::process::id()));
+    let k = b"long key\0binary zset\xff";
+    let keys: Vec<_> = (0..512u32).map(u32::to_be_bytes).collect();
+    let vals: Vec<_> = keys
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (i as f64, m.as_slice()))
+        .collect();
+    let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let scores = Native::new(&db);
+        scores.zadd_multiple(k, &vals[..8])?;
+        scores.zadd_multiple(k, &vals[8..])?;
+        let before = size()?;
+        assert_eq!(
+            scores
+                .zadd_options(
+                    k,
+                    &[(-513.125, &keys[511])],
+                    ZAddOptions {
+                        increment: true,
+                        ..Default::default()
+                    }
+                )?
+                .2,
+            Some(-2.125)
+        );
+        assert!(size()? - before < 128);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let scores = Native::new(&db);
+        assert_eq!(scores.zscore(k, &keys[511])?, Some(-2.125));
+        assert_eq!(scores.zpop(k, 1, false)?, [(keys[511].to_vec(), -2.125)]);
+        db.checkpoint()?;
+        assert_eq!(scores.zpop(k, 480, true)?.len(), 480);
+        db.durability_barrier()?;
+    }
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let scores = Native::new(&db);
+        assert_eq!(scores.zcard(k)?, 31);
+        assert_eq!(scores.zrange(k, 0, -1)?, &keys[..31]);
+    }
+    std::fs::remove_dir_all(dir)
+}
+
+#[test]
+fn stream_pages_replay_holes_and_exact_ids() -> io::Result<()> {
+    use crate::native::Native;
+    fn check<const SYNC: bool>() -> io::Result<()> {
+        let dir =
+            std::env::temp_dir().join(format!("nazo-stream-pages-{SYNC}-{}", std::process::id()));
+        drop(WriteStore::open_with_shards(&dir, 8)?);
+        let k = b"stream-pages-test-long-key";
+        let ids = (1..=907)
+            .map(|i| format!("{i}-0").into_bytes())
+            .collect::<Vec<_>>();
+        let mut image = Vec::new();
+        {
+            let db = PersistentStore::<SYNC>::open_with_shards(&dir, 8)?;
+            let a = Native::new(&db);
+            let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+            for id in &ids[..905] {
+                let got = a.xadd(k, id, &[(b"f", id), (b"z", b"x")])?;
+                assert_eq!(*id, got);
+            }
+            let before = size()?;
+            assert_eq!(a.xdel(k, &[&ids[0], &ids[357], &ids[904], &ids[0]])?, 3);
+            assert_eq!(a.xadd(k, &ids[905], &[(b"f", b"v")])?, ids[905]);
+            assert!(size()? - before < 256);
+            assert_eq!(
+                a.xdel(
+                    k,
+                    &ids[100..200].iter().map(Vec::as_slice).collect::<Vec<_>>()
+                )?,
+                100
+            );
+            db.read(k, |r| image = r.unwrap().to_vec())?;
+            db.durability_barrier()?;
+        }
+        for snap in [false, true] {
+            let db = PersistentStore::<SYNC>::open_with_shards(&dir, 8)?;
+            let a = Native::new(&db);
+            db.read(k, |r| assert_eq!(r.unwrap(), image))?;
+            if !snap {
+                assert_eq!(a.xlen(k)?, 803);
+                assert_eq!(a.xrange(k, b"100", b"201", None)?.len(), 2);
+                db.checkpoint()?;
+                assert_eq!(
+                    a.xdel(k, &ids[..906].iter().map(Vec::as_slice).collect::<Vec<_>>())?,
+                    803
+                );
+                assert_eq!(a.xlen(k)?, 0);
+                assert!(a.xadd(k, &ids[905], &[(b"k", b"v")]).is_err());
+                assert_eq!(a.xadd(k, &ids[906], &[(b"k", b"v")])?, ids[906]);
+                db.read(k, |r| image = r.unwrap().to_vec())?;
+                db.durability_barrier()?;
+            } else {
+                assert_eq!(a.xlen(k)?, 1);
+            }
+        }
+        std::fs::remove_dir_all(dir)
+    }
+    check::<false>()?;
+    check::<true>()
+}
+
+#[test]
+fn stream_directories_reopen_without_rewriting_records() -> io::Result<()> {
+    use crate::native::{
+        Native, StreamAddOptions, StreamDelivery, StreamProducer, StreamThreshold, StreamTrim,
+    };
+    let dir = std::env::temp_dir().join(format!("stream-consumers-{}", std::process::id()));
+    let k = b"log";
+    let producer = StreamProducer {
+        producer: b"p",
+        id: Some(b"once"),
+    };
+    let request = || StreamDelivery {
+        group: b"g",
+        consumer: b"c",
+        after: b">",
+        count: 2,
+        no_ack: false,
+    };
+    let id;
+    {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let a = Native::new(&db);
+        for i in 1..=1000 {
+            a.xadd(k, format!("{i}-0").as_bytes(), &[(b"f", b"value")])?;
+        }
+        db.checkpoint()?;
+        let size = || std::fs::metadata(dir.join("state.wal")).map(|m| m.len());
+        let before = size()?;
+        a.xgroup_create(k, b"g", b"0", false)?;
+        assert!(
+            a.visit_xreadgroup(k, request(), |_, _| Err(io::Error::other("abort reply")))
+                .is_err()
+        );
+        assert_eq!(a.xpending(k, b"g")?.count, 0);
+        assert_eq!(a.visit_xreadgroup(k, request(), |_, _| Ok(()))?, 2);
+        id = a
+            .xadd_options(
+                k,
+                b"*",
+                &[(b"f", b"value")],
+                StreamAddOptions {
+                    producer: Some(producer),
+                    ..Default::default()
+                },
+            )?
+            .unwrap();
+        assert_eq!(a.xdel(k, &[b"1-0"])?, 1);
+        assert!(size()? - before < 2048);
+        db.durability_barrier()?;
+    }
+    for snap in [false, true] {
+        let db = WriteStore::open_with_shards(&dir, 8)?;
+        let a = Native::new(&db);
+        assert_eq!(a.xpending(k, b"g")?.count, if snap { 1 } else { 2 });
+        let options = StreamAddOptions {
+            producer: Some(producer),
+            trim: Some(StreamTrim {
+                threshold: StreamThreshold::MaxLen(0),
+                approximate_limit: None,
+            }),
+            ..Default::default()
+        };
+        assert_eq!(
+            a.xadd_options(k, b"*", &[(b"f", b"new")], options)?
+                .as_deref(),
+            Some(id.as_slice())
+        );
+        assert_eq!(a.xlen(k)?, 1000);
+        if !snap {
+            assert_eq!(a.xack(k, b"g", &[b"1-0"])?, 1);
+            db.checkpoint()?;
+        }
+    }
+    std::fs::remove_dir_all(dir)
+}

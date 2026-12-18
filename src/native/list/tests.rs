@@ -164,7 +164,8 @@ fn deque_delta_wal_reopens_and_checkpoint_retains_logical_order() -> io::Result<
         db.lpush(b"list", &[&value])?;
         db.rpop(b"list")?;
         let growth_bytes = std::fs::metadata(&wal)?.len() - growth_before;
-        assert!((160_000..330_000).contains(&growth_bytes));
+        // Promotion and the first two edits must not journal the old list.
+        assert!((40..256).contains(&growth_bytes), "{growth_bytes}");
         let before = std::fs::metadata(&wal)?.len();
         for i in 0..128u8 {
             db.lpush(b"list", &[&[i]])?;
@@ -264,6 +265,147 @@ fn wrapped_list_push_and_bounded_pops_keep_the_same_deadline() -> io::Result<()>
                 assert_eq!(row.unwrap().expires_at, Some(at))
             });
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn segmented_list_publishes_only_successful_edits() -> io::Result<()> {
+    let store = ByteStore::new(4);
+    let db = Native::new(&store);
+    let k = b"long-list-key-over-sixteen";
+    let mut model: VecDeque<Vec<u8>> = (0..265u32).map(|i| i.to_le_bytes().to_vec()).collect();
+    db.rpush(k, &model.iter().map(Vec::as_slice).collect::<Vec<_>>())?;
+    db.lpush(k, &[b"first", b"", b"second"])?;
+    for x in [b"first".as_slice(), b"", b"second"] {
+        model.push_front(x.to_vec())
+    }
+    let raw = store.get_owned(k).unwrap();
+    assert!(db.lmpop_bounded(k, true, 7, 100, 105).is_err());
+    assert!(db.lset(k, -1000, b"out").is_err());
+    assert_eq!(store.get_owned(k), Some(raw.clone()));
+    for i in 0..99 {
+        assert_eq!(db.rpop(k)?, model.pop_back());
+        let v = vec![0; i];
+        db.lpush(k, &[&v])?;
+        model.push_front(v);
+    }
+    for j in [0, 63, 64, 128, 264] {
+        let b = [0xff; 23];
+        db.lset(k, j as i64, &b)?;
+        model[j] = b.to_vec();
+    }
+    assert_eq!(db.lrem(k, -2, &[0xff; 23])?, 2);
+    model.remove(264);
+    model.remove(128);
+    db.linsert(k, &[0xff; 23], b"after", false)?;
+    model.insert(1, b"after".to_vec());
+    assert_eq!(db.lrange(k, 0, -1)?, Vec::from(model));
+    let bytes = store.get_owned(k).unwrap();
+    store.set(b"copy", &bytes);
+    assert_eq!(db.lrange(k, 0, -1)?, db.lrange(b"copy", 0, -1)?);
+    db.ltrim(k, 7, 1)?;
+    assert_eq!(store.get_owned(k), None);
+    assert_eq!(db.lpush_exists(k, &[b"x"], true)?, 0);
+    Ok(())
+}
+
+#[cfg(feature = "persistence")]
+#[test]
+fn paged_list_replays_bulk_edits_and_empty_deletion() -> io::Result<()> {
+    let path = std::env::temp_dir().join(format!("nazo-list-redo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&path);
+    let open = || crate::WriteStore::open_with_shards(&path, 2);
+    let k = b"list";
+    let data: Vec<_> = (0..4096u32)
+        .map(|i| {
+            if i % 2 == 0 {
+                vec![0]
+            } else {
+                i.to_le_bytes().to_vec()
+            }
+        })
+        .collect();
+    let refs: Vec<_> = data.iter().map(Vec::as_slice).collect();
+    let expected = {
+        let store = open()?;
+        let api = Native::new(&store);
+        api.rpush(k, &refs)?;
+        api.lpush(k, &refs)?;
+        assert_eq!(api.lrem(k, 0, &[0])?, 4096);
+        assert_eq!(api.linsert(k, &1u32.to_le_bytes(), b"", false)?, 4097);
+        let expected = api.lrange(k, 0, -1)?;
+        assert_eq!(expected[0], 4095u32.to_le_bytes());
+        assert_eq!(expected[2048], b"");
+        store.durability_barrier()?;
+        expected
+    };
+    {
+        let store = open()?;
+        let api = Native::new(&store);
+        assert_eq!(api.lrange(k, 0, -1)?, expected);
+        store.checkpoint()?;
+        api.ltrim(k, 1, 0)?;
+        store.durability_barrier()?;
+    }
+    assert!(!Native::new(&open()?).exists(k)?);
+    std::fs::remove_dir_all(path)
+}
+
+#[test]
+fn rotating_shrunken_list_keeps_order_across_partial_ends() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let k = b"fifo";
+    let values: Vec<_> = (0..260u32).map(|v| v.to_le_bytes()).collect();
+    db.rpush(k, &values.iter().map(|v| v.as_slice()).collect::<Vec<_>>())?;
+    db.ltrim(k, 0, 7)?;
+    for _ in 0..100 {
+        for item in &values[..8] {
+            assert_eq!(db.lpop(k)?.as_deref(), Some(item.as_slice()));
+            assert_eq!(db.rpush(k, &[item])?, 8);
+        }
+    }
+    assert_eq!(db.lrange(k, 0, -1)?, values[..8]);
+    Ok(())
+}
+
+#[test]
+fn bulk_creation_and_direct_push_share_list_order_and_raw_access() -> io::Result<()> {
+    let store = ByteStore::new(1);
+    let db = Native::new(&store);
+    let vals: Vec<_> = (0..259u32).map(|i| i.to_be_bytes()).collect();
+    let args: Vec<_> = vals.iter().map(|v| v.as_slice()).collect();
+    for (key, left) in [
+        (b"k".as_slice(), false),
+        (b"a key longer than sixteen bytes", true),
+    ] {
+        assert_eq!(db.lpush_exists(key, &args, left)?, 0);
+        assert_eq!(
+            if left {
+                db.lpush(key, &args)?
+            } else {
+                db.rpush(key, &args)?
+            },
+            args.len()
+        );
+        let mut expected = args.clone();
+        if left {
+            expected.reverse()
+        }
+        let raw = store.get_owned(key).unwrap();
+        assert!(db.lpush(key, &[]).is_err());
+        assert_eq!(store.get_owned(key).unwrap(), raw);
+        assert_eq!(db.lrange(key, 0, -1)?, expected);
+        db.lpush(key, &[b"", b"front"])?;
+        db.rpush(key, &[b"end"])?;
+        expected.splice(0..0, [b"front".as_slice(), b""]);
+        expected.push(b"end");
+        let bytes = store.get_owned(key).unwrap();
+        assert_ne!(bytes, raw);
+        store.set(b"copy", &bytes);
+        assert_eq!(db.lrange(b"copy", 0, -1)?, expected);
+        assert_eq!(db.lrange(key, 0, -1)?, expected);
     }
     Ok(())
 }

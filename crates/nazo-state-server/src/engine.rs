@@ -40,6 +40,9 @@ pub trait Engine {
     fn opaque_search_catalog(&self) -> bool {
         false
     }
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        None
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         None
     }
@@ -725,6 +728,9 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     fn opaque_search_catalog(&self) -> bool {
         self.store.native_opaque_search_catalog()
     }
+    fn set_backend(&self) -> Option<&dyn nazo_state::native::SetBackend> {
+        Some(self.store)
+    }
     fn memory_view(&self) -> Option<&dyn nazo_state::MemoryIntrospection> {
         Some(self.store)
     }
@@ -1226,6 +1232,32 @@ fn store(
         out.extend_from_slice(OK);
         return Ok(());
     }
+    if db.is_staged()
+        && let Some((count, deadline)) = db.set_backend().and_then(|s| s.staged_set(key))
+    {
+        let exists = count != 0;
+        if exists && (opt.get || opt.condition.is_some()) {
+            error(out, WRONGTYPE);
+            return Ok(());
+        }
+        let accepted = !(opt.nx && exists || opt.xx && !exists)
+            && opt
+                .condition
+                .is_none_or(|(cmp, wanted)| cmp.accepts(None, wanted) == Ok(true));
+        if opt.get {
+            string_bulk(out, None);
+        } else {
+            out.extend_from_slice(if accepted { OK } else { NIL });
+        }
+        if accepted {
+            if opt.due {
+                db.delete(key)?;
+            } else {
+                db.put(key, value, if opt.keep { deadline } else { opt.until })?;
+            }
+        }
+        return Ok(());
+    }
     if opt.xx && !opt.get && !opt.keep && opt.until.is_none() {
         let changed = db.replace_if_present(key, value)?;
         out.extend_from_slice(if changed { OK } else { NIL });
@@ -1273,6 +1305,13 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
     if args.tail(2).all(|key| key == first) {
         let count = (args.len() - 1) as i64;
         return Ok(if db.contains_key(first)? { count } else { 0 });
+    }
+    // EXEC already owns the physical write set. Count occurrences, including
+    // duplicates, without asking for a value or acquiring another lock.
+    if db.is_staged() && db.set_backend().is_some() {
+        return args
+            .tail(1)
+            .try_fold(0i64, |n, key| Ok(n + i64::from(db.contains_key(key)?)));
     }
     with_read_keys(args, |keys| {
         db.read_many_dyn(keys, |values| {
@@ -1505,7 +1544,14 @@ pub(crate) fn execute_observed<E: Engine>(
     let read = crate::client::tracking::read(args, db.is_staged());
     let start = out.len();
     let result = match word {
-        Some(name) => execute_inner(db, args, name, out, version, emit),
+        Some(name) => match fast_cmd(name) {
+            Some(cmd) => execute_core(db, cmd, args, out, version, |out, reply, _| {
+                emit(out, reply);
+                0
+            })
+            .map(|_| false),
+            None => execute_extended(db, args, name, out, version, emit),
+        },
         None => {
             crate::resp::unknown_command(out, args);
             Ok(false)
@@ -1540,7 +1586,7 @@ pub(crate) fn execute_native_unified<E: Engine>(
     emit: &mut dyn FnMut(&mut Vec<u8>, ReadReply<'_>),
 ) -> io::Result<()> {
     let start = out.len();
-    let result = execute_inner(db, args, name, out, version, |out, reply| emit(out, reply));
+    let result = execute_extended(db, args, name, out, version, |out, reply| emit(out, reply));
     #[cfg(not(feature = "search"))]
     let result = crate::indexing::reply(result, out, start, false);
     if version == RespVersion::Resp3 && out.get(start..) == Some(NIL) {
@@ -1550,7 +1596,9 @@ pub(crate) fn execute_native_unified<E: Engine>(
     result.map(|_| ())
 }
 
-fn execute_inner<E: Engine>(
+// Both callers have already ruled out core commands. Keep a single
+// implementation for the remaining verbs, including their arity errors.
+fn execute_extended<E: Engine>(
     db: &E,
     args: Args<'_>,
     name: &[u8],
@@ -1562,13 +1610,6 @@ fn execute_inner<E: Engine>(
     let n = args.len();
     let exact = |size| n == size;
     let unary = || args.at(1);
-    if let Some(cmd) = fast_cmd(name) {
-        execute_core(db, cmd, args, out, version, |out, reply, _| {
-            emit(out, reply);
-            0
-        })?;
-        return Ok(false);
-    }
     match name {
         b"LOLWUT" => {
             crate::lolwut::run(args, version, out);
@@ -2151,7 +2192,9 @@ fn execute_core_extended_inner<E: Engine>(
                 return Ok(());
             }
             if n > 2 {
-                if n - 1 > nazo_state::MAX_WRITE_KEYS {
+                if n - 1 > nazo_state::MAX_WRITE_KEYS
+                    && !(db.is_staged() && db.set_backend().is_some())
+                {
                     wide::remove(db, args, out)?;
                     return Ok(());
                 }

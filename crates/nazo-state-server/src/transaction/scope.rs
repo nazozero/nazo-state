@@ -38,6 +38,7 @@ impl<'a> ScopeRows<'a> {
             indexes: BTreeMap::new(),
             expired: BTreeSet::new(),
             rows: AtomicRows {
+                members: None,
                 original: Cow::Owned(Vec::new()),
                 changes: Vec::new(),
                 patches: BTreeMap::new(),
@@ -303,6 +304,8 @@ impl Transaction {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn execute_scoped(
         self,
+        candidates: &[(Vec<u8>, super::RowUse)],
+        bound: usize,
         db: &impl Engine,
         connection_db: &mut u64,
         fieldsets: &mut crate::himport::Fieldsets,
@@ -365,8 +368,93 @@ impl Transaction {
                 ));
             }
             let mut reply_start = reply.len();
+            let mut sets = nazo_state::native::ScopedSets::new(|key| {
+                crate::client::tracking::prepare_change(key, true).commit()
+            });
             let mut rows = ScopeRows::new(read);
-
+            if let Some(backend) = db.set_backend()
+                && (cfg!(feature = "search") || !db.opaque_search_catalog())
+            {
+                use nazo_state::native::ScopeEntry;
+                // No joint command may see only half of a move/intersection.
+                // Missing peers borrow one immutable empty base for this scope.
+                read.prepare_set_peers(
+                    &mut candidates
+                        .iter()
+                        .filter(|(_, role)| *role != super::RowUse::Value)
+                        .map(|(key, _)| key.as_slice()),
+                );
+                let mut joint_ready = true;
+                let mut bases = Vec::new();
+                for (key, role) in candidates {
+                    let joint = *role == super::RowUse::Members;
+                    let mut entry = read.scope_entry(key);
+                    if role.uses_fields() != matches!(entry, ScopeEntry::Hash { .. })
+                        || (*role == super::RowUse::Sequences)
+                            != matches!(entry, ScopeEntry::Sequences { .. })
+                        || (*role == super::RowUse::Scores)
+                            != matches!(entry, ScopeEntry::Scores { .. })
+                    {
+                        joint_ready &= !joint;
+                        continue;
+                    }
+                    let indexed =
+                        matches!(entry, ScopeEntry::Hash { .. }) && db.search_matches(key);
+                    if !read.permits_set_delta(key) || (indexed && search.is_some()) {
+                        joint_ready &= !joint;
+                        continue;
+                    }
+                    if joint
+                        && matches!(entry, ScopeEntry::Bytes(None))
+                        && !read.expired(key)
+                        && let Some(empty) = read.vacant_set()
+                    {
+                        entry = empty;
+                    }
+                    if entry.can_stage(
+                        bound,
+                        backend.stages_deadlines(),
+                        *role == super::RowUse::PurgeFields,
+                    ) {
+                        bases.push((key, joint, entry, indexed));
+                    } else if joint {
+                        joint_ready = false;
+                    }
+                }
+                let now = if !bases.is_empty() && db.lazy_expiry_enabled() {
+                    crate::engine::clock()
+                        .sample_at(read.command_time())
+                        .and_then(|(w, _)| w.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(u64::MAX, |t| t.as_millis() as u64)
+                } else {
+                    0
+                };
+                for (key, joint, entry, indexed) in bases {
+                    if joint && !joint_ready {
+                        continue;
+                    }
+                    let bound_row = if indexed {
+                        #[cfg(feature = "search")]
+                        {
+                            db.search_cache().is_some_and(|cache| {
+                                sets.bind_document(key, entry, now, bound, cache)
+                            })
+                        }
+                        #[cfg(not(feature = "search"))]
+                        {
+                            false
+                        }
+                    } else {
+                        sets.bind(key, entry, now, bound)
+                    };
+                    if bound_row {
+                        rows.indexes.insert(key.clone(), rows.rows.changes.len());
+                        rows.rows.original.to_mut().push(None);
+                        rows.rows.changes.push(Change::Keep.into());
+                    }
+                }
+            }
+            rows.rows.members = sets.backend();
             for command in &self.commands {
                 replies.filter(&mut reply, reply_start);
                 reply_start = reply.len();
@@ -557,6 +645,7 @@ impl Transaction {
                     continue;
                 }
                 let staged = Staged::new(&[], &mut rows)
+                    .with_set(sets.backend())
                     .with_publications(&publications)
                     .with_lazy_expiry(db.lazy_expiry_enabled())
                     .with_array_config(db.array_config())
@@ -611,9 +700,25 @@ impl Transaction {
                         }
                         Err(error) => resp::error(&mut reply, error),
                     }
-                } else if execute_version(&database, args, &mut reply, version)? {
-                    return Err(io::Error::other("connection control in transaction"));
+                } else {
+                    match execute_version(&database, args, &mut reply, version) {
+                        Err(e)
+                            if matches!(command.keys, Keys::ReadBytes)
+                                && e.kind() == io::ErrorKind::InvalidInput =>
+                        {
+                            reply.truncate(reply_start);
+                            crate::commands::native_error(&mut reply, &e);
+                        }
+                        Ok(true) => {
+                            return Err(io::Error::other("connection control in transaction"));
+                        }
+                        result => {
+                            result?;
+                        }
+                    }
                 }
+                #[cfg(feature = "search")]
+                sets.project_documents(&crate::commands::Adapter(&staged))?;
                 replies.filter(&mut reply, reply_start);
                 if reply.len() > resp::MAX_FRAME {
                     return Err(io::Error::other("transaction result exceeds service limit"));
@@ -627,6 +732,7 @@ impl Transaction {
                         .with_memory_view(db.memory_view()),
                 )?;
             }
+            sets.finish(|index, edit| rows.rows.changes[index] = edit)?;
             let (edits, wakes) = rows.finish();
             #[cfg(feature = "cluster")]
             if let Some(pending) = &mut cluster_pending {

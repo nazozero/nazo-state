@@ -213,29 +213,29 @@ fn branch_depth(left: StreamId, right: StreamId) -> u8 {
     (bits / 8 + 1).min(15) as u8
 }
 
-pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
-    let length = image
-        .nodes
-        .iter()
-        .map(|node| node.entries.iter().filter(|row| !row.deleted).count())
-        .sum::<usize>();
-    if image.entries_added < length as u64
-        || image.entries_added > i64::MAX as u64
-        || image.max_deleted > image.last
-        || !(1..=86400).contains(&image.duration)
-        || !(1..=10000).contains(&image.max_size)
-    {
-        return Err(corrupt());
-    }
-    let meta = StreamMeta {
-        last: image.last,
-        max_deleted: image.max_deleted,
-        added: image.entries_added,
-    };
-    let mut out = stream_header(length, meta, 0)?;
+/// Native records and node geometry, before the trailing RDB metadata is available.
+pub struct PackedNodes {
+    out: Vec<u8>,
+    length: usize,
+    first: Option<StreamId>,
+    last: Option<StreamId>,
+}
+
+/// Consume nodes with one node of lookahead for radix-tree branch depth.
+/// Importers can release decoded fields before reading the rest of the stream.
+pub fn pack_nodes<'a, N: std::borrow::Borrow<Node<'a>>>(
+    input: impl IntoIterator<Item = io::Result<N>>,
+) -> io::Result<PackedNodes> {
+    let mut out = vec![0; HEADER];
     let mut layout = Vec::new();
+    let mut length = 0usize;
+    let mut first = None;
+    let mut master = None;
     let mut previous = None;
-    for (index, source) in image.nodes.iter().enumerate() {
+    let mut nodes = input.into_iter().peekable();
+    while let Some(row) = nodes.next() {
+        let row = row?;
+        let source = row.borrow();
         let live = source.entries.iter().filter(|row| !row.deleted).count();
         if live == 0
             || source
@@ -247,9 +247,16 @@ pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
                 .windows(2)
                 .any(|pair| pair[0].id >= pair[1].id)
             || previous.is_some_and(|id| id >= source.master)
-            || source.entries.last().is_some_and(|row| row.id > image.last)
         {
             return Err(corrupt());
+        }
+        length = length.checked_add(live).ok_or_else(corrupt)?;
+        if first.is_none() {
+            first = source
+                .entries
+                .iter()
+                .find(|row| !row.deleted)
+                .map(|row| row.id);
         }
         let mut names = Vec::new();
         for name in &source.names {
@@ -265,12 +272,11 @@ pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
             }
         }
         let body_bytes = out.len() - body_before;
-        let mut leaf = index.checked_sub(1).map_or(0, |previous| {
-            branch_depth(image.nodes[previous].master, source.master)
-        });
-        if let Some(next) = image.nodes.get(index + 1) {
-            leaf = leaf.max(branch_depth(source.master, next.master));
+        let mut leaf = master.map_or(0, |prior| branch_depth(prior, source.master));
+        if let Some(Ok(next)) = nodes.peek() {
+            leaf = leaf.max(branch_depth(source.master, next.borrow().master));
         }
+        master = Some(source.master);
         let last = source.entries.last().unwrap().id;
         nodes::Node {
             first: source.master,
@@ -290,98 +296,152 @@ pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
     let start = out.len();
     out.extend_from_slice(&layout);
     nodes::finish(&mut out, start)?;
-    let expired_before = now.saturating_sub(image.duration * 1000);
-    let mut registry = idempotency::Registry {
-        duration: image.duration,
-        max_size: image.max_size,
-        added: image.iids_added,
-        duplicates: image.iids_duplicates,
-        producers: BTreeMap::new(),
-    };
-    for producer in &image.producers {
-        if producer.name.is_empty() {
+    Ok(PackedNodes {
+        out,
+        length,
+        first,
+        last: previous,
+    })
+}
+
+pub fn write(image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
+    pack_nodes(image.nodes.iter().map(Ok))?.finish(image, now)
+}
+
+impl PackedNodes {
+    pub fn live_count(&self) -> usize {
+        self.length
+    }
+
+    pub fn first_live(&self) -> Option<StreamId> {
+        self.first
+    }
+
+    /// Complete a streamed import. The image supplies metadata only.
+    pub fn with_metadata(self, image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
+        if !image.nodes.is_empty() {
             return Err(corrupt());
         }
-        let mut seen = BTreeSet::new();
-        let mut entries = VecDeque::new();
-        for (iid, id) in &producer.entries {
-            if iid.is_empty() {
-                return Err(corrupt());
-            }
-            if id.0 > expired_before && seen.insert(iid.as_ref()) {
-                entries.push_back((iid.as_ref(), *id));
-            }
+        self.finish(image, now)
+    }
+
+    fn finish(self, image: &Image<'_>, now: u64) -> io::Result<Vec<u8>> {
+        let Self {
+            mut out,
+            length,
+            last,
+            ..
+        } = self;
+        if last.is_some_and(|id| id > image.last) {
+            return Err(corrupt());
         }
-        if !entries.is_empty()
-            && registry
-                .producers
-                .insert(producer.name.as_ref(), entries)
-                .is_some()
+        if image.entries_added < length as u64
+            || image.entries_added > i64::MAX as u64
+            || image.max_deleted > image.last
+            || !(1..=86400).contains(&image.duration)
+            || !(1..=10000).contains(&image.max_size)
         {
             return Err(corrupt());
         }
-    }
-    registry.encode(&mut out)?;
-    let mut groups = groups::Groups::new();
-    for source in &image.groups {
-        let mut group = groups::Group {
-            last: source.last,
-            entries_read: source.entries_read,
-            ..Default::default()
+        let meta = StreamMeta {
+            last: image.last,
+            max_deleted: image.max_deleted,
+            added: image.entries_added,
         };
-        if source
-            .entries_read
-            .is_some_and(|read| read > image.entries_added)
-        {
-            return Err(corrupt());
-        }
-        for consumer in &source.consumers {
-            if group
-                .consumers
-                .insert(
-                    consumer.name.clone(),
-                    groups::Consumer {
-                        seen: consumer.seen_at,
-                        active: consumer.active_at,
-                    },
-                )
-                .is_some()
+        out[..HEADER].copy_from_slice(&stream_header(length, meta, 0)?);
+        let expired_before = now.saturating_sub(image.duration * 1000);
+        let mut registry = idempotency::Registry {
+            duration: image.duration,
+            max_size: image.max_size,
+            added: image.iids_added,
+            duplicates: image.iids_duplicates,
+            producers: BTreeMap::new(),
+        };
+        for producer in &image.producers {
+            if producer.name.is_empty() {
+                return Err(corrupt());
+            }
+            let mut seen = BTreeSet::new();
+            let mut entries = VecDeque::new();
+            for (iid, id) in &producer.entries {
+                if iid.is_empty() {
+                    return Err(corrupt());
+                }
+                if id.0 > expired_before && seen.insert(iid.as_ref()) {
+                    entries.push_back((iid.as_ref(), *id));
+                }
+            }
+            if !entries.is_empty()
+                && registry
+                    .producers
+                    .insert(producer.name.as_ref(), entries)
+                    .is_some()
             {
                 return Err(corrupt());
             }
         }
-        for pending in &source.pending {
-            if pending
-                .owner
-                .as_ref()
-                .is_some_and(|owner| !group.consumers.contains_key(owner))
-                || pending.owner.is_none() && pending.delivered_at != 0
+        registry.encode(&mut out)?;
+        let mut groups = groups::Groups::new();
+        for source in &image.groups {
+            let mut group = groups::Group {
+                last: source.last,
+                entries_read: source.entries_read,
+                ..Default::default()
+            };
+            if source
+                .entries_read
+                .is_some_and(|read| read > image.entries_added)
             {
                 return Err(corrupt());
             }
-            group.next_order = group
-                .next_order
-                .max(pending.order.checked_add(1).ok_or_else(corrupt)?);
-            if group
-                .pending
-                .insert(
-                    pending.id,
-                    groups::Pending {
-                        consumer: pending.owner.clone(),
-                        order: pending.order,
-                        at_ms: pending.delivered_at,
-                        deliveries: pending.deliveries,
-                    },
-                )
-                .is_some()
-            {
+            for consumer in &source.consumers {
+                if group
+                    .consumers
+                    .insert(
+                        consumer.name.clone(),
+                        groups::Consumer {
+                            seen: consumer.seen_at,
+                            active: consumer.active_at,
+                        },
+                    )
+                    .is_some()
+                {
+                    return Err(corrupt());
+                }
+            }
+            for pending in &source.pending {
+                if pending
+                    .owner
+                    .as_ref()
+                    .is_some_and(|owner| !group.consumers.contains_key(owner))
+                    || pending.owner.is_none() && pending.delivered_at != 0
+                {
+                    return Err(corrupt());
+                }
+                group.next_order = group
+                    .next_order
+                    .max(pending.order.checked_add(1).ok_or_else(corrupt)?);
+                if group
+                    .pending
+                    .insert(
+                        pending.id,
+                        groups::Pending {
+                            consumer: pending.owner.clone(),
+                            order: pending.order,
+                            at_ms: pending.delivered_at,
+                            deliveries: pending.deliveries,
+                        },
+                    )
+                    .is_some()
+                {
+                    return Err(corrupt());
+                }
+            }
+            if groups.insert(source.name.clone(), group).is_some() {
                 return Err(corrupt());
             }
         }
-        if groups.insert(source.name.clone(), group).is_some() {
-            return Err(corrupt());
-        }
+        groups::suffix(&mut out, &groups::encode_directory(&groups)?);
+        Ok(out)
     }
-    groups::suffix(&mut out, &groups::encode_directory(&groups)?);
-    Ok(out)
 }

@@ -211,6 +211,12 @@ cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D wa
 The candidate is pinned to Rust **1.100.0**, Edition 2024. Retain the lockfiles
 and record the actual compiler and executable identities for each new run.
 
+Native Linux GNU server builds on glibc 2.36 or newer can use packed relative
+relocations to reduce startup memory. A binary linked this way requires a
+loader supporting `GLIBC_ABI_DT_RELR`. For older deployment targets, build
+against the oldest supported glibc and set `NAZO_DISABLE_LAYOUT_SCRIPT=1`
+to disable the server layout script and relocation packing.
+
 Correctness checks include a sequential model, real concurrent history
 linearizability checks, competing single-use claims and consumption, multi-key
 isolation, callback panics, expiration races, torn journal tails, checksum

@@ -399,7 +399,7 @@ pub fn nil(version: crate::resp_codec::RespVersion) -> &'static [u8] {
     }
 }
 #[inline(always)]
-fn decimal_digits(n: usize) -> usize {
+pub(super) fn decimal_digits(n: usize) -> usize {
     if n < 10 {
         1
     } else if n < 100 {

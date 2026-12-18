@@ -9,7 +9,7 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-const MAGIC: &[u8; 8] = b"NZSTWAL1";
+const MAGIC: &[u8; 8] = b"NZSTWAL2";
 const FRAME_HEADER_LEN: usize = 20;
 // A short Write frame uses this much staging space on the I/O leader's
 // stack, independent of queue length.
@@ -691,7 +691,13 @@ mod tests {
     fn rejects_incomplete_or_unknown_file_header() {
         let dir = TestDirectory::new();
         drop(dir.open());
-        for bytes in [b"".as_slice(), &MAGIC[..7], b"BADMAGIC"] {
+        for bytes in [
+            b"".as_slice(),
+            &MAGIC[..7],
+            b"BADMAGIC",
+            b"NZSTWAL1",
+            b"NZSTPAR1",
+        ] {
             fs::write(dir.wal(), bytes).unwrap();
             assert_eq!(dir.replay().unwrap_err().kind(), io::ErrorKind::InvalidData);
             assert_eq!(fs::read(dir.wal()).unwrap(), bytes);

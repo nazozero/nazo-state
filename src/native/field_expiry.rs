@@ -192,48 +192,109 @@ impl Scheduler {
         let mut count = 0;
         for (index, key) in keys.iter().enumerate() {
             let signal = raw.change_signal(key.clone());
-            let next = backend.native_update(key, |entry| {
-                let result = (|| {
-                    let Some(entry) = entry else {
-                        // Removing an obsolete advisory alarm is not an active
-                        // expiry visit when ordinary maintenance is disabled.
-                        return Ok((Change::Keep, (None, ordinary)));
-                    };
-                    let stream = matches!(entry.value, [super::ESC, b'y' | b'Y', ..]);
-                    if stream && !idmp_due {
-                        return Ok((Change::Keep, (Some(idmp_next), false)));
-                    }
-                    if !stream && !ordinary {
-                        return Ok((Change::Keep, (Some(ordinary_resume), false)));
-                    }
-                    let mut change = expire_subkeys(entry.value, now)?;
-                    let next = match &change {
-                        Change::Keep => next_expiration(entry.value)?,
-                        Change::Delete => None,
-                        Change::Put { value, .. } => next_expiration(value)?,
-                    }
-                    .map(|at| at.saturating_add(1));
-                    if let Change::Put { expires_at, .. } = &mut change {
-                        *expires_at = entry.expires_at;
-                    }
-                    let next = next.map(|at| match entry.expires_at {
-                        Some(key_deadline) => at.min(
-                            now.saturating_add(
-                                key_deadline
-                                    .saturating_duration_since(backend.native_time_instant())
-                                    .as_millis() as u64,
-                            ),
-                        ),
-                        None => at,
-                    });
-                    Ok((change, (next, true)))
-                })();
-                match result {
-                    Ok((change, next)) => (change, Ok(next)),
-                    Err(error) => (Change::Keep, Err(error)),
-                }
+            let _peek = crate::AccessNoTouch::enter();
+            let mut alarm = None;
+            let staged = backend
+                .native_set_store()
+                .and_then(|store| {
+                    store.edit_hash(key, &mut |view, deadline| {
+                        let mut ops = super::FieldEdits::new();
+                        alarm = if ordinary {
+                            view.due(now, &mut |k| {
+                                ops.push((k.to_vec(), super::FieldState::Absent))
+                            })
+                            .map(|at| {
+                                let next = at.saturating_add(1);
+                                deadline.map_or(next, |d| {
+                                    next.min(
+                                        now.saturating_add(
+                                            d.saturating_duration_since(
+                                                backend.native_time_instant(),
+                                            )
+                                            .as_millis()
+                                                as u64,
+                                        ),
+                                    )
+                                })
+                            })
+                        } else {
+                            Some(ordinary_resume)
+                        };
+                        Ok(ops)
+                    })
+                })
+                .map(|res| res.map(|()| (alarm, ordinary)))
+                .or_else(|| {
+                    super::set::stage(backend, &[key], 0, super::set::Scope::Purge, |store| {
+                        if !ordinary {
+                            return Ok((Some(ordinary_resume), false));
+                        }
+                        let deadline = store.staged_set(key).unwrap().1;
+                        let next = store.staged_members(key).unwrap().purge(now).map(|at| {
+                            let next = at.saturating_add(1);
+                            deadline.map_or(next, |d| {
+                                next.min(
+                                    now.saturating_add(
+                                        d.saturating_duration_since(backend.native_time_instant())
+                                            .as_millis()
+                                            as u64,
+                                    ),
+                                )
+                            })
+                        });
+                        Ok((next, true))
+                    })
+                });
+            drop(_peek);
+            let next = staged.unwrap_or_else(|| {
+                backend
+                    .native_update(key, |entry| {
+                        let result = (|| {
+                            let Some(entry) = entry else {
+                                // Removing an obsolete advisory alarm is not an active
+                                // expiry visit when ordinary maintenance is disabled.
+                                return Ok((Change::Keep, (None, ordinary)));
+                            };
+                            let stream = matches!(entry.value, [super::ESC, b'y' | b'Y', ..]);
+                            if stream && !idmp_due {
+                                return Ok((Change::Keep, (Some(idmp_next), false)));
+                            }
+                            if !stream && !ordinary {
+                                return Ok((Change::Keep, (Some(ordinary_resume), false)));
+                            }
+                            let mut change = expire_subkeys(entry.value, now)?;
+                            let next = match &change {
+                                Change::Keep => next_expiration(entry.value)?,
+                                Change::Delete => None,
+                                Change::Put { value, .. } => next_expiration(value)?,
+                            }
+                            .map(|at| at.saturating_add(1));
+                            if let Change::Put { expires_at, .. } = &mut change {
+                                *expires_at = entry.expires_at;
+                            }
+                            let next = next.map(|at| match entry.expires_at {
+                                Some(key_deadline) => at.min(
+                                    now.saturating_add(
+                                        key_deadline
+                                            .saturating_duration_since(
+                                                backend.native_time_instant(),
+                                            )
+                                            .as_millis()
+                                            as u64,
+                                    ),
+                                ),
+                                None => at,
+                            });
+                            Ok((change, (next, true)))
+                        })();
+                        match result {
+                            Ok((change, next)) => (change, Ok(next)),
+                            Err(error) => (Change::Keep, Err(error)),
+                        }
+                    })
+                    .and_then(|r| r)
             });
-            match next.and_then(|next| next) {
+            match next {
                 Ok((next, visited)) => {
                     count += usize::from(visited);
                     if let Some(at) = next {

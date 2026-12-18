@@ -177,11 +177,6 @@ pub(super) fn open_directory(mut data: &[u8]) -> io::Result<Groups> {
     Ok(groups)
 }
 
-fn estimate_entries(meta: StreamMeta, records: Pack<'_>, id: Id) -> io::Result<Option<u64>> {
-    let first = first_id(records)?;
-    Ok(estimate_entries_with_first(meta, records.count, first, id))
-}
-
 pub(super) fn estimate_entries_with_first(
     meta: StreamMeta,
     len: usize,
@@ -364,7 +359,127 @@ impl Pending {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Records<'a> {
+    Compact(Pack<'a>),
+    Pages(pages::StreamView<'a>),
+}
+impl<'a> Records<'a> {
+    fn count(self) -> usize {
+        match self {
+            Self::Compact(p) => p.count,
+            Self::Pages(p) => p.count(),
+        }
+    }
+    fn first(self) -> io::Result<Id> {
+        match self {
+            Self::Compact(p) => first_id(p),
+            Self::Pages(p) => Ok(p.after((0, 0))?.map_or((0, 0), |x| x.0)),
+        }
+    }
+    fn fields(&mut self, id: Id) -> io::Result<Option<StreamFieldsRef<'a>>> {
+        match self {
+            Self::Compact(p) => fields_at(p, id),
+            Self::Pages(p) => {
+                let Some(prev) = (((id.0 as u128) << 64) | id.1 as u128).checked_sub(1) else {
+                    return Ok(None);
+                };
+                Ok(p.after(((prev >> 64) as u64, prev as u64))?
+                    .filter(|x| x.0 == id)
+                    .map(|x| x.1))
+            }
+        }
+    }
+    fn after(&mut self, id: Id) -> io::Result<Option<(Id, StreamFieldsRef<'a>)>> {
+        match self {
+            Self::Compact(p) => {
+                while p.count != 0 {
+                    let item = next_fields(p)?;
+                    if item.0 > id {
+                        return Ok(Some(item));
+                    }
+                }
+                Ok(None)
+            }
+            Self::Pages(p) => p.after(id),
+        }
+    }
+}
 impl<B: NativeBackend> Native<B> {
+    fn read_groups<R>(
+        &self,
+        key: &[u8],
+        mut read: impl FnMut(Groups) -> io::Result<R>,
+    ) -> io::Result<R> {
+        self.0.native_set_read(key, |row| {
+            let dir = match row {
+                super::super::SetView::Bytes(raw) => {
+                    open(raw)?;
+                    split(raw)?.1
+                }
+                super::super::SetView::Stream(s) => s.groups(),
+                _ => return Err(super::super::wrong_type()),
+            };
+            read(open_directory(dir)?)
+        })
+    }
+    // The same consumer state machine handles retained pages and compact
+    // streams. A directory change never rewrites the stream record prefix.
+    fn change_groups<R>(
+        &self,
+        key: &[u8],
+        create: Option<bool>,
+        run: impl FnOnce(StreamMeta, Records<'_>, &mut Groups) -> io::Result<(bool, R)>,
+    ) -> io::Result<R> {
+        let mut run = Some(run);
+        let mut result = None;
+        if let Some(store) = self.0.native_set_store()
+            && let Some(done) = store.edit_stream(
+                key,
+                &mut pages::StreamEdit {
+                    trim: None,
+                    action: pages::Action::Resolve(&mut |view| {
+                        let mut all = open_directory(view.groups())?;
+                        let (changed, r) = run.take().ok_or_else(corrupt)?(
+                            view.meta(),
+                            Records::Pages(view),
+                            &mut all,
+                        )?;
+                        result = Some(r);
+                        let mut log = Vec::new();
+                        if changed {
+                            log.push(3);
+                            append(&mut log, &encode_directory(&all)?)?
+                        }
+                        Ok(log)
+                    }),
+                },
+            )
+        {
+            done?;
+            return result.ok_or_else(corrupt);
+        }
+        self.edit(key, |v| {
+            if v.is_none() && create == Some(false) {
+                return Err(group_key());
+            }
+            let initial = (v.is_none() && create == Some(true))
+                .then(|| empty_stream(self.0.native_stream_config()))
+                .transpose()?;
+            let (meta, records) = open(v.or(initial.as_deref()))?;
+            let mut all = open_directory(split(v)?.1)?;
+            let (changed, r) = run.ok_or_else(corrupt)?(meta, Records::Compact(records), &mut all)?;
+            Ok((
+                if changed {
+                    Change::set(encode(meta, records, &all)?)
+                } else {
+                    Change::Keep
+                },
+                r,
+            ))
+        })
+    }
+
     pub fn xgroup_create(
         &self,
         key: &[u8],
@@ -383,14 +498,7 @@ impl<B: NativeBackend> Native<B> {
         mkstream: bool,
         entries_read: Option<u64>,
     ) -> io::Result<()> {
-        let config = self.0.native_stream_config();
-        self.edit(key, |v| {
-            if v.is_none() && !mkstream {
-                return Err(group_key());
-            }
-            let initial = v.is_none().then(|| empty_stream(config)).transpose()?;
-            let (last, records) = open(v.or(initial.as_deref()))?;
-            let mut groups = open_directory(split(v)?.1)?;
+        self.change_groups(key, Some(mkstream), |last, _, groups| {
             if groups.contains_key(group) {
                 return Err(invalid("BUSYGROUP Consumer Group name already exists"));
             }
@@ -407,7 +515,7 @@ impl<B: NativeBackend> Native<B> {
                     ..Default::default()
                 },
             );
-            Ok((Change::set(encode(last, records, &groups)?), ()))
+            Ok((true, ()))
         })
     }
 
@@ -419,29 +527,22 @@ impl<B: NativeBackend> Native<B> {
         id: &[u8],
         entries_read: Option<u64>,
     ) -> io::Result<()> {
-        self.edit(key, |v| {
-            if v.is_none() {
-                return Err(group_key());
-            }
-            let (meta, records) = open(v)?;
-            let mut groups = open_directory(split(v)?.1)?;
+        self.change_groups(key, Some(false), |meta, _, groups| {
             let state = groups
                 .get_mut(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
             state.last = if id == b"$" { meta.last } else { parse(id, 0)? };
             state.entries_read = entries_read.map(|count| count.min(meta.added));
-            Ok((Change::set(encode(meta, records, &groups)?), ()))
+            Ok((true, ()))
         })
     }
 
     pub fn xgroup_destroy(&self, key: &[u8], group: &[u8]) -> io::Result<bool> {
-        self.edit(key, |v| {
-            let (last, records) = open(Some(v.ok_or_else(group_key)?))?;
-            let mut groups = open_directory(split(v)?.1)?;
+        self.change_groups(key, Some(false), |_, _, groups| {
             if groups.remove(group).is_none() {
-                return Ok((Change::Keep, false));
+                return Ok((false, false));
             }
-            Ok((Change::set(encode(last, records, &groups)?), true))
+            Ok((true, true))
         })
     }
 
@@ -452,15 +553,13 @@ impl<B: NativeBackend> Native<B> {
         consumer: &[u8],
         remove: bool,
     ) -> io::Result<usize> {
-        self.edit(key, |v| {
-            let (last, records) = open(Some(v.ok_or_else(group_key)?))?;
-            let mut groups = open_directory(split(v)?.1)?;
+        self.change_groups(key, Some(false), |_, _, groups| {
             let g = groups
                 .get_mut(group)
                 .ok_or_else(|| missing(key, group, "XGROUP"))?;
             let result = if remove {
                 if g.consumers.remove(consumer).is_none() {
-                    return Ok((Change::Keep, 0));
+                    return Ok((false, 0));
                 }
                 let before = g.pending.len();
                 g.pending
@@ -468,11 +567,11 @@ impl<B: NativeBackend> Native<B> {
                 before - g.pending.len()
             } else {
                 if !admit(g, consumer, self.0.native_time_millis()) {
-                    return Ok((Change::Keep, 0));
+                    return Ok((false, 0));
                 }
                 1
             };
-            Ok((Change::set(encode(last, records, &groups)?), result))
+            Ok((true, result))
         })
     }
 
@@ -481,20 +580,18 @@ impl<B: NativeBackend> Native<B> {
             .iter()
             .map(|id| parse(id, 0))
             .collect::<io::Result<Vec<_>>>()?;
-        self.edit(key, |v| {
-            let (last, records) = open(v)?;
-            let mut groups = open_directory(split(v)?.1)?;
+        self.change_groups(key, None, |_, _, groups| {
             let Some(g) = groups.get_mut(group) else {
-                return Ok((Change::Keep, 0));
+                return Ok((false, 0));
             };
             let n = ids
                 .into_iter()
                 .filter(|id| g.pending.remove(id).is_some())
                 .count();
             if n == 0 {
-                return Ok((Change::Keep, 0));
+                return Ok((false, 0));
             }
-            Ok((Change::set(encode(last, records, &groups)?), n))
+            Ok((true, n))
         })
     }
 
@@ -507,9 +604,7 @@ impl<B: NativeBackend> Native<B> {
         retry_count: Option<u64>,
         force: bool,
     ) -> io::Result<usize> {
-        self.edit(key, |v| {
-            let (meta, records) = open(v)?;
-            let mut groups = open_directory(split(v)?.1)?;
+        self.change_groups(key, None, |_, records, groups| {
             let g = groups
                 .get_mut(group)
                 .ok_or_else(|| missing(key, group, ""))?;
@@ -526,7 +621,7 @@ impl<B: NativeBackend> Native<B> {
                     .collect();
                 let mut raw = records;
                 for id in wanted {
-                    if fields_at(&mut raw, id)?.is_some() {
+                    if raw.fields(id)?.is_some() {
                         existing.insert(id);
                     }
                 }
@@ -555,14 +650,7 @@ impl<B: NativeBackend> Native<B> {
                 });
                 changed += 1;
             }
-            Ok((
-                if changed == 0 {
-                    Change::Keep
-                } else {
-                    Change::set(encode(meta, records, &groups)?)
-                },
-                changed,
-            ))
+            Ok((changed != 0, changed))
         })
     }
 
@@ -676,20 +764,16 @@ impl<B: NativeBackend> Native<B> {
 
     /// Validate a group's existence without touching consumer or pending state.
     pub fn check_stream_group(&self, key: &[u8], group: &[u8]) -> io::Result<()> {
-        self.0.native_read(key, |v| {
-            open(v)?;
-            let groups = open_directory(split(v)?.1)?;
+        self.read_groups(key, |groups| {
             groups
                 .get(group)
                 .ok_or_else(|| missing(key, group, ""))
                 .map(|_| ())
-        })?
+        })
     }
 
     pub fn xpending(&self, key: &[u8], group: &[u8]) -> io::Result<PendingSummary> {
-        self.0.native_read(key, |v| {
-            open(v)?;
-            let groups = open_directory(split(v)?.1)?;
+        self.read_groups(key, |groups| {
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let mut counts = std::collections::BTreeMap::new();
             for p in g.pending.values() {
@@ -703,7 +787,7 @@ impl<B: NativeBackend> Native<B> {
                 last: g.pending.last_key_value().map(|(&id, _)| display(id)),
                 consumers: counts.into_iter().collect(),
             })
-        })?
+        })
     }
 
     pub fn xpending_range(
@@ -714,9 +798,7 @@ impl<B: NativeBackend> Native<B> {
     ) -> io::Result<Vec<PendingEntry>> {
         let (lo, exclude_lo) = bound(range.start, 0)?;
         let (hi, exclude_hi) = bound(range.end, u64::MAX)?;
-        self.0.native_read(key, |v| {
-            open(v)?;
-            let groups = open_directory(split(v)?.1)?;
+        self.read_groups(key, |groups| {
             let g = groups.get(group).ok_or_else(|| missing(key, group, ""))?;
             let now = self.0.native_time_millis();
             Ok(g.pending
@@ -742,7 +824,7 @@ impl<B: NativeBackend> Native<B> {
                 })
                 .take(range.count)
                 .collect())
-        })?
+        })
     }
 
     /// Transfer eligible pending entries (or create them with FORCE); deleted messages retire
@@ -762,9 +844,7 @@ impl<B: NativeBackend> Native<B> {
             .map(|(i, s)| parse(s, 0).map(|id| (id, i)))
             .collect::<io::Result<Vec<_>>>()?;
         ids.sort_unstable();
-        self.edit(key, |v| {
-            let (last, records) = open(v)?;
-            let mut all = open_directory(split(v)?.1)?;
+        self.change_groups(key, None, |_, records, all| {
             let g = all
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, ""))?;
@@ -784,7 +864,7 @@ impl<B: NativeBackend> Native<B> {
             for (id, pos) in ids {
                 let fields = match previous {
                     Some((prev, fields)) if prev == id => fields,
-                    _ if options.force || g.pending.contains_key(&id) => fields_at(&mut raw, id)?,
+                    _ if options.force || g.pending.contains_key(&id) => raw.fields(id)?,
                     _ => None,
                 };
                 previous = Some((id, fields));
@@ -823,15 +903,15 @@ impl<B: NativeBackend> Native<B> {
                 if let Some(count) = count {
                     p.deliveries = count;
                 }
-                visit(&display(id), fields)?;
+                visit(id_bytes(id, &mut [0; 41]), fields)?;
                 changed = true;
                 n += 1;
             }
             changed |= record_activity(g, request.consumer, now, n != 0);
             if !changed {
-                return Ok((Change::Keep, 0));
+                return Ok((false, 0));
             }
-            Ok((Change::set(encode(last, records, &all)?), n))
+            Ok((true, n))
         })
     }
 
@@ -857,9 +937,7 @@ impl<B: NativeBackend> Native<B> {
         } else {
             Included(start)
         };
-        self.edit(key, |v| {
-            let (last, records) = open(v)?;
-            let mut all = open_directory(split(v)?.1)?;
+        self.change_groups(key, None, |_, records, all| {
             let g = all
                 .get_mut(request.group)
                 .ok_or_else(|| missing(key, request.group, ""))?;
@@ -876,7 +954,7 @@ impl<B: NativeBackend> Native<B> {
                 let Some((&id, p)) = pending.next() else {
                     break;
                 };
-                match fields_at(&mut raw, id)? {
+                match raw.fields(id)? {
                     None => deleted.push(id),
                     Some(fields)
                         if p.consumer.is_none()
@@ -900,12 +978,7 @@ impl<B: NativeBackend> Native<B> {
                 entries,
                 deleted: deleted.into_iter().map(display).collect(),
             })?;
-            let change = if changed {
-                Change::set(encode(last, records, &all)?)
-            } else {
-                Change::Keep
-            };
-            Ok((change, ()))
+            Ok((changed, ()))
         })
     }
 
@@ -974,9 +1047,7 @@ impl<B: NativeBackend> Native<B> {
             0 => usize::MAX,
             n => n,
         };
-        self.edit(key, |v| {
-            let (last, records) = open(v)?;
-            let mut all = open_directory(split(v)?.1)?;
+        self.change_groups(key,None,|last,records,all|{
             let g = all.get_mut(request.group).ok_or_else(||missing(key,request.group,"XREADGROUP"))?;
             let after = match request.after {
                 b">" => None,
@@ -998,7 +1069,7 @@ impl<B: NativeBackend> Native<B> {
                 let mut raw = records;
                 let mut ready = Vec::new();
                 for (&id, p) in &g.pending {
-                    let Some(fields) = fields_at(&mut raw, id)? else {
+                    let Some(fields) = raw.fields(id)? else {
                         continue;
                     };
                     let idle = at.saturating_sub(p.at_ms);
@@ -1013,7 +1084,7 @@ impl<B: NativeBackend> Native<B> {
                 for (_, time, _, id, fields) in ready.into_iter().take(count) {
                     let p = g.pending.get_mut(&id).expect("borrowed PEL candidate");
                     if !visit(
-                        &display(id),
+                        id_bytes(id, &mut [0; 41]),
                         Some(fields),
                         Some((at.saturating_sub(time), p.deliveries)),
                     )? {
@@ -1032,8 +1103,8 @@ impl<B: NativeBackend> Native<B> {
                     if pending.consumer.as_deref() != Some(request.consumer) {
                         continue;
                     }
-                    let fields = fields_at(&mut raw, id)?;
-                    if !visit(&display(id), fields, None)? {
+                    let fields = raw.fields(id)?;
+                    if !visit(id_bytes(id, &mut [0; 41]), fields, None)? {
                         break;
                     }
                     pending.deliveries = pending.deliveries.saturating_add(1).min(i64::MAX as u64);
@@ -1046,14 +1117,11 @@ impl<B: NativeBackend> Native<B> {
                     }
                 }
             } else if !stopped && g.last < last.last {
-                let first = first_id(records)?;
+                let first = records.first()?;
                 let mut raw = records;
-                while raw.count != 0 && n < count {
-                    let (id, fields) = next_fields(&mut raw)?;
-                    if id <= g.last {
-                        continue;
-                    }
-                    if !visit(&display(id), Some(fields), min_idle.map(|_| (0, 0)))? {
+                while n<count {
+                    let Some((id,fields))=raw.after(g.last)? else{break};
+                    if !visit(id_bytes(id, &mut [0; 41]), Some(fields), min_idle.map(|_| (0, 0)))? {
                         break;
                     }
                     if !request.no_ack {
@@ -1070,7 +1138,7 @@ impl<B: NativeBackend> Native<B> {
                     g.next_order += 1;
                     g.entries_read = match g.entries_read {
                         Some(read) if g.last >= first && g.last >= last.max_deleted => read.checked_add(1),
-                        _ => estimate_entries(last, records, id)?,
+                        _ => estimate_entries_with_first(last,records.count(),first,id),
                     };
                     g.last = id;
                     n += 1;
@@ -1079,9 +1147,9 @@ impl<B: NativeBackend> Native<B> {
             let activity = (n != 0 || record_empty_attempt)
                 && record_activity(g, request.consumer, at, n != 0);
             if n == 0 && !created && !activity {
-                return Ok((Change::Keep, (0, next_delay)));
+                return Ok((false, (0, next_delay)));
             }
-            Ok((Change::set(encode(last, records, &all)?), (n, next_delay)))
+            Ok((true, (n, next_delay)))
         })
     }
 }
