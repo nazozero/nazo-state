@@ -1,0 +1,154 @@
+"""Build the native Linux release without changing Cargo's default build."""
+import argparse
+from collections import Counter
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+
+from train import ROOT, smoke, train
+
+BIN = "nazo-state-server"
+CARGO = ["cargo", "build", "--release", "--locked", "-p", BIN, "--bin", BIN]
+
+
+def output(*args):
+    return subprocess.check_output(args, text=True, cwd=ROOT)
+
+
+def counts(path):
+    # IR profiles need not instrument the entry edge. Maximum block count
+    # estimates intensity without summing all the blocks in a long function.
+    rows = output("llvm-profdata", "show", "--text", "--all-functions", "--counts", path).splitlines()
+    result = Counter()
+    for i, line in enumerate(rows):
+        if line == "# Counter Values:":
+            name = rows[i - 5].split(";")[-1]
+            result[name] += max(map(int, rows[i + 1:i + 1 + int(rows[i - 1])]))
+    if not any(result.values()):
+        raise ValueError(f"Empty profile: {path}")
+    return result
+
+
+def addresses(binary):
+    result = {}
+    for line in output("llvm-nm", "--defined-only", "-S", binary).splitlines():
+        parts = line.split()
+        if len(parts) == 4 and parts[2] in ("t", "T") and int(parts[1], 16):
+            result[parts[3]] = int(parts[0], 16)
+    return result
+
+
+def relink(work, first):
+    hot, startup, common, warm = [counts(work / (k + ".profraw")) for k in ("hot", "startup", "common", "warm")]
+    ranks = []
+    for name, addr in addresses(first).items():
+        key = re.sub(r"\.llvm\.\d+$", "", name)
+        if hot[key] > startup[key]:
+            rank = (0, -hot[key])
+        elif startup[key]:
+            rank = (1, -startup[key])
+        elif common[key]:
+            rank = (2, -common[key])
+        elif warm[key]:
+            rank = (3, -warm[key])
+        else:
+            continue
+        ranks.append((*rank, addr, name))
+    zones = Counter(r[0] for r in ranks)
+    if not all(zones[i] for i in range(4)):
+        raise ValueError(f"Missing profile zone: {zones}")
+    # An alias may occur in multiple zones. Only order each address once.
+    names = {}
+    for _, _, addr, name in sorted(ranks):
+        names.setdefault(addr, name)
+    with tarfile.open(work / "repro.tar") as archive:
+        archive.extractall(work, filter="data")
+    link = work / "repro"
+    response = (link / "response.txt").read_text().splitlines()
+    lines = [s for s in response if not s.startswith(("-o ", "--call-graph-profile-sort="))]
+    (link / "pass.rsp").write_text("\n".join(lines) + "\n")
+    second = work / "optimized"
+    ordering = link / "temporary.order"
+    ordering.write_text("\n".join(names.values()) + "\n")
+    try:
+        subprocess.run(["rust-lld", "-flavor", "gnu", "@pass.rsp",
+                        "--symbol-ordering-file=temporary.order", "--warn-symbol-ordering",
+                        "-o", "../optimized"], check=True, cwd=link)
+    finally:
+        ordering.unlink(missing_ok=True)
+    actual = addresses(second)
+    offsets = [actual[n] for n in names.values()]
+    if any(a >= b for a, b in zip(offsets, offsets[1:])):
+        raise ValueError("LLD did not preserve profile order")
+    print(f"P2: {len(names)} distinct addresses verified, hot/start/common/warm: {dict(zones)}")
+    return second
+
+
+def build(work, target, simple):
+    env = dict(os.environ, NAZO_DISABLE_LAYOUT_SCRIPT="1")
+    command = CARGO + ["--target", target]
+
+    def compile_to(directory, flags):
+        dest = work / directory
+        subprocess.run(command, cwd=ROOT, check=True,
+                       env=dict(env, CARGO_TARGET_DIR=str(dest), CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags)))
+        return dest / target / "release" / BIN
+
+    generator = compile_to("instrument", [f"-Cprofile-generate={work}"])
+    train(generator, work)
+    profile = work / "train.profdata"
+    subprocess.run(["llvm-profdata", "merge", f"-weighted-input=16,{work}/hot.profraw",
+                    work / "common.profraw", work / "warm.profraw", work / "startup.profraw", "-o", profile], check=True)
+    flags = [f"-Cprofile-use={profile}", "-Clink-arg=-Wl,--call-graph-profile-sort=cdsort"]
+    if tuple(map(int, platform.libc_ver()[1].split(".")[:2])) >= (2, 36):
+        flags.append("-Clink-arg=-Wl,-z,pack-relative-relocs")
+    if not simple:
+        flags.append(f"-Clink-arg=-Wl,--reproduce={work}/repro.tar")
+    try:
+        first = compile_to("use", flags)
+    except subprocess.CalledProcessError:
+        if simple:
+            raise
+        print("LLD capture failed, retrying P1 without capture", file=sys.stderr)
+        return compile_to("use", flags[:-1])
+    if not simple:
+        try:
+            return relink(work, first)
+        except (OSError, ValueError, KeyError, subprocess.CalledProcessError, tarfile.TarError) as err:
+            print(f"P2 unavailable, using P1: {err}", file=sys.stderr)
+    print("P1: profile-use")
+    return first
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", default=os.environ.get("CARGO_BUILD_TARGET"))
+    parser.add_argument("--p1", action="store_true", help="Skip ordering and relinking")
+    args = parser.parse_args()
+    host = re.search(r"^host: (.+)$", output("rustc", "-vV"), re.M)[1]
+    target = args.target or host
+    tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host / "bin"
+    custom = ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_TARGET_" + target.upper().replace("-", "_") + "_LINKER"]
+    if (target != host or host != "x86_64-unknown-linux-gnu" or any(os.getenv(k) for k in custom)
+            or not all((tools / k).is_file() for k in ("rust-lld", "llvm-profdata"))):
+        print("Standard Cargo fallback (no native PGO)", file=sys.stderr)
+        subprocess.run(CARGO + (["--target", target] if args.target else []), cwd=ROOT, check=True)
+        return
+    os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
+    dest = ROOT / "target/official" / BIN
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=dest.parent) as tmp:
+        binary = build(Path(tmp), target, args.p1 or not (tools / "llvm-nm").is_file())
+        # The relink is only publishable if it can serve real commands.
+        smoke(binary, Path(tmp))
+        binary.replace(dest)
+    print(dest)
+
+
+if __name__ == "__main__":
+    main()

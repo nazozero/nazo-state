@@ -8297,6 +8297,18 @@
       "bytes": 2353,
       "sha256": "5aa6c395cfeca714014705438f2eee92bca6b89ab6ce029dabfa5099ea27e91b"
     },
+    "tools/pgo/README.md": {
+      "bytes": 2501,
+      "sha256": "c5dffc1b3883101b43bbc87ac92c6bbb8d0ddd3067a62bcaa1f2b27493b26f5e"
+    },
+    "tools/pgo/release.py": {
+      "bytes": 6463,
+      "sha256": "0a52ab847dd79a23fa81ac3799ffac45a989f0ab5b7a2dd6498c0ea79c0bbaaa"
+    },
+    "tools/pgo/train.py": {
+      "bytes": 8485,
+      "sha256": "4a4eecb121e708eb49f3e0ea14aebaa42d7e2c6eaedfebbf950aaf5ddb8418e1"
+    },
     "tools/redis_compat/README.md": {
       "bytes": 5375,
       "sha256": "cfaa7c509d6d27dc5ae35036b1cd7f27c21707a1b9942b3649603f041b8e3a97"
