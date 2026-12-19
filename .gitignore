@@ -1,14 +1,11 @@
 /target/
 /crates/*/tests/fixtures/*/target/
 **/__pycache__/
-/acceptance/target/
-/acceptance/work/
-/acceptance/results/
 *.profraw
 perf.data*
 /native-results/
 
-# Local benchmark and profiling output. Keep reusable drivers under tools/ or acceptance/.
+# Local benchmark and profiling output. Keep reusable drivers under tools/.
 /research/
 /wlab/
 /bench-results/

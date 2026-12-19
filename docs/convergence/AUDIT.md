@@ -103,7 +103,7 @@ Clippy 通过；3 个需外部 Valkey endpoint 的继承测试入口保持 ignor
 SIGKILL 功能项均已验证。原收据还在不同目录解包后通过离线重定位检查。
 最终构建核验 48 个 registry 包及 2,129 个解包文件；历史工具源与最终源的
 差异逐项保留，不重新标注旧测量身份。详见
-[acceptance/VALIDATION.json](../../acceptance/VALIDATION.json) 与其中的原始收据包。
+[acceptance/VALIDATION.json](https://github.com/nazozero/nazo-state/blob/e4eec39fc7a26b50b28a7426cb71bdc536774bb4/acceptance/VALIDATION.json) 与其中的原始收据包。
 这些功能检查不完成正式性能、四引擎 12 项 crash 或 V 最终审计门。
 
 ## 明确保留的边界

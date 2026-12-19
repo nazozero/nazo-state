@@ -37,6 +37,6 @@ S writev/PreparedFrame 组合和 Q 默认退休过滤。局部正例与完整路
 - [验证步骤与历史结果](HANDOFF.md)
 - [语义合同](../milestones/native-semantics.md)与[实现说明](../architecture/engine-design.md)
 - [历史性能结论及边界](../performance/results.md)
-- [可执行验收入口](../../acceptance/README.md)
+- [可执行验收入口](https://github.com/nazozero/nazo-state/blob/e4eec39fc7a26b50b28a7426cb71bdc536774bb4/acceptance/README.md)
 
 未运行、无法取得或证据不足的门保持 pending/unknown，不自动变成通过。
