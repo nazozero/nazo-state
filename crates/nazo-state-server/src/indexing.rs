@@ -48,27 +48,14 @@ pub(super) fn transaction<B: NativeBackend + ?Sized, R>(
     keys: &[&[u8]],
     run: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<TransactionEdit>, R)>,
 ) -> io::Result<R> {
-    #[cfg(feature = "search")]
-    {
-        run_tx_erased(run, |edit| {
+    run_tx_erased(run, |edit| {
+        #[cfg(feature = "search")]
+        {
             backend.native_indexed_transaction(keys, |rows| Ok((edit(rows)?, ())))
-        })
-    }
-    #[cfg(not(feature = "search"))]
-    {
-        run_tx_erased(run, |edit| {
-            backend.native_transaction(keys, |rows| {
-                let edits = edit(rows)?;
-                nazo_state::native::catalog::batch(
-                    backend.native_opaque_search_catalog(),
-                    keys,
-                    rows,
-                    &edits,
-                )?;
-                Ok((edits, ()))
-            })
-        })
-    }
+        }
+        #[cfg(not(feature = "search"))]
+        nazo_state::native::catalog::transaction(backend, keys, |rows| Ok((edit(rows)?, ())))
+    })
 }
 
 #[inline]

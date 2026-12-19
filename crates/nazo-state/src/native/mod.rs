@@ -210,11 +210,7 @@ pub trait NativeBackend {
         }
         #[cfg(not(feature = "search"))]
         {
-            self.native_transaction(keys, |rows| {
-                let (edits, result) = run(rows)?;
-                catalog::batch(self.native_opaque_search_catalog(), keys, rows, &edits)?;
-                Ok((edits, result))
-            })
+            catalog::transaction(self, keys, run)
         }
     }
     fn native_update_borrowed<'a, R>(
@@ -248,11 +244,7 @@ pub trait NativeBackend {
         }
         #[cfg(not(feature = "search"))]
         {
-            self.native_transaction(keys, |rows| {
-                let (edits, result) = run(rows)?;
-                catalog::batch(self.native_opaque_search_catalog(), keys, rows, &edits)?;
-                Ok((edits, result))
-            })
+            catalog::transaction(self, keys, run)
         }
     }
     #[cfg(feature = "search")]
@@ -782,21 +774,171 @@ fn observed_transaction_scope<B: NativeBackend + ?Sized, R>(
 }
 
 // In-place patches register in finish_patch. A replacement can add the first field deadline.
-fn note_hash_expiry(
+#[inline]
+fn finish_byte_edit(
     db: &impl NativeBackend,
     key: &[u8],
     intent: WriteIntent<'_>,
-    edit: &crate::ByteEdit,
-) {
+    edit: crate::ByteEdit,
+    expired: bool,
+) -> crate::ByteEdit {
     if matches!(intent, WriteIntent::HashFields(_))
-        && let crate::ByteEdit::Value(Change::Put { value, .. }) = edit
+        && let crate::ByteEdit::Value(Change::Put { value, .. }) = &edit
         && has_subexpiry(value)
     {
         db.native_note_subexpiry(key);
     }
+    if expired
+        && db.native_lazy_expiry_enabled()
+        && matches!(edit, crate::ByteEdit::Value(Change::Keep))
+    {
+        Change::Delete.into()
+    } else {
+        edit
+    }
+}
+
+#[inline]
+fn finish_change<V: AsRef<[u8]>>(
+    db: &impl NativeBackend,
+    key: &[u8],
+    change: Change<V>,
+    expired: bool,
+) -> Change<V> {
+    let change = expire_noop(change, expired && db.native_lazy_expiry_enabled());
+    if let Change::Put { value, .. } = &change
+        && has_subexpiry(value.as_ref())
+    {
+        db.native_note_subexpiry(key);
+    }
+    change
+}
+
+// Both concrete stores implement the same guarded edits. Expand against their
+// inherent commit methods so memory never acquires a journal dependency and
+// third-party NativeBackend implementations retain their opt-in defaults.
+macro_rules! store_transactions {
+    () => {
+        fn native_update_borrowed<'a, R>(
+            &self,
+            key: &[u8],
+            edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
+        ) -> io::Result<R> {
+            self.update_observed_borrowed(key, |entry, expired| {
+                let (change, result) = edit(entry);
+                (finish_change(self, key, change, expired), result)
+            })
+        }
+        fn native_transaction<R>(
+            &self,
+            keys: &[&[u8]],
+            edit: impl FnOnce(
+                &[Option<EntryRef<'_, [u8]>>],
+            ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        ) -> io::Result<R> {
+            self.native_transaction_with_publish(keys, edit, || {})
+        }
+        fn native_transaction_lookup<R>(
+            &self,
+            keys: &[&[u8]],
+            edit: impl FnOnce(
+                &[Option<EntryRef<'_, [u8]>>],
+                &dyn Fn(usize) -> bool,
+            ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        ) -> io::Result<R> {
+            let lazy_expiry = self.native_lazy_expiry_enabled();
+            self.transaction_observed_with_publish(
+                keys,
+                |entries, expired| {
+                    let (edits, result) = edit(entries, &|index| {
+                        lazy_expiry
+                            && 1u64
+                                .checked_shl(index as u32)
+                                .is_some_and(|mask| expired & mask != 0)
+                    })?;
+                    for (key, edit) in keys.iter().zip(&edits) {
+                        note_subexpiry_edit(self, key, edit);
+                    }
+                    Ok((edits, result))
+                },
+                || {},
+            )
+        }
+        #[cfg(feature = "search")]
+        fn native_transaction_observed<R>(
+            &self,
+            keys: &[&[u8]],
+            observed_index: usize,
+            edit: impl FnOnce(
+                &[Option<EntryRef<'_, [u8]>>],
+                bool,
+            ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+        ) -> io::Result<R> {
+            observed_position(keys, observed_index)?;
+            if keys.len() > crate::MAX_WRITE_KEYS || observed_index >= u64::BITS as usize {
+                return observed_transaction_scope(self, keys, observed_index, edit);
+            }
+            self.transaction_observed_with_publish(
+                keys,
+                |entries, expired| {
+                    let (edits, result) = edit(entries, expired & (1u64 << observed_index) != 0)?;
+                    for (key, edit) in keys.iter().zip(&edits) {
+                        note_subexpiry_edit(self, key, edit);
+                    }
+                    Ok((edits, result))
+                },
+                || {},
+            )
+        }
+        fn native_transaction_with_publish<R>(
+            &self,
+            keys: &[&[u8]],
+            edit: impl FnOnce(
+                &[Option<EntryRef<'_, [u8]>>],
+            ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
+            published: impl FnOnce(),
+        ) -> io::Result<R> {
+            if keys.len() == 1 && self.native_lazy_expiry_enabled() {
+                return self.transaction_observed_with_publish(
+                    keys,
+                    |rows, expired| {
+                        let (mut edits, result) = edit(rows)?;
+                        if expired != 0
+                            && let Some(edit) = edits.first_mut()
+                            && matches!(
+                                edit,
+                                crate::TransactionEdit::Value(Change::Keep)
+                                    | crate::TransactionEdit::Touch
+                            )
+                        {
+                            *edit = Change::Delete.into();
+                        }
+                        for (key, edit) in keys.iter().zip(&edits) {
+                            note_subexpiry_edit(self, key, edit);
+                        }
+                        Ok((edits, result))
+                    },
+                    published,
+                );
+            }
+            self.transaction_edits_with_publish(
+                keys,
+                |rows| {
+                    let (edits, result) = edit(rows)?;
+                    for (key, edit) in keys.iter().zip(&edits) {
+                        note_subexpiry_edit(self, key, edit);
+                    }
+                    Ok((edits, result))
+                },
+                published,
+            )
+        }
+    };
 }
 
 impl NativeBackend for ByteStore {
+    store_transactions!();
+
     #[inline]
     fn native_hash_read<R>(
         &self,
@@ -836,22 +978,6 @@ impl NativeBackend for ByteStore {
     }
     fn native_stream_config(&self) -> StreamConfig {
         self.stream_config()
-    }
-    fn native_update_borrowed<'a, R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
-    ) -> io::Result<R> {
-        self.update_observed_borrowed(key, |entry, expired| {
-            let (change, result) = edit(entry);
-            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
-            if let Change::Put { value, .. } = &change
-                && has_subexpiry(value)
-            {
-                self.native_note_subexpiry(key);
-            }
-            (change, result)
-        })
     }
     #[cfg(feature = "search")]
     fn native_search_cache(&self) -> Option<&search::order::Cache> {
@@ -915,106 +1041,6 @@ impl NativeBackend for ByteStore {
     ) -> io::Result<R> {
         Ok(self.read_entry(key, read))
     }
-    fn native_transaction<R>(
-        &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.native_transaction_with_publish(keys, edit, || {})
-    }
-    fn native_transaction_lookup<R>(
-        &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            &dyn Fn(usize) -> bool,
-        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        let lazy_expiry = self.native_lazy_expiry_enabled();
-        self.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                let (edits, result) = edit(entries, &|index| {
-                    lazy_expiry
-                        && 1u64
-                            .checked_shl(index as u32)
-                            .is_some_and(|mask| expired & mask != 0)
-                })?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            || {},
-        )
-    }
-    #[cfg(feature = "search")]
-    fn native_transaction_observed<R>(
-        &self,
-        keys: &[&[u8]],
-        observed_index: usize,
-        edit: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            bool,
-        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        observed_position(keys, observed_index)?;
-        if keys.len() > crate::MAX_WRITE_KEYS || observed_index >= u64::BITS as usize {
-            return observed_transaction_scope(self, keys, observed_index, edit);
-        }
-        self.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                let (edits, result) = edit(entries, expired & (1u64 << observed_index) != 0)?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            || {},
-        )
-    }
-    fn native_transaction_with_publish<R>(
-        &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-        published: impl FnOnce(),
-    ) -> io::Result<R> {
-        if keys.len() == 1 && self.native_lazy_expiry_enabled() {
-            return self.transaction_observed_with_publish(
-                keys,
-                |rows, expired| {
-                    let (mut edits, result) = edit(rows)?;
-                    if expired != 0
-                        && let Some(edit) = edits.first_mut()
-                        && matches!(
-                            edit,
-                            crate::TransactionEdit::Value(Change::Keep)
-                                | crate::TransactionEdit::Touch
-                        )
-                    {
-                        *edit = Change::Delete.into();
-                    }
-                    for (key, edit) in keys.iter().zip(&edits) {
-                        note_subexpiry_edit(self, key, edit);
-                    }
-                    Ok((edits, result))
-                },
-                published,
-            );
-        }
-        self.transaction_edits_with_publish(
-            keys,
-            |rows| {
-                let (edits, result) = edit(rows)?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            published,
-        )
-    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -1054,13 +1080,7 @@ impl NativeBackend for ByteStore {
     ) -> io::Result<R> {
         self.update_observed_encoded(key, |entry, expired| {
             let (change, result) = f(entry);
-            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
-            if let Change::Put { value, .. } = &change
-                && has_subexpiry(value)
-            {
-                self.native_note_subexpiry(key);
-            }
-            (change, result)
+            (finish_change(self, key, change, expired), result)
         })
     }
     fn native_byte_edit<R>(
@@ -1072,15 +1092,8 @@ impl NativeBackend for ByteStore {
         self.edit_bytes_after(
             key,
             |entry, expired| {
-                let (mut edit, result) = prepare(entry)?;
-                note_hash_expiry(self, key, intent, &edit);
-                if expired
-                    && self.native_lazy_expiry_enabled()
-                    && matches!(edit, crate::ByteEdit::Value(Change::Keep))
-                {
-                    edit = Change::Delete.into();
-                }
-                Ok((edit, result))
+                let (edit, result) = prepare(entry)?;
+                Ok((finish_byte_edit(self, key, intent, edit, expired), result))
             },
             |_, _| Ok(()),
         )
@@ -1147,6 +1160,8 @@ impl ByteStore {
 
 #[cfg(feature = "persistence")]
 impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
+    store_transactions!();
+
     #[inline]
     fn native_set_store(&self) -> Option<&dyn SetBackend> {
         Some(self)
@@ -1165,22 +1180,6 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     }
     fn native_stream_config(&self) -> StreamConfig {
         self.stream_config()
-    }
-    fn native_update_borrowed<'a, R>(
-        &self,
-        key: &[u8],
-        edit: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> (Change<&'a [u8]>, R),
-    ) -> io::Result<R> {
-        self.update_observed_borrowed(key, |entry, expired| {
-            let (change, result) = edit(entry);
-            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
-            if let Change::Put { value, .. } = &change
-                && has_subexpiry(value)
-            {
-                self.native_note_subexpiry(key);
-            }
-            (change, result)
-        })
     }
     #[cfg(feature = "search")]
     fn native_search_cache(&self) -> Option<&search::order::Cache> {
@@ -1256,106 +1255,6 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     ) -> io::Result<R> {
         self.read_entry(key, read)
     }
-    fn native_transaction<R>(
-        &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        self.native_transaction_with_publish(keys, edit, || {})
-    }
-    fn native_transaction_lookup<R>(
-        &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            &dyn Fn(usize) -> bool,
-        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        let lazy_expiry = self.native_lazy_expiry_enabled();
-        self.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                let (edits, result) = edit(entries, &|index| {
-                    lazy_expiry
-                        && 1u64
-                            .checked_shl(index as u32)
-                            .is_some_and(|mask| expired & mask != 0)
-                })?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            || {},
-        )
-    }
-    #[cfg(feature = "search")]
-    fn native_transaction_observed<R>(
-        &self,
-        keys: &[&[u8]],
-        observed_index: usize,
-        edit: impl FnOnce(
-            &[Option<EntryRef<'_, [u8]>>],
-            bool,
-        ) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-    ) -> io::Result<R> {
-        observed_position(keys, observed_index)?;
-        if keys.len() > crate::MAX_WRITE_KEYS || observed_index >= u64::BITS as usize {
-            return observed_transaction_scope(self, keys, observed_index, edit);
-        }
-        self.transaction_observed_with_publish(
-            keys,
-            |entries, expired| {
-                let (edits, result) = edit(entries, expired & (1u64 << observed_index) != 0)?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            || {},
-        )
-    }
-    fn native_transaction_with_publish<R>(
-        &self,
-        keys: &[&[u8]],
-        edit: impl FnOnce(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<(Vec<crate::TransactionEdit>, R)>,
-        published: impl FnOnce(),
-    ) -> io::Result<R> {
-        if keys.len() == 1 && self.native_lazy_expiry_enabled() {
-            return self.transaction_observed_with_publish(
-                keys,
-                |rows, expired| {
-                    let (mut edits, result) = edit(rows)?;
-                    if expired != 0
-                        && let Some(edit) = edits.first_mut()
-                        && matches!(
-                            edit,
-                            crate::TransactionEdit::Value(Change::Keep)
-                                | crate::TransactionEdit::Touch
-                        )
-                    {
-                        *edit = Change::Delete.into();
-                    }
-                    for (key, edit) in keys.iter().zip(&edits) {
-                        note_subexpiry_edit(self, key, edit);
-                    }
-                    Ok((edits, result))
-                },
-                published,
-            );
-        }
-        self.transaction_edits_with_publish(
-            keys,
-            |rows| {
-                let (edits, result) = edit(rows)?;
-                for (key, edit) in keys.iter().zip(&edits) {
-                    note_subexpiry_edit(self, key, edit);
-                }
-                Ok((edits, result))
-            },
-            published,
-        )
-    }
     fn native_read_many<R>(
         &self,
         keys: &[&[u8]],
@@ -1403,13 +1302,7 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
     ) -> io::Result<R> {
         self.update_observed(key, |entry, expired| {
             let (change, result) = f(entry);
-            let change = expire_noop(change, expired && self.native_lazy_expiry_enabled());
-            if let Change::Put { value, .. } = &change
-                && has_subexpiry(value)
-            {
-                self.native_note_subexpiry(key);
-            }
-            (change, result)
+            (finish_change(self, key, change, expired), result)
         })
     }
     fn native_byte_edit<R>(
@@ -1419,15 +1312,8 @@ impl<const SYNC: bool> NativeBackend for crate::PersistentStore<SYNC> {
         prepare: impl FnOnce(Option<EntryRef<'_, [u8]>>) -> io::Result<(crate::ByteEdit, R)>,
     ) -> io::Result<R> {
         self.edit_bytes_observed(key, |entry, expired| {
-            let (mut edit, result) = prepare(entry)?;
-            note_hash_expiry(self, key, intent, &edit);
-            if expired
-                && self.native_lazy_expiry_enabled()
-                && matches!(edit, crate::ByteEdit::Value(Change::Keep))
-            {
-                edit = Change::Delete.into();
-            }
-            Ok((edit, result))
+            let (edit, result) = prepare(entry)?;
+            Ok((finish_byte_edit(self, key, intent, edit, expired), result))
         })
     }
     fn native_put(&self, key: &[u8], value: &[u8]) -> io::Result<()> {
