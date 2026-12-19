@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate the inventory and scoped wire comparisons using disposable local servers."""
+from server_cases import help_shape
 import argparse
 from contextlib import contextmanager, ExitStack
 import hashlib
@@ -297,6 +298,12 @@ def collect(args):
                                     else "exact RESP type and value"}
                             from server_cases import compare as compare_diagnostic
                             diagnostic = compare_diagnostic(label, left, right, bounds)
+                            if label == "builtin command help" or request[:2] == ["COMMAND", "HELP"]:
+                                def shape(reply):
+                                    if cmd == "exec" and reply[0] == "*":
+                                        return ["*", [help_shape(q, v) for q, v in zip(queued, reply[1], strict=True)]]
+                                    return help_shape(request, reply)
+                                diagnostic = (shape(left) == shape(right), "HELP syntax and RESP types")
                             if request == ["COMMAND", "COUNT"]:
                                 omitted = COMPATIBILITY_SCOPE["scripting"]["commands"]
                                 diagnostic = (left[0] == right[0] == ":" and int(left[1]) - len(omitted) == int(right[1]),

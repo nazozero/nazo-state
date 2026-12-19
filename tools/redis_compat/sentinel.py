@@ -3,6 +3,7 @@
 All endpoints are disposable loopback processes. Dynamic run IDs, ports and
 elapsed time are checked as values/contracts, never replaced in raw evidence.
 """
+from server_cases import help_shape
 import argparse
 from contextlib import ExitStack, closing
 import json
@@ -153,7 +154,7 @@ def commands(port, protocol):
             normalized = fields(reply) if ((request[:3] == ('SENTINEL', 'CONFIG', 'GET')
                                            or request == ('SENTINEL', 'DEBUG'))
                                           and reply[0] != '-') else reply
-            result.append((request, reply, normalized))
+            result.append((request, reply, help_shape(request, normalized)))
     return result
 
 

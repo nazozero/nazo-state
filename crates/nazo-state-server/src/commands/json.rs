@@ -122,10 +122,14 @@ pub(super) fn execute(
                 count(out, b'*', 2);
                 item(
                     out,
-                    Some(b"MEMORY <key> [path] - reports memory usage"),
+                    Some(b"MEMORY <key> [path] - estimate bytes used by a JSON value"),
                     ver,
                 );
-                item(out, Some(b"HELP                - this message"), ver);
+                item(
+                    out,
+                    Some(b"HELP                - show JSON.DEBUG syntax"),
+                    ver,
+                );
                 return Ok(());
             }
             if !key.eq_ignore_ascii_case(b"MEMORY") {

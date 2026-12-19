@@ -41,6 +41,10 @@ jobs:
           python3 -B scripts/verify_dependency_boundaries.py
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
+      - name: Verify command documentation comparisons
+        run: python3 -B tools/redis_compat/test_documentation.py
+      - name: Verify release licenses and archive contents
+        run: python3 -B tools/pgo/test_notices.py
       - name: Audit pure Rust product dependencies
         run: python3 tools/check_rust_dependencies.py --output target/rust-dependencies.json
       - run: cargo +1.100.0 fmt --all -- --check

@@ -21,17 +21,17 @@ pub(super) fn command(options: &Options, a: Args<'_>, version: RespVersion, out:
         help(
             out,
             &[
-                "MODULE <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+                "MODULE <subcommand> [<arg> [value] [opt] ...]. Available forms:",
                 "LIST",
-                "    Return a list of loaded modules.",
+                "    Inspect installed extensions.",
                 "LOAD <path> [<arg> ...]",
-                "    Load a module library from <path>, passing to it any optional arguments.",
+                "    Load the extension at <path> with optional arguments.",
                 "LOADEX <path> [[CONFIG NAME VALUE] [CONFIG NAME VALUE]] [ARGS ...]",
-                "    Load a module library from <path>, while passing it module configurations and optional arguments.",
+                "    Load an extension with settings and startup arguments.",
                 "UNLOAD <name>",
-                "    Unload a module.",
+                "    Remove a named extension.",
                 "HELP",
-                "    Print this help.",
+                "    Show available subcommands.",
             ],
         );
     } else if sub.eq_ignore_ascii_case(b"LIST") && a.len() == 2 {

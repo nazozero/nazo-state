@@ -37,5 +37,25 @@ python3 -B tools/pgo/release.py
 * For cross builds use `--target TRIPLE` or `CARGO_BUILD_TARGET`.
   Cross builds, unsupported hosts, custom linker or flag environment overrides
   and missing rust-lld or llvm-profdata use regular Cargo output instead.
-  Do not package a stale file from target/official on this path. Use a clean
-  Cargo configuration without hidden target or linker overrides.
+  Use a clean Cargo configuration without hidden target or linker overrides.
+
+## Distribution
+
+After a successful build, distribute the printed archive in
+`target/official/nazo-state-server-<target>.tar.gz`. Both PGO and standard
+Cargo fallback builds package the current executable, `LICENSE` and
+`THIRD_PARTY_NOTICES`. Do not publish an older archive after a failed build.
+Running `cargo build --release` directly does not package a distribution.
+
+`notices.py` resolves the locked default server graph for the selected target,
+including build dependencies. It collects the crates' license and attribution
+files, groups identical texts and adds notices for bundled algorithms and data.
+The graph is conservative and includes build tools that may not be linked.
+New license expressions and missing texts require review. Run
+`python3 -B tools/pgo/test_notices.py` after changing dependencies.
+
+Two published crates omit their MIT text. The copies in `licenses/` come from
+[i_key_sort 0.10.3](https://github.com/iShape-Rust/iKeySort/blob/10a9a72f0cdae785dd2185896eed138b09945515/LICENSE)
+and [pagefind_stem 0.2.0](https://github.com/CloudCannon/pagefind/blob/71c7a7d20f87c03ad67f4cbb50ce60bfc1900580/LICENSE).
+Review these sources when updating either crate. The Snowball notice also covers
+the generated stemming algorithms in `pagefind_stem`.

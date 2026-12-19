@@ -64,64 +64,55 @@ impl Default for Settings {
 const OPTIONS: &[(&[u8], &str)] = &[
     (
         b"TIMEOUT",
-        "Query time limit in milliseconds; zero disables the limit.",
+        "Query budget in milliseconds. Zero removes the deadline.",
     ),
     (
         b"ON_TIMEOUT",
-        "Return partial results or fail when the query time limit is reached.",
+        "Choose partial output or an error on timeout.",
     ),
     (
         b"MIN_PHONETIC_TERM_LEN",
-        "Minimum word length to index as a phonetic token",
+        "Shortest token eligible for phonetic indexing.",
     ),
-    (b"MINPREFIX", "Set the minimum prefix for expansions (`*`)"),
+    (
+        b"MINPREFIX",
+        "Shortest prefix eligible for wildcard expansion.",
+    ),
     (
         b"MINSTEMLEN",
-        "Set the minimum word length to stem (default 4)",
+        "Shortest token eligible for stemming, normally four characters.",
     ),
-    (
-        b"MAXSEARCHRESULTS",
-        "Maximum number of results from ft.search command",
-    ),
-    (
-        b"MAXAGGREGATERESULTS",
-        "Maximum number of results from ft.aggregate command",
-    ),
+    (b"MAXSEARCHRESULTS", "Result limit for FT.SEARCH."),
+    (b"MAXAGGREGATERESULTS", "Result limit for FT.AGGREGATE."),
     (
         b"MAX_AGGREGATE_GROUPS",
-        "Maximum number of GROUPBY groups materialized by ft.aggregate command",
+        "Group limit for FT.AGGREGATE GROUPBY.",
     ),
     (
         b"MAXEXPANSIONS",
-        "Maximum prefix expansions to be used in a query",
+        "Expansion limit for a single query prefix.",
     ),
     (
         b"MAXPREFIXEXPANSIONS",
-        "Maximum prefix expansions to be used in a query",
+        "Expansion limit for a single query prefix.",
     ),
-    (
-        b"WORKERS",
-        "Query execution runs synchronously in the command's worker; no background query workers.",
-    ),
+    (b"WORKERS", "Queries run on the calling worker."),
     (
         b"DEFAULT_SCORER",
-        "Default text relevance scoring function.",
+        "Scoring method used when none is specified.",
     ),
     (
         b"CURSOR_MAX_IDLE",
-        "Maximum idle time for a cursor in milliseconds.",
+        "Cursor inactivity limit in milliseconds.",
     ),
-    (
-        b"INDEX_CURSOR_LIMIT",
-        "Maximum number of cursors for an index.",
-    ),
+    (b"INDEX_CURSOR_LIMIT", "Cursor quota per index."),
     (
         b"DEFAULT_DIALECT",
-        "Set RediSearch default dialect version through the lifetime of the server.",
+        "Query dialect used when the request omits DIALECT.",
     ),
     (
         b"BM25STD_TANH_FACTOR",
-        "Positive integer dividing BM25STD scores before tanh normalization.",
+        "Divisor applied to BM25STD scores before tanh normalization.",
     ),
 ];
 const MODERN_OPTIONS: &[(&[u8], &[u8])] = &[

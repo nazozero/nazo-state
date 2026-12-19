@@ -226,6 +226,52 @@ def command_info(reply):
     return [reply[0], sorted(result, key=repr) if reply[0] == "~" else result]
 
 
+def _prose(node):
+    """Keep the string type and require nonempty, printable UTF-8."""
+    kind, value = node
+    if kind == "$":
+        value = bytes.fromhex(value).decode()
+    if kind not in ("+", "$") or not value.strip() or not value.isprintable():
+        raise ValueError("invalid documentation text")
+    return [kind, "<description>"]
+
+
+def help_shape(request, reply):
+    """Compare HELP syntax literally, leaving the raw replies in the report."""
+    if len(request) < 2 or str(request[1]).upper() != "HELP" or reply[0] not in ("*", "%"):
+        return reply
+    family = str(request[0]).upper()
+    kind, rows = reply
+    if family in ("FT.CONFIG", "_FT.CONFIG"):
+        if kind == "%":
+            return [kind, [[key, [value[0], [[k, _prose(v) if k == ["+", "Description"] else v]
+                                            for k, v in value[1]]]] for key, value in rows]]
+        return [kind, [[tag, [name, desc, _prose(text), label, value]]
+                       for tag, (name, desc, text, label, value) in rows]]
+    if family not in ("ACL", "CLIENT", "COMMAND", "CONFIG", "HOTKEYS", "LATENCY",
+                      "MEMORY", "MODULE", "OBJECT", "PUBSUB", "SLOWLOG", "XGROUP",
+                      "XINFO", "SENTINEL", "JSON.DEBUG") or kind != "*":
+        return reply
+    lines = []
+    for index, node in enumerate(rows):
+        tag, value = node
+        text = bytes.fromhex(value).decode() if tag == "$" else value
+        if family == "JSON.DEBUG":
+            prefix, sep, description = text.partition(" - ")
+        elif index == 0:
+            prefix, sep, description = text.partition(". ")
+        elif text.startswith("    ") and not text.lstrip().startswith(("* ", "[")):
+            prefix, sep, description = text[:len(text)-len(text.lstrip())], "", text.lstrip()
+        elif text.strip().startswith(("* LIB-NAME", "* LIB-VER")):
+            prefix, sep, description = text.partition(": ")
+        else:
+            lines.append(node)
+            continue
+        _prose(["+", description])
+        lines.append([tag, prefix + sep])
+    return [kind, lines]
+
+
 def command_docs(reply):
     """Only documented maps/flag sets are unordered; syntax arrays stay ordered."""
     def mapping(node, normalize):
@@ -242,6 +288,11 @@ def command_docs(reply):
     def document(node):
         def field(key, value):
             name = bytes.fromhex(key[1]) if key[0] == "$" else key[1]
+            if name in (b"summary", b"complexity", b"replaced_by"):
+                return _prose(value)
+            if name == b"history":
+                return [value[0], [[tag, [version, _prose(text)]]
+                                   for tag, (version, text) in value[1]]]
             if name == b"arguments":
                 if value[0] != "*" or not isinstance(value[1], list):
                     raise ValueError("ordered command argument array required")
@@ -270,7 +321,7 @@ def compare(label, expected, actual, bounds):
         if label == "command key specification maps":
             return command_info(expected) == command_info(actual), "command fields exact; key-spec maps and flag sets unordered"
         if label == "command documentation maps":
-            return command_docs(expected) == command_docs(actual), "documentation maps and flags unordered; argument/history order and duplicates retained"
+            return command_docs(expected) == command_docs(actual), "documentation schema, ordered arguments and history versions, independent prose"
         if label == "server clock bounds":
             for reply, (started, finished) in zip((expected, actual), bounds, strict=True):
                 if reply[0] != "*" or len(reply[1]) != 2 or any(value[0] != "$" for value in reply[1]):

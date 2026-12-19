@@ -1,63 +1,63 @@
-CLUSTER <subcommand> [<arg> [value] [opt] ...]. Subcommands are:
+CLUSTER <subcommand> [<arg> [value] [opt] ...]. Available forms:
 COUNTKEYSINSLOT <slot>
-    Return the number of keys in <slot>.
+    Count keys assigned to this slot.
 GETKEYSINSLOT <slot> <count>
-    Return key names stored by current node in a slot.
+    List local keys that hash to the given slot.
 INFO
-    Return information about the cluster.
+    Inspect cluster health and statistics.
 KEYSLOT <key>
-    Return the hash slot for <key>.
+    Compute the slot assigned to <key>.
 MYID
-    Return the node id.
+    Show this node's identifier.
 MYSHARDID
-    Return the node's shard id.
+    Show the shard identifier of this node.
 NODES
-    Return cluster configuration seen by node. Output format:
+    List nodes as seen locally, using these fields.
     <id> <ip:port@bus-port[,hostname]> <flags> <master> <pings> <pongs> <epoch> <link> <slot> ...
 REPLICAS <node-id>
-    Return <node-id> replicas.
+    List replicas following <node-id>.
 SLOTS
-    Return information about slots range mappings. Each range is made of:
-    start, end, master and replicas IP addresses, ports and ids
+    Inspect ownership by slot range. Each record contains
+    the bounds and the endpoints and IDs of the primary and replicas.
 SLOT-STATS
-    Return an array of slot usage statistics for slots assigned to the current node.
+    Read per-slot counters for the selected slots.
 SHARDS
-    Return information about slot range mappings and the nodes associated with them.
+    Inspect shards and their slot assignments.
 ADDSLOTS <slot> [<slot> ...]
-    Assign slots to current node.
+    Claim individual slots for this node.
 ADDSLOTSRANGE <start slot> <end slot> [<start slot> <end slot> ...]
-    Assign slots which are between <start-slot> and <end-slot> to current node.
+    Claim an inclusive range of slots for this node.
 BUMPEPOCH
-    Advance the cluster config epoch.
+    Increment the cluster configuration epoch.
 COUNT-FAILURE-REPORTS <node-id>
-    Return number of failure reports for <node-id>.
+    Count reports marking <node-id> as failing.
 DELSLOTS <slot> [<slot> ...]
-    Delete slots information from current node.
+    Release individual slot assignments.
 DELSLOTSRANGE <start slot> <end slot> [<start slot> <end slot> ...]
-    Delete slots information which are between <start-slot> and <end-slot> from current node.
+    Release the slots in each inclusive range.
 FAILOVER [FORCE|TAKEOVER]
-    Promote current replica node to being a master.
+    Request promotion of this replica.
 FORGET <node-id>
-    Remove a node from the cluster.
+    Forget a cluster member.
 FLUSHSLOTS
-    Delete current node own slots information.
+    Clear all slots held by this node.
 MEET <ip> <port> [<bus-port>]
-    Connect nodes into a working cluster.
+    Introduce a peer to the cluster.
 REPLICATE <node-id>
-    Configure current node as replica to <node-id>.
+    Follow <node-id> as a replica.
 RESET [HARD|SOFT]
-    Reset current node (default: soft).
+    Reinitialize this node. The default reset is soft.
 SET-CONFIG-EPOCH <epoch>
-    Set config epoch of current node.
+    Assign this node's configuration epoch.
 SETSLOT <slot> (IMPORTING <node-id>|MIGRATING <node-id>|STABLE|NODE <node-id>)
-    Set slot state.
+    Change ownership or migration state for a slot.
 SAVECONFIG
-    Force saving cluster configuration on disk.
+    Persist cluster settings immediately.
 LINKS
-    Return information about all network links between this node and its peers.
-    Output format is an array where each array element is a map containing attributes of a link
+    Inspect this node's connections to peers.
+    Each item describes a single cluster link.
 MIGRATION IMPORT <start-slot end-slot [start-slot end-slot ...]> |
           STATUS [ID <task-id> | ALL] | CANCEL [ID <task-id> | ALL]
-    Start, monitor and cancel slot migration.
+    Launch, inspect or cancel a slot transfer.
 HELP
-    Print this help.
+    Show available subcommands.

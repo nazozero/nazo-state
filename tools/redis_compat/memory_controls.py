@@ -3,6 +3,7 @@
 Allocation sizes and native encodings are measured, never normalized to Redis's
 internal layout. Fixed protocol replies and the resulting data are compared.
 """
+from server_cases import help_shape
 import argparse
 from contextlib import closing
 import json
@@ -195,7 +196,7 @@ def main():
                     for (case, ref), (case2, got) in zip(expected, actual, strict=True):
                         assert case == case2
                         rows.append({'case': label, 'protocol': version, 'args': case,
-                                     'reference': ref, 'actual': got, 'same': ref == got})
+                                     'reference': ref, 'actual': got, 'same': help_shape(case, ref) == help_shape(case, got)})
                 for label, port in [('reference', redis_port), ('nazo', nazo_port)]:
                     with recording() as raw:
                         checked(access, port, version, label)

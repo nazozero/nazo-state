@@ -1,4 +1,5 @@
 """Compare management protocol and verify real counters, not fabricated defaults."""
+from server_cases import help_shape
 import argparse
 from contextlib import closing
 import json
@@ -195,7 +196,7 @@ def main():
                 if command[:2]==('CONFIG','GET'):
                     equal=decode_map(left)==decode_map(right)
                 else:
-                    equal=left==right
+                    equal=help_shape(command, left) == help_shape(command, right)
                 out.write(json.dumps({'resp':version, 'command':command, 'reference':left,'candidate':right,'equal':equal})+'\n')
                 checks+=1;differences+=not equal
     print(json.dumps({'checks':checks,'differences':differences}),flush=True)

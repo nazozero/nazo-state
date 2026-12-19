@@ -1,5 +1,6 @@
 """Build the native Linux release without changing Cargo's default build."""
 import argparse
+import json
 from collections import Counter
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 
+from notices import package
 from train import ROOT, smoke, train
 
 BIN = "nazo-state-server"
@@ -138,20 +140,28 @@ def main():
     target = args.target or host
     tools = Path(output("rustc", "--print", "sysroot").strip()) / "lib/rustlib" / host / "bin"
     custom = ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_TARGET_" + target.upper().replace("-", "_") + "_LINKER"]
+    official = ROOT / "target/official"
     if (target != host or host != "x86_64-unknown-linux-gnu" or any(os.getenv(k) for k in custom)
             or not all((tools / k).is_file() for k in ("rust-lld", "llvm-profdata"))):
         print("Standard Cargo fallback (no native PGO)", file=sys.stderr)
-        subprocess.run(CARGO + (["--target", target] if args.target else []), cwd=ROOT, check=True)
+        # Use the actual Cargo artifact even with a custom target directory.
+        messages = output(*CARGO, "--target", target, "--message-format=json-render-diagnostics")
+        artifacts = [json.loads(line) for line in messages.splitlines()]
+        binary, = [Path(m["executable"]) for m in artifacts if m["reason"] == "compiler-artifact"
+                   and m["target"]["name"] == BIN and m.get("executable")]
+        print(package(binary, target, official))
         return
     os.environ["PATH"] = str(tools) + os.pathsep + os.environ["PATH"]
-    dest = ROOT / "target/official" / BIN
+    dest = official / BIN
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as tmp:
         binary = build(Path(tmp), target, args.p1 or not (tools / "llvm-nm").is_file())
         # The relink is only publishable if it can serve real commands.
         smoke(binary, Path(tmp))
+        archive = package(binary, target, official)
         binary.replace(dest)
     print(dest)
+    print(archive)
 
 
 if __name__ == "__main__":
