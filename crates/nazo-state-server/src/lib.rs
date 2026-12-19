@@ -30,6 +30,8 @@ mod native_io;
 mod persistence;
 mod pipeline;
 mod pubsub;
+#[cfg(any(feature = "timeseries", all(feature = "search", feature = "cluster")))]
+mod query_queue;
 mod rdb;
 mod reactor;
 mod replay;

@@ -89,7 +89,6 @@ fn execute_inner<E: Engine>(
     out: &mut Vec<u8>,
     v: RespVersion,
 ) -> io::Result<bool> {
-    let db = Native::new(Adapter(engine));
     let n = a.len();
     let seeded = matches!(verb, b"TOPK._ADD_SEEDED" | b"TOPK._INCRBY_SEEDED");
     if seeded && !crate::replay::replaying() {
@@ -99,10 +98,101 @@ fn execute_inner<E: Engine>(
         resp::wrong_arity(out, a.at(0));
         return Ok(true);
     }
-    let key = a.at(1);
     if verb.starts_with(b"TDIGEST.") {
         return digest::execute(engine, verb, a, out, v);
     }
+    if verb.starts_with(b"TOPK.") {
+        return topk(engine, verb, a, out, v, seeded);
+    }
+    if verb.starts_with(b"CMS.") {
+        return count_min(engine, verb, a, out, v);
+    }
+    let db = Native::new(Adapter(engine));
+    let key = a.at(1);
+    match verb {
+        b"BF.SCANDUMP" | b"CF.SCANDUMP" if n == 3 => {
+            let cursor = integer(a.at(2)).map_err(|_| {
+                invalid(if verb == b"CF.SCANDUMP" {
+                    "Invalid position"
+                } else {
+                    "ERR invalid iterator"
+                })
+            })?;
+            let kind = if verb == b"BF.SCANDUMP" { b'B' } else { b'C' };
+            db.sketch_read(key, kind, |s| {
+                let value = s.ok_or_else(missing)?;
+                let (next, data) = match &value {
+                    Sketch::Bloom(b) => {
+                        let (n, data) = b.dump(cursor);
+                        (n, Some(data))
+                    }
+                    Sketch::Cuckoo(c) => c.dump(cursor)?,
+                    _ => unreachable!(),
+                };
+                count(out, b'*', 2);
+                int(out, next);
+                if let Some(bytes) = data {
+                    bulk(out, Some(&bytes));
+                } else {
+                    out.extend_from_slice(resp::nil(v));
+                }
+                Ok(())
+            })?;
+        }
+        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" if n == 4 => {
+            let cursor = integer::<i64>(a.at(2)).map_err(|_| invalid("Invalid position"))?;
+            if cursor == 0 {
+                return Err(invalid("Invalid position"));
+            }
+            let kind = if verb == b"BF.LOADCHUNK" { b'B' } else { b'C' };
+            if cursor == 1 {
+                let sketch = if kind == b'B' {
+                    Sketch::Bloom(Bloom::from_dump(a.at(3))?)
+                } else {
+                    Sketch::Cuckoo(Cuckoo::from_dump(a.at(3))?)
+                };
+                db.sketch_create(key, sketch)?;
+            } else {
+                db.sketch_update(
+                    key,
+                    kind,
+                    || Err(missing()),
+                    |s| match s {
+                        Sketch::Bloom(b) => b.load_chunk(cursor, a.at(3)),
+                        Sketch::Cuckoo(c) => c.load_chunk(cursor, a.at(3)),
+                        _ => unreachable!(),
+                    },
+                )?;
+            }
+            out.extend_from_slice(resp::OK);
+        }
+        b"CF.DEBUG" if n == 2 => db.sketch_read(key, b'C', |s| {
+            let Some(Sketch::Cuckoo(c)) = s else {
+                return Err(missing());
+            };
+            bulk(out, Some(c.debug().as_bytes()));
+            Ok(())
+        })?,
+        _ if verb.starts_with(b"BF.") => return bloom(engine, verb, a, out, v),
+        _ if verb.starts_with(b"CF.") => return cuckoo(engine, verb, a, out, v),
+        _ => {
+            resp::wrong_arity(out, a.at(0));
+        }
+    }
+    Ok(true)
+}
+
+fn topk<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+    seeded: bool,
+) -> io::Result<bool> {
+    let db = Native::new(Adapter(engine));
+    let n = a.len();
+    let key = a.at(1);
     match verb {
         b"TOPK.RESERVE" if n == 3 || n == 6 => {
             let parse = |at, message| {
@@ -241,69 +331,24 @@ fn execute_inner<E: Engine>(
             decimal(out, t.decay, v);
             Ok(())
         })?,
-        b"BF.SCANDUMP" | b"CF.SCANDUMP" if n == 3 => {
-            let cursor = integer(a.at(2)).map_err(|_| {
-                invalid(if verb == b"CF.SCANDUMP" {
-                    "Invalid position"
-                } else {
-                    "ERR invalid iterator"
-                })
-            })?;
-            let kind = if verb == b"BF.SCANDUMP" { b'B' } else { b'C' };
-            db.sketch_read(key, kind, |s| {
-                let value = s.ok_or_else(missing)?;
-                let (next, data) = match &value {
-                    Sketch::Bloom(b) => {
-                        let (n, data) = b.dump(cursor);
-                        (n, Some(data))
-                    }
-                    Sketch::Cuckoo(c) => c.dump(cursor)?,
-                    _ => unreachable!(),
-                };
-                count(out, b'*', 2);
-                int(out, next);
-                if let Some(bytes) = data {
-                    bulk(out, Some(&bytes));
-                } else {
-                    out.extend_from_slice(resp::nil(v));
-                }
-                Ok(())
-            })?;
+        _ => {
+            resp::wrong_arity(out, a.at(0));
         }
-        b"BF.LOADCHUNK" | b"CF.LOADCHUNK" if n == 4 => {
-            let cursor = integer::<i64>(a.at(2)).map_err(|_| invalid("Invalid position"))?;
-            if cursor == 0 {
-                return Err(invalid("Invalid position"));
-            }
-            let kind = if verb == b"BF.LOADCHUNK" { b'B' } else { b'C' };
-            if cursor == 1 {
-                let sketch = if kind == b'B' {
-                    Sketch::Bloom(Bloom::from_dump(a.at(3))?)
-                } else {
-                    Sketch::Cuckoo(Cuckoo::from_dump(a.at(3))?)
-                };
-                db.sketch_create(key, sketch)?;
-            } else {
-                db.sketch_update(
-                    key,
-                    kind,
-                    || Err(missing()),
-                    |s| match s {
-                        Sketch::Bloom(b) => b.load_chunk(cursor, a.at(3)),
-                        Sketch::Cuckoo(c) => c.load_chunk(cursor, a.at(3)),
-                        _ => unreachable!(),
-                    },
-                )?;
-            }
-            out.extend_from_slice(resp::OK);
-        }
-        b"CF.DEBUG" if n == 2 => db.sketch_read(key, b'C', |s| {
-            let Some(Sketch::Cuckoo(c)) = s else {
-                return Err(missing());
-            };
-            bulk(out, Some(c.debug().as_bytes()));
-            Ok(())
-        })?,
+    }
+    Ok(true)
+}
+
+fn bloom<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<bool> {
+    let db = Native::new(Adapter(engine));
+    let n = a.len();
+    let key = a.at(1);
+    match verb {
         b"BF.RESERVE" if n >= 4 => {
             let error = number(a.at(2))?;
             let capacity = integer(a.at(3))?;
@@ -490,6 +535,24 @@ fn execute_inner<E: Engine>(
             }
             Ok(())
         })?,
+        _ => {
+            resp::wrong_arity(out, a.at(0));
+        }
+    }
+    Ok(true)
+}
+
+fn cuckoo<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<bool> {
+    let db = Native::new(Adapter(engine));
+    let n = a.len();
+    let key = a.at(1);
+    match verb {
         b"CF.RESERVE" if n >= 3 => {
             let capacity = integer(a.at(2))?;
             let (mut bucket, mut iterations, mut expansion) = (2, 20, 1);
@@ -689,6 +752,24 @@ fn execute_inner<E: Engine>(
             }
             Ok(())
         })?,
+        _ => {
+            resp::wrong_arity(out, a.at(0));
+        }
+    }
+    Ok(true)
+}
+
+fn count_min<E: Engine>(
+    engine: &E,
+    verb: &[u8],
+    a: Args<'_>,
+    out: &mut Vec<u8>,
+    v: RespVersion,
+) -> io::Result<bool> {
+    let db = Native::new(Adapter(engine));
+    let n = a.len();
+    let key = a.at(1);
+    match verb {
         b"CMS.INITBYDIM" | b"CMS.INITBYPROB" if n == 4 || n == 6 => {
             let (width, depth) = if verb == b"CMS.INITBYDIM" {
                 (

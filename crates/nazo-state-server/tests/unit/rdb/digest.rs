@@ -1,4 +1,5 @@
 use super::*;
+use crate::rdb::length;
 
 #[test]
 fn fractional_setting_and_centroids_survive_import_and_continued_updates() {

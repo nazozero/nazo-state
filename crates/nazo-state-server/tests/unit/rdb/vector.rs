@@ -1,4 +1,5 @@
 use super::*;
+use crate::rdb::length;
 use nazo_state::{
     ByteStore,
     native::{Native, VectorAdd},

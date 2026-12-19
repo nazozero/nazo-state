@@ -1,7 +1,10 @@
 //! Redis trietype0 module-object serialization shared by DUMP and replication.
+use super::module::Module;
 use super::{len, length, string, take};
 use nazo_state::native::{Suggestion, encode_suggestions, visit_suggestions};
 use std::io;
+
+const MODULE: Module = Module("suggestion");
 
 pub(super) const ID: u64 = 0xb6b8_9eb7_2a5e_d002;
 
@@ -47,16 +50,8 @@ pub(super) fn save(raw: &[u8], count: usize, out: &mut Vec<u8>) -> io::Result<()
     Ok(())
 }
 
-fn opcode(input: &mut &[u8], expected: usize) -> Result<(), String> {
-    if length(input)? == expected {
-        Ok(())
-    } else {
-        Err("Unexpected suggestion RDB opcode".into())
-    }
-}
-
 fn text(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    opcode(input, 5)?;
+    MODULE.opcode(input, 5)?;
     let mut value = string(input, budget)?;
     if value.pop() != Some(0) {
         return Err("Unterminated suggestion RDB string".into());
@@ -69,7 +64,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if !matches(id) || version > 2 {
         return Err("Unsupported suggestion RDB encoding version".into());
     }
-    opcode(input, 2)?;
+    MODULE.opcode(input, 2)?;
     let count = length(input)?;
     if count > input.len() / 10 {
         return Err("Invalid suggestion RDB cardinality".into());
@@ -80,7 +75,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         .map_err(|error| error.to_string())?;
     for _ in 0..count {
         let word = text(input, budget)?;
-        opcode(input, 4)?;
+        MODULE.opcode(input, 4)?;
         let score = f64::from_le_bytes(take(input, 8)?.try_into().unwrap());
         let payload = if version >= 1 {
             Some(text(input, budget)?)
@@ -88,12 +83,12 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
             None
         };
         if version >= 2 {
-            opcode(input, 2)?;
+            MODULE.opcode(input, 2)?;
             length(input)?;
         }
         entries.push((word, score, payload));
     }
-    opcode(input, 0)?;
+    MODULE.opcode(input, 0)?;
     let borrowed = entries
         .iter()
         .map(|(text, score, payload)| Suggestion {

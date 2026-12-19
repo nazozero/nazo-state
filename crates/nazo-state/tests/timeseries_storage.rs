@@ -245,3 +245,49 @@ fn backfill_and_deletion_preserve_reference_compaction_contexts() -> io::Result<
     })?;
     Ok(())
 }
+
+#[test]
+fn historical_duplicate_resolution_preserves_errors_and_nan_rules() -> io::Result<()> {
+    use Duplicate::*;
+    for compressed in [true, false] {
+        for (policy, previous, incoming, expected) in [
+            (Block, 4., 5., None),
+            (First, 4., 5., Some(4.)),
+            (First, f64::NAN, 5., Some(5.)),
+            (Last, 4., f64::NAN, Some(4.)),
+            (Last, f64::NAN, 5., Some(5.)),
+            (Min, 4., 5., Some(4.)),
+            (Max, 4., 5., Some(5.)),
+            (Sum, 4., 5., Some(9.)),
+            (Min, 4., f64::NAN, None),
+            (Max, f64::NAN, 5., None),
+            (Sum, f64::NAN, f64::NAN, None),
+        ] {
+            let store = ByteStore::new(1);
+            let db = Native::new(&store);
+            let options = SeriesOptions {
+                compressed: Some(compressed),
+                ..Default::default()
+            };
+            let add =
+                |t, value| db.ts_add(b"s", (t, value), &options, Some(policy), SeriesWrite::Add);
+            add(1, previous)?;
+            add(3, 7.)?;
+            add(2, 6.)?;
+            let before = store.get_owned(b"s").unwrap();
+            let result = add(1, incoming);
+            let after = store.get_owned(b"s").unwrap();
+            if let Some(value) = expected {
+                assert_eq!(result?, 1);
+                let rows = TimeSeries::open(&after)?
+                    .samples()
+                    .collect::<io::Result<Vec<_>>>()?;
+                assert_eq!(rows, [(1, value), (2, 6.), (3, 7.)]);
+            } else {
+                assert!(result.unwrap_err().to_string().contains("DUPLICATE_POLICY"));
+                assert_eq!(before, after);
+            }
+        }
+    }
+    Ok(())
+}

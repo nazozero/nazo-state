@@ -1,4 +1,5 @@
 use super::*;
+use crate::rdb::length;
 
 #[test]
 fn layered_snapshot_retains_false_positives_and_continues_growing() {

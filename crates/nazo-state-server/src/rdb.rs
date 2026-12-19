@@ -14,6 +14,14 @@ mod json;
 #[cfg(test)]
 #[path = "../tests/unit/rdb/json_capability_tests.rs"]
 mod json_capability_tests;
+#[cfg(any(
+    feature = "search",
+    feature = "timeseries",
+    feature = "json",
+    feature = "probabilistic",
+    feature = "vector"
+))]
+mod module;
 #[cfg(feature = "search")]
 pub(super) mod search;
 mod stream;
