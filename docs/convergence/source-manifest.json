@@ -38,12 +38,12 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 5531,
-      "sha256": "50c02207423047d30841edcec7617762c46cf4fb48f9f7b9d76ebb9e6b99344f"
+      "bytes": 6151,
+      "sha256": "1f6aae8c7d188dfa592c4639f9a3f8d8dd08a188210fe286b3745894f1e83cdf"
     },
     "README.zh-CN.md": {
-      "bytes": 5631,
-      "sha256": "f43c777af1ba1223554fe0337afa0401f76af23af97e84555e139984612a62a1"
+      "bytes": 6176,
+      "sha256": "d30c693f874259ca313fb89f751af20bf7acbd0209423ac4c5b277db85500645"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -3616,5 +3616,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "78f96e894ad2c33c63d02c578bf19c262443ea2a"
+  "upstream_main": "6b6d0ead9526cca990eb3ee470edd5d385b71b0b"
 }
