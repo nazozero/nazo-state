@@ -4,6 +4,7 @@ Only unordered channel listings, all-membership removal name order and the
 relative order of different matching patterns are normalized. Raw frames stay
 in the output, including tags, duplicate acknowledgements and push counts.
 """
+from server_cases import help_shape
 import argparse
 from contextlib import ExitStack, closing
 from copy import deepcopy
@@ -40,7 +41,7 @@ def flow(port, protocol, random_cases=180):
 
         def ask(*args, client=control, unordered=False):
             reply = client.request(*args)
-            normalized = None
+            normalized = help_shape(args, reply)
             if unordered and reply[0] in ('*', '~'):
                 normalized = [reply[0], sorted(reply[1], key=repr)]
             return save('command', args, reply, normalized)

@@ -3,6 +3,7 @@
 All endpoints are disposable loopback processes. Dynamic run IDs, ports and
 elapsed time are checked as values/contracts, never replaced in raw evidence.
 """
+from server_cases import help_shape
 import argparse
 from contextlib import ExitStack, closing
 import json
@@ -362,7 +363,7 @@ def main():
                 actual = commands(node.port, protocol)
             for (request, left, lvalue), (other, right, rvalue) in zip(expected, actual, strict=True):
                 assert request == other
-                same = lvalue == rvalue
+                same = help_shape(request, lvalue) == help_shape(request, rvalue)
                 out.write(json.dumps({'resp': protocol, 'request': request, 'reference': left,
                                       'candidate': right, 'equal': same}) + '\n')
                 observations += 1; differences += not same

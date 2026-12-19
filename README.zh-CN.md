@@ -114,4 +114,4 @@ fn main() -> std::io::Result<()> {
 
 ## 许可证
 
-Nazo-State 采用 [Apache License 2.0](LICENSE)。随仓库分发的第三方代码和数据保留各自的许可证。
+Nazo-State 采用 [Apache License 2.0](LICENSE)。随仓库分发的第三方代码和数据保留各自的许可证。[服务端发行包](tools/pgo/README.md#distribution)内附 THIRD_PARTY_NOTICES。

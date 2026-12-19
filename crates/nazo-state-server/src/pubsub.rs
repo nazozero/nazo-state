@@ -216,20 +216,20 @@ pub(crate) fn introspect(a: Args<'_>, channels: &PubSub, shards: &PubSub, out: &
             return;
         }
         let lines = [
-            "PUBSUB <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+            "PUBSUB <subcommand> [<arg> [value] [opt] ...]. Available forms:",
             "CHANNELS [<pattern>]",
-            "    Return the currently active channels matching a <pattern> (default: '*').",
+            "    List active channels selected by the optional pattern.",
             "NUMPAT",
-            "    Return number of subscriptions to patterns.",
+            "    Count distinct channel patterns in use.",
             "NUMSUB [<channel> ...]",
-            "    Return the number of subscribers for the specified channels, excluding",
-            "    pattern subscriptions(default: no channels).",
+            "    Count direct subscribers for each named channel.",
+            "    Pattern listeners are excluded. With no names the list is empty.",
             "SHARDCHANNELS [<pattern>]",
-            "    Return the currently active shard level channels matching a <pattern> (default: '*').",
+            "    List matching shard channels in use.",
             "SHARDNUMSUB [<shardchannel> ...]",
-            "    Return the number of subscribers for the specified shard level channel(s)",
+            "    Count listeners for each named shard channel.",
             "HELP",
-            "    Print this help.",
+            "    Show available subcommands.",
         ];
         out.extend_from_slice(resp::numeric_line(&mut [0; 24], b'*', lines.len() as i64));
         for line in lines {

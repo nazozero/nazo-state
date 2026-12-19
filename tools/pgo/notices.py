@@ -1,0 +1,145 @@
+"""Collect the locked server's build and runtime notices for one release target."""
+import argparse
+from collections import defaultdict
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVER = "nazo-state-server"
+NATIVE = ROOT / "crates/nazo-state/src/native"
+# Exact expressions only. New combinations (especially AND) require review.
+CHOICES = {
+    "Apache-2.0": {"Apache-2.0", "Apache-2.0 OR MIT", "MIT OR Apache-2.0", "MIT/Apache-2.0",
+                   "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+                   "BSD-2-Clause OR Apache-2.0 OR MIT", "Zlib OR Apache-2.0 OR MIT",
+                   "MIT OR Apache-2.0 OR LGPL-2.1-or-later", "Apache-2.0 OR BSL-1.0"},
+    "MIT": {"MIT", "Unlicense OR MIT"},
+    "Apache-2.0 AND Unicode-3.0": {"(MIT OR Apache-2.0) AND Unicode-3.0"},
+    **{x: {x} for x in ("Apache-2.0 WITH LLVM-exception", "0BSD", "BSL-1.0", "Zlib")},
+}
+
+
+def cargo(*args):
+    return subprocess.check_output(["cargo", *args], cwd=ROOT, encoding="utf-8")
+
+
+def packages(target):
+    # Cargo tree selects just this binary's package, features and target, including
+    # host build dependencies. Metadata supplies the local source paths.
+    data = json.loads(cargo("metadata", "--format-version=1", "--locked"))
+    index = {(p["name"], p["version"]): p for p in data["packages"]}
+    if len(index) != len(data["packages"]):
+        raise ValueError("ambiguous crate version from multiple sources")
+    tree = cargo("tree", "--locked", "-p", SERVER, "--target", target,
+                 "--edges", "normal,build", "--prefix", "none", "--format", "{p}")
+    for name, version in sorted({tuple(line.split()[:2]) for line in tree.splitlines() if line}):
+        p = index[name, version.removeprefix("v")]
+        if p["id"] in data["workspace_members"]:
+            if p["license"] != "Apache-2.0":
+                raise ValueError(f"Review local license for {name}")
+            continue
+        yield p
+
+
+def read(path):
+    text = path.read_text(encoding="utf-8-sig").strip()
+    if not text:
+        raise ValueError(f"Empty notice: {path}")
+    return text
+
+
+def dependency(p):
+    label = f"{p['name']}-{p['version']}"
+    choice = next((x for x, expressions in CHOICES.items() if p["license"] in expressions), None)
+    if not choice or not (p["source"] or "").startswith("registry+https://github.com/rust-lang/crates.io-index"):
+        raise ValueError(f"Review {label}: {p['source']} {p['license']}")
+    root = Path(p["manifest_path"]).parent
+    files = sorted(f for f in root.rglob("*") if f.is_file() and
+                   re.match(r"^(license|licence|copying|notice|copyright|third[-_]party)([._-]|$)", f.name, re.I))
+    if not files and label in {"i_key_sort-0.10.3", "pagefind_stem-0.2.0"}:
+        files = [Path(__file__).parent / "licenses" / (label + ".txt")]
+    # These packages publish an Apache option but omit a separate license file.
+    if not files and label not in {"geo-0.33.1", "i_overlay-4.5.2", "rstar-0.12.2",
+                                    "r-efi-5.3.0", "r-efi-7.2.0"}:
+        raise ValueError(f"Missing upstream notice files for {label}")
+    texts = [read(f) for f in files]
+    if choice.startswith("Apache-2.0"):
+        texts.append(read(ROOT / "LICENSE"))
+    required = {"MIT": "permission is hereby granted", "BSL-1.0": "boost software license",
+                "0BSD": "permission to use", "Zlib": "as-is",
+                "Apache-2.0 WITH LLVM-exception": "llvm exceptions",
+                "Apache-2.0 AND Unicode-3.0": "unicode license"}
+    if choice in required and not any(required[choice] in t.lower() for t in texts):
+        raise ValueError(f"Missing {choice} license text for {label}")
+    return f"{label} ({choice})", texts
+
+
+def generate(target):
+    sections = defaultdict(set)
+    for package in packages(target):
+        name, texts = dependency(package)
+        for text in texts:
+            sections[text].add(name)
+    if not sections:
+        raise ValueError("Empty server dependency graph")
+    for name, file in [
+        ("Friso vocabulary", "search/text/chinese/LICENSE"),
+        ("TongWen character mappings", "search/text/chinese/LICENSE-TONGWEN"),
+        ("Snowball runtime and algorithms (including pagefind_stem)", "search/text/snowball/LICENSE"),
+        ("Boost.Geometry", "search/geometry/LICENSE-BOOST"),
+    ]:
+        sections[read(NATIVE / file)].add(name)
+    for name, file, marker in [("Unicode case folding", "suggest/fold.rs", "UNICODE LICENSE"),
+                               ("fpconv", "number/fpconv.rs", "Boost Software License")]:
+        source = read(NATIVE / file)
+        comment = source.split("/*", 1)[1].split("*/", 1)[0]
+        if marker not in comment or "Copyright" not in comment:
+            raise ValueError(f"Review {file} attribution")
+        sections[re.sub(r"^ *\* ?", "", comment, flags=re.M).strip()].add(name)
+    winding = read(NATIVE / "search/geometry/winding.rs").splitlines()
+    attribution = "\n".join(x[3:] for x in winding if x.startswith("// "))
+    if "Copyright (c)" not in attribution:
+        raise ValueError("Missing Boost.Geometry attribution")
+    sections[attribution].add("Boost.Geometry")
+    result = [f"Nazo-State server | {target}\nThird-party notices for the default build, including build tools.\n"
+              "Crate labels indicate the license selected for distribution. Additional upstream texts are retained."]
+    for text, names in sections.items():
+        result.append("\n".join(sorted(names)) + "\n\n" + text)
+    return ("\n\n" + "-" * 72 + "\n\n").join(result).encode() + b"\n"
+
+
+def package(binary, target, output):
+    output.mkdir(parents=True, exist_ok=True)
+    name = f"{SERVER}-{target}.tar.gz"
+    executable = SERVER + (".exe" if "windows" in target else "")
+    files = {"LICENSE": (ROOT / "LICENSE").read_bytes(), "THIRD_PARTY_NOTICES": generate(target)}
+    with TemporaryDirectory(dir=output) as tmp:
+        path = Path(tmp) / name
+        with tarfile.open(path, "w:gz") as archive:
+            info = tarfile.TarInfo(executable)
+            info.size = binary.stat().st_size
+            info.mode = 0o755
+            with binary.open("rb") as stream:
+                archive.addfile(info, stream)
+            for entry, data in files.items():
+                info = tarfile.TarInfo(entry)
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+        path.replace(output / name)
+    return output / name
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("target")
+    parser.add_argument("binary", type=Path, nargs="?")
+    args = parser.parse_args()
+    if args.binary:
+        print(package(args.binary, args.target, ROOT / "target/official"))
+    else:
+        print(f"{args.target}: {len(generate(args.target))} notice bytes")

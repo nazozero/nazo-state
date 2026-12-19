@@ -117,15 +117,15 @@ pub(super) fn execute(
             info_help(
                 out,
                 &[
-                    b"XINFO <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+                    b"XINFO <subcommand> [<arg> [value] [opt] ...]. Available forms:",
                     b"CONSUMERS <key> <groupname>",
-                    b"    Show consumers of <groupname>.",
+                    b"    List consumers belonging to <groupname>.",
                     b"GROUPS <key>",
-                    b"    Show the stream consumer groups.",
+                    b"    Inspect groups attached to this stream.",
                     b"STREAM <key> [FULL [COUNT <count>]",
-                    b"    Show information about the stream.",
+                    b"    Read stream metadata and entry statistics.",
                     b"HELP",
-                    b"    Print this help.",
+                    b"    Show available subcommands.",
                 ],
             )?;
         }
@@ -133,23 +133,23 @@ pub(super) fn execute(
             info_help(
                 out,
                 &[
-                    b"XGROUP <subcommand> [<arg> [value] [opt] ...]. Subcommands are:",
+                    b"XGROUP <subcommand> [<arg> [value] [opt] ...]. Available forms:",
                     b"CREATE <key> <groupname> <id|$> [option]",
-                    b"    Create a new consumer group. Options are:",
+                    b"    Start a group with the following options.",
                     b"    * MKSTREAM",
-                    b"      Create the empty stream if it does not exist.",
+                    b"      Initialize a missing stream with no entries.",
                     b"    * ENTRIESREAD entries_read",
-                    b"      Set the group's entries_read counter (internal use).",
+                    b"      Initialize the group's read counter for internal use.",
                     b"CREATECONSUMER <key> <groupname> <consumer>",
-                    b"    Create a new consumer in the specified group.",
+                    b"    Register a consumer under this group.",
                     b"DELCONSUMER <key> <groupname> <consumer>",
-                    b"    Remove the specified consumer.",
+                    b"    Delete a consumer from this group.",
                     b"DESTROY <key> <groupname>",
-                    b"    Remove the specified group.",
+                    b"    Delete the group and its delivery state.",
                     b"SETID <key> <groupname> <id|$> [ENTRIESREAD entries_read]",
-                    b"    Set the current group ID and entries_read counter.",
+                    b"    Adjust the group's position and read counter.",
                     b"HELP",
-                    b"    Print this help.",
+                    b"    Show available subcommands.",
                 ],
             )?;
         }

@@ -1,4 +1,5 @@
 """Portable RDB snapshots, administration and ordinary transaction controls."""
+from server_cases import help_shape
 import argparse
 from contextlib import closing, contextmanager
 import json
@@ -50,10 +51,10 @@ def persistence_info(connection):
 
 def scenario(args, output):
     observations = 0
-    def check(label, expected, actual):
+    def check(label, expected, actual, command=()):
         nonlocal observations
         observations += 1
-        row = dict(case=label, expected=expected, actual=actual, equal=expected == actual)
+        row = dict(case=label, expected=expected, actual=actual, equal=help_shape(command, expected) == help_shape(command, actual))
         output.write(json.dumps(row) + '\n'); output.flush()
         assert row['equal'], row
 
@@ -102,7 +103,7 @@ def scenario(args, output):
                     def pair(label, *command):
                         expected = oracle.request(*command)
                         observed = actual.request(*command)
-                        check(f'RESP{protocol}/{label}', expected, observed)
+                        check(f'RESP{protocol}/{label}', expected, observed, command)
                         return observed
 
                     if args.scope in ('all', 'admin'):

@@ -4,6 +4,7 @@ MEMORY reports each engine's own storage representation. Compare the complete
 shape and nonnegative integer contract, and retain both original values rather
 than counting a layout difference as exact Redis compatibility.
 """
+from server_cases import help_shape
 import argparse
 from contextlib import ExitStack, closing
 import json
@@ -70,7 +71,8 @@ def main():
                         expected = oracle.request(*command)
                         actual = candidate.request(*command) if candidate else expected
                         exact = expected == actual
-                        valid = memory_shape(expected) == memory_shape(actual) if diagnostic else exact
+                        valid = memory_shape(expected) == memory_shape(actual) if diagnostic else (
+                            help_shape(command, expected) == help_shape(command, actual))
                         total += 1
                         failed += not valid
                         diagnostics += diagnostic and not exact and valid

@@ -1,4 +1,5 @@
 """Internal Search aliases: real disabled gate and configuration effects."""
+from server_cases import help_shape
 import argparse
 from contextlib import ExitStack, closing
 import json
@@ -39,9 +40,10 @@ def main():
                         expected = oracle.request(*command)
                         actual = candidate.request(*command)
                         total += 1
-                        differences += actual != expected
+                        equal = help_shape(command, expected) == help_shape(command, actual)
+                        differences += not equal
                         output.write(json.dumps(dict(protocol=protocol, mode=mode or 'memory', request=command,
-                                                     reference=expected, candidate=actual, equal=actual == expected)) + '\n')
+                                                     reference=expected, candidate=actual, equal=equal)) + '\n')
                         output.flush()
     print(json.dumps(dict(observations=total, differences=differences)), flush=True)
     if differences:

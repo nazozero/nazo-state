@@ -165,3 +165,11 @@ candidate differences remain reported, and reference-only collection cannot
 count as a candidate pass. Its small `--scope finite` FLAT controls use distinct,
 finite squared-L2 distances; broader approximate-search behavior remains outside
 what those controls establish.
+
+## Command documentation
+
+Nazo-State supplies its own wording for `COMMAND DOCS` and `HELP`. Use the
+structured command names, arguments, flags and version fields for discovery.
+The compatibility suite keeps both raw replies and compares the ordered
+syntax, field types and history versions separately from descriptive text.
+For search settings, names and values still have to match.
