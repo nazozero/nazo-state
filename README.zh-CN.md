@@ -108,4 +108,4 @@ fn main() -> std::io::Result<()> {
 
 ## 许可证
 
-Nazo-State 采用 [Apache License 2.0](LICENSE)。[nazo-regex](crates/nazo-regex/Cargo.toml) 采用 BSD-2-Clause。随仓库分发的第三方代码和数据保留各自的许可证。
+Nazo-State 采用 [Apache License 2.0](LICENSE)。随仓库分发的第三方代码和数据保留各自的许可证。
