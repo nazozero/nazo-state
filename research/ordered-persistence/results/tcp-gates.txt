@@ -1,9 +1,0 @@
-sync success wwswwswwswwswwswwswwswwswwswwswwswwswwswwswwswws 16
-sync-group success vs 16
-write-group success v 16
-sync POST_EIO wws 1
-sync-group POST_EIO vs 16
-write-group CUT vv 1
-sync-published POST_EIO vs 16
-write-published CUT vv 1
-published read before sync; dependent NX and writer waited

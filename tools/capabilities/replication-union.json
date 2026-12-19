@@ -5,7 +5,7 @@
       "features": [],
       "id": "feature-union-positive",
       "kind": "union",
-      "manifest": "tests/fixtures/replication_feature_union/Cargo.toml",
+      "manifest": "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml",
       "package": "nazo-replication-feature-union",
       "scope": "Independent Cargo graph: core replication enabled, every service capability absent. Native policy remains available while local transactions, pubsub, Write/Sync ACK and reopen continue to work.",
       "tests": [
@@ -14,7 +14,7 @@
             "tests::native_replica_policy_does_not_enable_service_replication",
             "tests::service_off_retains_write_and_sync_persistence_and_local_publication"
           ],
-          "source": "tests/fixtures/replication_feature_union/src/lib.rs",
+          "source": "crates/nazo-state/tests/fixtures/replication_feature_union/tests/unit/lib.rs",
           "target": "lib"
         }
       ]
@@ -24,13 +24,13 @@
       "expected_error": {
         "code": "E0599",
         "method": "native_set_replica_mode",
-        "source": "tests/fixtures/replication_feature_union/src/lib.rs",
+        "source": "crates/nazo-state/tests/fixtures/replication_feature_union/src/lib.rs",
         "witness": "store.native_set_replica_mode(true);"
       },
       "features": [],
       "id": "core-api-absent",
       "kind": "compile-fail",
-      "manifest": "tests/fixtures/replication_feature_union/Cargo.toml",
+      "manifest": "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml",
       "package": "nazo-replication-feature-union",
       "requires": "feature-union-positive",
       "scope": "Only the exact fixture setter missing-method error is accepted. Warnings are not errors; arbitrary dependency/compiler/toolchain failure fails this cell.",

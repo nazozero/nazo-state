@@ -93,11 +93,11 @@ class OracleChecks(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="static-check-", dir=harness.HERE)
         self.repo = Path(self.temporary.name)
-        relative = "tests/fixtures/replication_feature_union/src/lib.rs"
+        relative = "crates/nazo-state/tests/fixtures/replication_feature_union/src/lib.rs"
         source = self.repo / relative
         source.parent.mkdir(parents=True)
         source.write_text("use X;\nfn witness() {\n    store.native_set_replica_mode(true);\n}\n")
-        self.case = {"manifest": "tests/fixtures/replication_feature_union/Cargo.toml", "expected_error": {
+        self.case = {"manifest": "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml", "expected_error": {
             "code": "E0599", "method": "native_set_replica_mode", "source": relative,
             "witness": "store.native_set_replica_mode(true);"}}
         self.message = {"reason": "compiler-message", "package_id": "fixture", "message": {

@@ -12,6 +12,7 @@ mod digest;
 #[cfg(feature = "json")]
 mod json;
 #[cfg(test)]
+#[path = "../tests/unit/rdb/json_capability_tests.rs"]
 mod json_capability_tests;
 #[cfg(feature = "search")]
 pub(super) mod search;
@@ -77,36 +78,8 @@ pub(crate) fn crc64(bytes: &[u8]) -> u64 {
 }
 
 #[cfg(test)]
-mod checksum_tests {
-    use super::crc64;
-
-    #[test]
-    fn redis_crc_matches_bitwise_definition_at_every_chunk_boundary() {
-        fn scalar(bytes: &[u8]) -> u64 {
-            let mut crc = 0;
-            for &byte in bytes {
-                crc ^= u64::from(byte);
-                for _ in 0..8 {
-                    crc = (crc >> 1)
-                        ^ if crc & 1 == 0 {
-                            0
-                        } else {
-                            0x95AC_9329_AC4B_C9B5
-                        };
-                }
-            }
-            crc
-        }
-        assert_eq!(crc64(b"123456789"), 0xe9c6_d914_c4b8_d9ca);
-        let bytes: Vec<_> = (0..65_544).map(|i| ((i * 17) ^ (i >> 3)) as u8).collect();
-        for offset in 0..8 {
-            for size in (0..80).chain([127, 128, 255, 256, 4095, 4096, 65_536]) {
-                let input = &bytes[offset..offset + size];
-                assert_eq!(crc64(input), scalar(input), "offset={offset} size={size}");
-            }
-        }
-    }
-}
+#[path = "../tests/unit/rdb/checksum_tests.rs"]
+mod checksum_tests;
 pub(crate) fn take<'a>(s: &mut &'a [u8], n: usize) -> Result<&'a [u8], String> {
     let (first, rest) = s.split_at_checked(n).ok_or("Unexpected end of payload")?;
     *s = rest;
@@ -1008,166 +981,16 @@ pub(crate) fn command(
 }
 
 #[cfg(all(test, feature = "replication"))]
-mod expired_snapshot_tests {
-    use super::*;
-
-    #[test]
-    fn incoming_snapshot_keeps_expired_predecessors_until_authoritative_delete() {
-        let store = nazo_state::ByteStore::new(4);
-        crate::engine::Engine::set_replica_mode(&store, true);
-        let mut raw = b"REDIS0017".to_vec();
-        raw.push(252);
-        let expired_ms = std::time::SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_millis() as u64
-            - 1000;
-        raw.extend_from_slice(&expired_ms.to_le_bytes());
-        raw.push(0);
-        string_out(&mut raw, b"delayed");
-        string_out(&mut raw, b"7");
-        raw.push(255);
-        raw.extend_from_slice(&crc64(&raw).to_le_bytes());
-        install(&store, &raw, Default::default(), || {}).unwrap();
-        let key = DatabaseId(0).with_key(b"delayed", <[u8]>::to_vec);
-        store
-            .transaction_replay_scope_with_publish(
-                |read| {
-                    let entry = read.entry(&key).unwrap();
-                    assert_eq!(entry.value, b"7");
-                    assert!(entry.expires_at.is_some_and(|at| at < read.command_time()));
-                    assert!(!read.expired(&key));
-                    Ok((vec![], ()))
-                },
-                || {},
-            )
-            .unwrap();
-        store
-            .transaction_scope(|read| {
-                assert!(read.entry(&key).is_none());
-                Ok((vec![], ()))
-            })
-            .unwrap();
-    }
-}
+#[path = "../tests/unit/rdb/expired_snapshot_tests.rs"]
+mod expired_snapshot_tests;
 
 #[cfg(test)]
-mod function_snapshot_tests {
-    use super::*;
-    use crate::{EmbeddedCommands, resp_codec::RespVersion};
-
-    #[test]
-    fn unsupported_function_snapshot_keeps_live_native_rows() {
-        let store = nazo_state::ByteStore::new(4);
-        let runtime = EmbeddedCommands::memory(&store);
-        let mut client = runtime.connect(RespVersion::Resp2);
-        assert_eq!(
-            client.command(&[b"SET", b"old-key", b"unchanged"]).unwrap(),
-            resp::OK
-        );
-        let incoming =
-            b"#!lua name=incoming\nredis.register_function('incoming',function() return 42 end)";
-        let mut raw = b"REDIS0017".to_vec();
-        raw.push(245);
-        string_out(&mut raw, incoming);
-        raw.push(255);
-        raw.extend_from_slice(&crc64(&raw).to_le_bytes());
-        let error = install(&store, &raw, Default::default(), || {
-            panic!("unsupported import published")
-        })
-        .unwrap_err();
-        assert!(error.to_string().contains("is unsupported"));
-        assert_eq!(
-            client.command(&[b"GET", b"old-key"]).unwrap(),
-            b"$9\r\nunchanged\r\n"
-        );
-    }
-}
+#[path = "../tests/unit/rdb/function_snapshot_tests.rs"]
+mod function_snapshot_tests;
 
 #[cfg(test)]
-mod collection_codec_tests {
-    use super::*;
-    #[cfg(feature = "probabilistic")]
-    use nazo_state::native::probabilistic::Sketch;
-    use nazo_state::native::{ArrayConfig, ArrayView};
-
-    // Actual Redis 8.12.0 DUMP payloads. The CMS body uses RDB LZF; the
-    // array includes immediate integer/float/small-string entries, a binary
-    // value, a sparse index beyond u32, and a distinct insertion cursor.
-    const ARRAY: &str = "1c06014538000107000000000000000101f7ffffffffffffff0202000000000000f83f03030568656c6c6f04030200ff81000000010000000003036661721100ab1affa91a629901";
-    const CMS: &str = "078108c4a4f9360f100102080203020e020405c31d4060010000800000078006e00007e01700000ee00620c03fe0030020130000001100b13ac17597355374";
-
-    fn bytes(text: &str) -> Vec<u8> {
-        text.as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect()
-    }
-
-    #[test]
-    fn actual_array_payload_preserves_logical_state() {
-        let config = ArrayConfig {
-            slice_size: 256,
-            ..Default::default()
-        };
-        let payload = bytes(ARRAY);
-        let (encoded, version) = verified_dump(&payload).unwrap();
-        let array = restored_object(encoded, version, Default::default(), config).unwrap();
-        let view = ArrayView::open(Some(&array)).unwrap();
-        assert_eq!(view.slice_size, 256);
-        assert_eq!(view.cursor, Some(1336));
-        assert_eq!(view.len, 4294967297);
-        assert_eq!(
-            view.entries().collect::<io::Result<Vec<_>>>().unwrap(),
-            vec![
-                (0, b"7".as_slice()),
-                (1, b"-9"),
-                (2, b"1.5"),
-                (3, b"hello"),
-                (4, b"\x00\xff"),
-                (4294967296, b"far"),
-            ]
-        );
-        assert_eq!(
-            restored_object(&object(&array).unwrap(), 17, Default::default(), config).unwrap(),
-            array
-        );
-    }
-
-    #[test]
-    fn actual_countmin_payload_follows_compiled_capability() {
-        let payload = bytes(CMS);
-        let (encoded, version) = verified_dump(&payload).unwrap();
-        let config = ArrayConfig::default();
-        #[cfg(not(feature = "probabilistic"))]
-        assert!(restored_object(encoded, version, Default::default(), config).is_err());
-        #[cfg(feature = "probabilistic")]
-        {
-            let cms = restored_object(encoded, version, Default::default(), config).unwrap();
-            let Sketch::CountMin(sketch) = Sketch::open(&cms).unwrap() else {
-                panic!("count-min type lost")
-            };
-            assert_eq!(
-                (sketch.width, sketch.depth, sketch.cell_size, sketch.count),
-                (8, 3, 4, 14)
-            );
-            assert_eq!(
-                (
-                    sketch.query(b"alpha"),
-                    sketch.query(b"beta"),
-                    sketch.query(b"absent")
-                ),
-                (7, 7, 0)
-            );
-            assert_eq!(
-                restored_object(&object(&cms).unwrap(), 17, Default::default(), config).unwrap(),
-                cms
-            );
-        }
-    }
-}
+#[path = "../tests/unit/rdb/collection_codec_tests.rs"]
+mod collection_codec_tests;
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct SnapshotOptions {

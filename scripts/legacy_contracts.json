@@ -1,0 +1,27 @@
+{
+  "evidence": {
+    "acceptance/validation/functional-evidence.tar.gz": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e",
+    "docs/convergence/evidence/cnb62/callgrind.csv": "c40294c6699015eb2a606a8271349291a4f242a94ecd935d05296e7ca5e5f18a",
+    "docs/convergence/evidence/cnb62/closed-pairs.csv": "b544969da6f45a5e29a0eab15e9a52328edaf0c7c3bf51ab6029833c0a813331",
+    "docs/convergence/evidence/cnb62/closed.csv": "4896c8dc284d4f33a0f98a9b22fda9e47b54f573537062cf4f054bdc5574ed37",
+    "docs/convergence/evidence/cnb62/fifo-examples.csv": "51b900307cd360bcf3c92473d578c393f153607d472ee77e13ac058b2f338119",
+    "docs/convergence/evidence/cnb62/fifo.csv": "45edfe4e4a6efce929977cf2755af177eaf36a2d7725908f116b5b215cc80f64",
+    "docs/convergence/evidence/cnb62/native-read.csv": "26cdbe14b7951c7fee42b1b819b0c6f13d50d440b023495a14d3a72949100e42",
+    "docs/convergence/evidence/cnb62/open.csv": "6511bceeb6bede447390e5c8d8d9d8662e1cdeda7e7a318b3cbc1c3b04289e8f",
+    "docs/convergence/evidence/cnb62/placement.csv": "c0e1c9d3a18e6d0a688a7069c2dfca7a4909543eb4dfdc8eca3aae1447e4f9ff",
+    "docs/convergence/evidence/cnb62/profile-pcs.csv": "5ecac6d509cf74b995d65d24525f1fa2b95045e3964d72ab76bb2d1920832e31",
+    "docs/convergence/evidence/cnb62/same-process.csv": "35563c7e86d1649659f37d1bae273b04982cf3597400eda6066021b58b65f953",
+    "docs/convergence/integration-evidence/f42-service-negative-base.log": "0cb9acc1f8a2cc38fd08361a966fb8e2f5094d7bdd86561a89eb77dc8a1d2b82",
+    "docs/convergence/integration-evidence/f42-service-negative-cand.log": "108ab92bc69d50b9addd56e6be0ac07dafaff1d76516b5ec2ac4ef88ba49c755",
+    "docs/convergence/integration-evidence/native-raw.jsonl": "935a9e34ef9c6a5649cbede237481b1defe80988382237578d0effbc05c8bb24",
+    "docs/convergence/integration-evidence/native-smoke.csv": "9d3f9f1b852ddf7accf9029ffdb0af0ff45a3321a19bc954374b2b16ce551c51",
+    "docs/convergence/integration-evidence/wire-correctness.jsonl": "189808dbe35ce204b4236384abbd57b3b338134dcf5bb46902dbed93b6254d14",
+    "docs/convergence/integration-evidence/wire-smoke.jsonl": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956",
+    "docs/convergence/validation/all-debug.log": "e33171dc04effc47ed3fe137f1ac4106e391087b2d1e0d0d0fb36e54b4425bd4",
+    "docs/convergence/validation/all-release.log": "3d7526959b4ad20eb2281742890cc9c4d24997a49a9b117c5629f57d71e312aa",
+    "docs/convergence/validation/clippy.log": "f2654975abd10fd55432023f5ab33978ed6e8df145966e91699960f60b070be5",
+    "docs/convergence/validation/directory-sync.log": "40ee8814bacaf6e9008d87d4cc0a0a2d93d9b6b6a90d7ac377c5acbbb244a031",
+    "docs/convergence/validation/fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "docs/convergence/validation/memory-debug.log": "330927090b575b08026f0d979eef88b4a8e471d80e233a54707d33b48bf61529"
+  }
+}

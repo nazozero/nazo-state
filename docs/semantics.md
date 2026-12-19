@@ -7,7 +7,7 @@ This is the native-object contract used by the earlier generations of the engine
 A store holds native Rust keys and values. The application chooses its value type;
 no command parser, byte serialization, executor, service framework, or network is
 required for memory operations. Persisting a native type requires an encoding.
-The separate Linux service exposes a [bounded RESP2 command set](../README.md#linux-loopback-service).
+The separate Linux service exposes a [bounded RESP2 command set](../README.md#native-loopback-service).
 
 ## Visibility and ownership
 

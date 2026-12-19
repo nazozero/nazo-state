@@ -13,13 +13,13 @@ use std::{
 const HEADER: usize = 2256;
 const GOSSIP: usize = 104;
 #[cfg(test)]
-#[path = "bus/demotion_tests.rs"]
+#[path = "../../tests/unit/cluster/bus/demotion_tests.rs"]
 mod demotion_tests;
 #[cfg(test)]
-#[path = "bus/launch_tests.rs"]
+#[path = "../../tests/unit/cluster/bus/launch_tests.rs"]
 mod launch_tests;
 #[cfg(test)]
-#[path = "bus/update_tests.rs"]
+#[path = "../../tests/unit/cluster/bus/update_tests.rs"]
 mod update_tests;
 fn u16at(b: &[u8], i: usize) -> u16 {
     u16::from_be_bytes(b[i..i + 2].try_into().unwrap())

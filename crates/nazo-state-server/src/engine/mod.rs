@@ -1,0 +1,33 @@
+use crate::resp::{Args, NIL, OK, bulk, error, int};
+use crate::resp_codec::RespVersion;
+use nazo_state::native::NativeBackend;
+use nazo_state::native::{decode_string, encode_string};
+use nazo_state::{Change, Codec, EntryRef, FixedClock, PersistentStore};
+use std::io;
+use std::time::{Duration, Instant, UNIX_EPOCH};
+
+mod conditional;
+mod contract;
+mod dispatch;
+mod fast;
+pub(crate) mod multi_set;
+mod persisted;
+mod strings;
+
+pub use crate::memory::Memory;
+pub(crate) use contract::{DynEngineRef, EngineSource};
+pub use contract::{Engine, LiveRowVisitor, ReadReply, clock};
+pub use dispatch::execute_version;
+pub(crate) use dispatch::{
+    command_word, execute_core_reply, execute_native_unified, execute_observed,
+};
+pub(crate) use fast::{FAST_CMD_COUNT, FAST_CMD_IDS, FastCmd, fast_cmd};
+pub(crate) use persisted::{Persisted, PersistedView};
+use strings::*;
+pub(crate) use strings::{WRONGTYPE, deadline, string_bulk};
+
+#[cfg(test)]
+use dispatch::execute;
+#[cfg(test)]
+#[path = "../../tests/unit/engine.rs"]
+mod tests;

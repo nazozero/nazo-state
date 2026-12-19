@@ -100,7 +100,7 @@ def main():
     parser.add_argument('--friso-source', required=True, type=Path)
     parser.add_argument('--character-source', required=True, type=Path)
     parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1]
-                        / 'src/native/search/text/chinese')
+                        / 'crates/nazo-state/src/native/search/text/chinese')
     args = parser.parse_args()
     dictionary = lexical_entries(args.friso_source)
     encoded = ''.join(f'{key.hex()}\t{frequency}\n' for key, frequency in sorted(dictionary.items()))

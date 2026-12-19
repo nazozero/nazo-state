@@ -19,6 +19,7 @@ use std::{
 pub(crate) type ScopeEdits = Vec<(Vec<u8>, TransactionEdit)>;
 
 #[cfg(all(test, not(feature = "search")))]
+#[path = "../../tests/unit/transaction/scope/opaque_tests.rs"]
 mod opaque_tests;
 
 /// A transaction owns only keys and changed values. Untouched values remain borrowed

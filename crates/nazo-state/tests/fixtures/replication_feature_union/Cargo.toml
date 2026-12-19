@@ -1,0 +1,18 @@
+[package]
+name = "nazo-replication-feature-union"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Keep this independent of the repository workspace: its sole purpose is to
+# prove that enabling a dependency capability cannot enable a service owner.
+[workspace]
+resolver = "3"
+
+[features]
+default = ["core-replication"]
+core-replication = ["nazo-state/replication"]
+
+[dependencies]
+nazo-state = { path = "../../..", default-features = false }
+nazo-state-server = { path = "../../../../nazo-state-server", default-features = false }

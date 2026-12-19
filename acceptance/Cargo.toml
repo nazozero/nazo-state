@@ -6,7 +6,7 @@ rust-version = "1.100"
 publish = false
 
 [dependencies]
-nazo-state = { path = "..", features = ["persistence"] }
+nazo-state = { path = "../crates/nazo-state", features = ["persistence"] }
 kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
 hdrhistogram = { version = "=7.6.0", default-features = false }
 serde = { version = "1", features = ["derive"] }

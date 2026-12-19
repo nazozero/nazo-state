@@ -1,2 +1,0 @@
-{"ack": "SAVED [7, 7]", "case": "live_wal_damaged_before_save", "new_restore_error": "Error: Custom { kind: InvalidData, error: \"checkpoint WAL does not match the published cut\" }", "new_restore_exit": 1, "previous_tag_recoverable": false, "writer_exit": 0}
-{"barrier": "immediately_after_final_destination_mkdir", "case": "open_during_restore", "destination_exists_after_restore": false, "ordinary_exit": 0, "ordinary_open": "OPEN_EMPTY", "restore_error": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }", "restore_exit": 1}

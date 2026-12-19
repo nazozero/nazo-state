@@ -1,5 +1,6 @@
 //! Time-series topology and bounded, asynchronous shard-local query execution.
 #[cfg(all(test, feature = "cluster"))]
+#[path = "../tests/support/timeseries_cluster/fence_tests.rs"]
 pub(crate) mod fence_tests;
 pub(crate) use crate::topology::{Shard, Topology};
 use crate::{

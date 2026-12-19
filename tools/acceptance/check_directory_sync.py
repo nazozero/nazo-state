@@ -28,7 +28,7 @@ def main():
     receipt = {
         "source_sha256": {
             name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-            for name in ("src/journal.rs", "tests/directory_sync_retry.rs",
+            for name in ("crates/nazo-state/src/journal.rs", "crates/nazo-state/tests/directory_sync_retry.rs",
                          "tools/acceptance/directory_sync_probe.c", "Cargo.lock")
         },
         "rustc": run(["rustc", "+1.100.0", "--version", "--verbose"], cwd=root).stdout,

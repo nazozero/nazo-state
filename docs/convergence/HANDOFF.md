@@ -176,4 +176,4 @@ poison/unwind、目录同步、checkpoint 和恢复；特别复核新增目录�
 
 ## 分片日志与全库恢复点
 
-实验源码、采用范围、三机对照、故障反例和下一次会话入口见 [组合实验交接](../../research/global-cut/HANDOFF.md) 与 [结果](../../research/global-cut/README.md)。
+实验源码、采用范围、三机对照、故障反例和下一次会话入口见 [组合实验交接](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/global-cut/HANDOFF.md) 与 [结果](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/global-cut/README.md)。

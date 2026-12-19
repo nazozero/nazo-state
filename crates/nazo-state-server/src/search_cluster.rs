@@ -619,4 +619,5 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
 }
 
 #[cfg(test)]
+#[path = "../tests/unit/search_cluster/tests.rs"]
 mod tests;

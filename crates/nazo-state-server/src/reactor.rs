@@ -2,6 +2,8 @@
 use super::*;
 use native_io::{Poller, READ, accept_retry, raw_socket, resource_pressure};
 
+pub(super) const MAINTENANCE: Duration = Duration::from_millis(50);
+
 fn schedule(
     index: usize,
     mask: i16,

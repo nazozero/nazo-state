@@ -15,7 +15,7 @@ use std::{
 };
 
 #[cfg(test)]
-#[path = "failover/lock_tests.rs"]
+#[path = "../../tests/unit/replication/failover/lock_tests.rs"]
 mod lock_tests;
 
 const WAITING: u8 = 0;

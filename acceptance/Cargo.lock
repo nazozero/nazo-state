@@ -284,6 +284,7 @@ dependencies = [
  "parking_lot",
  "postcard",
  "roaring",
+ "rtrb",
  "rustc_apfloat",
  "serde",
  "serde_json",
@@ -394,6 +395,12 @@ dependencies = [
  "bytemuck",
  "byteorder",
 ]
+
+[[package]]
+name = "rtrb"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fae8ee26b0371a29a77d2b2d6b3ae13aa81def6f9bf1b1b92a32d279a5e709b7"
 
 [[package]]
 name = "rustc_apfloat"

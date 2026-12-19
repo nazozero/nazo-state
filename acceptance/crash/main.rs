@@ -75,6 +75,10 @@ impl Options {
     }
 }
 
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Keep the benchmark backend inline without an extra allocation or indirection"
+)]
 enum Backend {
     Nazo(DurableStore),
     Kevy(kevy_reference::Kevy),

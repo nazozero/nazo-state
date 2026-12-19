@@ -2,6 +2,7 @@
 //! A disabled limit performs one atomic load; pressure uses bounded sampling
 //! and the normal atomic mutation / replication publication paths.
 #[cfg(test)]
+#[path = "../tests/unit/memory_controls/initialization_tests.rs"]
 mod initialization_tests;
 
 use crate::{

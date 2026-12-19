@@ -367,19 +367,25 @@ struct Buffered;
 impl Reply for Buffered {}
 
 #[cfg(test)]
+#[path = "../tests/unit/embedded/native_persistence_tests.rs"]
 mod native_persistence_tests;
 
 #[cfg(test)]
+#[path = "../tests/unit/embedded/memory_tests.rs"]
 mod memory_tests;
 
 #[cfg(test)]
+#[path = "../tests/unit/embedded/session_tests.rs"]
 mod session_tests;
 
 #[cfg(all(test, feature = "search"))]
+#[path = "../tests/unit/embedded/search_tests.rs"]
 mod search_tests;
 
 #[cfg(test)]
+#[path = "../tests/unit/embedded/patch_tests.rs"]
 mod patch_tests;
 
 #[cfg(test)]
+#[path = "../tests/unit/embedded/fast_path_tests.rs"]
 mod fast_path_tests;

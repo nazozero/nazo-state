@@ -5,6 +5,7 @@
 //! never become another recovery root or a sink on the command hot path.
 mod modules;
 #[cfg(test)]
+#[path = "../tests/unit/persistence/tests.rs"]
 mod tests;
 
 use crate::{

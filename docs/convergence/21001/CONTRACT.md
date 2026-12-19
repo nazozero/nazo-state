@@ -1,6 +1,6 @@
 # 21001 有界原生替换与删除合同
 
-本源码提供下列四个公共方法。C 可以链接并运行 [最小字节夹具](../../../examples/bounded_write.rs)。默认服务接入须依下列采用门与分别固定的检查点决定。[最初冻结的夹具合同](https://github.com/nazozero/nazo-state/blob/ed12cff7f682729ae020bfb4974e022b6c8030c6/docs/convergence/21001/CONTRACT.md)
+本源码提供下列四个公共方法。C 可以链接并运行 [最小字节夹具](../../../crates/nazo-state/examples/bounded_write.rs)。默认服务接入须依下列采用门与分别固定的检查点决定。[最初冻结的夹具合同](https://github.com/nazozero/nazo-state/blob/ed12cff7f682729ae020bfb4974e022b6c8030c6/docs/convergence/21001/CONTRACT.md)
 
 | 继承输入 | 作用 |
 |---|---|

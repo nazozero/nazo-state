@@ -1,16 +1,21 @@
 //! Cluster slots and interoperable Redis cluster-bus membership.
 mod bus;
 #[cfg(test)]
+#[path = "../tests/unit/cluster/election_tests.rs"]
 mod election_tests;
 pub(crate) mod failover;
 #[cfg(test)]
+#[path = "../tests/unit/cluster/health_tests.rs"]
 mod health_tests;
 mod pending;
 #[cfg(test)]
+#[path = "../tests/unit/cluster/pending_tests.rs"]
 mod pending_tests;
 #[cfg(test)]
+#[path = "../tests/unit/cluster/promotion_tests.rs"]
 mod promotion_tests;
 #[cfg(test)]
+#[path = "../tests/unit/cluster/slot_tests.rs"]
 mod slot_tests;
 mod stats;
 mod trim;

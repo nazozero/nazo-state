@@ -395,4 +395,5 @@ impl Engine for Memory {
 }
 
 #[cfg(test)]
+#[path = "../tests/unit/memory/tests.rs"]
 mod tests;

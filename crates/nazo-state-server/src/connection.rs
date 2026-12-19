@@ -1,0 +1,254 @@
+//! Per-peer transport state and bounded nonblocking I/O.
+use super::*;
+use resp::{Decoder, MAX_FRAME, error};
+
+mod turn;
+mod wire;
+
+#[cfg(test)]
+#[path = "../tests/unit/turn_admission_tests.rs"]
+pub(super) mod turn_admission_tests;
+
+pub(super) const RECEIVE: usize = 16 * 1024;
+pub(super) const RETAIN_BUFFER: usize = 2 * 1024 * 1024;
+// Large transient frames can outlive a request in a worker's malloc
+// arena. Discard only whole pages owned by the drained buffer. The
+// allocator still owns the allocation and handles its normal release.
+#[cold]
+pub(super) fn discard_pages<T: Copy>(mut buffer: Vec<T>) {
+    buffer.clear();
+    #[cfg(target_os = "linux")]
+    {
+        // SAFETY: sysconf reads a constant process property.
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        if page <= 0 {
+            return;
+        }
+        let page = page as usize;
+        let ptr = buffer.as_mut_ptr().cast::<u8>();
+        let skip = ptr.addr().next_multiple_of(page) - ptr.addr();
+        let bytes = (buffer.capacity() * size_of::<T>()).saturating_sub(skip) / page * page;
+        if bytes != 0 {
+            // SAFETY: this page-aligned range lies entirely in exclusive
+            // spare capacity. No elements or allocator headers overlap it.
+            unsafe {
+                libc::madvise(ptr.add(skip).cast(), bytes, libc::MADV_DONTNEED);
+            }
+        }
+    }
+}
+
+pub(super) const REPLY_BATCH: usize = 64 * 1024;
+const COMMAND_BUDGET: usize = 64;
+const WAIT_LIMIT: Duration = Duration::from_secs(10);
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct TurnState<'a> {
+    pub(super) shard: Option<&'a diagnostics::ThreadShard>,
+    pub(super) cpu: Option<diagnostics::Sample>,
+    pub(super) tsc_ready: bool,
+    pub(super) ticks_2us: u64,
+    pub(super) membarrier: bool,
+}
+
+pub(super) struct Connection {
+    pub(super) socket: TcpStream,
+    pub(super) rx: Vec<u8>,
+    pub(super) tx: Vec<u8>,
+    decoder: Decoder,
+    extended: Option<Box<resp_codec::Decoder>>,
+    pub(super) session: session::Session,
+    last_cmd_id: u16,
+    pub(super) pushes: bool,
+    pub(super) sent: usize,
+    pub(super) closing: bool,
+    pub(super) buffered: bool,
+    pub(super) wal_wait: bool,
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    pub(super) wide_request: bool,
+    pub(super) wal_readable: bool,
+    pub(super) coalescing: bool,
+    release_tx: bool,
+    blocked: Option<Instant>,
+    partial: Option<Instant>,
+}
+
+impl Connection {
+    pub(super) fn new(socket: TcpStream) -> io::Result<Self> {
+        socket.set_nonblocking(true)?;
+        socket.set_nodelay(true)?;
+        let remote = socket.peer_addr()?;
+        let session = session::Session::default().with_local(remote.ip().is_loopback());
+        session
+            .record
+            .attach_socket(socket.try_clone()?, remote, socket.local_addr()?)?;
+        Ok(Self {
+            socket,
+            rx: Vec::new(),
+            tx: Vec::new(),
+            decoder: Decoder::default(),
+            extended: None,
+            session,
+            last_cmd_id: u16::MAX,
+            pushes: false,
+            sent: 0,
+            closing: false,
+            buffered: false,
+            wal_wait: false,
+            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            wide_request: false,
+            wal_readable: false,
+            coalescing: false,
+            release_tx: false,
+            blocked: None,
+            partial: None,
+        })
+    }
+
+    pub(super) fn ready_work(&self) -> bool {
+        !self.wal_wait
+            && (self.coalescing || ((self.buffered || self.pushes) && self.tx.is_empty()))
+    }
+
+    pub(super) fn interests(&self) -> i16 {
+        if self.wal_wait {
+            return if self.wal_readable {
+                native_io::READ
+            } else {
+                0
+            };
+        }
+        if self.tx.is_empty() || self.coalescing {
+            native_io::READ
+        } else {
+            native_io::WRITE
+        }
+    }
+
+    pub(super) fn unregister_wait_deadline(
+        &self,
+        delivery: &mut session::Delivery<'_>,
+        slot: usize,
+    ) {
+        if let Some(at) = self.session.wait_deadline() {
+            delivery.deadlines.remove(&(at, slot));
+        }
+    }
+
+    pub(super) fn pending_timed_out(&self, now: Instant) -> bool {
+        self.blocked
+            .into_iter()
+            .chain(self.partial)
+            .any(|start| now.duration_since(start) >= WAIT_LIMIT)
+    }
+
+    fn receive(&mut self) -> io::Result<()> {
+        self.receive_chunk(RECEIVE).map(drop)
+    }
+
+    // A readiness event may contain many bulk commands. Drain only bytes
+    // available now, growing from actual reads, never a declared frame size.
+    fn receive_durable(&mut self, budget: usize) -> io::Result<()> {
+        // A turn can end exactly at the command budget, before the
+        // decoder loop gets another iteration to release a consumed prefix.
+        if self.decoder.start != 0 && self.decoder.start == self.rx.len() {
+            self.rx.clear();
+            self.decoder.consumed(0);
+        }
+        let mut total = 0;
+        loop {
+            let n = self.receive_chunk(total.max(RECEIVE))?;
+            total += n;
+            if n < RECEIVE || total >= budget || self.rx.len() == MAX_FRAME {
+                return Ok(());
+            }
+        }
+    }
+
+    fn receive_chunk(&mut self, quantum: usize) -> io::Result<usize> {
+        // Reclaim consumed pipeline prefixes independently of the legal frame size.
+        if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
+            self.decoder.compact(&mut self.rx);
+            if self.rx.capacity() > RETAIN_BUFFER && self.rx.len() <= RECEIVE {
+                self.rx.shrink_to(RECEIVE);
+            }
+        }
+        let len = self.rx.len();
+        let end = (len + self.decoder.receive_quantum(len, quantum).min(256 * 1024)).min(MAX_FRAME);
+        if len == end {
+            self.protocol_error("frame size exceeds limit");
+            return Ok(0);
+        }
+        let size = end - len;
+        if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
+            self.rx.reserve_exact(MAX_FRAME - len);
+        } else {
+            self.rx.reserve(size);
+        }
+        // recv writes at most size bytes into this allocation. Only the
+        // initialized prefix becomes visible, and errors preserve the length.
+        match native_io::recv(&self.socket, &mut self.rx.spare_capacity_mut()[..size]) {
+            Ok(0) => self.closing = true,
+            Ok(n) => {
+                // recv initialized this prefix of the reserved capacity.
+                unsafe { self.rx.set_len(len + n) };
+                return Ok(n);
+            }
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) => {}
+            Err(e) => return Err(e),
+        }
+        Ok(0)
+    }
+
+    fn protocol_error(&mut self, why: &str) {
+        self.tx.extend_from_slice(b"-ERR Protocol error: ");
+        error(&mut self.tx, why);
+        self.closing = true;
+        self.buffered = false;
+    }
+
+    pub(super) fn flush(&mut self) -> io::Result<()> {
+        if self.tx.is_empty() {
+            return Ok(());
+        }
+        // One send attempt per event. Once a reply is pending, only output
+        // readiness is registered and no further request can be executed.
+        match self.socket.write(&self.tx[self.sent..]) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(n) => {
+                self.sent += n;
+                if self.sent == self.tx.len() {
+                    if std::mem::take(&mut self.release_tx) || self.tx.capacity() > RETAIN_BUFFER {
+                        discard_pages(std::mem::take(&mut self.tx));
+                    } else {
+                        self.tx.clear();
+                    }
+                    self.sent = 0;
+                    self.blocked = None;
+                } else {
+                    self.blocked = Some(Instant::now());
+                }
+            }
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+                ) =>
+            {
+                if self.blocked.is_none() {
+                    self.blocked = Some(Instant::now());
+                }
+            }
+            Err(e) => return Err(e),
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/unit/connection.rs"]
+mod tests;

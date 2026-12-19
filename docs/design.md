@@ -1,6 +1,6 @@
 # Engine design
 
-The current Rust candidate uses a byte record contract and typed accessors. The implementation and physical alternatives are documented with their measurements. The sections below preserve the earlier native design used by the historical benchmarks. [Data contract](DATA_CONTRACT.md) · [Physical design and adoption review](../research/encoded-engine/README.md)
+The current Rust candidate uses a byte record contract and typed accessors. The implementation and physical alternatives are documented with their measurements. The sections below preserve the earlier native design used by the historical benchmarks. [Data contract](DATA_CONTRACT.md) · [Physical design and adoption review](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/README.md)
 
 ## Historical native candidate
 
