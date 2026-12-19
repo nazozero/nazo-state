@@ -1,4 +1,11 @@
-use super::*;
+//! WAL record encoding and deadline conversion shared by append and replay.
+
+#[cfg(windows)]
+use super::Duration;
+use super::{
+    ByteStore, Change, Deserialize, Instant, Serialize, SystemTime, hash_redo, io, recovery,
+    replay_set, set_redo, zset_redo,
+};
 
 // Serde encodes SystemTime as (seconds since the Unix epoch, nanoseconds),
 // the same Postcard layout as Duration. Windows SystemTime has 100 ns ticks;

@@ -1,7 +1,10 @@
 //! Shards project the inputs to the aggregation pipeline. Group, sort and
 //! pagination run once, at the coordinator. A cursor retains projected values,
 //! never a remote document handle or a shard-local sequence number.
-use super::*;
+use super::{
+    BTreeSet, Cow, Cursor, Evaluation, Input, Reducer, RespVersion, Row, SearchIndex, Source, Step,
+    Value, bulk, charge, header, int, invalid, io, parse, pipeline, projected, query,
+};
 use crate::{
     engine::Engine,
     search::{config::Settings, loader},

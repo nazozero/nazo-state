@@ -1,6 +1,12 @@
 //! A hash directory only moves the affected leaf. The public row remains a
 //! single key; sparse deadlines and the borrowed image have the Set lifetime.
-use super::*;
+#[cfg(feature = "search")]
+use super::ScopeEntry;
+use super::{
+    Arc, Batch, Bucket, ByteStore, Container, ContainerDelta, Directory, Effects, HashBytes,
+    INITIAL_ITEMS, Instant, MAX_ITEMS, MemberTimes, PACKED_NO_EVICT, Payload, SHORT_KEY, Storage,
+    Table, Totals, compare_name, io, locate_name, prefix, search_leaf,
+};
 use crate::native::ordered::{STRIDE, index_size};
 pub type NativeHash = Directory<HashLeaf>;
 type FieldPosition = (usize, Result<usize, usize>);

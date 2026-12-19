@@ -1,4 +1,5 @@
 /target/
+/crates/*/tests/fixtures/*/target/
 **/__pycache__/
 /acceptance/target/
 /acceptance/work/

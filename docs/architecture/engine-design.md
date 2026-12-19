@@ -1,12 +1,12 @@
 # Engine design
 
-The current Rust candidate uses a byte record contract and typed accessors. The implementation and physical alternatives are documented with their measurements. The sections below preserve the earlier native design used by the historical benchmarks. [Data contract](DATA_CONTRACT.md) · [Physical design and adoption review](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/README.md)
+The current Rust candidate uses a byte record contract and typed accessors. The implementation and physical alternatives are documented with their measurements. The sections below preserve the earlier native design used by the historical benchmarks. [Data contract](../integration/data-contract.md) · [Physical design and adoption review](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/README.md)
 
 ## Historical native candidate
 
 The candidate retains F9's production architecture. Source selection and
-performance qualification are separate; see [convergence](convergence/README.md),
-[results](results.md), and [acceptance](../acceptance/README.md).
+performance qualification are separate; see [convergence](../convergence/README.md),
+[results](../performance/results.md), and [acceptance](../../acceptance/README.md).
 
 ## Lookup and native ownership
 
@@ -67,7 +67,7 @@ due shards); the budget is not a time limit. There is no stale timer queue.
 It never revives expired entries. Persistent changes encode a complete Put, or
 Delete for an already elapsed new deadline. `WriteStore` completes the OS write
 before publication; `DurableStore` additionally synchronizes it. Write success
-alone is not stable-storage confirmation; see [Reliability contracts](RELIABILITY.md).
+alone is not stable-storage confirmation; see [Reliability contracts](../operations/reliability.md).
 `shrink_to_fit` explicitly shrinks each table using cached hashes; it can block,
 allocate, move records and make later growth costly. It is not automatic or
 globally atomic and does not remove expired residents.
@@ -104,4 +104,4 @@ The core crate forbids unsafe code. The Linux support crate confines the OS call
 Blocking, callbacks, allocation, growth and destruction are actual costs.
 Correctness tests include finite concurrent histories and process-kill recovery;
 they are not weak-memory proofs, wait-free guarantees or physical power-loss
-certification. See [semantics](semantics.md) and [audit](convergence/AUDIT.md).
+certification. See [semantics](../milestones/native-semantics.md) and [audit](../convergence/AUDIT.md).

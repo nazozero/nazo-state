@@ -1,4 +1,6 @@
-use super::*;
+//! Backend operations used by command handlers. Optional capabilities stay with the backend.
+
+use super::{Change, Duration, EntryRef, FixedClock, Instant, RespVersion, bulk, io, string_bulk};
 
 mod dyn_engine;
 pub(crate) use dyn_engine::DynEngineRef;

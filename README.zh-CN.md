@@ -1,28 +1,111 @@
-# Nazo-State 中文指南
+<div align="center">
+  <h1>Nazo-State</h1>
+  <p>可嵌入 Rust 应用，也能独立运行的 RESP 数据库。</p>
+  <p>
+    <a href="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml"><img src="https://github.com/nazozero/nazo-state/actions/workflows/ci.yml/badge.svg?branch=main" alt="Code quality"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb" alt="Apache License 2.0"></a>
+    <a href="rust-toolchain.toml"><img src="https://img.shields.io/badge/Rust-1.100.0-2563eb" alt="Rust 1.100.0"></a>
+    <a href="docs/protocol/redis-compatibility.md"><img src="https://img.shields.io/badge/RESP-2%20%2F%203-2563eb" alt="RESP 2 and 3"></a>
+  </p>
+  <p>
+    <a href="#快速开始">快速开始</a> ·
+    <a href="#同一个计数器">同一个计数器</a> ·
+    <a href="docs/protocol/redis-compatibility.md">命令支持</a> ·
+    <a href="docs/operations/reliability.md">持久化</a> ·
+    <a href="docs/README.md">文档</a> ·
+    <a href="README.md">English</a>
+  </p>
+</div>
 
-Nazo-State 提供嵌入式 Rust 存储和 RESP2 / RESP3 服务。两种入口共享键空间、数据类型、过期与事务语义。参见[英文使用说明](README.md)、[数据契约](docs/DATA_CONTRACT.md)与[兼容性说明](docs/REDIS_COMPATIBILITY.md)。
+Nazo-State 可以嵌入 Rust 应用，也可以独立运行，供 Redis 客户端通过 TCP 访问。两种方式使用相同的磁盘格式。你可以在 Rust 里写入一个计数器，关闭数据库，再用服务端打开同一目录，通过 `redis-cli` 给计数器加一。
 
-## 构建与运行
+## 快速开始
 
-根目录是虚拟 Cargo 工作区。默认成员为 [nazo-state](crates/nazo-state/)，在根目录执行 `cargo test` 或 `cargo build --release` 只选择存储核心。服务端需要显式指定包名。
+在仓库根目录使用[项目指定的 Rust 工具链](rust-toolchain.toml)构建服务端。以下命令只监听本机，最多接受 128 个连接。未指定数据目录时，数据只保存在内存中。
 
 ```sh
-cargo build --release --locked
 cargo build --release --locked -p nazo-state-server
 target/release/nazo-state-server 127.0.0.1:6380 128
 ```
 
-在支持的 Linux 构建机上，`python3 -B tools/pgo/release.py` 运行 PGO 训练与链接校验，优化产物为 `target/official/nazo-state-server`。普通 Cargo 构建无需训练。
+在另一个终端用 RESP2 写入，用 RESP3 读取。
 
-## 代码与测试
+```sh
+redis-cli -p 6380 SET language Rust
+redis-cli -3 -p 6380 GET language
+# Rust
+```
 
-| 职责 | 入口 |
+## 同一个计数器
+
+先停掉上面的内存服务。在 64 位系统上，选一个全新的目录。[Rust 示例](crates/nazo-state/examples/shared_counter.rs)会创建一个持久化计数器，打印数值并关闭数据库。随后启动服务端，打开同一目录。
+
+```sh
+cargo run --locked -p nazo-state --features persistence --example shared_counter -- ./counter-db
+# jobs:done = 41
+
+target/release/nazo-state-server 127.0.0.1:6380 128 ./counter-db
+```
+
+在另一个终端用 `redis-cli` 把 Rust 写入的计数器加一。
+
+```sh
+redis-cli -p 6380 INCR jobs:done
+# 42
+redis-cli -3 -p 6380 GET jobs:done
+# 42
+```
+
+按 Ctrl+C 停止服务端，重新运行 Rust 示例，确认它读到了更新后的值。
+
+```sh
+cargo run --locked -p nazo-state --features persistence --example shared_counter -- ./counter-db
+# jobs:done = 42
+```
+
+同一时刻只能有一个实例打开这个目录。示例使用 `DecimalI64`，让存储的十进制字节可以直接用于 `INCR`。普通 Rust `i64` 编解码器使用 8 字节小端表示。详见[数据与编码契约](docs/integration/data-contract.md)。
+
+## 嵌入 Rust 应用
+
+只需引入 [nazo-state](crates/nazo-state/) 就能在进程内读写。下面的例子直接比较借用的字符串，无需复制用户名。
+
+```rust
+use nazo_state::NazoState;
+
+fn main() -> std::io::Result<()> {
+    let db = NazoState::new();
+    let users = db.collection::<u64, str>("users");
+    users.set(&7, "Ada")?;
+    assert!(users.read(&7, |name| name == Some("Ada"))?);
+    Ok(())
+}
+```
+
+- **类型化视图与字节视图**共享同一组键。可以借用数据、取出副本，或原子地更新一个值。[嵌入式指南](docs/integration/embedded.md)
+- **原生集合**支持哈希、列表、集合、有序集合和流。无论底层采用紧凑编码还是原生容器，过期与事务语义都一致。[命令示例](docs/protocol/commands.md)
+- **RESP 会话**可在进程内执行，也可通过 TCP 访问。服务端还可选用 JSON、搜索、向量与时间序列功能。当前不支持 Lua 脚本，接入前请核对 [Redis 兼容范围](docs/protocol/redis-compatibility.md)。
+
+## 持久化
+
+指定数据目录后，服务端启用二进制预写日志（WAL）。下表说明 TCP 写入返回成功时，数据已经到达哪一步。
+
+| 服务端策略 | 成功回复的含义 |
 | --- | --- |
-| 统一键空间与原生容器 | [byte_memory](crates/nazo-state/src/byte_memory/) 与 [resident](crates/nazo-state/src/byte_memory/table/resident/) |
-| 持久化、恢复与提交顺序 | [durable](crates/nazo-state/src/durable/) 与 [commit](crates/nazo-state/src/commit/) |
-| 命令语义与后端视图 | [engine](crates/nazo-state-server/src/engine/) |
-| 服务装配、连接状态与收发 | [startup](crates/nazo-state-server/src/startup.rs)、[connection](crates/nazo-state-server/src/connection.rs)、[请求与回复](crates/nazo-state-server/src/connection/) |
+| 不指定目录 | 变更已在内存中可见。 |
+| `--appendfsync always`（指定目录时的默认值） | 本次写入及之前的所有 WAL 记录均已刷盘。 |
+| `--appendfsync everysec` | 默认等待操作系统接收写入，服务端周期性刷盘。 |
+| `--appendfsync no` | 默认等待操作系统接收写入。需要明确的刷盘屏障时调用 `NZSYNC`。 |
 
-各包的私有单测放在 `tests/unit/`，共享夹具放在 `tests/support/`，集成测试放在 `tests/*.rs`。`src/` 保留条件挂载与必要的故障注入点，禁止内联测试实现。运行 `cargo test --workspace --all-features --locked` 验证全部工作区成员。独立夹具和关闭默认特性的检查见[贡献指南](CONTRIBUTING.md)。
+在 `everysec` 和 `no` 下，设置 `--ack-after-write no` 后，只要变更在内存中可见、日志已进入有界写入队列，服务端就可以回复。此时操作系统可能尚未收到数据，进程崩溃可能丢失已确认的写入。其他 TCP 连接可能在刷盘前读到新值。嵌入式 `DurableStore` 则在刷盘后才发布变更。
 
-更多资料见[架构索引](docs/architecture/README.md)、[持久化与故障边界](docs/RELIABILITY.md)和[验收工具](acceptance/README.md)。
+开发版本仅支持当前存储格式。详见[恢复保证](docs/operations/reliability.md)和[部署配置](docs/operations/server.md)。
+
+## 参与开发
+
+虚拟 Cargo 工作区默认构建存储核心。运行 `cargo test --workspace --all-features --locked` 测试所有包。[官方 Linux 构建](tools/pgo/README.md)使用 PGO 和 LLD，普通 Cargo 构建无需训练。
+
+[架构](docs/architecture/README.md) · [性能测试](docs/performance/results.md) · [贡献指南](CONTRIBUTING.md) · [NazoAuth](https://github.com/nazozero/NazoAuth)
+
+## 许可证
+
+Nazo-State 采用 [Apache License 2.0](LICENSE)。[nazo-regex](crates/nazo-regex/Cargo.toml) 采用 BSD-2-Clause。随仓库分发的第三方代码和数据保留各自的许可证。

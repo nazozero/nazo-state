@@ -1,4 +1,4 @@
-use super::*;
+use super::{Cow, Reader, append, corrupt, hash32, hash64, invalid, io, take_array, zeros};
 pub struct Bloom<'a> {
     pub expansion: u32,
     pub scalable: bool,

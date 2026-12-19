@@ -1,9 +1,32 @@
 # Contributing to Nazo-State
 
-Start with the [architecture map](docs/architecture/README.md) and [test layout](docs/architecture/testing.md).
-Identify the owner of each invariant and describe the failure case. Keep behavioral changes
-separate from file moves. Preserve private visibility. The virtual workspace defaults to [nazo-state](crates/nazo-state/).
-Use `-p nazo-state-server` for the service and `--workspace` for all six members.
+## Reporting a bug
+
+Include the revision, operating system, Rust version and a minimal reproducer.
+For server issues, include the command sequence, protocol version, persistence
+settings and the replies you expected and received. Remove credentials and
+private data from logs and examples.
+
+## Preparing a pull request
+
+Use the [architecture map](docs/architecture/README.md) to locate the code and
+the [test layout](docs/architecture/testing.md) to place regression tests.
+Describe the behavior change and how to reproduce it. Keep file moves separate
+from behavior changes. Preserve third-party notices when importing code or data.
+
+Cargo defaults to [nazo-state](crates/nazo-state/). Use `-p nazo-state-server`
+for the service and `--workspace` for all six members.
+
+## Rust and dependency policy
+
+Follow the [Rust conventions](docs/architecture/rust.md). Run the same workspace
+lints locally and in CI. Keep storage-only features independent of the server,
+and check the minimal build when changing an optional dependency. Do not copy
+platform-specific unsafe code into the storage core.
+
+Update both project overviews when changing the quick start. Keep detailed
+contracts in the [documentation index](docs/README.md) and link to them from
+the examples. CI checks repository-relative Markdown and HTML links offline.
 
 ## Before review
 
@@ -26,9 +49,8 @@ cargo test --locked --manifest-path crates/nazo-state/tests/fixtures/replication
 
 Keep reusable drivers in [tools](tools/) or [acceptance](acceptance/). Store measurements,
 profiles and experiment snapshots outside the checkout. The static check rejects inline
-tests and test files under src/. Only existing evidence digests remain in the legacy
-manifest. The dependency check inspects Cargo metadata and direct Rust references.
-Review dispatch and feature combinations separately.
+tests and test files under src/. The dependency check covers Cargo metadata and direct Rust imports.
+Run the affected feature combinations when changing conditional code.
 
 After reviewing the file list, run `python3 tools/source_manifest.py freeze`, review the
 manifest diff, then run `python3 tools/source_manifest.py check`. CI checks the frozen inputs.

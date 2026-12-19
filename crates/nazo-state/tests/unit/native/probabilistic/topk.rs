@@ -1,3 +1,4 @@
+use super::super::Sketch;
 use super::*;
 
 // Frozen scalar algorithm from 3207c15d. This deliberately recalculates the

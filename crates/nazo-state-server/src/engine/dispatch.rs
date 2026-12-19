@@ -1,4 +1,11 @@
-use super::*;
+//! Dispatch a decoded command and record its reply boundary for observation.
+
+use super::{
+    Args, Engine, FastCmd, NIL, OK, ReadReply, RespVersion, SetOptions, UNIX_EPOCH, WRONGTYPE,
+    bulk, clock, conditional, counter, decode_string, encode_string, error, exists, expire,
+    expiry_error, fast_cmd, getex, int, io, is, multi_set, number, set_options, store,
+    with_read_keys,
+};
 
 mod wide;
 

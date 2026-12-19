@@ -1,6 +1,6 @@
 # Redis 8.12.0 client compatibility
 
-Compatibility follows the [native architecture boundary](../../docs/REDIS_COMPATIBILITY.md).
+Compatibility follows the [native architecture boundary](../../docs/protocol/redis-compatibility.md).
 `compatibility_scope.json` records explicit exclusions; Redis AOF commands remain
 in the reference inventory as unsupported, rather than passing or unverified.
 `native_persistence_boundary.py` checks rejection without side effects and native

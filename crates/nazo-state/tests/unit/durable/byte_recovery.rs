@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+use super::super::{ByteStore, Duration, Instant, SystemTime};
+use super::super::{Bytes, WalOp};
 use super::*;
 
 #[cfg(all(test, target_os = "linux"))]

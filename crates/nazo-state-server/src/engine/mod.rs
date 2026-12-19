@@ -1,3 +1,5 @@
+//! Command semantics shared by embedded sessions and TCP. Backend views own access to data.
+
 use crate::resp::{Args, NIL, OK, bulk, error, int};
 use crate::resp_codec::RespVersion;
 use nazo_state::native::NativeBackend;
@@ -23,7 +25,12 @@ pub(crate) use dispatch::{
 };
 pub(crate) use fast::{FAST_CMD_COUNT, FAST_CMD_IDS, FastCmd, fast_cmd};
 pub(crate) use persisted::{Persisted, PersistedView};
-use strings::*;
+#[cfg(test)]
+use strings::INTEGER;
+use strings::{
+    SYNTAX, SetOptions, counter, exists, expire, expiry_error, getex, is, matches_time, number,
+    set_options, store, with_read_keys,
+};
 pub(crate) use strings::{WRONGTYPE, deadline, string_bulk};
 
 #[cfg(test)]

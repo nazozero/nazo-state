@@ -1,6 +1,10 @@
 //! Optional consumer-group directory. The journal commits the stream and its
 //! groups as one value. Ordinary stream operations do not decode this trailer.
-use super::*;
+use super::{
+    BTreeSet, Change, Id, Native, NativeBackend, Pack, StreamFieldsRef, StreamMeta, append, bad_id,
+    bound, corrupt, display, empty_stream, first_id, id_bytes, invalid, io, open, pages, parse,
+    push_id, read_id, remove_records, stream_header, take_array,
+};
 
 pub(in crate::native) const TAG: u8 = b'Y';
 

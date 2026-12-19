@@ -1,4 +1,4 @@
-use super::*;
+use super::{Cow, Reader, append, corrupt, invalid, io};
 
 /// A bounded t-digest. Unmerged centroids retain input order until compression.
 pub struct Digest<'a> {

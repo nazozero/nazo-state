@@ -3,7 +3,7 @@
 The independent U and V reviews of `ce961375` have closed. The phase-one
 decision adopts `726dd6b3` with disclosed regressions. Full performance
 qualification against Kevy Embedded, Redis and Valkey remains outstanding.
-The [milestone report](milestones/phase-one.md) records the final decisions
+The [milestone report](../milestones/phase-one.md) records the final decisions
 and missing evidence. The measurements below retain their original source,
 executable, harness and environment.
 
@@ -59,14 +59,18 @@ CPU. A physical attribution needs a continuous same-clock event chain.
 The public #62 packages contain 17 scripts, 10 tables and 7 environment/source/
 assembly records. They omit the full 216 raw receipts/HDRs, complete traces,
 five measured ELFs and original profiles/maps. Missing originals are not marked
-verified. See [inheritance](convergence/INHERITANCE.md).
+verified. See [inheritance](../convergence/INHERITANCE.md).
 
 The [original main snapshot](https://github.com/nazozero/nazo-state/tree/306d40af3cbf2fa591ddc7735064078ce2000903)
 retains the removed initial experiments and reports. Other fixed research packages
 retain both positive and negative observations; unpublished local artifacts
 remain labeled local.
 
-Use [acceptance](../acceptance/README.md) and the [handoff](convergence/HANDOFF.md).
+Use [acceptance](../../acceptance/README.md) and the [handoff](../convergence/HANDOFF.md).
 Compare official engines and source regressions separately. Keep missing/failed
 runs in the denominator, establish semantic equivalence first, and never fill a
 final-candidate measurement cell with historical data.
+
+## Archived experiments
+
+[Type-aware updates and checkpoint measurements](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/type-aware-costs/README.md) · [Checkpoint, encoded updates and full-path measurements](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-path-costs/README.md) · [Unified storage adoption](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/README.md)

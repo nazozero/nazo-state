@@ -42,7 +42,10 @@ use std::{
     path::Path,
     time::{Duration, Instant, SystemTime},
 };
-use wire::*;
+use wire::{
+    Bytes, Operation, WalOp, WireStamp, absolute_deadline, can_shorten_deadline, codec_error,
+    encode_put, invalid, operation, put_operation, recovered_deadline, set_put_frame_metadata,
+};
 
 #[cfg(test)]
 #[path = "../../tests/unit/durable/field_tests.rs"]

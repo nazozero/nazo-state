@@ -1,5 +1,7 @@
 //! Default Redis slot diagnostics, computed on demand without per-key counters.
-use super::*;
+use super::{
+    Args, Cluster, Codec, DecimalI64, Engine, RespVersion, array, fail, io, map, resp, slot,
+};
 
 const SLOTS: usize = 16384;
 const DUPLICATE: &str = "Multiple filters of the same type are disallowed.";

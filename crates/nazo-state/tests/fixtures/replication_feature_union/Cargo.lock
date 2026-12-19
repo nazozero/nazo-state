@@ -267,7 +267,6 @@ dependencies = [
  "rtrb",
  "rustc_apfloat",
  "serde",
- "serde_json",
  "smallvec",
  "xxhash-rust",
 ]

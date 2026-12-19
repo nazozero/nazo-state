@@ -1,4 +1,4 @@
-use super::*;
+use super::{Cow, Reader, append, corrupt, hash64, invalid, io, take_array, zeros};
 pub struct Cuckoo<'a> {
     pub bucket_size: u32,
     pub iterations: u32,

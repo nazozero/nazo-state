@@ -29,7 +29,7 @@ at the next check. This is not a hard process memory ceiling.
 
 ## Native persistence is authoritative
 
-See [TCP WAL policies](RELIABILITY.md#loopback-service) for native write and sync guarantees. Redis AOF files,
+See [TCP WAL policies](../operations/reliability.md#loopback-service) for native write and sync guarantees. Redis AOF files,
 manifests and a leftover `dump.rdb` cannot replace that recovered native state.
 An independent RDB snapshot or replication wire codec does not change the native
 recovery authority.
@@ -116,10 +116,10 @@ shards committed, matching the observed reference behavior; this is not a new
 cross-shard transaction or a shared physical index. Admission checks command
 permission and the complete index prefix domain at the originating node.
 
-The [catalog fixture](../tools/redis_compat/search_cluster_catalog.py) covers
+The [catalog fixture](../../tools/redis_compat/search_cluster_catalog.py) covers
 three primaries, RESP2/3, Memory/Write/Sync modes, independent native WAL reopen,
 and a real Redis replica with `WAIT` on the original connection. The
-[timeout fixture](../tools/redis_compat/search_cluster_catalog_timeout.py)
+[timeout fixture](../../tools/redis_compat/search_cluster_catalog_timeout.py)
 keeps that connection's known local commit position even when a remote shard
 has not completed. Nazo-State bounds coordination by a five-second service
 deadline; the tested Redis reference instead waits for the delayed shard.
@@ -128,7 +128,7 @@ already committed shard.
 
 ## Cluster Search queries
 
-The [three-primary fixture](../tools/redis_compat/search_cluster_query.py)
+The [three-primary fixture](../../tools/redis_compat/search_cluster_query.py)
 compares ordinary `FT.SEARCH` against two independent Redis clusters. It
 covers per-shard scores, global sorting and pagination, local tie cutoffs,
 count modes, hash and JSON projections, aliases, permissions, and errors in
@@ -145,7 +145,7 @@ hybrid queries, profiling, replica ingress, or CPU timeout parity.
 The recorded GEOSHAPE checks cover [438 RDB/replication observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572331649)
 and [1,936 indexing-state observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572391396),
 including first-error handling and missing fields. These are scoped results, not
-complete geometry compatibility. The [native geometry implementation](../crates/nazo-state/src/native/search/geometry/README.md)
+complete geometry compatibility. The [native geometry implementation](../../crates/nazo-state/src/native/search/geometry/README.md)
 uses conservative spatial bounds and deterministic empty geometry. Redis
 Query Engine [records a spherical R-tree envelope rounding issue](https://github.com/RediSearch/RediSearch/blob/v8.12.1/src/geometry/rtree.cpp#L259-L265)
 that can make removal depend on tree layout; reproducing that layout or its
@@ -157,7 +157,7 @@ and the corresponding `vector-hnsw-...` files) show **343/1,224 FLAT** and
 **442/1,224 HNSW** reference observations changing across independent Redis
 processes, despite stable repeats within each process. This establishes observed
 nondeterminism, not its cause or a blanket exemption for non-finite inputs.
-The [vector evidence fixture](../tools/redis_compat/search_vector_nonfinite_order.py)
+The [vector evidence fixture](../../tools/redis_compat/search_vector_nonfinite_order.py)
 records two independent references, raw candidate replies, within-process repeats
 and cross-process differences. Only the sign of a NaN distance is normalized;
 hit identities, order, cardinality and RESP types remain compared. Stable

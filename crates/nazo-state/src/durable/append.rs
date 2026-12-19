@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(feature = "fixed-clock")]
+use super::Change;
+use super::{
+    Bytes, EntryRef, Operation, PersistentStore, Serialize, WalOp, can_shorten_deadline,
+    codec_error, encode_put, invalid, io, put_operation, set_put_frame_metadata,
+};
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub(super) fn append_transaction_edits<'a>(

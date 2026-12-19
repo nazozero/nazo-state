@@ -1,6 +1,9 @@
 //! Per-stream producer deduplication. Decode the optional directory only for
 //! producer operations and XINFO. Other stream edits preserve it as bytes.
-use super::*;
+use super::{
+    Change, Id, Pack, StreamConfig, StreamMeta, VecDeque, append, corrupt, groups, invalid, io,
+    nodes, open, push_id, read_id, stream_header, take_array,
+};
 use std::{borrow::Cow, collections::BTreeMap};
 use xxhash_rust::xxh3::Xxh3;
 

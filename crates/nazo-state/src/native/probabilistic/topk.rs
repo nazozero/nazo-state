@@ -1,4 +1,4 @@
-use super::*;
+use super::{Cow, Reader, append, corrupt, hash32, invalid, io, take_array, zeros};
 
 /// HeavyKeeper counters and a bounded minimum heap of retained heavy hitters.
 pub struct TopK<'a> {

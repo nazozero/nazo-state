@@ -1,6 +1,6 @@
 //! Stream node boundaries and deleted records preserve approximate trimming and
 //! RDB append geometry. Live fields stay in the native packed record sequence.
-use super::*;
+use super::{Id, Pack, StreamConfig, append, corrupt, invalid, io, push_id, read_id, take_array};
 use std::borrow::Cow;
 
 pub(super) struct Node<'a> {

@@ -136,7 +136,7 @@ server settings and clean-reopen full payload checks are retained. This verifies
 configured synchronous success and clean reopen, not I/O-error publication or
 physical power loss equivalence.
 
-Before accepting any durable cross-engine claim, Codex must retain an independent
+For durability comparisons across engines, keep an independent
 ACK ledger outside each killed child, use sequence-distinguishable payloads,
 SIGKILL at preregistered ACK counts, reopen under the same settings and verify
 every acknowledged key/version. An unacknowledged completed operation may also
@@ -266,7 +266,7 @@ functional observer record. The crash record contains its full ACK stream,
 per-key ledger, recovery output, configuration, controller and build receipts;
 its `functional_only=true` remains part of that evidence.
 
-## Decision and handoff to Codex / V
+## Interpreting benchmark results
 
 [criteria.json](criteria.json) fixes correctness requirements, sample gates,
 engineering regression margins and the stronger margins for a "significantly
@@ -297,5 +297,4 @@ onset is before the current API; FIFO carries it forward. It is not a measured
 engine-lock cause, and the selected largest retained onset is not necessarily
 the globally earliest event. Use U12's full-prehistory/first-onset contract for
 new traces, with OS TID and absolute monotonic anchors before attempting a
-scheduler join. Nothing in this suite licenses a new core optimization without
-a reproducible source-level bottleneck and a causal control.
+scheduler join. Before changing the engine, reproduce the bottleneck and isolate it with a control run.
