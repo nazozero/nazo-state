@@ -1,6 +1,7 @@
 //! Terminal scores are stored by bit pattern. Neither ZINCRBY arithmetic
 //! nor selection of a rank for ZPOP is repeated during recovery.
 use super::*;
+use crate::native::sorted_set::compact_scores;
 use crate::native::{encode_sorted_set, sorted_set_members};
 fn canonical(raw: &[u8]) -> Option<std::collections::BTreeMap<&[u8], f64>> {
     let m = sorted_set_members(Some(raw), false).ok()?;
@@ -81,18 +82,27 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                 no_evict,
             });
         }
-        let after = canonical(value.0)?;
-        let (prior, mut base) = old
+        let rows =
+            |raw| compact_scores(raw).or_else(|| Some(canonical(raw)?.into_iter().collect()));
+        let after = rows(value.0)?;
+        let (prior, base) = old
             .filter(|v| v.expires_at == at && (at.is_none() || self.fixed_deadline_mapping()))
-            .and_then(|v| Some((Some(v.value.len()), canonical(v.value)?)))
+            .and_then(|v| Some((Some(v.value.len()), rows(v.value)?)))
             .unwrap_or_default();
         let mut edits = Vec::new();
-        for (k, s) in after {
-            if base.remove(k) != Some(s) {
-                edits.push((Bytes(k), Some(s.to_bits())))
+        let mut old = base.iter().copied().peekable();
+        for &(k, s) in &after {
+            while let Some((removed, _)) = old.next_if(|p| p.0 < k) {
+                edits.push((Bytes(removed), None));
+            }
+            if old
+                .next_if(|p| p.0 == k)
+                .is_none_or(|(_, score)| score != s)
+            {
+                edits.push((Bytes(k), Some(s.to_bits())));
             }
         }
-        edits.extend(base.into_keys().map(|k| (Bytes(k), None)));
+        edits.extend(old.map(|(k, _)| (Bytes(k), None)));
         Some(Operation::ScoreDelta {
             key,
             prior,

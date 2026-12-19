@@ -45,6 +45,7 @@ def addresses(binary):
 
 def relink(work, first):
     hot, startup, common, warm = [counts(work / (k + ".profraw")) for k in ("hot", "startup", "common", "warm")]
+    journal = counts(work / "write.profraw") + counts(work / "sync.profraw")
     ranks = []
     for name, addr in addresses(first).items():
         key = re.sub(r"\.llvm\.\d+$", "", name)
@@ -54,13 +55,15 @@ def relink(work, first):
             rank = (1, -startup[key])
         elif common[key]:
             rank = (2, -common[key])
+        elif journal[key]:
+            rank = (3, -journal[key])
         elif warm[key]:
-            rank = (3, -warm[key])
+            rank = (4, -warm[key])
         else:
             continue
         ranks.append((*rank, addr, name))
     zones = Counter(r[0] for r in ranks)
-    if not all(zones[i] for i in range(4)):
+    if not all(zones[i] for i in range(5)):
         raise ValueError(f"Missing profile zone: {zones}")
     # An alias may occur in multiple zones. Only order each address once.
     names = {}
@@ -85,7 +88,7 @@ def relink(work, first):
     offsets = [actual[n] for n in names.values()]
     if any(a >= b for a, b in zip(offsets, offsets[1:])):
         raise ValueError("LLD did not preserve profile order")
-    print(f"P2: {len(names)} distinct addresses verified, hot/start/common/warm: {dict(zones)}")
+    print(f"P2: {len(names)} distinct addresses verified, hot/start/common/journal/warm: {dict(zones)}")
     return second
 
 
@@ -103,7 +106,8 @@ def build(work, target, simple):
     train(generator, work)
     profile = work / "train.profdata"
     subprocess.run(["llvm-profdata", "merge", f"-weighted-input=16,{work}/hot.profraw",
-                    work / "common.profraw", work / "warm.profraw", work / "startup.profraw", "-o", profile], check=True)
+                    work / "common.profraw", work / "warm.profraw", work / "startup.profraw",
+                    work / "write.profraw", work / "sync.profraw", "-o", profile], check=True)
     flags = [f"-Cprofile-use={profile}", "-Clink-arg=-Wl,--call-graph-profile-sort=cdsort"]
     if tuple(map(int, platform.libc_ver()[1].split(".")[:2])) >= (2, 36):
         flags.append("-Clink-arg=-Wl,-z,pack-relative-relocs")

@@ -33,7 +33,8 @@ pub(super) fn run(
         b"HSETNX" if n == 4 => int(out, i64::from(db.hset_nx(key, a.at(2), a.at(3))?)),
         b"HINCRBY" if n == 4 => {
             let delta = integer::<i64>(a.at(3))?;
-            let value = db.htransform(key, a.at(2), |old| {
+            let mut line = [0; 24];
+            let start = db.htransform(key, a.at(2), |old| {
                 use nazo_state::Codec;
                 let old = old
                     .map(nazo_state::DecimalI64::decode)
@@ -43,9 +44,10 @@ pub(super) fn run(
                 let value = old
                     .checked_add(delta)
                     .ok_or_else(|| invalid("ERR increment or decrement would overflow"))?;
-                Ok((value.to_string().into_bytes(), value))
+                let reply = resp::numeric_line(&mut line, b':', value);
+                Ok((reply[1..reply.len() - 2].to_vec(), 24 - reply.len()))
             })?;
-            int(out, value);
+            out.extend_from_slice(&line[start..]);
         }
         b"HINCRBYFLOAT" if n == 4 => {
             use nazo_state::native::LongDouble;

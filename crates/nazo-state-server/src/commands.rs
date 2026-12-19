@@ -783,7 +783,11 @@ fn dispatch<E: Engine>(
                 db.hset(key(), a.at(2), a.at(3))?
             } else {
                 let fields: Vec<_> = (2..n).step_by(2).map(|i| (a.at(i), a.at(i + 1))).collect();
-                db.hset_multiple(key(), &fields)?
+                let result = db.hset_multiple(key(), &fields);
+                if std::mem::size_of_val(fields.as_slice()) >= crate::RETAIN_BUFFER {
+                    crate::discard_pages(fields);
+                }
+                result?
             };
             if name == b"HMSET" {
                 out.extend_from_slice(resp::OK)

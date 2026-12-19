@@ -1,4 +1,4 @@
-"""Local, isolated Memory workloads for the official release."""
+"""Local, isolated server workloads for the official release."""
 from collections import Counter
 from contextlib import closing
 from itertools import chain
@@ -146,9 +146,31 @@ def sweep(c):
     print("Sweep:", len(names & ok.keys()), "/", len(names))
 
 
+def durable(c):
+    # Warm the two journal monomorphizations without weighting disk paths
+    # like the CPU-bound Memory loop. Never train on application files.
+    value = "v" * 64
+    # Exercise the promotion, field-expiry and bulk paths at low weight.
+    pipeline(c, [("HSET", "doc", i, value) for i in range(256)])
+    # Train both compact and promoted numeric updates, including the first
+    # access to the transform path on a durable connection.
+    for key in ("counters", "doc"):
+        pipeline(c, [("HINCRBY", key, "count", 1) for _ in range(16)])
+    pipeline(c, [("HPEXPIRE", "doc", 60000, "FIELDS", 1, i) for i in range(16)])
+    pipeline(c, [("SET", i, value * 256) for i in range(16)])
+    pipeline(c, [("GETDEL", i) for i in range(16)])
+    for i in range(32):
+        pipeline(c, [("SET", i, value), ("GET", i), ("HSET", "h", i, i),
+                     ("ZADD", "z", i, i), ("LRANGE", "l", 0, 5),
+                     ("SADD", "s", i), ("LPUSH", "l", i), ("HGET", "h", i),
+                     ("HDEL", "h", i), ("ZREM", "z", i), ("GETDEL", i)])
+
+
 def train(binary, out):
     for phase, workload in [("startup", None), ("hot", hot), ("common", common), ("warm", sweep)]:
         run(binary, out, workload, phase)
+    for mode in ("write", "sync"):
+        run(binary, out, durable, mode)
 
 
 def smoke(binary, out):
@@ -160,7 +182,10 @@ def run(binary, out, workload, phase):
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
     env = dict(os.environ, LLVM_PROFILE_FILE=str(out / (phase + ".profraw")))
-    with subprocess.Popen([binary, f"127.0.0.1:{port}", "64"], env=env, cwd=out) as proc:
+    args = [binary, f"127.0.0.1:{port}", "64"]
+    if phase in ("write", "sync"):
+        args.extend([out / phase, phase])
+    with subprocess.Popen(args, env=env, cwd=out) as proc:
         try:
             for _ in range(500):
                 if proc.poll() is not None:

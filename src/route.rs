@@ -104,11 +104,11 @@ impl<const SYNC: bool> Committer<SYNC> {
         operations: &(impl Serialize + ?Sized),
     ) -> Result<Vec<u8>, postcard::Error> {
         let prefix = self.frame_prefix_len();
-        if prefix == 0 {
-            postcard::to_stdvec(operations)
-        } else {
-            postcard::to_extend(operations, vec![0; prefix])
-        }
+        // Small logical deltas consist of many tiny serialized fields.
+        // Reserve a cache line once instead of growing at 8/16/32 bytes.
+        let mut frame = Vec::with_capacity(prefix + 64);
+        frame.resize(prefix, 0);
+        postcard::to_extend(operations, frame)
     }
     pub(crate) fn append(&self, b: Vec<u8>) -> io::Result<()> {
         match self {

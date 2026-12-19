@@ -69,6 +69,33 @@ use std::time::{Duration, Instant};
 
 const RECEIVE: usize = 16 * 1024;
 const RETAIN_BUFFER: usize = 2 * 1024 * 1024;
+// Large transient frames can outlive a request in a worker's malloc
+// arena. Discard only whole pages owned by the drained buffer. The
+// allocator still owns the allocation and handles its normal release.
+#[cold]
+fn discard_pages<T: Copy>(mut buffer: Vec<T>) {
+    buffer.clear();
+    #[cfg(target_os = "linux")]
+    {
+        // SAFETY: sysconf reads a constant process property.
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        if page <= 0 {
+            return;
+        }
+        let page = page as usize;
+        let ptr = buffer.as_mut_ptr().cast::<u8>();
+        let skip = ptr.addr().next_multiple_of(page) - ptr.addr();
+        let bytes = (buffer.capacity() * size_of::<T>()).saturating_sub(skip) / page * page;
+        if bytes != 0 {
+            // SAFETY: this page-aligned range lies entirely in exclusive
+            // spare capacity. No elements or allocator headers overlap it.
+            unsafe {
+                libc::madvise(ptr.add(skip).cast(), bytes, libc::MADV_DONTNEED);
+            }
+        }
+    }
+}
+
 const DIRECT_BULK: usize = 32 * 1024;
 const REPLY_BATCH: usize = 64 * 1024;
 const COMMAND_BUDGET: usize = 64;
@@ -98,6 +125,8 @@ struct Connection {
     closing: bool,
     buffered: bool,
     wal_wait: bool,
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    wide_request: bool,
     wal_readable: bool,
     coalescing: bool,
     release_tx: bool,
@@ -338,6 +367,8 @@ impl Connection {
             closing: false,
             buffered: false,
             wal_wait: false,
+            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            wide_request: false,
             wal_readable: false,
             coalescing: false,
             release_tx: false,
@@ -380,6 +411,29 @@ impl Connection {
     }
 
     fn receive(&mut self) -> io::Result<()> {
+        self.receive_chunk(RECEIVE).map(drop)
+    }
+
+    // A readiness event may contain many bulk commands. Drain only bytes
+    // available now, growing from actual reads, never a declared frame size.
+    fn receive_durable(&mut self, budget: usize) -> io::Result<()> {
+        // A turn can end exactly at the command budget, before the
+        // decoder loop gets another iteration to release a consumed prefix.
+        if self.decoder.start != 0 && self.decoder.start == self.rx.len() {
+            self.rx.clear();
+            self.decoder.consumed(0);
+        }
+        let mut total = 0;
+        loop {
+            let n = self.receive_chunk(total.max(RECEIVE))?;
+            total += n;
+            if n < RECEIVE || total >= budget || self.rx.len() == MAX_FRAME {
+                return Ok(());
+            }
+        }
+    }
+
+    fn receive_chunk(&mut self, quantum: usize) -> io::Result<usize> {
         // Reclaim consumed pipeline prefixes independently of the legal frame size.
         if self.rx.len() + RECEIVE > 1024 * 1024 && self.decoder.start > 0 {
             self.decoder.compact(&mut self.rx);
@@ -388,10 +442,10 @@ impl Connection {
             }
         }
         let len = self.rx.len();
-        let end = (len + self.decoder.receive_quantum(len, RECEIVE)).min(MAX_FRAME);
+        let end = (len + self.decoder.receive_quantum(len, quantum).min(256 * 1024)).min(MAX_FRAME);
         if len == end {
             self.protocol_error("frame size exceeds limit");
-            return Ok(());
+            return Ok(0);
         }
         let size = end - len;
         if end > self.rx.capacity() && self.rx.capacity() >= MAX_FRAME / 2 {
@@ -406,6 +460,7 @@ impl Connection {
             Ok(n) => {
                 // recv initialized this prefix of the reserved capacity.
                 unsafe { self.rx.set_len(len + n) };
+                return Ok(n);
             }
             Err(e)
                 if matches!(
@@ -414,7 +469,7 @@ impl Connection {
                 ) => {}
             Err(e) => return Err(e),
         }
-        Ok(())
+        Ok(0)
     }
 
     fn protocol_error(&mut self, why: &str) {
@@ -436,7 +491,7 @@ impl Connection {
                 self.sent += n;
                 if self.sent == self.tx.len() {
                     if std::mem::take(&mut self.release_tx) || self.tx.capacity() > RETAIN_BUFFER {
-                        self.tx = Vec::new();
+                        discard_pages(std::mem::take(&mut self.tx));
                     } else {
                         self.tx.clear();
                     }
@@ -554,7 +609,17 @@ impl Connection {
             return Ok(true);
         }
         if events & (native_io::READ | native_io::HUP) != 0 && !self.buffered && !self.closing {
-            self.receive()?;
+            if E::MAY_BLOCK {
+                // Count actual bytes, not declared lengths. Leave headroom
+                // for protocol headers beyond a full large-value pipeline.
+                self.receive_durable(if E::NEEDS_SYNC {
+                    512 * 1024
+                } else {
+                    256 * 1024
+                })?;
+            } else {
+                self.receive()?;
+            }
         }
 
         self.buffered = false;
@@ -743,9 +808,13 @@ impl Connection {
                         }
                     }
                 }
+                #[cfg(all(target_os = "linux", target_env = "gnu"))]
+                if E::MAY_BLOCK && self.decoder.wide_frame() {
+                    self.wide_request = true;
+                }
                 self.decoder.consumed(end);
                 if self.rx.capacity() > RETAIN_BUFFER && end == self.rx.len() {
-                    self.rx = Vec::new();
+                    discard_pages(std::mem::take(&mut self.rx));
                     self.decoder.consumed(0);
                 }
                 if let Some(result) = direct {
@@ -777,7 +846,13 @@ impl Connection {
                         break;
                     }
                 }
-                if self.tx.len() >= reply_budget {
+                // A large returning mutation (e.g. GETDEL) should not split
+                // the durable prefix at the small read-only response limit.
+                if self.tx.len() >= reply_budget
+                    && !(E::MAY_BLOCK
+                        && self.tx.len() < 512 * 1024
+                        && nazo_state::CommitPort::pending())
+                {
                     // A reply-heavy turn can amortize one more output quantum. The
                     // command cap is unchanged, including when more input is ready.
                     if borrowed_reply
@@ -797,7 +872,14 @@ impl Connection {
                 }
                 if E::MAY_BLOCK
                     && ((!executed && nazo_state::CommitPort::control_pending())
-                        || turn_start.is_some_and(|start| start.elapsed() >= SYNC_TURN))
+                        || turn_start.is_some_and(|start| {
+                            // Give a byte-heavy Sync turn time to finish a pipeline.
+                            // The command, reply and control boundaries still apply.
+                            let bulk = E::NEEDS_SYNC
+                                && (end.saturating_sub(request_start) >= REPLY_BATCH
+                                    || self.tx.len() >= REPLY_BATCH);
+                            start.elapsed() >= if bulk { SYNC_TURN * 2 } else { SYNC_TURN }
+                        }))
                 {
                     break;
                 }
@@ -1453,7 +1535,7 @@ fn serve_durable(
 ) -> Result<(), Box<dyn std::error::Error>> {
     match policy {
         "sync" => admission::serve(socket, Persisted::<true>::open(path)?, clients)?,
-        "write" => reactor::serve(socket, Persisted::<false>::open(path)?, clients)?,
+        "write" => admission::serve(socket, Persisted::<false>::open(path)?, clients)?,
         _ => return Err("unknown persistence mode".into()),
     }
     Ok(())

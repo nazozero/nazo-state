@@ -68,11 +68,19 @@ impl<const SYNC: bool> Committer<SYNC> {
             return Ok(());
         };
         self.healthy()?;
-        if state.next_ticket != cut.ticket
-            || state.queued_bytes > 16384
+        // Another worker may already have included our cut in its prefix.
+        if state.completed >= cut.ticket {
+            CUT.set(Cut::EMPTY);
+            return Ok(());
+        }
+        let through = state.next_ticket;
+        if state.queued_bytes > 16384
             || state.pending.is_empty()
-            || state.pending.len() > 16
-            || (SYNC && (state.completed != cut.ticket - 1 || state.pending.len() != 1))
+            || state.pending.len() > 64
+            || (SYNC
+                && (through != cut.ticket
+                    || state.completed != cut.ticket - 1
+                    || state.pending.len() != 1))
         {
             return Ok(());
         }
@@ -83,16 +91,18 @@ impl<const SYNC: bool> Committer<SYNC> {
         if state.pending.len() == 1 {
             let frame = state.pending.pop().unwrap();
             drop(state);
-            self.write(journal, cut.ticket, |journal| match &frame {
+            self.write(journal, through, |journal| match &frame {
                 Payload::Single(bytes) if bytes.len() <= crate::journal::SMALL_PAYLOAD => {
                     journal.append_buffered_frame::<SYNC>(bytes)
                 }
                 _ => journal.append_segments::<SYNC>(std::iter::once(frame.segment())),
             })?;
         } else {
-            let batch = std::mem::take(&mut state.pending);
+            // Keep the admission buffer for the next pipeline. Never
+            // allocate a replacement or destroy frames under the mutex.
+            let batch: smallvec::SmallVec<[Payload; 64]> = state.pending.drain(..).collect();
             drop(state);
-            self.write(journal, cut.ticket, |journal| {
+            self.write(journal, through, |journal| {
                 journal.append_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0))
             })?;
         }
@@ -610,6 +620,34 @@ mod tests {
             assert!(Instant::now() < until, "followers did not reach the queue");
             thread::yield_now();
         }
+    }
+
+    #[test]
+    fn local_write_publishes_the_whole_reserved_prefix_without_syncing() {
+        let dir = Directory::new();
+        let journal = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+        let (_, first) = capture(journal.identity(), || {
+            journal.append(vec![1]).unwrap();
+            thread::scope(|scope| {
+                scope.spawn(|| {
+                    let (_, second) = capture(journal.identity(), || {
+                        journal.append(vec![2]).unwrap();
+                    });
+                    assert_eq!(second.ticket, 2);
+                });
+            });
+            journal.finish_local().unwrap();
+        });
+        assert_eq!(first.ticket, 0);
+        {
+            let state = journal.state.lock();
+            assert_eq!((state.completed, state.durable), (2, 0));
+            assert!(state.pending.is_empty());
+        }
+        journal.sync_through(2).unwrap();
+        assert_eq!(journal.state.lock().durable, 2);
+        drop(journal);
+        assert_eq!(dir.replay(), vec![vec![1], vec![2]]);
     }
 
     #[test]
