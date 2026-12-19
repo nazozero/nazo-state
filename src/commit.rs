@@ -4,7 +4,9 @@
 use crate::journal::Journal;
 use parking_lot::{Condvar, Mutex};
 use std::io;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+pub(crate) mod lanes;
+use lanes::Ingress;
 
 // A TCP turn borrows one specific ordinary journal. Only its final ticket
 // gates this connection. Re-entrant access to a different store stays strict.
@@ -47,26 +49,32 @@ impl<const SYNC: bool> Committer<SYNC> {
             .iter()
             .map(|f| f.capacity() + 64)
             .sum::<usize>();
-        let mut s = self.state.lock();
-        // One pending batch and one in flight. Never wait for capacity under
-        // a shard lock. A single legal oversized transaction may run alone.
-        if s.queued_bytes != 0 && s.queued_bytes.saturating_add(charge) > 64 * 1024 * 1024 {
-            return Err(io::Error::from(io::ErrorKind::WouldBlock));
-        }
-        let ticket = self.reserve(&mut s, n, std::iter::once(payload))?;
-        s.queued_bytes += charge;
+        let (ticket, bytes) = self.publish(n, payload, charge)?;
         // Soft pressure is sticky for this turn, even if the writer takes
         // the batch before the next frame. The reactor parks this connection
         // on its written ticket after releasing the shard guards. Large
         // frames therefore cannot run ahead of their own WAL write.
+        // For tiny frames the per-record merge and CRC work dominates
+        // disk bytes. Limit the number of frames ahead of the next reply
+        // without fragmenting bulk writes.
         const EARLY_BYTES: usize = 1024 * 1024;
+        let budget = if charge < 512 {
+            160 * 1024
+        } else {
+            EARLY_BYTES
+        };
         let cut = CUT.get();
         CUT.set(Cut {
             ticket,
-            wait_for_write: !SYNC && (cut.wait_for_write || s.queued_bytes >= EARLY_BYTES),
+            wait_for_write: !SYNC && (cut.wait_for_write || bytes >= budget),
             // A peer can have reserved frames without finishing its turn yet.
             // Use this only as a hint for gathering, never to certify a prefix.
-            interleaved: SYNC && (cut.interleaved || ticket - n != cut.ticket.max(s.completed)),
+            interleaved: SYNC
+                && (cut.interleaved
+                    || ticket - n
+                        != cut
+                            .ticket
+                            .max(self.ingress.completed.load(Ordering::Relaxed))),
             ..cut
         });
         Ok(())
@@ -87,6 +95,10 @@ impl<const SYNC: bool> Committer<SYNC> {
             CUT.set(Cut::EMPTY);
             return Ok(());
         }
+        state.gather(self.issued());
+        if state.next_ticket < cut.ticket {
+            return Ok(());
+        }
         let through = state.next_ticket;
         if state.queued_bytes > 16384
             || state.pending.is_empty()
@@ -101,7 +113,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         let Some(journal) = state.journal.take() else {
             return Ok(());
         };
-        state.queued_bytes = 0;
+        self.release_bytes(&mut state);
         if state.pending.len() == 1 {
             let frame = state.pending.pop().unwrap();
             drop(state);
@@ -127,7 +139,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn control(&self, checkpoint: bool) {
         let c = CUT.get();
         CUT.set(Cut {
-            ticket: self.state.lock().next_ticket,
+            ticket: self.issued(),
             barrier: true,
             checkpoint: c.checkpoint || checkpoint,
             wait_for_write: true,
@@ -145,6 +157,7 @@ pub(crate) fn capture<R>(id: usize, run: impl FnOnce() -> R) -> (R, Cut) {
     }
     assert_eq!(ACTIVE.get(), 0);
     let _reset = Reset;
+    lanes::collect();
     ACTIVE.set(id);
     let result = run();
     (result, CUT.get())
@@ -167,6 +180,7 @@ pub(crate) fn control_pending() -> bool {
 
 enum Payload {
     Single(Vec<u8>),
+    Return(usize, Vec<u8>),
     Ordered(Vec<Vec<u8>>),
     #[cfg(target_os = "linux")]
     Shared(std::sync::Arc<[Vec<u8>]>),
@@ -174,7 +188,7 @@ enum Payload {
 impl Payload {
     fn segment(&self) -> (&[Vec<u8>], bool) {
         match self {
-            Self::Single(frame) => (std::slice::from_ref(frame), false),
+            Self::Single(frame) | Self::Return(_, frame) => (std::slice::from_ref(frame), false),
             Self::Ordered(frames) => (frames, true),
             #[cfg(target_os = "linux")]
             Self::Shared(frames) => (frames, false),
@@ -185,6 +199,7 @@ impl Payload {
 struct State {
     journal: Option<Journal>,
     pending: Vec<Payload>,
+    lanes: Vec<lanes::Mailbox>,
     next_ticket: u64,
     // For Sync the writer only advances completed after sync_data.
     // For Write completed tracks OS writes and durable tracks explicit cuts.
@@ -195,6 +210,7 @@ struct State {
 
 pub(crate) struct Committer<const SYNC: bool = true> {
     state: Mutex<State>,
+    ingress: Ingress,
     ready: Condvar,
     // Serializes explicit fences, periodic sync and descriptor replacement.
     // Never acquired for admission or ordinary appends.
@@ -217,7 +233,9 @@ impl Drop for GroupSlot<'_> {
 impl<const SYNC: bool> Committer<SYNC> {
     pub(crate) fn new(journal: Journal) -> Self {
         Self {
+            ingress: Ingress::default(),
             state: Mutex::new(State {
+                lanes: Vec::new(),
                 journal: Some(journal),
                 pending: Vec::new(),
                 next_ticket: 0,
@@ -278,9 +296,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
         let mut state = self.state.lock();
         self.healthy()?;
-        let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
-            io::Error::other("commit ticket space exhausted; close and reopen the store")
-        })?;
+        let ticket = self.claim_locked(&mut state, 1)?;
         // A fresh caller may acquire the mutex before a waiting follower.
         // Taking the journal directly is correct only when no older ticket
         // is queued. Large payloads take the ordinary group path.
@@ -331,14 +347,12 @@ impl<const SYNC: bool> Committer<SYNC> {
 
     fn reserve(
         &self,
-        state: &mut State,
+        state: &mut parking_lot::MutexGuard<'_, State>,
         frames: u64,
         payloads: impl IntoIterator<Item = Payload>,
     ) -> io::Result<u64> {
         self.healthy()?;
-        let ticket = state.next_ticket.checked_add(frames).ok_or_else(|| {
-            io::Error::other("commit ticket space exhausted; close and reopen the store")
-        })?;
+        let ticket = self.claim_locked(state, frames)?;
         state.pending.extend(payloads);
         state.next_ticket = ticket;
         Ok(ticket)
@@ -364,14 +378,14 @@ impl<const SYNC: bool> Committer<SYNC> {
             .sum::<u64>();
         debug_assert!(frames.len() <= crate::MAX_WRITE_KEYS);
         let mut state = self.state.lock();
-        while charge > 0 && state.next_ticket - state.completed > BUDGET - charge {
-            let through = state.next_ticket;
+        while charge > 0 && self.issued() - state.completed > BUDGET - charge {
+            let through = self.issued();
             self.await_write(state, through)?;
             state = self.state.lock();
         }
         if charge == 0 {
             self.healthy()?;
-            return Ok(state.next_ticket);
+            return Ok(self.issued());
         }
         self.reserve(
             &mut state,
@@ -386,13 +400,13 @@ impl<const SYNC: bool> Committer<SYNC> {
 
     pub(crate) fn drain_visible(&self) -> io::Result<()> {
         let state = self.state.lock();
-        let ticket = state.next_ticket;
+        let ticket = self.issued();
         self.await_write(state, ticket)
     }
 
-    fn await_write(
-        &self,
-        mut state: parking_lot::MutexGuard<'_, State>,
+    fn await_write<'a>(
+        &'a self,
+        mut state: parking_lot::MutexGuard<'a, State>,
         ticket: u64,
     ) -> io::Result<()> {
         loop {
@@ -400,14 +414,25 @@ impl<const SYNC: bool> Committer<SYNC> {
             if state.completed >= ticket {
                 return Ok(());
             }
-            if let Some(journal) = state.journal.take() {
+            if state.journal.is_some() {
+                state.gather(self.issued());
+                if state.pending.is_empty() {
+                    self.wait_gap(&mut state)?;
+                    continue;
+                }
+                let journal = state.journal.take().unwrap();
                 // Tickets are assigned in queue order without gaps. Taking the
                 // entire queue commits exactly through its last issued ticket.
                 let completed = state.next_ticket;
                 let batch = std::mem::take(&mut state.pending);
-                let gather = std::mem::take(&mut state.queued_bytes) != 0;
+                let gather = self.release_bytes(&mut state);
                 drop(state);
-                return self.write(journal, completed, |journal| {
+                let mut leader = Leadership {
+                    owner: self,
+                    journal: Some(journal),
+                };
+                let result = (|| {
+                    let journal = leader.journal.as_mut().unwrap();
                     if gather
                         && let [Payload::Single(bytes)] = &batch[..]
                         && bytes.len() <= crate::journal::SMALL_PAYLOAD
@@ -419,7 +444,13 @@ impl<const SYNC: bool> Committer<SYNC> {
                             .append_gathered::<SYNC>(batch.iter().flat_map(|p| p.segment().0));
                     }
                     journal.append_segments::<SYNC>(batch.iter().map(Payload::segment))
-                });
+                })();
+                leader.finish_batch(result, Some(completed), batch)?;
+                if completed >= ticket {
+                    return Ok(());
+                }
+                state = self.state.lock();
+                continue;
             }
             self.ready.wait(&mut state);
         }
@@ -480,7 +511,10 @@ impl<const SYNC: bool> Committer<SYNC> {
                 self.healthy()?;
             }
         }
-        if state.journal.is_none() || !state.pending.is_empty() {
+        if state.journal.is_none()
+            || !state.pending.is_empty()
+            || state.next_ticket != self.issued()
+        {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "checkpoint requires all store writers to be excluded",
@@ -499,7 +533,7 @@ impl<const SYNC: bool> Committer<SYNC> {
     // reservation must be drained outside those guards before cutting again.
     pub(crate) fn caught_up(&self) -> bool {
         let state = self.state.lock();
-        state.completed == state.next_ticket
+        state.completed == self.issued()
     }
 
     pub(crate) fn sync_through(&self, ticket: u64) -> io::Result<()> {
@@ -589,19 +623,37 @@ struct Leadership<'a, const SYNC: bool> {
 }
 
 impl<const SYNC: bool> Leadership<'_, SYNC> {
-    fn finish<T>(mut self, result: io::Result<T>, completed: Option<u64>) -> io::Result<T> {
+    fn finish<T>(self, result: io::Result<T>, completed: Option<u64>) -> io::Result<T> {
+        self.finish_batch(result, completed, Vec::new())
+    }
+
+    fn finish_batch<T>(
+        mut self,
+        result: io::Result<T>,
+        completed: Option<u64>,
+        mut batch: Vec<Payload>,
+    ) -> io::Result<T> {
         let mut state = self.owner.state.lock();
         if result.is_err() {
             self.owner.failed.store(true, Ordering::Release);
             state.pending.clear();
         } else if let Some(completed) = completed {
             state.completed = completed;
+            self.owner
+                .ingress
+                .completed
+                .store(completed, Ordering::Relaxed);
             if SYNC {
                 state.durable = completed;
             }
         } else {
             // Successful explicit sync or publication of a synced snapshot.
             state.durable = state.completed;
+        }
+        for payload in &mut batch {
+            if let Payload::Return(origin, bytes) = payload {
+                state.lanes[*origin].give_back(bytes);
+            }
         }
         state.journal = self.journal.take();
         drop(state);
@@ -679,6 +731,124 @@ mod tests {
             assert!(Instant::now() < until, "followers did not reach the queue");
             thread::yield_now();
         }
+    }
+
+    fn stalled_producer(fail: bool) {
+        let dir = Directory::new();
+        let journal = dir.committer();
+        let (_, first) = capture(journal.identity(), || journal.append(vec![1]).unwrap());
+        let (reserved, seen) = mpsc::channel();
+        let (release, resume) = mpsc::channel();
+        let (finished, done) = mpsc::channel();
+        let limit = Duration::from_secs(5);
+        thread::scope(|scope| {
+            let j = &journal;
+            let slow = scope.spawn(move || {
+                lanes::PAUSE.set(Some((reserved, resume)));
+                capture(j.identity(), || j.append(vec![2])).0
+            });
+            seen.recv_timeout(limit).unwrap();
+            let (_, last) = capture(j.identity(), || {
+                j.append_ordered(vec![vec![3], vec![4]]).unwrap()
+            });
+            assert_eq!(last.ticket, 4);
+            scope.spawn(move || finished.send(j.complete_visible(last.ticket)).unwrap());
+            let start = Instant::now();
+            while j.written_prefix().unwrap() < first.ticket {
+                assert!(start.elapsed() < limit);
+                thread::sleep(Duration::from_millis(1));
+            }
+            let prefix = j.state.lock().durable;
+            if fail {
+                j.fence();
+            }
+            release.send(()).unwrap();
+            assert_eq!(prefix, 1);
+            assert_eq!(slow.join().unwrap().is_err(), fail);
+            assert_eq!(done.recv_timeout(limit).unwrap().is_err(), fail);
+        });
+        if fail {
+            assert!(
+                capture(journal.identity(), || journal.append(vec![5]))
+                    .0
+                    .is_err()
+            );
+        } else {
+            assert_eq!(journal.state.lock().durable, 4);
+        }
+        drop(journal);
+        let expected = if fail { 1 } else { 4 };
+        assert_eq!(
+            dir.replay(),
+            (1..=expected).map(|i| vec![i]).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn out_of_order_lanes_only_write_the_ready_prefix() {
+        stalled_producer(false)
+    }
+
+    #[test]
+    fn fence_wakes_gap_waiters_and_blocks_late_publication() {
+        stalled_producer(true)
+    }
+
+    #[test]
+    fn large_frame_returns_survive_interleaved_registration() {
+        let dir = Directory::new();
+        let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+        capture(j.identity(), || {
+            for i in 0..4 {
+                j.append(vec![i; 1024 * 1024]).unwrap();
+            }
+        });
+        j.drain_visible().unwrap();
+        assert_eq!(lanes::retained(), 2 * 1024 * 1024);
+        thread::scope(|s| {
+            s.spawn(|| {
+                capture(j.identity(), || j.append(vec![4; 4096])).0.unwrap();
+                j.drain_visible().unwrap();
+            })
+            .join()
+            .unwrap()
+        });
+        capture(j.identity(), || assert_eq!(lanes::retained(), 0));
+        drop(j);
+        let values = dir.replay();
+        assert_eq!(values.len(), 5);
+        for (i, bytes) in values.iter().enumerate() {
+            assert!(bytes.iter().all(|b| usize::from(*b) == i));
+        }
+    }
+
+    #[test]
+    fn byte_pressure_survives_rollover_and_resets_after_drain() {
+        let dir = Directory::new();
+        let j = Committer::<false>::new(Journal::open(&dir.0, |_| Ok(())).unwrap());
+        let (_, cut) = capture(j.identity(), || {
+            for _ in 0..1024 {
+                j.append(vec![1; 1024]).unwrap();
+            }
+            assert!(!can_reply_early());
+            assert_eq!(
+                j.publish(1, Payload::Single(vec![2]), 64 * 1024 * 1024)
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::WouldBlock
+            );
+        });
+        assert_eq!(cut.ticket, 1024);
+        j.drain_visible().unwrap();
+        capture(j.identity(), || {
+            j.append(vec![3]).unwrap();
+            assert!(can_reply_early());
+        });
+        j.append(vec![4]).unwrap();
+        drop(j);
+        let values = dir.replay();
+        assert_eq!(values.len(), 1026);
+        assert_eq!(&values[1024..], &[vec![3], vec![4]]);
     }
 
     #[test]
@@ -930,6 +1100,7 @@ mod tests {
             let mut state = committer.state.lock();
             state.pending.push(Payload::Single(vec![1]));
             state.next_ticket = 1;
+            committer.ingress.issued.store(1, Ordering::Release);
         }
         committer.append(vec![2]).unwrap();
         assert_eq!(committer.written_prefix().unwrap(), 2);
@@ -1164,6 +1335,7 @@ mod tests {
         let directory = Directory::new();
         let committer = directory.committer();
         committer.state.lock().next_ticket = u64::MAX;
+        committer.ingress.issued.store(u64::MAX, Ordering::Release);
         assert!(committer.append(vec![1]).is_err());
         assert!(committer.state.lock().pending.is_empty());
         assert!(!committer.is_failed());

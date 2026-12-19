@@ -278,6 +278,47 @@ def backpressure(shim):
     print('large frame backpressure and ordered recovery passed', flush=True)
 
 
+def stalled_prefix_failure(shim):
+    # The second lane must publish while an earlier sync is blocked,
+    # but neither request may succeed when that prefix fails.
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        d = Path(tmp)
+        proc, first = start(d, shim, 'always', 'POST_EIO')
+        try:
+            addr = first.getpeername()
+            with first, socket.create_connection(addr, 3) as later, socket.create_connection(addr, 3) as reader:
+                (d/'gate').touch()
+                (d/'armed').touch()
+                first.sendall(frame(b'INCR', b'n'))
+                for _ in range(300):
+                    if (d/'events').exists() and b's' in (d/'events').read_bytes():
+                        break
+                    time.sleep(.005)
+                else:
+                    raise TimeoutError('first sync')
+                later.sendall(frame(b'INCR', b'n'))
+                with reader.makefile('rb') as replies:
+                    for _ in range(300):
+                        reader.sendall(frame(b'GET', b'n'))
+                        assert replies.readline() == b'$1\r\n'
+                        if replies.read(3) == b'2\r\n':
+                            break
+                        time.sleep(.005)
+                    else:
+                        raise TimeoutError('second publication')
+                assert not select.select([first, later], [], [], .02)[0]
+                (d/'gate').unlink()
+                for client in (first, later):
+                    assert client.recv(1024) == b''
+                with socket.create_connection(addr, 3) as fresh:
+                    fresh.sendall(frame(b'INCR', b'n'))
+                    assert fresh.makefile('rb').readline().startswith(b'-MISCONF')
+        finally:
+            proc.kill()
+            proc.wait()
+    print('stalled prefix failure seals all lanes', flush=True)
+
+
 with tempfile.TemporaryDirectory() as build:
     shim = Path(build)/'probe.so'
     subprocess.run(['cc','-O2','-shared','-fPIC',str(Path(__file__).with_name('ordered_pipeline_probe.c')),'-o',str(shim)],check=True)
@@ -285,6 +326,7 @@ with tempfile.TemporaryDirectory() as build:
         test(shim, mode, None)
         test(shim, mode, fault)
         interrupted_persist(shim, mode, fault)
+    stalled_prefix_failure(shim)
     early_read(shim)
     backpressure(shim)
     for policy in ('no', 'everysec', 'always'):

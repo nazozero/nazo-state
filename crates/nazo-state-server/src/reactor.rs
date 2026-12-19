@@ -54,6 +54,9 @@ pub(super) fn run<E: Engine>(
 ) -> io::Result<()> {
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
     // stable as CONFIG SET maxclients grows the table.
+    if let Some(port) = db.commit_port() {
+        port.prepare_worker();
+    }
     let initial = limit.clamp(1, 256) + 2;
     // Keep the readiness batch independent of the number of allocated sessions.
     let slots = initial.min(6);

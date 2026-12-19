@@ -37,6 +37,7 @@ pub(crate) struct Journal {
     // Keep a separate inode locked while checkpoint replaces the WAL inode.
     _lock: DirectoryLock,
     poisoned: bool,
+    gathered: Option<Box<[u8; 32768]>>,
     #[cfg(test)]
     syncs: usize,
 }
@@ -113,6 +114,7 @@ impl Journal {
             path,
             _lock: lock,
             poisoned: false,
+            gathered: None,
             #[cfg(test)]
             syncs: 0,
         })
@@ -158,19 +160,50 @@ impl Journal {
     // Linux accepts 1024 iovecs. Each WAL frame uses a header and a body.
     pub(crate) fn append_gathered<'a, const SYNC: bool>(
         &mut self,
-        frames: impl Iterator<Item = &'a Vec<u8>>,
+        mut frames: impl Iterator<Item = &'a Vec<u8>>,
     ) -> io::Result<()> {
-        self.append_with_sync::<SYNC>(|file| {
-            write_group(
-                file,
-                frames,
-                if cfg!(target_os = "linux") {
-                    if SYNC { 512 } else { 64 }
-                } else {
-                    16
-                },
-            )
-        })
+        if SYNC {
+            return self.append_with_sync::<SYNC>(|file| {
+                write_group(
+                    file,
+                    frames,
+                    if cfg!(target_os = "linux") { 512 } else { 16 },
+                )
+            });
+        }
+        // Small records amortize one kernel copy over many WAL frames.
+        // Large payloads still use vectored I/O without an extra copy.
+        let mut buffer = self.gathered.take();
+        let result = self.append_with_sync::<SYNC>(|file| {
+            let mut used = 0;
+            for frame in frames.by_ref() {
+                let len = FRAME_HEADER_LEN + frame.len();
+                if len > 512 {
+                    if let Some(bytes) = &buffer {
+                        file.write_all(&bytes[..used])?;
+                    }
+                    return write_group(
+                        file,
+                        std::iter::once(frame).chain(frames),
+                        if cfg!(target_os = "linux") { 64 } else { 16 },
+                    );
+                }
+                let scratch = buffer.get_or_insert_with(|| Box::new([0; 32768]));
+                if used + len > scratch.len() {
+                    file.write_all(&scratch[..used])?;
+                    used = 0;
+                }
+                scratch[used..used + FRAME_HEADER_LEN].copy_from_slice(&frame_header(frame));
+                scratch[used + FRAME_HEADER_LEN..used + len].copy_from_slice(frame);
+                used += len;
+            }
+            if let Some(bytes) = &buffer {
+                file.write_all(&bytes[..used])?;
+            }
+            Ok(())
+        });
+        self.gathered = buffer;
+        result
     }
 
     pub(crate) fn append_segments<'a, const SYNC: bool>(

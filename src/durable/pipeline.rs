@@ -6,12 +6,18 @@ use std::{
     io,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicU8, Ordering},
         mpsc,
     },
     thread,
     time::{Duration, Instant},
 };
+
+// Only IDLE -> NOTIFIED posts a token. While the owner is appending,
+// producers dirty its snapshot instead of scheduling another wakeup.
+const IDLE: u8 = 0;
+const ACTIVE: u8 = 1;
+const NOTIFIED: u8 = 2;
 
 type Completion = Box<dyn FnOnce(bool) + Send>;
 struct Request {
@@ -28,7 +34,7 @@ impl Drop for Request {
 }
 pub struct CommitPort {
     id: usize,
-    queued: Option<Arc<AtomicBool>>,
+    queued: Option<Arc<AtomicU8>>,
     sender: Option<mpsc::Sender<Request>>,
     worker: Option<thread::JoinHandle<()>>,
     periodic: Option<(mpsc::Sender<()>, thread::JoinHandle<()>)>,
@@ -46,6 +52,12 @@ impl Drop for CommitPort {
     }
 }
 impl CommitPort {
+    /// Allocate the worker mailbox before parsing the first (possibly large)
+    /// request. Its lifetime must not pin transient request allocations.
+    pub fn prepare_worker(&self) {
+        commit::lanes::prepare();
+    }
+
     pub fn new<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Option<Self>> {
         Self::start(store, false, true)
     }
@@ -78,7 +90,7 @@ impl CommitPort {
         }
         let id = store.ordinary().identity();
         let (tx, rx) = mpsc::channel::<Request>();
-        let queued = (!ack_after_write).then(|| Arc::new(AtomicBool::new(false)));
+        let queued = (!ack_after_write).then(|| Arc::new(AtomicU8::new(IDLE)));
         let wake = queued.clone();
         // Only everysec needs a timer. It never owns the append queue.
         let periodic = if everysec {
@@ -112,17 +124,28 @@ impl CommitPort {
                 // A newly concurrent burst gets one bounded chance to join.
                 // Unrelated single-connection work cannot disable its first window.
                 let mut contended = true;
-                while let Ok(first) = rx.recv() {
+                let mut retry = None;
+                while let Some(first) = if retry.is_some() {
+                    // Explicit fences and completion requests must not starve.
+                    rx.try_recv().ok().or_else(|| retry.take())
+                } else {
+                    rx.recv().ok()
+                } {
                     if let Some(flag) = &wake
+                        && first.peers == 0
                         && !first.cut.barrier
                         && first.notify.is_none()
                     {
-                        // Clear before taking the queue cut. A concurrent producer
-                        // either joins this cut or posts the next wakeup.
-                        flag.store(false, Ordering::Release);
+                        flag.swap(ACTIVE, Ordering::AcqRel);
                         if journal.drain_visible().is_err() {
                             journal.fence();
                             break;
+                        }
+                        if flag
+                            .compare_exchange(ACTIVE, IDLE, Ordering::AcqRel, Ordering::Acquire)
+                            .is_err()
+                        {
+                            retry = Some(first);
                         }
                         continue;
                     }
@@ -202,7 +225,7 @@ impl CommitPort {
         if store.ordinary_wal() {
             if let Some(flag) = &self.queued {
                 if let Some(cut) = commit::take_queued() {
-                    if !flag.swap(true, Ordering::AcqRel)
+                    if flag.swap(NOTIFIED, Ordering::AcqRel) == IDLE
                         && self
                             .sender
                             .as_ref()

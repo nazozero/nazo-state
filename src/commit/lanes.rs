@@ -1,0 +1,319 @@
+//! Per-producer WAL mailboxes. Only the journal owner consumes the lanes,
+//! under State. A ticket is issued inside the shard guard, after securing
+//! both capacity and a slot. Never allocate or call user code between
+//! issuance and publication.
+use super::*;
+use rtrb::{Producer, RingBuffer};
+use std::cell::RefCell;
+
+// The last slot links a full page to its successor. The producer
+// never takes State again on rollover. Every page except the tail
+// is backed by charged frames and is dropped as soon as it drains.
+const SLOTS: usize = 256;
+// Covers one large document or one 4 KiB pipeline per producer.
+// Independent of forward admission; recycling never delays acknowledgement.
+const RECYCLE_BYTES: usize = 2 * 1024 * 1024;
+struct Lane(rtrb::Consumer<Slot>);
+pub(super) struct Mailbox {
+    incoming: Lane,
+    recycle: Producer<Vec<u8>>,
+    retained: std::sync::Arc<AtomicUsize>,
+}
+
+struct Sender {
+    outgoing: Producer<Slot>,
+    returned: rtrb::Consumer<Vec<u8>>,
+    retained: std::sync::Arc<AtomicUsize>,
+}
+
+impl Mailbox {
+    pub(super) fn give_back(&mut self, bytes: &mut Vec<u8>) {
+        // A disconnected producer or a saturated return path must never
+        // block the WAL owner. The reverse queue cannot grow.
+        let n = bytes.capacity();
+        if self.recycle.is_abandoned()
+            || self.recycle.is_full()
+            || self.retained.load(Ordering::Relaxed) + n > RECYCLE_BYTES
+        {
+            return;
+        }
+        // This is the sole producer. The consumer can only reduce the
+        // reservation between the check and publication.
+        self.retained.fetch_add(n, Ordering::Relaxed);
+        if let Err(rtrb::PushError::Full(frame)) = self.recycle.push(std::mem::take(bytes)) {
+            self.retained.fetch_sub(n, Ordering::Relaxed);
+            *bytes = frame;
+        }
+    }
+}
+
+enum Slot {
+    Data(Frame),
+    Link(Lane),
+}
+impl Lane {
+    fn starts_at(&mut self, at: u64) -> bool {
+        if matches!(self.0.peek(), Ok(Slot::Link(_))) {
+            let Ok(Slot::Link(next)) = self.0.pop() else {
+                unreachable!()
+            };
+            *self = next;
+        }
+        matches!(self.0.peek(), Ok(Slot::Data(f)) if f.start == at)
+    }
+}
+// A fenced writer may abandon a full chain. Drain links iteratively
+// rather than recursively dropping a page per stack frame.
+impl Drop for Lane {
+    fn drop(&mut self) {
+        while let Ok(slot) = self.0.pop() {
+            if let Slot::Link(mut next) = slot {
+                std::mem::swap(&mut self.0, &mut next.0);
+            }
+        }
+    }
+}
+
+// Return data on the producer thread, after the previous turn and
+// outside every shard guard. Control and read-only turns drain too.
+pub(super) fn collect() {
+    LANE.with_borrow_mut(|cached| {
+        if let Some((_, sender)) = cached {
+            let mut released = 0;
+            while let Ok(bytes) = sender.returned.pop() {
+                released += bytes.capacity();
+            }
+            if released != 0 {
+                sender.retained.fetch_sub(released, Ordering::Relaxed);
+            }
+        }
+    });
+}
+
+struct Frame {
+    start: u64,
+    end: u64,
+    charge: usize,
+    payload: Payload,
+}
+
+#[cfg(test)]
+type Pause = (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>);
+fn channel() -> (Sender, Mailbox) {
+    let (outgoing, incoming) = RingBuffer::new(SLOTS);
+    let (recycle, returned) = RingBuffer::new(SLOTS);
+    let retained = std::sync::Arc::new(AtomicUsize::new(0));
+    (
+        Sender {
+            outgoing,
+            returned,
+            retained: retained.clone(),
+        },
+        Mailbox {
+            incoming: Lane(incoming),
+            recycle,
+            retained,
+        },
+    )
+}
+
+pub(crate) fn prepare() {
+    FIRST.set(Some(channel()));
+}
+
+thread_local! {
+    static FIRST: std::cell::Cell<Option<(Sender,Mailbox)>> = const { std::cell::Cell::new(None) };
+    #[cfg(test)]
+    pub(super) static PAUSE: std::cell::Cell<Option<Pause>>=const{std::cell::Cell::new(None)};
+    static LANE: RefCell<Option<(usize, Sender)>> = const {RefCell::new(None)};
+}
+
+#[derive(Default)]
+pub(super) struct Ingress {
+    pub(super) issued: AtomicU64,
+    pub(super) completed: AtomicU64,
+    bytes: AtomicUsize,
+    waiting: AtomicUsize,
+}
+
+impl State {
+    // next_ticket is the collected frontier, which can lag issuance.
+    pub(super) fn gather(&mut self, limit: u64) {
+        while self.next_ticket < limit {
+            let Some((origin, lane)) = self.lanes.iter_mut().enumerate().find_map(|(index, l)| {
+                l.incoming.starts_at(self.next_ticket).then_some((index, l))
+            }) else {
+                break;
+            };
+            let Ok(Slot::Data(f)) = lane.incoming.0.pop() else {
+                unreachable!()
+            };
+            self.next_ticket = f.end;
+            self.queued_bytes += f.charge;
+            match f.payload {
+                Payload::Single(bytes) if (4096..=RECYCLE_BYTES).contains(&bytes.capacity()) => {
+                    self.pending.push(Payload::Return(origin, bytes));
+                }
+                other => self.pending.push(other),
+            }
+        }
+    }
+}
+
+impl<const SYNC: bool> Committer<SYNC> {
+    pub(super) fn issued(&self) -> u64 {
+        self.ingress.issued.load(Ordering::Acquire)
+    }
+
+    pub(super) fn publish(
+        &self,
+        n: u64,
+        payload: Payload,
+        charge: usize,
+    ) -> io::Result<(u64, usize)> {
+        self.healthy()?;
+        let id = self.identity();
+        LANE.with_borrow_mut(|cached| {
+            if cached
+                .as_ref()
+                .is_none_or(|(owner, tx)| *owner != id || tx.outgoing.is_abandoned())
+            {
+                *cached = Some((id, self.register()));
+            }
+            let sender = &mut cached.as_mut().unwrap().1;
+            let tx = &mut sender.outgoing;
+            if tx.slots() == 1 {
+                let (next, rx) = RingBuffer::new(SLOTS);
+                assert!(tx.push(Slot::Link(Lane(rx))).is_ok());
+                *tx = next;
+            }
+            let bytes = self
+                .ingress
+                .bytes
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
+                    let sum = used.checked_add(charge)?;
+                    (used == 0 || sum <= 64 * 1024 * 1024).then_some(sum)
+                })
+                .map_err(|_| io::Error::from(io::ErrorKind::WouldBlock))?
+                + charge;
+            let Ok(start) =
+                self.ingress
+                    .issued
+                    .try_update(Ordering::AcqRel, Ordering::Relaxed, |v| v.checked_add(n))
+            else {
+                self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
+                return Err(exhausted());
+            };
+            #[cfg(test)]
+            if let Some((signal, resume)) = PAUSE.take() {
+                signal.send(()).unwrap();
+                resume
+                    .recv_timeout(std::time::Duration::from_secs(10))
+                    .unwrap();
+            }
+            let end = start + n;
+            // This thread is the only producer. The slot cannot disappear.
+            assert!(
+                tx.push(Slot::Data(Frame {
+                    start,
+                    end,
+                    charge,
+                    payload
+                }))
+                .is_ok()
+            );
+            // Pair with the sleeper's recheck. No lock on ordinary pushes.
+            std::sync::atomic::fence(Ordering::SeqCst);
+            if self.ingress.waiting.load(Ordering::Acquire) != 0 {
+                let _guard = self.state.lock();
+                self.ready.notify_all();
+            }
+            self.healthy()?;
+            Ok((end, bytes))
+        })
+    }
+
+    #[cold]
+    fn register(&self) -> Sender {
+        let (sender, mailbox) = FIRST.take().unwrap_or_else(channel);
+        let mut state = self.state.lock();
+        // Origin indices are stable until every collected frame has
+        // finished I/O, including when an embedded writer owns the journal.
+        if state.journal.is_some() && state.pending.is_empty() {
+            state.lanes.retain(|mailbox| {
+                let lane = &mailbox.incoming;
+                if !lane.0.is_abandoned() {
+                    return true;
+                }
+                // rtrb detects abandonment with a relaxed Arc count. Acquire
+                // the producer's final release before testing for trailing data.
+                std::sync::atomic::fence(Ordering::Acquire);
+                !lane.0.is_empty()
+            });
+        }
+        state.lanes.push(mailbox);
+        sender
+    }
+
+    pub(super) fn release_bytes(&self, state: &mut State) -> bool {
+        let charge = std::mem::take(&mut state.queued_bytes);
+        if charge == 0 {
+            return false;
+        }
+        self.ingress.bytes.fetch_sub(charge, Ordering::Relaxed);
+        true
+    }
+
+    // A descheduled producer blocks only its suffix. A writer with a
+    // ready prefix submits it first; a waiter with no prefix sleeps.
+    pub(super) fn wait_gap(
+        &self,
+        state: &mut parking_lot::MutexGuard<'_, State>,
+    ) -> io::Result<()> {
+        self.ingress.waiting.fetch_add(1, Ordering::Release);
+        std::sync::atomic::fence(Ordering::SeqCst);
+        let before = state.next_ticket;
+        state.gather(self.issued());
+        if state.next_ticket == before && !self.is_failed() {
+            self.ready.wait(state);
+        }
+        self.ingress.waiting.fetch_sub(1, Ordering::Release);
+        self.healthy()
+    }
+
+    // Embedded writers can share a journal with the TCP port. Join the
+    // same sequence only when every earlier frame has been collected.
+    pub(super) fn claim_locked(
+        &self,
+        state: &mut parking_lot::MutexGuard<'_, State>,
+        n: u64,
+    ) -> io::Result<u64> {
+        loop {
+            self.healthy()?;
+            let limit = self.issued();
+            state.gather(limit);
+            if state.next_ticket < limit {
+                self.wait_gap(state)?;
+                continue;
+            }
+            let end = limit.checked_add(n).ok_or_else(exhausted)?;
+            if self
+                .ingress
+                .issued
+                .compare_exchange(limit, end, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
+                return Ok(end);
+            }
+        }
+    }
+}
+
+fn exhausted() -> io::Error {
+    io::Error::other("commit ticket space exhausted; close and reopen the store")
+}
+
+#[cfg(test)]
+pub(super) fn retained() -> usize {
+    LANE.with_borrow(|lane| lane.as_ref().unwrap().1.retained.load(Ordering::Relaxed))
+}
