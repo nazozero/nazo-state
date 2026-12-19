@@ -33,7 +33,6 @@ jobs:
           cache-on-failure: true
           workspaces: |
             .
-            acceptance
       - name: Check documentation links, source layout and dependency boundaries
         run: |
           python3 -B scripts/test_static_contracts.py
@@ -58,12 +57,6 @@ jobs:
         run: cargo +1.100.0 test -p nazo-state --no-default-features --features persistence --locked
       - run: cargo +1.100.0 test -p nazo-state --features persistence --locked
       - run: cargo +1.100.0 test --workspace --all-features --locked
-      - name: Check acceptance tools
-        run: |
-          cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
-          cargo +1.100.0 test --manifest-path acceptance/Cargo.toml --locked
-          cargo +1.100.0 clippy --manifest-path acceptance/Cargo.toml --all-targets --locked -- -D warnings
-          python3 -m unittest discover -s acceptance -p 'test_*.py'
       - name: Retain dependency audit
         if: always()
         uses: actions/upload-artifact@v4

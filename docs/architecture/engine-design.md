@@ -6,7 +6,7 @@ The current Rust candidate uses a byte record contract and typed accessors. The 
 
 The candidate retains F9's production architecture. Source selection and
 performance qualification are separate; see [convergence](../convergence/README.md),
-[results](../performance/results.md), and [acceptance](../../acceptance/README.md).
+[results](../performance/results.md), and acceptance (`nazozero/benchmarks`, `nazo-state/`).
 
 ## Lookup and native ownership
 

@@ -40,6 +40,6 @@ Keep default Cargo builds independent of the [optimized release](../../tools/pgo
 Run `python3 -B tools/pgo/release.py` for the PGO and LLD comparison. Record actual layout
 and fallback mode. Keep generated profiles and symbol orders out of Git.
 
-See [test ownership](testing.md), [acceptance](../../acceptance/README.md) and
+See [test ownership](testing.md), acceptance (`nazozero/benchmarks`, `nazo-state/`) and
 [contributing](../../CONTRIBUTING.md). Historical experiments remain addressable at
 [the frozen revision](https://github.com/nazozero/nazo-state/tree/c74fcfe28c3c84032e2f72c8090cd001834d8146/research).

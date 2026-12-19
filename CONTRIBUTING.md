@@ -47,7 +47,7 @@ cargo test -p nazo-state-server --locked --no-default-features
 cargo test --locked --manifest-path crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml
 ```
 
-Keep reusable drivers in [tools](tools/) or [acceptance](acceptance/). Store measurements,
+Keep correctness probes in [tools](tools/). Benchmark drivers live in the separate repository `nazozero/benchmarks` under `nazo-state/`. Store measurements,
 profiles and experiment snapshots outside the checkout. The static check rejects inline
 tests and test files under src/. The dependency check covers Cargo metadata and direct Rust imports.
 Run the affected feature combinations when changing conditional code.

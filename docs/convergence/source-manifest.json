@@ -6,24 +6,24 @@
       "sha256": "92c6fdba9d01b5c178300c3fbea70b2a9b253308f30ebb58915af3c470170d25"
     },
     ".github/workflows/ci.yml": {
-      "bytes": 15730,
-      "sha256": "8fa01db7ce318e10bcc2337453c6c30af3129cddd303522d22815f384cb2894e"
+      "bytes": 15324,
+      "sha256": "8c797a94fbe7eef6a433ba482fd0006ef7c243de732a70d9117739b550d9f71f"
     },
     ".github/workflows/redis-812.yml": {
       "bytes": 23468,
       "sha256": "51df9b063bf1a2a2920ab6268545fbd2df78d42366efe69c9c82dfed70e7920f"
     },
     ".gitignore": {
-      "bytes": 370,
-      "sha256": "e1c92594f285934a800a53163a31270319d505363cc439d8fc39f385f461d36a"
+      "bytes": 296,
+      "sha256": "10cf3ede22575e246e1d5cf0800a87a3556231085cbc7d6cf56a223636c33d17"
     },
     "AGENTS.md": {
-      "bytes": 2949,
-      "sha256": "415818661d878bef4569f1e16421ef4f69ac11e4e9c5d9d8df22854dc94fd58b"
+      "bytes": 2964,
+      "sha256": "0c14a7587df74585fbc9273c186fb549f2c4a9ba124f8a3a5855ecb9bde61df2"
     },
     "CONTRIBUTING.md": {
-      "bytes": 2862,
-      "sha256": "2f47186023f3901f0e5179771ac4df98fdf940eb662d975e929d2d8dca353210"
+      "bytes": 2928,
+      "sha256": "0cb4698ebff0a5ad0433fba52548d9e3c0fc0a985bed1ec36e8ed764a1343c8f"
     },
     "Cargo.lock": {
       "bytes": 35972,
@@ -44,106 +44,6 @@
     "README.zh-CN.md": {
       "bytes": 6259,
       "sha256": "e74f252848735df04d8125ff7e78af1b1ea47da021280d62616fb4a230c2ec13"
-    },
-    "acceptance/.gitignore": {
-      "bytes": 41,
-      "sha256": "2996027352abedbadc0e55fb823993eb4f9b33272b6ec1705c95e2a63a75b333"
-    },
-    "acceptance/Cargo.lock": {
-      "bytes": 14715,
-      "sha256": "cc90085b46fe82f76852d7ef961f21e39dc484801324f66b9e241ed112bc4b4c"
-    },
-    "acceptance/Cargo.toml": {
-      "bytes": 780,
-      "sha256": "5988f9270a5db0b85a3f8700b804dcda2313aac6d0cf23dcdfb67d87bb8c3519"
-    },
-    "acceptance/README.md": {
-      "bytes": 19732,
-      "sha256": "dde3fd68cb766c0bd9e0d472c6f2fc3664da35ae3bfa011fcf23525e4c6fdc64"
-    },
-    "acceptance/SOURCE_ORIGINS.json": {
-      "bytes": 5395,
-      "sha256": "70184485a93ceef73473453b55384fa92fbc4f9c5ce8406678bcf3e99589c482"
-    },
-    "acceptance/VALIDATION.json": {
-      "bytes": 10028,
-      "sha256": "b8108b42a1f4182bf99e4b79e9b031b38ae34c67ed80e06e65993398fe72896f"
-    },
-    "acceptance/accept.py": {
-      "bytes": 26765,
-      "sha256": "7a89316665a05466c0450137fa30b7e8a310a6c8bb2d0de31e5d647bd3fd7a16"
-    },
-    "acceptance/build_references.py": {
-      "bytes": 2343,
-      "sha256": "2b7ddfe7fedac6445c1b1797d2a6c7a2d347f7848ba372af0db77c6fa5289f3b"
-    },
-    "acceptance/closed/config.rs": {
-      "bytes": 8935,
-      "sha256": "5f1f959a864ff9bd1eb172a35b8c9f3338a5b5dc2885cc5073e339e00acfd63b"
-    },
-    "acceptance/closed/engines.rs": {
-      "bytes": 22218,
-      "sha256": "0649c6b7aba57efeeea591a47fc563414068467c7e083a7389f0a089dd72ed37"
-    },
-    "acceptance/closed/kevy_reference.rs": {
-      "bytes": 8200,
-      "sha256": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f"
-    },
-    "acceptance/closed/main.rs": {
-      "bytes": 27674,
-      "sha256": "a96d33abdb636cfc98305c1f4ab75e1786ddf66c7a93af0e035275b74245a163"
-    },
-    "acceptance/closed/resources.rs": {
-      "bytes": 2874,
-      "sha256": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae"
-    },
-    "acceptance/closed/resp.rs": {
-      "bytes": 6724,
-      "sha256": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125"
-    },
-    "acceptance/crash.py": {
-      "bytes": 16563,
-      "sha256": "12af98cdb334ccc7929eed5dd95ab5ba198267a998d57b9bd5b053602414afef"
-    },
-    "acceptance/crash/main.rs": {
-      "bytes": 13939,
-      "sha256": "76361153ed79da0ba62ac7ab355064479761337aabc9dbddd90dd304bff4338a"
-    },
-    "acceptance/criteria.json": {
-      "bytes": 2435,
-      "sha256": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32"
-    },
-    "acceptance/observer/main.rs": {
-      "bytes": 7384,
-      "sha256": "2b71b12ef3d9ec08619a25b68a139ce4b410fa3f0134e6eff5c5204d035f108d"
-    },
-    "acceptance/open/main.rs": {
-      "bytes": 49042,
-      "sha256": "77ff228b60f09cad84be690f219eab029f11ac49779dbf024837e5bdd3e56436"
-    },
-    "acceptance/open/resp.rs": {
-      "bytes": 6119,
-      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
-    },
-    "acceptance/test_cleanup.py": {
-      "bytes": 937,
-      "sha256": "ce39a5a3060e59feb4cf8e364d36dc0c5a043e351291820ce426b120d7803128"
-    },
-    "acceptance/test_verify.py": {
-      "bytes": 3062,
-      "sha256": "ebaf67b466ff264e8e3b69dae638f8f8f578e5c8c340464cf2f0457e702d127c"
-    },
-    "acceptance/validation/functional-evidence.tar.gz": {
-      "bytes": 378322,
-      "sha256": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e"
-    },
-    "acceptance/verify.py": {
-      "bytes": 19844,
-      "sha256": "20cfacd6179f76ae1fbd87bf55128bdfc3873308c81afa575799bf8897629dc4"
-    },
-    "acceptance/versions.json": {
-      "bytes": 967,
-      "sha256": "cc97574204f69383fc9478024b2e125b03246de0e7b76cb82a7af6c785e113bb"
     },
     "crates/nazo-linux-io/Cargo.toml": {
       "bytes": 252,
@@ -2518,16 +2418,16 @@
       "sha256": "4c1e14c5ec811afa6025b8390e69705015faa4c85982cd2529b0f7c8d8266104"
     },
     "docs/README.md": {
-      "bytes": 1524,
-      "sha256": "7fde8c02ff0e0a2e532fd056ff540d8f0488b7aff1e5ff076eb11524158b46bd"
+      "bytes": 1536,
+      "sha256": "5289cced5b5ebe53e82575156600b63190eb9a36ddad0f51379c657a042a99c8"
     },
     "docs/architecture/README.md": {
-      "bytes": 3819,
-      "sha256": "7225e1fda1e87d7430c023b40dee873bf39b7aa9b0769dfdb870357d1ec1e302"
+      "bytes": 3828,
+      "sha256": "ee459712ed24edd60cd12add16c0ef2f8ca3a9d2a8af4f74e87f89e43d9b2c33"
     },
     "docs/architecture/engine-design.md": {
-      "bytes": 6770,
-      "sha256": "7080c77ba0afd9e104d508852e9a98f5f44b872acfc509c1c92bca53ff4f14f7"
+      "bytes": 6779,
+      "sha256": "03cd4f41791c38aaf9bf5e19df385cff8c4a9f1929d23a552b67a6bc50828d7e"
     },
     "docs/architecture/rust.md": {
       "bytes": 2251,
@@ -2546,8 +2446,8 @@
       "sha256": "ee58f1a171d8b976427f067ef2a5ed143c319120e53a449f9bcabfa6e6231ecf"
     },
     "docs/convergence/AUDIT.md": {
-      "bytes": 7947,
-      "sha256": "dfeea8bb44ecf4f746d237c6b6f3658c4706a6e5343b68225a83398c0dec3147"
+      "bytes": 8026,
+      "sha256": "4b5135a0fead7319d810696172404867747abce5effbd052285f2c55b5c279d0"
     },
     "docs/convergence/CORE_AUDIT.md": {
       "bytes": 6980,
@@ -2558,20 +2458,20 @@
       "sha256": "eb737077795a8ea8c130e71115f3645cbadb62fed60f83e21a4fc500a3c93783"
     },
     "docs/convergence/HANDOFF.md": {
-      "bytes": 10918,
-      "sha256": "87647b83ed83e11e55d81b204f8f58e1378e3b9663ed8a2f898488b79474ec2c"
+      "bytes": 11223,
+      "sha256": "6ca60546f2b91eae1e78e826070318cc9d138da5b24a84b111319be44816267f"
     },
     "docs/convergence/INHERITANCE.md": {
       "bytes": 3948,
       "sha256": "c61e816d54c00007a15dac0a564385ec43823b6e312cac80fb6342a43aab1534"
     },
     "docs/convergence/INTEGRATION.md": {
-      "bytes": 21819,
-      "sha256": "e680db666e63a8d3c544e9b6ee175fc89439901f3f47e320a8ad0f58aefdd75c"
+      "bytes": 21898,
+      "sha256": "9b4bcec375b2219c991c9ef8182582f97a33fb9d83f4be1d10560b6aeb1d0250"
     },
     "docs/convergence/README.md": {
-      "bytes": 2554,
-      "sha256": "cd558c3f018ebaf24219b92a1155ccd18c7e87b1986cf37d8cb444cf5588efdf"
+      "bytes": 2633,
+      "sha256": "ab692404e6a18bf5780f46570b1c1a4b2735d181bc00caa42d9957a1ec81a334"
     },
     "docs/convergence/SECURITY_REVIEW.md": {
       "bytes": 7414,
@@ -2826,8 +2726,8 @@
       "sha256": "0d17202c01445b1577efe75e16aa5db6fb3c5d813a543b3a1f7379903b4e7f89"
     },
     "docs/performance/results.md": {
-      "bytes": 4715,
-      "sha256": "1b4eb9d4480362818bb10ae266e3cec1d170d14003c8c5e4dcd86f5124d7f068"
+      "bytes": 4724,
+      "sha256": "eaa21ea77ee21dd0ba9afc2f96817d7fc933aad8b7eed15cc304cd1440349687"
     },
     "docs/protocol/commands.md": {
       "bytes": 13251,
@@ -2842,8 +2742,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "scripts/legacy_contracts.json": {
-      "bytes": 2873,
-      "sha256": "40eb91d8c605aad5dce94548542c35eab376833ff61eb6f109a961e031b8e441"
+      "bytes": 2749,
+      "sha256": "8175050f683de71834421348cd99d3f39a373f0a1f35138cf601248f8ecd71b3"
     },
     "scripts/test_static_contracts.py": {
       "bytes": 1410,
@@ -2854,8 +2754,8 @@
       "sha256": "de20791fba421d95512748b1e85577558f9d42bf92089b156cca55c2934f1f0f"
     },
     "scripts/verify_static_contracts.py": {
-      "bytes": 3055,
-      "sha256": "5bb34ed642c308a1e8a629951e79507ff7f0705b8ee048c51bb722e742708bfd"
+      "bytes": 3031,
+      "sha256": "af42973820d544ff89ae9e83f9d7675c19a97483bdc62ae57df2a65de989ad8b"
     },
     "tools/acceptance/check_directory_sync.py": {
       "bytes": 4992,
@@ -3636,5 +3536,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "c1b844c5a9d82503c910cec093b99aa81641e43c"
+  "upstream_main": "e4eec39fc7a26b50b28a7426cb71bdc536774bb4"
 }

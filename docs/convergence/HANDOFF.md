@@ -1,3 +1,5 @@
+> 历史说明：下列 acceptance/ 命令现在从 nazozero/benchmarks 的 nazo-state/ 目录执行。tools/acceptance/ 仍在数据库仓库。
+
 # 历史版本验证记录
 
 ## 原生 Memory 与 Linux 分片持久化
@@ -33,7 +35,7 @@
 
 保留 checkout SHA、source-manifest 自身摘要、干净的 git status、编译器版本、
 完整 Cargo.lock、构建命令、实际 ELF SHA、每个竞品源树和实际运行配置。
-精确版本见 [versions.json](../../acceptance/versions.json)。
+精确版本见 [versions.json](https://github.com/nazozero/nazo-state/blob/e4eec39fc7a26b50b28a7426cb71bdc536774bb4/acceptance/versions.json)。
 原研究目录与旧采样包不参与新运行的 build 输入。
 
 正式主机须提供核/SMT/NUMA、CPU 总预算、cgroup 可见祖先和配额、
@@ -101,7 +103,7 @@ HDR、oracle 和完成/排空/CPU/内存收据。失败或缺失不能改名重�
 
 ## 4. 性能判定口径
 
-[criteria.json](../../acceptance/criteria.json) 是事前工程门槛，不是已测结果：
+[criteria.json](https://github.com/nazozero/nazo-state/blob/e4eec39fc7a26b50b28a7426cb71bdc536774bb4/acceptance/criteria.json) 是事前工程门槛，不是已测结果：
 
 - 错误、oracle 错误、丢失/重复请求必须为零。
 - P99.9 至少 100,000 个本角色/本窗口样本；不等于独立同分布或 SLO 证明。

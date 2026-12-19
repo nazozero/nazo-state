@@ -1,6 +1,5 @@
 {
   "evidence": {
-    "acceptance/validation/functional-evidence.tar.gz": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e",
     "docs/convergence/evidence/cnb62/callgrind.csv": "c40294c6699015eb2a606a8271349291a4f242a94ecd935d05296e7ca5e5f18a",
     "docs/convergence/evidence/cnb62/closed-pairs.csv": "b544969da6f45a5e29a0eab15e9a52328edaf0c7c3bf51ab6029833c0a813331",
     "docs/convergence/evidence/cnb62/closed.csv": "4896c8dc284d4f33a0f98a9b22fda9e47b54f573537062cf4f054bdc5574ed37",

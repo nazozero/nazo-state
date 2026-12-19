@@ -66,7 +66,7 @@ retains the removed initial experiments and reports. Other fixed research packag
 retain both positive and negative observations; unpublished local artifacts
 remain labeled local.
 
-Use [acceptance](../../acceptance/README.md) and the [handoff](../convergence/HANDOFF.md).
+Use acceptance (`nazozero/benchmarks`, `nazo-state/`) and the [handoff](../convergence/HANDOFF.md).
 Compare official engines and source regressions separately. Keep missing/failed
 runs in the denominator, establish semantic equivalence first, and never fill a
 final-candidate measurement cell with historical data.

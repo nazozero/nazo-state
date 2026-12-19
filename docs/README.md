@@ -19,7 +19,7 @@
 | Implementation | [Workspace and module ownership](architecture/README.md) · [Rust conventions](architecture/rust.md) |
 | Tests | [Test layout and fault injection](architecture/testing.md) · [Redis comparison](../tools/redis_compat/README.md) |
 | Builds | [Official PGO and LLD release](../tools/pgo/README.md) |
-| Performance | [Benchmark methodology](../acceptance/README.md) · [Results and limitations](performance/results.md) |
+| Performance | Benchmark methodology (`nazozero/benchmarks`, `nazo-state/`) · [Results and limitations](performance/results.md) |
 
 ## Historical records
 

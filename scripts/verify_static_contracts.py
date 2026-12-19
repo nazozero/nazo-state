@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = re.compile(
     r"^(?:research|wlab|bench-results|benchmark-results|native-results|receipts|target|"
-    r"acceptance/(?:target|work|results))/|"
+    r"acceptance)/|"
     r"\.(?:csv|jsonl|gz|tgz|zip|patch|log|profraw|profdata)$|"
     r"(?:^|/)(?:perf\.data.*|(?:bench(?:mark)?[-_]results|pairs|metrics)\.json)$", re.I)
 TEST = re.compile(r"#\s*\[\s*(?:\w+\s*::\s*)*test\s*\]")
