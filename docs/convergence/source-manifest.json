@@ -1558,8 +1558,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "scripts/legacy_contracts.json": {
-      "bytes": 10109,
-      "sha256": "ec2a320ec70729139000182997aff5d5732a61406a21e372f4a81462c0584088"
+      "bytes": 10059,
+      "sha256": "d0503ac76c096f6c06f10f183476867a0e8efeba19ca483c12053f790cdf3a8d"
     },
     "scripts/verify_dependency_boundaries.py": {
       "bytes": 2943,
@@ -1625,13 +1625,25 @@
       "bytes": 35366,
       "sha256": "49bb87269af934312026e5f2145b776eb7d17aa91ece2ad188068460eeb1e3c5"
     },
-    "src/byte_memory/table/resident.rs": {
-      "bytes": 133989,
-      "sha256": "079b8f8d532668d622883796cd3eea4d72ca772f8a97e880ea7d7deb0c683e61"
+    "src/byte_memory/table/resident/directory.rs": {
+      "bytes": 21094,
+      "sha256": "c3837acdf1bd90d36a0bafd106b1ca4bc11815de5984c2702abf72f3a01c5f51"
+    },
+    "src/byte_memory/table/resident/directory/expiry.rs": {
+      "bytes": 4286,
+      "sha256": "15725cc09c5ffe8b4afd41c68729364d94e1454c2dbcba773aeab127d1fe215b"
     },
     "src/byte_memory/table/resident/hash.rs": {
       "bytes": 56326,
       "sha256": "e19feb71fcff8ad96e6afe50e7dbfcfa5c503a240af6d7c682ba5c55929dc116"
+    },
+    "src/byte_memory/table/resident/members.rs": {
+      "bytes": 26690,
+      "sha256": "df651bebc8b4732bd651c70c633fe75aa1a8978db29cadc58544f6b7e2f87d22"
+    },
+    "src/byte_memory/table/resident/mod.rs": {
+      "bytes": 982,
+      "sha256": "a1562eef4ce605bc1eb6842f6d5a68f92995ce264e95d3296729b35c9dfb4c54"
     },
     "src/byte_memory/table/resident/ranks.rs": {
       "bytes": 22625,
@@ -1640,6 +1652,14 @@
     "src/byte_memory/table/resident/sequence.rs": {
       "bytes": 16666,
       "sha256": "4a861ca2f0b690488329e3809d1ea1d08a598e2bcd34653a63225f5571329935"
+    },
+    "src/byte_memory/table/resident/transaction.rs": {
+      "bytes": 48447,
+      "sha256": "f3647da35ea38b32982995244e17303d8807085555fc3d881fff3f180e8b3489"
+    },
+    "src/byte_memory/table/resident/transaction/delta.rs": {
+      "bytes": 10404,
+      "sha256": "d3c462fde1ff2b9aae0aa7ca4dace04bf7b8071abeb857eba71924d363a3402c"
     },
     "src/byte_memory/table/resident/zset.rs": {
       "bytes": 23111,
@@ -2428,6 +2448,10 @@
     "tests/typed_access.rs": {
       "bytes": 26951,
       "sha256": "fa22520017b8f56bbe44b6f355f60c37e2b87d8f1fb08fcda5c56307a34069b4"
+    },
+    "tests/unit/byte_memory/table/resident.rs": {
+      "bytes": 23102,
+      "sha256": "60e5eac92a6dae6d496c8769890bd84641d7db19114b167f6f49da2cb7ae3078"
     },
     "tests/write_contract.rs": {
       "bytes": 24433,

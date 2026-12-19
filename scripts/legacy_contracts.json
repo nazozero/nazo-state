@@ -102,7 +102,6 @@
     "src/byte_memory/snapshot.rs": [5, 1],
     "src/byte_memory/table/compact.rs": [11, 1],
     "src/byte_memory/table/memory_tests.rs": [21, 0],
-    "src/byte_memory/table/resident.rs": [12, 1],
     "src/byte_memory/table/resident/hash.rs": [5, 1],
     "src/byte_memory/table/resident/ranks.rs": [1, 1],
     "src/byte_memory/table/resident/zset.rs": [1, 1],
