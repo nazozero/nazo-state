@@ -823,16 +823,17 @@ fn pipeline(
                             return Err(property_missing(name));
                         }
                         for row in &mut rows {
-                            if let Some(hit) = row.source.hit() {
-                                if let Some(value) =
-                                    super::loader::project(db, id, schema, hit, name, dialect)?
-                                {
-                                    charge(&mut charged, name.len() * 2 + value.size() + 96)?;
-                                    row.insert(name, value, false);
-                                } else {
-                                    row.values.retain(|(key, _)| key != name);
-                                }
-                            }
+                            let Some(hit) = row.source.hit() else {
+                                continue;
+                            };
+                            let Some(value) =
+                                super::loader::project(db, id, schema, hit, name, dialect)?
+                            else {
+                                row.values.retain(|(key, _)| key != name);
+                                continue;
+                            };
+                            charge(&mut charged, name.len() * 2 + value.size() + 96)?;
+                            row.insert(name, value, false);
                         }
                         available.insert(name.to_vec());
                         loaded_names.insert(name.to_vec());

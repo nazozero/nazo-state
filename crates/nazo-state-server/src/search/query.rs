@@ -54,6 +54,81 @@ fn limit_number(raw: &[u8]) -> io::Result<usize> {
     usize::try_from(n as i64).map_err(|_| invalid_number())
 }
 
+fn geo_filter<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    c.end(5)
+        .map_err(|_| invalid("SEARCH_PARSE_ARGS GEOFILTER requires 5 arguments"))?;
+    let field = c.get()?;
+    let mut number = |label: &str| -> io::Result<f64> {
+        let raw = c.get()?;
+        if raw.is_empty() {
+            opt.empty_filter_value = true;
+            return Ok(0.);
+        }
+        std::str::from_utf8(raw).ok().and_then(|raw| raw.trim_start().parse::<f64>().ok())
+            .filter(|n| !n.is_nan())
+            .ok_or_else(|| invalid(format!("SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type")))
+    };
+    let longitude = number("lon")?;
+    let latitude = number("lat")?;
+    let radius = number("radius")?;
+    let raw = c.get()?;
+    let unit = ["m", "km", "ft", "mi"]
+        .into_iter()
+        .find(|unit| raw.eq_ignore_ascii_case(unit.as_bytes()))
+        .ok_or_else(|| {
+            invalid(format!(
+                "SEARCH_PARSE_ARGS Unknown distance unit {}",
+                String::from_utf8_lossy(raw)
+            ))
+        })?;
+    opt.filters.push(QueryFilter::Geo {
+        field,
+        center: nazo_state::native::GeoPoint {
+            longitude,
+            latitude,
+        },
+        radius,
+        unit,
+    });
+    Ok(())
+}
+
+fn return_fields<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let n = c.number()?;
+    let end = c.end(n)?;
+    let mut fields = Vec::new();
+    let mut aliases = BTreeSet::new();
+    while c.i < end {
+        let src = c.get()?;
+        let alias = if c.i < end && c.eat(b"AS") {
+            if c.i >= end {
+                return Err(invalid("ERR RETURN alias missing"));
+            }
+            c.get()?
+        } else {
+            src
+        };
+        if aliases.insert(alias) {
+            fields.push((src, alias));
+        }
+    }
+    if n == 0 {
+        opt.no_content = true;
+    }
+    opt.fields = Some(fields);
+    Ok(())
+}
+
+fn sort_by<'a>(c: &mut Cursor<'a>, opt: &mut Options<'a>) -> io::Result<()> {
+    let src = c.get()?;
+    let desc = c.eat(b"DESC");
+    if !desc {
+        c.eat(b"ASC");
+    }
+    opt.sort = Some((src, desc));
+    Ok(())
+}
+
 fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
     let mut opt = Options::default();
     let mut language = None;
@@ -125,41 +200,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 upper: numeric_bound(upper, false)?,
             });
         } else if c.eat(b"GEOFILTER") {
-            c.end(5)
-                .map_err(|_| invalid("SEARCH_PARSE_ARGS GEOFILTER requires 5 arguments"))?;
-            let field = c.get()?;
-            let mut number = |label: &str| -> io::Result<f64> {
-                let raw = c.get()?;
-                if raw.is_empty() {
-                    opt.empty_filter_value = true;
-                    return Ok(0.);
-                }
-                std::str::from_utf8(raw).ok().and_then(|raw| raw.trim_start().parse::<f64>().ok())
-                    .filter(|n| !n.is_nan())
-                    .ok_or_else(|| invalid(format!("SEARCH_PARSE_ARGS Bad arguments for <{label}>: Could not convert argument to expected type")))
-            };
-            let longitude = number("lon")?;
-            let latitude = number("lat")?;
-            let radius = number("radius")?;
-            let raw = c.get()?;
-            let unit = ["m", "km", "ft", "mi"]
-                .into_iter()
-                .find(|unit| raw.eq_ignore_ascii_case(unit.as_bytes()))
-                .ok_or_else(|| {
-                    invalid(format!(
-                        "SEARCH_PARSE_ARGS Unknown distance unit {}",
-                        String::from_utf8_lossy(raw)
-                    ))
-                })?;
-            opt.filters.push(QueryFilter::Geo {
-                field,
-                center: nazo_state::native::GeoPoint {
-                    longitude,
-                    latitude,
-                },
-                radius,
-                unit,
-            });
+            geo_filter(c, &mut opt)?;
         } else if c.eat(b"INFIELDS") {
             let count = c.number()?;
             let end = c.end(count)?;
@@ -186,28 +227,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
                 opt.params.insert(c.get()?, c.get()?);
             }
         } else if c.eat(b"RETURN") {
-            let n = c.number()?;
-            let end = c.end(n)?;
-            let mut fields = Vec::new();
-            let mut aliases = BTreeSet::new();
-            while c.i < end {
-                let src = c.get()?;
-                let alias = if c.i < end && c.eat(b"AS") {
-                    if c.i >= end {
-                        return Err(invalid("ERR RETURN alias missing"));
-                    }
-                    c.get()?
-                } else {
-                    src
-                };
-                if aliases.insert(alias) {
-                    fields.push((src, alias));
-                }
-            }
-            if n == 0 {
-                opt.no_content = true;
-            }
-            opt.fields = Some(fields);
+            return_fields(c, &mut opt)?;
         } else if c.eat(b"LIMIT") {
             c.end(2)
                 .map_err(|_| invalid("SEARCH_PARSE_ARGS LIMIT requires two arguments"))?;
@@ -232,12 +252,7 @@ fn options<'a>(c: &mut Cursor<'a>) -> io::Result<Options<'a>> {
         } else if c.eat(b"NOCONTENT") {
             opt.no_content = true;
         } else if c.eat(b"SORTBY") {
-            let src = c.get()?;
-            let desc = c.eat(b"DESC");
-            if !desc {
-                c.eat(b"ASC");
-            }
-            opt.sort = Some((src, desc));
+            sort_by(c, &mut opt)?;
         } else if c.eat(b"DIALECT") {
             opt.dialect = Some(dialect(c)?);
             if opt.expand && opt.dialect.is_some_and(|dialect| dialect < 3) {
