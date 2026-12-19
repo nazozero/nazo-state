@@ -6,3 +6,18 @@
 *.profraw
 perf.data*
 /native-results/
+
+# Local benchmark and profiling output. Keep reusable drivers under tools/ or acceptance/.
+/research/
+/wlab/
+/bench-results/
+/benchmark-results/
+/receipts/
+*.csv
+*.gz
+*.tgz
+*.zip
+*.patch
+*.log
+*.jsonl
+*.profdata

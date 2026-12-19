@@ -1,3 +1,0 @@
-Error: Os { code: 9, kind: Uncategorized, message: "Bad file descriptor" }
-Error: Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
-passed 26 Linux admission controls

@@ -34,6 +34,10 @@ jobs:
           workspaces: |
             .
             acceptance
+      - name: Check repository and dependency boundaries
+        run: |
+          python3 -B scripts/verify_static_contracts.py
+          python3 -B scripts/verify_dependency_boundaries.py
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
       - name: Audit pure Rust product dependencies

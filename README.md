@@ -6,6 +6,8 @@ Nazo-State stores binary keys and values in process and serves the same data mod
 
 [Redis command compatibility and architectural boundaries](docs/REDIS_COMPATIBILITY.md)
 
+[Architecture](docs/architecture/README.md) · [Contributing](CONTRIBUTING.md) · [Acceptance tools](acceptance/README.md)
+
 ## Embedded Rust
 
 ```rust
@@ -133,7 +135,7 @@ catalog and per-server resources. A build without this feature rejects Sentinel
 startup options before binding a listener or opening a state directory. Its
 ordinary data service and native persistence remain available. Replication has its own feature.
 
-Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](research/native-io/README.md)
+Linux uses epoll, macOS uses an owner-local kqueue, and Windows receives socket notifications through AFD and IOCP. Each platform uses ordinary file operations for the WAL. Windows Write and Sync require permission to open and flush the state directory and its ancestors. Other Unix targets use the portable notification backend or a bounded poll table. The Linux `research-uring` server feature enables an explicit `NAZO_NETWORK_IO=uring` comparison. The default build contains only epoll on Linux. [Native I/O comparisons and reproduction](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/native-io/README.md)
 
 The embedded crate is the default workspace member. It has no service or
 network dependency. Its default `vector`, `timeseries` and `probabilistic`
@@ -196,7 +198,7 @@ The byte backend with per-shard files keeps its separate on-disk layout.
 
 The Memory service stores short key/value pairs inline when they fit the active row width. Larger values can retain their own buffer, and long keys use the long-row representation. Removing a key releases its row. Allocator retention can keep process PSS above the live dataset size.
 
-[Type-aware updates and checkpoint measurements](research/type-aware-costs/README.md) · [Checkpoint, encoded updates and full-path measurements](research/encoded-path-costs/README.md) · [Unified storage adoption](research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](research/encoded-engine/README.md)
+[Type-aware updates and checkpoint measurements](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/type-aware-costs/README.md) · [Checkpoint, encoded updates and full-path measurements](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-path-costs/README.md) · [Unified storage adoption](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/ADOPTION.md) · [Architecture and experimental history](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/encoded-engine/README.md)
 
 ## Build and test
 

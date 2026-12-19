@@ -1,6 +1,0 @@
-{"shared": false, "round": 0, "ops": 1024, "snapshot": [3, 1019, 0, 1, 0], "fsync": 512}
-{"shared": false, "round": 1, "ops": 1024, "snapshot": [3, 1019, 0, 1, 0], "fsync": 515}
-{"shared": false, "round": 2, "ops": 1024, "snapshot": [3, 1019, 0, 1, 0], "fsync": 514}
-{"shared": true, "round": 0, "ops": 1024, "snapshot": [0, 0, 0, 1, 1022], "fsync": 512}
-{"shared": true, "round": 1, "ops": 1024, "snapshot": [0, 0, 0, 252, 771], "fsync": 771}
-{"shared": true, "round": 2, "ops": 1024, "snapshot": [0, 0, 0, 3, 1020], "fsync": 516}

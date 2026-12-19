@@ -1,6 +1,0 @@
-# Preserve the exact compiler and fault-driver inputs used in the recorded runs.
-engine/src/*.rs -text whitespace=cr-at-eol
-engine/Cargo.toml -text whitespace=cr-at-eol
-engine/examples/checkpoint_fault_driver.rs -text whitespace=cr-at-eol
-fault/*.py -text whitespace=cr-at-eol
-fault/*.c -text whitespace=cr-at-eol

@@ -1,2 +1,0 @@
-valid_history=[[0,0],[1,0],[1,1]] closed_live=[1,1] local_prefix_splice=[0,1] both_shards_rotated=true
-21fb7d87080c1a0d73c1686a74a9117cecc37fc2ac993e03e5effeb859523ef0  src/target/release/examples/local_cut_control
