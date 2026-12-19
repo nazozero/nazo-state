@@ -494,8 +494,8 @@
       "sha256": "b01b84dec390705ce501402b50b3338bd4c059d916edb2e7a32672561f958ac8"
     },
     "crates/nazo-state-server/src/connection/turn.rs": {
-      "bytes": 22621,
-      "sha256": "05ef1b02ca0d30f47098e175b5f8d29694e6433d229f50bbc7a7772bfd8cac74"
+      "bytes": 22617,
+      "sha256": "7c5a9163ba0d5bff67774027bb397c37dfd289ee8b07d090d132e88befa41d63"
     },
     "crates/nazo-state-server/src/connection/wire.rs": {
       "bytes": 6587,
