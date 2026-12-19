@@ -1,4 +1,9 @@
-use super::*;
+#[cfg(target_os = "linux")]
+use super::Committer;
+use super::{
+    Bytes, Change, EntryRef, Instant, Operation, PersistentStore, Serialize, SystemTime, WalOp,
+    can_shorten_deadline, detached_value, encode_put, io, operation, set_put_frame_metadata,
+};
 
 impl<const SYNC: bool> PersistentStore<SYNC> {
     pub fn insert(&self, key: Vec<u8>, value: Vec<u8>) -> io::Result<Option<Vec<u8>>> {

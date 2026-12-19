@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 description = "Independent byte shards with asynchronous delta persistence"
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

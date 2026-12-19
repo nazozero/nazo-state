@@ -1,4 +1,4 @@
-use super::*;
+use super::{Change, EntryRef, PersistentStore, io, operation};
 
 type DurableEditsFn<'a> =
     dyn FnMut(&[Option<EntryRef<'_, [u8]>>]) -> io::Result<Vec<crate::TransactionEdit>> + 'a;

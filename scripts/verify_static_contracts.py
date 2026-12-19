@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = re.compile(
@@ -30,6 +31,19 @@ def contains_tests(relative, text):
     return bool(TEST_PATH.search(relative) or TEST.search(text) or MODULE.search(text))
 
 
+def broken_links(path, text):
+    """Check local inline links and the HTML navigation used by both READMEs."""
+    text = re.sub(r"^```.*?^```", "", text, flags=re.M | re.S)
+    for link in re.findall(r'(?:\]\(|(?:href|src)=")([^\s")]+)', text):
+        url = urlsplit(link)
+        if url.scheme or url.netloc or not url.path:
+            continue
+        base = ROOT if url.path.startswith("/") else path.parent
+        target = (base / unquote(url.path.lstrip("/"))).resolve()
+        if not target.is_relative_to(ROOT) or not target.exists():
+            yield link
+
+
 def main():
     limits = json.loads((ROOT / "scripts/legacy_contracts.json").read_text(encoding="utf8"))
     errors = []
@@ -37,6 +51,10 @@ def main():
     if (ROOT / "research").exists():
         errors.append("remove the local research/ directory")
     for name in files():
+        if name.endswith(".md"):
+            path = ROOT / name
+            for link in broken_links(path, path.read_text(encoding="utf8")):
+                errors.append(f"{name}: broken link {link}")
         if OUTPUT.search(name):
             if limits["evidence"].get(name) != hashlib.sha256((ROOT / name).read_bytes()).hexdigest():
                 errors.append(f"{name}: keep generated output outside the repository")

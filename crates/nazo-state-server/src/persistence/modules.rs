@@ -1,4 +1,4 @@
-use super::*;
+use super::{Args, Options, RespVersion, help, resp};
 
 // These capabilities are linked Rust implementations. They register the same
 // module names that client capability discovery receives from Redis 8.12.

@@ -1,5 +1,5 @@
 //! Suggestion dictionaries use native values, including inside EXEC.
-use super::*;
+use super::{Aggregate, Args, Native, NativeBackend, RespVersion, int, invalid, io, resp};
 use nazo_state::native::SuggestionQuery;
 
 fn argument_error(message: impl Into<String>) -> io::Error {

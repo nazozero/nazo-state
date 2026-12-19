@@ -1,4 +1,4 @@
-use super::*;
+use super::{Cow, Reader, append, corrupt, hash32, invalid, io, zeros};
 pub struct CountMin<'a> {
     pub width: u32,
     pub depth: u32,

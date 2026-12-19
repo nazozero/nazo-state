@@ -1,5 +1,8 @@
 //! Collection protocol options operate on the same borrowed native representations.
-use super::*;
+use super::{
+    Aggregate, Args, Engine, Native, NativeBackend, RespVersion, bulk, count, int, integer,
+    invalid, io, item, resp,
+};
 pub(super) fn run(
     db: &Native<impl NativeBackend>,
     engine: &impl Engine,

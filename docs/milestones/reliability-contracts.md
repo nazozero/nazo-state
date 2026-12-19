@@ -18,7 +18,7 @@ No runtime change is needed or included.
 Memory remains the default. Supplying only a service persistence directory still
 selects Sync. WriteStore and service Write mode remain explicit choices. Successful
 Write is not stable-storage confirmation; applications request a prefix barrier
-or checkpoint when needed. See [the contract](../RELIABILITY.md).
+or checkpoint when needed. See [the contract](../operations/reliability.md).
 
 ## Risks explicitly accepted by the product owner
 

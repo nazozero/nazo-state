@@ -2,7 +2,7 @@
 //! under State. A ticket is issued inside the shard guard, after securing
 //! both capacity and a slot. Never allocate or call user code between
 //! issuance and publication.
-use super::*;
+use super::{AtomicU64, AtomicUsize, Committer, Ordering, Payload, State, io};
 use rtrb::{Producer, RingBuffer};
 use std::cell::RefCell;
 

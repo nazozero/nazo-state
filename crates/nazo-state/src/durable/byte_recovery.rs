@@ -1,7 +1,7 @@
 //! Postcard represents a byte sequence and a byte slice with the same length
 //! prefix and payload. Borrow complete frames that fit the input window. For
 //! larger frames, replay complete operations into the opener's private table.
-use super::*;
+use super::{Operation, codec_error, invalid, io};
 use std::io::{BufRead, BufReader, Read};
 
 pub(super) const WINDOW: usize = 64 * 1024;

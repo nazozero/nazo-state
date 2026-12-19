@@ -1,4 +1,15 @@
-use super::*;
+//! Embedded storage handles and written prefixes. The TCP publication policy lives in `publish_first`.
+
+#[cfg(not(target_os = "linux"))]
+use super::Journal;
+#[cfg(feature = "fixed-clock")]
+use super::invalid;
+#[cfg(target_os = "linux")]
+use super::overlap;
+use super::{
+    BytePreparedRead, ByteStore, CheckpointCut, Committer, Duration, EntryRef, Instant, Path,
+    Recovery, SweepStats, SystemTime, io,
+};
 
 /// Sync each acknowledged transaction before publishing its effects.
 pub type DurableStore = PersistentStore<true>;

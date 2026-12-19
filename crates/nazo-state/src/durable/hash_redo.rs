@@ -1,6 +1,9 @@
 //! Logical terminal effects. Replay does not run command parsing, arithmetic,
 //! NX/XX decisions, or resolve a relative field deadline a second time.
-use super::*;
+use super::{
+    ByteStore, Bytes, Deserialize, Instant, Operation, PersistentStore, Serialize, WalOp,
+    absolute_deadline, invalid, io,
+};
 use crate::native::{FieldEdits, FieldState, ordered::Writer, visit_hash_fields};
 
 type Pair<'a> = (&'a [u8], &'a [u8], u64);

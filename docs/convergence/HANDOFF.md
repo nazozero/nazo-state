@@ -1,20 +1,20 @@
-# Codex 独立实测与 V 最终审计交接
+# 历史版本验证记录
 
-## 当前采用组合 · 原生 Memory 与 Linux 分片字节持久化
+## 原生 Memory 与 Linux 分片持久化
 
-后续会话从远程 `main` 开始。采用源码提交为 `171f8b4d4e410f13515a8aae37c1a2f689689634`。普通 Memory 使用原生 `Store` 的分片锁。Linux 应用可通过 `sharded-bytes` 开启单键字节库，按业务准入策略选择 `try_put` 或 `put`。后者允许等待 WAL 队列容量。可靠性边界及旧入口的选择见[本次整合决定](INTEGRATION.md#sharded-memory-and-byte-persistence)。
+源码版本为 `171f8b4d4e410f13515a8aae37c1a2f689689634`。普通 Memory 使用原生 `Store` 的分片锁。Linux 应用可通过 `sharded-bytes` 开启单键字节库，按业务准入策略选择 `try_put` 或 `put`。后者允许等待 WAL 队列容量。可靠性边界及旧入口的选择见[本次整合决定](INTEGRATION.md#sharded-memory-and-byte-persistence)。
 
-恢复研究时先读[冻结的六引擎实测与未决项](https://github.com/nazozero/nazo-state/blob/7c95e1dc26e11418ce96ece7479f8631940ad53b/research/shard-memory-adoption/REPORT.md)。下一轮优先关注原生普通读取及严格 Sync 服务的逐写确认成本。
+参见[冻结的六引擎实测与未决项](https://github.com/nazozero/nazo-state/blob/7c95e1dc26e11418ce96ece7479f8631940ad53b/research/shard-memory-adoption/REPORT.md)。
 
 ## 历史生产状态 · #100 已结案
 
 运行时代码基线为 `23bcde6fb73f3acfd0e667ebffc4a55e4dbeefe5`，与冻结候选 `01927d9fb8b19c7429d279bd29315111f87b5611` 同树。随后主线交接提交的完整 SHA、两项主线 CI 和验证结果固定在 [#100 结案收据](https://github.com/nazozero/nazo-state/pull/100#issuecomment-7366904383)。
 
-后续 Codex 会话先核对远程 main，再读取[本次采用合同与证据链](INTEGRATION.md#100-adopted-on-main--explicit-byte-recovery)及[24013 十项裁决](https://github.com/nazozero/nazo-state/blob/11e05478588932c4735029b586e1bf24a6311a30/docs/audits/100-final-adoption/VERDICT.md)。主线采用 64 位平台门和嵌入式显式字节恢复；服务 Write、Sync、仅指定目录和 Memory 保持既有入口。#100 研究已结束，等待产品所有者下一项任务。下文保留原收敛阶段的历史交接。
+相关记录见[本次采用合同与证据链](INTEGRATION.md#100-adopted-on-main--explicit-byte-recovery)及[24013 十项裁决](https://github.com/nazozero/nazo-state/blob/11e05478588932c4735029b586e1bf24a6311a30/docs/audits/100-final-adoption/VERDICT.md)。该版本要求 64 位平台，嵌入式接口支持显式字节恢复。服务端配置已发生变化，当前选项见[服务端指南](../operations/server.md)。
 
 本文件保留 `af3f425` 的原生基线记录。本次完整引擎与服务候选使用[整合决定及 U/V 验收合同](INTEGRATION.md)。
 
-## 当前状态与不可跨越的身份边界
+## 复现 #42 的构建
 
 候选以 #42 最终检查点/PR 中的**不可变 commit SHA**为入口。
 先 detached checkout 该 SHA，再运行 `python3 tools/source_manifest.py check`。
@@ -25,7 +25,7 @@
 一个未使用依赖 feature 删除，以及新的验收构建上下文；必须重新构建和测量。
 普通 Store/durable/commit 源码保持 F9，安全哈希和原生所有权不变。
 
-本轮已经完成根库正确性门、真实目录同步正负控制、固定 RustSec 数据库的
+已完成根库正确性门、真实目录同步正负控制、固定 RustSec 数据库的
 版本范围检查和验收工具功能验证。**正式性能、跨竞品 ACK-crash 和 V 的
 最终意见仍待独立执行。** 不能从这些状态推出全面胜出或数学最优。
 
@@ -132,7 +132,7 @@ Redis/Valkey AOF always；维护策略显式相同，保留实际配置回读。
 clean reopen 不是 crash certification。
 
 独立 ACK-crash 入口已落为可执行工具，预先固定四引擎 × ACK 17/257/4097
-共 12 项；这 12 项仍待 Codex 在最终候选和目标文件系统上执行：
+以下 12 项需要在目标文件系统上独立验证。
 
 ```sh
 python3 acceptance/crash.py \
@@ -163,7 +163,7 @@ poison/unwind、目录同步、checkpoint 和恢复；特别复核新增目录�
 复算每个正式 plan 的完整收据、CPU 分母、角色 HDR、有效配置与源身份，
 核对缺失/不利轮次是否完整保留。再按固定数据库和应用最终 feature graph
 复核依赖公告；本 crate 的默认 feature 删除不阻止下游应用重新引入其他依赖。
-本轮固定 RustSec 检查未覆盖未知漏洞、yank、OS/C/compiler/std 或利用链。
+当时的 RustSec 检查未覆盖未知漏洞、yank、OS/C/compiler/std 或利用链。
 
 最终意见明确区分：
 
@@ -176,4 +176,4 @@ poison/unwind、目录同步、checkpoint 和恢复；特别复核新增目录�
 
 ## 分片日志与全库恢复点
 
-实验源码、采用范围、三机对照、故障反例和下一次会话入口见 [组合实验交接](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/global-cut/HANDOFF.md) 与 [结果](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/global-cut/README.md)。
+实验源码、采用范围、三机对照、故障反例见[组合实验记录](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/global-cut/HANDOFF.md) 与 [结果](https://github.com/nazozero/nazo-state/blob/c74fcfe28c3c84032e2f72c8090cd001834d8146/research/global-cut/README.md)。

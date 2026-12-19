@@ -1,4 +1,9 @@
-use super::*;
+//! Shard-owned container representations. Promotion and edits preserve the identity of the table entry.
+
+use super::{
+    Bucket, HashBytes, HashTable, Heap, Instant, PACKED_NO_EVICT, Packed, RandomState,
+    RetiredPayload, SHORT_KEY, Storage, Table,
+};
 use crate::ByteStore;
 use crate::byte_memory::usage::Totals;
 use crate::native::{MemberState, ScoreView, SetBackend, SetView, StagedMembers};

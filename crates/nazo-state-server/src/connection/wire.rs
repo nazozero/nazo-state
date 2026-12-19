@@ -1,5 +1,5 @@
 //! Borrowed replies, vectored output and ownership of partial writes.
-use super::*;
+use super::{RETAIN_BUFFER, TcpStream, Write, engine, error, io, resp, resp_codec, session};
 use engine::ReadReply;
 use session::dispatch::Reply;
 

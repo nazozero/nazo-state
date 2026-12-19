@@ -2,6 +2,7 @@
 name = "nazo-replication-feature-union"
 version = "0.0.0"
 edition = "2024"
+license = "Apache-2.0"
 publish = false
 
 # Keep this independent of the repository workspace: its sole purpose is to

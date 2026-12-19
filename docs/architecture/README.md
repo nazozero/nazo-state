@@ -1,9 +1,11 @@
 # Architecture map
 
-Follow the state owner from [public API](../../README.md) to the [data contract](../DATA_CONTRACT.md).
+Follow the state owner from [public API](../../README.md) to the [data contract](../integration/data-contract.md).
 The [virtual workspace](../../Cargo.toml) builds the [storage crate](../../crates/nazo-state/) by default.
 The core builds independently of the server. Package-relative test paths follow the
 [test ownership rules](testing.md). Keep test bodies outside production sources.
+
+See [Rust conventions](rust.md) for module boundaries, feature gates and error handling.
 
 ## Code owners
 
@@ -20,7 +22,7 @@ The core builds independently of the server. Package-relative test paths follow 
 | Persistence | [Durable store](../../crates/nazo-state/src/durable/) and [commit pipeline](../../crates/nazo-state/src/commit/) order WAL tickets before releasing shard locks. Workers own their SPSC channels. Reclaim returned buffers on the producer. Advance only contiguous prefixes. |
 | Optional shard persistence | [Shard persistence](../../crates/nazo-shard-persistence/README.md) has a separate checkpoint boundary. Do not infer a global atomic cut from independent shard snapshots. |
 
-Consult [reliability](../RELIABILITY.md) for recovery and failure rules. Publication, append
+Consult [reliability](../operations/reliability.md) for recovery and failure rules. Publication, append
 and durable acknowledgement are distinct events. Keep the server's `appendfsync` and
 `ack-after-write` decisions separate from embedded API guarantees. Storage failures
 must fence subsequent operations. The memory backend must incur no WAL coordination.

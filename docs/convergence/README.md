@@ -1,8 +1,6 @@
 # #42 最终收敛检查点
 
-正式结束无明确瓶颈的算法和架构探索，进入生产候选固定与独立验收。
-保留 F9 的安全默认、原生存储和写入路径。候选固定不等于通过 Codex
-完整性能验收、V 最终审计或物理掉电认证。
+此处记录 #42 冻结时的实现与测试范围。该版本沿用 F9 的默认设置、原生存储和写入路径。独立性能验收、最终审计和物理掉电测试当时尚未完成。当前版本的保证见[可靠性说明](../operations/reliability.md)。
 
 ## 保留的最小实现
 
@@ -36,9 +34,9 @@ S writev/PreparedFrame 组合和 Q 默认退休过滤。局部正例与完整路
 
 - [继承和证据](INHERITANCE.md)
 - [生产语义与安全审查](AUDIT.md)
-- [Codex/V 交接](HANDOFF.md)
-- [语义合同](../semantics.md)与[实现说明](../design.md)
-- [历史性能结论及边界](../results.md)
+- [验证步骤与历史结果](HANDOFF.md)
+- [语义合同](../milestones/native-semantics.md)与[实现说明](../architecture/engine-design.md)
+- [历史性能结论及边界](../performance/results.md)
 - [可执行验收入口](../../acceptance/README.md)
 
 未运行、无法取得或证据不足的门保持 pending/unknown，不自动变成通过。

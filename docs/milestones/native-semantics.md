@@ -1,13 +1,13 @@
 # Historical native state and durability contract
 
-This is the native-object contract used by the earlier generations of the engine and their benchmarks. The current candidate preserves single-key linearizability, atomic multi-key publication, scoped borrows, expiry and the requested durability level under a wire-record contract. Current ownership, key equality and schema behavior are specified separately. [Data and access contract](DATA_CONTRACT.md) · [Instance-level reliability](RELIABILITY.md)
+This is the native-object contract used by the earlier generations of the engine and their benchmarks. The current candidate preserves single-key linearizability, atomic multi-key publication, scoped borrows, expiry and the requested durability level under a wire-record contract. Current ownership, key equality and schema behavior are specified separately. [Data and access contract](../integration/data-contract.md) · [Instance-level reliability](../operations/reliability.md)
 
 ## Scope
 
 A store holds native Rust keys and values. The application chooses its value type;
 no command parser, byte serialization, executor, service framework, or network is
 required for memory operations. Persisting a native type requires an encoding.
-The separate Linux service exposes a [bounded RESP2 command set](../README.md#native-loopback-service).
+The separate Linux service exposed a bounded RESP2 command set. See the [current service protocol](../protocol/commands.md).
 
 ## Visibility and ownership
 
@@ -94,7 +94,7 @@ The separate Linux service exposes a [bounded RESP2 command set](../README.md#na
   data or leave corruption that recovery rejects.
 * A successful explicit Write prefix barrier confirms at least the captured
   completed OS-write prefix; later writes may also reach stable storage. Capture
-  alone performs no I/O. See [Reliability contracts](RELIABILITY.md) for the precise
+  alone performs no I/O. See [Reliability contracts](../operations/reliability.md) for the precise
   concurrent boundary, errors and checkpoint guarantee.
 * Synchronous persistent mode (`DurableStore`) acknowledges a mutation only after
   its entire transaction has been written and synced. Publication to concurrent

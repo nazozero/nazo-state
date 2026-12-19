@@ -1,4 +1,4 @@
-use super::*;
+use super::{HashBytes, HashTable, RandomState};
 
 // The leaves, not this sparse side table, determine canonical order. A
 // timestamp change must not shift all later members or scan for a new minimum.

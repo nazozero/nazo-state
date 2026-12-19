@@ -1,7 +1,10 @@
 //! A rule and its destination live in the same datastore transaction. The
 //! destination carries the open bucket separately so ordinary reads see only
 //! completed buckets. Both parts survive checkpointing and WAL replay.
-use super::*;
+use super::{
+    Change, Context, NO_KEY, Native, NativeBackend, OpenBucket, Sample, TAG, TimeSeries, corrupt,
+    invalid, io,
+};
 use crate::{EntryRef, TransactionEdit};
 use std::collections::BTreeSet;
 

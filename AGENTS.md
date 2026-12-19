@@ -23,6 +23,7 @@ Nazo-State 是嵌入式 Rust 数据库与共享同一存储语义的 RESP 服务
 
 ## 按需阅读
 
+- [文档导航](docs/README.md)与 [Rust 模块、依赖和错误处理约定](docs/architecture/rust.md)
 - [职责、依赖方向与性能基线](docs/architecture/README.md)
-- [数据契约](docs/DATA_CONTRACT.md)、[可靠性](docs/RELIABILITY.md)、[Redis 兼容边界](docs/REDIS_COMPATIBILITY.md)
+- [数据契约](docs/integration/data-contract.md)、[可靠性](docs/operations/reliability.md)、[Redis 兼容边界](docs/protocol/redis-compatibility.md)
 - [验收工具](acceptance/README.md)
