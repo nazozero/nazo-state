@@ -106,6 +106,12 @@ The virtual Cargo workspace builds the core by default. Run `cargo test --worksp
 
 [Architecture](docs/architecture/README.md) · [Performance and evidence](docs/performance/results.md) · [Contributing](CONTRIBUTING.md) · [NazoAuth](https://github.com/nazozero/NazoAuth)
 
+## Project history and credits
+
+[@bymoye](https://github.com/bymoye) [started this repository](https://github.com/nazozero/nazo-state/commit/a4192c5763048dffc83d34c3df4245621d84f812) on November 28, 2026. [The first pull request](https://github.com/nazozero/nazo-state/pull/1) introduced the Rust storage engine and a benchmark suite.
+
+@bymoye sets the project direction, makes architectural decisions and reviews changes before merging. Gemini assisted with prototyping, performance analysis and code review. OpenAI’s GPT and Codex helped implement and refactor the engine, run benchmarks and verify crash recovery.
+
 ## License
 
 Nazo-State is licensed under the [Apache License 2.0](LICENSE). Bundled third-party code and data retain their own licenses.

@@ -106,6 +106,12 @@ fn main() -> std::io::Result<()> {
 
 [架构](docs/architecture/README.md) · [性能测试](docs/performance/results.md) · [贡献指南](CONTRIBUTING.md) · [NazoAuth](https://github.com/nazozero/NazoAuth)
 
+## 开发历程与分工
+
+2026 年 11 月 28 日，[@bymoye](https://github.com/bymoye) 在仓库中完成[首次提交](https://github.com/nazozero/nazo-state/commit/a4192c5763048dffc83d34c3df4245621d84f812)。[首个 PR](https://github.com/nazozero/nazo-state/pull/1) 引入了 Rust 存储引擎和基准测试。
+
+@bymoye 负责产品方向、架构取舍和合并前的验收。Gemini 协助开发原型、分析性能和交叉评审代码。OpenAI 的 GPT 和 Codex 协助实现和重构引擎、运行基准测试并验证崩溃恢复。
+
 ## 许可证
 
 Nazo-State 采用 [Apache License 2.0](LICENSE)。随仓库分发的第三方代码和数据保留各自的许可证。
