@@ -45,12 +45,16 @@ use std::{
 use wire::*;
 
 #[cfg(test)]
+#[path = "../../tests/unit/durable/field_tests.rs"]
 mod field_tests;
 #[cfg(test)]
+#[path = "../../tests/unit/durable/patch_tests.rs"]
 mod patch_tests;
 #[cfg(test)]
+#[path = "../../tests/unit/durable/renewal_tests.rs"]
 mod renewal_tests;
 #[cfg(all(test, feature = "fixed-clock"))]
+#[path = "../../tests/unit/durable/replay_prefix_tests.rs"]
 mod replay_prefix_tests;
 #[cfg(test)]
 #[path = "../../tests/unit/durable.rs"]

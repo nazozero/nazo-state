@@ -13,7 +13,7 @@ use std::{
 };
 
 #[cfg(test)]
-#[path = "effects_tests.rs"]
+#[path = "../../tests/unit/replication/effects_tests.rs"]
 mod tests;
 
 #[derive(Default)]

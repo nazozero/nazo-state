@@ -6,6 +6,7 @@ use super::{
 use std::{collections::BTreeSet, io};
 pub(super) mod expiry;
 #[cfg(test)]
+#[path = "../../tests/unit/native/set/tests.rs"]
 mod tests;
 const SET: u8 = b's';
 pub(crate) fn edit_set_member<'a>(

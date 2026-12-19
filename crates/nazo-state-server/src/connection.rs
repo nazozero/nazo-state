@@ -6,7 +6,7 @@ mod turn;
 mod wire;
 
 #[cfg(test)]
-#[path = "turn_admission_tests.rs"]
+#[path = "../tests/unit/turn_admission_tests.rs"]
 pub(super) mod turn_admission_tests;
 
 pub(super) const RECEIVE: usize = 16 * 1024;

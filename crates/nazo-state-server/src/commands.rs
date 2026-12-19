@@ -11,6 +11,7 @@ use nazo_state::{
 use std::io;
 use std::time::{Duration, Instant};
 #[cfg(test)]
+#[path = "../tests/unit/commands/adapter_tests.rs"]
 mod adapter_tests;
 mod array;
 mod bitmap;
@@ -1150,17 +1151,5 @@ fn dispatch<E: Engine>(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::score;
-
-    #[test]
-    fn scores_allow_explicit_infinity_and_representable_subnormals() {
-        assert_eq!(score(b"+infinity").unwrap(), f64::INFINITY);
-        assert_eq!(score(b"-inf").unwrap(), f64::NEG_INFINITY);
-        assert_eq!(score(b"5e-324").unwrap().to_bits(), 1);
-        assert_eq!(score(b"0e-99999").unwrap(), 0.0);
-        for invalid in [b"1e99999".as_slice(), b"-1e-99999", b"NaN", b" 1", b"12x"] {
-            assert!(score(invalid).is_err());
-        }
-    }
-}
+#[path = "../tests/unit/commands.rs"]
+mod tests;

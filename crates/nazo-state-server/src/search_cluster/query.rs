@@ -645,4 +645,5 @@ pub(crate) fn run(
 }
 
 #[cfg(all(test, feature = "cluster"))]
+#[path = "../../tests/unit/search_cluster/query/tests.rs"]
 mod tests;

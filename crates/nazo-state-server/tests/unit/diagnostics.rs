@@ -1,0 +1,297 @@
+use super::*;
+
+#[test]
+fn slow_log_uses_the_current_limit_at_publication() {
+    let stats = Stats::default();
+    let limit = |slow_len| {
+        stats.configure(Options {
+            slow_len,
+            ..Options::default()
+        })
+    };
+    let client = Record::new(1);
+    let log = || {
+        stats.slow_entry(
+            &client,
+            Args::from_spans(b"GETk", &[(0, 3), (3, 4)]),
+            1,
+            None,
+        )
+    };
+    limit(2);
+    log();
+    log();
+    let capacity = stats.slow.lock().unwrap().capacity();
+    limit(capacity);
+    for _ in 2..capacity {
+        log();
+    }
+    log();
+    let delayed = {
+        let mut entries = stats.slow.lock().unwrap();
+        assert_eq!(entries.len(), capacity);
+        assert_eq!(entries.capacity(), capacity);
+        assert!(entries.front().unwrap().id > entries.back().unwrap().id);
+        entries.pop_front().unwrap()
+    };
+    // An admitted command can reach publication after another client has
+    // changed the limit. The old entry must not repopulate a disabled log.
+    limit(0);
+    stats.retain_slow(delayed);
+    assert!(stats.slow.lock().unwrap().is_empty());
+    limit(1);
+    log();
+    log();
+    assert_eq!(stats.slow.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn registered_observation_restores_its_owner_and_releases_it_with_the_client() {
+    fn scope(registry: &Registry, record: &Arc<Record>) -> Scope {
+        enter(
+            registry,
+            record,
+            #[cfg(feature = "cluster")]
+            &None,
+        )
+    }
+    fn check(registry: &Registry) {
+        CONTEXT.with_borrow(|ctx| {
+            assert!(std::ptr::eq(
+                ctx.as_ref().unwrap().stats(),
+                registry.diagnostics.as_ref()
+            ));
+        });
+    }
+    let home = Registry::default();
+    let other = Registry::default();
+    let client = Record::new(123);
+    let weak = Arc::downgrade(&home.diagnostics);
+    {
+        let _guard = scope(&other, &client);
+        home.register(&client);
+        check(&other);
+    }
+    let owners = Arc::strong_count(&home.diagnostics);
+    {
+        let _guard = scope(&home, &client);
+        assert_eq!(Arc::strong_count(&home.diagnostics), owners);
+        let inspected = Cell::new(false);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _nested = scope(&other, &client);
+            check(&other);
+            inspected.set(true);
+            panic!("unwind nested observation");
+        }));
+        assert!(result.is_err() && inspected.get());
+        check(&home);
+    }
+    assert!(CONTEXT.with_borrow(Option::is_none));
+    drop(home);
+    assert!(weak.upgrade().is_some());
+    drop(client);
+    assert!(weak.upgrade().is_none());
+}
+
+#[test]
+fn calls_include_untracked_intervals_without_reconstructing_latency() {
+    let stats = Stats::default();
+    let client = Record::new(1);
+    let args = Args::from_spans(b"GETk", &[(0, 3), (3, 4)]);
+    let tracking = |enabled| {
+        stats.configure(Options {
+            tracking: enabled,
+            slow_us: -1,
+            ..Options::default()
+        })
+    };
+    let observe = |ns, reply: &[u8]| {
+        stats.record(
+            &client,
+            args,
+            Duration::from_nanos(ns),
+            reply,
+            0,
+            true,
+            None,
+        )
+    };
+    tracking(true);
+    for ns in [0, 999, 1_999, 2_000, 3_999, 4_000, (1_u64 << 32) * 1000] {
+        observe(ns, b"+OK\r\n");
+    }
+    tracking(false);
+    observe(10, b"-ERR failure\r\n");
+    observe(5_000, b"+OK\r\n");
+    stats.reject(args, b"-ERR denied\r\n");
+    tracking(true);
+    observe(17, b"+OK\r\n");
+    for with_histogram in [false, true] {
+        let rows = stats.totals(with_histogram, |name| name == "get");
+        let t = &rows[0].1;
+        assert_eq!((t.calls, t.failures, t.rejected), (10, 1, 1));
+        assert_eq!(t.nanos, (1_u64 << 32) * 1000 + 18_024);
+        if with_histogram {
+            assert_eq!(t.histogram[..3], [4, 2, 1]);
+            assert_eq!(t.histogram[BUCKETS - 1], 1);
+            assert_eq!(t.histogram.iter().sum::<u64>(), 8);
+        }
+    }
+    stats.reset();
+    assert!(stats.totals(true, |_| true).is_empty());
+}
+
+#[test]
+fn short_observations_still_honor_slowlog_events_and_hotkeys() {
+    let client = Record::new(1);
+    let args = Args::Borrowed(&[b"GET", b"key"]);
+    let stats = Stats::default();
+    let record = |ns| {
+        stats.record(
+            &client,
+            args,
+            Duration::from_nanos(ns),
+            b"$-1\r\n",
+            0,
+            true,
+            None,
+        )
+    };
+    for (slow_us, count) in [(-1, 0), (0, 4), (1, 3), (2, 1)] {
+        stats.reset();
+        let retained = stats.slow.lock().unwrap().len();
+        stats.configure(Options {
+            slow_us,
+            latency_ms: 1,
+            ..Options::default()
+        });
+        for ns in [999, 1_000, 1_999, 2_000] {
+            record(ns);
+        }
+        assert_eq!(stats.slow.lock().unwrap().len(), retained + count);
+        record(999_999);
+        assert!(stats.events.lock().unwrap().is_empty());
+        record(1_000_000);
+        assert_eq!(stats.events.lock().unwrap()["command"].maximum, 1);
+    }
+
+    stats.configure(Options::default());
+    let hot = |args: &[&[u8]]| {
+        let mut out = Vec::new();
+        stats.hot_command(
+            Args::Borrowed(args),
+            RespVersion::Resp2,
+            #[cfg(feature = "cluster")]
+            None,
+            &mut out,
+        );
+        out
+    };
+    assert_eq!(
+        hot(&[b"HOTKEYS", b"START", b"METRICS", b"1", b"NET"]),
+        b"+OK\r\n"
+    );
+    record(999);
+    let result = hot(&[b"HOTKEYS", b"GET"]);
+    assert!(result.windows(9).any(|w| w == b"$3\r\nkey\r\n"));
+}
+
+#[test]
+fn embedded_observer_lends_one_owner_and_restores_it_on_unwind() {
+    use crate::session::Waiters;
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<crate::EmbeddedConnection>();
+    let home = Waiters::default();
+    let outer = Registry::default();
+    let client = Record::new(1);
+    let _slot = home.clients.register_embedded(&client);
+    let mut owner = Binding::registered(&home, &client);
+    let scope = enter(
+        &outer,
+        &client,
+        #[cfg(feature = "cluster")]
+        &None,
+    );
+    CPU.set(Some(cpu::Sample { micros: 123 }));
+    let count = Arc::strong_count(&client);
+    let inspect = |stats: &Arc<Stats>| {
+        CONTEXT.with_borrow(|ctx| {
+            let context = ctx.as_ref().unwrap();
+            assert!(std::ptr::eq(context.stats(), stats.as_ref()));
+            assert!(Arc::ptr_eq(&context.record, &client));
+            assert_eq!(Arc::strong_count(&client), count);
+        })
+    };
+    let args = Args::Borrowed(&[b"GET", b"k"]);
+    let probe = Probe::start(args);
+    let visited = Cell::new(false);
+    let abandoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _scope = owner.enter();
+        inspect(&home.clients.diagnostics);
+        assert!(ACTIVE.get().is_none());
+        assert!(CPU.get().is_none());
+        CPU.set(Some(cpu::Sample { micros: 890 }));
+        let _nested = Probe::start(args);
+        visited.set(true);
+        panic!("abandon inner command");
+    }));
+    assert!(abandoned.is_err() && visited.get());
+    assert_eq!(CPU.get().unwrap().micros, 123);
+    inspect(&outer.diagnostics);
+    assert!(ACTIVE.get().is_some());
+    std::thread::scope(|threads| {
+        threads
+            .spawn(|| {
+                assert!(CONTEXT.with_borrow(Option::is_none));
+                {
+                    let _scope = owner.enter();
+                    inspect(&home.clients.diagnostics);
+                    assert!(ACTIVE.get().is_none());
+                }
+                assert!(CONTEXT.with_borrow(Option::is_none));
+            })
+            .join()
+            .unwrap();
+    });
+    assert!(Arc::ptr_eq(&owner.0.as_ref().unwrap().record, &client));
+    inspect(&outer.diagnostics);
+    drop(probe);
+    drop(scope);
+    assert!(CPU.get().is_none());
+    assert!(CONTEXT.with_borrow(Option::is_none));
+}
+
+#[test]
+fn slow_command_refreshes_turn_cpu_sample_for_subsequent_commands() {
+    let stats = Arc::new(Stats::default());
+    let client = Record::new(1);
+    let args = Args::Borrowed(&[b"GET", b"k"]);
+    let start = cpu::Sample { micros: 0 };
+    // Simulate a >= 10ms slow command: record_fast_nanos must return the fresh
+    // post-command CPU sample so a subsequent command in the same reactor turn
+    // does not inherit the first command's CPU usage.
+    let fresh = stats.record_fast_nanos(
+        crate::engine::FastCmd::Get,
+        15_000_000,
+        args,
+        b"$1\r\nv\r\n",
+        0,
+        &client,
+        Some(start),
+    );
+    let fresh = fresh.expect("slow command should return refreshed CPU sample");
+    assert_eq!(latest_cpu_sample(), Some(fresh));
+    // A subsequent 15ms off-CPU command starting from `fresh` must record an
+    // off_cpu_events increment because elapsed CPU since `fresh` is ~0.
+    let before = stats.off_cpu_events.load(Relaxed);
+    let _ = stats.record_fast_nanos(
+        crate::engine::FastCmd::Get,
+        15_000_000,
+        args,
+        b"$1\r\nv\r\n",
+        0,
+        &client,
+        Some(fresh),
+    );
+    assert!(stats.off_cpu_events.load(Relaxed) > before);
+}

@@ -5,6 +5,7 @@ use parking_lot::{Condvar, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::{collections::VecDeque, sync::Arc};
 #[cfg(all(test, not(feature = "search")))]
+#[path = "../../tests/unit/durable/overlap/admission_tests.rs"]
 mod admission_tests;
 type Reply = Arc<Mutex<Option<io::Result<Option<Vec<u8>>>>>>;
 struct Put {

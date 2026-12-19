@@ -365,4 +365,5 @@ impl<B: NativeBackend> Native<B> {
 }
 
 #[cfg(test)]
+#[path = "../../tests/unit/native/hyperloglog/tests.rs"]
 mod tests;

@@ -82,6 +82,7 @@ pub use transaction::{BytePreparedRead, SnapshotEntry};
 #[cfg(feature = "key-watch")]
 pub use watch::{KeyObserver, KeyPublication, KeyWatch};
 #[cfg(test)]
+#[path = "../../tests/unit/byte_memory/tests.rs"]
 mod tests;
 pub(crate) use table::Table;
 

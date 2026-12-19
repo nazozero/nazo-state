@@ -1,0 +1,157 @@
+use super::*;
+#[test]
+fn incremental_ids_roundtrip_and_revert_to_plain_on_overflow() {
+    for (ms, seq, width) in [
+        (65536u64, 65535u64, 2),
+        (65537, 1, 2),
+        (130, 65536, 2),
+        (130, 0, 3),
+    ] {
+        let mut records = Vec::new();
+        let mut page = None;
+        for id in (1..128).map(|x| (x, 0)).chain([(ms, seq)]) {
+            let mut row = Vec::new();
+            row.extend_from_slice(&id.0.to_le_bytes());
+            row.extend_from_slice(&id.1.to_le_bytes());
+            append(
+                &mut row,
+                if id == (ms, seq) && width == 3 {
+                    b"abc"
+                } else {
+                    b"ab"
+                },
+            )
+            .unwrap();
+            records.extend_from_slice(&row);
+            let next = match page.take() {
+                None => Page::new(1, row.into(), Box::default(), 22),
+                Some(ref prev) => Page::appended(prev, id, &row, Box::default()).unwrap(),
+            };
+            assert_eq!(next.canonical().unwrap().data.as_ref(), records);
+            page = Some(next)
+        }
+        assert_eq!(page.unwrap().saved() != 0, ms == 65536);
+    }
+}
+#[test]
+fn sealed_id_limits_preserve_exact_bytes_and_seek() {
+    for (delta, seq, compact) in [
+        (65535u64, 65535u64, true),
+        (65536, 1, false),
+        (1, 65536, false),
+    ] {
+        let mut data = Vec::new();
+        for i in 0..8u64 {
+            let ms = if i == 7 { 100 + delta } else { 100 };
+            data.extend_from_slice(&ms.to_le_bytes());
+            data.extend_from_slice(&(if i == 7 { seq } else { i }).to_le_bytes());
+            append(&mut data, b"kv").unwrap();
+        }
+        let page = Page::new(8, data.clone().into(), Box::default(), 22).seal();
+        assert_eq!(page.saved() != 0, compact);
+        assert_eq!(page.canonical().unwrap().data.as_ref(), data);
+        assert_eq!(page.position((100 + delta, seq)).unwrap(), Some((7, 22, 0)));
+        assert_eq!(page.position((100, 5)).unwrap().unwrap().0, 5);
+    }
+}
+#[test]
+fn point_reads_follow_staged_page_visibility_in_both_directions() {
+    let db = crate::ByteStore::new(1);
+    let api = crate::native::Native::new(&db);
+    for i in 1..=320 {
+        api.xadd(b"x", format!("{i}-0").as_bytes(), &[(b"k", b"v")])
+            .unwrap();
+    }
+    let base = db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
+    assert!(base.pages.len() > 1);
+    assert!(base.head.saved > 0);
+    let mut delta = base.patch();
+    for i in 1..=150 {
+        delta.delete(&base, (i, 0)).unwrap();
+    }
+    for rev in [false, true] {
+        for i in [0, 1, 99, 150, 151, 199, 319, 320, 321] {
+            let id = (i, 0);
+            for (low, high) in [(false, false), (true, false), (false, true)] {
+                let bounds = StreamRange {
+                    low: (id, low),
+                    high: (id, high),
+                };
+                let mut seen = 0;
+                let count = base
+                    .view(Some(&delta))
+                    .range(bounds, Some(1), rev, |got, _| {
+                        assert_eq!(got, format!("{i}-0").as_bytes());
+                        seen += 1;
+                        Ok(())
+                    })
+                    .unwrap();
+                assert_eq!(count, Some(seen));
+                assert_eq!(seen, usize::from(!low && !high && (151..=320).contains(&i)));
+            }
+        }
+    }
+}
+#[test]
+fn direct_marks_match_staged_replay() {
+    let db = crate::ByteStore::new(1);
+    let api = crate::native::Native::new(&db);
+    for i in 1..=320 {
+        api.xadd(b"x", format!("{i}-0").as_bytes(), &[(b"k", b"v")])
+            .unwrap();
+    }
+    let load = || db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
+    let (mut live, mut other) = (load(), load());
+    for i in (2..60).step_by(2) {
+        let mut n = 0;
+        let ids = [(i, 0)];
+        let mut req = StreamEdit {
+            action: Action::Delete(&ids, &mut n),
+            trim: None,
+        };
+        let DeletePlan::Mark(mark) = live.plan(&mut req).unwrap() else {
+            panic!()
+        };
+        let mut patch = other.patch();
+        patch.apply(&other, &mark.log()).unwrap();
+        other.publish(&patch);
+        live.publish_mark(mark);
+        assert!(matches!(live.plan(&mut req).unwrap(), DeletePlan::Missing));
+        assert_eq!(n, 0);
+        let mut a = Vec::new();
+        live.write(&mut a).unwrap();
+        let mut b = Vec::new();
+        other.write(&mut b).unwrap();
+        assert_eq!(a, b);
+        assert_eq!(live.len(), a.len());
+    }
+}
+#[test]
+fn only_live_deletes_enter_redo_and_replay_is_strict() {
+    let db = crate::ByteStore::new(1);
+    let api = crate::native::Native::new(&db);
+    for id in [(1, 0), (3, 1), (u64::MAX, u64::MAX)] {
+        let name = format!("{}-{}", id.0, id.1);
+        assert_eq!(
+            api.xadd(b"x", name.as_bytes(), &[(b"k", b"v")]).unwrap(),
+            name.as_bytes()
+        );
+    }
+    let base = db.read(b"x", |v| Pages::load(v.unwrap()).unwrap());
+    let mut edit = base.patch();
+    let mut count = 0;
+    edit.edit(
+        &base,
+        &mut StreamEdit {
+            action: Action::Delete(&[(0, 1), (1, 0), (2, 0), (3, 1), (3, 2)], &mut count),
+            trim: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(count, 2);
+    let mut replay = base.patch();
+    replay.apply(&base, &edit.log).unwrap();
+    assert_eq!(base.view(Some(&replay)).count(), 1);
+    assert!(replay.apply(&base, &edit.log).is_err());
+    assert_eq!(api.xdel(b"x", &[b"3-1", b"2-0", b"3-1"]).unwrap(), 1);
+}

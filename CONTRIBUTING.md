@@ -19,10 +19,9 @@ cargo test --workspace --locked --all-features
 ```
 
 Keep reusable drivers in [tools](tools/) or [acceptance](acceptance/). Store measurements,
-profiles and experiment snapshots outside the checkout. The static check counts legacy
-inline tests per file and pins existing evidence by digest. Reduce the corresponding
-allowance in `scripts/legacy_contracts.json` when removing debt. Never refresh it to admit
-new tests or output. The dependency check inspects Cargo metadata and direct Rust references.
+profiles and experiment snapshots outside the checkout. The static check rejects inline
+tests and test files under src/. Only existing evidence digests remain in the legacy
+manifest. The dependency check inspects Cargo metadata and direct Rust references.
 Review dispatch and feature combinations separately.
 
 After reviewing the file list, run `python3 tools/source_manifest.py freeze`, review the

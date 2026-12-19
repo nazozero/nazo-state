@@ -1321,12 +1321,16 @@ impl Record {
 }
 
 #[cfg(test)]
+#[path = "../../tests/unit/client/tracking/completion_tests.rs"]
 mod completion_tests;
 #[cfg(test)]
+#[path = "../../tests/unit/client/tracking/lifecycle_tests.rs"]
 mod lifecycle_tests;
 
 #[cfg(test)]
+#[path = "../../tests/unit/client/tracking/scope_tests.rs"]
 mod scope_tests;
 
 #[cfg(test)]
+#[path = "../../tests/unit/client/tracking/read_scope_tests.rs"]
 mod read_scope_tests;

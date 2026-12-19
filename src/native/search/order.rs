@@ -1837,4 +1837,5 @@ pub fn borrowed_update<'a, B: NativeBackend + ?Sized, R>(
 }
 
 #[cfg(all(test, feature = "persistence"))]
+#[path = "../../../tests/unit/native/search/order/tests.rs"]
 mod tests;

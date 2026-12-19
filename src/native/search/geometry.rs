@@ -528,5 +528,5 @@ fn intersects(a: &Kind, b: &Kind, geographic: bool) -> bool {
 }
 
 #[cfg(test)]
-#[path = "geometry/tests.rs"]
+#[path = "../../../tests/unit/native/search/geometry/tests.rs"]
 mod tests;

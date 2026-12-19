@@ -24,7 +24,7 @@ pub(crate) const STALE_ERROR: &str =
     "-MASTERDOWN Link with MASTER is down and replica-serve-stale-data is set to 'no'.";
 
 #[cfg(test)]
-#[path = "follower_tests.rs"]
+#[path = "../../tests/unit/replication/follower_tests.rs"]
 mod tests;
 
 #[cfg(all(test, feature = "cluster"))]

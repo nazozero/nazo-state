@@ -1,0 +1,85 @@
+use super::*;
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+#[test]
+fn compact_metadata_preserves_compiled_catalogs() {
+    for (all, slots, maximum, source) in [
+        (
+            COMMANDS,
+            COMMANDS_SLOTS,
+            COMMANDS_MAX,
+            include_str!(concat!(env!("OUT_DIR"), "/command_catalog.json")),
+        ),
+        #[cfg(feature = "sentinel")]
+        (
+            SENTINEL_COMMANDS,
+            SENTINEL_COMMANDS_SLOTS,
+            SENTINEL_COMMANDS_MAX,
+            include_str!("../../../src/sentinel/catalog.json"),
+        ),
+    ] {
+        let catalog: BTreeMap<String, Vec<Value>> = serde_json::from_str(source).unwrap();
+        assert_eq!(all.len(), catalog.len());
+        for (metadata, (name, row)) in all.iter().zip(&catalog) {
+            assert_eq!(metadata.lookup, name);
+            assert_eq!(metadata.display, row[0].as_str().unwrap());
+            assert_eq!(metadata.arity, row[1].as_i64().unwrap());
+            let flags = row[2].as_array().unwrap();
+            let has = |flag: &str| flags.iter().any(|value| value == flag);
+            let detail = metadata.details();
+            assert_eq!(row[2], serde_json::json!(detail.flags()));
+            assert_eq!(row[6], serde_json::json!(detail.categories()));
+            assert_eq!(row[7], serde_json::json!(detail.tips()));
+            assert_eq!(&row[8], detail.specs());
+            for (n, pos) in detail.positions.iter().enumerate() {
+                assert_eq!(row[n + 3], *pos);
+            }
+            let prefix = format!("{name}|");
+            assert!(
+                all[detail.children()].iter().map(|v| v.lookup).eq(catalog
+                    .keys()
+                    .filter(|key| key.starts_with(&prefix))
+                    .map(String::as_str))
+            );
+            assert_eq!(metadata.skip_slowlog, has("skip_slowlog"));
+            assert_eq!(metadata.writes, has("write") || has("may_replicate"));
+            assert_eq!(metadata.deny_oom, has("denyoom"));
+            assert_eq!(metadata.allow_busy, has("allow_busy"));
+            assert_eq!(metadata.no_auth, has("no_auth"));
+            assert_eq!(metadata.no_script, has("noscript"));
+            assert_eq!(
+                metadata.family,
+                catalog
+                    .keys()
+                    .any(|other| other.starts_with(&format!("{name}|"))),
+            );
+            let mixed = name.to_ascii_uppercase();
+            assert_eq!(
+                find_in(all, slots, maximum, mixed.bytes(), mixed.len())
+                    .unwrap()
+                    .1
+                    .lookup,
+                name,
+            );
+            // Appending any byte must not alias an existing identity,
+            // including collisions inside the same probe chain.
+            let unknown = format!("{name}\0");
+            assert!(find_in(all, slots, maximum, unknown.bytes(), unknown.len()).is_none());
+        }
+    }
+}
+
+#[test]
+fn ordinary_arguments_are_never_subcommands() {
+    let (_, get) = named(b"gEt").unwrap();
+    assert!(!get.family);
+    assert!(child(get, &vec![b'x'; 1024 * 1024]).is_none());
+    assert!(named(&[0xff, b'a']).is_none());
+    assert!(named(&[b'X'; 1024]).is_none());
+    let (_, config) = named(b"CoNfIg").unwrap();
+    assert!(child(config, b"unknown").is_none());
+    assert!(child(config, b"\xff").is_none());
+    assert_eq!(child(config, b"GeT").unwrap().1.lookup, "config|get");
+    assert_eq!(child(config, b"SeT").unwrap().1.lookup, "config|set");
+}

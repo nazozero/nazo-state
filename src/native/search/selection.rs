@@ -13,6 +13,7 @@ mod parser;
 mod pattern;
 mod positional;
 #[cfg(test)]
+#[path = "../../../tests/unit/native/search/selection/tests.rs"]
 mod tests;
 
 fn invalid(message: impl Into<String>) -> io::Error {

@@ -2035,4 +2035,5 @@ impl<L: LongStorage> Table<L> {
 }
 
 #[cfg(test)]
+#[path = "../../tests/unit/byte_memory/table/memory_tests.rs"]
 mod memory_tests;

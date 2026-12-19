@@ -419,4 +419,5 @@ pub(crate) fn validate_family(a: Args<'_>, out: &mut Vec<u8>) -> bool {
 }
 
 #[cfg(test)]
+#[path = "../../tests/unit/commands/catalog/family_arity_tests.rs"]
 mod family_arity_tests;

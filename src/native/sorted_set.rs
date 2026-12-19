@@ -5,10 +5,13 @@ use super::{
 use std::{collections::BTreeMap, io};
 
 #[cfg(test)]
+#[path = "../../tests/unit/native/sorted_set/lifecycle_tests.rs"]
 mod lifecycle_tests;
 #[cfg(test)]
+#[path = "../../tests/unit/native/sorted_set/pop_tests.rs"]
 mod pop_tests;
 #[cfg(test)]
+#[path = "../../tests/unit/native/sorted_set/tests.rs"]
 mod tests;
 
 pub(crate) mod index;

@@ -12,8 +12,11 @@ OUTPUT = re.compile(
     r"\.(?:csv|jsonl|gz|tgz|zip|patch|log|profraw|profdata)$|"
     r"(?:^|/)(?:perf\.data.*|(?:bench(?:mark)?[-_]results|pairs|metrics)\.json)$", re.I)
 TEST = re.compile(r"#\s*\[\s*(?:\w+\s*::\s*)*test\s*\]")
-MODULE = re.compile(r"\bmod\s+(?:tests|\w+_tests)\s*\{|"
-                    r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*(?:pub\s+)?mod\s+(?!tests\b|\w+_tests\b)\w+\s*\{")
+MODULE = re.compile(
+    r"\bmod\s+(?:tests?|\w+_tests?)\s*\{|"
+    r"#\s*\[\s*cfg\s*\([^]]*\btest\b[^]]*\)\s*\]\s*(?:#\s*\[[^]]*\]\s*)*"
+    r"(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+\w+\s*\{")
+TEST_PATH = re.compile(r"(?:^|/)(?:tests?/|(?:\w+_)?tests?(?:_\w+)?\.rs$)")
 
 
 def files():
@@ -22,10 +25,9 @@ def files():
     return [name for name in raw.decode().split("\0") if name and (ROOT / name).is_file()]
 
 
-def counts(name):
-    text = (ROOT / name).read_text(encoding="utf8")
+def contains_tests(relative, text):
     text = re.sub(r"//[^\n]*", "", text)
-    return [len(TEST.findall(text)), len(MODULE.findall(text))]
+    return bool(TEST_PATH.search(relative) or TEST.search(text) or MODULE.search(text))
 
 
 def main():
@@ -38,10 +40,10 @@ def main():
         if OUTPUT.search(name):
             if limits["evidence"].get(name) != hashlib.sha256((ROOT / name).read_bytes()).hexdigest():
                 errors.append(f"{name}: keep generated output outside the repository")
-        if name.endswith(".rs") and re.match(r"^(?:crates/[^/]+/)?src/", name):
-            ceiling = limits["tests"].get(name, [0, 0])
-            if any(a > b for a, b in zip(counts(name), ceiling)):
-                errors.append(f"{name}: put new unit tests under tests/unit/")
+        if name.endswith(".rs") and "src" in Path(name).parts:
+            relative = name.split("src/", 1)[1]
+            if contains_tests(relative, (ROOT / name).read_text(encoding="utf8")):
+                errors.append(f"{name}: move tests to tests/unit/ or fixtures to tests/support/")
     if errors:
         raise SystemExit("\n".join(errors))
     print("Static contracts passed")

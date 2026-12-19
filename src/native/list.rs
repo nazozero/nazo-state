@@ -3,6 +3,7 @@ use std::{borrow::Cow, io};
 pub(crate) mod pages;
 mod ring;
 #[cfg(test)]
+#[path = "../../tests/unit/native/list/tests.rs"]
 mod tests;
 pub(super) use ring::{View as ListView, encode as encode_list};
 

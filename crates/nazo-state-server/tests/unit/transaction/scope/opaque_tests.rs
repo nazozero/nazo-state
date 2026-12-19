@@ -53,9 +53,7 @@ fn retained_catalog_overlay_delete_and_replacement_override_expired_predecessors
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
             {
-                let staged = Staged::new(&[], &mut rows)
-                    .with_backend_index_state(&store)
-                    .with_lazy_expiry(false);
+                let staged = Staged::new(&[], &mut rows).with_lazy_expiry(false);
                 owned(&staged, true, true);
                 raw(&staged, Change::Delete.into());
                 owned(&staged, false, false);
@@ -96,9 +94,7 @@ fn new_catalog_and_deadline_only_overlay_hold_ownership_without_an_initial_hint(
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
             {
-                let staged = Staged::new(&[], &mut rows)
-                    .with_backend_index_state(&store)
-                    .with_lazy_expiry(false);
+                let staged = Staged::new(&[], &mut rows).with_lazy_expiry(false);
                 owned(&staged, false, false);
                 raw(&staged, Change::set(b"opaque new".to_vec()).into());
                 owned(&staged, true, false);
@@ -154,9 +150,7 @@ fn existing_catalog_deadline_metadata_preserves_its_physical_row() {
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
             {
-                let staged = Staged::new(&[], &mut rows)
-                    .with_backend_index_state(&store)
-                    .with_lazy_expiry(false);
+                let staged = Staged::new(&[], &mut rows).with_lazy_expiry(false);
                 owned(&staged, true, false);
                 raw(
                     &staged,
@@ -196,9 +190,7 @@ fn retained_catalog_flush_then_recreation_uses_the_latest_overlay() {
         .transaction_scope(|read| {
             let mut rows = ScopeRows::new(read);
             {
-                let staged = Staged::new(&[], &mut rows)
-                    .with_backend_index_state(&store)
-                    .with_lazy_expiry(false);
+                let staged = Staged::new(&[], &mut rows).with_lazy_expiry(false);
                 owned(&staged, true, true);
                 crate::keyspace::flush(&staged, None).unwrap();
                 owned(&staged, false, false);
@@ -256,9 +248,7 @@ fn retained_catalog_overlay_rollback_never_publishes_ownership_or_source_changes
     let result = store.transaction_scope(|read| -> io::Result<(ScopeEdits, ())> {
         let mut rows = ScopeRows::new(read);
         {
-            let staged = Staged::new(&[], &mut rows)
-                .with_backend_index_state(&store)
-                .with_lazy_expiry(false);
+            let staged = Staged::new(&[], &mut rows).with_lazy_expiry(false);
             owned(&staged, true, false);
             raw(&staged, Change::Delete.into());
             owned(&staged, false, false);

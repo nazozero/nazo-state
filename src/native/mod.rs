@@ -12,12 +12,14 @@ use std::{
 };
 
 #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
+#[path = "../../tests/support/native/admission_test_hook.rs"]
 pub(crate) mod admission_test_hook;
 mod array;
 mod bitmap;
 #[doc(hidden)]
 pub mod catalog;
 #[cfg(all(test, not(feature = "search"), feature = "persistence"))]
+#[path = "../../tests/unit/native/opaque_admission_tests.rs"]
 pub(crate) mod opaque_admission_tests;
 pub(crate) use array::ArraySettings;
 pub use array::{ArrayConfig, ArrayEntries, ArraySliceStatistics, ArrayView, encode_array};
@@ -1649,4 +1651,5 @@ impl<B: NativeBackend> Native<B> {
 }
 
 #[cfg(test)]
+#[path = "../../tests/unit/native/tests.rs"]
 mod tests;

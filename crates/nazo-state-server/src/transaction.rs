@@ -12,6 +12,7 @@ use std::{borrow::Cow, collections::BTreeMap, io, time::Instant};
 
 mod scope;
 #[cfg(all(test, feature = "replication"))]
+#[path = "../tests/support/transaction/test_support.rs"]
 pub(crate) mod test_support;
 #[cfg(feature = "search")]
 pub(super) use scope::ScopeRows;

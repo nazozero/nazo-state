@@ -14,7 +14,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "src/native/tests.rs",
+          "source": "tests/unit/native/tests.rs",
           "exact": [
             "native::tests::hash_passive_expiration_follows_lookup_and_overwrite_semantics",
             "native::tests::hash_active_expiration_rechecks_signals_and_respects_controls",
@@ -23,7 +23,7 @@
         },
         {
           "target": "lib",
-          "source": "src/native/field_expiry.rs",
+          "source": "tests/unit/native/field_expiry.rs",
           "exact": [
             "native::field_expiry::tests::failed_cycle_retains_every_drained_key",
             "native::field_expiry::tests::disabling_waits_for_the_active_cycle_to_finish"
@@ -31,7 +31,7 @@
         },
         {
           "target": "lib",
-          "source": "src/native/set/tests.rs",
+          "source": "tests/unit/native/set/tests.rs",
           "exact": [
             "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
             "native::set::tests::member_expiration_moves_and_set_store_keep_source_deadlines"
@@ -84,7 +84,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "src/native/tests.rs",
+          "source": "tests/unit/native/tests.rs",
           "exact": [
             "native::tests::hash_passive_expiration_follows_lookup_and_overwrite_semantics",
             "native::tests::hash_active_expiration_rechecks_signals_and_respects_controls",
@@ -93,7 +93,7 @@
         },
         {
           "target": "lib",
-          "source": "src/native/field_expiry.rs",
+          "source": "tests/unit/native/field_expiry.rs",
           "exact": [
             "native::field_expiry::tests::failed_cycle_retains_every_drained_key",
             "native::field_expiry::tests::disabling_waits_for_the_active_cycle_to_finish"
@@ -101,7 +101,7 @@
         },
         {
           "target": "lib",
-          "source": "src/native/set/tests.rs",
+          "source": "tests/unit/native/set/tests.rs",
           "exact": [
             "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
             "native::set::tests::member_expiration_moves_and_set_store_keep_source_deadlines"
@@ -162,7 +162,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "src/native/tests.rs",
+          "source": "tests/unit/native/tests.rs",
           "exact": [
             "native::tests::hash_active_expiration_rebuilds_and_reopens_sync_cleanup",
             "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint"
@@ -334,7 +334,7 @@
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/persistence/tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/persistence/tests.rs",
           "exact": [
             "persistence::tests::unsupported_aof_options_are_rejected_before_opening_any_store",
             "persistence::tests::native_write_and_sync_recovery_ignore_foreign_redis_persistence_files",
@@ -343,28 +343,28 @@
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/embedded/native_persistence_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/embedded/native_persistence_tests.rs",
           "exact": [
             "embedded::native_persistence_tests::unsupported_aof_controls_do_not_activate_history_for_any_native_mode"
           ]
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/embedded/memory_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/embedded/memory_tests.rs",
           "exact": [
             "embedded::memory_tests::logical_access_and_reclamation_are_safe_inside_exec"
           ]
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/embedded/patch_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/embedded/patch_tests.rs",
           "exact": [
             "embedded::patch_tests::list_exec_commits_bounded_redo_without_losing_later_changes"
           ]
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/embedded/session_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/embedded/session_tests.rs",
           "exact": [
             "embedded::session_tests::mixed_native_config_is_visible_to_following_exec_children"
           ]
@@ -498,7 +498,7 @@
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/replication/primary/tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/replication/primary/tests.rs",
           "exact": [
             "replication::primary::tests::normal_worker_exit_releases_registration_ack_and_client",
             "replication::primary::tests::spawn_failure_releases_registration_ack_and_client",
@@ -507,7 +507,7 @@
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/replication/follower_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/replication/follower_tests.rs",
           "exact": [
             "replication::follower::tests::direct_role_changes_wait_for_an_admitted_write_to_publish",
             "replication::follower::tests::exec_role_changes_wait_for_an_admitted_write_to_publish",
@@ -605,7 +605,7 @@
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/cluster/pending_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/cluster/pending_tests.rs",
           "exact": [
             "cluster::pending_tests::shared_configuration_prepare_failure_fences_routing",
             "cluster::pending_tests::shared_configuration_rename_failure_fences_routing",
@@ -615,7 +615,7 @@
         },
         {
           "target": "lib",
-          "source": "crates/nazo-state-server/src/cluster/slot_tests.rs",
+          "source": "crates/nazo-state-server/tests/unit/cluster/slot_tests.rs",
           "exact": [
             "cluster::slot_tests::claims_require_newer_epochs_and_do_not_close_a_local_import",
             "cluster::slot_tests::repeated_owner_claim_clears_uncertainty_and_stale_epoch_is_ignored"
@@ -1294,7 +1294,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "tests/fixtures/replication_feature_union/src/lib.rs",
+          "source": "tests/fixtures/replication_feature_union/tests/unit/lib.rs",
           "exact": [
             "tests::native_replica_policy_does_not_enable_service_replication",
             "tests::service_off_retains_write_and_sync_persistence_and_local_publication"

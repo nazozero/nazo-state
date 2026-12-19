@@ -11,9 +11,9 @@ new test bodies, inline test modules, fixtures and test-only imports.
 - Use `tests/*.rs` for externally observable contracts, protocol behavior and recovery.
   Avoid registering the same private tests as integration binaries.
 
-Migrate existing inline tests with their owning module in the same change. Compare test
-names, assertions, ignored cases and feature coverage before and after the move. Remove
-the matching legacy allowance. File length alone is never a reason to move code.
+The static gate has no test exceptions. When moving an owner, preserve test names,
+assertions, ignored cases and feature coverage. File length alone is never a reason to
+move code.
 
 ## SPSC fault injection
 

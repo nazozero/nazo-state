@@ -11,16 +11,16 @@ use std::{
 };
 
 #[cfg(test)]
-#[path = "incarnation_tests.rs"]
+#[path = "../../tests/unit/sentinel/incarnation_tests.rs"]
 mod incarnation_tests;
 #[cfg(test)]
-#[path = "peer_identity_tests.rs"]
+#[path = "../../tests/unit/sentinel/peer_identity_tests.rs"]
 mod peer_identity_tests;
 #[cfg(test)]
-#[path = "timeout_tests.rs"]
+#[path = "../../tests/unit/sentinel/timeout_tests.rs"]
 mod timeout_tests;
 #[cfg(test)]
-#[path = "transition_tests.rs"]
+#[path = "../../tests/unit/sentinel/transition_tests.rs"]
 mod transition_tests;
 
 struct Peer {

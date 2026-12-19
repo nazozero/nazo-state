@@ -10,9 +10,11 @@ use std::{
 mod bson;
 mod projection;
 #[cfg(test)]
+#[path = "../../tests/unit/native/json/selection_tests.rs"]
 mod selection_tests;
 mod serialization;
 #[cfg(test)]
+#[path = "../../tests/unit/native/json/tests.rs"]
 mod tests;
 mod typed;
 pub use typed::JsonFloatHint;
