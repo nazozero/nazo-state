@@ -294,3 +294,20 @@ fn resp_integers_keep_canonical_sign_range_and_binary_errors() {
         assert_eq!(super::number(invalid), Err(super::INTEGER));
     }
 }
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64", feature = "search"))]
+#[test]
+fn engine_layout_matches_linux_baseline() {
+    use std::mem::{align_of, size_of};
+    fn check<T>(expected: usize, alignment: usize) {
+        assert_eq!((size_of::<T>(), align_of::<T>()), (expected, alignment));
+    }
+    check::<Persisted<true>>(104, 8);
+    check::<Persisted<false>>(104, 8);
+    check::<PersistedView<true>>(16, 8);
+    check::<PersistedView<false>>(16, 8);
+    check::<SetOptions>(48, 8);
+    check::<ReadReply>(24, 8);
+    check::<FastCmd>(1, 1);
+    check::<Memory>(240, 8);
+}
