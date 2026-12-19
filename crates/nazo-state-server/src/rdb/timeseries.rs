@@ -1,9 +1,12 @@
 //! TimeSeries module snapshots. Chunk capacity is part of the external image;
 //! unused capacity is emitted as zeros and is not kept in the native value.
-use super::{len, length, string, string_out, take};
+use super::len;
+use super::module::{Module, put_bytes, put_double, put_unsigned};
 use nazo_state::native::timeseries::context::{Context, OpenBucket, TimeWeighted};
 use nazo_state::native::timeseries::{Chunk, Duplicate, Rule, SeriesMeta, TimeSeries};
 use std::{borrow::Cow, io};
+
+const MODULE: Module = Module("time-series");
 
 const ID: u64 = 0x4d20_c1f9_360f_1009;
 const AGGREGATES: [&[u8]; 15] = [
@@ -27,37 +30,6 @@ const AGGREGATES: [&[u8]; 15] = [
 pub(super) fn matches(id: u64) -> bool {
     id >> 10 == ID >> 10
 }
-fn opcode(input: &mut &[u8], expected: usize) -> Result<(), String> {
-    if length(input)? == expected {
-        Ok(())
-    } else {
-        Err("Unexpected time-series RDB opcode".into())
-    }
-}
-fn unsigned(input: &mut &[u8]) -> Result<u64, String> {
-    opcode(input, 2)?;
-    Ok(length(input)? as u64)
-}
-fn double(input: &mut &[u8]) -> Result<f64, String> {
-    opcode(input, 4)?;
-    Ok(f64::from_le_bytes(take(input, 8)?.try_into().unwrap()))
-}
-fn blob(input: &mut &[u8], budget: &mut usize) -> Result<Vec<u8>, String> {
-    opcode(input, 5)?;
-    string(input, budget)
-}
-fn put_u(out: &mut Vec<u8>, value: u64) {
-    len(out, 2);
-    len(out, value);
-}
-fn put_d(out: &mut Vec<u8>, value: f64) {
-    len(out, 4);
-    out.extend(value.to_bits().to_le_bytes());
-}
-fn put_b(out: &mut Vec<u8>, value: &[u8]) {
-    len(out, 5);
-    string_out(out, value);
-}
 
 fn read_context(
     input: &mut &[u8],
@@ -68,15 +40,15 @@ fn read_context(
     let mut context = Context::new(op).map_err(|e| e.to_string())?;
     match &mut context {
         Context::Single { value, .. } => {
-            *value = double(input)?;
+            *value = MODULE.double(input)?;
             if (3..7).contains(&version) {
-                unsigned(input)?;
+                MODULE.unsigned(input)?;
             }
         }
         Context::First { value, empty, .. } => {
-            *value = double(input)?;
+            *value = MODULE.double(input)?;
             if version >= 3 {
-                *empty = unsigned(input)? != 0;
+                *empty = MODULE.unsigned(input)? != 0;
             }
         }
         Context::Average {
@@ -84,17 +56,17 @@ fn read_context(
             count,
             overflow,
         } => {
-            *value = double(input)?;
-            *count = double(input)?;
+            *value = MODULE.double(input)?;
+            *count = MODULE.double(input)?;
             if version >= 4 {
-                *overflow = unsigned(input)? != 0;
+                *overflow = MODULE.unsigned(input)? != 0;
             }
         }
         Context::Extrema { min, max } => {
-            *max = double(input)?;
-            *min = double(input)?;
+            *max = MODULE.double(input)?;
+            *min = MODULE.double(input)?;
             if version < 6 {
-                blob(input, budget)?;
+                MODULE.bytes(input, budget)?;
             }
         }
         Context::Variance {
@@ -102,22 +74,22 @@ fn read_context(
             squares,
             count,
         } => {
-            *sum = double(input)?;
-            *squares = double(input)?;
-            *count = unsigned(input)?;
+            *sum = MODULE.double(input)?;
+            *squares = MODULE.double(input)?;
+            *count = MODULE.unsigned(input)?;
         }
         Context::TimeWeighted(state) => {
             *state = TimeWeighted {
-                area: double(input)?,
-                previous_time: unsigned(input)?,
-                previous_value: double(input)?,
-                start: unsigned(input)?,
-                end: unsigned(input)?,
-                first: unsigned(input)?,
-                last: unsigned(input)?,
-                first_bucket: unsigned(input)? != 0,
-                count: unsigned(input)?,
-                reverse: unsigned(input)? != 0,
+                area: MODULE.double(input)?,
+                previous_time: MODULE.unsigned(input)?,
+                previous_value: MODULE.double(input)?,
+                start: MODULE.unsigned(input)?,
+                end: MODULE.unsigned(input)?,
+                first: MODULE.unsigned(input)?,
+                last: MODULE.unsigned(input)?,
+                first_bucket: MODULE.unsigned(input)? != 0,
+                count: MODULE.unsigned(input)?,
+                reverse: MODULE.unsigned(input)? != 0,
             };
         }
     }
@@ -125,37 +97,37 @@ fn read_context(
 }
 fn write_context(out: &mut Vec<u8>, context: Context) {
     match context {
-        Context::Single { value, .. } => put_d(out, value),
+        Context::Single { value, .. } => put_double(out, value),
         Context::First { value, empty, .. } => {
-            put_d(out, value);
-            put_u(out, u64::from(empty));
+            put_double(out, value);
+            put_unsigned(out, u64::from(empty));
         }
         Context::Average {
             value,
             count,
             overflow,
         } => {
-            put_d(out, value);
-            put_d(out, count);
-            put_u(out, u64::from(overflow));
+            put_double(out, value);
+            put_double(out, count);
+            put_unsigned(out, u64::from(overflow));
         }
         Context::Extrema { min, max } => {
-            put_d(out, max);
-            put_d(out, min);
+            put_double(out, max);
+            put_double(out, min);
         }
         Context::Variance {
             sum,
             squares,
             count,
         } => {
-            put_d(out, sum);
-            put_d(out, squares);
-            put_u(out, count);
+            put_double(out, sum);
+            put_double(out, squares);
+            put_unsigned(out, count);
         }
         Context::TimeWeighted(s) => {
-            put_d(out, s.area);
-            put_u(out, s.previous_time);
-            put_d(out, s.previous_value);
+            put_double(out, s.area);
+            put_unsigned(out, s.previous_time);
+            put_double(out, s.previous_value);
             for value in [
                 s.start,
                 s.end,
@@ -165,7 +137,7 @@ fn write_context(out: &mut Vec<u8>, context: Context) {
                 s.count,
                 u64::from(s.reverse),
             ] {
-                put_u(out, value);
+                put_unsigned(out, value);
             }
         }
     }
@@ -181,13 +153,13 @@ pub(super) fn save(
     let meta = &series.meta;
     out.push(7);
     len(out, ID);
-    put_b(out, key);
-    put_u(out, meta.retention);
-    put_u(out, u64::from(meta.chunk_size));
-    put_u(out, u64::from(!meta.compressed));
-    put_u(out, series.last.map_or(0, |s| s.0));
-    put_d(out, series.last.map_or(0., |s| s.1));
-    put_u(out, series.len as u64);
+    put_bytes(out, key);
+    put_unsigned(out, meta.retention);
+    put_unsigned(out, u64::from(meta.chunk_size));
+    put_unsigned(out, u64::from(!meta.compressed));
+    put_unsigned(out, series.last.map_or(0, |s| s.0));
+    put_double(out, series.last.map_or(0., |s| s.1));
+    put_unsigned(out, series.len as u64);
     let duplicate = if !meta.duplicate_explicit {
         0
     } else {
@@ -200,47 +172,47 @@ pub(super) fn save(
             Duplicate::Sum => 6,
         }
     };
-    put_u(out, duplicate);
+    put_unsigned(out, duplicate);
     let source = meta.source.filter(|_| cross_references);
-    put_u(out, u64::from(source.is_some()));
+    put_unsigned(out, u64::from(source.is_some()));
     if let Some(source) = source {
-        put_b(out, source);
+        put_bytes(out, source);
     }
-    put_u(out, meta.ignore.0);
-    put_d(out, meta.ignore.1);
-    put_u(out, meta.labels.len() as u64);
+    put_unsigned(out, meta.ignore.0);
+    put_double(out, meta.ignore.1);
+    put_unsigned(out, meta.labels.len() as u64);
     for &(key, value) in &meta.labels {
-        put_b(out, key);
-        put_b(out, value);
+        put_bytes(out, key);
+        put_bytes(out, value);
     }
     let rules = if cross_references {
         meta.rules.as_slice()
     } else {
         &[]
     };
-    put_u(out, rules.len() as u64);
+    put_unsigned(out, rules.len() as u64);
     for rule in rules {
-        put_b(out, rule.dest);
-        put_u(out, rule.width);
-        put_u(out, rule.align);
+        put_bytes(out, rule.dest);
+        put_unsigned(out, rule.width);
+        put_unsigned(out, rule.align);
         let op = AGGREGATES
             .iter()
             .position(|&op| op == rule.aggregation)
             .ok_or_else(|| io::Error::other("Invalid time-series aggregation"))?;
-        put_u(out, op as u64 + 1);
-        put_u(out, rule.state.start.unwrap_or(u64::MAX));
-        put_u(out, u64::from(rule.state.valid));
+        put_unsigned(out, op as u64 + 1);
+        put_unsigned(out, rule.state.start.unwrap_or(u64::MAX));
+        put_unsigned(out, u64::from(rule.state.valid));
         write_context(out, rule.state.context);
     }
-    put_u(out, series.chunks.len() as u64);
+    put_unsigned(out, series.chunks.len() as u64);
     for chunk in &series.chunks {
         if meta.compressed {
             for word in chunk.header {
-                put_u(out, word);
+                put_unsigned(out, word);
             }
         } else {
             for word in [chunk.first(), chunk.count(), chunk.size()] {
-                put_u(out, word);
+                put_unsigned(out, word);
             }
         }
         len(out, 5);
@@ -266,9 +238,9 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if !matches(id) || version > 9 {
         return Err("Unsupported time-series RDB encoding version".into());
     }
-    let _self_name = blob(input, budget)?;
-    let retention = unsigned(input)?;
-    let mut chunk_size = unsigned(input)?;
+    let _self_name = MODULE.bytes(input, budget)?;
+    let retention = MODULE.unsigned(input)?;
+    let mut chunk_size = MODULE.unsigned(input)?;
     if version < 2 {
         chunk_size = chunk_size
             .checked_mul(16)
@@ -278,14 +250,26 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if chunk_size == 0 || !chunk_size.is_multiple_of(8) {
         return Err("Invalid time-series chunk size".into());
     }
-    let options = if version >= 1 { unsigned(input)? } else { 1 };
+    let options = if version >= 1 {
+        MODULE.unsigned(input)?
+    } else {
+        1
+    };
     let compressed = options & 1 == 0;
     let (last_time, last_value, total) = if version >= 2 {
-        (unsigned(input)?, double(input)?, unsigned(input)?)
+        (
+            MODULE.unsigned(input)?,
+            MODULE.double(input)?,
+            MODULE.unsigned(input)?,
+        )
     } else {
         (0, 0., 0)
     };
-    let duplicate_id = if version >= 3 { unsigned(input)? } else { 0 };
+    let duplicate_id = if version >= 3 {
+        MODULE.unsigned(input)?
+    } else {
+        0
+    };
     let duplicate = match duplicate_id {
         0 | 1 => Duplicate::Block,
         2 => Duplicate::Last,
@@ -295,43 +279,47 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
         6 => Duplicate::Sum,
         _ => return Err("Invalid time-series duplicate policy".into()),
     };
-    let source = if version >= 2 && unsigned(input)? != 0 {
-        Some(blob(input, budget)?)
+    let source = if version >= 2 && MODULE.unsigned(input)? != 0 {
+        Some(MODULE.bytes(input, budget)?)
     } else {
         None
     };
     let ignore = if version >= 8 {
-        (unsigned(input)?, double(input)?)
+        (MODULE.unsigned(input)?, MODULE.double(input)?)
     } else {
         (0, 0.)
     };
-    let label_count = usize::try_from(unsigned(input)?).map_err(|e| e.to_string())?;
+    let label_count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
     if label_count > input.len() / 4 {
         return Err("Invalid time-series label count".into());
     }
     let mut labels = Vec::with_capacity(label_count);
     for _ in 0..label_count {
-        labels.push((blob(input, budget)?, blob(input, budget)?));
+        labels.push((MODULE.bytes(input, budget)?, MODULE.bytes(input, budget)?));
     }
-    let rule_count = usize::try_from(unsigned(input)?).map_err(|e| e.to_string())?;
+    let rule_count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
     if rule_count > input.len() / 10 {
         return Err("Invalid time-series rule count".into());
     }
     let mut rules = Vec::with_capacity(rule_count);
     for _ in 0..rule_count {
-        let destination = blob(input, budget)?;
-        let width = unsigned(input)?;
+        let destination = MODULE.bytes(input, budget)?;
+        let width = MODULE.unsigned(input)?;
         if width == 0 {
             return Err("Invalid time-series aggregation width".into());
         }
-        let align = if version >= 6 { unsigned(input)? } else { 0 };
-        let aggregate = unsigned(input)?;
+        let align = if version >= 6 {
+            MODULE.unsigned(input)?
+        } else {
+            0
+        };
+        let aggregate = MODULE.unsigned(input)?;
         let aggregate = AGGREGATES
             .get(aggregate.wrapping_sub(1) as usize)
             .ok_or("Invalid time-series aggregation")?;
-        let start = unsigned(input)?;
+        let start = MODULE.unsigned(input)?;
         let valid = if version >= 9 {
-            unsigned(input)? != 0
+            MODULE.unsigned(input)? != 0
         } else {
             true
         };
@@ -348,7 +336,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
             },
         ));
     }
-    let chunk_count = usize::try_from(unsigned(input)?).map_err(|e| e.to_string())?;
+    let chunk_count = usize::try_from(MODULE.unsigned(input)?).map_err(|e| e.to_string())?;
     if chunk_count > input.len() / 2 {
         return Err("Invalid time-series chunk count".into());
     }
@@ -356,7 +344,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
     if version < 2 {
         let mut chunk = Chunk::new(u64::from(chunk_size), compressed);
         for _ in 0..chunk_count {
-            let sample = (unsigned(input)?, double(input)?);
+            let sample = (MODULE.unsigned(input)?, MODULE.double(input)?);
             if !chunk.append(sample).map_err(|e| e.to_string())? {
                 chunks.push(chunk);
                 chunk = Chunk::new(u64::from(chunk_size), compressed);
@@ -374,14 +362,14 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
             let mut header = [0u64; 10];
             if compressed {
                 for word in &mut header {
-                    *word = unsigned(input)?;
+                    *word = MODULE.unsigned(input)?;
                 }
             } else {
-                header[4] = unsigned(input)?;
-                header[1] = unsigned(input)?;
-                header[0] = unsigned(input)?;
+                header[4] = MODULE.unsigned(input)?;
+                header[1] = MODULE.unsigned(input)?;
+                header[0] = MODULE.unsigned(input)?;
             }
-            let mut data = blob(input, budget)?;
+            let mut data = MODULE.bytes(input, budget)?;
             if data.len() as u64 != header[0] {
                 return Err("Invalid time-series chunk capacity".into());
             }
@@ -401,7 +389,7 @@ pub(super) fn load(id: u64, input: &mut &[u8], budget: &mut usize) -> Result<Vec
             );
         }
     }
-    opcode(input, 0)?;
+    MODULE.opcode(input, 0)?;
     let count: u64 = chunks.iter().map(Chunk::count).sum();
     if version >= 2 && count != total {
         return Err("Time-series sample total does not match chunks".into());
