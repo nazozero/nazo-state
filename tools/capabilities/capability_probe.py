@@ -204,7 +204,7 @@ def catalog_probe(args, Connection, evidence):
         directory = args.output / "rejected-startup"
         directory.mkdir()
         durable = directory / "must-not-exist"
-        command = [str(args.binary), "127.0.0.1:0", "2", str(durable), "write", "--cluster-enabled", "yes"]
+        command = [str(args.binary), "127.0.0.1:0", "2", str(durable), "--appendfsync", "no", "--cluster-enabled", "yes"]
         with (directory / "stdout.log").open("wb") as out, (directory / "stderr.log").open("wb") as err:
             process = subprocess.Popen(command, cwd=directory, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
             try:

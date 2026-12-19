@@ -17,7 +17,7 @@ def frame(*words):
         b'$%d\r\n' % len(word) + word + b'\r\n' for word in words
     )
 
-def start(directory, shim, mode, fault):
+def start(directory, shim, mode, fault, ack='yes'):
     with socket.socket() as available:
         available.bind(('127.0.0.1', 0))
         port = available.getsockname()[1]
@@ -25,7 +25,7 @@ def start(directory, shim, mode, fault):
     if fault:
         env[fault] = '1'
     process = subprocess.Popen(
-        [SERVER, f'127.0.0.1:{port}', '4', '.', mode], cwd=directory,
+        [SERVER, f'127.0.0.1:{port}', '4', '.', '--appendfsync', mode, '--ack-after-write', ack], cwd=directory,
         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):
@@ -67,7 +67,7 @@ def test(shim, mode, fault):
         try:
             offset = (d/'state.wal').stat().st_size
             (d/'armed').touch()
-            if mode == 'sync':
+            if mode == 'always':
                 (d/'gate').touch()
             with sock, sock.makefile('rb') as reader:
                 prefix = frame(b'SET', KEYS[0], b'ignored', b'XX') + frame(b'INCRBY', b'wrong', b'x') if not fault else b''
@@ -93,7 +93,7 @@ def test(shim, mode, fault):
             process.wait()
         events = (d/'events').read_text()
         assert 'v' in events or 'w' in events, events
-        if mode == 'sync':
+        if mode == 'always':
             assert events.endswith('s'), events
         else:
             assert 's' not in events, events
@@ -159,7 +159,7 @@ def interrupted_persist(shim, mode, fault):
 def early_read(shim):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         directory = Path(tmp)
-        process, writer = start(directory, shim, 'sync', None)
+        process, writer = start(directory, shim, 'always', None)
         try:
             with writer, socket.create_connection(writer.getpeername(), 3) as observer:
                 observer.settimeout(3)
@@ -190,11 +190,145 @@ def early_read(shim):
             process.wait()
     print('read and unchanged NX before sync, both writers waited', flush=True)
 
+def policy_gate(shim, mode, ack):
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        directory = Path(tmp)
+        proc, sock = start(directory, shim, mode, None, ack)
+        try:
+            with sock, sock.makefile('rb') as replies:
+                def wait_for(events):
+                    path = directory/'events'
+                    for _ in range(400):
+                        if path.exists() and any(c in path.read_text() for c in events):
+                            return
+                        time.sleep(.01)
+                    raise TimeoutError((mode, ack, events))
+
+                (directory/'write-gate').touch()
+                (directory/'gate').touch()
+                (directory/'armed').touch()
+                sock.sendall(frame(b'SET', b'k', b'v'))
+                wait_for('wv')
+                early = mode != 'always' and ack == 'no'
+                if early:
+                    assert replies.readline() == b'+OK\r\n'
+                else:
+                    assert not select.select([sock], [], [], .04)[0]
+                (directory/'write-gate').unlink()
+                if not early and mode != 'always':
+                    assert replies.readline() == b'+OK\r\n'
+                if mode != 'no':
+                    # No further client traffic should be needed for everysec.
+                    wait_for('s')
+                if mode == 'everysec' and ack == 'yes':
+                    # The first sync cannot certify a later append, or block its write.
+                    sock.sendall(frame(b'INCR', b'later'))
+                    assert replies.readline() == b':1\r\n'
+                if mode != 'always':
+                    sock.sendall(frame(b'NZSYNC'))
+                    wait_for('s')
+                assert not select.select([sock], [], [], .04)[0]
+                (directory/'gate').unlink()
+                assert replies.readline() == b'+OK\r\n'
+                if mode == 'everysec' and ack == 'yes':
+                    assert (directory/'events').read_text().count('s') >= 2
+                print('policy gate passed', mode, ack, flush=True)
+        finally:
+            proc.kill()
+            proc.wait()
+
+
+def backpressure(shim):
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        directory = Path(tmp)
+        proc, sock = start(directory, shim, 'no', None, 'no')
+        try:
+            with sock, sock.makefile('rb') as replies:
+                (directory/'write-gate').touch()
+                (directory/'armed').touch()
+                sock.sendall(frame(b'SET', b'large', b'a' * 2097152) + frame(b'INCR', b'n') * 256)
+                for _ in range(300):
+                    if (directory/'events').exists():
+                        break
+                    time.sleep(.005)
+                else:
+                    raise TimeoutError('write pressure')
+                with socket.create_connection(sock.getpeername(), 3) as observer:
+                    observer.sendall(frame(b'STRLEN', b'large'))
+                    assert observer.makefile('rb').readline() == b':2097152\r\n'
+                assert not select.select([sock], [], [], .05)[0]
+                (directory/'write-gate').unlink()
+                assert replies.readline() == b'+OK\r\n'
+                for n in range(1, 257):
+                    assert replies.readline() == b':%d\r\n' % n
+                sock.sendall(frame(b'NZSYNC'))
+                assert replies.readline() == b'+OK\r\n'
+        finally:
+            proc.kill()
+            proc.wait()
+        proc, sock = start(directory, shim, 'no', None, 'no')
+        try:
+            with sock, sock.makefile('rb') as replies:
+                sock.sendall(frame(b'STRLEN', b'large') + frame(b'GET', b'n'))
+                assert replies.readline() == b':2097152\r\n'
+                assert replies.readline() == b'$3\r\n' and replies.read(5) == b'256\r\n'
+        finally:
+            proc.kill()
+            proc.wait()
+    print('large frame backpressure and ordered recovery passed', flush=True)
+
+
+def stalled_prefix_failure(shim):
+    # The second lane must publish while an earlier sync is blocked,
+    # but neither request may succeed when that prefix fails.
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        d = Path(tmp)
+        proc, first = start(d, shim, 'always', 'POST_EIO')
+        try:
+            addr = first.getpeername()
+            with first, socket.create_connection(addr, 3) as later, socket.create_connection(addr, 3) as reader:
+                (d/'gate').touch()
+                (d/'armed').touch()
+                first.sendall(frame(b'INCR', b'n'))
+                for _ in range(300):
+                    if (d/'events').exists() and b's' in (d/'events').read_bytes():
+                        break
+                    time.sleep(.005)
+                else:
+                    raise TimeoutError('first sync')
+                later.sendall(frame(b'INCR', b'n'))
+                with reader.makefile('rb') as replies:
+                    for _ in range(300):
+                        reader.sendall(frame(b'GET', b'n'))
+                        assert replies.readline() == b'$1\r\n'
+                        if replies.read(3) == b'2\r\n':
+                            break
+                        time.sleep(.005)
+                    else:
+                        raise TimeoutError('second publication')
+                assert not select.select([first, later], [], [], .02)[0]
+                (d/'gate').unlink()
+                for client in (first, later):
+                    assert client.recv(1024) == b''
+                with socket.create_connection(addr, 3) as fresh:
+                    fresh.sendall(frame(b'INCR', b'n'))
+                    assert fresh.makefile('rb').readline().startswith(b'-MISCONF')
+        finally:
+            proc.kill()
+            proc.wait()
+    print('stalled prefix failure seals all lanes', flush=True)
+
+
 with tempfile.TemporaryDirectory() as build:
     shim = Path(build)/'probe.so'
     subprocess.run(['cc','-O2','-shared','-fPIC',str(Path(__file__).with_name('ordered_pipeline_probe.c')),'-o',str(shim)],check=True)
-    for mode, fault in [('sync', 'POST_EIO'), ('write', 'CUT')]:
+    for mode, fault in [('always', 'POST_EIO'), ('no', 'CUT')]:
         test(shim, mode, None)
         test(shim, mode, fault)
         interrupted_persist(shim, mode, fault)
+    stalled_prefix_failure(shim)
     early_read(shim)
+    backpressure(shim)
+    for policy in ('no', 'everysec', 'always'):
+        for ack in ('yes', 'no'):
+            policy_gate(shim, policy, ack)

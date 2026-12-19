@@ -13,10 +13,11 @@ python3 -B tools/pgo/release.py
 ```
 
 * The native path builds the locked server with the normal feature set and
-  the legacy layout script disabled. It runs isolated Memory servers on
+  the legacy layout script disabled. It runs isolated Memory, Write and Sync servers on
   ephemeral loopback ports. No external database or production data is used.
 * The repeated pipeline mix has weight 16. Startup, compact and promoted
-  collection lifecycles, and a light sweep of data commands have weight 1 each.
+  collection lifecycles, and a light sweep of data commands have weight 1 each. Short Write and Sync pipelines each use
+  weight 1 and private temporary directories.
   The sweep selects roots from the command catalog, reuses RESP fixtures
   and fills gaps with small valid sequences. It skips blocking operations,
   replication and administrative workloads. Check the printed coverage and
@@ -24,7 +25,7 @@ python3 -B tools/pgo/release.py
 * P1 uses merged LLVM profiles and linker call graph sorting. Pass
   `--p1` to stop there. P2 uses the highest instrumented block count as a
   frequency estimate, places hot paths first, groups startup and common data
-  paths before the extended sweep, and leaves unobserved functions unordered.
+  paths before journal paths and the extended sweep, and leaves unobserved functions unordered.
   It replays the current LLD inputs and checks the address order of all
   selected distinct symbols. No symbol file is needed in the checkout.
 * Missing llvm-nm, failed linker capture or failed order verification falls

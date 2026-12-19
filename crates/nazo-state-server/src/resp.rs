@@ -227,6 +227,13 @@ impl Decoder {
         self.inline.as_ref().expect("parsed inline command").args()
     }
 
+    // A large argument directory signals temporary decoding and edit
+    // storage, unlike a similarly sized pipeline of ordinary bulk values.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    pub fn wide_frame(&self) -> bool {
+        std::mem::size_of_val(self.spans.as_slice()) > crate::REPLY_BATCH
+    }
+
     #[inline]
     pub fn consumed(&mut self, end: usize) {
         self.start = end;
@@ -239,7 +246,7 @@ impl Decoder {
             self.spans.clear();
             // A single wide request must not pin its offset directory on an idle socket.
             if self.spans.capacity() * size_of::<(usize, usize)>() > crate::RETAIN_BUFFER {
-                self.spans = Vec::new();
+                crate::discard_pages(std::mem::take(&mut self.spans));
             }
         }
     }

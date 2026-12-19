@@ -273,3 +273,30 @@ fn unsupported_lookup_default_does_not_enter_a_generic_transaction() {
     assert!(!backend.entered.get());
     assert!(!callback.get());
 }
+
+#[cfg(feature = "persistence")]
+#[test]
+fn compact_score_diff_requires_canonical_records() -> io::Result<()> {
+    let image = |rows: &[(u8, f64)]| -> io::Result<Vec<u8>> {
+        let mut out = header(ZSET, rows.len())?;
+        for &(name, score) in rows {
+            append_record(&mut out, &[name], score)?;
+        }
+        Ok(out)
+    };
+    let raw = image(&[(2, -1.), (0, 0.), (1, 0.)])?;
+    let rows = compact_scores(&raw).unwrap();
+    assert_eq!(rows.iter().map(|v| v.0[0]).collect::<Vec<_>>(), [0, 1, 2]);
+    for invalid in [
+        image(&[(0, 1.), (1, 0.)])?,
+        image(&[(1, 1.), (0, 1.)])?,
+        image(&[(0, 0.), (1, 1.), (0, 2.)])?,
+        image(&[(0, -0.)])?,
+        image(&[(0, f64::NAN)])?,
+        raw[..raw.len() - 1].to_vec(),
+        [raw.as_slice(), &[0]].concat(),
+    ] {
+        assert!(compact_scores(&invalid).is_none());
+    }
+    Ok(())
+}

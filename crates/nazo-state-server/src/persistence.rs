@@ -1,6 +1,6 @@
 //! Independent RDB snapshots and native-store shutdown barriers.
 //!
-//! Memory/Write/Sync are selected by the host's native store. Redis AOF files,
+//! TCP append options select the native WAL policy. Redis AOF files,
 //! rewrite generations and backup manifests are deliberately unsupported and
 //! never become another recovery root or a sink on the command hot path.
 mod modules;
@@ -27,6 +27,9 @@ pub(crate) const AOF_UNSUPPORTED: &str =
 
 #[derive(Clone)]
 pub(crate) struct Options {
+    pub(crate) appendonly: Option<bool>,
+    pub(crate) appendfsync: Option<Fsync>,
+    pub(crate) ack_after_write: Option<bool>,
     pub(crate) directory: PathBuf,
     pub(crate) filename: String,
     pub(crate) module_command: bool,
@@ -35,6 +38,9 @@ pub(crate) struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            appendonly: None,
+            appendfsync: None,
+            ack_after_write: None,
             directory: std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
             filename: "dump.rdb".into(),
             module_command: false,
@@ -56,7 +62,57 @@ fn filename(raw: &[u8]) -> Result<String, String> {
     }
     Ok(value.into())
 }
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Fsync {
+    No,
+    Everysec,
+    Always,
+}
+
+impl Fsync {
+    fn name(self) -> &'static str {
+        match self {
+            Self::No => "no",
+            Self::Everysec => "everysec",
+            Self::Always => "always",
+        }
+    }
+}
+
 impl Options {
+    pub(crate) fn resolve(
+        &mut self,
+        path: Option<PathBuf>,
+        mode: Option<&str>,
+    ) -> Result<Option<PathBuf>, String> {
+        if let Some(mode) = mode {
+            if mode != "sync" {
+                return Err("unknown persistence mode".into());
+            }
+            if self.appendfsync.is_some() {
+                return Err("cannot combine positional sync with --appendfsync".into());
+            }
+        }
+        if self.appendonly == Some(false) && path.is_some() {
+            return Err("--appendonly no conflicts with a WAL directory".into());
+        }
+        if path.is_none() {
+            if self.appendonly == Some(true) {
+                return Err("--appendonly yes requires a WAL directory".into());
+            }
+            if self.appendfsync.is_some() || self.ack_after_write.is_some() {
+                return Err("WAL options require an enabled WAL".into());
+            }
+        } else {
+            self.appendonly = Some(true);
+            let policy = self.appendfsync.get_or_insert(Fsync::Always);
+            if *policy == Fsync::Always {
+                self.ack_after_write = Some(true);
+            }
+        }
+        Ok(path)
+    }
+
     pub(crate) fn set(
         &mut self,
         name: &[u8],
@@ -74,8 +130,19 @@ impl Options {
         };
         let unsupported = || Err(AOF_UNSUPPORTED.trim_start_matches("-ERR ").to_owned());
         Some(match name {
-            // A disabling request is harmless and must not change the native
-            // storage policy. An enabling request never creates any file.
+            b"appendonly" if !runtime => yes_no().map(|v| self.appendonly = Some(v)),
+            b"ack-after-write" if !runtime => yes_no().map(|v| self.ack_after_write = Some(v)),
+            b"appendfsync" if !runtime => [Fsync::No, Fsync::Everysec, Fsync::Always]
+                .into_iter()
+                .find(|f| value.eq_ignore_ascii_case(f.name().as_bytes()))
+                .ok_or_else(|| "appendfsync must be no, everysec or always".to_string())
+                .map(|f| self.appendfsync = Some(f)),
+            b"appendonly" | b"appendfsync" | b"ack-after-write"
+                if self.appendonly == Some(true) =>
+            {
+                Err("native WAL policy is immutable at runtime".into())
+            }
+            b"ack-after-write" => Err("ack-after-write requires a native WAL".into()),
             b"appendonly" => {
                 yes_no().and_then(|enabled| if enabled { unsupported() } else { Ok(()) })
             }
@@ -145,6 +212,7 @@ pub(crate) fn arguments(args: &mut Vec<OsString>) -> Result<Options, String> {
         "--backupdirname",
         "--backup-sealed-ttl",
         "--appendfsync",
+        "--ack-after-write",
         "--enable-module-command",
     ] {
         while let Some(index) = args.iter().position(|a| a == flag) {
@@ -264,14 +332,21 @@ impl Persistence {
     }
     pub(crate) fn config_rows(&self) -> Vec<(&'static [u8], Vec<u8>)> {
         let o = self.options();
-        vec![
+        let mut rows: Vec<(&'static [u8], Vec<u8>)> = vec![
             (b"dir", o.directory.to_string_lossy().as_bytes().to_vec()),
             (
                 b"shutdown-timeout",
                 o.shutdown_timeout.to_string().into_bytes(),
             ),
             (b"dbfilename", o.filename.into_bytes()),
-            (b"appendonly", b"no".to_vec()),
+            (
+                b"appendonly",
+                if o.appendonly == Some(true) {
+                    b"yes".to_vec()
+                } else {
+                    b"no".to_vec()
+                },
+            ),
             (
                 b"enable-module-command",
                 if o.module_command {
@@ -280,7 +355,19 @@ impl Persistence {
                     b"no".to_vec()
                 },
             ),
-        ]
+        ];
+        if let Some(fsync) = o.appendfsync {
+            rows.push((b"appendfsync", fsync.name().as_bytes().to_vec()));
+            rows.push((
+                b"ack-after-write",
+                if o.ack_after_write.unwrap_or(true) {
+                    b"yes".to_vec()
+                } else {
+                    b"no".to_vec()
+                },
+            ));
+        }
+        rows
     }
     pub(crate) fn configure(&self, next: Options) {
         *self.options.lock().unwrap() = next;

@@ -54,6 +54,9 @@ pub(super) fn run<E: Engine>(
 ) -> io::Result<()> {
     // Tokens 0 and 1 belong to admission and notifications. Peer tokens remain
     // stable as CONFIG SET maxclients grows the table.
+    if let Some(port) = db.commit_port() {
+        port.prepare_worker();
+    }
     let initial = limit.clamp(1, 256) + 2;
     // Keep the readiness batch independent of the number of allocated sessions.
     let slots = initial.min(6);
@@ -110,8 +113,13 @@ pub(super) fn run<E: Engine>(
                 && !maintenance_failed
                 && let Some(Err(e)) = waiters.clients.with_maintenance(|| match db.commit_port() {
                     Some(port) => {
-                        port.turn(&mut (), |_| crate::runtime::sweep(db, waiters), |_, _| None)
-                            .0
+                        port.turn(
+                            &mut (),
+                            || 0,
+                            |_| crate::runtime::sweep(db, waiters),
+                            |_, _| None,
+                        )
+                        .0
                     }
                     None => crate::runtime::sweep(db, waiters),
                 })
@@ -144,6 +152,9 @@ pub(super) fn run<E: Engine>(
         } else if !sweep && free.len() + 2 == peers.len() && accept_resume.is_none() {
             #[cfg(target_os = "linux")]
             nazo_state::ByteStore::maintain_buffers(true);
+            if E::MAY_BLOCK {
+                input = Vec::new();
+            }
             // An empty worker can only receive a socket or dispatcher EOF through its source.
             -1
         } else {
@@ -302,6 +313,16 @@ pub(super) fn run<E: Engine>(
                         peer.wal_wait = false;
                         let (result, pending) = port.turn(
                             peer,
+                            || {
+                                if E::NEEDS_SYNC {
+                                    waiters
+                                        .clients
+                                        .active
+                                        .load(std::sync::atomic::Ordering::Relaxed)
+                                } else {
+                                    0
+                                }
+                            },
                             |peer| {
                                 let live = peer.step_with_session(
                                     db,
@@ -358,7 +379,23 @@ pub(super) fn run<E: Engine>(
             } else {
                 peer.step_with_session(db, mask, &mut pubsub, index, &mut turn)
             };
-            if peer.rx.capacity() == RECEIVE && peer.rx.is_empty() {
+            // Only a wide command can leave large edit directories in
+            // several arenas. Its WAL frame must have left the pipeline
+            // before reclamation. Ordinary disconnects never initiate it.
+            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            if E::MAY_BLOCK && peer.wide_request && !peer.wal_wait {
+                peer.wide_request = false;
+                // SAFETY: glibc releases free pages without changing policy.
+                unsafe {
+                    libc::malloc_trim(0);
+                }
+            }
+            if peer.rx.is_empty()
+                && (peer.rx.capacity() == RECEIVE
+                    || (E::MAY_BLOCK
+                        && peer.rx.capacity() > input.capacity()
+                        && peer.rx.capacity() <= RETAIN_BUFFER / 2))
+            {
                 input = std::mem::take(&mut peer.rx);
             }
             if !matches!(result, Ok(true)) {

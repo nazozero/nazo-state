@@ -73,6 +73,42 @@ fn prev<'a>(slice: &mut &'a [u8]) -> io::Result<(&'a [u8], f64)> {
     *slice = &slice[..start];
     Ok((member, score))
 }
+// Validate the compact wire representation while borrowing its records.
+// Score order (and lexicographic ties) plus unique members is equivalent
+// to reconstructing the canonical image, without encoding either image.
+#[cfg(feature = "persistence")]
+pub(crate) type CompactScores<'a> = smallvec::SmallVec<[(&'a [u8], f64); 16]>;
+#[cfg(feature = "persistence")]
+pub(crate) fn compact_scores(raw: &[u8]) -> Option<CompactScores<'_>> {
+    let mut data = Pack::open(Some(raw), ZSET).ok()?;
+    if data.count == 0 || data.count >= index::MIN {
+        return None;
+    }
+    let mut rows = CompactScores::with_capacity(data.count);
+    let mut by_name = true;
+    for _ in 0..data.count {
+        let (member, score) = next(&mut data).ok()?;
+        if score.to_bits() == (-0.0f64).to_bits() {
+            return None;
+        }
+        if let Some(&(last, prev)) = rows.last() {
+            if score < prev || (score == prev && member <= last) {
+                return None;
+            }
+            by_name &= last < member;
+        }
+        rows.push((member, score));
+    }
+    data.done().ok()?;
+    if !by_name {
+        rows.sort_unstable_by(|a, b| a.0.cmp(b.0));
+        if rows.windows(2).any(|w| w[0].0 == w[1].0) {
+            return None;
+        }
+    }
+    Some(rows)
+}
+
 fn by_member<'a>(mut data: Pack<'a>) -> io::Result<BTreeMap<&'a [u8], f64>> {
     let mut entries = BTreeMap::new();
     if let Some(index) = Index::open(data)? {

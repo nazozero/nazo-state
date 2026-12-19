@@ -31,7 +31,9 @@ AOF_CONFIG_CASES = (
 )
 
 
-def config_error(name):
+def config_error(name, mode):
+    if mode and name in ('appendonly', 'appendfsync'):
+        return ['-', f"ERR CONFIG SET failed (possibly related to argument '{name}') - native WAL policy is immutable at runtime"]
     return ['-', f"ERR CONFIG SET failed (possibly related to argument '{name}') - {AOF_REASON}"]
 
 
@@ -78,10 +80,11 @@ def run(args, output):
                                 ('WAITAOF', 0, 0, 1), ('WAITAOF', 1, 0, 1)]:
                     unsupported(mode, protocol, client, command)
                 for name, value in AOF_CONFIG_CASES:
-                    unsupported(mode, protocol, client, ('CONFIG', 'SET', name, value), config_error(name))
-                check(mode, protocol, 'disabled setting', client.request('CONFIG', 'SET', 'appendonly', 'no'), ['+', 'OK'])
-                pair = [['$', b'appendonly'.hex()], ['$', b'no'.hex()]]
-                check(mode, protocol, 'appendonly configuration remains no', client.request('CONFIG', 'GET', 'appendonly'),
+                    unsupported(mode, protocol, client, ('CONFIG', 'SET', name, value), config_error(name, mode))
+                check(mode, protocol, 'disabled setting', client.request('CONFIG', 'SET', 'appendonly', 'no'),
+                      config_error('appendonly', mode) if mode else ['+', 'OK'])
+                pair = [['$', b'appendonly'.hex()], ['$', (b'yes' if mode else b'no').hex()]]
+                check(mode, protocol, 'native WAL enabled only with a directory', client.request('CONFIG', 'GET', 'appendonly'),
                       ['*', pair] if protocol == 2 else ['%', [pair]])
                 check(mode, protocol, 'AOF runtime remains disabled', info(client, 'PERSISTENCE')['aof_enabled'], '0')
                 check(mode, protocol, 'rejection does not activate history', backlog(client), '0')
@@ -90,7 +93,7 @@ def run(args, output):
                     check(mode, protocol, 'queued/' + command[0], client.request(*command), ['+', 'QUEUED'])
                 result = client.request('EXEC')
                 check(mode, protocol, 'ordinary transaction effects and exact AOF error', result,
-                      ['*', [[':', '2'], config_error('appendonly'), [':', '3']]])
+                      ['*', [[':', '2'], config_error('appendonly', mode), [':', '3']]])
                 check(mode, protocol, "native increment", client.request("INCR", "counter"), [":", "4"])
                 client.sock.sendall(b'*2\r\n$4\r\nINCR\r\n$7\r\ncounter\r\n' * 16)
                 check(mode, protocol, 'native pipeline after rejected AOF commands',

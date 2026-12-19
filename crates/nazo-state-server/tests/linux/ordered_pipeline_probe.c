@@ -20,6 +20,8 @@ static void event(char code) {
     int fd = open("events", O_APPEND | O_CREAT | O_WRONLY, 0600);
     if (fd < 0 || syscall(SYS_write, fd, &code, 1) != 1) _exit(90);
     close(fd);
+    if (code == 'w' || code == 'v')
+        while (access("write-gate", F_OK) == 0) usleep(1000);
 }
 ssize_t write(int fd, const void *ptr, size_t n) {
     if (active(fd)) {

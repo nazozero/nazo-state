@@ -665,6 +665,7 @@ dependencies = [
  "roaring",
  "rphonetic",
  "rstar",
+ "rtrb",
  "rustc_apfloat",
  "ryu",
  "serde",

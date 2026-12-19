@@ -54,6 +54,9 @@ struct Server {
 
 impl Server {
     fn start(directory: &Path, mode: &str) -> Self {
+        Self::configured(directory, mode, "yes")
+    }
+    fn configured(directory: &Path, mode: &str, ack: &str) -> Self {
         let binary = std::env::var_os("NAZO_SERVER_UNDER_TEST")
             .or_else(|| option_env!("CARGO_BIN_EXE_nazo-state-server").map(Into::into))
             .expect("Cargo server binary or NAZO_SERVER_UNDER_TEST");
@@ -61,7 +64,14 @@ impl Server {
         command
             .args(["127.0.0.1:0", "8"])
             .arg(directory)
-            .arg(mode)
+            .args([
+                "--appendonly",
+                "yes",
+                "--appendfsync",
+                mode,
+                "--ack-after-write",
+                ack,
+            ])
             .stdout(Stdio::piped());
         let mut server = Self {
             child: command.spawn().expect("start real server"),
@@ -214,7 +224,7 @@ fn concurrent_writes(server: &Server, width: usize, shared: bool) -> Vec<(Vec<u8
 
 #[test]
 fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
-    let mode = "sync";
+    let mode = "always";
     for explicit_barrier in [false, true] {
         for width in WIDTHS {
             for shared in [true, false] {
@@ -248,7 +258,7 @@ fn concurrent_sync_values_survive_ack_and_barrier_reopen() {
 
 #[test]
 fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
-    for mode in ["sync", "write"] {
+    for mode in ["always", "no"] {
         let directory = Directory::new();
         let server = Server::start(&directory.0, mode);
         let mut writer = server.connect();
@@ -288,7 +298,7 @@ fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
         let mut replies = [0; 9];
         writer.read_exact(&mut replies).unwrap();
         assert_eq!(&replies, b":1\r\n+OK\r\n");
-        if mode == "write" {
+        if mode == "no" {
             okay(&mut writer, &[b"NZSYNC"]);
         }
         drop(server);
@@ -307,6 +317,7 @@ fn dependent_increments_and_mixed_pipeline_survive_the_ack_cut() {
 fn retired_policies_are_rejected_before_opening_storage() {
     let directory = Directory::new();
     for mode in [
+        "write",
         "sync-group",
         "write-group",
         "sync-published",
@@ -321,5 +332,44 @@ fn retired_policies_are_rejected_before_opening_storage() {
         assert!(!output.status.success());
         assert!(String::from_utf8_lossy(&output.stderr).contains("unknown persistence mode"));
         assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn wal_policy_reports_effective_ack_and_barriers_survive_process_kill() {
+    for policy in ["no", "everysec", "always"] {
+        for ack in ["yes", "no"] {
+            let dir = Directory::new();
+            let server = Server::configured(&dir.0, policy, ack);
+            let mut socket = server.connect();
+            for (key, val) in [
+                ("appendonly", "yes"),
+                ("appendfsync", policy),
+                (
+                    "ack-after-write",
+                    if policy == "always" { "yes" } else { ack },
+                ),
+            ] {
+                request(&mut socket, &[b"CONFIG", b"GET", key.as_bytes()]);
+                let expected = format!(
+                    "*2\r\n${}\r\n{key}\r\n${}\r\n{val}\r\n",
+                    key.len(),
+                    val.len()
+                );
+                let mut bytes = vec![0; expected.len()];
+                socket.read_exact(&mut bytes).unwrap();
+                assert_eq!(bytes, expected.as_bytes());
+            }
+            okay(&mut socket, &[b"SET", b"a", b"one"]);
+            okay(&mut socket, &[b"NZCHECKPOINT"]);
+            let mut other = server.connect();
+            okay(&mut other, &[b"SET", b"b", b"two"]);
+            okay(&mut socket, &[b"NZSYNC"]);
+            drop(server);
+            let reopened = Server::start(&dir.0, "always");
+            let mut socket = reopened.connect();
+            assert_eq!(get(&mut socket, b"a"), b"one");
+            assert_eq!(get(&mut socket, b"b"), b"two");
+        }
     }
 }

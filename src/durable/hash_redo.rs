@@ -7,8 +7,8 @@ type Pair<'a> = (&'a [u8], &'a [u8], u64);
 
 // Compact rows and the initial image are already in field order. Keep that
 // order for a linear diff and rebuild, without allocating a tree per frame.
-fn pairs(raw: &[u8]) -> io::Result<Vec<Pair<'_>>> {
-    let mut row = Vec::new();
+fn pairs(raw: &[u8]) -> io::Result<smallvec::SmallVec<[Pair<'_>; 16]>> {
+    let mut row = smallvec::SmallVec::new();
     visit_hash_fields(raw, 0, |k, v, t| {
         if row.last().is_some_and(|last: &Pair<'_>| last.0 >= k) {
             return Err(invalid("unordered hash fields"));
@@ -119,7 +119,13 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             return None;
         };
         let after = pairs(value.0).ok()?;
-        if encode(&after).ok()? != value.0 {
+        // Compact rows have no padding or index. A timed row is
+        // canonical only while at least one deadline remains.
+        let compact = value.0[1] == b'h'
+            || (value.0[1] == b'e'
+                && crate::native::ordered::index_size(after.len()) == 0
+                && after.iter().any(|p| p.2 != 0));
+        if after.is_empty() || (!compact && encode(&after).ok()? != value.0) {
             return None;
         }
         let (prior, base) = old

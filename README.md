@@ -98,7 +98,7 @@ Before the first release, only the current Nazo-State API, configuration and sto
 
 For Write and Sync, enable `persistence` on a 64-bit target. Open one directory per instance and use `Arc::new(WriteStore::open(path)?).typed::<K,V>()` when typed access is needed. Both modes recover byte operations from complete checksummed frames. Absolute persisted deadlines assume a trustworthy wall clock across restarts. A terminal journal I/O error requires closing and reopening the handle. An operation returning an I/O error may already have reached durable storage. Checkpointing holds the shard guards through replacement of the journal. [Reliability contracts](docs/RELIABILITY.md)
 
-TCP has three modes. Without a directory the server uses Memory. With a directory it defaults to Sync. Specify `write` to acknowledge complete OS writes without requiring a sync for every reply. Concurrent readers can observe pending writes before either acknowledgement. [TCP visibility and recovery](docs/RELIABILITY.md#loopback-service)
+TCP runs in memory without a directory. With a directory it defaults to `--appendfsync always`. Use `--appendfsync no --ack-after-write yes` to wait for the OS write without forcing disk synchronization, or `--appendfsync everysec` for periodic synchronization. Concurrent readers may observe pending writes. [TCP visibility and recovery](docs/RELIABILITY.md#loopback-service)
 
 Expiry and fixed-width field edits use value-relative WAL records when recovery can reconstruct the previous value. The writer selects full images for small renewals and other edits that need them. Embedded and TCP stores share the same representation. [WAL representation and recovery](docs/RELIABILITY.md#compact-wal)
 

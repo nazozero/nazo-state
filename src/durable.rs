@@ -1835,11 +1835,12 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
                         )
                     }
                 }
-                self.append_operations(&Puts {
+                let puts = Puts {
                     keys: &keys,
                     values,
                     rows,
-                })
+                };
+                self.append_sized(&puts)
             });
         #[cfg(feature = "search")]
         if result
@@ -2120,7 +2121,28 @@ impl<const SYNC: bool> PersistentStore<SYNC> {
             set_put_frame_metadata(&mut frame, *no_evict);
             return self.journal.append(frame);
         }
+        // Wide multi-key writes can arrive through transaction edits as
+        // well as replace_many_owned. Keep the same slice-oriented encoding.
+        if matches!(operations, [Operation::Put { .. }, _, ..]) {
+            return self.append_sized(operations);
+        }
         self.append_operations(operations)
+    }
+    fn append_sized(&self, batch: &(impl Serialize + ?Sized)) -> io::Result<()> {
+        // Count slice lengths without walking the payload. WriteFlavor
+        // then appends whole slices, independent of iterator inlining.
+        let prefix = self.frame_prefix_len();
+        let size = postcard::experimental::serialized_size(batch).map_err(codec_error)?;
+        let capacity = prefix
+            .checked_add(size)
+            .ok_or_else(|| invalid("byte transaction length overflow"))?;
+        let mut frame = Vec::new();
+        frame
+            .try_reserve_exact(capacity)
+            .map_err(io::Error::other)?;
+        frame.resize(prefix, 0);
+        postcard::to_io(batch, &mut frame).map_err(codec_error)?;
+        self.journal.append(frame)
     }
     fn append_operations(&self, operations: &(impl Serialize + ?Sized)) -> io::Result<()> {
         #[cfg(target_os = "linux")]

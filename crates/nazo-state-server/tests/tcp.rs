@@ -56,7 +56,10 @@ impl Server {
         if let Some(path) = directory {
             cmd.arg(path);
             if let Some(mode) = mode {
-                cmd.arg(mode);
+                cmd.args([
+                    "--appendfsync",
+                    if mode == "write" { "no" } else { "always" },
+                ]);
             }
         }
         if let Some(count) = count {

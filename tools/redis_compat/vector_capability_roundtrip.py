@@ -58,7 +58,7 @@ def info_text(reply):
 def command(binary, native, mode, snapshots):
     args = [str(binary), "127.0.0.1:0", "8"]
     if native is not None:
-        args += [str(native), mode]
+        args += [str(native), "--appendfsync", {"write":"no", "sync":"always"}[mode]]
     return args + ["--dir", str(snapshots), "--dbfilename", "vectors.rdb"]
 
 
