@@ -1222,8 +1222,8 @@
       "sha256": "919645845fe0713879cd60ce467450d4990eb1e870cd4c7622ce0e19b3d1ea29"
     },
     "crates/nazo-state-server/tests/unit/connection.rs": {
-      "bytes": 4148,
-      "sha256": "674cea8eb4ff8641ea9574ecc2975ca8efaebef8142ee29c956d77bdb5d77087"
+      "bytes": 4299,
+      "sha256": "c0f3a1be67c6559cca7a5e56578c224b1bada04c5c071b2efe2cdff0cf3f479c"
     },
     "crates/nazo-state-server/tests/unit/diagnostics.rs": {
       "bytes": 9379,
@@ -2506,8 +2506,8 @@
       "sha256": "1c51e08f69a144809a376405247ee685997713177adf2cbf10e9a54ad4e31f08"
     },
     "crates/nazo-state/tests/write_contract.rs": {
-      "bytes": 24433,
-      "sha256": "97d4ba188f05eb1beeee309422d5eadfdf2fefc4fb9f2912f6ee0f7a946def6e"
+      "bytes": 24850,
+      "sha256": "4c1e14c5ec811afa6025b8390e69705015faa4c85982cd2529b0f7c8d8266104"
     },
     "docs/DATA_CONTRACT.md": {
       "bytes": 5621,

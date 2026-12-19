@@ -296,25 +296,37 @@ fn checkpoint_failure_fences_inflight_write_barrier() {
     symlink(temp, dir.join("checkpoint-target")).unwrap();
     fs::write(dir.join("armed"), []).unwrap();
 
+    let parallel = temp == "prefix.tmp";
     let checkpoint_gate = dir.join("checkpoint-gate");
     let barrier_gate = dir.join("barrier-gate");
     std::thread::scope(|scope| {
         let checkpoint = scope.spawn(|| store.checkpoint());
         fs::File::open(&checkpoint_gate).unwrap();
-        let barrier = scope.spawn(|| store.sync());
-        fs::File::open(&barrier_gate).unwrap();
-        // Both syscalls are in flight. Fail preparation and observe the fence
-        // before the successful sync on the published descriptor can return.
+        let prefix = store.written_prefix().unwrap();
+        let (started, ready) = std::sync::mpsc::sync_channel(0);
+        let barrier = scope.spawn(move || {
+            started.send(()).unwrap();
+            prefix.sync()
+        });
+        ready.recv().unwrap();
+        // The single WAL serializes sync and checkpoint on sync_gate. Its
+        // captured prefix must fail without reaching fdatasync. Parallel WAL
+        // can already be syncing the old descriptor when preparation fails.
+        if parallel {
+            fs::File::open(&barrier_gate).unwrap();
+        }
         fs::OpenOptions::new()
             .write(true)
             .open(checkpoint_gate)
             .unwrap();
         let checkpoint_result = checkpoint.join().unwrap();
         let fenced = store.written_prefix().is_err();
-        fs::OpenOptions::new()
-            .write(true)
-            .open(barrier_gate)
-            .unwrap();
+        if parallel {
+            fs::OpenOptions::new()
+                .write(true)
+                .open(barrier_gate)
+                .unwrap();
+        }
         let result = barrier.join().unwrap();
         assert_eq!(checkpoint_result.unwrap_err().raw_os_error(), Some(5)); // Linux EIO
         assert!(fenced);

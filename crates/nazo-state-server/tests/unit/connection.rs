@@ -100,12 +100,19 @@ fn empty_lines_yield_after_each_command_budget() {
 #[cfg(all(target_os = "linux", target_arch = "x86_64", feature = "search"))]
 #[test]
 fn connection_layout() {
+    let bytes = if cfg!(feature = "cluster") {
+        576
+    } else if cfg!(feature = "replication") {
+        568
+    } else {
+        520
+    };
     assert_eq!(
         (
             size_of::<super::Connection>(),
             std::mem::align_of::<super::Connection>()
         ),
-        (576, 8)
+        (bytes, 8)
     );
     assert_eq!(
         (
