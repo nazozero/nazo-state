@@ -2,9 +2,11 @@
 //! pagination run once, at the coordinator. A cursor retains projected values,
 //! never a remote document handle or a shard-local sequence number.
 use super::{
-    BTreeSet, Cow, Cursor, Evaluation, Input, Reducer, RespVersion, Row, SearchIndex, Source, Step,
-    Value, bulk, charge, header, int, invalid, io, parse, pipeline, projected, query,
+    BTreeSet, Cow, Cursor, Reducer, SearchIndex, Step, Value, bulk, header, int, io, parse,
+    projected, query,
 };
+#[cfg(feature = "cluster")]
+use super::{Evaluation, Input, RespVersion, Row, Source, charge, invalid, pipeline};
 use crate::{
     engine::Engine,
     search::{config::Settings, loader},
