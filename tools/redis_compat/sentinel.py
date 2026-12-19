@@ -154,7 +154,7 @@ def commands(port, protocol):
             normalized = fields(reply) if ((request[:3] == ('SENTINEL', 'CONFIG', 'GET')
                                            or request == ('SENTINEL', 'DEBUG'))
                                           and reply[0] != '-') else reply
-            result.append((request, reply, normalized))
+            result.append((request, reply, help_shape(request, normalized)))
     return result
 
 
@@ -363,7 +363,7 @@ def main():
                 actual = commands(node.port, protocol)
             for (request, left, lvalue), (other, right, rvalue) in zip(expected, actual, strict=True):
                 assert request == other
-                same = help_shape(request, lvalue) == help_shape(request, rvalue)
+                same = lvalue == rvalue
                 out.write(json.dumps({'resp': protocol, 'request': request, 'reference': left,
                                       'candidate': right, 'equal': same}) + '\n')
                 observations += 1; differences += not same

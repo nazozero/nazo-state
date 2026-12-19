@@ -3482,8 +3482,8 @@
       "sha256": "05fd7208ae04cd77c46afa641aaabfcd429678d07a18ef4f60e8aa57fb011fdb"
     },
     "tools/redis_compat/sentinel.py": {
-      "bytes": 20865,
-      "sha256": "8aa7c56aa8e6741ae974a5f939816dbf04c0b49ae16fc596824e9541af269710"
+      "bytes": 20844,
+      "sha256": "61dcca83d437812a9363a0e84944cedddaa8cd93a10a62ecac1c341164e2551d"
     },
     "tools/redis_compat/server_cases.py": {
       "bytes": 17814,
