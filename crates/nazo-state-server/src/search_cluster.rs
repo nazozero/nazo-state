@@ -28,8 +28,6 @@ use std::{
 #[cfg(feature = "cluster")]
 const LOCAL: &[u8] = b"_FT._LOCAL";
 #[cfg(feature = "cluster")]
-const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
-#[cfg(feature = "cluster")]
 const DEADLINE: Duration = Duration::from_secs(5);
 #[cfg(feature = "cluster")]
 const TIMEOUT: &str = "-SEARCH_TIMEOUT Timeout limit was reached";
@@ -207,26 +205,13 @@ pub(crate) struct Coordinator {
     bytes: Arc<AtomicUsize>,
 }
 #[cfg(feature = "cluster")]
-struct Reservation {
-    bytes: Arc<AtomicUsize>,
-    size: usize,
-}
-#[cfg(feature = "cluster")]
-impl Drop for Reservation {
-    fn drop(&mut self) {
-        self.bytes.fetch_sub(self.size, Ordering::AcqRel);
-    }
-}
-#[cfg(feature = "cluster")]
 struct Task {
-    data: Vec<u8>,
-    spans: Vec<(usize, usize)>,
     auth: Auth,
     version: RespVersion,
     client: Weak<Record>,
     reply: Arc<Mutex<Progress>>,
     deadline: Instant,
-    _reservation: Reservation,
+    args: crate::query_queue::QueuedArgs,
 }
 #[cfg(feature = "cluster")]
 pub(crate) struct Pending {
@@ -308,44 +293,17 @@ impl Coordinator {
         let Some(execute) = self.execute.get() else {
             return Ok(None);
         };
-        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
-        let reserved = args
-            .len()
-            .checked_mul(std::mem::size_of::<(usize, usize)>())
-            .and_then(|spans| size.checked_add(spans))
-            .filter(|&n| n <= MAX_PENDING_BYTES)
+        let queued = crate::query_queue::QueuedArgs::capture(args, &self.bytes)
             .ok_or_else(|| io::Error::other("Search command queue is full"))?;
-        self.bytes
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-                current
-                    .checked_add(reserved)
-                    .filter(|&n| n <= MAX_PENDING_BYTES)
-            })
-            .map_err(|_| io::Error::other("Search command queue is full"))?;
-        let reservation = Reservation {
-            bytes: self.bytes.clone(),
-            size: reserved,
-        };
-        let mut data = Vec::with_capacity(size);
-        let spans = args
-            .tail(0)
-            .map(|part| {
-                let start = data.len();
-                data.extend_from_slice(part);
-                (start, data.len())
-            })
-            .collect();
         let reply = Arc::new(Mutex::new(Progress::default()));
         let deadline = Instant::now() + DEADLINE;
         let task = Task {
-            data,
-            spans,
             auth,
             version,
             client: Arc::downgrade(client),
             reply: reply.clone(),
             deadline,
-            _reservation: reservation,
+            args: queued,
         };
         let mut queue = self.queue.lock().unwrap();
         if queue.is_none() {
@@ -574,7 +532,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 return;
             }
             db.with_engine(|db| {
-                let args = Args::from_spans(&task.data, &task.spans);
+                let args = task.args.args();
                 let _authority = task.auth.enter();
                 let _clock = crate::command_clock::CommandClock::enter();
                 let _diagnostics =

@@ -18,14 +18,13 @@ use std::{
     net::{TcpStream, ToSocketAddrs},
     sync::{
         Arc, Mutex, OnceLock, Weak,
-        atomic::{AtomicUsize, Ordering},
+        atomic::AtomicUsize,
         mpsc::{self, SyncSender},
     },
     time::{Duration, Instant},
 };
 
 const QUERY: &[u8] = include_bytes!("timeseries_cluster/query.lua");
-const MAX_PENDING_BYTES: usize = 2 * resp::MAX_FRAME;
 const MAX_QUERY_BYTES: usize = 2 * resp::MAX_FRAME;
 /// Retained query data is bounded across local rows and all remote batches.
 /// Each of the four concurrent decoders has the same independent bound.
@@ -85,25 +84,14 @@ pub struct Coordinator {
     queue: Mutex<Option<SyncSender<Task>>>,
     bytes: Arc<AtomicUsize>,
 }
-struct Budget {
-    bytes: Arc<AtomicUsize>,
-    size: usize,
-}
-impl Drop for Budget {
-    fn drop(&mut self) {
-        self.bytes.fetch_sub(self.size, Ordering::AcqRel);
-    }
-}
 struct Task {
-    data: Vec<u8>,
-    spans: Vec<(usize, usize)>,
     database: u64,
     version: RespVersion,
     auth: Auth,
     client: Weak<Record>,
     reply: Arc<Mutex<Option<Vec<u8>>>>,
     deadline: Instant,
-    _budget: Budget,
+    args: crate::query_queue::QueuedArgs,
 }
 pub(crate) struct Pending {
     reply: Arc<Mutex<Option<Vec<u8>>>>,
@@ -338,41 +326,16 @@ impl Coordinator {
         };
         let reply = Arc::new(Mutex::new(None));
         let deadline = Instant::now() + Duration::from_secs(5);
-        let size = args.tail(0).map(<[u8]>::len).sum::<usize>();
-        let reserved = size
-            .checked_add(args.len() * std::mem::size_of::<(usize, usize)>())
-            .filter(|size| *size <= MAX_PENDING_BYTES)
+        let queued = crate::query_queue::QueuedArgs::capture(args, &self.bytes)
             .ok_or_else(|| error("ERR Time-series query queue is full"))?;
-        self.bytes
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
-                pending
-                    .checked_add(reserved)
-                    .filter(|next| *next <= MAX_PENDING_BYTES)
-            })
-            .map_err(|_| error("ERR Time-series query queue is full"))?;
-        let budget = Budget {
-            bytes: self.bytes.clone(),
-            size: reserved,
-        };
-        let mut data = Vec::with_capacity(size);
-        let spans = args
-            .tail(0)
-            .map(|part| {
-                let start = data.len();
-                data.extend_from_slice(part);
-                (start, data.len())
-            })
-            .collect();
         let task = Task {
-            data,
-            spans,
             database,
             version,
             auth,
             client: Arc::downgrade(client),
             reply: reply.clone(),
             deadline,
-            _budget: budget,
+            args: queued,
         };
         let mut queue = self.queue.lock().unwrap();
         if queue.is_none() {
@@ -597,7 +560,7 @@ pub(crate) fn bind<E: EngineSource + Send + Sync + 'static>(
                 let _clock = crate::command_clock::CommandClock::enter();
                 let database =
                     crate::database::Database::new(db, task.database).with_waiters(&shared);
-                let args = Args::from_spans(&task.data, &task.spans);
+                let args = task.args.args();
                 let _diagnostics = crate::diagnostics::enter(
                     &shared.clients,
                     &client,
