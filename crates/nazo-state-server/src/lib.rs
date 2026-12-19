@@ -889,10 +889,19 @@ impl Connection {
             // An incomplete frame waits for input instead of spinning.
             self.buffered = self.buffered && self.partial.is_none() && !self.closing;
         }
-        if E::MAY_BLOCK && !E::NEEDS_SYNC && nazo_state::CommitPort::pending() {
-            db.finish_local()?;
-        }
-        if !E::MAY_BLOCK || !nazo_state::CommitPort::pending() {
+        let replied = E::MAY_BLOCK
+            && !E::NEEDS_SYNC
+            && nazo_state::CommitPort::pending()
+            && db.finish_buffered(|| {
+                self.flush()?;
+                Ok(delivery
+                    .waiters
+                    .clients
+                    .active
+                    .load(std::sync::atomic::Ordering::Relaxed)
+                    == 1)
+            })?;
+        if !replied && (!E::MAY_BLOCK || !nazo_state::CommitPort::pending()) {
             self.flush()?;
         }
         Ok(!self.closing || !self.tx.is_empty())
@@ -1152,7 +1161,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let address: SocketAddr = args
         .next()
         .ok_or(
-            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [MODE]] [--databases COUNT|unlimited]",
+            "usage: nazo-state-server LOOPBACK:PORT CONNECTION_LIMIT [DURABLE_DIRECTORY [sync]] [--appendonly yes|no] [--appendfsync no|everysec|always] [--ack-after-write yes|no] [--databases COUNT|unlimited]",
         )?
         .to_str()
         .ok_or("address encoding")?
@@ -1160,10 +1169,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut options = args.collect::<Vec<_>>();
     #[cfg(any(not(feature = "replication"), not(feature = "sentinel")))]
     validate_capability_options(&options)?;
-    let persistence_options = persistence::arguments(&mut options)?;
-    persistence::INITIAL
-        .set(persistence_options)
-        .map_err(|_| "persistence already configured")?;
+    let mut persistence_options = persistence::arguments(&mut options)?;
     #[cfg(feature = "sentinel")]
     if let Some(index) = options.iter().position(|arg| arg == "--sentinel") {
         options.remove(index);
@@ -1515,11 +1521,15 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let policy = policy
         .as_ref()
         .map(|p| p.to_str().ok_or("invalid persistence mode"))
-        .transpose()?
-        .unwrap_or("sync");
+        .transpose()?;
+    let durable = persistence_options.resolve(durable, policy)?;
+    let policy = persistence_options.appendfsync;
+    persistence::INITIAL
+        .set(persistence_options)
+        .map_err(|_| "persistence already configured")?;
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) => serve_durable(socket, path, policy, clients)?,
+        Some(path) => serve_durable(socket, path, policy.expect("resolved WAL policy"), clients)?,
         None => admission::serve(socket, Memory::default(), clients)?,
     }
     Ok(())
@@ -1530,13 +1540,16 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 fn serve_durable(
     socket: TcpListener,
     path: PathBuf,
-    policy: &str,
+    policy: persistence::Fsync,
     clients: usize,
 ) -> Result<(), Box<dyn std::error::Error>> {
     match policy {
-        "sync" => admission::serve(socket, Persisted::<true>::open(path)?, clients)?,
-        "write" => admission::serve(socket, Persisted::<false>::open(path)?, clients)?,
-        _ => return Err("unknown persistence mode".into()),
+        persistence::Fsync::Always => {
+            admission::serve(socket, Persisted::<true>::open(path)?, clients)?
+        }
+        persistence::Fsync::No | persistence::Fsync::Everysec => {
+            admission::serve(socket, Persisted::<false>::open(path)?, clients)?
+        }
     }
     Ok(())
 }

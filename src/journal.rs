@@ -209,6 +209,10 @@ impl Journal {
         Ok(())
     }
 
+    pub(crate) fn sync_handle(&self) -> io::Result<File> {
+        self.file.try_clone()
+    }
+
     pub(crate) fn sync(&mut self) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;

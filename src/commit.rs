@@ -17,12 +17,16 @@ pub(crate) struct Cut {
     pub ticket: u64,
     pub barrier: bool,
     pub checkpoint: bool,
+    wait_for_write: bool,
+    pub interleaved: bool,
 }
 impl Cut {
     const EMPTY: Self = Self {
         ticket: 0,
         barrier: false,
         checkpoint: false,
+        wait_for_write: false,
+        interleaved: false,
     };
 }
 pub(crate) fn outstanding() -> bool {
@@ -51,9 +55,19 @@ impl<const SYNC: bool> Committer<SYNC> {
         }
         let ticket = self.reserve(&mut s, n, std::iter::once(payload))?;
         s.queued_bytes += charge;
+        // Soft pressure is sticky for this turn, even if the writer takes
+        // the batch before the next frame. The reactor parks this connection
+        // on its written ticket after releasing the shard guards. Large
+        // frames therefore cannot run ahead of their own WAL write.
+        const EARLY_BYTES: usize = 1024 * 1024;
+        let cut = CUT.get();
         CUT.set(Cut {
             ticket,
-            ..CUT.get()
+            wait_for_write: !SYNC && (cut.wait_for_write || s.queued_bytes >= EARLY_BYTES),
+            // A peer can have reserved frames without finishing its turn yet.
+            // Use this only as a hint for gathering, never to certify a prefix.
+            interleaved: SYNC && (cut.interleaved || ticket - n != cut.ticket.max(s.completed)),
+            ..cut
         });
         Ok(())
     }
@@ -116,6 +130,8 @@ impl<const SYNC: bool> Committer<SYNC> {
             ticket: self.state.lock().next_ticket,
             barrier: true,
             checkpoint: c.checkpoint || checkpoint,
+            wait_for_write: true,
+            interleaved: false,
         });
     }
 }
@@ -132,6 +148,17 @@ pub(crate) fn capture<R>(id: usize, run: impl FnOnce() -> R) -> (R, Cut) {
     ACTIVE.set(id);
     let result = run();
     (result, CUT.get())
+}
+
+// A queued reply transfers responsibility for the admitted prefix to the
+// WAL owner. Explicit barriers always retain their completion callback.
+pub(crate) fn can_reply_early() -> bool {
+    let cut = CUT.get();
+    cut.ticket != 0 && !cut.barrier && !cut.wait_for_write
+}
+
+pub(crate) fn take_queued() -> Option<Cut> {
+    can_reply_early().then(|| CUT.replace(Cut::EMPTY))
 }
 
 pub(crate) fn control_pending() -> bool {
@@ -169,6 +196,9 @@ struct State {
 pub(crate) struct Committer<const SYNC: bool = true> {
     state: Mutex<State>,
     ready: Condvar,
+    // Serializes explicit fences, periodic sync and descriptor replacement.
+    // Never acquired for admission or ordinary appends.
+    sync_gate: Mutex<()>,
     failed: AtomicBool,
     #[cfg(target_os = "linux")]
     group_slots: std::sync::atomic::AtomicUsize,
@@ -196,6 +226,7 @@ impl<const SYNC: bool> Committer<SYNC> {
                 queued_bytes: 0,
             }),
             ready: Condvar::new(),
+            sync_gate: Mutex::new(()),
             failed: AtomicBool::new(false),
             #[cfg(target_os = "linux")]
             group_slots: std::sync::atomic::AtomicUsize::new(crate::MAX_WRITE_KEYS),
@@ -413,6 +444,7 @@ impl<const SYNC: bool> Committer<SYNC> {
         &self,
         payload: &mut crate::journal::SnapshotPayload<'_>,
     ) -> io::Result<std::fs::File> {
+        let _gate = self.sync_gate.lock();
         let path = self
             .checkpoint_state()?
             .journal
@@ -480,7 +512,34 @@ impl<const SYNC: bool> Committer<SYNC> {
         drop(state);
         self.sync_prefix()
     }
+    // Retain a descriptor to the same inode, but leave the append cursor
+    // with the WAL owner. A concurrent append may reach disk too, but only
+    // the completed prefix sampled *before* sync_data is proven durable.
+    pub(crate) fn sync_dirty(&self) -> io::Result<()> {
+        let _gate = self.sync_gate.lock();
+        let (file, through) = {
+            let mut state = self.state.lock();
+            loop {
+                self.healthy()?;
+                if state.completed == state.durable {
+                    return Ok(());
+                }
+                if let Some(journal) = &state.journal {
+                    break (journal.sync_handle()?, state.completed);
+                }
+                self.ready.wait(&mut state);
+            }
+        };
+        if let Err(error) = file.sync_data() {
+            self.fence();
+            return Err(error);
+        }
+        self.state.lock().durable = through;
+        self.healthy()
+    }
+
     pub(crate) fn sync_prefix(&self) -> io::Result<()> {
+        let _gate = self.sync_gate.lock();
         let mut state = self.state.lock();
         loop {
             self.healthy()?;

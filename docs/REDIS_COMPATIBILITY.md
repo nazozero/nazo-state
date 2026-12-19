@@ -29,8 +29,7 @@ at the next check. This is not a hard process memory ceiling.
 
 ## Native persistence is authoritative
 
-Memory, Write and Sync retain the contracts in [RELIABILITY.md](RELIABILITY.md).
-Write and Sync recover from the native WAL and checkpoints. Redis AOF files,
+See [TCP WAL policies](RELIABILITY.md#loopback-service) for native write and sync guarantees. Redis AOF files,
 manifests and a leftover `dump.rdb` cannot replace that recovered native state.
 An independent RDB snapshot or replication wire codec does not change the native
 recovery authority.
@@ -44,7 +43,7 @@ cannot disable native logging or weaken a successful Sync acknowledgement.
 | --- | --- |
 | Redis AOF files, manifests, replay and rewrite | Unsupported; no second persistence log or startup replay |
 | `CONFIG SET appendonly yes` and AOF-specific runtime settings | Explicitly rejected |
-| `CONFIG GET appendonly` / `CONFIG SET appendonly no` | Disabled diagnostic / harmless disabled setting; does not select native durability |
+| `CONFIG GET appendonly` / `CONFIG SET appendonly no` | Reports native WAL enablement / accepted only when already disabled. INFO aof_enabled stays 0 because Redis AOF is unavailable. |
 | `BGREWRITEAOF` | Explicitly unsupported; use the native checkpoint when that is the intended operation |
 | `BACKUP` | Redis AOF backup protocol is explicitly unsupported |
 | `WAITAOF` | Explicitly unsupported; native prefix confirmation is not Redis AOF sequence/FACK compatibility |

@@ -23,8 +23,6 @@ impl Drop for Directory {
 fn unsupported_aof_options_are_rejected_before_opening_any_store() {
     let directory = Directory::new();
     for (flag, value) in [
-        ("--appendonly", "yes"),
-        ("--appendfsync", "always"),
         ("--aof-load-truncated", "yes"),
         ("--aof-load-corrupt-tail-max-size", "4096"),
         ("--aof-rewrite-incremental-fsync", "yes"),
@@ -54,20 +52,25 @@ fn unsupported_aof_options_are_rejected_before_opening_any_store() {
         );
         assert!(fs::read_dir(&directory.0).unwrap().next().is_none());
     }
-    let mut args = vec![
-        OsString::from("--appendonly"),
-        OsString::from("no"),
-        directory.0.clone().into_os_string(),
-        OsString::from("write"),
-    ];
-    assert!(arguments(&mut args).is_ok());
-    assert_eq!(
-        args,
-        [
-            directory.0.clone().into_os_string(),
-            OsString::from("write")
-        ]
-    );
+}
+
+#[test]
+fn reject_inconsistent_native_wal_options() {
+    for (flag, value, dir) in [
+        ("--appendonly", "no", true),
+        ("--appendonly", "yes", false),
+        ("--appendfsync", "no", false),
+        ("--ack-after-write", "yes", false),
+        ("--appendfsync", "write", true),
+        ("--ack-after-write", "maybe", true),
+    ] {
+        let mut args = vec![flag.into(), value.into()];
+        assert!(
+            arguments(&mut args)
+                .and_then(|mut o| o.resolve(dir.then(|| "db".into()), None))
+                .is_err()
+        );
+    }
 }
 
 fn native_recovery<const SYNC: bool>() {

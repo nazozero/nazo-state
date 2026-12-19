@@ -332,6 +332,9 @@ pub trait Engine {
     const NEEDS_SYNC: bool = false;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = false;
+    fn finish_buffered(&self, _reply: impl FnOnce() -> io::Result<bool>) -> io::Result<bool> {
+        Ok(false)
+    }
     fn finish_local(&self) -> io::Result<()> {
         Ok(())
     }
@@ -648,7 +651,12 @@ impl<const SYNC: bool> Persisted<SYNC> {
             clock(),
         )?;
         let store = std::sync::Arc::new(store);
-        let port = nazo_state::CommitPort::new(store.clone())?;
+        let options = crate::persistence::INITIAL.get();
+        let port = nazo_state::CommitPort::buffered(
+            store.clone(),
+            options.and_then(|o| o.appendfsync) == Some(crate::persistence::Fsync::Everysec),
+            options.and_then(|o| o.ack_after_write).unwrap_or(true),
+        )?;
         Ok(Self { port, store })
     }
 }
@@ -904,6 +912,10 @@ impl<const SYNC: bool> Engine for PersistedView<'_, SYNC> {
     const NEEDS_SYNC: bool = SYNC;
     #[cfg(target_os = "linux")]
     const SYNC_EACH_WRITE: bool = SYNC;
+    fn finish_buffered(&self, reply: impl FnOnce() -> io::Result<bool>) -> io::Result<bool> {
+        self.port
+            .map_or(Ok(false), |port| port.finish_buffered(self.store, reply))
+    }
     fn finish_local(&self) -> io::Result<()> {
         if let Some(port) = self.port {
             port.finish_local(self.store)?;

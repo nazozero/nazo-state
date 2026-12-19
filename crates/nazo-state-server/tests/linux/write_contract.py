@@ -42,10 +42,10 @@ def server(binary, args, env=None):
 def main():
     p=argparse.ArgumentParser();p.add_argument("binary",type=Path);p.add_argument("--output",type=Path,required=True);a=p.parse_args()
     checks=[]
-    for mode in ["memory","default-sync","sync","write"]:
+    for mode in ["memory","default-sync","always","no"]:
         with tempfile.TemporaryDirectory(prefix="resp-write-") as temp:
             directory=Path(temp)/"state"
-            args=[] if mode=="memory" else [str(directory)]+([] if mode=="default-sync" else [mode])
+            args=[] if mode=="memory" else [str(directory)]+([] if mode=="default-sync" else ["--appendfsync",mode])
             with server(a.binary.resolve(),args) as (proc,address):
                 with socket.create_connection(address,timeout=10) as sock:
                     stream=sock.makefile("rb")
@@ -85,7 +85,7 @@ def main():
         source=Path(__file__).resolve().parents[4]/"tools/acceptance/write_contract_probe.c"
         subprocess.run(["cc","-Wall","-Wextra","-Werror","-shared","-fPIC",str(source),"-o",str(shim)],check=True)
         env=dict(os.environ,LD_PRELOAD=str(shim),NAZO_WRITE_DIR=str(directory),NAZO_WRITE_PHASE="sync-eio")
-        with server(a.binary.resolve(),[str(directory),"write"],env) as (_,address):
+        with server(a.binary.resolve(),[str(directory),"--appendfsync","no"],env) as (_,address):
             with socket.create_connection(address,timeout=10) as sock:
                 stream=sock.makefile("rb")
                 sock.sendall(frame(b"SET",b"a",b"published"));assert reply(stream)==b"+OK\r\n"
@@ -96,7 +96,7 @@ def main():
             with socket.create_connection(address,timeout=10) as sock:
                 sock.sendall(frame(b"GET",b"a"))
                 assert reply(sock.makefile("rb"))==b"-MISCONF storage operation failed\r\n"
-        with server(a.binary.resolve(),[str(directory),"write"]) as (_,address):
+        with server(a.binary.resolve(),[str(directory),"--appendfsync","no"]) as (_,address):
             with socket.create_connection(address,timeout=10) as sock:
                 sock.sendall(frame(b"MGET",b"a",b"suffix"))
                 assert reply(sock.makefile("rb"))==[b"published",None]

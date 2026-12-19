@@ -4,7 +4,11 @@ use super::PersistentStore;
 use crate::commit::{self, Cut};
 use std::{
     io,
-    sync::{Arc, mpsc},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -24,11 +28,17 @@ impl Drop for Request {
 }
 pub struct CommitPort {
     id: usize,
+    queued: Option<Arc<AtomicBool>>,
     sender: Option<mpsc::Sender<Request>>,
     worker: Option<thread::JoinHandle<()>>,
+    periodic: Option<(mpsc::Sender<()>, thread::JoinHandle<()>)>,
 }
 impl Drop for CommitPort {
     fn drop(&mut self) {
+        if let Some((stop, handle)) = self.periodic.take() {
+            drop(stop);
+            let _ = handle.join();
+        }
         drop(self.sender.take());
         if let Some(handle) = self.worker.take() {
             let _ = handle.join();
@@ -37,11 +47,63 @@ impl Drop for CommitPort {
 }
 impl CommitPort {
     pub fn new<const SYNC: bool>(store: Arc<PersistentStore<SYNC>>) -> io::Result<Option<Self>> {
+        Self::start(store, false, true)
+    }
+
+    /// TCP buffered WAL. Periodic durability and reply timing are independent.
+    pub fn buffered<const SYNC: bool>(
+        store: Arc<PersistentStore<SYNC>>,
+        everysec: bool,
+        ack_after_write: bool,
+    ) -> io::Result<Option<Self>> {
+        if SYNC {
+            return Self::new(store);
+        }
+        Self::start(store, everysec, ack_after_write)
+    }
+
+    fn start<const SYNC: bool>(
+        store: Arc<PersistentStore<SYNC>>,
+        everysec: bool,
+        ack_after_write: bool,
+    ) -> io::Result<Option<Self>> {
         if !store.ordinary_wal() {
+            if everysec || !ack_after_write {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "asynchronous policies require an ordinary WAL",
+                ));
+            }
             return Ok(None);
         }
         let id = store.ordinary().identity();
         let (tx, rx) = mpsc::channel::<Request>();
+        let queued = (!ack_after_write).then(|| Arc::new(AtomicBool::new(false)));
+        let wake = queued.clone();
+        // Only everysec needs a timer. It never owns the append queue.
+        let periodic = if everysec {
+            let (stop, stopped) = mpsc::channel();
+            let persistent = store.clone();
+            let handle = thread::Builder::new()
+                .name("nazo-sync".into())
+                .spawn(move || {
+                    let journal = persistent.ordinary();
+                    let period = Duration::from_secs(1);
+                    let mut next = Instant::now() + period;
+                    while let Err(mpsc::RecvTimeoutError::Timeout) =
+                        stopped.recv_timeout(next.saturating_duration_since(Instant::now()))
+                    {
+                        next = Instant::now() + period;
+                        if journal.sync_dirty().is_err() {
+                            journal.fence();
+                            break;
+                        }
+                    }
+                })?;
+            Some((stop, handle))
+        } else {
+            None
+        };
         let worker = thread::Builder::new()
             .name("nazo-wal".into())
             .spawn(move || {
@@ -51,10 +113,24 @@ impl CommitPort {
                 // Unrelated single-connection work cannot disable its first window.
                 let mut contended = true;
                 while let Ok(first) = rx.recv() {
+                    if let Some(flag) = &wake
+                        && !first.cut.barrier
+                        && first.notify.is_none()
+                    {
+                        // Clear before taking the queue cut. A concurrent producer
+                        // either joins this cut or posts the next wakeup.
+                        flag.store(false, Ordering::Release);
+                        if journal.drain_visible().is_err() {
+                            journal.fence();
+                            break;
+                        }
+                        continue;
+                    }
                     // One outstanding turn per connection. The connection count
                     // is only a hint, never a quorum or a durability boundary.
                     let target = first.peers.min(64);
                     let gather = SYNC && target > 1 && !first.cut.barrier;
+                    contended |= first.cut.interleaved;
                     batch.push(first);
                     if gather {
                         // After a solitary turn, require actual fan-in before
@@ -116,15 +192,57 @@ impl CommitPort {
             })?;
         Ok(Some(Self {
             id,
+            queued,
             sender: Some(tx),
             worker: Some(worker),
+            periodic,
         }))
     }
     pub fn finish_local<const SYNC: bool>(&self, store: &PersistentStore<SYNC>) -> io::Result<()> {
         if store.ordinary_wal() {
-            store.ordinary().finish_local()?;
+            if let Some(flag) = &self.queued {
+                if let Some(cut) = commit::take_queued() {
+                    if !flag.swap(true, Ordering::AcqRel)
+                        && self
+                            .sender
+                            .as_ref()
+                            .unwrap()
+                            .send(Request {
+                                cut,
+                                notify: None,
+                                peers: 0,
+                            })
+                            .is_err()
+                    {
+                        store.ordinary().fence();
+                    }
+                    store.healthy()?;
+                }
+            } else {
+                store.ordinary().finish_local()?;
+            }
         }
         Ok(())
+    }
+    /// For an admitted early turn, attempt the reply before waking the
+    /// writer. The callback tells us whether this producer is alone and
+    /// can append a small ready prefix itself. Even a failed send must
+    /// hand its admitted frames to the writer.
+    pub fn finish_buffered<const SYNC: bool>(
+        &self,
+        store: &PersistentStore<SYNC>,
+        send_reply: impl FnOnce() -> io::Result<bool>,
+    ) -> io::Result<bool> {
+        if !SYNC && self.queued.is_some() && commit::can_reply_early() {
+            let alone = send_reply();
+            if matches!(alone, Ok(true)) {
+                store.ordinary().finish_local()?;
+            }
+            self.finish_local(store)?;
+            return alone.map(|_| true);
+        }
+        self.finish_local(store)?;
+        Ok(false)
     }
     pub fn control_pending() -> bool {
         commit::control_pending()

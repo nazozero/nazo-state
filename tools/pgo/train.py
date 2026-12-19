@@ -184,7 +184,7 @@ def run(binary, out, workload, phase):
     env = dict(os.environ, LLVM_PROFILE_FILE=str(out / (phase + ".profraw")))
     args = [binary, f"127.0.0.1:{port}", "64"]
     if phase in ("write", "sync"):
-        args.extend([out / phase, phase])
+        args.extend([out / phase, "--appendfsync", "no" if phase == "write" else "always"])
     with subprocess.Popen(args, env=env, cwd=out) as proc:
         try:
             for _ in range(500):

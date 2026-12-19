@@ -168,17 +168,40 @@ per-key modes or an unprotected mixed-domain transaction API.
 ## Loopback service
 
 ```
-nazo-state-server 127.0.0.1:6379 64             # Memory, unchanged
-nazo-state-server 127.0.0.1:6379 64 ./db       # default Sync
-nazo-state-server 127.0.0.1:6379 64 ./db sync  # explicit Sync
-nazo-state-server 127.0.0.1:6379 64 ./db write # explicit Write
+nazo-state-server 127.0.0.1:6379 64
+nazo-state-server 127.0.0.1:6379 64 ./db
+nazo-state-server 127.0.0.1:6379 64 ./db --appendfsync no --ack-after-write yes
+nazo-state-server 127.0.0.1:6379 64 ./db --appendfsync everysec --ack-after-write no
 ```
 
-| Mode | Visibility | Successful mutation reply |
+A directory enables the native binary WAL. Without one the server runs in memory.
+Optional `--appendonly yes|no` must agree with the directory. The server rejects
+the former positional `write` mode. Positional `sync` still selects the default
+`always`. Inspect effective startup settings with `CONFIG GET`. They cannot be
+changed on a running WAL. The embedded store API is unchanged.
+
+| appendfsync | ack-after-write yes (default) | ack-after-write no |
 | --- | --- | --- |
-| Memory | At in-memory publication | No persistence guarantee |
-| Write | May precede WAL I/O | Complete contiguous WAL prefix written to the OS |
-| Sync | May precede WAL I/O | Complete contiguous WAL prefix synchronized |
+| always (default) | Wait for the synchronized contiguous prefix | Same guarantee, effective setting is yes |
+| everysec | Wait for the OS write | Reply after ordered queue admission and publication |
+| no | Wait for the OS write | Reply after ordered queue admission and publication |
+
+Early replies are optional even when enabled. Once queued frame capacity plus
+accounting overhead reaches 1 MiB, the current connection waits for its
+written prefix at the end of that turn. Other connections can still run.
+The writer drains one batch while the next fills. Each queued batch is
+limited to 64 MiB of charged frames, except that a single larger legal
+transaction can occupy a batch alone. Overflow fails admission before
+publication rather than blocking under shard locks.
+
+With early replies a process crash or a later I/O error can lose acknowledged
+changes. A failed journal blocks subsequent mutations with MISCONF. OS writes
+alone do not protect against host failure. A dedicated timer synchronizes dirty
+written prefixes about once a second in `everysec`, including after traffic stops.
+Appending can continue during this sync. Only the written prefix captured
+before it started is certified. Slow I/O can extend that interval. With `no`, use `NZSYNC` for an explicit
+durability boundary. A barrier covers prior admitted writes across connections,
+including those acknowledged before the OS write.
 
 On the ordinary WAL the server reserves frame order under the affected shard
 guards and publishes in memory. I/O can be shared across connections. A

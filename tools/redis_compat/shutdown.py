@@ -27,7 +27,7 @@ def process(args, kind, directory, extra=(), mode=None):
     else:
         command = [args.nazo_server, f'127.0.0.1:{port}', '8']
         if mode:
-            command.extend([directory/'native', mode])
+            command.extend([directory/'native', "--appendfsync", {"write":"no", "sync":"always"}[mode]])
         command.extend(extra)
     with (directory/'server.log').open('ab') as log:
         child = subprocess.Popen(command, cwd=directory, stdout=log, stderr=subprocess.STDOUT)
