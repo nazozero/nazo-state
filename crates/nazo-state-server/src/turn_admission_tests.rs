@@ -67,7 +67,7 @@ fn on_waiting_activity(run: impl Fn(&dyn Fn() -> bool) -> bool + 'static) -> Res
     });
     ResetHook(HookKind::WaitingActivity)
 }
-pub(super) fn controller_waiting_for_activity(still_executing: impl Fn() -> bool) {
+pub(crate) fn controller_waiting_for_activity(still_executing: impl Fn() -> bool) {
     WAITING_ACTIVITY.with_borrow_mut(|slot| {
         if slot.as_ref().is_some_and(|run| run(&still_executing)) {
             slot.take();
@@ -86,7 +86,7 @@ pub(super) fn before_next_command() {
         run();
     }
 }
-pub(super) fn transition_published() {
+pub(crate) fn transition_published() {
     let run = TRANSITION.with_borrow_mut(Option::take);
     if let Some(run) = run {
         run();

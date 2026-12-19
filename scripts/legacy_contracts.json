@@ -60,7 +60,6 @@
     "crates/nazo-state-server/src/embedded/patch_tests.rs": [1, 0],
     "crates/nazo-state-server/src/embedded/search_tests.rs": [2, 0],
     "crates/nazo-state-server/src/embedded/session_tests.rs": [6, 0],
-    "crates/nazo-state-server/src/lib.rs": [7, 1],
     "crates/nazo-state-server/src/memory/tests.rs": [1, 0],
     "crates/nazo-state-server/src/memory_controls/initialization_tests.rs": [5, 0],
     "crates/nazo-state-server/src/native_io/linux/ring.rs": [1, 1],
