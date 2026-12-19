@@ -1,14 +1,23 @@
 # Architecture map
 
 Follow the state owner from [public API](../../README.md) to the [data contract](../DATA_CONTRACT.md).
-The root package owns storage. It must build without the server.
+The [virtual workspace](../../Cargo.toml) builds the [storage crate](../../crates/nazo-state/) by default.
+The core builds independently of the server. Package-relative test paths follow the
+[test ownership rules](testing.md). Keep test bodies outside production sources.
+
+## Code owners
+
+- [Resident values](../../crates/nazo-state/src/byte_memory/table/resident/) own container layout, expiry, edits and transaction views.
+- [Durability](../../crates/nazo-state/src/durable/) owns persisted operations, recovery and checkpoint integration.
+- [Engine](../../crates/nazo-state-server/src/engine/) defines backend views and command dispatch for TCP and embedded callers.
+- [Startup](../../crates/nazo-state-server/src/startup.rs) assembles the service. [Connection state](../../crates/nazo-state-server/src/connection.rs) and [request processing](../../crates/nazo-state-server/src/connection/) own each socket's lifetime, command budget and replies.
 
 | Boundary | Owner and invariant |
 | --- | --- |
 | Service | [Server](../../crates/nazo-state-server/src/) owns sockets, RESP, sessions and admission. TCP and embedded commands share execution semantics. Select the backend outside the memory loop. |
-| Memory | [Byte storage](../../src/byte_memory/) owns key identity, shard locks, deadlines, watches and accounting. Typed accessors and native collections share this key space. Compact and resident values are representations of the same logical key. |
+| Memory | [Byte storage](../../crates/nazo-state/src/byte_memory/) owns key identity, shard locks, deadlines, watches and accounting. Typed accessors and native collections share this key space. Compact and resident values are representations of the same logical key. |
 | Transactions | Validate and publish under the appropriate shard ordering. Preserve observation and retirement boundaries across replacements. Avoid materializing the full collection for a local edit. |
-| Persistence | [Durable store](../../src/durable.rs) and [commit pipeline](../../src/commit/) order WAL tickets before releasing shard locks. Workers own their SPSC channels. Reclaim returned buffers on the producer. Advance only contiguous prefixes. |
+| Persistence | [Durable store](../../crates/nazo-state/src/durable/) and [commit pipeline](../../crates/nazo-state/src/commit/) order WAL tickets before releasing shard locks. Workers own their SPSC channels. Reclaim returned buffers on the producer. Advance only contiguous prefixes. |
 | Optional shard persistence | [Shard persistence](../../crates/nazo-shard-persistence/README.md) has a separate checkpoint boundary. Do not infer a global atomic cut from independent shard snapshots. |
 
 Consult [reliability](../RELIABILITY.md) for recovery and failure rules. Publication, append

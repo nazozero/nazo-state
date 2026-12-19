@@ -37,12 +37,13 @@ for dep in core["dependencies"]:
         if not dep["optional"] or {"dep:" + alias, alias} & features:
             errors.append(f"default storage pulls in {alias}")
 
-for path in (ROOT / "src").rglob("*.rs"):
+core_src = Path(core["manifest_path"]).parent / "src"
+for path in core_src.rglob("*.rs"):
     if re.search(r"\bnazo_state_server\b", path.read_text(encoding="utf8")):
         errors.append(f"{path.relative_to(ROOT)}: server reference in storage core")
 
-memory = ROOT / "src/byte_memory"
-server = ROOT / "crates/nazo-state-server/src"
+memory = core_src / "byte_memory"
+server = Path(workspace["nazo-state-server"]["manifest_path"]).parent / "src"
 snapshot_gate = re.search(r'#\[cfg\(feature = "sharded-bytes"\)\]\s*pub\(crate\) mod snapshot;',
                           (memory / "mod.rs").read_text(encoding="utf8"))
 forbidden = re.compile(

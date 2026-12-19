@@ -15,4 +15,4 @@ core-replication = ["nazo-state/replication"]
 
 [dependencies]
 nazo-state = { path = "../../..", default-features = false }
-nazo-state-server = { path = "../../../crates/nazo-state-server", default-features = false }
+nazo-state-server = { path = "../../../../nazo-state-server", default-features = false }

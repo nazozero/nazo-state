@@ -7,6 +7,7 @@ pub(super) struct Effect {
     pub(super) member: Vec<u8>,
     pub(super) prior: MemberState,
     pub(super) state: MemberState,
+    #[cfg_attr(not(feature = "persistence"), allow(dead_code))] // WAL preimage size
     pub(super) before: usize,
     pub(super) after: usize,
 }

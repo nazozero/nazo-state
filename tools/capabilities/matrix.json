@@ -14,7 +14,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "tests/unit/native/tests.rs",
+          "source": "crates/nazo-state/tests/unit/native/tests.rs",
           "exact": [
             "native::tests::hash_passive_expiration_follows_lookup_and_overwrite_semantics",
             "native::tests::hash_active_expiration_rechecks_signals_and_respects_controls",
@@ -23,7 +23,7 @@
         },
         {
           "target": "lib",
-          "source": "tests/unit/native/field_expiry.rs",
+          "source": "crates/nazo-state/tests/unit/native/field_expiry.rs",
           "exact": [
             "native::field_expiry::tests::failed_cycle_retains_every_drained_key",
             "native::field_expiry::tests::disabling_waits_for_the_active_cycle_to_finish"
@@ -31,7 +31,7 @@
         },
         {
           "target": "lib",
-          "source": "tests/unit/native/set/tests.rs",
+          "source": "crates/nazo-state/tests/unit/native/set/tests.rs",
           "exact": [
             "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
             "native::set::tests::member_expiration_moves_and_set_store_keep_source_deadlines"
@@ -39,14 +39,14 @@
         },
         {
           "target": "replication_capability",
-          "source": "tests/replication_capability.rs",
+          "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
             "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set"
           ]
         },
         {
           "target": "stream_idmp",
-          "source": "tests/stream_idmp.rs",
+          "source": "crates/nazo-state/tests/stream_idmp.rs",
           "exact": [
             "old_message_mapping_survives_reads_until_active_expiry",
             "producer_maintenance_is_independent_of_key_expiry_and_replica_controls"
@@ -54,7 +54,7 @@
         },
         {
           "target": "native_capability_types",
-          "source": "tests/native_capability_types.rs",
+          "source": "crates/nazo-state/tests/native_capability_types.rs",
           "exact": [
             "module_type_identity_survives_reduced_builds",
             "reduced_snapshot_reads_opaque_values_without_parsing_or_normalizing_them"
@@ -62,7 +62,7 @@
         },
         {
           "target": "pubsub",
-          "source": "tests/pubsub.rs",
+          "source": "crates/nazo-state/tests/pubsub.rs",
           "exact": [
             "literal_and_pattern_deliveries_share_bytes_and_keep_joint_counts",
             "publications_are_invisible_until_commit_and_abort_releases_the_budget",
@@ -84,7 +84,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "tests/unit/native/tests.rs",
+          "source": "crates/nazo-state/tests/unit/native/tests.rs",
           "exact": [
             "native::tests::hash_passive_expiration_follows_lookup_and_overwrite_semantics",
             "native::tests::hash_active_expiration_rechecks_signals_and_respects_controls",
@@ -93,7 +93,7 @@
         },
         {
           "target": "lib",
-          "source": "tests/unit/native/field_expiry.rs",
+          "source": "crates/nazo-state/tests/unit/native/field_expiry.rs",
           "exact": [
             "native::field_expiry::tests::failed_cycle_retains_every_drained_key",
             "native::field_expiry::tests::disabling_waits_for_the_active_cycle_to_finish"
@@ -101,7 +101,7 @@
         },
         {
           "target": "lib",
-          "source": "tests/unit/native/set/tests.rs",
+          "source": "crates/nazo-state/tests/unit/native/set/tests.rs",
           "exact": [
             "native::set::tests::member_expiration_lookup_recreation_and_replica_controls",
             "native::set::tests::member_expiration_moves_and_set_store_keep_source_deadlines"
@@ -109,14 +109,14 @@
         },
         {
           "target": "replication_capability",
-          "source": "tests/replication_capability.rs",
+          "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
             "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set"
           ]
         },
         {
           "target": "stream_idmp",
-          "source": "tests/stream_idmp.rs",
+          "source": "crates/nazo-state/tests/stream_idmp.rs",
           "exact": [
             "old_message_mapping_survives_reads_until_active_expiry",
             "producer_maintenance_is_independent_of_key_expiry_and_replica_controls"
@@ -124,7 +124,7 @@
         },
         {
           "target": "native_capability_types",
-          "source": "tests/native_capability_types.rs",
+          "source": "crates/nazo-state/tests/native_capability_types.rs",
           "exact": [
             "module_type_identity_survives_reduced_builds",
             "reduced_snapshot_reads_opaque_values_without_parsing_or_normalizing_them"
@@ -132,7 +132,7 @@
         },
         {
           "target": "pubsub",
-          "source": "tests/pubsub.rs",
+          "source": "crates/nazo-state/tests/pubsub.rs",
           "exact": [
             "literal_and_pattern_deliveries_share_bytes_and_keep_joint_counts",
             "publications_are_invisible_until_commit_and_abort_releases_the_budget",
@@ -141,7 +141,7 @@
         },
         {
           "target": "replication_capability",
-          "source": "tests/replication_capability.rs",
+          "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
             "replica_policy_delegates_through_native_references_arc_and_keyspace"
           ]
@@ -162,7 +162,7 @@
       "tests": [
         {
           "target": "lib",
-          "source": "tests/unit/native/tests.rs",
+          "source": "crates/nazo-state/tests/unit/native/tests.rs",
           "exact": [
             "native::tests::hash_active_expiration_rebuilds_and_reopens_sync_cleanup",
             "native::tests::packed_types_and_string_escapes_survive_wal_and_checkpoint"
@@ -170,7 +170,7 @@
         },
         {
           "target": "replication_capability",
-          "source": "tests/replication_capability.rs",
+          "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
             "ordinary_expiry_pause_and_bitmap_policy_survive_every_core_feature_set",
             "durable_and_publish_first_delegates_preserve_native_policy_and_reopen"
@@ -178,7 +178,7 @@
         },
         {
           "target": "persistence",
-          "source": "tests/persistence.rs",
+          "source": "crates/nazo-state/tests/persistence.rs",
           "exact": [
             "typed_transactions_and_consumption_survive_reopening",
             "expired_overwrite_never_revives_previous_value",
@@ -187,7 +187,7 @@
         },
         {
           "target": "ttl_durable",
-          "source": "tests/ttl_durable.rs",
+          "source": "crates/nazo-state/tests/ttl_durable.rs",
           "exact": [
             "shortening_to_the_past_and_expired_replacement_never_replay_an_older_incarnation",
             "rejecting_a_predicate_across_expiry_retains_the_resident_row_and_wal"
@@ -195,7 +195,7 @@
         },
         {
           "target": "compact_deadline",
-          "source": "tests/compact_deadline.rs",
+          "source": "crates/nazo-state/tests/compact_deadline.rs",
           "exact": [
             "compact_expiration_uses_only_proven_predecessors",
             "ordered_expiration_never_refers_to_an_unlogged_replacement"
@@ -203,7 +203,7 @@
         },
         {
           "target": "byte_reopen",
-          "source": "tests/byte_reopen.rs",
+          "source": "crates/nazo-state/tests/byte_reopen.rs",
           "exact": [
             "write_checkpoint_sync_append_write_reopen",
             "malformed_complete_frames_fail_closed_and_torn_tail_is_atomic"
@@ -211,7 +211,7 @@
         },
         {
           "target": "key_publications",
-          "source": "tests/key_publications.rs",
+          "source": "crates/nazo-state/tests/key_publications.rs",
           "exact": [
             "observed_expiry_distinguishes_physical_rows_without_publishing_on_admission",
             "native_expiry_misses_preserve_each_durable_publication_contract",
@@ -235,7 +235,7 @@
       "tests": [
         {
           "target": "replication_capability",
-          "source": "tests/replication_capability.rs",
+          "source": "crates/nazo-state/tests/replication_capability.rs",
           "exact": [
             "durable_and_publish_first_delegates_preserve_native_policy_and_reopen"
           ]
@@ -1287,14 +1287,14 @@
     {
       "id": "feature-union-positive",
       "kind": "union",
-      "manifest": "tests/fixtures/replication_feature_union/Cargo.toml",
+      "manifest": "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml",
       "package": "nazo-replication-feature-union",
       "features": [],
       "default_features": true,
       "tests": [
         {
           "target": "lib",
-          "source": "tests/fixtures/replication_feature_union/tests/unit/lib.rs",
+          "source": "crates/nazo-state/tests/fixtures/replication_feature_union/tests/unit/lib.rs",
           "exact": [
             "tests::native_replica_policy_does_not_enable_service_replication",
             "tests::service_off_retains_write_and_sync_persistence_and_local_publication"
@@ -1306,7 +1306,7 @@
     {
       "id": "core-api-absent",
       "kind": "compile-fail",
-      "manifest": "tests/fixtures/replication_feature_union/Cargo.toml",
+      "manifest": "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml",
       "package": "nazo-replication-feature-union",
       "features": [],
       "default_features": false,
@@ -1315,7 +1315,7 @@
       "expected_error": {
         "code": "E0599",
         "method": "native_set_replica_mode",
-        "source": "tests/fixtures/replication_feature_union/src/lib.rs",
+        "source": "crates/nazo-state/tests/fixtures/replication_feature_union/src/lib.rs",
         "witness": "store.native_set_replica_mode(true);"
       },
       "scope": "Only the exact fixture setter missing-method error is accepted. Warnings are not errors; arbitrary dependency/compiler/toolchain failure fails this cell."

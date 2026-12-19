@@ -17,7 +17,7 @@ move code.
 
 ## SPSC fault injection
 
-Keep the test-only scheduling point in [lanes](../../src/commit/lanes.rs) between ticket
+Keep the test-only scheduling point in [lanes](../../crates/nazo-state/src/commit/lanes.rs) between ticket
 reservation and slot publication. Move the driver and assertions with the tests. A later
 ready lane must never advance confirmation past a missing ticket. Exercise resume, bounded
 backpressure, failure fencing and reopen with fixed WAL inputs. Use explicit synchronization,

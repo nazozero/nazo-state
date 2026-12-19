@@ -1,15 +1,18 @@
 [package]
 name = "nazo-shard-journal"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.100"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 description = "Worker, journal and snapshot protocol for autonomous byte shards"
-publish = false
+publish.workspace = true
 
 [dependencies]
-crc32fast = "1.5"
-parking_lot = "0.13.0"
-rtrb = "=0.3.5"
+crc32fast.workspace = true
+parking_lot.workspace = true
+rtrb.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+
+[lints]
+workspace = true

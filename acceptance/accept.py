@@ -40,10 +40,11 @@ def save(path, data, exclusive=True):
 
 
 def sources():
-    files = set((ROOT / 'src').rglob('*.rs')) | set(HERE.rglob('*.rs'))
+    core = ROOT / 'crates/nazo-state'
+    files = set((core / 'src').rglob('*.rs')) | set(HERE.rglob('*.rs'))
     files = {p for p in files if 'target' not in p.parts}
     files |= set(HERE.glob('*.py')) | {HERE / 'Cargo.toml', HERE / 'Cargo.lock', HERE / 'versions.json', HERE / 'criteria.json'}
-    files |= {p for p in [ROOT / 'Cargo.toml', ROOT / 'Cargo.lock', ROOT / 'rust-toolchain.toml'] if p.exists()}
+    files |= {p for p in [core / 'Cargo.toml', ROOT / 'Cargo.toml', ROOT / 'Cargo.lock', ROOT / 'rust-toolchain.toml'] if p.exists()}
     return {str(p.relative_to(ROOT)): sha(p) for p in sorted(files)}
 
 

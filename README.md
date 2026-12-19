@@ -8,6 +8,13 @@ Nazo-State stores binary keys and values in process and serves the same data mod
 
 [Architecture](docs/architecture/README.md) · [Contributing](CONTRIBUTING.md) · [Acceptance tools](acceptance/README.md)
 
+## Workspace
+
+The root is a virtual Cargo workspace. By default, `cargo test` and `cargo build --release`
+select [the embedded crate](crates/nazo-state/). Build the [server](crates/nazo-state-server/)
+with `cargo build --release -p nazo-state-server`. See the [module map](docs/architecture/README.md)
+and [test layout](docs/architecture/testing.md). [中文指南](README.zh-CN.md)
+
 ## Embedded Rust
 
 ```rust

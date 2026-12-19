@@ -145,7 +145,7 @@ hybrid queries, profiling, replica ingress, or CPU timeout parity.
 The recorded GEOSHAPE checks cover [438 RDB/replication observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572331649)
 and [1,936 indexing-state observations](https://github.com/nazozero/nazo-state/pull/158#issuecomment-7572391396),
 including first-error handling and missing fields. These are scoped results, not
-complete geometry compatibility. The [native geometry implementation](../src/native/search/geometry/README.md)
+complete geometry compatibility. The [native geometry implementation](../crates/nazo-state/src/native/search/geometry/README.md)
 uses conservative spatial bounds and deterministic empty geometry. Redis
 Query Engine [records a spherical R-tree envelope rounding issue](https://github.com/RediSearch/RediSearch/blob/v8.12.1/src/geometry/rtree.cpp#L259-L265)
 that can make removal depend on tree layout; reproducing that layout or its

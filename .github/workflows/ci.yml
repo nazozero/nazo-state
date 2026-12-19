@@ -208,7 +208,7 @@ jobs:
           key: replication-union
           workspaces: |
             . -> ${{ runner.temp }}/replication-union-target
-            tests/fixtures/replication_feature_union -> ${{ runner.temp }}/replication-union-target
+            crates/nazo-state/tests/fixtures/replication_feature_union -> ${{ runner.temp }}/replication-union-target
       - name: Check frozen source identity
         run: python3 tools/source_manifest.py check
       - name: Run positive fixture before the exact missing-API negative control

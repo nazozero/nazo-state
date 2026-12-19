@@ -1,10 +1,13 @@
 [package]
 name = "nazo-shard-persistence"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.100"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 description = "Independent byte shards with asynchronous delta persistence"
-publish = false
+publish.workspace = true
 
 [dependencies]
-nazo-state = { path = "../..", features = ["sharded-bytes"] }
+nazo-state = { workspace = true, default-features = true, features = ["sharded-bytes"] }
+
+[lints]
+workspace = true

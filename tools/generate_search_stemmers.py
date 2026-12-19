@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', required=True, type=Path)
     parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1]
-                        / 'src/native/search/text/snowball')
+                        / 'crates/nazo-state/src/native/search/text/snowball')
     args = parser.parse_args()
     source = args.source.resolve()
     revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()

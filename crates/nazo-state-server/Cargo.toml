@@ -1,10 +1,10 @@
 [package]
 name = "nazo-state-server"
-version = "0.1.0"
-edition = "2024"
-rust-version = "1.100"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 description = "Bounded loopback RESP2 and RESP3 service for Nazo-State"
-publish = false
+publish.workspace = true
 
 [features]
 default = ["replication", "cluster", "sentinel", "vector", "timeseries", "probabilistic", "json", "search"]
@@ -30,22 +30,22 @@ required-features = ["research-uring"]
 sha1 = "0.10"
 sha2 = "0.10"
 getrandom = { version = "0.3", features = ["std"] }
-serde_json = "1"
+serde_json.workspace = true
 serde = { version = "1", features = ["derive"] }
 smallvec = "1.15"
-nazo-state = { path = "../..", default-features = false, features = ["fixed-clock", "key-watch"] }
-nazo-regex = { path = "../nazo-regex" }
+nazo-state = { workspace = true, default-features = false, features = ["fixed-clock", "key-watch"] }
+nazo-regex.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc = "=0.2.191"
 
 [dev-dependencies]
-postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+postcard.workspace = true
 
 [build-dependencies]
 # Keep document fields in their pinned wire order independently of any
 # features unified by a consumer of the native crate.
-serde_json = { version = "1", features = ["preserve_order"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 io-uring = { version = "0.7.17", optional = true }
@@ -58,3 +58,6 @@ windows-sys = { version = "0.101", features = ["Win32_Networking_WinSock"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.101", features = ["Win32_System_IO"] }
+
+[lints]
+workspace = true

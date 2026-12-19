@@ -128,8 +128,8 @@ def feature_contract(case, documents):
 
 
 def audit_sources(repo, matrix, require_search_json=False):
-    paths = {CORE: "Cargo.toml", SERVICE: "crates/nazo-state-server/Cargo.toml",
-             FIXTURE: "tests/fixtures/replication_feature_union/Cargo.toml"}
+    paths = {CORE: "crates/nazo-state/Cargo.toml", SERVICE: "crates/nazo-state-server/Cargo.toml",
+             FIXTURE: "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml"}
     documents = {name: read_toml(repo / path) for name, path in paths.items()}
     core, service = documents[CORE], documents[SERVICE]
     require(core["features"].get("replication") == [], "core replication must be an independent empty feature")
@@ -184,7 +184,7 @@ def audit_sources(repo, matrix, require_search_json=False):
             observed_sources[error["source"]] = sha256(repo / error["source"])
         rows.append({"id": case["id"], "state": "planned", "runtime_coverage": False,
                      "expected_artifact_features": expected, "exact_tests": len(listed)})
-    for relative in (*paths.values(), "Cargo.lock", "tests/fixtures/replication_feature_union/Cargo.lock",
+    for relative in (*paths.values(), "Cargo.toml", "Cargo.lock", "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock",
                      "tools/redis_compat/timeseries_async.py", "tools/redis_compat/wire.py", ".github/workflows/ci.yml"):
         require((repo / relative).is_file(), f"missing required source: {relative}")
         observed_sources[relative] = sha256(repo / relative)
@@ -451,9 +451,9 @@ def execute(args, matrix, preflight):
             "target and uploaded output must be separate trees")
     args.target.mkdir(parents=True, exist_ok=True)
     identity = identify_source(args.repo, args.expected_sha)
-    for relative in ("Cargo.toml", "Cargo.lock", "crates/nazo-state-server/Cargo.toml",
-                     "tests/fixtures/replication_feature_union/Cargo.toml",
-                     "tests/fixtures/replication_feature_union/Cargo.lock"):
+    for relative in ("Cargo.toml", "Cargo.lock", "crates/nazo-state/Cargo.toml", "crates/nazo-state-server/Cargo.toml",
+                     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml",
+                     "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.lock"):
         destination = args.output / "source-inputs" / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(args.repo / relative, destination)
@@ -477,7 +477,7 @@ def execute(args, matrix, preflight):
         try:
             runner.run("rustc-version", ["rustc", "+" + matrix["toolchain"], "--version", "--verbose"], 60)
             runner.run("cargo-version", ["cargo", "+" + matrix["toolchain"], "--version", "--verbose"], 60)
-            for relative in ("Cargo.toml", "tests/fixtures/replication_feature_union/Cargo.toml"):
+            for relative in ("Cargo.toml", "crates/nazo-state/tests/fixtures/replication_feature_union/Cargo.toml"):
                 if not args.offline:
                     runner.run("fetch-" + ("root" if relative == "Cargo.toml" else "fixture"),
                                ["cargo", "+" + matrix["toolchain"], "fetch", "--locked", "--manifest-path",
