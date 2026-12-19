@@ -38,12 +38,12 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     "README.md": {
-      "bytes": 5606,
-      "sha256": "ec65c7a848aaab6e3e11f56fbc618e5282336d7b3b556f7a6455c5b307dc96d5"
+      "bytes": 5531,
+      "sha256": "50c02207423047d30841edcec7617762c46cf4fb48f9f7b9d76ebb9e6b99344f"
     },
     "README.zh-CN.md": {
-      "bytes": 5696,
-      "sha256": "d4c82a41d5085bf3518f309df21ec15b1d50da7d58384d833a99279c12bb8385"
+      "bytes": 5631,
+      "sha256": "f43c777af1ba1223554fe0337afa0401f76af23af97e84555e139984612a62a1"
     },
     "acceptance/.gitignore": {
       "bytes": 41,
@@ -155,7 +155,7 @@
     },
     "crates/nazo-regex/Cargo.toml": {
       "bytes": 503,
-      "sha256": "0b9381f60c9c731a9b0d24ac45a83765e0d466ba71354dd9dd12a9671ff56be2"
+      "sha256": "65047650384082a27924e602f234bd2134316fe0cd40ff7ef6246c9d680eabc0"
     },
     "crates/nazo-regex/src/assertions.rs": {
       "bytes": 4040,
@@ -3616,5 +3616,5 @@
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
-  "upstream_main": "15f5ed8259e4f65aefbd60780401a6a4bfb834b7"
+  "upstream_main": "78f96e894ad2c33c63d02c578bf19c262443ea2a"
 }

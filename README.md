@@ -108,4 +108,4 @@ The virtual Cargo workspace builds the core by default. Run `cargo test --worksp
 
 ## License
 
-Nazo-State is licensed under the [Apache License 2.0](LICENSE). [nazo-regex](crates/nazo-regex/Cargo.toml) is licensed under BSD-2-Clause. Bundled third-party code and data retain their own licenses.
+Nazo-State is licensed under the [Apache License 2.0](LICENSE). Bundled third-party code and data retain their own licenses.

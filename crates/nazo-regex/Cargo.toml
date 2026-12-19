@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 description = "Pure Rust byte expressions for Redis-compatible array predicates"
-license = "BSD-2-Clause"
+license.workspace = true
 publish.workspace = true
 
 [dependencies]
