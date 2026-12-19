@@ -1,6 +1,6 @@
 """Local, isolated server workloads for the official release."""
 from collections import Counter
-from contextlib import closing
+from contextlib import ExitStack, closing
 from itertools import chain
 import json
 import os
@@ -173,6 +173,26 @@ def train(binary, out):
         run(binary, out, durable, mode)
 
 
+def train_layout(binary, out):
+    # These profiles only order the existing machine code. Keep them out of
+    # the weighted compiler profile so they cannot change inlining decisions.
+    def point(c):
+        for _ in range(8):
+            pipeline(c, [("SET", "k", "data"), ("GET", "k")] * 16)
+
+    def writers(c):
+        with ExitStack() as stack:
+            clients = [c] + [stack.enter_context(closing(Connection(c.port))) for _ in range(3)]
+            for _ in range(8):
+                for op, *args in (("SET", "data"), ("HSET", "field", "data"), ("SADD", "value")):
+                    for i, client in enumerate(clients):
+                        pipeline(client, [(op, f"{op}{i}", *args)] * 16)
+
+    run(binary, out, point, "point")
+    run(binary, out, writers, "writers")
+    run(binary, out, writers, "everysec")
+
+
 def smoke(binary, out):
     run(binary, out, sweep, "check")
 
@@ -185,6 +205,8 @@ def run(binary, out, workload, phase):
     args = [binary, f"127.0.0.1:{port}", "64"]
     if phase in ("write", "sync"):
         args.extend([out / phase, "--appendfsync", "no" if phase == "write" else "always"])
+    elif phase == "everysec":
+        args.extend([out / phase, "--appendfsync", "everysec", "--ack-after-write", "no"])
     with subprocess.Popen(args, env=env, cwd=out) as proc:
         try:
             for _ in range(500):
