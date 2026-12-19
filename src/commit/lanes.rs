@@ -317,3 +317,13 @@ fn exhausted() -> io::Error {
 pub(super) fn retained() -> usize {
     LANE.with_borrow(|lane| lane.as_ref().unwrap().1.retained.load(Ordering::Relaxed))
 }
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_arch = "x86_64",
+    feature = "fixed-clock",
+    feature = "search"
+))]
+#[path = "../../tests/unit/commit_lanes_layout.rs"]
+mod layout_tests;

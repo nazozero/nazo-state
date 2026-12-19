@@ -1558,8 +1558,8 @@
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "scripts/legacy_contracts.json": {
-      "bytes": 10059,
-      "sha256": "d0503ac76c096f6c06f10f183476867a0e8efeba19ca483c12053f790cdf3a8d"
+      "bytes": 10029,
+      "sha256": "e2cc07f64b2fba01bedac77c1836c48ace00546d30fcede66e30ba69cc1a63a7"
     },
     "scripts/verify_dependency_boundaries.py": {
       "bytes": 2943,
@@ -1702,12 +1702,12 @@
       "sha256": "dded36897b4efd3d3d4a90ada6c87753eb46b68586ec89ea8f7d29e9ca24e94b"
     },
     "src/commit.rs": {
-      "bytes": 52058,
-      "sha256": "2c87da1cf10a3842f7475dcec8402c08cc1208e20821ea10e67d453b6fd9a151"
+      "bytes": 52250,
+      "sha256": "f3e14c1131466144fa93779047631e90625868aa91b30b86530e3c7c9f7609c7"
     },
     "src/commit/lanes.rs": {
-      "bytes": 10721,
-      "sha256": "710353d4d3460b4ab084b4b598871641ca6674248bf2c88be75d13dfeb8d6bba"
+      "bytes": 10922,
+      "sha256": "3969ff5d19f7bbcd5d855fe526c349f569b394f0bd1733be160ef05eba574de4"
     },
     "src/contract.rs": {
       "bytes": 6388,
@@ -1717,13 +1717,17 @@
       "bytes": 12903,
       "sha256": "efa0209abaa70dc4fdb4ad76aaf09373b51952153d546f99fce2986dbc82cb46"
     },
-    "src/durable.rs": {
-      "bytes": 100599,
-      "sha256": "4b513205b886ab4282a1499daea22e254ee7c83960d2f8b4b3a9b19df42d0daa"
+    "src/durable/append.rs": {
+      "bytes": 12648,
+      "sha256": "801b76a6b51fe6116cfc8ec64d4a17863f840b1288afe5a19b7a6d5ce01997be"
     },
     "src/durable/byte_recovery.rs": {
       "bytes": 9257,
       "sha256": "a0d06ff4cdeeed78724dcb59397ec761a06f6e094b0d872f92a78a66b4327a13"
+    },
+    "src/durable/checkpoint.rs": {
+      "bytes": 12850,
+      "sha256": "ce2320c6a559c71e19660e1338f1e99b462068da2f0dffa7c9e3ae58c5f9ccd2"
     },
     "src/durable/edit.rs": {
       "bytes": 6320,
@@ -1736,6 +1740,14 @@
     "src/durable/hash_redo.rs": {
       "bytes": 7550,
       "sha256": "e403cef0bbafae2e32841de9a85ae8484382929b21e27c77e6e2d99823a570d7"
+    },
+    "src/durable/mod.rs": {
+      "bytes": 1332,
+      "sha256": "28083a18dd2310a4144d75b032c6bb18cd87295f0fa5390cedfcf2a1cfebf0d3"
+    },
+    "src/durable/mutation.rs": {
+      "bytes": 21719,
+      "sha256": "017ece4857b9981658a24a3004f664b392f62c1ee8a31d78e72b46b9b95a543c"
     },
     "src/durable/ordered.rs": {
       "bytes": 28941,
@@ -1776,6 +1788,18 @@
     "src/durable/set_redo.rs": {
       "bytes": 14112,
       "sha256": "88c531e8adb379b7f8510458fe73764a6c8daf2a3f396b502b9d7a704138e322"
+    },
+    "src/durable/store.rs": {
+      "bytes": 15330,
+      "sha256": "e532be29a584a48ece68edcd43de1984b2c3b27f95bc8a8ab65f0d4cde1c43dc"
+    },
+    "src/durable/transaction.rs": {
+      "bytes": 11461,
+      "sha256": "87155c4e35263b95c452ae52253c65f61fa9d1142fe8766628e08a676a87ec15"
+    },
+    "src/durable/wire.rs": {
+      "bytes": 14333,
+      "sha256": "949252e0adeabe7d35ce8adc4f0ef9119b62600bbe5f88ee8fa76b5e492ba698"
     },
     "src/durable/zset_redo.rs": {
       "bytes": 5364,
@@ -2452,6 +2476,18 @@
     "tests/unit/byte_memory/table/resident.rs": {
       "bytes": 23102,
       "sha256": "60e5eac92a6dae6d496c8769890bd84641d7db19114b167f6f49da2cb7ae3078"
+    },
+    "tests/unit/commit_lanes_layout.rs": {
+      "bytes": 515,
+      "sha256": "8c9c3e032030bbd87bec5404b84fdcf1cbf6868cec41433bfe4aacec2d6475fa"
+    },
+    "tests/unit/commit_layout.rs": {
+      "bytes": 500,
+      "sha256": "3434151b425abfda020915f69e6b2344472e46b4f644eb469da67111a78d42f1"
+    },
+    "tests/unit/durable.rs": {
+      "bytes": 12276,
+      "sha256": "5d9a4ac8fa4b54ba1f8eda6b5ffd43420625b5134142d387eff383bc202692d7"
     },
     "tests/write_contract.rs": {
       "bytes": 24433,

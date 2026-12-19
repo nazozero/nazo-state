@@ -1,0 +1,303 @@
+use super::*;
+
+impl<const SYNC: bool> PersistentStore<SYNC> {
+    pub(super) fn append_transaction_edits<'a>(
+        &self,
+        edits: impl Iterator<
+            Item = (
+                (&'a [u8], Option<EntryRef<'a, [u8]>>),
+                &'a crate::TransactionEdit,
+            ),
+        >,
+    ) -> io::Result<()> {
+        let edits: smallvec::SmallVec<[_; 2]> = edits.collect();
+        // Relative deadline clocks cannot prove the predecessor survives every
+        // restart time. Also bound repeated key/span overhead: a long key with
+        // many tiny patches must not cost more WAL bytes than its full image.
+        // Own fallback buffers before borrowing any of them into WAL operations.
+        let mut images = Vec::new();
+        for (index, ((key, row), edit)) in edits.iter().enumerate() {
+            if let crate::TransactionEdit::Patch { patch, .. } = edit {
+                let row = row.expect("validated live patch predecessor");
+                let redo_bytes = patch.changed_bytes().saturating_add(
+                    patch
+                        .segments()
+                        .len()
+                        .saturating_mul(key.len().saturating_add(32)),
+                );
+                if (row.expires_at.is_some() && !self.fixed_deadline_mapping())
+                    || redo_bytes > row.value.len().saturating_add(key.len()).saturating_add(32)
+                {
+                    let mut value = row.value.to_vec();
+                    patch.apply_validated(&mut value);
+                    images.push((index, value));
+                }
+            }
+        }
+        let mut images = images.iter().peekable();
+        let mut sample = None;
+        let mut times = || match sample {
+            Some(pair) => Ok(pair),
+            None => Ok(*sample.insert(self.times()?)),
+        };
+        let mut operations = smallvec::SmallVec::<[WalOp<'_>; 2]>::new();
+        for (index, ((key, row), edit)) in edits.into_iter().enumerate() {
+            let op = match edit {
+                crate::TransactionEdit::ContainerDelta(d) => {
+                    if let Some((ops, before, after, at, protect)) = d.sequences() {
+                        if !ops.is_empty() {
+                            operations.push(
+                                self.sequence_operation(key, ops, before, after, at, protect)?,
+                            )
+                        }
+                        continue;
+                    }
+                    if let Some((ops, before, after, at, protect)) = d.scores() {
+                        if !ops.is_empty() {
+                            operations
+                                .push(self.score_operation(key, ops, before, after, at, protect)?)
+                        }
+                        continue;
+                    }
+                    if let Some(g) = d.fields() {
+                        if !g.ops.is_empty() {
+                            operations.push(self.hash_operation(
+                                key,
+                                g.ops,
+                                g.before,
+                                g.after,
+                                g.deadline,
+                                g.protected,
+                            )?)
+                        }
+                        continue;
+                    }
+                    let mut ops = Vec::new();
+                    self.log_members(&mut ops, std::slice::from_ref(&d.group(key)))?;
+                    operations.extend(ops);
+                    continue;
+                }
+                crate::TransactionEdit::Patch { patch, .. } => {
+                    if patch.is_empty() {
+                        continue;
+                    }
+                    let row = row.expect("validated live patch predecessor");
+                    if images.peek().is_some_and(|(i, _)| *i == index) {
+                        let (_, value) = images.next().unwrap();
+                        Some(
+                            put_operation(key, value, row.expires_at, &mut times)?
+                                .with_no_evict(row.no_evict),
+                        )
+                    } else {
+                        let template = put_operation(key, row.value, row.expires_at, &mut times)?;
+                        if let Operation::Put { expires_at, .. } = template {
+                            operations.extend(patch.segments().map(|(offset, bytes)| {
+                                match expires_at {
+                                    Some(expires_at) => Operation::TimedField {
+                                        key: Bytes(key),
+                                        offset,
+                                        expires_at,
+                                        bytes: Bytes(bytes),
+                                    },
+                                    None => Operation::Field {
+                                        key: Bytes(key),
+                                        offset,
+                                        bytes: Bytes(bytes),
+                                    },
+                                }
+                            }));
+                            None
+                        } else {
+                            Some(template)
+                        }
+                    }
+                }
+                crate::TransactionEdit::Touch => None,
+                crate::TransactionEdit::Put {
+                    value,
+                    expires_at,
+                    no_evict,
+                    ..
+                } => Some(
+                    put_operation(key, value, *expires_at, &mut times)?.with_no_evict(*no_evict),
+                ),
+                crate::TransactionEdit::Metadata {
+                    expires_at,
+                    no_evict,
+                } => {
+                    let row = row.expect("validated metadata predecessor");
+                    let op = put_operation(key, row.value, *expires_at, &mut times)?
+                        .with_no_evict(*no_evict);
+                    Some(if self.ordinary_wal() {
+                        op.deadline_only(true)
+                    } else {
+                        op
+                    })
+                }
+                crate::TransactionEdit::Value(change) => {
+                    self.update_operation(key, row, change, &mut times)?
+                }
+                crate::TransactionEdit::Representation { value, expires_at } => Some(
+                    put_operation(key, value, *expires_at, &mut times)?
+                        .with_no_evict(row.is_some_and(|row| row.no_evict)),
+                ),
+                crate::TransactionEdit::Expiration(at) => {
+                    let row = row.expect("validated live deadline predecessor");
+                    let op =
+                        put_operation(key, row.value, *at, &mut times)?.with_no_evict(row.no_evict);
+                    let shorten =
+                        can_shorten_deadline(row.expires_at, *at, self.fixed_deadline_mapping());
+                    Some(if shorten || self.ordinary_wal() {
+                        op.deadline_only(!shorten)
+                    } else {
+                        op
+                    })
+                }
+            };
+            if let Some(op) = op {
+                let delta = match edit {
+                    crate::TransactionEdit::Put { expires_at, .. }
+                    | crate::TransactionEdit::Representation { expires_at, .. } => {
+                        self.set_delta(row, &op, *expires_at)
+                    }
+                    _ => None,
+                };
+                operations.push(delta.unwrap_or(op));
+            }
+        }
+
+        if !operations.is_empty() {
+            self.append(operations.as_slice())?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn frame_prefix_len(&self) -> usize {
+        #[cfg(target_os = "linux")]
+        {
+            self.journal.frame_prefix_len()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            0
+        }
+    }
+    pub(super) fn append(&self, operations: &[WalOp<'_>]) -> io::Result<()> {
+        self.healthy()?;
+        if let [
+            Operation::Put {
+                key,
+                value,
+                expires_at: None,
+                no_evict,
+            },
+        ] = operations
+        {
+            let mut frame = encode_put(key.0, value.0, Vec::new(), self.frame_prefix_len())?;
+            set_put_frame_metadata(&mut frame, *no_evict);
+            return self.journal.append(frame);
+        }
+        // Wide multi-key writes can arrive through transaction edits as
+        // well as replace_many_owned. Keep the same slice-oriented encoding.
+        if matches!(operations, [Operation::Put { .. }, _, ..]) {
+            return self.append_sized(operations);
+        }
+        self.append_operations(operations)
+    }
+    pub(super) fn append_sized(&self, batch: &(impl Serialize + ?Sized)) -> io::Result<()> {
+        // Count slice lengths without walking the payload. WriteFlavor
+        // then appends whole slices, independent of iterator inlining.
+        let prefix = self.frame_prefix_len();
+        let size = postcard::experimental::serialized_size(batch).map_err(codec_error)?;
+        let capacity = prefix
+            .checked_add(size)
+            .ok_or_else(|| invalid("byte transaction length overflow"))?;
+        let mut frame = Vec::new();
+        frame
+            .try_reserve_exact(capacity)
+            .map_err(io::Error::other)?;
+        frame.resize(prefix, 0);
+        postcard::to_io(batch, &mut frame).map_err(codec_error)?;
+        self.journal.append(frame)
+    }
+    pub(super) fn append_operations(
+        &self,
+        operations: &(impl Serialize + ?Sized),
+    ) -> io::Result<()> {
+        #[cfg(target_os = "linux")]
+        let bytes = self.journal.encode(operations).map_err(codec_error)?;
+        #[cfg(not(target_os = "linux"))]
+        let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
+        self.journal.append(bytes)
+    }
+    #[doc(hidden)]
+    #[cfg(feature = "fixed-clock")]
+    pub fn supports_independent_puts(&self) -> bool {
+        SYNC && self.ordinary_wal()
+    }
+    #[doc(hidden)]
+    #[cfg(feature = "fixed-clock")]
+    pub fn sync_independent_puts(&self, key: Vec<u8>, mut values: Vec<Vec<u8>>) -> io::Result<()> {
+        self.healthy()?;
+        if values.len() > crate::MAX_WRITE_KEYS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "too many independent puts",
+            ));
+        }
+        let Some(last) = values.pop() else {
+            return Ok(());
+        };
+        if !self.supports_independent_puts() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "not a single WAL",
+            ));
+        }
+        let mut frames = Vec::with_capacity(values.len() + 1);
+        let mut buffer = Vec::new();
+        for value in values {
+            frames.push(encode_put(&key, &value, buffer, 0)?);
+            buffer = value;
+            buffer.clear();
+        }
+        frames.push(encode_put(&key, &last, buffer, 0)?);
+        let mut frames = Some(frames);
+        let direct = self.inner.update(&key, |entry| {
+            #[cfg(feature = "search")]
+            if self.search_cache().matches(&key) {
+                return (Change::Keep, Ok(false));
+            }
+            for frame in frames.as_mut().unwrap() {
+                set_put_frame_metadata(frame, entry.is_some_and(|row| row.no_evict));
+            }
+            match self.journal.append_frames(frames.take().unwrap()) {
+                Ok(()) => (Change::set(last), Ok(true)),
+                Err(e) => (Change::Keep, Err(e)),
+            }
+        })??;
+        #[cfg(feature = "search")]
+        if !direct {
+            for frame in frames.unwrap() {
+                let operations: Vec<Operation<&[u8], &[u8]>> =
+                    postcard::from_bytes(&frame).map_err(codec_error)?;
+                let [
+                    Operation::Put {
+                        value,
+                        expires_at: None,
+                        ..
+                    },
+                ] = operations.as_slice()
+                else {
+                    return Err(invalid("unexpected independent put frame"));
+                };
+                crate::native::search::order::borrowed_update(self, &key, |_| {
+                    (Change::set(*value), ())
+                })?;
+            }
+        }
+        #[cfg(not(feature = "search"))]
+        let _ = direct;
+        self.healthy()
+    }
+}

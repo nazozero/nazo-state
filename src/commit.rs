@@ -1435,3 +1435,13 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(
+    test,
+    target_os = "linux",
+    target_arch = "x86_64",
+    feature = "fixed-clock",
+    feature = "search"
+))]
+#[path = "../tests/unit/commit_layout.rs"]
+mod layout_tests;

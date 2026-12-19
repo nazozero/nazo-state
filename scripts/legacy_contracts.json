@@ -111,7 +111,6 @@
     "src/byte_memory/watch.rs": [7, 1],
     "src/clock.rs": [3, 1],
     "src/commit.rs": [19, 1],
-    "src/durable.rs": [4, 1],
     "src/durable/byte_recovery.rs": [3, 0],
     "src/durable/field_tests.rs": [11, 0],
     "src/durable/overlap/admission_tests.rs": [5, 0],
