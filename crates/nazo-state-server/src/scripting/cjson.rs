@@ -8,6 +8,7 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 const MAX_BYTES: usize = 256 * 1024;
 const MAX_NODES: usize = 8_192;
 const MAX_DEPTH: usize = 32;
+const MAX_MODULES: usize = 64;
 static NULL: u8 = 0;
 
 fn null() -> Value {
@@ -19,6 +20,7 @@ pub(super) struct JsonBudget(Rc<RefCell<Limits>>);
 struct Limits {
     bytes: usize,
     nodes: usize,
+    modules: usize,
 }
 
 impl JsonBudget {
@@ -26,6 +28,7 @@ impl JsonBudget {
         *self.0.borrow_mut() = Limits {
             bytes: MAX_BYTES,
             nodes: MAX_NODES,
+            modules: MAX_MODULES,
         };
     }
 }
@@ -59,23 +62,48 @@ impl Limits {
 }
 
 pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
-    let budget = JsonBudget(Rc::new(RefCell::new(Limits { bytes: 0, nodes: 0 })));
+    let budget = JsonBudget(Rc::new(RefCell::new(Limits {
+        bytes: 0,
+        nodes: 0,
+        modules: 0,
+    })));
     budget.reset();
+    lua.globals().raw_set("cjson", module(lua, &budget.0)?)?;
+    Ok(budget)
+}
+
+fn module(lua: &Lua, limits: &Rc<RefCell<Limits>>) -> omnilua::Result<omnilua::Table> {
     let cjson = lua.create_table()?;
+    let shared = limits.clone();
+    cjson.raw_set(
+        "new",
+        lua.create_function(move |lua, _: Variadic<Value>| {
+            {
+                let mut limits = shared.borrow_mut();
+                limits.modules = limits
+                    .modules
+                    .checked_sub(1)
+                    .ok_or_else(|| invalid("cjson module budget exceeded"))?;
+            }
+            module(lua, &shared)
+        })?,
+    )?;
+    cjson.raw_set("_NAME", "cjson")?;
+    cjson.raw_set("_VERSION", "2.1.0")?;
     cjson.raw_set("null", null())?;
-    let limits = budget.0.clone();
+    let decode_limits = limits.clone();
     cjson.raw_set(
         "decode",
         lua.create_function(move |lua, args: Variadic<Value>| {
             let [Value::String(input)] = args.as_slice() else {
                 return Err(invalid("cjson.decode expects one string"));
             };
-            let limits = &mut *limits.borrow_mut();
+            let limits = &mut *decode_limits.borrow_mut();
             let input = limits.string(input)?;
             decode(lua, json(&input)?, limits, 0)
         })?,
     )?;
-    let limits = budget.0.clone();
+    let limits = limits.clone();
     cjson.raw_set(
         "encode",
         lua.create_function(move |lua, args: Variadic<Value>| {
@@ -91,8 +119,7 @@ pub(super) fn install(lua: &Lua) -> omnilua::Result<JsonBudget> {
             lua.create_string(&encoder.output)
         })?,
     )?;
-    lua.globals().raw_set("cjson", cjson)?;
-    Ok(budget)
+    Ok(cjson)
 }
 
 fn json<'a, T: Deserialize<'a>>(input: &'a [u8]) -> omnilua::Result<T> {

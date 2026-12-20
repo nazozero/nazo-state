@@ -44,3 +44,38 @@ fn json_bounds_table_depth_and_node_count() {
     .exec()
     .unwrap();
 }
+
+#[test]
+fn module_instances_share_conversion_and_constructor_budgets() {
+    let (lua, _) = bootstrap().unwrap();
+    let budget = install(&lua).unwrap();
+    let mut input = vec![b'a'; MAX_BYTES / 2 + 1];
+    input[0] = b'"';
+    *input.last_mut().unwrap() = b'"';
+    lua.globals()
+        .raw_set("input", lua.create_string(&input).unwrap())
+        .unwrap();
+    let consume = lua
+        .load(b"return #cjson.new().decode(input)")
+        .into_function()
+        .unwrap();
+    assert_eq!(consume.call::<_, usize>(()).unwrap(), input.len() - 2);
+    assert!(consume.call::<_, usize>(()).is_err());
+    budget.reset();
+    lua.load(
+        br#"
+        local a = cjson.new()
+        local b = a.new()
+        a.encode = nil
+        assert(a ~= b and b ~= cjson and b.null == cjson.null)
+        assert(b.encode(b.null) == "null")
+        assert(cjson.encode(1/3) == "0.33333333333333")
+        for _ = 1, 62 do b.new() end
+        assert(not pcall(cjson.new))
+    "#,
+    )
+    .exec()
+    .unwrap();
+    budget.reset();
+    assert_eq!(consume.call::<_, usize>(()).unwrap(), input.len() - 2);
+}

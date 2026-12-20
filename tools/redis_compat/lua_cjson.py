@@ -31,6 +31,15 @@ REJECT = r"""
 """
 
 
+NEW = r"""
+    local a=cjson.new()
+    local b=a.new()
+    a.encode=nil
+    return {a~=b and 1 or 0,b~=cjson and 1 or 0,b.null==cjson.null and 1 or 0,
+            a._NAME,b._VERSION,b.encode(b.decode('[1,null]')),cjson.encode(1/3)}
+"""
+
+
 def exercise(port, version):
     client = Connection(port, version)
     try:
@@ -38,6 +47,7 @@ def exercise(port, version):
         return [
             ("encode scalars, escapes and arrays", client.request("EVAL_RO", ENCODE, 0)),
             ("decode, null identity and numeric rounding", client.request("EVAL_RO", DECODE, 0)),
+            ("new module table, metadata and shared null", client.request("EVAL_RO", NEW, 0)),
             ("documented error classes", client.request("EVAL_RO", REJECT, 0)),
             ("library cannot decode at registration", client.request("FUNCTION", "LOAD",
                 "#!lua name=bad_cjson\nlocal n=cjson.decode('[]')\n"
@@ -47,7 +57,7 @@ def exercise(port, version):
                 "redis.register_function{function_name='cjson_probe',flags={'no-writes'},"
                 "callback=function(_,a) return cjson.encode(cjson.decode(a[1])) end} "
                 "redis.register_function{function_name='cjson_length',flags={'no-writes'},"
-                "callback=function(_,a) return #cjson.decode(a[1]) end}")),
+                "callback=function(_,a) return #cjson.new().decode(a[1]) end}")),
             ("function roundtrip", client.request("FCALL_RO", "cjson_probe", 0, '[null,{"x":2}]')),
             ("two invocations have independent budgets",
                 [client.request("FCALL_RO", "cjson_length", 0, large_string) for _ in range(2)]),
